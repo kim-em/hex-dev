@@ -1,6 +1,6 @@
 # HexRank computational declaration review
 
-This review covers the nine production modules at `875585dcc`, including private helpers and the derived interfaces recorded in the inventory. Field projections are assessed with their structures. The [zero-reference review](zero-references.md) records retention evidence and the [findings](findings.md) give the status of the required findings. [HexRank SPEC](../../HexRank/SPEC/hex-rank.md)
+This review covers the nine production modules at `b04021903`, including private helpers and the derived interfaces recorded in the inventory. Field projections are assessed with their structures. The [zero-reference review](zero-references.md) records retention evidence and the [findings](findings.md) give the status of the required findings. [HexRank SPEC](../../HexRank/SPEC/hex-rank.md)
 
 ## Cert (11 inventory entries)
 

@@ -3,7 +3,7 @@
 The [computational assessment](computational.md) covers fraction-free elimination, rank certificates and witness replay. The Theory assessment covers the Mathlib rank correspondence, profile laws, scalar extension and rank tactics.
 See the [Theory assessment](theory-acceptance.md) and [Phase 6 findings](findings.md).
 
-The review covers source commit `875585dcc`. The module hashes in
+The review covers source commit `b04021903`. The module hashes in
 [manifest.json](manifest.json) identify the reviewed sources.
 
 The [compiled inventory](declaration-use.json) comes from `UsageAudit.lean`,

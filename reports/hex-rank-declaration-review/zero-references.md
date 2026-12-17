@@ -70,7 +70,7 @@ The ModularMatrix sources add no caller for a zero-inventory declaration. The he
 
 ## Removed
 
-`RankWitness.nthInt` and `Rank.nthInt_eq_getD` are absent at `875585dcc`. Block extraction uses `pickCols` to scan the selected columns in one pass. [Block extraction](../../HexRank/Kernel.lean#L296)
+`RankWitness.nthInt` and `Rank.nthInt_eq_getD` are absent at `b04021903`. Block extraction uses `pickCols` to scan the selected columns in one pass. [Block extraction](../../HexRank/Kernel.lean#L296)
 
 ## Coverage by module
 

@@ -1,16 +1,16 @@
 # HexRank and HexRankTheory Phase 6 findings
 
-Source commit `875585dcc`. [Phase 6 criteria](../../PLAN/Phase6.md)
+Source commit `b04021903`. [Phase 6 criteria](../../PLAN/Phase6.md)
 
 ## Required
 
 ### 1. Echelon correspondence
 
-**Resolved by #11548.** `RankCert.decomposition` turns a checked certificate and a lower triangular transform of its pivot rows into `Echelon.Decomposition`, and `RankCert.decomposition_pivot_card` counts its pivots. `exists_decomposition` gives a decomposition of every matrix over a domain from the producer's pivots, and `exists_decomposition_of_checkRank` gives one with `c.rank` pivots for a checked certificate. `exists_rankCert_of_decomposition` is the reverse direction. [Forward adapter](../../HexRankTheory/Decomposition.lean#L270) · [Producer decomposition](../../HexRankTheory/Echelon.lean#L522) · [Reverse direction](../../HexRankTheory/Decomposition.lean#L291) · [Companion SPEC](../../HexRankTheory/SPEC/hex-rank-theory.md#L364)
+**Resolved by #11548.** `RankCert.decomposition` turns a checked certificate and a lower triangular transform of its pivot rows into `Echelon.Decomposition`, and `RankCert.decomposition_pivot_card` counts its pivots. `exists_decomposition` gives a decomposition of every matrix over a domain from the producer's pivots, and `exists_decomposition_of_checkRank` gives one with `c.rank` pivots for a checked certificate. `exists_rankCert_of_decomposition` is the reverse direction. [Forward adapter](../../HexRankTheory/Decomposition.lean#L274) · [Producer decomposition](../../HexRankTheory/Echelon.lean#L522) · [Reverse direction](../../HexRankTheory/Decomposition.lean#L295) · [Companion SPEC](../../HexRankTheory/SPEC/hex-rank-theory.md#L364)
 
 ### 2. Canonical certificate normalization
 
-**Resolved by #11548.** With an exact quotient over a nontrivial commutative ring, `rankCertWith_denom` and `rankCertWith_adj` prove `denom = det B` and `adj = adjugate B` under the matrix equivalence. Every leading block of the producer's pivot block is nonsingular (`selectedSubmatrix_lead`), so the second pass over `[B | 1]` picks its pivot rows in the order `0, 1, …` (`augment_profile`). The producer and certificate docstrings now state the exact values. [Exact values](../../HexRankTheory/Echelon.lean#L546) · [Second-pass order](../../HexRankTheory/Echelon.lean#L341) · [Leading blocks](../../HexRankTheory/Echelon.lean#L508) · [Producer contract](../../HexRank/Produce.lean#L82)
+**Resolved by #11548.** With an exact quotient over a nontrivial commutative ring, `rankCertWith_denom` and `rankCertWith_adj` prove `denom = det B` and `adj = adjugate B` under the matrix equivalence. Every leading block of the producer's pivot block is nonsingular (`det_selectedSubmatrix_lead_ne_zero`), so the second pass over `[B | 1]` picks its pivot rows in the order `0, 1, …` (`augment_profile`). The producer and certificate docstrings now state the exact values. [Exact values](../../HexRankTheory/Echelon.lean#L546) · [Second-pass order](../../HexRankTheory/Echelon.lean#L341) · [Leading blocks](../../HexRankTheory/Echelon.lean#L508) · [Producer contract](../../HexRank/Produce.lean#L82)
 
 ### 3. Superseded scalar lookup
 
@@ -21,13 +21,13 @@ Source commit `875585dcc`. [Phase 6 criteria](../../PLAN/Phase6.md)
 **Resolved.**
 
 - `checkRank` tests the three identities. Over a domain these imply nonsingularity and distinct selections. The SPEC gives a passing repeated-column example over `ℚ[x,y]/(x²,y²)` and qualifies the inverse interpretation over the fraction field. It assigns both certificate fields to the second pass and states the exact-quotient and nontriviality conditions. The `adjugateOf` docstring also requires nonsingularity. [Checker](../../HexRank/Cert.lean#L86) · [Determinant consequence](../../HexRank/Check.lean#L54) · [Rank SPEC](../../HexRank/SPEC/hex-rank.md#L219) · [Second pass](../../HexRank/SPEC/hex-rank.md#L725) · [Extraction](../../HexRank/Produce.lean#L59)
-- `PolyWitness.produce` guarantees a passing check on success and allows either outcome for a reducible defining polynomial. Its semantic companion retains the domain and defining-relation hypotheses. [Producer](../../HexRank/PolyProduce.lean#L162) · [Soundness](../../HexRankTheory/Polynomial.lean#L269)
+- `PolyWitness.produce` guarantees a passing check on success and allows either outcome for a reducible defining polynomial. Its semantic companion retains the domain and defining-relation hypotheses. [Producer](../../HexRank/PolyProduce.lean#L171) · [Soundness](../../HexRankTheory/Polynomial.lean#L269)
 - `rankProfileWith` specifies row and column membership under the exact-quotient contract over a nontrivial commutative ring. `rankCertWith_rank` states equality of sizes. The structure docs qualify the ordering and echelon properties by producer behavior. The profile predicates describe membership by prefix-rank increases and qualify the fraction-field reading by the domain hypothesis. [Profile producer](../../HexRank/Produce.lean#L31) · [Rank equation](../../HexRank/Produce.lean#L108) · [Reduction structures](../../HexRank/Reduce.lean#L38) · [Profile predicates](../../HexRankTheory/Profile.lean#L31)
 - The SPEC and dependency list include `HexPoly` for the polynomial-quotient witness producer. The placement section gives the separate policy for carrier instantiations. [Scope](../../HexRank/SPEC/hex-rank.md#L78) · [Placement](../../HexRank/SPEC/hex-rank.md#L1083) · [Dependency list](../../libraries.yml#L169)
 
 ### 5. Private helper documentation
 
-**Resolved.** The polynomial checker documents the list and array accumulator invariants and the alignment of pivot columns and quotient rows. The producer documents the zero sentinel for inversion, the unit-pivot assumption for augmented inversion, the rational and integral fields of the prepared data, and the unit and checker tests at each modulus. `prepare` rejects nonzero division remainders. [List accumulator](../../HexRank/Polynomial.lean#L87) · [Array accumulator](../../HexRank/Polynomial.lean#L112) · [Buffered lower check](../../HexRank/Polynomial.lean#L202) · [Inverse](../../HexRank/PolyProduce.lean#L22) · [Augmented inversion](../../HexRank/PolyProduce.lean#L65) · [Exact division](../../HexRank/PolyProduce.lean#L80) · [Prepared data](../../HexRank/PolyProduce.lean#L87) · [Finishing attempt](../../HexRank/PolyProduce.lean#L148)
+**Resolved.** The polynomial checker documents the list and array accumulator invariants and the alignment of pivot columns and quotient rows. The producer documents the elimination record (input row labels against the swapped, reduced rows), the zero sentinel for inversion, the unit-pivot assumption for augmented inversion, the rational and integral fields of the prepared data, and the unit and checker tests at each modulus. `prepare` rejects nonzero division remainders. [List accumulator](../../HexRank/Polynomial.lean#L87) · [Array accumulator](../../HexRank/Polynomial.lean#L112) · [Buffered lower check](../../HexRank/Polynomial.lean#L202) · [Elimination record](../../HexRank/PolyProduce.lean#L31) · [Inverse](../../HexRank/PolyProduce.lean#L22) · [Augmented inversion](../../HexRank/PolyProduce.lean#L74) · [Exact division](../../HexRank/PolyProduce.lean#L89) · [Prepared data](../../HexRank/PolyProduce.lean#L96) · [Finishing attempt](../../HexRank/PolyProduce.lean#L157)
 
 ## Optional
 
@@ -65,7 +65,7 @@ Source commit `875585dcc`. [Phase 6 criteria](../../PLAN/Phase6.md)
   units. [HexRankTheory/SPEC/hex-rank-theory.md:640](../../HexRankTheory/SPEC/hex-rank-theory.md#L640) ·
   [HexRankTheory/NumberFieldTactic.lean:44](../../HexRankTheory/NumberFieldTactic.lean#L44)
 
-- **Name the sum restriction.** `Decomposition.sum_lt` restricts a sum over `Fin n` to the first `r` indices. Its name reads as an inequality; a name such as `sum_dite_lt` would describe it. [HexRankTheory/Decomposition.lean:37](../../HexRankTheory/Decomposition.lean#L37)
+- **Expose wrapper laws for the checked decomposition.** `RankCert.perm` and `RankCert.transform` are characterized only through the generic `Decomposition.perm_lt` and the four `Decomposition.transform_*` equations. A `RankCert.perm_lt` and a wrapper-level transform equation would give callers direct rewrites; `RowReduce.exists_decomposition` could also expose the producer's pivots in its conclusion. [HexRankTheory/Decomposition.lean:263](../../HexRankTheory/Decomposition.lean#L263) · [HexRankTheory/Echelon.lean:212](../../HexRankTheory/Echelon.lean#L212)
 
 ## Automation and representation
 

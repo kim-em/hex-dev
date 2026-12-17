@@ -1,6 +1,6 @@
 # HexRankTheory declaration review
 
-This review covers the twenty-one production modules at `875585dcc`, including the optional number-field imports and private helpers. The headline `HexMatrixTheory.checkRank_sound` derives Mathlib rank from an arbitrary passing certificate. [Companion SPEC](../../HexRankTheory/SPEC/hex-rank-theory.md#headline-correctness-theorem) · [Findings](findings.md)
+This review covers the twenty-one production modules at `b04021903`, including the optional number-field imports and private helpers. The headline `HexMatrixTheory.checkRank_sound` derives Mathlib rank from an arbitrary passing certificate. [Companion SPEC](../../HexRankTheory/SPEC/hex-rank-theory.md#headline-correctness-theorem) · [Findings](findings.md)
 
 ## Bordered (1 inventory entry)
 
@@ -27,10 +27,10 @@ This review covers the twenty-one production modules at `875585dcc`, including t
 | Declaration | Assessment | Decision |
 | --- | --- | --- |
 | `Decomposition.rows_injective`, `RankCert.rows_injective` | `B * adj = d • 1` with `d ≠ 0` forces distinct rows over any commutative ring; the certificate form reads the identity from `checkRank`. | Retain. |
-| `Decomposition.firstEquiv`, `Decomposition.le_of_injective`, `Decomposition.perm`, `Decomposition.perm_lt`, `RankCert.perm` | Build the row permutation from the injective selection and state its one law; the certificate form fixes the selection. | Retain. `perm` is characterized by `perm_lt` only, which is all the decomposition uses. |
+| `Decomposition.firstEquiv`, `Decomposition.le_of_injective`, `Decomposition.perm`, `Decomposition.perm_lt`, `RankCert.perm` | Build the row permutation from the injective selection and state its one law; the certificate form fixes the selection. | Retain. `perm_lt` specifies the pivot prefix; the remaining entries are fixed by `Equiv.extendSubtype`, and the decomposition uses only the prefix. |
 | `Decomposition.pivot`, `pivot_lt`, `pivot_ge`, `lt_of_pivot_ne_top`, `card_pivot` | The pivot function and its three case laws, and the pivot count. | Retain. |
 | `Decomposition.transform`, `transform_lt_lt`, `transform_lt_ge`, `transform_ge_lt`, `transform_ge_ge`, `RankCert.transform` | The lower factor and its four block equations, which are all the proofs use. | Retain. |
-| `Decomposition.sum_lt`, `Decomposition.mul_lt`, `Decomposition.mul_ge` | The sum restriction and the pivot and non-pivot rows of the product. | Retain as proof helpers. `sum_lt` restricts a sum to the first `r` indices; it is not an inequality, and the name could say so. |
+| `Decomposition.sum_dite_lt`, `Decomposition.mul_lt`, `Decomposition.mul_ge` | The restriction of a sum over `Fin n` to the first `r` indices, and the pivot and non-pivot rows of the product. | Retain as proof helpers. |
 | `Decomposition.of_identities`, `RankCert.decomposition` | The checker's identities and a lower triangular transform `T` of the pivot rows give `Echelon.Decomposition`; the certificate form takes the identities from `checkRank`. The transform hypothesis is needed: the certificate's index sets need not be those of an echelon form. | Retain. |
 | `RankCert.decomposition_pivot_card` | The decomposition has `c.rank` pivots. | Retain. |
 | `exists_rankCert_of_decomposition` | A decomposition fixes the rank, so a checking certificate of that rank exists. | Retain. |
@@ -40,7 +40,7 @@ This review covers the twenty-one production modules at `875585dcc`, including t
 | Declaration | Assessment | Decision |
 | --- | --- | --- |
 | `RowReduce.rank_reduceCols_le`, `RowReduce.reduceCols_rows_get`, `RowReduce.reduceCols_cols_get`, `RowReduce.rank_reduceCols_cols` | Relate each intermediate state of the first pass to the finished profile: its pivots are a prefix, and the rank before a pivot column is that column's index in the profile. | Retain as proof helpers. |
-| `RowReduce.det_prefix_ne_zero_of_eq`, `RowReduce.det_prefix_ne_zero`, `RowReduce.selectedSubmatrix_lead` | Every leading block of the producer's pivot block is nonsingular, from the prefix invariant. | Retain. |
+| `RowReduce.det_prefix_ne_zero_of_eq`, `RowReduce.det_prefix_ne_zero`, `RowReduce.det_selectedSubmatrix_lead_ne_zero` | Every leading block of the producer's pivot block is nonsingular, from the prefix invariant. | Retain. |
 | `RowReduce.Inv.entry_eq_det` | A non-pivot entry of a state is the bordered determinant of its pivot block. | Retain. |
 | `RowReduce.exists_lower`, `RowReduce.exists_decomposition` | The rows eliminated before each pivot step and the final non-pivot rows form `L * A.submatrix σ id` with `L` lower triangular and nonzero diagonal. | Retain. |
 | `RowReduce.augment_profile`, `RowReduce.augment_denom_adj` | With nonsingular leading blocks, the pass over `[B | 1]` picks rows `0, 1, …` and returns exactly `det B` and `adjugate B`. | Retain. |

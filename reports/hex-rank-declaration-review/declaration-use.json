@@ -1788,11 +1788,11 @@
    "HexMatrixTheory.RowReduce.inv_initial",
    "HexMatrixTheory.RowReduce.cols_subset_foldl",
    "HexMatrixTheory.RowReduce.reduceCols_prefix",
+   "HexMatrixTheory.RowReduce.det_selectedSubmatrix_lead_ne_zero",
    "HexMatrixTheory.RowReduce.reduceCols_cols_get",
    "HexMatrixTheory.RowReduce.rank_reduceCols_cols",
    "HexMatrixTheory.RowReduce.exists_decomposition",
    "HexMatrixTheory.RowReduce.rank_reduceCols_le",
-   "HexMatrixTheory.RowReduce.selectedSubmatrix_lead",
    "HexMatrixTheory.RowReduce.det_prefix_ne_zero_of_eq",
    "HexMatrixTheory.RowReduce.det_prefix_ne_zero",
    "HexMatrixTheory.RowReduce.col_skipped_dependent",
@@ -2734,7 +2734,7 @@
   ],
   "name": "Hex.Matrix.PolyWitness.produce",
   "module": "HexRank.PolyProduce",
-  "line": 162,
+  "line": 171,
   "kind": "definition",
   "generated": false,
   "axioms": [
@@ -4914,13 +4914,13 @@
    "HexMatrixTheory.RowReduce.findPivotRow?_reduceCols_eq",
    "HexMatrixTheory.RowReduce.mem_cols_iff_pivot",
    "HexMatrixTheory.RowReduce.augment_profile",
+   "HexMatrixTheory.RowReduce.det_selectedSubmatrix_lead_ne_zero",
    "HexMatrixTheory.RowReduce.reduceCols_cols_get",
    "HexMatrixTheory.RowReduce.rank_reduceCols_cols",
    "HexMatrixTheory.RowReduce.exists_decomposition",
    "HexMatrixTheory.RowReduce.inv_rowReduceWith",
    "HexMatrixTheory.RowReduce.rank_reduceCols_le",
    "HexMatrixTheory.RowReduce.rowReduceWith_eq_reduceCols",
-   "HexMatrixTheory.RowReduce.selectedSubmatrix_lead",
    "HexMatrixTheory.RowReduce.det_prefix_ne_zero_of_eq",
    "HexMatrixTheory.RowReduce.det_prefix_ne_zero",
    "HexMatrixTheory.RowReduce.augment_col_mem_cols",
@@ -5853,11 +5853,11 @@
    "HexMatrixTheory.RowReduce.inv_initial",
    "HexMatrixTheory.RowReduce.cols_subset_foldl",
    "HexMatrixTheory.RowReduce.reduceCols_prefix",
+   "HexMatrixTheory.RowReduce.det_selectedSubmatrix_lead_ne_zero",
    "HexMatrixTheory.RowReduce.reduceCols_cols_get",
    "HexMatrixTheory.RowReduce.rank_reduceCols_cols",
    "HexMatrixTheory.RowReduce.exists_decomposition",
    "HexMatrixTheory.RowReduce.rank_reduceCols_le",
-   "HexMatrixTheory.RowReduce.selectedSubmatrix_lead",
    "HexMatrixTheory.RowReduce.det_prefix_ne_zero_of_eq",
    "HexMatrixTheory.RowReduce.det_prefix_ne_zero",
    "HexMatrixTheory.RowReduce.col_skipped_dependent",
@@ -5956,11 +5956,11 @@
    "HexMatrixTheory.RowReduce.inv_initial",
    "HexMatrixTheory.RowReduce.cols_subset_foldl",
    "HexMatrixTheory.RowReduce.reduceCols_prefix",
+   "HexMatrixTheory.RowReduce.det_selectedSubmatrix_lead_ne_zero",
    "HexMatrixTheory.RowReduce.reduceCols_cols_get",
    "HexMatrixTheory.RowReduce.rank_reduceCols_cols",
    "HexMatrixTheory.RowReduce.exists_decomposition",
    "HexMatrixTheory.RowReduce.rank_reduceCols_le",
-   "HexMatrixTheory.RowReduce.selectedSubmatrix_lead",
    "HexMatrixTheory.RowReduce.det_prefix_ne_zero_of_eq",
    "HexMatrixTheory.RowReduce.det_prefix_ne_zero",
    "HexMatrixTheory.RowReduce.col_skipped_dependent",
@@ -6202,10 +6202,10 @@
    "HexMatrixTheory.RowReduce.augment_profile",
    "HexMatrixTheory.RowReduce.inv_initial",
    "HexMatrixTheory.RowReduce.reduceCols_prefix",
+   "HexMatrixTheory.RowReduce.det_selectedSubmatrix_lead_ne_zero",
    "HexMatrixTheory.RowReduce.reduceCols_cols_get",
    "HexMatrixTheory.RowReduce.exists_decomposition",
    "HexMatrixTheory.RowReduce.rank_reduceCols_le",
-   "HexMatrixTheory.RowReduce.selectedSubmatrix_lead",
    "HexMatrixTheory.RowReduce.det_prefix_ne_zero_of_eq",
    "HexMatrixTheory.RowReduce.det_prefix_ne_zero",
    "HexMatrixTheory.RowReduce.col_skipped_dependent",
@@ -11312,6 +11312,22 @@
  },
  {
   "users": [
+   "HexMatrixTheory.rankCertWith_adj",
+   "HexMatrixTheory.rankCertWith_denom"
+  ],
+  "name": "HexMatrixTheory.RowReduce.det_selectedSubmatrix_lead_ne_zero",
+  "module": "HexRankTheory.Echelon",
+  "line": 508,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
    "HexMatrixTheory.RowReduce.augment_profile",
    "HexMatrixTheory.RowReduce.rank_reduceCols_cols",
    "HexMatrixTheory.RowReduce.det_prefix_ne_zero_of_eq"
@@ -11484,22 +11500,6 @@
  },
  {
   "users": [
-   "HexMatrixTheory.rankCertWith_adj",
-   "HexMatrixTheory.rankCertWith_denom"
-  ],
-  "name": "HexMatrixTheory.RowReduce.selectedSubmatrix_lead",
-  "module": "HexRankTheory.Echelon",
-  "line": 508,
-  "kind": "theorem",
-  "generated": false,
-  "axioms": [
-   "propext",
-   "Classical.choice",
-   "Quot.sound"
-  ]
- },
- {
-  "users": [
    "HexMatrixTheory.RowReduce.prefixRank_succ"
   ],
   "name": "HexMatrixTheory.RowReduce.rank_rowsTo_succ_le",
@@ -11530,7 +11530,7 @@
  },
  {
   "users": [
-   "HexMatrixTheory.RowReduce.selectedSubmatrix_lead"
+   "HexMatrixTheory.RowReduce.det_selectedSubmatrix_lead_ne_zero"
   ],
   "name": "HexMatrixTheory.RowReduce.det_prefix_ne_zero",
   "module": "HexRankTheory.Echelon",
@@ -13191,7 +13191,7 @@
   ],
   "name": "HexMatrixTheory.RankCert.transform",
   "module": "HexRankTheory.Decomposition",
-  "line": 264,
+  "line": 268,
   "kind": "definition",
   "generated": false,
   "axioms": [
@@ -13207,7 +13207,7 @@
   ],
   "name": "HexMatrixTheory.RankCert.rows_injective",
   "module": "HexRankTheory.Decomposition",
-  "line": 254,
+  "line": 258,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -13220,7 +13220,7 @@
   "users": [],
   "name": "HexMatrixTheory.RankCert.decomposition_pivot_card",
   "module": "HexRankTheory.Decomposition",
-  "line": 283,
+  "line": 287,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -13233,7 +13233,7 @@
   "users": [],
   "name": "HexMatrixTheory.RankCert.decomposition",
   "module": "HexRankTheory.Decomposition",
-  "line": 270,
+  "line": 274,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -13249,7 +13249,7 @@
   ],
   "name": "HexMatrixTheory.RankCert.perm",
   "module": "HexRankTheory.Decomposition",
-  "line": 259,
+  "line": 263,
   "kind": "definition",
   "generated": false,
   "axioms": [
@@ -13370,7 +13370,7 @@
   "users": [],
   "name": "HexMatrixTheory.exists_rankCert_of_decomposition",
   "module": "HexRankTheory.Decomposition",
-  "line": 291,
+  "line": 295,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -13424,7 +13424,7 @@
   ],
   "name": "HexMatrixTheory.Decomposition.of_identities",
   "module": "HexRankTheory.Decomposition",
-  "line": 185,
+  "line": 189,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -13452,11 +13452,27 @@
   ],
   "name": "HexMatrixTheory.Decomposition.lt_of_pivot_ne_top",
   "module": "HexRankTheory.Decomposition",
-  "line": 178,
+  "line": 182,
   "kind": "theorem",
   "generated": false,
   "axioms": [
    "propext"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.Decomposition.mul_ge",
+   "HexMatrixTheory.Decomposition.mul_lt"
+  ],
+  "name": "HexMatrixTheory.Decomposition.sum_dite_lt",
+  "module": "HexRankTheory.Decomposition",
+  "line": 37,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
   ]
  },
  {
@@ -13466,7 +13482,7 @@
   ],
   "name": "HexMatrixTheory.Decomposition.transform_lt_ge",
   "module": "HexRankTheory.Decomposition",
-  "line": 109,
+  "line": 113,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -13499,7 +13515,7 @@
   ],
   "name": "HexMatrixTheory.Decomposition.transform_ge_lt",
   "module": "HexRankTheory.Decomposition",
-  "line": 114,
+  "line": 118,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -13514,7 +13530,7 @@
   ],
   "name": "HexMatrixTheory.Decomposition.mul_ge",
   "module": "HexRankTheory.Decomposition",
-  "line": 141,
+  "line": 145,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -13529,7 +13545,7 @@
   ],
   "name": "HexMatrixTheory.Decomposition.mul_lt",
   "module": "HexRankTheory.Decomposition",
-  "line": 126,
+  "line": 130,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -13545,7 +13561,7 @@
   ],
   "name": "HexMatrixTheory.Decomposition.transform_ge_ge",
   "module": "HexRankTheory.Decomposition",
-  "line": 120,
+  "line": 124,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -13560,7 +13576,7 @@
   ],
   "name": "HexMatrixTheory.Decomposition.card_pivot",
   "module": "HexRankTheory.Decomposition",
-  "line": 233,
+  "line": 237,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -13607,7 +13623,7 @@
   ],
   "name": "HexMatrixTheory.Decomposition.pivot_lt",
   "module": "HexRankTheory.Decomposition",
-  "line": 170,
+  "line": 174,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -13662,23 +13678,7 @@
   ],
   "name": "HexMatrixTheory.Decomposition.transform_lt_lt",
   "module": "HexRankTheory.Decomposition",
-  "line": 103,
-  "kind": "theorem",
-  "generated": false,
-  "axioms": [
-   "propext",
-   "Classical.choice",
-   "Quot.sound"
-  ]
- },
- {
-  "users": [
-   "HexMatrixTheory.Decomposition.mul_ge",
-   "HexMatrixTheory.Decomposition.mul_lt"
-  ],
-  "name": "HexMatrixTheory.Decomposition.sum_lt",
-  "module": "HexRankTheory.Decomposition",
-  "line": 37,
+  "line": 107,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -13709,7 +13709,7 @@
   ],
   "name": "HexMatrixTheory.Decomposition.pivot_ge",
   "module": "HexRankTheory.Decomposition",
-  "line": 174,
+  "line": 178,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -20563,7 +20563,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.rank",
   "module": "HexRank.PolyProduce",
-  "line": 93,
+  "line": 102,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -20578,7 +20578,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.vt",
   "module": "HexRank.PolyProduce",
-  "line": 96,
+  "line": 105,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -20593,7 +20593,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.lowerQuot",
   "module": "HexRank.PolyProduce",
-  "line": 97,
+  "line": 106,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -20638,7 +20638,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.rows",
   "module": "HexRank.PolyProduce",
-  "line": 94,
+  "line": 103,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -20651,7 +20651,7 @@
   "users": [],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.recOn",
   "module": "HexRank.PolyProduce",
-  "line": 87,
+  "line": 96,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -20666,7 +20666,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.cols",
   "module": "HexRank.PolyProduce",
-  "line": 95,
+  "line": 104,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -20681,7 +20681,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.denom",
   "module": "HexRank.PolyProduce",
-  "line": 98,
+  "line": 107,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -20696,7 +20696,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.noConfusion",
   "module": "HexRank.PolyProduce",
-  "line": 87,
+  "line": 96,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -20737,7 +20737,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.mk.noConfusion",
   "module": "HexRank.PolyProduce",
-  "line": 92,
+  "line": 101,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -20789,7 +20789,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.mk",
   "module": "HexRank.PolyProduce",
-  "line": 92,
+  "line": 101,
   "kind": "constructor",
   "generated": true,
   "axioms": [
@@ -20805,7 +20805,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.casesOn",
   "module": "HexRank.PolyProduce",
-  "line": 87,
+  "line": 96,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -20820,7 +20820,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.upperQuot",
   "module": "HexRank.PolyProduce",
-  "line": 100,
+  "line": 109,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -20837,7 +20837,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.rec",
   "module": "HexRank.PolyProduce",
-  "line": 87,
+  "line": 96,
   "kind": "recursor",
   "generated": true,
   "axioms": [
@@ -20865,7 +20865,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.z",
   "module": "HexRank.PolyProduce",
-  "line": 99,
+  "line": 108,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -20908,7 +20908,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data",
   "module": "HexRank.PolyProduce",
-  "line": 87,
+  "line": 96,
   "kind": "inductive",
   "generated": true,
   "axioms": [
@@ -21005,7 +21005,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Elimination.matrix",
   "module": "HexRank.PolyProduce",
-  "line": 32,
+  "line": 39,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -21020,7 +21020,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Elimination.mk.noConfusion",
   "module": "HexRank.PolyProduce",
-  "line": 31,
+  "line": 37,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -21098,7 +21098,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Elimination.mk",
   "module": "HexRank.PolyProduce",
-  "line": 31,
+  "line": 37,
   "kind": "constructor",
   "generated": true,
   "axioms": [
@@ -21157,7 +21157,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Elimination.rows",
   "module": "HexRank.PolyProduce",
-  "line": 33,
+  "line": 41,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -21204,7 +21204,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Elimination.cols",
   "module": "HexRank.PolyProduce",
-  "line": 34,
+  "line": 43,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -21267,7 +21267,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.inverseMatrix",
   "module": "HexRank.PolyProduce",
-  "line": 65,
+  "line": 74,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -21297,7 +21297,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.dotPoly",
   "module": "HexRank.PolyProduce",
-  "line": 84,
+  "line": 93,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -21343,7 +21343,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.eliminate",
   "module": "HexRank.PolyProduce",
-  "line": 36,
+  "line": 45,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -21369,7 +21369,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.prepare",
   "module": "HexRank.PolyProduce",
-  "line": 102,
+  "line": 111,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -21384,7 +21384,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.reduceRat",
   "module": "HexRank.PolyProduce",
-  "line": 141,
+  "line": 150,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -21400,7 +21400,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.finish",
   "module": "HexRank.PolyProduce",
-  "line": 148,
+  "line": 157,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -21431,7 +21431,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.asInt",
   "module": "HexRank.PolyProduce",
-  "line": 76,
+  "line": 85,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -21446,7 +21446,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.asRat",
   "module": "HexRank.PolyProduce",
-  "line": 74,
+  "line": 83,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -21529,7 +21529,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.produce.tryModuli",
   "module": "HexRank.PolyProduce",
-  "line": 172,
+  "line": 181,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -21544,7 +21544,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.quotient",
   "module": "HexRank.PolyProduce",
-  "line": 80,
+  "line": 89,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -21575,7 +21575,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.reducePoly",
   "module": "HexRank.PolyProduce",
-  "line": 145,
+  "line": 154,
   "kind": "definition",
   "generated": true,
   "axioms": [
