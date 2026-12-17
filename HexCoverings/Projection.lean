@@ -34,28 +34,26 @@ projections. On dense families it overtakes Laplace only from about `8 × 8`
 matrices, where both take tens of seconds or more per family. The comparison
 is the manual driver `hexcoverings_det_bench`.
 
-Compiled code avoids determinants beyond `2 × 2`. `pscsM` lists the principal
-subresultant coefficients of a pair, all from one Brown subresultant run
-(`DensePoly.pscs`, equal to the determinants by `DensePoly.pscsWith_det`), in
-`O((m + 1) (n + 1))` coefficient operations for degrees `m` and `n`.
-`Poly.pscM` computes a single coefficient: a matrix of at most `2 × 2` by direct
-expansion, the coefficient of nonzero views at their degrees at the smaller degree in
-closed form (`topPsc`), the resultant of nonzero dense views
-at their degrees by Brown's sequence (`DensePoly.resultantOrdered`,
-`Poly.resultant_eq`), and any other coefficient at their degrees with index at
-most the smaller degree from `DensePoly.pscsM` (a zero input in closed form,
-without a tick). Self pairs of a Collins projection are in
-closed form (`DensePoly.selfPscs`) and reach neither. The Laplace-bodied
-definitions `psc`, `collinsRaw` and `crossRaw` are compiled through the same runs
-(`psc_eq_impl`, `collinsRaw_eq_impl`, `crossRaw_eq_impl`; `project` through
-`collinsRaw`), as are `Cert.projection` and `Covering.cross`. Their kernel
-bodies are unchanged. In `HexCoverings` and `HexCAD`, compiled code
-expands a Laplace determinant larger than `2 × 2` only in `detSquare`,
-`detSquareM` and `detMinorM` themselves, and in `psc` and `pscM` at formal
-degrees other than the inputs' degrees or at an index above the smaller one. No
-compiled caller in those libraries asks for these: every caller passes the
-degrees of its dense views (`natDegree_toDense` for views built by `toDense`)
-and index `0`.
+Compiled code avoids determinants beyond `3 × 3`. `detSquare` and `psc`, and the
+checker's definitions built on them, are kernel-only specifications, `noncomputable`
+with no compiled body. `pscsM` lists the principal subresultant coefficients of a pair,
+all from one Brown subresultant run (`DensePoly.pscs`, equal to the determinants by
+`DensePoly.pscsWith_det`), in `O((m + 1) (n + 1))` coefficient operations for degrees `m`
+and `n`. `Poly.pscM` (pure form `Poly.pscAt`) computes a single coefficient of dense views
+at their degrees: a matrix of at most `2 × 2` by direct expansion, the coefficient of
+nonzero views at the smaller degree in closed form (`topPsc`), their resultant by Brown's
+sequence (`DensePoly.resultantOrdered`, `Poly.resultant_eq`), any other index up to the
+smaller degree by direct expansion up to `3 × 3` for a positive index and otherwise from a
+Brown run stopped at that degree (`DensePoly.pscAtM`; a zero input in closed form, without a
+tick), and above it `0` for a nonempty matrix (`DensePoly.coeffMinor_above`) or, from the
+larger degree on, the empty determinant `1`. Self
+pairs of a Collins projection are in closed form (`DensePoly.selfPscs`) and reach neither.
+`collinsRaw`, `crossRaw`, `Cert.projection`, `Covering.cross` and `Chain.laplace` are
+compiled through the same runs by `@[csimp]` twins (`collinsRaw_eq_impl`,
+`crossRaw_eq_impl`; `project` through `collinsRaw`). Their kernel bodies are unchanged.
+`psc` at formal degrees other than the inputs' degrees has no compiled form: its matrix
+reads the stored coefficients above a smaller bound, so it is not the coefficient matrix of
+the inputs at their degrees, and neither a Brown run nor a closed form computes it.
 -/
 
 namespace Hex.Coverings
@@ -70,14 +68,15 @@ namespace Poly
 def toDense (k : Nat) (p : Poly n) : DensePoly (Poly n) := DensePoly.ofCoeffs (coeffsIn k p)
 
 /-- The determinant of a square coefficient matrix by Laplace expansion. This is
-the determinant parameter of `collinsProjectionWith`. -/
-def detSquare {size : Nat} (M : SubresultantMinor.Square (Poly n) size) : Poly n :=
+the determinant parameter of `collinsProjectionWith`, a kernel-only specification. -/
+noncomputable def detSquare {size : Nat} (M : SubresultantMinor.Square (Poly n) size) : Poly n :=
   SubresultantMinor.det M
 
 /-- The `j`-th principal subresultant coefficient of the dense views `f` and
 `g` at formal degrees `df` and `dg`: `HexResultant`'s `pscWith` with the
-Laplace determinant. -/
-def psc (f g : DensePoly (Poly n)) (df dg j : Nat) : Poly n :=
+Laplace determinant, a kernel-only specification. Compiled code computes it at the
+views' degrees with `pscAt` (`pscAt_eq`). -/
+noncomputable def psc (f g : DensePoly (Poly n)) (df dg j : Nat) : Poly n :=
   DensePoly.Subresultant.pscWith detSquare df dg j f g
 
 /-- The principal subresultant coefficient of nonzero `f` and `g` at the smaller degree
@@ -106,18 +105,6 @@ theorem psc_top (f g : DensePoly (Poly n)) (hf : f ≠ 0) (hg : g ≠ 0) :
       SubresultantMinor.sign, Nat.zero_mod, ↓reduceIte]
     exact Lean.Grind.Semiring.one_mul _
 
-/-- `psc` as a Laplace expansion when its matrix is at most `2 × 2`, in a bounded number of
-coefficient operations. Otherwise, when `df` and `dg` are the degrees of `f` and `g`: at
-`j = min df dg` for nonzero inputs the closed form `topPsc`, a power of a leading coefficient;
-at any other `j ≤ min df dg` read off one Brown subresultant run (`DensePoly.pscs`), in
-`O((df + 1) (dg + 1))` coefficient operations. Otherwise the Laplace expansion. The compiled
-`psc` (`psc_eq_impl`). -/
-def pscImpl (f g : DensePoly (Poly n)) (df dg j : Nat) : Poly n :=
-  if (df - j) + (dg - j) ≤ 2 then detSquare (DensePoly.Subresultant.coeffMatrixAt df dg j j f g)
-  else if df = f.natDegree ∧ dg = g.natDegree ∧ j = min df dg ∧ f ≠ 0 ∧ g ≠ 0 then topPsc f g
-  else if df = f.natDegree ∧ dg = g.natDegree ∧ j ≤ min df dg then (DensePoly.pscs f g).getD j 0
-  else detSquare (DensePoly.Subresultant.coeffMatrixAt df dg j j f g)
-
 /-- At the degrees of `f` and `g`, every principal subresultant coefficient up to the smaller
 degree is read off one Brown run (`DensePoly.pscsWith_det`). -/
 theorem psc_eq_getD (f g : DensePoly (Poly n)) {j : Nat}
@@ -126,21 +113,6 @@ theorem psc_eq_getD (f g : DensePoly (Poly n)) {j : Nat}
   rw [← DensePoly.pscsWith_det, DensePoly.Subresultant.pscsWith, List.getD_eq_getElem?_getD,
     List.getElem?_map, List.getElem?_range (by omega)]
   rfl
-
-@[csimp] theorem psc_eq_impl : @psc = @pscImpl := by
-  funext n f g df dg j
-  unfold pscImpl
-  split
-  · rfl
-  · split
-    · rename_i h
-      obtain ⟨rfl, rfl, rfl, hf, hg⟩ := h
-      exact psc_top f g hf hg
-    · split
-      · rename_i h
-        obtain ⟨rfl, rfl, hj⟩ := h
-        exact psc_eq_getD f g hj
-      · rfl
 
 theorem eq_of_setExp_eq {k : Nat} {a b : Mono n} (hs : setExp k 0 a = setExp k 0 b)
     (he : expAt k a = expAt k b) : a = b := by
@@ -285,99 +257,111 @@ theorem natDegree_toDense (k : Nat) (p : Poly n) : (toDense k p).natDegree = deg
   rw [DensePoly.natDegree_eq_size_sub_one] at hle
   omega
 
-/-- `p * q`, running `tick` before each batch of up to `1024` term products read
-by heap multiplication (`MvPoly.HeapMul.mulHeapM`). Building the heap of the
-`min s t` rows and the final pass over the output, both linear, run without a
-checkpoint, as does the fallback sort, which a monomial order never reaches.
-A product with fewer than `32` term products, a single-term factor, or a
-product that compiled multiplication accumulates densely runs in one step. -/
-def mulM {m : Type → Type} [Monad m] (tick : m Unit) (p q : Poly n) : m (Poly n) :=
-  if p.termCount * q.termCount < 32 || p.termCount == 1 || q.termCount == 1 then pure (p * q)
-  else
-    let cells := MvPoly.DenseMul.size (MvPoly.DenseMul.box p q).toList
-    if cells < p.termCount * q.termCount ∧ cells ≤ 2 ^ 22 then pure (p * q)
-    else MvPoly.HeapMul.mulHeapM tick p q
+theorem expAt_setExp {k e : Nat} (m : Mono n) (hk : k < n) : expAt k (setExp k e m) = e := by
+  simp [expAt, setExp, hk]
 
-theorem mulM_id (p q : Poly n) : Id.run (mulM (pure ()) p q) = p * q := by
-  unfold mulM
-  split
-  · rfl
-  · dsimp only
-    split
-    · rfl
-    · rw [MvPoly.HeapMul.mulHeapM_id, MvPoly.HeapMul.mulHeap_eq, ← MvPoly.mul_eq_ofTerms]
-      rfl
+theorem setExp_zero_setExp {k e : Nat} (m : Mono n) : setExp k 0 (setExp k e m) = setExp k 0 m := by
+  apply Vector.ext
+  intro i hi
+  by_cases hik : k = i
+  · subst hik
+    simp [setExp]
+  · simp [setExp, Vector.getElem_setIfInBounds_ne hi hik]
 
-/-- The minor of `M` on the `size` rows from `r` and the columns `cols`. -/
-def minorView {N size : Nat} (M : SubresultantMinor.Square (Poly n) N) (r : Nat)
-    (cols : Array (Fin N)) (hr : r + size ≤ N) (hc : cols.size = size) :
-    SubresultantMinor.Square (Poly n) size :=
-  fun i k => M ⟨r + i.val, by omega⟩ (cols[k.val]'(by omega))
+theorem lt_of_expAt_ne_zero {k : Nat} {m : Mono n} (h : expAt k m ≠ 0) : k < n :=
+  Nat.lt_of_not_le fun hk => h (by simp [expAt, hk])
 
-theorem deleteFirst_minorView {N size : Nat} (M : SubresultantMinor.Square (Poly n) N)
-    (r : Nat) (cols : Array (Fin N)) (hr : r + (size + 1) ≤ N) (hc : cols.size = size + 1)
-    (j : Fin (size + 1)) :
-    SubresultantMinor.deleteFirst (minorView M r cols hr hc) j =
-      minorView M (r + 1) (cols.eraseIdx j.val (by omega)) (by omega)
-        (by simp [hc]) := by
-  funext i k
-  simp only [SubresultantMinor.deleteFirst, minorView, SubresultantMinor.skipIndex,
-    Array.getElem_eraseIdx]
-  have hrow : (⟨r + i.succ.val, by omega⟩ : Fin N) = ⟨r + 1 + i.val, by omega⟩ := by
-    ext; simp only [Fin.val_succ]; omega
-  rw [hrow]
-  split <;> rfl
+/-- Differentiation in coordinate `k` lowers the degree in `x_k` by one: over `ℤ` a term
+`c x_k^e` with `e > 0` becomes `e c x_k^(e - 1)` with `e c ≠ 0`, and distinct terms stay
+distinct, so the top terms do not cancel. -/
+theorem degIn_derivIn (k : Nat) (p : Poly n) : degIn k (derivIn k p) = degIn k p - 1 := by
+  let G : Mono n → Option (Mono n) := fun m =>
+    if expAt k m = 0 then none else some (setExp k (expAt k m - 1) m)
+  let F : Mono n × Int → Option (Mono n × Int) := fun t =>
+    if expAt k t.1 = 0 then none
+    else some (setExp k (expAt k t.1 - 1) t.1, t.2 * (expAt k t.1 : Int))
+  have hd : derivIn k p = MvPoly.ofTerms (p.termsList.filterMap F) := rfl
+  have hsupp : ∀ t ∈ (derivIn k p).termsList, ∃ u ∈ p.termsList, expAt k u.1 ≠ 0 ∧
+      t.1 = setExp k (expAt k u.1 - 1) u.1 := by
+    intro t ht
+    have hmon : t.1 ∈ (derivIn k p).monomials := List.mem_map_of_mem ht
+    rw [hd] at hmon
+    obtain ⟨v, hv, hvt⟩ := MvPoly.mem_monomials_ofTerms hmon
+    obtain ⟨u, hu, hFu⟩ := List.mem_filterMap.1 hv
+    simp only [F] at hFu
+    split at hFu
+    · cases hFu
+    · rename_i h0
+      cases hFu
+      exact ⟨u, hu, h0, hvt.symm⟩
+  have hle : degIn k (derivIn k p) ≤ degIn k p - 1 := by
+    rcases foldl_max_cases (fun t : Mono n × Int => expAt k t.1) (derivIn k p).termsList 0 with
+      h | ⟨t, ht, h⟩
+    · simp only [degIn]
+      rw [h]
+      exact Nat.zero_le _
+    · simp only [degIn]
+      rw [h]
+      obtain ⟨u, hu, h0, hut⟩ := hsupp t ht
+      have hub := (le_foldl_max (fun t : Mono n × Int => expAt k t.1) p.termsList 0).2 u hu
+      rw [hut, expAt_setExp _ (lt_of_expAt_ne_zero h0)]
+      omega
+  apply Nat.le_antisymm hle
+  by_cases h0 : degIn k p = 0
+  · rw [h0]
+    exact Nat.zero_le _
+  have hp : p.termsList ≠ [] := by
+    intro h
+    apply h0
+    simp [degIn, h]
+  obtain ⟨⟨m, c⟩, hm, hmd⟩ := exists_degIn k p hp
+  have hc : c ≠ 0 := p.ne_zero_of_mem_termsList hm
+  simp only at hmd
+  have he : expAt k m ≠ 0 := by omega
+  have hk := lt_of_expAt_ne_zero he
+  have hmem : (setExp k (expAt k m - 1) m, c * (expAt k m : Int)) ∈
+      p.termsList.filterMap F :=
+    List.mem_filterMap.2 ⟨(m, c), hm, by simp [F, he]⟩
+  have hnodup : ((p.termsList.filterMap F).map Prod.fst).Nodup := by
+    rw [List.map_filterMap]
+    have hFG : (fun x => (F x).map Prod.fst) = G ∘ Prod.fst := by
+      funext t
+      simp only [F, G, Function.comp]
+      split <;> rfl
+    rw [hFG, ← List.filterMap_map]
+    refine List.Pairwise.filterMap G ?_ (MvPoly.Terms.nodup_map_fst p.sorted_termsList)
+    intro a a' hne b hb b' hb' hbb
+    simp only [G] at hb hb'
+    split at hb
+    · cases hb
+    split at hb'
+    · cases hb'
+    rename_i ha ha'
+    cases hb
+    cases hb'
+    apply hne
+    have e1 := congrArg (expAt k) hbb
+    rw [expAt_setExp _ (lt_of_expAt_ne_zero ha), expAt_setExp _ (lt_of_expAt_ne_zero ha')] at e1
+    have e2 := congrArg (setExp k 0) hbb
+    rw [setExp_zero_setExp, setExp_zero_setExp] at e2
+    exact eq_of_setExp_eq e2 (by omega)
+  have hcoeff : MvPoly.coeff (setExp k (expAt k m - 1) m) (derivIn k p) =
+      c * (expAt k m : Int) := by
+    rw [hd, MvPoly.coeff_ofTerms, filter_fst_eq hnodup hmem]
+    simp
+  have hmon : setExp k (expAt k m - 1) m ∈ (derivIn k p).monomials := by
+    rw [MvPoly.mem_monomials_iff, hcoeff]
+    exact Int.mul_ne_zero hc (by omega)
+  obtain ⟨t, ht, htm⟩ := List.mem_map.1 hmon
+  have hge := (le_foldl_max (fun t : Mono n × Int => expAt k t.1) (derivIn k p).termsList 0).2 t ht
+  rw [htm, expAt_setExp _ hk] at hge
+  simp only [degIn] at hmd ⊢
+  omega
 
-theorem minorView_finRange {N : Nat} (M : SubresultantMinor.Square (Poly n) N) :
-    minorView M 0 (Array.finRange N) (by omega) (by simp) = M := by
-  funext i k
-  simp [minorView]
-
-/-- `detSquare (minorView M r cols hr hc)` in a monad. A minor carries its
-rows and columns as indices into `M`, so an entry costs one lookup at every
-depth of the expansion, and each cofactor's column array, built for the next
-level, allocates in proportion to its row length. `tick` runs as in
-`detSquareM`. -/
-def detMinorM {m : Type → Type} [Monad m] (tick : m Unit) {N : Nat}
-    (M : SubresultantMinor.Square (Poly n) N) :
-    (size r : Nat) → (cols : Array (Fin N)) → r + size ≤ N → cols.size = size → m (Poly n)
-  | 0, r, cols, hr, hc | 1, r, cols, hr, hc | 2, r, cols, hr, hc =>
-    pure (SubresultantMinor.det (minorView M r cols hr hc))
-  | size + 3, r, cols, hr, hc => do
-    tick
-    (List.finRange (size + 3)).foldlM (fun acc j => do
-      let d ← detMinorM tick M (size + 2) (r + 1) (cols.eraseIdx j.val (by omega))
-        (by omega) (by simp [hc])
-      tick
-      let product ← mulM tick
-        (SubresultantMinor.sign j.val * M ⟨r, by omega⟩ (cols[j.val]'(by omega))) d
-      pure (acc + product)) 0
-
-theorem detMinorM_id {N : Nat} (M : SubresultantMinor.Square (Poly n) N) :
-    ∀ (size r : Nat) (cols : Array (Fin N)) (hr : r + size ≤ N) (hc : cols.size = size),
-      Id.run (detMinorM (pure ()) M size r cols hr hc) =
-        SubresultantMinor.det (minorView M r cols hr hc)
-  | 0, _, _, _, _ | 1, _, _, _, _ | 2, _, _, _, _ => rfl
-  | size + 3, r, cols, hr, hc => by
-    simp only [detMinorM, pure_bind, List.idRun_foldlM]
-    rw [SubresultantMinor.det]
-    congr 1
-    funext acc j
-    rw [deleteFirst_minorView, ← detMinorM_id M (size + 2) (r + 1),
-      ← mulM_id (SubresultantMinor.sign j.val * minorView M r cols hr hc ⟨0, by omega⟩ j)]
-    rfl
-
-/-- `detSquare` in a monad, running `tick` before the first-row expansion of
-every minor of size at least three, before each product of an entry with its
-cofactor, and through that product (`mulM`), which near the top of a large minor
-multiplies large polynomials. The expansion runs on `detMinorM`. -/
-def detSquareM {m : Type → Type} [Monad m] (tick : m Unit) {size : Nat}
-    (M : SubresultantMinor.Square (Poly n) size) : m (Poly n) :=
-  detMinorM tick M size 0 (Array.finRange size) (by omega) (by simp)
-
-theorem detSquareM_id {size : Nat} (M : SubresultantMinor.Square (Poly n) size) :
-    Id.run (detSquareM (pure ()) M) = detSquare M := by
-  rw [detSquareM, detMinorM_id, minorView_finRange, detSquare]
+/-- The dense view of the derivative in `x_k` has degree `degIn k p - 1` (`degIn_derivIn`). -/
+theorem natDegree_toDense_derivIn (k : Nat) (p : Poly n) :
+    (toDense k (derivIn k p)).natDegree = degIn k p - 1 := by
+  rw [natDegree_toDense, degIn_derivIn]
 
 /-- The resultant `psc f g (deg f) (deg g) 0` of nonzero `f`, `g` by Brown's subresultant
 sequence (`DensePoly.resultantOrdered`), with the inputs ordered by degree and the swap sign
@@ -386,28 +370,38 @@ def resultant (f g : DensePoly (Poly n)) : Poly n :=
   if g.size ≤ f.size then DensePoly.resultantOrdered f g
   else SubresultantMinor.sign (f.natDegree * g.natDegree) * DensePoly.resultantOrdered g f
 
-/-- `psc` in a monad. A matrix of at most `2 × 2` is expanded directly (`detSquareM`, no
-checkpoint), in a bounded number of coefficient operations. Otherwise, at the degrees of `f`
-and `g`, the case of every compiled caller, the coefficient of nonzero inputs at
-`j = min df dg` is the closed form `topPsc` (no checkpoint), the resultant of nonzero inputs is computed by
-Brown's subresultant sequence (`resultant`) after one `tick`, with no checkpoint inside it,
-and any other coefficient with `j ≤ min df dg` is read off one Brown run (`DensePoly.pscsM`,
-ticking before every step; a zero input in closed form without a tick), in
-`O((df + 1) (dg + 1))` coefficient operations. At other formal degrees, or `j > min df dg`,
-the coefficient is the Laplace expansion `detSquareM`, which ticks before expanding each
-minor of size at least three and before and through each entry–cofactor product (`mulM`). -/
-def pscM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly n))
-    (df dg j : Nat) : m (Poly n) :=
-  if (df - j) + (dg - j) ≤ 2 then
-    detSquareM tick (DensePoly.Subresultant.coeffMatrixAt df dg j j f g)
-  else if df = f.natDegree ∧ dg = g.natDegree ∧ j = min df dg ∧ f ≠ 0 ∧ g ≠ 0 then
+/-- `psc f g (deg f) (deg g) j` of the dense views `f` and `g` at their degrees (`pscM_id`), in
+a monad: the compiled principal subresultant coefficient. A matrix of at most `2 × 2` is
+expanded directly (no checkpoint), in a bounded number of coefficient operations. Otherwise, for
+nonzero inputs, the coefficient at `j = min (deg f) (deg g)` is the closed form `topPsc` (no
+checkpoint) and the resultant (`j = 0`) is computed by Brown's subresultant sequence
+(`resultant`) after one `tick`, with no checkpoint inside it. At any other
+`j ≤ min (deg f) (deg g)` a matrix of at most `3 × 3` with `0 < j` is expanded directly (no
+checkpoint); otherwise the coefficient is read off a Brown run from the top down to the first
+polynomial of degree at most `j` (`DensePoly.pscAtM`, ticking before every step; a zero input
+in closed form without a tick), with no pseudo-division below degree `j`. The crossover, for
+`0 < j < min (deg f) (deg g)`, is measured on bivariate views with coefficients of degree at
+most 3 in the base variable (exactly 3 in the leading coefficient) (`reports/data/hexcoverings-psc-single`): the direct expansion takes
+0.35–0.50 times the stopped run at size 3, 0.42–1.48 times at size 4, and 1.8–106 times from
+size 5 to 8. Above the smaller degree the coefficient is the closed form `0` when the matrix
+is nonempty (`DensePoly.coeffMinor_above`), and the empty determinant `1`, expanded directly,
+from the larger degree on. -/
+def pscM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly n)) (j : Nat) :
+    m (Poly n) :=
+  if (f.natDegree - j) + (g.natDegree - j) ≤ 2 then
+    pure (SubresultantMinor.det
+      (DensePoly.Subresultant.coeffMatrixAt f.natDegree g.natDegree j j f g))
+  else if j = min f.natDegree g.natDegree ∧ f ≠ 0 ∧ g ≠ 0 then
     pure (topPsc f g)
-  else if j = 0 ∧ df = f.natDegree ∧ dg = g.natDegree ∧ f ≠ 0 ∧ g ≠ 0 then do
+  else if j = 0 ∧ f ≠ 0 ∧ g ≠ 0 then do
     tick
     pure (resultant f g)
-  else if df = f.natDegree ∧ dg = g.natDegree ∧ j ≤ min df dg then do
-    return (← DensePoly.pscsM tick f g).getD j 0
-  else detSquareM tick (DensePoly.Subresultant.coeffMatrixAt df dg j j f g)
+  else if j ≤ min f.natDegree g.natDegree then
+    if 0 < j ∧ (f.natDegree - j) + (g.natDegree - j) ≤ 3 then
+      pure (SubresultantMinor.det
+        (DensePoly.Subresultant.coeffMatrixAt f.natDegree g.natDegree j j f g))
+    else DensePoly.pscAtM tick f g j
+  else pure 0
 
 theorem resultant_eq (f g : DensePoly (Poly n)) (hf : f ≠ 0) (hg : g ≠ 0) :
     resultant f g = psc f g f.natDegree g.natDegree 0 := by
@@ -425,24 +419,44 @@ theorem resultant_eq (f g : DensePoly (Poly n)) (hf : f ≠ 0) (hg : g ≠ 0) :
     simp only [DensePoly.Subresultant.formalDegree, DensePoly.natDegree_eq_size_sub_one,
       Nat.sub_zero]
 
-theorem pscM_id (f g : DensePoly (Poly n)) (df dg j : Nat) :
-    Id.run (pscM (pure ()) f g df dg j) = psc f g df dg j := by
+theorem pscM_id (f g : DensePoly (Poly n)) (j : Nat) :
+    Id.run (pscM (pure ()) f g j) = psc f g f.natDegree g.natDegree j := by
+  have hpsc : psc f g f.natDegree g.natDegree j = DensePoly.Subresultant.coeffMinor j j f g := by
+    simp only [psc, DensePoly.Subresultant.pscWith, DensePoly.Subresultant.coeffMinor,
+      DensePoly.Subresultant.coeffMinorAt, DensePoly.Subresultant.formalDegree, detSquare]
+    rw [DensePoly.natDegree_eq_size_sub_one f, DensePoly.natDegree_eq_size_sub_one g]
   unfold pscM
   split
-  · exact detSquareM_id _
+  · rfl
   · split
     · rename_i h
-      obtain ⟨rfl, rfl, rfl, hf, hg⟩ := h
+      obtain ⟨rfl, hf, hg⟩ := h
       exact (psc_top f g hf hg).symm
     · split
       · rename_i h
-        obtain ⟨rfl, rfl, rfl, hf, hg⟩ := h
+        obtain ⟨rfl, hf, hg⟩ := h
         exact resultant_eq f g hf hg
       · split
-        · rename_i h
-          obtain ⟨rfl, rfl, hj⟩ := h
-          exact (psc_eq_getD f g hj).symm
-        · exact detSquareM_id _
+        · rename_i hj
+          split
+          · rfl
+          · rw [psc_eq_getD f g hj, ← DensePoly.pscAt_eq]
+            rfl
+        · rename_i hsize _ _ hj
+          rw [hpsc, DensePoly.coeffMinor_above f g j
+            (by rw [← DensePoly.natDegree_eq_size_sub_one f, ← DensePoly.natDegree_eq_size_sub_one g]
+                omega)
+            (by rw [← DensePoly.natDegree_eq_size_sub_one f, ← DensePoly.natDegree_eq_size_sub_one g]
+                omega)]
+          rfl
+
+/-- `pscM` without interruption points: the compiled `psc` of the dense views at their
+degrees (`pscAt_eq`). -/
+def pscAt (f g : DensePoly (Poly n)) (j : Nat) : Poly n := Id.run (pscM (pure ()) f g j)
+
+theorem pscAt_eq (f g : DensePoly (Poly n)) (j : Nat) :
+    pscAt f g j = psc f g f.natDegree g.natDegree j :=
+  pscM_id f g j
 
 end Poly
 
@@ -532,7 +546,7 @@ theorem collinsProjectionM_id (F : List (DensePoly (Poly n))) :
 `HexResultant`'s `collinsProjectionWith` of the dense views, with the
 Laplace determinant, normalized, without constants and duplicates, before
 factoring. -/
-def collinsRaw (k : Nat) (family : List (Poly n)) : List (Poly n) :=
+noncomputable def collinsRaw (k : Nat) (family : List (Poly n)) : List (Poly n) :=
   let views := (family.map Poly.normalize).eraseDups.map (Poly.toDense k)
   (DensePoly.collinsProjectionWith Poly.detSquare views).foldl (fun out p =>
     let q := Poly.normalize p
@@ -543,7 +557,7 @@ the principal subresultant coefficients of every reductum of `q` with every
 reductum of `d`. Together with `collinsRaw k [q]` and `collinsRaw k [d]` they
 make up `collinsRaw k [q, d]`, up to the sign of each member, since
 `psc s r = ± psc r s`. Normalized, without constants and duplicates. -/
-def crossRaw (k : Nat) (q d : Poly n) : List (Poly n) :=
+noncomputable def crossRaw (k : Nat) (q d : Poly n) : List (Poly n) :=
   let tq := (DensePoly.reducta (Poly.toDense k (Poly.normalize q))).eraseDups
   let td := (DensePoly.reducta (Poly.toDense k (Poly.normalize d))).eraseDups
   (tq.flatMap fun r => td.flatMap fun s =>

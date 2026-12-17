@@ -20,7 +20,9 @@ Mode: always (core); `if_available` (CI), with Z3 and python-flint required unde
 `HEX_REQUIRE_ORACLES=1` and cvc5 `if_available` even then.
 Covered operations:
 - Recursive views: `Poly.level`, `coeffsIn`, `reductaIn`, `derivIn`, `normalize`, `factors`.
-- Projection: `Poly.detSquare`, `Poly.psc`, `collinsRaw`, `project` (reusing `HexResultant.Collins`).
+- Projection: the Laplace determinant `SubresultantMinor.det` behind `Poly.detSquare`, the compiled
+  `Poly.pscAt`, the kernel specification `Poly.psc`, `collinsRaw`, `project` (reusing
+  `HexResultant.Collins`).
 - Resultant certificates: `Chain.produce`, `Chain.check`, `Chain.Kron.check`, `Chain.certify`,
   `Chain.resultant`, `Chain.checkFor`, `Chain.linearRes`, `Chain.subst`.
 - Lifting: `specialize`, `rootsOver`, `nullified`, `ratBetween`, `simplestBetween`.
@@ -133,36 +135,37 @@ private def xyMinusX : RealFormula.Poly 2 := x * y - x
 -- `psc₀` of two univariate polynomials is their resultant `Res(f, g) = ∏_{f(α) = 0} g(α)` for
 -- monic `f`: with `f = y² - 2`, `g = y³ - y + 1 ≡ y + 1 (mod f)`, so
 -- `Res(f, g) = (√2 + 1)(1 - √2) = -1`.
-#guard Poly.psc (Poly.toDense 1 (y * y - c 2)) (Poly.toDense 1 (y * y * y - y + c 1)) 2 3 0 ==
+#guard Poly.pscAt (Poly.toDense 1 (y * y - c 2)) (Poly.toDense 1 (y * y * y - y + c 1)) 0 ==
   c (-1)
 
--- A determinant needing a pivot swap, a polynomial determinant, and the empty one.
-#guard Poly.detSquare (n := 2) (size := 2) (fun i j => if i = j then 0 else c 1) == c (-1)
-#guard Poly.detSquare (size := 2) (fun i j => #[#[x, y], #[c 1, c 1]][i]![j]!) == x - y
-#guard Poly.detSquare (n := 2) (size := 0) (fun _ _ => 0) == 1
+-- The Laplace determinant of `Poly.detSquare`, a kernel specification without a compiled body:
+-- a determinant needing a pivot swap, a polynomial determinant, and the empty one.
+#guard SubresultantMinor.det (R := RealFormula.Poly 2) (n := 2) (fun i j => if i = j then 0 else c 1) == c (-1)
+#guard SubresultantMinor.det (n := 2) (fun i j => #[#[x, y], #[c 1, c 1]][i]![j]!) == x - y
+#guard SubresultantMinor.det (R := RealFormula.Poly 2) (n := 0) (fun _ _ => 0) == 1
 -- Size 8: an upper-triangular matrix is the product of its diagonal, whatever lies above it;
 -- size 6: the matrix of the cycle `i ↦ i + 1 mod 6`, an odd permutation, scaled by `y`.
 #guard
   let diag := #[x, y, x, y, x + c 1, y - c 1, c 2, c (-1)]
-  Poly.detSquare (n := 2) (size := 8) (fun i j =>
+  SubresultantMinor.det (R := RealFormula.Poly 2) (n := 8) (fun i j =>
     if j.val < i.val then 0
     else if i = j then diag[i.val]!
     else x * y + c ((i.val + j.val : Nat) : Int)) == diag.foldl (· * ·) (c 1)
-#guard Poly.detSquare (n := 2) (size := 6) (fun i j =>
+#guard SubresultantMinor.det (R := RealFormula.Poly 2) (n := 6) (fun i j =>
     if j.val = (i.val + 1) % 6 then y else 0) == -(y * y * y * y * y * y)
 
 -- Equal pairs: on a reductum and itself the Laplace determinant gives the closed form
 -- `selfPscs`, zero below the degree (two equal columns) and the empty determinant `1` at it.
 #guard [y * y - x, y * y * y - x * y + c 1].all fun f =>
   let v := Poly.toDense 1 f
-  DensePoly.Subresultant.pscsWith Poly.detSquare v v == DensePoly.selfPscs v &&
+  DensePoly.Subresultant.pscsWith SubresultantMinor.det v v == DensePoly.selfPscs v &&
     DensePoly.selfPscs v == List.replicate v.natDegree 0 ++ [1]
 
 -- Chain certificates return the Laplace resultant, over one base variable.
 private def chainAgrees (v w : DensePoly (RealFormula.Poly 1)) : Bool :=
   match Chain.check 1 (Chain.coeffLists v) (Chain.coeffLists w) (Chain.produce v w) with
   | some r =>
-    MvPoly.Kernel.beq r (MvPoly.Kernel.toList (Poly.psc v w v.natDegree w.natDegree 0))
+    MvPoly.Kernel.beq r (MvPoly.Kernel.toList (Poly.pscAt v w 0))
   | none => false
 
 private def chainRejects (v w : DensePoly (RealFormula.Poly 1)) : Bool :=
@@ -217,7 +220,7 @@ private def kronAt (v w : DensePoly (RealFormula.Poly 1))
 private def kronAgrees (v w : DensePoly (RealFormula.Poly 1)) : Bool :=
   match kronAt v w with
   | some r =>
-    MvPoly.Kernel.beq r (MvPoly.Kernel.toList (Poly.psc v w v.natDegree w.natDegree 0))
+    MvPoly.Kernel.beq r (MvPoly.Kernel.toList (Poly.pscAt v w 0))
   | none => false
 
 #guard kronAgrees qa qb
@@ -387,7 +390,7 @@ private def lcPoly : RealFormula.Poly 2 := x * y * y + y - c 1
 -- The coefficient slice of the unnormalized projection, ahead of the subresultant
 -- coefficients: the coefficients of each reductum `0, -1, y - 1, x y² + y - 1` in turn, the
 -- leading coefficient `x` last.
-#guard (DensePoly.collinsProjectionWith Poly.detSquare
+#guard (DensePoly.collinsProjectionWith SubresultantMinor.det
     [Poly.toDense 1 lcPoly]).take 7 ==
   [c 0, c (-1), c (-1), c 1, c (-1), c 1, x]
 
@@ -395,13 +398,14 @@ private def lcPoly : RealFormula.Poly 2 := x * y * y + y - c 1
 -- coefficient `psc₀` of `x y² + y - 2` and its derivative is `Res = -x (1 + 8x)`, zero at
 -- `x = 0`, where the degree drops; at the specialized degrees `(1, 0)` that of `y - 2` and
 -- `1` is the unit `1`, and at the formal degrees `(2, 1)` the same pair has `psc₀ = 0`, since
--- both padded leading coefficients vanish and the first column of the matrix is zero.
+-- both padded leading coefficients vanish and the first column of the matrix is zero. The
+-- formal-degree `Poly.psc` has no compiled body; the kernel checks it.
 #guard
   let v := Poly.toDense 1 (x * y * y + y - c 2)
   let w := Poly.toDense 1 (y - c 2)
-  let formal := Poly.psc v v.derivative 2 1 0
-  formal == -(c 8 * x * x + x) &&
-    Poly.psc w w.derivative 1 0 0 == 1 && Poly.psc w w.derivative 2 1 0 == 0
+  Poly.pscAt v v.derivative 0 == -(c 8 * x * x + x) && Poly.pscAt w w.derivative 0 == 1
+example : Poly.psc (Poly.toDense 1 (y - c 2)) (Poly.toDense 1 (y - c 2)).derivative 2 1 0 = 0 := by
+  decide +kernel
 
 -- `(x - y)²` projects to `x` alone: its coefficients `1, -2x, x²` factor into `x`, and its
 -- discriminant vanishes.

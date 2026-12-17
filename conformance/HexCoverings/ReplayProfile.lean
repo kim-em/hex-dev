@@ -200,7 +200,7 @@ def ablRefutation (mode : Nat) (op : Covering.Operator) (n : Nat) (φ : Kernel.B
 coefficients, `1` the subresultant coefficients of each reductum with its
 derivative, `2` those of pairs of distinct reducta. (Each reductum's pairing
 with itself is listed in closed form, `DensePoly.selfPscs`.) -/
-def singlePart (k : Nat) (f : KPoly) (part : Nat) : List KPoly :=
+noncomputable def singlePart (k : Nat) (f : KPoly) (part : Nat) : List KPoly :=
   let T : List (DensePoly (RealFormula.Poly k)) := (DensePoly.reducta (Covering.view k f)).eraseDups
   let pairs : List (DensePoly (RealFormula.Poly k) × DensePoly (RealFormula.Poly k)) :=
     (T.zipIdx.flatMap fun (r, i) => (T.drop i).map fun s => (r, s))

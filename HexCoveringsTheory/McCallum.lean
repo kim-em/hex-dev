@@ -49,7 +49,7 @@ namespace HexCoveringsTheory
 variable {k : ℕ}
 
 /-- The checker's resultant of two dense views, at index `0` and their actual degrees. -/
-abbrev res (f g : DensePoly (RealFormula.Poly k)) : KPoly :=
+noncomputable abbrev res (f g : DensePoly (RealFormula.Poly k)) : KPoly :=
   MvPoly.Kernel.toList
     (DensePoly.Subresultant.pscWith Poly.detSquare f.natDegree g.natDegree 0 f g)
 

@@ -41,12 +41,20 @@ open Hex Hex.RealFormula
 
 variable {k : Nat}
 
-/-- `Res(f, g)` as a kernel list, by the Laplace determinant of the Sylvester matrix. Compiled
-(`Poly.psc_eq_impl`), a matrix of at most `2 × 2` is expanded directly, and otherwise the
-value is a power of a leading coefficient when an input is constant, read off one Brown run,
-or the closed form for a zero input. -/
-def laplace (f g : DensePoly (Poly k)) : KPoly :=
+/-- `Res(f, g)` as a kernel list, by the Laplace determinant of the Sylvester matrix: a kernel
+specification, compiled through `laplaceImpl` (`laplace_eq_impl`). -/
+noncomputable def laplace (f g : DensePoly (Poly k)) : KPoly :=
   MvPoly.Kernel.toList (Poly.psc f g f.natDegree g.natDegree 0)
+
+/-- The compiled `laplace`: `Poly.pscAt` at index `0`. A matrix of at most `2 × 2` is expanded
+directly; otherwise the value is a power of a leading coefficient when an input is constant,
+the closed form for a zero input, or Brown's subresultant sequence. -/
+def laplaceImpl (f g : DensePoly (Poly k)) : KPoly :=
+  MvPoly.Kernel.toList (Poly.pscAt f g 0)
+
+@[csimp] theorem laplace_eq_impl : @laplace = @laplaceImpl := by
+  funext k f g
+  rw [laplace, laplaceImpl, Poly.pscAt_eq]
 
 /-- `laplace` in a monad (`Poly.pscM`): the same value, expanded directly with no checkpoint
 when the Sylvester matrix is at most `2 × 2`; otherwise, with no checkpoint, a power of a
@@ -54,7 +62,7 @@ leading coefficient when an input is a nonzero constant (`Poly.topPsc`) and the 
 a zero input; otherwise computed by Brown's subresultant sequence after one `tick` (no
 checkpoint inside it). -/
 def laplaceM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly k)) : m KPoly :=
-  return MvPoly.Kernel.toList (← Poly.pscM tick f g f.natDegree g.natDegree 0)
+  return MvPoly.Kernel.toList (← Poly.pscM tick f g 0)
 
 /-- Equality of lists of kernel lists. -/
 def eqLists : List KPoly → List KPoly → Bool
@@ -149,7 +157,7 @@ def resultant (k : Nat) (w : Option Witness) (f g : List KPoly) : KPoly :=
       | none => laplace (Fp (k := k) f) (Fp g)
 
 /-- `resultant` in a monad, running `tick` before the resultant and as `laplaceM` in its
-fallback (Brown's sequence after one more tick for nonzero inputs, none inside it). Native only: it is not proved equal to `resultant`, and serves the
+fallback (one tick before Brown's sequence when it runs, none inside it). Native only: it is not proved equal to `resultant`, and serves the
 native pre-checks (`Hex.CAD.Cert.mcProjectionM`), whose verdicts only decide early rejection
 before the kernel evaluates `resultant` itself. -/
 def resultantM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (w : Option Witness)
@@ -180,8 +188,7 @@ the substitution when an input is linear (`linearRes`), and `none` with the Lapl
 when `produce`'s certificate is rejected (a constant input, or exponents beyond the packing
 bounds). The certificate is checked at its point when `preferPoint` says so, and in packed
 monomials otherwise or if the point rejects it. Runs `tick` first, before each check and as
-`laplaceM` in the fallback (Brown's sequence after one more tick for nonzero inputs, none inside
-it). -/
+`laplaceM` in the fallback (one tick before Brown's sequence when it runs, none inside it). -/
 def certifyM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly k)) :
     m (Option Witness × KPoly) := do
   tick

@@ -278,7 +278,7 @@ def eliminant (s : Array RAN) (p : Poly n) : Option ZPoly := do
     let d := Poly.degIn i q
     if d = 0 then continue
     let m : Poly n := minPolyIn i s[i]!
-    let r := Poly.psc (Poly.toDense i m) (Poly.toDense i q) (Poly.degIn i m) d 0
+    let r := Poly.pscAt (Poly.toDense i m) (Poly.toDense i q) 0
     if r = 0 then none
     q := r
   let cs ← (Poly.coeffsIn k q).mapM constValue?

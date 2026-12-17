@@ -547,7 +547,11 @@ constructor. It does not alter the resultant or discriminant contracts.
   at `n = deg g`, zero elsewhere, with the swap sign when `deg g > deg f` and
   the closed form for zero inputs. `pscsWith_det` proves it equal to
   `Subresultant.pscsWith SubresultantMinor.det` for all inputs, so a caller
-  needing the Laplace list may compute this one instead.
+  needing the Laplace list may compute this one instead. `pscAt f g j` (and
+  `pscAtM`) is `(pscs f g).getD j 0` (`pscAt_eq`, all inputs) from the same run
+  stopped at the first chain polynomial of degree at most `j`, with no
+  pseudo-division below degree `j`. `coeffMinor_above` gives the coefficient
+  above the smaller degree, `0` for a nonempty matrix (a zero last column).
 - `HexResultantTheory/Discriminant.lean`: discriminant correspondence and
   the algebraic identities needed downstream. In characteristic zero, for
   positive-degree `f` and `g`, this includes
@@ -641,6 +645,9 @@ External oracles: python-flint (`fmpz_poly.resultant`) and cypari2
 - `pscs f g`: one Brown run, so `O((m + 1)(n + 1))` coefficient
   operations, against the factorial Laplace expansion of each of the
   `min(m, n) + 1` coefficient minors in `pscsWith SubresultantMinor.det`.
+- `pscAt f g j`: the steps of that run from the top down to the first
+  chain polynomial of degree at most `j`, so at most the cost of `pscs`,
+  without the pseudo-divisions below degree `j`.
 
 Sylvester+Bareiss costs `O((n+m)³)` coefficient operations on
 intermediate values of the same bit-length, so the subresultant chain

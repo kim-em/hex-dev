@@ -51,7 +51,8 @@ directly, and redundant cells are pruned before each projection.
   companion identifies it with Tau Ceti's `Finset.collinsProjection` up to
   the sign of each member, with
   principal subresultant coefficients evaluated by Laplace expansion
-  (`Poly.detSquare`), which the kernel reduces during replay.
+  (`Poly.detSquare`, a kernel-only specification), which the kernel reduces
+  during replay; compiled code reads them off Brown runs.
 - `specialize`, `rootsOver` and `nullified` lift over a canonical sample,
   with exact rational and integer fast paths. With one irrational
   coordinate `γ`, `Sample.eval` and `Sample.sign` compute in `ℚ(γ)`.
@@ -140,9 +141,10 @@ its McCallum variant `HexCoveringsTheory.Covering.checkRefutationMc_sound`,
 and `HexCoveringsTheory.checkRefutation_sound`):
 `checkRefutation n φ.kernelBody cert = true → ¬ ∃ ρ : Fin n → ℝ, φ.toProp ρ`.
 The compiled checker accepts every `unsat` fixture, and the kernel replays
-refutations: the projection's determinant is Laplace expansion, because the
-well-founded recursion of `MvPoly.divExact?` (which Bareiss elimination needs)
-does not reduce in the kernel.
+refutations: the projection's determinant is Laplace expansion, which the
+kernel reduces structurally; a kernel-reducible Bareiss elimination with a
+fuel-bounded exact quotient is within 10% of it on the corpus projections
+(`HexCoverings/Projection.lean`).
 
 ## Verification
 

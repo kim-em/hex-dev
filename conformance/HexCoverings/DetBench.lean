@@ -45,7 +45,7 @@ def projectionWith (det : ∀ {size : Nat},
   (qs.filter fun q => !q.isEmpty).eraseDups
 
 /-- The projection with the Laplace determinant. -/
-def laplace (k : Nat) (family : List KPoly) : List KPoly :=
+noncomputable def laplace (k : Nat) (family : List KPoly) : List KPoly :=
   projectionWith (k := k) Poly.detSquare family
 
 /-- The exact-division loop of `divExactAux`, structurally recursive in a fuel
