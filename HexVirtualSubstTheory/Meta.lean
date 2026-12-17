@@ -38,14 +38,51 @@ def quoteCmp : Cmp → Expr
   | .eq => mkConst ``Cmp.eq | .ne => mkConst ``Cmp.ne | .lt => mkConst ``Cmp.lt
   | .le => mkConst ``Cmp.le | .gt => mkConst ``Cmp.gt | .ge => mkConst ``Cmp.ge
 
-/-- Quote a list-form formula. -/
-def quoteFormula : Formula → Expr
-  | .atom p c => mkApp2 (mkConst ``Kernel.Body.atom) (toExpr p) (quoteCmp c)
-  | .tt => mkConst ``Kernel.Body.tt
-  | .ff => mkConst ``Kernel.Body.ff
-  | .not p => mkApp (mkConst ``Kernel.Body.not) (quoteFormula p)
-  | .and p q => mkApp2 (mkConst ``Kernel.Body.and) (quoteFormula p) (quoteFormula q)
-  | .or p q => mkApp2 (mkConst ``Kernel.Body.or) (quoteFormula p) (quoteFormula q)
+/-- `toExpr p` for the terms of an atom, folded in constant native stack. -/
+def quoteTerms (p : MvPoly.Kernel.PolyList Int) : Expr :=
+  let ty := toTypeExpr (List Nat × Int)
+  let cons := mkApp (mkConst ``List.cons [0]) ty
+  p.foldr (fun t acc => mkApp2 cons (toExpr t) acc) (mkApp (mkConst ``List.nil [0]) ty)
+
+/-- `quoteFormula` in constant native stack: a postorder walk whose pending connectives
+(`.inr`) and subformulas (`.inl`) are kept on an explicit stack. -/
+def quoteFormulaDeep (φ : Formula) : Expr := Id.run do
+  let mut todo : Array (Formula ⊕ Formula) := #[.inl φ]
+  let mut out : Array Expr := #[]
+  while true do
+    let some item := todo.back? | break
+    todo := todo.pop
+    match item with
+    | .inl f =>
+      match f with
+      | .atom p c => out := out.push (mkApp2 (mkConst ``Kernel.Body.atom) (quoteTerms p) (quoteCmp c))
+      | .tt => out := out.push (mkConst ``Kernel.Body.tt)
+      | .ff => out := out.push (mkConst ``Kernel.Body.ff)
+      | .not p => todo := (todo.push (.inr f)).push (.inl p)
+      | .and p q | .or p q => todo := ((todo.push (.inr f)).push (.inl q)).push (.inl p)
+    | .inr f =>
+      match f with
+      | .not _ => out := out.pop.push (mkApp (mkConst ``Kernel.Body.not) out.back!)
+      | .and .. | .or .. =>
+        let b := out.back!
+        let out' := out.pop
+        let k := if f matches .and .. then ``Kernel.Body.and else ``Kernel.Body.or
+        out := out'.pop.push (mkApp2 (mkConst k) out'.back! b)
+      | _ => pure ()
+  return out.back!
+
+/-- Quote a list-form formula: by recursion to depth 512, below which `quoteFormulaDeep`
+takes over, so that deep formulas do not exhaust the native stack. -/
+def quoteFormula (φ : Formula) : Expr := go 512 φ
+where
+  go : Nat → Formula → Expr
+  | 0, φ => quoteFormulaDeep φ
+  | _ + 1, .atom p c => mkApp2 (mkConst ``Kernel.Body.atom) (quoteTerms p) (quoteCmp c)
+  | _ + 1, .tt => mkConst ``Kernel.Body.tt
+  | _ + 1, .ff => mkConst ``Kernel.Body.ff
+  | d + 1, .not p => mkApp (mkConst ``Kernel.Body.not) (go d p)
+  | d + 1, .and p q => mkApp2 (mkConst ``Kernel.Body.and) (go d p) (go d q)
+  | d + 1, .or p q => mkApp2 (mkConst ``Kernel.Body.or) (go d p) (go d q)
 
 private def quoteNatList (l : List Nat) : Expr := toExpr l
 
@@ -78,12 +115,41 @@ def quoteLeaf : Leaf → Expr
         mkApp3 (mkConst ``Product.mk) (toExpr t.factors) (toExpr t.squares) (mkNatLit t.weight)))
       (toExpr eqs)
 
-def quoteRefutation : Refutation → Expr
-  | .leaf r => mkApp (mkConst ``Refutation.leaf) (quoteLeaf r)
-  | .branch i l r =>
-    mkApp3 (mkConst ``Refutation.branch) (mkNatLit i) (quoteRefutation l) (quoteRefutation r)
-  | .elim r => mkApp (mkConst ``Refutation.elim) (quoteRefutation r)
-  | .swap j r => mkApp2 (mkConst ``Refutation.swap) (mkNatLit j) (quoteRefutation r)
+/-- `quoteRefutation` in constant native stack, walking as `quoteFormulaDeep` does. -/
+def quoteRefutationDeep (r : Refutation) : Expr := Id.run do
+  let mut todo : Array (Refutation ⊕ Refutation) := #[.inl r]
+  let mut out : Array Expr := #[]
+  while true do
+    let some item := todo.back? | break
+    todo := todo.pop
+    match item with
+    | .inl t =>
+      match t with
+      | .leaf l => out := out.push (mkApp (mkConst ``Refutation.leaf) (quoteLeaf l))
+      | .branch _ l r => todo := ((todo.push (.inr t)).push (.inl r)).push (.inl l)
+      | .elim r | .swap _ r => todo := (todo.push (.inr t)).push (.inl r)
+    | .inr t =>
+      match t with
+      | .branch i .. =>
+        let b := out.back!
+        let out' := out.pop
+        out := out'.pop.push (mkApp3 (mkConst ``Refutation.branch) (mkNatLit i) out'.back! b)
+      | .elim _ => out := out.pop.push (mkApp (mkConst ``Refutation.elim) out.back!)
+      | .swap j _ => out := out.pop.push (mkApp2 (mkConst ``Refutation.swap) (mkNatLit j) out.back!)
+      | .leaf _ => pure ()
+  return out.back!
+
+/-- Quote a refutation: by recursion to depth 512, below which `quoteRefutationDeep` takes
+over. -/
+def quoteRefutation (r : Refutation) : Expr := go 512 r
+where
+  go : Nat → Refutation → Expr
+  | 0, r => quoteRefutationDeep r
+  | _ + 1, .leaf l => mkApp (mkConst ``Refutation.leaf) (quoteLeaf l)
+  | d + 1, .branch i l r =>
+    mkApp3 (mkConst ``Refutation.branch) (mkNatLit i) (go d l) (go d r)
+  | d + 1, .elim r => mkApp (mkConst ``Refutation.elim) (go d r)
+  | d + 1, .swap j r => mkApp2 (mkConst ``Refutation.swap) (mkNatLit j) (go d r)
 
 def quoteQuantifier : Quantifier → Expr
   | .existsReal => mkConst ``Quantifier.existsReal
@@ -145,7 +211,7 @@ def literalParts (p : Expr) :
     MetaM (Expr × Expr × Expr × List Quantifier × Formula) := do
   let parts ← mkAppM ``kernelParts #[p]
   let (qsV, φV) ← evalParts parts
-  let qsE ← mkListLit (mkConst ``Quantifier) (qsV.map quoteQuantifier)
+  let qsE := quoteList (mkConst ``Quantifier) (qsV.map quoteQuantifier)
   let φE := quoteFormula φV
   let lit ← mkAppM ``Prod.mk #[qsE, φE]
   let hp ← addClosedProof (← mkEq parts lit) (← mkEqRefl lit)
@@ -173,7 +239,7 @@ def planOf (n : Nat) (qs : List Quantifier) (steps : Array (Nat × Nat × Formul
   let plan := (Kernel.blocks qs).foldl (fun (acc : Nat × Array (List Nat)) (_, b) =>
     (acc.1 + b, acc.2.push (byStart.getD acc.1 []).reverse)) (n, #[]) |>.2.toList
   let natList := mkApp (mkConst ``List [0]) (mkConst ``Nat)
-  mkListLit natList (← plan.mapM fun o => mkListLit (mkConst ``Nat) (o.map mkNatLit))
+  return quoteList natList (plan.map fun o => quoteList (mkConst ``Nat) (o.map mkNatLit))
 
 /-- A step of a replayed trace: one elimination of `qeTraced`, at the block
 starting at `s`, of coordinate `j`, leaving `χ`; or a batch at that block, the
@@ -354,7 +420,7 @@ def traceProof (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget)
   let prefixes ← IO.mkRef ({} : Std.HashMap Nat Expr)
   let quotePrefix (l : Nat) : MetaM Expr := do
     if let some e := (← prefixes.get)[l]? then return e
-    let e ← mkListLit qT ((qsA.extract 0 l).toList.map quoteQuantifier)
+    let e := quoteList qT ((qsA.extract 0 l).toList.map quoteQuantifier)
     prefixes.modify (·.insert l e)
     return e
   let ty ← mkArrow (mkApp (mkConst ``Fin) (mkNatLit n)) (mkConst ``Real)
@@ -419,7 +485,7 @@ def traceProof (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget)
         φk := σ
         φE := σE
       let χE := quoteFormula χ
-      let selE ← mkListLit natT (sel.map mkNatLit)
+      let selE := quoteList natT (sel.map mkNatLit)
       let rhs := mkApp2 (mkConst ``Option.some [0]) (mkConst ``Formula) χE
       let he ← addClosedProof
         (← mkEq (mkApp4 (mkConst ``Kernel.elimBatch) (quoteQuantifier q) (mkNatLit m) selE φE) rhs)
@@ -502,7 +568,7 @@ def eliminate (source : Expr) (params : Array Expr := #[]) (budget : Budget := {
     let proof ← compose r (fun h ρ => mkAppM ``qeLit_correct #[hp, h, ρ]) h
     return { reified := r, formula := ψ, quantifiers := [], reason := none, route := "prenex", proof }
   | .residual qs ψ reason =>
-    let qsE ← mkListLit (mkConst ``Quantifier) (qs.map quoteQuantifier)
+    let qsE := quoteList (mkConst ``Quantifier) (qs.map quoteQuantifier)
     let rhs := mkApp3 (mkConst ``Kernel.Outcome.residual) qsE (quoteFormula ψ) (quoteReason reason)
     let h ← addClosedProof (← mkEq lhs rhs) (← mkEqRefl rhs)
     let proof ← compose r (fun h ρ => mkAppM ``qeLit_residual #[hp, h, ρ]) h
