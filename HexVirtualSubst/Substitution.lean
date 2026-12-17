@@ -600,15 +600,18 @@ def atomsUpTo2Cut : Nat → @& Formula → Nat → Nat
   | 0, φ, a => atomsUpTo2Go [φ] a
   | _ + 1, .atom _ _, a => a + 1
   | _ + 1, .tt, a | _ + 1, .ff, a => a
-  | k + 1, .not p, a => atomsUpTo2Cut k p a
+  | k + 1, .not p, a => atomsUpTo2Cut (k + 1) p a
   | k + 1, .and p q, a | k + 1, .or p q, a =>
-    let a := atomsUpTo2Cut k p a; if 2 ≤ a then a else atomsUpTo2Cut k q a
+    let a := atomsUpTo2Cut k p a; if 2 ≤ a then a else atomsUpTo2Cut (k + 1) q a
 
-theorem atomsUpTo2Cut_eq (k : Nat) :
-    ∀ (φ : Formula) (a : Nat), atomsUpTo2Cut k φ a = atomsUpTo2 φ a := by
-  induction k with
-  | zero => intro φ a; rw [atomsUpTo2Cut, atomsUpTo2Go_cons, atomsUpTo2Go]; split <;> rfl
-  | succ k ih => intro φ a; cases φ <;> simp [atomsUpTo2Cut, atomsUpTo2, ih]
+theorem atomsUpTo2Cut_eq : ∀ (k : Nat) (φ : Formula) (a : Nat),
+    atomsUpTo2Cut k φ a = atomsUpTo2 φ a
+  | 0, φ, a => by rw [atomsUpTo2Cut, atomsUpTo2Go_cons, atomsUpTo2Go]; split <;> rfl
+  | _ + 1, .atom _ _, _ | _ + 1, .tt, _ | _ + 1, .ff, _ => by
+    simp only [atomsUpTo2Cut, atomsUpTo2]
+  | k + 1, .not p, a => by rw [atomsUpTo2Cut, atomsUpTo2Cut_eq (k + 1) p, atomsUpTo2]
+  | k + 1, .and p q, a | k + 1, .or p q, a => by
+    simp only [atomsUpTo2Cut, atomsUpTo2, atomsUpTo2Cut_eq k p, atomsUpTo2Cut_eq (k + 1) q]
 
 /-- `atomsUpTo2` at bounded native stack (`atomsUpTo2_eq_atomsUpTo2Impl`). -/
 @[inline] def atomsUpTo2Impl (φ : Formula) (a : Nat) : Nat := atomsUpTo2Cut 64 φ a

@@ -185,21 +185,24 @@ theorem chainGo_cons (conj : Bool) :
 def chainCut (conj : Bool) : Nat → Bool → @& Formula → List (Bool × Formula) → List (Bool × Formula)
   | 0, pos, φ, acc => chainGo conj [(pos, φ)] acc
   | k + 1, pos, .and p q, acc =>
-    if pos == conj then chainCut conj k pos p (chainCut conj k pos q acc)
+    if pos == conj then chainCut conj (k + 1) pos p (chainCut conj k pos q acc)
     else (pos, .and p q) :: acc
   | k + 1, pos, .or p q, acc =>
-    if pos != conj then chainCut conj k pos p (chainCut conj k pos q acc) else (pos, .or p q) :: acc
-  | k + 1, pos, .not p, acc => chainCut conj k (!pos) p acc
+    if pos != conj then chainCut conj (k + 1) pos p (chainCut conj k pos q acc)
+    else (pos, .or p q) :: acc
+  | k + 1, pos, .not p, acc => chainCut conj (k + 1) (!pos) p acc
   | _ + 1, pos, .atom p c, acc => (pos, .atom p c) :: acc
   | _ + 1, pos, .tt, acc => (pos, .tt) :: acc
   | _ + 1, pos, .ff, acc => (pos, .ff) :: acc
 
-theorem chainCut_eq (conj : Bool) (k : Nat) :
-    ∀ (pos : Bool) (φ : Formula) (acc : List (Bool × Formula)),
-      chainCut conj k pos φ acc = chain conj pos φ acc := by
-  induction k with
-  | zero => intro pos φ acc; rw [chainCut, chainGo_cons, chainGo]
-  | succ k ih => intro pos φ acc; cases φ <;> simp [chainCut, chain, ih]
+theorem chainCut_eq (conj : Bool) :
+    ∀ (k : Nat) (pos : Bool) (φ : Formula) (acc : List (Bool × Formula)),
+      chainCut conj k pos φ acc = chain conj pos φ acc
+  | 0, pos, φ, acc => by rw [chainCut, chainGo_cons, chainGo]
+  | _ + 1, _, .atom _ _, _ | _ + 1, _, .tt, _ | _ + 1, _, .ff, _ => by simp [chainCut, chain]
+  | k + 1, pos, .not p, acc => by rw [chainCut, chainCut_eq conj (k + 1) (!pos) p, chain]
+  | k + 1, pos, .and p q, acc | k + 1, pos, .or p q, acc => by
+    simp only [chainCut, chain, chainCut_eq conj k pos q, chainCut_eq conj (k + 1) pos p]
 
 /-- `chain` at bounded native stack (`chain_eq_chainRun`). -/
 @[inline] def chainRun (conj pos : Bool) (φ : Formula) (acc : List (Bool × Formula)) :
@@ -1343,6 +1346,62 @@ theorem hashBuild_map (conj : Bool) :
     simp only [List.map_cons] at ih ⊢
     rw [hashBuild, ih, build]
     cases conj <;> rfl
+
+theorem hashBuild_cons (conj : Bool) (x : UInt64) :
+    ∀ {l : List UInt64}, l ≠ [] →
+      hashBuild conj (x :: l) = mixHash (if conj then 17 else 19) (mixHash x (hashBuild conj l))
+  | _ :: _, _ => rfl
+
+/-- `hashBuild conj (xs.reverse ++ [h])`, folding from the right end of the list
+(`hashBuildRev_eq`). -/
+def hashBuildRev (conj : Bool) (h : UInt64) : List UInt64 → UInt64
+  | [] => h
+  | x :: xs => hashBuildRev conj (mixHash (if conj then 17 else 19) (mixHash x h)) xs
+
+theorem hashBuild_last (conj : Bool) (x h : UInt64) : ∀ ys : List UInt64,
+    hashBuild conj (ys ++ [mixHash (if conj then 17 else 19) (mixHash x h)]) =
+      hashBuild conj (ys ++ [x, h])
+  | [] => rfl
+  | y :: ys => by
+    simp only [List.cons_append]
+    rw [hashBuild_cons conj y (by simp), hashBuild_cons conj y (by simp),
+      hashBuild_last conj x h ys]
+
+theorem hashBuildRev_eq (conj : Bool) :
+    ∀ (xs : List UInt64) (h : UInt64), hashBuildRev conj h xs = hashBuild conj (xs.reverse ++ [h])
+  | [], _ => rfl
+  | x :: xs, h => by
+    rw [hashBuildRev, hashBuildRev_eq conj xs, hashBuild_last]
+    simp
+
+/-- `hashBuild`, recursing natively over the first `k` hashes and folding the rest from the
+right end (`hashBuildCut_eq`). -/
+def hashBuildCut (conj : Bool) : Nat → List UInt64 → UInt64
+  | _, [] => hashFormula (unit conj)
+  | _, [x] => x
+  | 0, x :: y :: xs =>
+    match (x :: y :: xs).reverse with
+    | [] => hashFormula (unit conj)
+    | h :: rest => hashBuildRev conj h rest
+  | k + 1, x :: y :: xs =>
+    mixHash (if conj then 17 else 19) (mixHash x (hashBuildCut conj k (y :: xs)))
+
+theorem hashBuildCut_eq (conj : Bool) :
+    ∀ (k : Nat) (l : List UInt64), hashBuildCut conj k l = hashBuild conj l
+  | _, [] | _, [_] => by simp only [hashBuildCut, hashBuild]
+  | 0, x :: y :: xs => by
+    rw [hashBuildCut]
+    split
+    · rename_i h; simp at h
+    · rename_i h rest hr
+      rw [hashBuildRev_eq, ← List.reverse_cons, ← hr, List.reverse_reverse]
+  | k + 1, x :: y :: xs => by rw [hashBuildCut, hashBuildCut_eq conj k, hashBuild]
+
+/-- `hashBuild` at bounded native stack (`hashBuild_eq_hashBuildImpl`). -/
+@[inline] def hashBuildImpl (conj : Bool) (l : List UInt64) : UInt64 := hashBuildCut conj 64 l
+
+@[csimp] theorem hashBuild_eq_hashBuildImpl : @hashBuild = @hashBuildImpl := by
+  funext conj l; exact (hashBuildCut_eq conj 64 l).symm
 
 /-- The compiled collect state of a chain (`St.col`): the literal table, the other
 children with their hashes, and whether some literal's condition is `zsign conj`. -/

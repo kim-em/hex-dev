@@ -115,16 +115,19 @@ def nnfCut : Nat → Bool → @& Formula → Formula
   | _ + 1, false, .atom p c => .atom p c.complement
   | _ + 1, true, .tt | _ + 1, false, .ff => .tt
   | _ + 1, true, .ff | _ + 1, false, .tt => .ff
-  | k + 1, pos, .not p => nnfCut k (!pos) p
+  | k + 1, pos, .not p => nnfCut (k + 1) (!pos) p
   | k + 1, true, .and p q => .and (nnfCut k true p) (nnfCut k true q)
   | k + 1, false, .and p q => .or (nnfCut k false p) (nnfCut k false q)
   | k + 1, true, .or p q => .or (nnfCut k true p) (nnfCut k true q)
   | k + 1, false, .or p q => .and (nnfCut k false p) (nnfCut k false q)
 
-theorem nnfCut_eq (k : Nat) : ∀ (pos : Bool) (φ : Formula), nnfCut k pos φ = nnf pos φ := by
-  induction k with
-  | zero => intro pos φ; rw [nnfCut, nnfGo_visit, nnfGo]
-  | succ k ih => intro pos φ; cases pos <;> cases φ <;> simp [nnfCut, nnf, ih]
+theorem nnfCut_eq : ∀ (k : Nat) (pos : Bool) (φ : Formula), nnfCut k pos φ = nnf pos φ
+  | 0, pos, φ => by rw [nnfCut, nnfGo_visit, nnfGo]
+  | _ + 1, true, .atom _ _ | _ + 1, false, .atom _ _ | _ + 1, true, .tt | _ + 1, false, .tt
+  | _ + 1, true, .ff | _ + 1, false, .ff => by simp only [nnfCut, nnf]
+  | k + 1, pos, .not p => by rw [nnfCut, nnfCut_eq (k + 1) (!pos) p, nnf]
+  | k + 1, true, .and p q | k + 1, false, .and p q | k + 1, true, .or p q
+  | k + 1, false, .or p q => by simp only [nnfCut, nnf, nnfCut_eq k _ p, nnfCut_eq k _ q]
 
 /-- `nnf` at bounded native stack (`nnf_eq_nnfImpl`). -/
 @[inline] def nnfImpl (pos : Bool) (φ : Formula) : Formula := nnfCut 64 pos φ

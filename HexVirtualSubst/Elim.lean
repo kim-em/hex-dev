@@ -130,6 +130,108 @@ def substituteWithin (n : Nat) (t : Point) (cap : Nat) :
       | none => none
     | none => none
 
+/-- `substituteWithin` over the pending work `todo` onto the results `rs`, threading the term
+count, at constant native stack (`substituteWithinGo_visit`). -/
+def substituteWithinGo (n : Nat) (t : Point) (cap : Nat) :
+    List Formula.Build → List Formula → Nat → Option (Formula × Nat)
+  | [], [], terms => some (.tt, terms)
+  | [], r :: _, terms => some (r, terms)
+  | .visit (.atom p c) :: todo, rs, terms =>
+    let f := (t.sign n p).cmp c
+    let terms := terms + Formula.termCount f
+    if cap < terms then none else substituteWithinGo n t cap todo (f :: rs) terms
+  | .visit .tt :: todo, rs, terms => substituteWithinGo n t cap todo (.tt :: rs) terms
+  | .visit .ff :: todo, rs, terms => substituteWithinGo n t cap todo (.ff :: rs) terms
+  | .visit (.not φ) :: todo, rs, terms =>
+    substituteWithinGo n t cap (.visit φ :: .not :: todo) rs terms
+  | .visit (.and φ ψ) :: todo, rs, terms =>
+    substituteWithinGo n t cap (.visit φ :: .visit ψ :: .and :: todo) rs terms
+  | .visit (.or φ ψ) :: todo, rs, terms =>
+    substituteWithinGo n t cap (.visit φ :: .visit ψ :: .or :: todo) rs terms
+  | .not :: todo, [], terms => substituteWithinGo n t cap todo [] terms
+  | .not :: todo, r :: rs, terms => substituteWithinGo n t cap todo (mkNot r :: rs) terms
+  | .and :: todo, [], terms | .and :: todo, [_], terms | .or :: todo, [], terms
+  | .or :: todo, [_], terms => substituteWithinGo n t cap todo [] terms
+  | .and :: todo, r :: s :: rs, terms => substituteWithinGo n t cap todo (mkAnd s r :: rs) terms
+  | .or :: todo, r :: s :: rs, terms => substituteWithinGo n t cap todo (mkOr s r :: rs) terms
+termination_by todo => (todo.map Formula.Build.cost).sum
+decreasing_by
+  all_goals simp_wf
+  all_goals try simp [Formula.Build.cost]
+  all_goals first | omega | exact Formula.sizeOf_pos _
+
+theorem substituteWithinGo_visit (n : Nat) (t : Point) (cap : Nat) :
+    ∀ (φ : Formula) (todo : List Formula.Build) (rs : List Formula) (terms : Nat),
+      substituteWithinGo n t cap (.visit φ :: todo) rs terms =
+        match substituteWithin n t cap φ terms with
+        | some (f, terms) => substituteWithinGo n t cap todo (f :: rs) terms
+        | none => none
+  | .atom p c, todo, rs, terms => by
+    rw [substituteWithinGo]; simp only [substituteWithin]; split <;> rfl
+  | .tt, _, _, _ | .ff, _, _, _ => by rw [substituteWithinGo]; rfl
+  | .not φ, todo, rs, terms => by
+    rw [substituteWithinGo, substituteWithinGo_visit n t cap φ]; simp only [substituteWithin]
+    split <;> first | rfl | rw [substituteWithinGo]
+  | .and φ ψ, todo, rs, terms | .or φ ψ, todo, rs, terms => by
+    rw [substituteWithinGo, substituteWithinGo_visit n t cap φ]; simp only [substituteWithin]
+    split
+    · rw [substituteWithinGo_visit n t cap ψ]
+      split <;> first | rfl | rw [substituteWithinGo]
+    · rfl
+
+/-- `substituteWithin`, recursing natively to depth `k` and handing the subformulas below it to
+`substituteWithinGo` (`substituteWithinCut_eq`). -/
+def substituteWithinCut (n : Nat) (t : Point) (cap : Nat) :
+    Nat → @& Formula → Nat → Option (Formula × Nat)
+  | 0, φ, terms => substituteWithinGo n t cap [.visit φ] [] terms
+  | _ + 1, .atom p c, terms =>
+    let f := (t.sign n p).cmp c
+    let terms := terms + Formula.termCount f
+    if cap < terms then none else some (f, terms)
+  | _ + 1, .tt, terms => some (.tt, terms)
+  | _ + 1, .ff, terms => some (.ff, terms)
+  | k + 1, .not p, terms =>
+    match substituteWithinCut n t cap k p terms with
+    | some (f, terms) => some (mkNot f, terms)
+    | none => none
+  | k + 1, .and p q, terms =>
+    match substituteWithinCut n t cap k p terms with
+    | some (f, terms) =>
+      match substituteWithinCut n t cap k q terms with
+      | some (g, terms) => some (mkAnd f g, terms)
+      | none => none
+    | none => none
+  | k + 1, .or p q, terms =>
+    match substituteWithinCut n t cap k p terms with
+    | some (f, terms) =>
+      match substituteWithinCut n t cap k q terms with
+      | some (g, terms) => some (mkOr f g, terms)
+      | none => none
+    | none => none
+
+theorem substituteWithinCut_eq (n : Nat) (t : Point) (cap : Nat) :
+    ∀ (k : Nat) (φ : Formula) (terms : Nat),
+      substituteWithinCut n t cap k φ terms = substituteWithin n t cap φ terms
+  | 0, φ, terms => by
+    rw [substituteWithinCut, substituteWithinGo_visit]
+    split <;> rename_i h <;> simp only [h, substituteWithinGo]
+  | _ + 1, .atom _ _, _ | _ + 1, .tt, _ | _ + 1, .ff, _ => by
+    simp only [substituteWithinCut, substituteWithin]
+  | k + 1, .not φ, terms => by
+    simp only [substituteWithinCut, substituteWithin, substituteWithinCut_eq n t cap k φ]
+  | k + 1, .and φ ψ, terms | k + 1, .or φ ψ, terms => by
+    simp only [substituteWithinCut, substituteWithin, substituteWithinCut_eq n t cap k φ,
+      substituteWithinCut_eq n t cap k ψ]
+
+/-- `substituteWithin` at bounded native stack (`substituteWithin_eq_substituteWithinImpl`). -/
+@[inline] def substituteWithinImpl (n : Nat) (t : Point) (cap : Nat) (φ : Formula) (terms : Nat) :
+    Option (Formula × Nat) :=
+  substituteWithinCut n t cap 64 φ terms
+
+@[csimp] theorem substituteWithin_eq_substituteWithinImpl :
+    @substituteWithin = @substituteWithinImpl := by
+  funext n t cap φ terms; exact (substituteWithinCut_eq n t cap 64 φ terms).symm
+
 /-- The disjuncts `guard ∧ φ[t/x]` of the elimination at the points `pts`,
 built in order, atom by atom. `nodes` counts the nodes of the disjuncts built
 so far, after folding, and `terms` the terms of their guards and of every atom

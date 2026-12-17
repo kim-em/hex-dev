@@ -433,15 +433,17 @@ def xTermsCut (n : Nat) : Nat → @& Formula → Nat → Nat
   | 0, φ, a => xTermsGo n [φ] a
   | _ + 1, .atom p _, a => p.foldl (fun a t => if lastExp n t.1 = 0 then a else a + 1) a
   | _ + 1, .tt, a | _ + 1, .ff, a => a
-  | k + 1, .not p, a => xTermsCut n k p a
+  | k + 1, .not p, a => xTermsCut n (k + 1) p a
   | k + 1, .and p q, a | k + 1, .or p q, a =>
-    let a := xTermsCut n k p a; if 2 ≤ a then a else xTermsCut n k q a
+    let a := xTermsCut n k p a; if 2 ≤ a then a else xTermsCut n (k + 1) q a
 
-theorem xTermsCut_eq (n : Nat) (k : Nat) : ∀ (φ : Formula) (a : Nat),
-    xTermsCut n k φ a = xTerms n φ a := by
-  induction k with
-  | zero => intro φ a; rw [xTermsCut, xTermsGo_cons, xTermsGo]; split <;> rfl
-  | succ k ih => intro φ a; cases φ <;> simp [xTermsCut, xTerms, ih]
+theorem xTermsCut_eq (n : Nat) : ∀ (k : Nat) (φ : Formula) (a : Nat),
+    xTermsCut n k φ a = xTerms n φ a
+  | 0, φ, a => by rw [xTermsCut, xTermsGo_cons, xTermsGo]; split <;> rfl
+  | _ + 1, .atom _ _, _ | _ + 1, .tt, _ | _ + 1, .ff, _ => by simp only [xTermsCut, xTerms]
+  | k + 1, .not p, a => by rw [xTermsCut, xTermsCut_eq n (k + 1) p, xTerms]
+  | k + 1, .and p q, a | k + 1, .or p q, a => by
+    simp only [xTermsCut, xTerms, xTermsCut_eq n k p, xTermsCut_eq n (k + 1) q]
 
 /-- `xTerms` at bounded native stack (`xTerms_eq_xTermsImpl`). -/
 @[inline] def xTermsImpl (n : Nat) (φ : Formula) (a : Nat) : Nat := xTermsCut n 64 φ a
