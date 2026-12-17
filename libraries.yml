@@ -401,7 +401,7 @@ libraries:
     deps: [HexMvPoly, HexBasic]
     mathlib: false
     proof_probes: [bench/HexReflect/ProofProbe]
-    done_through: 4
+    done_through: 5
     status: active
   HexReflectTheory:
     deps: [HexReflect, HexMvPolyTheory, HexModArithTheory]
