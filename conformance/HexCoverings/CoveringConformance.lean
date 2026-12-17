@@ -556,7 +556,8 @@ private def oneSample : Option LiteralSample :=
     let simple := (x1 - k 1) * (x1 - k 3)
     let vals := #[RealAlgebraicNumber.ofRat 1]
     let count : Count := { zero := false, total := 2, below := 0, isRoot := true }
-    match Cert.factOf s vals 1 double 64, Cert.factOf s vals 1 simple 64 with
+    match Cert.factOf s vals 1 double (rootsOver #[] double) 64,
+      Cert.factOf s vals 1 simple (rootsOver #[] simple) 64 with
     | .ok fd, .ok fs =>
       let f := Cert.toK 1 double
       let withSteps (g : List Step → List Step) : Fact :=
@@ -689,7 +690,7 @@ private def xzy : KPoly := MvPoly.Kernel.toList plane
 
 /-- The fact of `x z + y` at a chain point where it vanishes identically. -/
 private def zeroFact (b : Covering.Bound) : Option Fact :=
-  match Cert.factOf b.point.sample #[] 3 plane 64 with
+  match Cert.factOf b.point.sample #[] 3 plane #[] 64 with
   | .ok fact => if (Fact.check b.point.sample 3 xzy fact).any (·.zero) then some fact else none
   | .error _ => none
 

@@ -34,8 +34,8 @@ certificate.
 namespace Hex.Coverings.Covering
 
 open Hex Hex.RealFormula
-open Cert (Point Prod Known LevelInfo need needM pointOfM prodOf prodOfM toK qfAtoms Counts Path
-  memPath isRootOf aboveLo checkConflict kleene)
+open Cert (Point Prod Known LevelInfo Request boundRequests need needM pointOfM prodOf prodOfM
+  toK qfAtoms Counts Path memPath isRootOf aboveLo checkConflict kleene)
 
 /-- `cross`, running `tick` as `pscsM` (before every Brown step). -/
 def crossM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (f g : KPoly) :
@@ -176,9 +176,9 @@ each chain point, child, atom and required family. The error says why export fai
 the export limit when one was hit. -/
 def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Poly n))
     (budget : Budget) (op : Operator := .collins) : Nat → Array RAN → List (LevelInfo n) →
-    List (Tree n) → ExceptT String m Cover
-  | 0, _, _, _ => throw "internal error: export fuel exhausted"
-  | fuel + 1, s, path, children => do
+    List (Request n) → List (Tree n) → ExceptT String m Cover
+  | 0, _, _, _, _ => throw "internal error: export fuel exhausted"
+  | fuel + 1, s, path, pathReqs, children => do
     tick
     let k := s.size
     let fam := unionAll (children.map (·.info.boundary))
@@ -187,9 +187,10 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
     let roots ← fam.toArray.mapM fun p => do
       tick
       return ((← rootsOverM tick s p).toList.mergeSort fun a b => decide (a ≤ b)).toArray
-    let reqs : List (Nat × Poly n) :=
-      (path.zipIdx 1).flatMap (fun (l, j) => l.cell.bounds.filterMap fun k => (l.family[k]?).map (j, ·))
-        ++ fam.map (k + 1, ·)
+    -- Every point of this covering needs facts for the path bounds and the family; their
+    -- roots were isolated once, over the path prefixes and over `s`.
+    let reqs : List (Request n) :=
+      pathReqs ++ (fam.zip roots.toList).map fun (p, rs) => Request.of (k + 1) p rs
     let es := sortedEndpoints (children.map (·.info.cell))
     let defs ← need ((definingPolys k fam roots es).toList.mapM id)
       "internal error: a chain point without a defining polynomial"
@@ -211,6 +212,7 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
       let rc ← need (cell.resolve chain) "internal error: a cell does not resolve on the chain"
       let point ← pointOfM tick (s.push info.sample) reqs budget
       let path' := path ++ [{ cell := rc, family := fam, members : LevelInfo n }]
+      let pathReqs' := pathReqs ++ boundRequests (k + 1) rc fam roots
       match t with
       | .conflict _ =>
         let just := info.boundary ++ info.lower
@@ -230,7 +232,7 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
           else pure none
         pure (Node.conflict cell members point known)
       | .split _ cs =>
-        let sub ← exportCoverM tick atoms budget op fuel (s.push info.sample) path' cs
+        let sub ← exportCoverM tick atoms budget op fuel (s.push info.sample) path' pathReqs' cs
         pure (Node.split cell members point sub)
     -- Over `ℝ⁰` the products are unchecked, but McCallum's projection must still accept
     -- every required family (`projOK`).
@@ -264,7 +266,7 @@ running `tick` through the export (`exportCoverM`). -/
 def refutationM {m : Type → Type} [Monad m] (tick : m Unit) (φ : QF n) (cover : List (Tree n))
     (budget : Budget := {}) (op : Operator := .collins) : ExceptT String m RefutationCert :=
   if n = 0 then pure (.mk [] [] [] [] [0])
-  else exportCoverM tick (qfAtoms φ) budget op (n + 1) #[] [] cover
+  else exportCoverM tick (qfAtoms φ) budget op (n + 1) #[] [] [] cover
 
 /-- Export a refutation certificate from a covering of `x₀`, with the projection of `op`. -/
 def refutation (φ : QF n) (cover : List (Tree n)) (budget : Budget := {})
