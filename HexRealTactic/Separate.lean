@@ -30,7 +30,7 @@ namespace Hex.RealTactic.Separate
 open Lean Meta
 
 /-- Estimates of the closed real terms read so far, and the values of the closed scalars. -/
-abbrev ApproxM := StateRefT (Std.HashMap Expr (Option Float) × Purify.Seen) MetaM
+abbrev ApproxM := StateRefT (Std.HashMap Sym.ExprPtr (Option Float) × Purify.Seen) MetaM
 
 /-- The value of the closed scalar `e`, by `Purify.closedValue?`, sharing its memo. -/
 def scalar (e : Expr) : ApproxM (Option ℚ) := do
@@ -42,14 +42,26 @@ def scalar (e : Expr) : ApproxM (Option ℚ) := do
 mutual
 /-- A finite floating-point estimate of a closed real term, if every operation in it has one.
 A divisor near zero gives none, since rounding may have hidden which side of Lean's `x / 0 = 0`
-the exact value is on. Each distinct subterm is estimated once, so a term built with sharing is
-read with one visit per distinct subterm. -/
+the exact value is on. Each subterm in memory is estimated once, a metadata wrapper included, so
+a term built with sharing is read with one visit per subterm in memory. A chain of wrappers is
+read by a loop down to a cached term or to the term it wraps. -/
 partial def approx (e : Expr) : ApproxM (Option Float) := do
-  let e := e.consumeMData
-  if let some v := (← get).1[e]? then return v
+  if let some v := (← get).1[(⟨e⟩ : Sym.ExprPtr)]? then return v
   Core.checkSystem "rcf separation"
-  let v ← estimate e
-  modify fun (m, s) => (m.insert e v, s)
+  let mut chain := #[]
+  let mut b := e
+  let mut cached := none
+  repeat
+    if let some v := (← get).1[(⟨b⟩ : Sym.ExprPtr)]? then
+      cached := some v
+      break
+    chain := chain.push b
+    let .mdata _ c := b | break
+    b := c
+  let v ← match cached with
+    | some v => pure v
+    | none => estimate b
+  modify fun (m, s) => (chain.foldl (fun m x => m.insert ⟨x⟩ v) m, s)
   return v
 
 /-- The estimate of `e` from the estimates of its operands, as `approx` describes. -/
