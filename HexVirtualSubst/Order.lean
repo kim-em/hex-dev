@@ -147,15 +147,33 @@ theorem rankedOnto_eq (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat →
     rw [rankedOnto, rankedOnto_eq q m n φ deg k, ranked]
     simp
 
-/-- `ranked` at constant native stack (`ranked_eq_rankedImpl`). -/
+/-- `ranked`, recursing natively over the first `d` coordinates and continuing with
+`rankedOnto` (`rankedCut_eq`). -/
+def rankedCut (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → Nat) :
+    Nat → Nat → List Nat → Nat → List ((Nat × Nat × Nat) × Nat)
+  | 0, i, ss, k => rankedOnto q m n φ deg i ss k []
+  | _ + 1, _, _, 0 => []
+  | d + 1, i, ss, k + 1 =>
+    let j := n + i
+    ((if pivot q j m φ then 0 else 1, deg j, ss.headD j), j) :: rankedCut q m n φ deg d (i + 1) ss.tail k
+
+theorem rankedCut_eq (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → Nat) :
+    ∀ (d i : Nat) (ss : List Nat) (k : Nat),
+      rankedCut q m n φ deg d i ss k = ranked q m n φ deg i ss k
+  | 0, i, ss, k => by rw [rankedCut, rankedOnto_eq]; simp
+  | _ + 1, _, _, 0 => rfl
+  | d + 1, i, ss, k + 1 => by rw [rankedCut, rankedCut_eq q m n φ deg d, ranked]
+
+/-- `ranked` at native stack independent of the number of coordinates
+(`ranked_eq_rankedImpl`). Each rank still runs `pivot`, whose walk of `φ` is not covered
+here. -/
 def rankedImpl (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → Nat) (i : Nat)
     (ss : List Nat) (k : Nat) : List ((Nat × Nat × Nat) × Nat) :=
-  rankedOnto q m n φ deg i ss k []
+  rankedCut q m n φ deg 64 i ss k
 
 @[csimp] theorem ranked_eq_rankedImpl : @ranked = @rankedImpl := by
   funext q m n φ deg i ss k
-  rw [rankedImpl, rankedOnto_eq]
-  simp
+  exact (rankedCut_eq q m n φ deg 64 i ss k).symm
 
 /-- `orderBy` with one pass over `slots` and the `O(b log b)` stable merge sort: the same
 ranks and the same order as `orderBy`'s insertion sort (`orderBy_eq_orderByImpl`). -/

@@ -175,7 +175,7 @@ theorem sizeOf_pos (φ : Formula) : 0 < sizeOf φ := by
 /-- `f` folded over the nodes of `todo` in preorder, right child first. The pending
 subformulas are held on a list, so compiled code runs at constant native stack
 (`walk_cons`). -/
-def walk {β : Type} (f : β → Formula → β) : β → List Formula → β
+@[specialize] def walk {β : Type} (f : β → Formula → β) : β → List Formula → β
   | b, [] => b
   | b, .atom p c :: todo => walk f (f b (.atom p c)) todo
   | b, .tt :: todo => walk f (f b .tt) todo
@@ -216,11 +216,26 @@ theorem fold_nodeCount (φ : Formula) (b : Nat) :
     fold (fun n _ => n + 1) b φ = b + nodeCount φ := by
   induction φ generalizing b <;> simp only [fold, nodeCount, *] <;> omega
 
-/-- `nodeCount` at constant native stack (`nodeCount_eq_nodeCountImpl`). -/
-def nodeCountImpl (φ : Formula) : Nat := walk (fun n _ => n + 1) 0 [φ]
+/-- `nodeCount`, recursing natively to depth `k` and walking the subformulas below it
+(`nodeCountCut_eq`). -/
+def nodeCountCut : Nat → Formula → Nat
+  | 0, φ => walk (fun n _ => n + 1) 0 [φ]
+  | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => 1
+  | k + 1, .not p => 1 + nodeCountCut k p
+  | k + 1, .and p q | k + 1, .or p q => 1 + nodeCountCut k p + nodeCountCut k q
+
+theorem nodeCountCut_eq : ∀ (k : Nat) (φ : Formula), nodeCountCut k φ = nodeCount φ
+  | 0, φ => by rw [nodeCountCut, walk_single, fold_nodeCount, Nat.zero_add]
+  | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
+  | k + 1, .not p => by simp only [nodeCountCut, nodeCount, nodeCountCut_eq k p]
+  | k + 1, .and p q | k + 1, .or p q => by
+    simp only [nodeCountCut, nodeCount, nodeCountCut_eq k p, nodeCountCut_eq k q]
+
+/-- `nodeCount` at bounded native stack (`nodeCount_eq_nodeCountImpl`). -/
+def nodeCountImpl (φ : Formula) : Nat := nodeCountCut 64 φ
 
 @[csimp] theorem nodeCount_eq_nodeCountImpl : @nodeCount = @nodeCountImpl := by
-  funext φ; rw [nodeCountImpl, walk_single, fold_nodeCount, Nat.zero_add]
+  funext φ; exact (nodeCountCut_eq 64 φ).symm
 
 /-- Total number of polynomial terms over all atom occurrences. -/
 def termCount : Formula → Nat
@@ -237,11 +252,27 @@ def addTerms (n : Nat) : Formula → Nat
 theorem fold_termCount (φ : Formula) (b : Nat) : fold addTerms b φ = b + termCount φ := by
   induction φ generalizing b <;> simp only [fold, termCount, addTerms, *] <;> omega
 
-/-- `termCount` at constant native stack (`termCount_eq_termCountImpl`). -/
-def termCountImpl (φ : Formula) : Nat := walk addTerms 0 [φ]
+/-- `termCount`, recursing natively to depth `k` and walking the subformulas below it
+(`termCountCut_eq`). -/
+def termCountCut : Nat → Formula → Nat
+  | 0, φ => walk addTerms 0 [φ]
+  | _ + 1, .atom p _ => p.length
+  | _ + 1, .tt | _ + 1, .ff => 0
+  | k + 1, .not p => termCountCut k p
+  | k + 1, .and p q | k + 1, .or p q => termCountCut k p + termCountCut k q
+
+theorem termCountCut_eq : ∀ (k : Nat) (φ : Formula), termCountCut k φ = termCount φ
+  | 0, φ => by rw [termCountCut, walk_single, fold_termCount, Nat.zero_add]
+  | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
+  | k + 1, .not p => by simp only [termCountCut, termCount, termCountCut_eq k p]
+  | k + 1, .and p q | k + 1, .or p q => by
+    simp only [termCountCut, termCount, termCountCut_eq k p, termCountCut_eq k q]
+
+/-- `termCount` at bounded native stack (`termCount_eq_termCountImpl`). -/
+def termCountImpl (φ : Formula) : Nat := termCountCut 64 φ
 
 @[csimp] theorem termCount_eq_termCountImpl : @termCount = @termCountImpl := by
-  funext φ; rw [termCountImpl, walk_single, fold_termCount, Nat.zero_add]
+  funext φ; exact (termCountCut_eq 64 φ).symm
 
 /-- Atom polynomials in left-to-right order, with repetitions, prepended to `acc`. -/
 def polysOnto : Formula → List ListPoly → List ListPoly
@@ -258,12 +289,28 @@ def consPoly (ps : List ListPoly) : Formula → List ListPoly
 theorem fold_polys (φ : Formula) (acc : List ListPoly) : fold consPoly acc φ = polysOnto φ acc := by
   induction φ generalizing acc <;> simp only [fold, polysOnto, consPoly, *]
 
-/-- `polysOnto` at constant native stack (`polysOnto_eq_polysOntoImpl`): the right child is
-visited first, so prepending keeps the atoms in left-to-right order. -/
-def polysOntoImpl (φ : Formula) (acc : List ListPoly) : List ListPoly := walk consPoly acc [φ]
+/-- `polysOnto`, recursing natively to depth `k` and walking the subformulas below it, right
+child first so that prepending keeps the atoms in left-to-right order (`polysCut_eq`). -/
+def polysCut : Nat → Formula → List ListPoly → List ListPoly
+  | 0, φ, acc => walk consPoly acc [φ]
+  | _ + 1, .atom p _, acc => p :: acc
+  | _ + 1, .tt, acc | _ + 1, .ff, acc => acc
+  | k + 1, .not p, acc => polysCut k p acc
+  | k + 1, .and p q, acc | k + 1, .or p q, acc => polysCut k p (polysCut k q acc)
+
+theorem polysCut_eq : ∀ (k : Nat) (φ : Formula) (acc : List ListPoly),
+    polysCut k φ acc = polysOnto φ acc
+  | 0, φ, acc => by rw [polysCut, walk_single, fold_polys]
+  | _ + 1, .atom _ _, _ | _ + 1, .tt, _ | _ + 1, .ff, _ => rfl
+  | k + 1, .not p, acc => by simp only [polysCut, polysOnto, polysCut_eq k p]
+  | k + 1, .and p q, acc | k + 1, .or p q, acc => by
+    simp only [polysCut, polysOnto, polysCut_eq k p, polysCut_eq k q]
+
+/-- `polysOnto` at bounded native stack (`polysOnto_eq_polysOntoImpl`). -/
+def polysOntoImpl (φ : Formula) (acc : List ListPoly) : List ListPoly := polysCut 64 φ acc
 
 @[csimp] theorem polysOnto_eq_polysOntoImpl : @polysOnto = @polysOntoImpl := by
-  funext φ acc; rw [polysOntoImpl, walk_single, fold_polys]
+  funext φ acc; exact (polysCut_eq 64 φ acc).symm
 
 /-- Atom polynomials in left-to-right order, with repetitions, in time linear in the
 formula. -/
@@ -305,11 +352,28 @@ theorem fold_lastDegree (n : Nat) (φ : Formula) (d : Nat) :
     fold (maxDegree n) d φ = max d (lastDegree n φ) := by
   induction φ generalizing d <;> simp only [fold, lastDegree, maxDegree, *] <;> omega
 
-/-- `lastDegree` at constant native stack (`lastDegree_eq_lastDegreeImpl`). -/
-def lastDegreeImpl (n : Nat) (φ : Formula) : Nat := walk (maxDegree n) 0 [φ]
+/-- `lastDegree n`, recursing natively to depth `k` and walking the subformulas below it
+(`lastDegreeCut_eq`). -/
+def lastDegreeCut (n : Nat) : Nat → Formula → Nat
+  | 0, φ => walk (maxDegree n) 0 [φ]
+  | _ + 1, .atom p _ => ListPoly.lastDegree n p
+  | _ + 1, .tt | _ + 1, .ff => 0
+  | k + 1, .not p => lastDegreeCut n k p
+  | k + 1, .and p q | k + 1, .or p q => max (lastDegreeCut n k p) (lastDegreeCut n k q)
+
+theorem lastDegreeCut_eq (n : Nat) :
+    ∀ (k : Nat) (φ : Formula), lastDegreeCut n k φ = lastDegree n φ
+  | 0, φ => by rw [lastDegreeCut, walk_single, fold_lastDegree, Nat.zero_max]
+  | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
+  | k + 1, .not p => by simp only [lastDegreeCut, lastDegree, lastDegreeCut_eq n k p]
+  | k + 1, .and p q | k + 1, .or p q => by
+    simp only [lastDegreeCut, lastDegree, lastDegreeCut_eq n k p, lastDegreeCut_eq n k q]
+
+/-- `lastDegree` at bounded native stack (`lastDegree_eq_lastDegreeImpl`). -/
+def lastDegreeImpl (n : Nat) (φ : Formula) : Nat := lastDegreeCut n 64 φ
 
 @[csimp] theorem lastDegree_eq_lastDegreeImpl : @lastDegree = @lastDegreeImpl := by
-  funext n φ; rw [lastDegreeImpl, walk_single, fold_lastDegree, Nat.zero_max]
+  funext n φ; exact (lastDegreeCut_eq n 64 φ).symm
 
 /-- Canonicalize every atom polynomial, combining repeated exponents and
 removing zero terms. -/
@@ -321,7 +385,7 @@ def normalizeAtoms : Formula → Formula
   | .and p q => .and (normalizeAtoms p) (normalizeAtoms q)
   | .or p q => .or (normalizeAtoms p) (normalizeAtoms q)
 
-/-- Replace every atom `p ⋈ 0` by `g p ⋈`. -/
+/-- Replace every atom `p ⋈ 0` by `g p c`, where `c` is its comparison `⋈`. -/
 def mapAtoms (g : ListPoly → Cmp → Formula) : Formula → Formula
   | .atom p c => g p c
   | .tt => .tt
@@ -380,12 +444,29 @@ theorem normalizeAtoms_eq_mapAtoms (φ : Formula) :
     normalizeAtoms φ = mapAtoms (fun p c => .atom (MvPoly.Kernel.normalize p) c) φ := by
   induction φ <;> simp only [normalizeAtoms, mapAtoms, *]
 
-/-- `normalizeAtoms` at constant native stack (`normalizeAtoms_eq_normalizeAtomsImpl`). -/
-def normalizeAtomsImpl (φ : Formula) : Formula :=
-  mapGo (fun p c => .atom (MvPoly.Kernel.normalize p) c) [.visit φ] []
+/-- `normalizeAtoms`, recursing natively to depth `k` and rebuilding the subformulas below it
+with `mapGo` (`normalizeCut_eq`). -/
+def normalizeCut : Nat → Formula → Formula
+  | 0, φ => mapGo (fun p c => .atom (MvPoly.Kernel.normalize p) c) [.visit φ] []
+  | _ + 1, .atom p c => .atom (MvPoly.Kernel.normalize p) c
+  | _ + 1, .tt => .tt
+  | _ + 1, .ff => .ff
+  | k + 1, .not p => .not (normalizeCut k p)
+  | k + 1, .and p q => .and (normalizeCut k p) (normalizeCut k q)
+  | k + 1, .or p q => .or (normalizeCut k p) (normalizeCut k q)
+
+theorem normalizeCut_eq : ∀ (k : Nat) (φ : Formula), normalizeCut k φ = normalizeAtoms φ
+  | 0, φ => by rw [normalizeCut, mapGo_visit, mapGo, normalizeAtoms_eq_mapAtoms]
+  | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
+  | k + 1, .not p => by simp only [normalizeCut, normalizeAtoms, normalizeCut_eq k p]
+  | k + 1, .and p q | k + 1, .or p q => by
+    simp only [normalizeCut, normalizeAtoms, normalizeCut_eq k p, normalizeCut_eq k q]
+
+/-- `normalizeAtoms` at bounded native stack (`normalizeAtoms_eq_normalizeAtomsImpl`). -/
+def normalizeAtomsImpl (φ : Formula) : Formula := normalizeCut 64 φ
 
 @[csimp] theorem normalizeAtoms_eq_normalizeAtomsImpl : @normalizeAtoms = @normalizeAtomsImpl := by
-  funext φ; rw [normalizeAtomsImpl, mapGo_visit, mapGo, normalizeAtoms_eq_mapAtoms]
+  funext φ; exact (normalizeCut_eq 64 φ).symm
 
 /-- The first atom polynomial whose degree in coordinate `n` exceeds `bound`. -/
 def offending? (n bound : Nat) (p : Formula) : Option (ListPoly × Nat) :=
@@ -757,11 +838,26 @@ theorem cmpGo_cons (φ : Formula) :
   | and p q ihp ihq | or p q ihp ihq =>
     intro ψ rest; cases ψ <;> simp [cmpGo, cmp, ihp, ihq, Ordering.then_assoc, ctorRank]
 
-/-- `cmp` at constant native stack (`cmp_eq_cmpImpl`). -/
-def cmpImpl (φ ψ : Formula) : Ordering := cmpGo [(φ, ψ)]
+/-- `cmp`, recursing natively to depth `k` and comparing the subformulas below it with
+`cmpGo` (`cmpCut_eq`). -/
+def cmpCut : Nat → Formula → Formula → Ordering
+  | 0, φ, ψ => cmpGo [(φ, ψ)]
+  | _ + 1, .atom p c, .atom q d => (ListPoly.cmp p q).then (compare (cmpRank c) (cmpRank d))
+  | k + 1, .not p, .not q => cmpCut k p q
+  | k + 1, .and p q, .and r s => (cmpCut k p r).then (cmpCut k q s)
+  | k + 1, .or p q, .or r s => (cmpCut k p r).then (cmpCut k q s)
+  | _ + 1, φ, ψ => compare (ctorRank φ) (ctorRank ψ)
+
+theorem cmpCut_eq (k : Nat) : ∀ (φ ψ : Formula), cmpCut k φ ψ = cmp φ ψ := by
+  induction k with
+  | zero => intro φ ψ; rw [cmpCut, cmpGo_cons, cmpGo]; cases cmp φ ψ <;> rfl
+  | succ k ih => intro φ ψ; cases φ <;> cases ψ <;> simp [cmpCut, cmp, ih]
+
+/-- `cmp` at bounded native stack (`cmp_eq_cmpImpl`). -/
+def cmpImpl (φ ψ : Formula) : Ordering := cmpCut 64 φ ψ
 
 @[csimp] theorem cmp_eq_cmpImpl : @cmp = @cmpImpl := by
-  funext φ ψ; rw [cmpImpl, cmpGo_cons, cmpGo]; cases cmp φ ψ <;> rfl
+  funext φ ψ; exact (cmpCut_eq 64 φ ψ).symm
 
 /-- Remove repeated formulas, keeping last occurrences in their order, in `O(m log m)`
 comparisons: a stable sort by `cmp`, the first entry of each run of equal formulas, and a
