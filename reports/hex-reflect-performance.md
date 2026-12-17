@@ -1,11 +1,13 @@
 # HexReflect performance
 
-Compiled-track evidence for `HexReflect`: four parametric registrations in
+Compiled-track evidence for `HexReflect`: six parametric registrations in
 `Hex.ReflectBench` (`bench/HexReflect/Bench.lean`, `lake exe hexreflect_bench`),
 and paired kernel-replay measurements for the literal-power claim of the SPEC's
-§Kernel replay. All four registrations are consistent with their declared
-models. The measured figures of the SPEC's §Budgets and declines are covered
-in §Budget measurements below.
+§Kernel replay. Five registrations are consistent with their declared models;
+condition deduplication is inconclusive above about 4096 conditions, explained
+below by its working set. The proof track is the probe root
+`bench/HexReflect/ProofProbe/`. The measured figures of the SPEC's §Budgets and
+declines are covered in §Budget measurements below.
 
 ## Families
 
@@ -18,11 +20,15 @@ comment at each registration derive the model before measurement.
 | `runConvert` | `convertTerms?` of `(x₀ + 1) ⋯ (x_{n-1} + 1)`, no characteristic | `n` = 4 … 12 | `4 ^ n` |
 | `runConvertChar3` | the same product modulo 3 | `n` = 4 … 12 | `4 ^ n` |
 | `runQuoteTerms` | `quoteTerms` of a dense two-variable term list of length `n` | `n` = 16 … 4096 | `n` |
+| `runQuoteAtoms` | `quoteTerms` of 64 terms over `n` atoms | `n` = 16 … 4096 | `n` |
+| `runDedupConditions` | `dedupConditions` of `2n` conditions on `n` distinct propositions | `n` = 64 … 65536 | `n` |
 
 `runConvert`'s product has `2 ^ n` monomials, and the sorted-list product inserts
 each at a cost linear in the running term count, so the reference model is
 `4 ^ n`. Modulo 3 no coefficient of the family vanishes, so the term count is
-unchanged.
+unchanged. `runQuoteAtoms` fixes the term count of the SPEC's `O(terms · atoms)`
+quotation cost and varies the atoms; `runQuoteTerms` varies the terms at two
+atoms.
 
 ## Runs
 
@@ -33,20 +39,28 @@ Lean `4.37.0-rc2`. lean-bench prints `-dirty` because the results directory was
 untracked during each run; the tracked tree was clean (`"dirty": false` in each
 context).
 
-* [run.jsonl](bench-results/hex-reflect-9838d6aa5/run.jsonl)
-  ([context](bench-results/hex-reflect-9838d6aa5/run.context.json)):
+* [run.jsonl](bench-results/hex-reflect-6d2af9c7f/run.jsonl)
+  ([context](bench-results/hex-reflect-6d2af9c7f/run.context.json)):
   `HEX_BENCH_HOST=shared-build-host python3 scripts/bench/reflect_sweep.py
-  --output …/run.jsonl --outer-trials 4` at `3dab67bfd`, which is main
-  `9838d6aa5` plus the sweep driver and this report; the measured sources are
-  `9838d6aa5`'s. lean-bench's fixed trial-major schedule with 4 outer trials
-  per rung. This is the scientific run.
+  --output …/run.jsonl --outer-trials 4` at `6d2af9c7f`, whose measured sources
+  are this report's. lean-bench's fixed trial-major schedule with 4 outer
+  trials per rung. This is the scientific run.
+* [dedup-rerun.jsonl](bench-results/hex-reflect-6d2af9c7f/dedup-rerun.jsonl)
+  ([context](bench-results/hex-reflect-6d2af9c7f/dedup-rerun.context.json)):
+  the one unchanged rerun of the inconclusive `runDedupConditions`, the same
+  command with `--targets Hex.ReflectBench.runDedupConditions`.
+* [run.jsonl](bench-results/hex-reflect-9838d6aa5/run.jsonl)
+  ([context](bench-results/hex-reflect-9838d6aa5/run.context.json)): the first
+  four registrations at `3dab67bfd` (sources of main `9838d6aa5`), before the
+  `checkProofs` fix, which does not touch the measured paths. Every verdict was
+  `consistent_with_declared_complexity`.
 * [run2.jsonl](bench-results/hex-reflect-fd00cad1d/run2.jsonl)
   ([context](bench-results/hex-reflect-fd00cad1d/run2.context.json)): the same
   command at `fd00cad1d` (main after #11494) plus the sweep driver, before the
   session and conversion changes of #11671 and the compiled
   `Kernel.normalize` of #11705. Every verdict was
   `consistent_with_declared_complexity`, and each largest-rung median is within
-  7% of the run above.
+  7% of the scientific run.
 * [run1.jsonl](bench-results/hex-reflect-fd00cad1d/run1.jsonl)
   ([context](bench-results/hex-reflect-fd00cad1d/run1.context.json)): a pilot
   at `fd00cad1d` with one outer trial per rung. Every verdict was
@@ -62,18 +76,44 @@ model. Spread is `(max − min) / median` over the four trials.
 
 | Registration | Rungs | Largest (median) | β | Local exponents | Spread | Disposition |
 | --- | --- | --- | --- | --- | --- | --- |
-| `runSession` | 64–4096 | 1.277 s | +0.026 | 0.93 0.98 1.07 1.01 1.00 1.09 | 0.6–3.2% | consistent |
-| `runConvert` | 4–12 | 328.4 ms | — | 0.93 1.03 1.05 1.03 | 0.7–2.3% | consistent |
-| `runConvertChar3` | 4–12 | 312.6 ms | — | 0.92 1.02 1.04 1.04 | 0.5–1.8% | consistent |
-| `runQuoteTerms` | 16–4096 | 2.274 ms | +0.025 | 1.02 1.00 1.06 1.01 | 1.6–7.5% | consistent |
+| `runSession` | 64–4096 | 1.388 s | +0.039 | 0.98 0.99 1.03 1.07 1.02 1.07 | 2.9–9.1% | consistent |
+| `runConvert` | 4–12 | 328.9 ms | — | 0.92 1.04 1.05 1.03 | 0.5–1.9% | consistent |
+| `runConvertChar3` | 4–12 | 311.2 ms | — | 0.92 1.02 1.04 1.03 | 0.3–1.5% | consistent |
+| `runQuoteTerms` | 16–4096 | 2.332 ms | +0.028 | 1.03 0.98 1.08 1.01 | 1.1–7.3% | consistent |
+| `runQuoteAtoms` | 16–4096 | 24.18 ms | +0.013 | 0.91 0.97 1.04 1.03 | 1.7–12.4% | consistent |
+| `runDedupConditions` | 64–65536 | 39.47 ms | +0.220 | 1.03 1.05 1.18 1.20 1.48 | 0.7–91.2% | inconclusive; working set, below |
 
-All four are `consistent_with_declared_complexity`, and lean-bench reports no
+Five are `consistent_with_declared_complexity`, and lean-bench reports no
 advisories. Each verdict omits the smallest rung, lean-bench's verdict warm-up
-(`verdict_warmup_fraction` 0.2); no point is below the signal floor. `runSession` at `n = 4096` costs about 0.31 ms per input, through
-the whole session including proof reconstruction; the indexed caches keep it
-linear (before the cache index in #11568 the same batch grew quadratically).
+(`verdict_warmup_fraction` 0.2); no point is below the signal floor.
+`runSession` at `n = 4096` costs about 0.34 ms per input, through the whole
+session including proof reconstruction; the indexed caches keep it linear
+(before the cache index in #11568 the same batch grew quadratically).
 Characteristic-3 reduction costs nothing measurable over the integer
 conversion on this family.
+
+### Condition deduplication
+
+`dedupConditions` performs one hash-set membership test and at most one insert
+per condition, on a key whose derived hash mixes every identity field, so its
+operation count is linear in the number of conditions. Median time per input
+condition, in ns, by `n` (the run has `2n` conditions):
+
+| `n` | 64 | 256 | 1024 | 4096 | 16384 | 65536 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `run.jsonl` | 164 | 171 | 183 | 235 | 311 | 602 |
+| `dedup-rerun.jsonl` | 164 | 171 | 182 | 233 | 306 | 476 |
+
+Both runs are inconclusive (β +0.220 and +0.185). The cost per condition is
+flat to `n = 1024` and rises from `n = 4096`. The run's live data is about
+300 bytes per proposition: two `Condition` records, one `Name` and one `Expr`,
+and a hash-set node with its key. That is about 1.2 MB at `n = 4096`, past the
+1 MB per-core L2 cache of the host, and about 20 MB at `n = 65536`, most of a
+32 MB L3 slice shared with the other cores of its complex. The rise begins
+where the working set leaves L2, and the top rung's spread (91% and 33%) is
+that of a shared L3 on a loaded host (load about 75, in the context files). Deduplication
+is expected linear in the hashing model; the rise beyond `n ≈ 4096` tracks
+cache size, not the algorithm.
 
 ## Kernel replay of literal powers
 
@@ -138,6 +178,16 @@ data and drivers are in
 [`hex-reflect-fd531344/`](bench-results/hex-reflect-fd531344/README.md), which
 the SPEC section links and which records each command, the leased core and the
 one unchanged rerun.
+
+## Proof probes
+
+`bench/HexReflect/ProofProbe/` (`libraries.yml: proof_probes`, the
+`HexReflectProofProbe` library, built by CI) runs the proof-producing batch
+with `checkProofs` on representative inputs and adds every reconstructed proof
+as a theorem, so the kernel checks it: `Batch.lean`, the `runSession` input
+shape at 64 entries over four atoms; `Power.lean`, `x ^ 4096`, `(x + 1) ^ 30`,
+`(x + y + 1) ^ 10` and the 256-term product `(x₀ + 1) ⋯ (x₇ + 1)`. They carry
+no timing obligation.
 
 ## Reproduction
 
