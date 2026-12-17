@@ -29,7 +29,8 @@ evaluation agreeing with decoded evaluation, serialization round trips, safe
 unused-coordinate removal, and restriction of prefix swaps to adjacent equal
 quantifiers.
 
-Covered edge cases: zero arity and polynomials, unused variables, colliding
+Covered edge cases: zero arity and polynomials, negated Boolean constants,
+unused variables, colliding
 coordinates, cancellation, nonadjacent renaming, negative denominators,
 strict/non-strict boundaries, malformed zero terms and unused branches,
 self-referencing DAGs, invalid input identifiers, alternating prefixes, raw
@@ -74,6 +75,8 @@ private def sample (i : Fin 3) : Rat := (#[1 / 2, 1, -1] : Array Rat)[i.val]!
 
 #guard f.nnf.evalRat sample == f.evalRat sample
 #guard (QF.not zero).nnf == .atom ⟨0, .ne⟩
+#guard (QF.not .tt : QF 3).nnf == .ff && (QF.not .ff : QF 3).nnf == .tt
+#guard (QF.not (.and .tt (.not .ff)) : QF 3).nnf == .or .ff .ff
 #guard (QF.not (.and a (.not b))).nnf == .or (.atom ⟨x*x+y-MvPoly.C 2, .gt⟩) b
 #guard (a.imp b).evalRat sample == false
 #guard (a.iff a).evalRat sample

@@ -4,10 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
+import Hex.Conformance.Emit
 import HexRealFormula
 import Lean.Data.Json
 
-/-! Versioned, exact fixtures for tree/list decoding, evaluation and DAG sharing. -/
+/-! Versioned, exact fixtures for tree/list decoding, evaluation and DAG sharing.
+Records go to `stdout`, or to the file named by `HEX_FIXTURE_OUTPUT`. -/
 
 namespace Hex.RealFormula.Emit
 
@@ -33,7 +35,7 @@ private def body : Kernel.Body → Json
 
 private def names (n : Nat) : Json := toJson ((List.range n).map fun i => s!"a{i}")
 private def emit (id kind : String) (fields : List (String × Json)) : IO Unit :=
-  IO.println (obj ([("schema", toJson "hex-real-formula"), ("version", toJson (2 : Nat)),
+  Hex.Conformance.Emit.emitLine (obj ([("schema", toJson "hex-real-formula"), ("version", toJson (2 : Nat)),
     ("library", toJson "HexRealFormula"), ("profile", toJson "ci"),
     ("seed", toJson (0 : Nat)), ("case", toJson id), ("kind", toJson kind)] ++ fields)).compress
 
@@ -135,6 +137,7 @@ private def run : IO Unit := do
     [[1/2, -1/3], [2, 1]]
   for c in [Cmp.eq, .ne, .lt, .le, .gt, .ge] do
     emitQF ("comparison-" ++ cmp c) ⟨1, 1, .atom [([1], 1)] c⟩ [[-1/2], [0], [1/2]]
+  emitQF "negated-constants" ⟨1, 1, .or (.not .tt) (.and (.not .ff) (.not (.not .tt)))⟩ [[0]]
   emitQF "boolean-boundaries" ⟨1, 1, .or (.and (.atom [([1], 1)] .gt)
       (.atom [([1], 2), ([0], -1)] .le)) (.not (.atom [([1], 1)] .ne))⟩
     [[-1/2], [0], [1/4], [1/2], [3/4]]

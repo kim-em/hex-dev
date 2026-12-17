@@ -10,7 +10,14 @@ from __future__ import annotations
 
 from fractions import Fraction
 import json
+from pathlib import Path
 import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from scripts.oracle.common import write_failure  # noqa: E402
+
+FAILURE_DIR = ROOT / "conformance-failures"
 
 
 def natural(x: object) -> bool:
@@ -252,8 +259,16 @@ def main() -> int:
             ids.add(case["case"])
             validate(case)
         except (AssertionError, ValueError, KeyError, TypeError, IndexError) as error:
+            info = case if isinstance(case, dict) else {}
+            path = write_failure(
+                FAILURE_DIR, library="HexRealFormula", profile=str(info.get("profile", "ci")),
+                seed=info.get("seed", 0), case_id=str(info.get("case", f"line-{line_number}")),
+                kind=str(info.get("kind", "?")), input_record=info or {"line": line.rstrip()},
+                lean_output=None, oracle_output=None, oracle_name="python fractions",
+                oracle_version=sys.version.split()[0], diff=repr(error))
+            print(f"failure record: {path}", file=sys.stderr)
             print(f"HexRealFormula profile=ci seed=0 line={line_number} "
-                  f"case={case.get('case', '?')}: {error}\ninput={line.rstrip()}", file=sys.stderr)
+                  f"case={info.get('case', '?')}: {error}\ninput={line.rstrip()}", file=sys.stderr)
             return 1
         count += 1
     if not count:
