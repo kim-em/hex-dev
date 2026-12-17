@@ -623,8 +623,9 @@ targets; its rows are processed in the supplied order by
 whose leading column is free is installed unreduced, any other duplicate row is
 skipped, and every other row, including each selected row, is reduced in
 leading and tail terms by the pivots of earlier rows. Each pivot is returned as
-its row, its leading monomial and, when `keep row leading` holds, the decoded
-monic pivot; rows with no pivot reduced to zero or were skipped. Also returns
+its row, its leading monomial and, when `keep row leading reduced` holds, the
+decoded monic pivot, `reduced` telling whether the row was reduced rather than
+installed unreduced; rows with no pivot reduced to zero or were skipped. Also returns
 the multiply-adds of the processed rows (`Native.Signature.Step.subs`). When
 they exceed a given `cap` before the last row (`Native.Signature.Step.stop`),
 elimination stops there and returns no pivots, as msolve stops a signature
@@ -633,7 +634,7 @@ Native and portable steps return the same rows and counters; each call does at
 most `2^40` units of work plus one band of rows. Frames beyond
 `Native.Signature.admitted` run `stepCore`. -/
 def ordered (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
-    (modes : ByteArray) (keep : Nat → Nat → Bool) (cap : Option Nat := none) :
+    (modes : ByteArray) (keep : Nat → Nat → Bool → Bool) (cap : Option Nat := none) :
     Computation (Option (Array (Nat × Nat × Option Polynomial)) × Nat) := do
   if !matrix.targets.isEmpty || modes.size != matrix.reducers.size then throw (.matrix .dimensions)
   let input ← translate context limits matrix true
@@ -703,7 +704,7 @@ def ordered (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
     pivot := pivot + 1
     let some lead := matrix.columns[(Packed.read .u32 row.columns 0).toNat]? |
       throw (.matrix .dimensions)
-    let p ← if keep r lead then
+    let p ← if keep r lead (kind == Native.Signature.reducedKind) then
       pure (some (← decode context limits matrix.columns row 1 r).polynomial)
       else pure none
     output := output.push (r, lead, p)

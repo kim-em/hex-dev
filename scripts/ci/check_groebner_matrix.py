@@ -183,6 +183,7 @@ def run() -> None:
 #define lean_hex_groebner_signature_install hex_test_unused_signature_install
 #define lean_hex_groebner_signature_reducers hex_test_unused_signature_reducers
 #define lean_hex_groebner_signature_screen hex_test_unused_signature_screen
+#define lean_hex_groebner_signature_divisible hex_test_unused_signature_divisible
 #include ROW_SOURCE
 #undef lean_hex_groebner_install_scan
 #undef lean_hex_groebner_compare_monomials

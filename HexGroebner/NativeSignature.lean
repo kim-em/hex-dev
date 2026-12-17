@@ -684,4 +684,54 @@ def reducers (width : UInt8) (arity : @& Nat) (arena leads queries : @& ByteArra
     Option (ByteArray × Nat) :=
   reducersPortable width arity arena leads queries
 
+/-! # Divisible leading monomials -/
+
+/-- Support mask of the u32 vector at `offset`: bit `i mod 64` is set when word
+`i` is nonzero, as in the arena's cached mask (`MonomialTable.mask`). -/
+def supportMask (arity : Nat) (e : @& ByteArray) (offset : Nat) : UInt64 := Id.run do
+  let mut mask : UInt64 := 0
+  for i in [:arity] do
+    if read e 4 (offset + 4*i) != 0 then mask := mask ||| ((1 : UInt64) <<< (i % 64).toUInt64)
+  return mask
+
+/-- For each query monomial (u32 identifiers in `queries`), whether one of the
+first `old` packed u32 vectors of `leads` divides it, scanning them in order,
+and the support-mask hits of the scan up to that divisor: the u64 word
+`2 * hits + found`. `none` rejects invalid geometry or identifiers, or fewer
+than `old` vectors. -/
+def divisibleCore (width : UInt8) (arity old : Nat) (arena leads queries : ByteArray) :
+    Option ByteArray := Id.run do
+  let w := width.toNat
+  if (w != 1 && w != 2 && w != 4) || arena.size % (arity * w) != 0 || queries.size % 4 != 0 ||
+      leads.size < old * (4 * arity) then return none
+  let count := arena.size / (arity * w)
+  let masks := (Array.range old).map fun k => supportMask arity leads (4 * arity * k)
+  let mut out : ByteArray := {}
+  for j in [:queries.size / 4] do
+    let id := read queries 4 (4*j)
+    if id ≥ count then return none
+    let q := arenaVector w arity arena id
+    let mask := supportMask arity q 0
+    let mut hits := 0
+    let mut found := 0
+    for k in [:old] do
+      if masks[k]! &&& mask == masks[k]! then
+        hits := hits + 1
+        if dividesAt arity leads 4 (4*arity*k) q 4 0 then
+          found := 1
+          break
+    out := pushValue 8 out (2 * hits + found)
+  return some out
+
+/-- `divisibleCore` for arities `1 ≤ arity ≤ maxArity`; `none` for any other arity. -/
+def divisiblePortable (width : UInt8) (arity old : @& Nat) (arena leads queries : @& ByteArray) :
+    Option ByteArray :=
+  if arity == 0 || arity > maxArity then none else divisibleCore width arity old arena leads queries
+
+/-- Native `divisiblePortable`; borrows every argument. -/
+@[extern "lean_hex_groebner_signature_divisible"]
+def divisible (width : UInt8) (arity old : @& Nat) (arena leads queries : @& ByteArray) :
+    Option ByteArray :=
+  divisiblePortable width arity old arena leads queries
+
 end Hex.Groebner.Native.Signature

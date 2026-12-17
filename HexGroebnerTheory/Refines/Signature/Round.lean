@@ -13,6 +13,7 @@ public import HexGroebnerTheory.Refines.Signature.Classify
 public import HexGroebnerTheory.Refines.Signature.Select
 public import HexGroebnerTheory.Refines.Ordered
 import all HexGroebner.Signature.F4
+import all HexGroebner.Runtime
 import all HexGroebnerTheory.Refines.Signature.Select
 import all HexGroebnerTheory.Refines.Signature.Classify
 
@@ -82,12 +83,12 @@ private theorem handOver_exit {F : List (Poly context)} {I : Workspace → Signa
   rw [hp, he]
   exact handover_extend hH (h1 ▸ hT) (h2 ▸ hS) (h1 ▸ hx)
 
-/-- The divisibility count of the handover gate reads the workspace only. -/
-private theorem divisible_frame {limits : Limits} {state : State} {old : ℕ}
+/-- The portable divisibility count reads the workspace only. -/
+private theorem divisibleLoop_frame {limits : Limits} {state : State} {old : ℕ}
     {fresh : Array (Hex.Groebner.Polynomial × Sig)} {n : ℕ} {s s' : Workspace}
-    (h : (Signature.F4.divisible context limits state old fresh).run.run s = (.ok n, s')) :
+    (h : (Signature.F4.divisibleLoop context limits state old fresh).run.run s = (.ok n, s')) :
     Frame s s' := by
-  unfold Signature.F4.divisible at h
+  unfold Signature.F4.divisibleLoop at h
   obtain ⟨w, s₁, h₀, h⟩ := bind_ok.1 h
   obtain ⟨rfl, rfl⟩ := get_ok.1 h₀
   obtain ⟨c, s₂, hl, h⟩ := bind_ok.1 h
@@ -110,6 +111,51 @@ private theorem divisible_frame {limits : Limits} {state : State} {old : ℕ}
       split at hb <;> (obtain ⟨rfl, rfl⟩ := pure_ok.1 hb; exact hv₁)
     · obtain ⟨rfl, rfl⟩ := pure_ok.1 hb; exact hv
   split at hbody <;> (obtain ⟨rfl, rfl⟩ := pure_ok.1 hbody; exact hf₂)
+
+/-- `spendEach` charges work only. -/
+private theorem spendEach_frame {limits : Limits} {count unit : ℕ} {s s' : Workspace} {u : Unit}
+    (h : (Computation.spendEach limits count unit).run.run s = (.ok u, s')) : Frame s s' := by
+  unfold Computation.spendEach at h
+  split at h
+  · obtain ⟨-, rfl⟩ := pure_ok.1 h; exact Frame.refl s
+  · obtain ⟨_, _, h₀, h⟩ := bind_ok.1 h
+    obtain ⟨rfl, rfl⟩ := get_ok.1 h₀
+    dsimp only at h
+    split at h
+    · rw [set_ok] at h; subst h; exact ⟨rfl, rfl⟩
+    · simp only [bind_ok, set_ok, throw_ok, exists_false, and_false] at h
+
+/-- The charges of the native divisibility count read the workspace only. -/
+private theorem charge_frame {limits : Limits} {arity old m : ℕ} {found : ByteArray} {n : ℕ}
+    {s s' : Workspace}
+    (h : (Signature.F4.charge limits arity old m found).run.run s = (.ok n, s')) : Frame s s' := by
+  unfold Signature.F4.charge at h
+  obtain ⟨c, s₁, hl, h⟩ := bind_ok.1 h
+  obtain ⟨rfl, rfl⟩ := pure_ok.1 h
+  simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.sub_zero,
+    Nat.add_sub_cancel, Nat.div_one] at hl
+  refine forIn_inv (fun _ _ w => Frame s w) ?_ (Frame.refl s) hl
+  rintro - j - - b v res v' hv hb
+  obtain ⟨_, v₁, hsp, hb⟩ := bind_ok.1 hb
+  have hv₁ : Frame s v₁ := by rw [(spend_ok.1 hsp).2]; exact hv
+  obtain ⟨_, v₂, hse, hb⟩ := bind_ok.1 hb
+  obtain ⟨rfl, rfl⟩ := pure_ok.1 hb
+  exact (spendEach_frame hse).trans hv₁
+
+/-- The divisibility count of the handover gate reads the workspace only. -/
+private theorem divisible_frame {limits : Limits} {state : State} {old : ℕ}
+    {fresh : Array (Hex.Groebner.Polynomial × Sig)} {n : ℕ} {s s' : Workspace}
+    (h : (Signature.F4.divisible context limits state old fresh).run.run s = (.ok n, s')) :
+    Frame s s' := by
+  unfold Signature.F4.divisible at h
+  obtain ⟨w, s₁, h₀, h⟩ := bind_ok.1 h
+  obtain ⟨rfl, rfl⟩ := get_ok.1 h₀
+  dsimp only at h
+  split at h
+  · split at h
+    · exact charge_frame h
+    · exact divisibleLoop_frame h
+  · exact divisibleLoop_frame h
 
 /-- **Growing the basis by the new elements**: pushing them, then computing
 their principal syzygies, then installing their pairs. -/
@@ -246,6 +292,15 @@ private theorem modes_dup (R : Hex.Groebner.Signature.Round) {k : ℕ} (hk : k <
   · simp [h1, hs h1, Native.Signature.selectedMode, Native.Signature.duplicateMode]
   · by_cases h2 : R.rows[k]!.duplicate = true <;>
       simp [h1, h2, Native.Signature.reducerMode, Native.Signature.duplicateMode]
+
+/-- A selected row has the selected mode. -/
+private theorem modes_sel (R : Hex.Groebner.Signature.Round) {k : ℕ} (hk : k < R.rows.size)
+    (hs : R.rows[k]!.selected = true) : (modes R)[k]! = Native.Signature.selectedMode := by
+  have hsz : k < (modes R).size := by simpa [modes, ByteArray.size] using hk
+  rw [getElem!_pos (modes R) k hsz, ByteArray.getElem_eq_getElem_data]
+  simp only [modes, Array.getElem_map]
+  rw [← getElem!_pos R.rows k hk]
+  simp [hs]
 
 /-- The leading monomial of a monomial multiple. -/
 theorem degree_shift {p : Poly context} (hp : p ≠ 0) (a : Fin context.variables →₀ ℕ) :
@@ -444,7 +499,7 @@ theorem round_exit {F : List (Poly context)} {limits : Limits} {cp cp' : Signatu
     exact handOver_exit hI.handover hT₄ hS₄ hX₄ h
   rw [if_neg hdn] at h
   obtain ⟨⟨out, subs⟩, s₅, hord, h⟩ := bind_ok.1 h
-  have hord' : (SymbolicMatrix.ordered context limits (matrix R) (modes R) (Signature.F4.kept R.rows)
+  have hord' : (SymbolicMatrix.ordered context limits (matrix R) (modes R) (Signature.F4.kept (modes R))
       _).run s₄ = (.ok (out, subs), s₅) := hord
   obtain ⟨hf₅, hspec⟩ := ordered_spec hord' (hf₄.1 ▸ hcol)
     (fun x hx => by
@@ -495,8 +550,8 @@ theorem round_exit {F : List (Poly context)} {limits : Limits} {cp cp' : Signatu
         (order context).toSyn ((order context).degree (rowAt context s₄.table (matrix R) k)) := by
     intro x hx
     obtain ⟨e, he, hlt, hd, hsome, hsig⟩ := hfr x hx
-    obtain ⟨g, hlc, hform, hdup, hdeg, -, -, hkeep, hnkeep⟩ := hO.entry e he
-    have hk : Signature.F4.kept R.rows e.1 e.2.1 = true := by
+    obtain ⟨g, hlc, hform, hdup, hdeg, -, -, rd, hkeep, hnkeep⟩ := hO.entry e he
+    have hk : Signature.F4.kept (modes R) e.1 e.2.1 rd = true := by
       by_contra hk
       rw [hnkeep (by simpa using hk)] at hsome
       exact absurd hsome (by simp)
@@ -626,9 +681,9 @@ theorem round_exit {F : List (Poly context)} {limits : Limits} {cp cp' : Signatu
             exact hO.syzygy (s := S) (by rw [matrix_size]; exact hk) (fun j hj => hlab j (by omega))
               (hstrict k hk hkd) (hmode k hk hkd) fun e he heq => hpiv ⟨e, he, heq⟩
           obtain ⟨e, he, rfl⟩ := hpiv
-          obtain ⟨_, _, _, _, _, _, _, hkeep, _⟩ := hO.entry e he
-          have hkept : Signature.F4.kept R.rows e.1 e.2.1 = true := by
-            simp [Signature.F4.kept, hks, hkd]
+          obtain ⟨_, _, _, _, _, _, _, rd, hkeep, _⟩ := hO.entry e he
+          have hkept : Signature.F4.kept (modes R) e.1 e.2.1 rd = true := by
+            simp [Signature.F4.kept, modes_sel R hk hks]
           obtain ⟨p, hpe, -, -, -⟩ := hkeep hkept
           obtain ⟨j, hj, hjeq⟩ := Array.mem_iff_getElem.mp (hfr' e he hk hkd p hpe)
           obtain ⟨hk', hd', hsig', -, -, -, -, hdeg'⟩ := hkf ⟨j, hj⟩
