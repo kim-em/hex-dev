@@ -254,8 +254,8 @@ abbrev SeenM := StateRefT Seen MetaM
 /-- The size in bits of a rational. -/
 def bits (q : ℚ) : Nat := q.num.natAbs.log2 + q.den.log2 + 2
 
-/-- Values larger than this many bits are not computed: such a closed term is read as an opaque
-term to purify. -/
+/-- Values larger than this many bits are discarded: such a closed term is read as an opaque term
+to purify. A power or a decimal literal whose lower size estimate exceeds it is not computed. -/
 def maxBits : Nat := 4096
 
 /-- Whether `ty` is `Nat`, up to definitional unfolding, as the reifier checks an exponent. -/
@@ -358,7 +358,8 @@ where
     | _, _, _ => none
 
 /-- The value of the natural literal `e`: a raw literal, or a numeral under the standard
-instance. Unlike `getNatValue?`, a numeral under another instance has none. -/
+instance. Unlike `getNatValue?`, a numeral under another instance has none. The metadata around
+`e` is removed without a memo, so literals sharing a long metadata chain each read it (#11771). -/
 def natValue? (e : Expr) : MetaM (Option Nat) := do
   let some n ← getNatValue? e | return none
   if e.consumeMData.isRawNatLit then return some n
@@ -709,8 +710,9 @@ def facts : MetaM Facts := do
   return out
 
 /-- Prove `goal` by a fact with one of the comparison keys of `via`, transformed by its lemma
-name, or by `positivity`, or by `norm_num` when it is closed. Facts are found by their key, so a
-lookup does not grow with the number of facts. -/
+name, or by `positivity`, or by `norm_num` when it is closed. A lookup tries every fact sharing
+the key, which leaves out the order instance and the instance of a zero numeral, so it is linear in
+those facts (#11768). -/
 def proveFact (facts : Facts) (via : List ((Name × Expr × Expr) × Name)) (goal : Expr) :
     TacticM (Option Expr) := do
   for (key, v) in via do
