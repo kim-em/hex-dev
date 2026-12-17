@@ -130,6 +130,33 @@ theorem ranked_eq (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → Nat
       have e : t - i = (t - (i + 1)) + 1 := by omega
       simp [e]
 
+/-- `ranked` after the reversed list `acc`, by tail calls (`rankedOnto_eq`). -/
+def rankedOnto (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → Nat) :
+    Nat → List Nat → Nat → List ((Nat × Nat × Nat) × Nat) → List ((Nat × Nat × Nat) × Nat)
+  | _, _, 0, acc => acc.reverse
+  | i, ss, k + 1, acc =>
+    let j := n + i
+    rankedOnto q m n φ deg (i + 1) ss.tail k
+      (((if pivot q j m φ then 0 else 1, deg j, ss.headD j), j) :: acc)
+
+theorem rankedOnto_eq (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → Nat) :
+    ∀ (k i : Nat) (ss : List Nat) (acc : List ((Nat × Nat × Nat) × Nat)),
+      rankedOnto q m n φ deg i ss k acc = acc.reverse ++ ranked q m n φ deg i ss k
+  | 0, _, _, _ => by simp [rankedOnto, ranked]
+  | k + 1, i, ss, acc => by
+    rw [rankedOnto, rankedOnto_eq q m n φ deg k, ranked]
+    simp
+
+/-- `ranked` at constant native stack (`ranked_eq_rankedImpl`). -/
+def rankedImpl (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → Nat) (i : Nat)
+    (ss : List Nat) (k : Nat) : List ((Nat × Nat × Nat) × Nat) :=
+  rankedOnto q m n φ deg i ss k []
+
+@[csimp] theorem ranked_eq_rankedImpl : @ranked = @rankedImpl := by
+  funext q m n φ deg i ss k
+  rw [rankedImpl, rankedOnto_eq]
+  simp
+
 /-- `orderBy` with one pass over `slots` and the `O(b log b)` stable merge sort: the same
 ranks and the same order as `orderBy`'s insertion sort (`orderBy_eq_orderByImpl`). -/
 def orderByImpl (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula)

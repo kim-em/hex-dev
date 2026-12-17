@@ -1701,4 +1701,28 @@ private def longPrenex : (k n : Nat) → Prenex n
 #guard (Id.run (checkPrefixM (pure ()) 0 longQs .tt (List.replicate longLen { output := .tt }))).isSome
 #guard (produce 0 longQs .tt).map List.length == some longLen
 
+-- Deep formulas through the tree walks, which hold their pending work on lists.
+private def leaf : Formula := .atom [([1], 1)] .gt
+private def leftAnd : Formula := (List.range deep).foldl (fun φ _ => .and φ leaf) leaf
+private def rightOr : Formula := (List.range deep).foldl (fun φ _ => .or leaf φ) leaf
+private def leftOr : Formula := (List.range deep).foldl (fun φ _ => .or φ leaf) leaf
+private def nots : Formula := (List.range deep).foldl (fun φ _ => .not φ) leaf
+#guard Formula.nodeCount leftAnd == 2 * deep + 1 && Formula.nodeCount rightOr == 2 * deep + 1
+#guard Formula.termCount leftAnd == deep + 1 && Formula.termCount nots == 1
+#guard (Formula.polys leftAnd).length == deep + 1 && (Formula.polys rightOr).length == deep + 1
+#guard Formula.lastDegree 0 leftAnd == 1 && Formula.lastDegree 0 rightOr == 1
+#guard Formula.nodeCount (Formula.normalizeAtoms leftAnd) == 2 * deep + 1
+#guard Formula.nodeCount (Formula.normalizeAtoms rightOr) == 2 * deep + 1
+#guard signEval (fun _ => 1) leftAnd && signEval (fun _ => 1) rightOr && !signEval (fun _ => -1) leftOr
+#guard signEval (fun _ => 1) nots == (deep % 2 == 0)
+#guard (disjuncts leftOr).length == deep + 1 && (disjuncts rightOr).length == deep + 1
+#guard (conjuncts leftAnd).length == deep + 1
+#guard Formula.cmp leftAnd leftAnd == .eq && Formula.cmp rightOr rightOr == .eq
+#guard Formula.cmp leftAnd (.and leftAnd .tt) == .lt
+#guard (modifyAt (fun _ => some .tt) (List.replicate deep 0) nots).map Formula.nodeCount == some (deep + 1)
+#guard match modifyC (withCounts fun _ => some .tt) (List.replicate deep 0) nots with
+  | .done ψ oN _ nN _ => Formula.nodeCount ψ == deep + 1 && oN == 1 && nN == 1
+  | .fail => false
+#guard (Order.orderBy ex 0 longLen [] .tt fun _ => 0).length == longLen + 1
+
 end Hex.VirtualSubst.Conformance

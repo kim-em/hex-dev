@@ -1191,7 +1191,7 @@ theorem qeStepsM_id (budget : Budget) :
   | _, [] => rfl
   | .success ψ, (q, b, n, order) :: ss => by
     simp only [qeStepsM, Id.run_bind, List.foldl_cons, Kernel.blockStep, elimBlockM_id,
-      Kernel.elimBlockAt_eq, List.toList_toArray]
+      Kernel.elimBlockAt_eq]
     exact qeStepsM_id budget _ ss
   | .residual qs' ψ r, (q, b, _, _) :: ss => by
     simp only [qeStepsM, List.foldl_cons, Kernel.blockStep]
