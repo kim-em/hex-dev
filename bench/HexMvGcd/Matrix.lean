@@ -157,9 +157,11 @@ setup_fixed_benchmark runDenseCoprime8 where
 setup_fixed_benchmark runSparseCoprime8 where
   mode3Config 0x9389fe94a31dd629 4.0
 
-/-- The SPEC's reference cost for route 1: one univariate image of each input
-per variable, at the first word prime, the work of evaluating both inputs
-`n` times. The hash mixes every image coefficient so no image is skipped. -/
+/-- The evaluation half of route 1's operation bound: one univariate image of
+each input per variable, at the first word prime, the work of evaluating both
+inputs `n` times. `imageGcds` below adds the image gcds and is the bound the
+report compares against. The hash mixes every image coefficient so no image is
+skipped. -/
 def evalImages {n : Nat} (input : P (n + 1) Int × P (n + 1) Int) : UInt64 :=
   match wordPrimes with
   | [] => 0
@@ -188,8 +190,9 @@ univariate image of each input and the gcd of the two images: the input
 evaluations and image gcds of the SPEC's reference cost. The proposal and
 the check each perform this work once, so a route-1 call is bounded by about
 twice this arm plus the structural reduction, the declined prepass and the
-scalar Bézout weights. The hash mixes the number of probes and every probe
-point. -/
+scalar Bézout weights. The arm runs one attempt at the first prime; route 1
+retries at later points, and at later word primes, only after an unlucky
+probe, which the bound does not cover. The hash mixes every probe point. -/
 def imageGcds {n : Nat} (input : P (n + 1) Int × P (n + 1) Int) : UInt64 :=
   match wordPrimes with
   | [] => 0
