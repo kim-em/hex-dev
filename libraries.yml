@@ -400,6 +400,7 @@ libraries:
   HexReflect:
     deps: [HexMvPoly, HexBasic]
     mathlib: false
+    proof_probes: [bench/HexReflect/ProofProbe]
     done_through: 3
     status: active
   HexReflectTheory:
