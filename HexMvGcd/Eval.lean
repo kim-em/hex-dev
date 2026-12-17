@@ -39,7 +39,7 @@ private abbrev Q3 := MvPoly 3 Rat Mono.lex
 one. -/
 private def brownPrimeAt? (p : Nat) : Option ZMod64.Prime :=
   (ZMod64.primesBelow p 1)[0]?
-#guard (smallPrimeSupply 47 5).map (fun P => P.m) == [2, 3, 5, 7, 11]
+#guard (brownPrimeSupply 3).map (fun P => P.m) == [2147483647, 2147483629, 2147483587]
 /-- State marker proving that a backend received the route-0-reduced pair used
 by the fallback reconstruction guards below. -/
 private def observedRand {n : Nat} {cmp : Mono n → Mono n → Ordering}
@@ -601,7 +601,7 @@ private def isImage {n : Nat} : CoprimeCert n Int Mono.lex → Bool
         probedCandidate prime primeCoeffHom f h 1 == some false
   | none => false
 -- Over `𝔽₂` the probes cannot separate these coprime cofactors, so the image
--- is accepted through the field certificate.
+-- is skipped rather than certified: the prime layer moves to its next prime.
 #guard
   let x : P2 := X 0
   let y : P2 := X 1
@@ -614,7 +614,24 @@ private def isImage {n : Nat} : CoprimeCert n Int Mono.lex → Bool
         ZMod64.primeModulusOfPrime prime.prime
       let image := mapCoeffs (ZMod64.intCast prime.m)
       probedCandidate prime primeCoeffHom (image f) (image h) 1 == some false &&
-        (intBrownImage? 4 f h prime).isSome
+        (intBrownImage? 4 f h prime).isNone
+  | none => false
+-- Over `𝔽₂` the leading coefficient `y² + y` vanishes at every point, so the
+-- probes on `x` always lose a degree; the unit remainder `f mod x = 1` still
+-- shows the cofactors coprime.
+#guard
+  let x : P2 := X 0
+  let y : P2 := X 1
+  let f := (y ^ 2 + y) * x + 1
+  match brownPrimeAt? 2 with
+  | some prime =>
+      letI : ZMod64.Bounds prime.m := prime.bounds
+      letI : ZMod64.PrimeModulus prime.m :=
+        ZMod64.primeModulusOfPrime prime.prime
+      let image := mapCoeffs (ZMod64.intCast prime.m)
+      (probeRun 2 prime primeCoeffHom (Rand.ofSeed 0) (image f)
+          (image x)).1.toOption.isNone &&
+        probedCandidate prime primeCoeffHom (image f) (image x) 1 == some true
   | none => false
 #guard
   let d := sqfDecomp (C 6 : P1)

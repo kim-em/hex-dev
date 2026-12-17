@@ -539,15 +539,14 @@ def intBrownImageM {m : Type → Type v} [Monad m] (tick : m PUnit) {n : Nat}
           let corrected :=
             C (gammaImage * candidate.leadingCoeff⁻¹) * candidate
           -- The image is untrusted: only the integer candidate built from
-          -- it is certified.  It must divide both field images; cofactors
-          -- the probes find coprime accept it without a certificate, and
-          -- the field certificate is built only when they are inconclusive.
-          let accepted ←
-            match probedCandidate prime primeCoeffHom fImage hImage corrected with
-            | some true => pure true
-            | none => pure false
-            | some false =>
-                Option.isSome <$> checkedCandidateM tick fImage hImage corrected
+          -- it is certified.  It must divide both field images, with
+          -- cofactors the probes find coprime.  When they are inconclusive
+          -- twice and no unit difference or unit remainder shows the
+          -- cofactors coprime, the prime is skipped.  Certifying the
+          -- cofactors by a multivariate PRS over the field would buy nothing
+          -- the prime layer keeps, and can take minutes.
+          let accepted :=
+            probedCandidate prime primeCoeffHom fImage hImage corrected == some true
           if !accepted then pure none
           else
             -- Keep the gamma-scaled candidate, not the field-normalized
@@ -650,12 +649,26 @@ def intBrownLoopM {m : Type → Type v} [Monad m] (tick : m PUnit) {n : Nat}
                       | none =>
                           intBrownLoopM tick pointFuel f h primes fuel (some next)
 
+/-- Brown's multivariate prime supply: the largest primes below `2 ^ 31`.
+A small prime is wrong for this route. Each interpolation layer draws its
+points from `0, …, min brownPointFuel p - 1`, so below the degree bound there
+are too few points to interpolate, and the route-1 probes on an image's
+cofactors miss spuriously when the field is small. -/
+def brownPrimes : List ZMod64.Prime :=
+  (ZMod64.primesBelow (2 ^ 31 - 1) 64).toList
+
+/-- The first `fuel` primes of Brown's supply; within `brownPrimes` this is
+its prefix, so the usual call repeats none of the trial division. -/
+def brownPrimeSupply (fuel : Nat) : List ZMod64.Prime :=
+  if fuel ≤ brownPrimes.length then brownPrimes.take fuel
+  else (ZMod64.primesBelow (2 ^ 31 - 1) fuel).toList
+
 /-- Full integer Brown route for arity at least two. -/
 def intBrownModularCertM {m : Type → Type v} [Monad m] (tick : m PUnit) {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
     (cfg : GcdConfig) (f h : MvPoly n Int cmp) :
     m (Option (GcdCert n Int cmp)) :=
-  let supply := smallPrimeSupply 257 cfg.brownPrimeFuel
+  let supply := brownPrimeSupply cfg.brownPrimeFuel
   intBrownLoopM tick cfg.brownPointFuel f h supply cfg.brownPrimeFuel none
 
 /-- `intBrownModularCertM` with no tick. -/

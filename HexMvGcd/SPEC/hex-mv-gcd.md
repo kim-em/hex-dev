@@ -1217,10 +1217,20 @@ Fix the main variable `i`. Recursion on the remaining variables:
   image is the true one. Field images are defined up to a
   unit; the prime layer rescales them by `γ`. The completed field image must
   divide both field inputs before the prime layer uses it, with cofactors
-  that the route-1 probes find coprime at that prime; only when the probes
-  are inconclusive is the field image certified instead, by a cofactor
-  certificate. The univariate leaf is the Euclidean algorithm over the
+  that the route-1 probes find coprime at that prime. When the probes are
+  inconclusive they are tried once more at fresh points, then the cheap
+  unit-difference and unit-remainder tests are tried, and a further miss
+  skips the prime. The image is never trusted, so certifying its cofactors
+  instead, by a multivariate PRS over the field, would buy nothing and can
+  take minutes. The fuelled prime loop still ends, and when it declines the
+  dispatcher's route 4 stays reachable. The univariate leaf is the Euclidean algorithm over the
   field. The eventual integer candidate passes the same public checker.
+
+The prime layer draws its primes from the largest primes below `2^31`
+(`brownPrimeSupply`), up to `brownPrimeFuel` of them. A small prime is wrong
+here: a layer has only `min(brownPointFuel, p)` points, fewer than the degree
+bound needs once `p` is below it, and the probes on an image's cofactors miss
+spuriously in a small field.
 
 The prime layer needs the same machinery, one level up: primes must
 preserve the input degrees, primes giving a larger modular gcd degree
