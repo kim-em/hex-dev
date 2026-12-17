@@ -440,7 +440,14 @@ when the chosen coordinate is not the last. Ties are broken by the innermost
 current coordinate: unlike `Kernel.qe`, the producer does not carry source
 binders across exchanges. It makes no claim to succeed whenever prenex elimination of the
 sentence does: the two rank different formulas. Certificates with squares come
-from outside producers.
+from outside producers. This producer and the Positivstellensatz producer keep a branch's
+conjuncts, when there are more than 16, in a `Seq` whose summaries give the index of the first closed
+conjunct, of the first disjunction and of the first `≠` split candidate with
+the number of candidates (`Tagged`), so a node finds its next step at the root.
+Once the conjuncts are flat, a case that replaces one of `c` conjuncts by `m`
+costs `O(m log (c + m))` sequence steps; eliminations and leaf searches still
+read the whole list. Pending cases wait on a list of tasks, not the native
+stack.
 
 The Positivstellensatz leaf `psatz` extends the linear rule to products: it
 accepts `Σ wₜ·Πᵢ fᵢ·Πₖ sₖ² + Σ μⱼ·eⱼ` that normalizes to a contradictory

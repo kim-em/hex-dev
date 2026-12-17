@@ -30,7 +30,7 @@ quadratics at the radical roots of each other, also through the public
 support of a dense polynomial, monomial enumeration and counting, products of a
 pool where few items fit, an exact solve, and the `≠` split scan. The refutation checker
 runs a chain of splits over many conjuncts, products repeating one `≠` premise, and a product
-with a zero factor.
+with a zero factor. Both producers split a chain of disjunctions beside many conjuncts.
 Result checksums traverse the whole output.
 -/
 
@@ -668,6 +668,39 @@ def prodZero (ps : List ListPoly) := prodList ps
 setup_benchmark prodZero _k => 1 with prep := prepZeroFactor
   where {
     paramSchedule := .custom #[1, 4, 64, 1024, 16384]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/-- `k` conjuncts `1 > 0` and a chain of `k` disjunctions `1 < 0 ∨ …` ending in `false`. -/
+def prepOrChain (k : Nat) : List Formula :=
+  List.replicate k (.atom [([0], 1)] .gt) ++
+    [(List.range k).foldr (fun _ φ => .or (.atom [([0], 1)] .lt) φ) .ff]
+/-- The reference producer on `cs`, at arity zero. -/
+def produceChain (cs : List Formula) := produceRefute {} 0 cs 1000000
+
+/- Cost model: above 16 conjuncts (`k ≥ 16`), each split finds the disjunction and each leaf its
+failing constant in the tags at the root, and a split replaces one conjunct of a balanced
+sequence, `O(log k)`: `Θ(k log k)`. -/
+setup_benchmark produceChain k => k * Nat.log2 (k + 1) with prep := prepOrChain
+  where {
+    paramSchedule := .custom #[1, 4, 64, 512, 2048]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/-- The Positivstellensatz producer on `cs`, at arity zero. -/
+def psatzChain (cs : List Formula) := Psatz.produce 0 cs { work := 1000000 }
+
+/- Cost model: as for `produceChain`, a disjunction or a failing constant at the root of every
+node: `Θ(k log k)`. -/
+setup_benchmark psatzChain k => k * Nat.log2 (k + 1) with prep := prepOrChain
+  where {
+    paramSchedule := .custom #[1, 4, 64, 512, 2048]
     targetInnerNanos := 100000000
     signalFloorMultiplier := 1.0
     outerTrials := 3
