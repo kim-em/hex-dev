@@ -384,12 +384,12 @@ libraries:
   HexMvGcdTheory:
     deps: [HexMvGcd, HexMvPolyTheory]
     mathlib: true
-    done_through: 3
+    done_through: 4
     status: active
   HexMvHenselTheory:
     deps: [HexMvHensel, HexMvPolyTheory, HexPolyTheory, HexPolyZTheory]
     mathlib: true
-    done_through: 3
+    done_through: 4
     status: active
   HexMvFactorTheory:
     deps: [HexMvFactor, HexMvHenselTheory, HexMvPolyTheory, HexBerlekampZassenhausTheory, HexPolyZTheory, HexReflect]
