@@ -365,6 +365,9 @@ jobs:
           else
             python3 scripts/ci/check_bench_records.py
           fi
+          # Raw archives are release assets listed in an append-only manifest.
+          python3 -m unittest scripts.bench.test_fetch_raw
+          python3 scripts/ci/check_raw_manifest.py ${REPORT_BASE:+--base "$REPORT_BASE"}
           python3 -m unittest scripts.ci.test_reclaim_runner_disk
           python3 -m unittest scripts/ci/test_check_benches_mathlib_free.py
           python3 -m unittest scripts/ci/test_check_bench_verify_budget.py

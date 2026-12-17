@@ -14,6 +14,10 @@ import math
 import tarfile
 import tempfile
 from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.bench.fetch_raw import resolve  # noqa: E402
 
 CAMPAIGNS = [("first", "additive-main-first32"), ("repeat", "additive-main-first32-repeat")]
 FIELDS = (2, 32003, 2147483647)
@@ -30,12 +34,12 @@ def require(condition, message):
 
 
 def extract(index_path, target):
-    index = json.loads(index_path.read_text())
+    index = json.loads(resolve(index_path).read_text())
     require(index.get("format") == 1, "unsupported parts index")
     joined, total = target / "joined.tar.xz", hashlib.sha256()
     with joined.open("wb") as out:
         for part in index["parts"]:
-            data = (index_path.parent / part["file"]).read_bytes()
+            data = resolve(index_path.parent / part["file"]).read_bytes()
             require(len(data) == part["bytes"] and hashlib.sha256(data).hexdigest() == part["sha256"],
                     "part digest differs: " + part["file"])
             total.update(data)

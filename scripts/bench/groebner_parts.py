@@ -2,6 +2,7 @@
 import hashlib
 from pathlib import Path
 import tempfile
+from scripts.bench.fetch_raw import resolve
 from scripts.bench.groebner_capsule import Capsule
 from scripts.bench.groebner_json import loads
 
@@ -13,7 +14,7 @@ def valid_digest(value):
 
 def load_capsule(path: Path):
     if path.suffix!='.json':return Capsule(path)
-    raw=path.read_bytes();index=loads(raw.decode())
+    raw=resolve(path).read_bytes();index=loads(raw.decode())
     if not isinstance(index,dict)or type(index.get('format'))is not int or index['format']!=1 or not isinstance(index.get('parts'),list)or not index['parts']:
         raise ValueError('invalid capsule parts index')
     if type(index.get('bytes'))is not int or index['bytes']<=0 or not valid_digest(index.get('sha256')):
@@ -30,7 +31,7 @@ def load_capsule(path: Path):
                     raise ValueError('capsule part must be a basename')
                 if type(expected)is not int or not 0<expected<=MAX_PART_BYTES:
                     raise ValueError('invalid capsule part size')
-                source=path.parent/name
+                source=resolve(path.parent/name)
                 if source.is_symlink()or not source.is_file()or source.stat().st_size!=expected:
                     raise ValueError('capsule part is missing or has wrong size')
                 digest=hashlib.sha256();count=0
