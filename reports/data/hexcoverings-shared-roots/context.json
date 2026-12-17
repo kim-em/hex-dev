@@ -1,0 +1,17 @@
+{
+  "purpose": "Export isolates each family member's roots once per covering and shares them with every fact (factOf takes the roots).",
+  "arm_A": "15af5a124 (main)",
+  "arm_B": "acd74954b (the code commit of branch w22e-coverings-shared-roots, on 15af5a124); the later review commits change only LevelInfo/pathRequests plumbing, documentation and this directory",
+  "toolchain": "leanprover/lean4:v4.37.0-rc2",
+  "harness": "ExportTime.lean at conformance/HexCoverings/ExportTime.lean and harness-lakefile.patch, applied to both arms and not committed to the libraries",
+  "schedule": "run_pairs.sh: 6 trials, AB on even and BA on odd trials, one leased CPU (taskset) on the shared build host; host load recorded only as context",
+  "runs": {
+    "pairs-1.csv": "first run; the harness then had no surd cases (otherwise identical to the committed ExportTime.lean)",
+    "pairs-2.csv": "second run with the committed ExportTime.lean (adds surd-8, surd-16, surd-32)"
+  },
+  "summaries": "summary-1.txt and summary-2.txt from summ.py: per case, the median paired B/A ratio and its range, and same_result: both arms printed the same result field in every trial (for refutations a hash of the certificate's Lean literal, for HexCAD the operator and cell counts)",
+  "compile_profile": "compile-profile.csv: prof.sh on main (A = 15af5a124, B = acd74954b). compile-profile-on-fix.csv: the same on top of the factorization compile fix (A = c8c51d7a0, branch coverings-compile-once; B = that commit merged with this branch at 8f1816235). Wall seconds of `lake env lean -Dprofiler=true -Dprofiler.threshold=2000` per module, trials A,B then B,A on one leased CPU, and the slowest `compilation (LCNF base)` entry (`<2` when none reached the 2 s threshold)",
+  "fixtures": "conformance search/refutations fixtures, HexCAD qe.jsonl and both kernel modules regenerate byte-identical on arm B; 22/22 python-flint refutation oracle checks pass",
+  "host": "shared build host, AMD EPYC 9R14, one leased CPU per run (taskset); other jobs ran on the host",
+  "timed_interval": "the export call plus rendering the certificate's Lean literal and hashing it (refutations); certify end to end, including qe and the native check (HexCAD)"
+}

@@ -491,25 +491,6 @@ def linkOf (s t : Array RAN) (P C : LiteralSample) : Option Link := do
   return { r, e, root, loSide, hiSide, coords }
 
 open Hex.Coverings in
-/-- A point at `vals` with root-count facts for the polynomials of `reqs`, each recorded under
-its kernel list, running `tick` before the sample and before each fact. -/
-def pointWithM {m : Type → Type} [Monad m] (tick : m Unit) {N : Nat} (vals : Array RAN)
-    (reqs : List (Nat × Poly N × KPoly)) (budget : Coverings.Budget) :
-    ExceptT String m Point := do
-  tick
-  let sample ← liftExcept (exportSample vals budget.exportDegree budget.exportFuel)
-  let facts ← reqs.mapM fun (j, p, f) => do
-    tick
-    return (j, f, ← liftExcept (factOf sample vals j p budget.exportFuel))
-  return { sample, facts }
-
-open Hex.Coverings in
-/-- `pointWithM` without a tick. -/
-def pointWith {N : Nat} (vals : Array RAN) (reqs : List (Nat × Poly N × KPoly))
-    (budget : Coverings.Budget) : Except String Point :=
-  Id.run (pointWithM (pure ()) vals reqs budget).run
-
-open Hex.Coverings in
 /-- The fibre evidence of the kernel list `f` over the parent sample `P`: a nonzero
 coefficient of `g`, which is `f` itself unless the Lazard exponents `exps` are given. -/
 def fibreOf (P : LiteralSample) (k : Nat) (f : KPoly) (exps : List Nat) :
@@ -576,7 +557,8 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) {N n : Nat} (P : 
         if i % 2 = 1 then [i / 2] else (if i = 0 then [] else [i / 2 - 1]) ++
           (if i / 2 < es.size then [i / 2] else []))
     -- Points below the root are linked to the parent's, so only this level needs facts.
-    let reqs : List (Nat × Poly N × KPoly) := famL.map fun (p, f) => (k + 1, p, f)
+    let reqs : List (Coverings.Cert.Request N) := (famL.zip roots).map fun ((p, f), rs) =>
+      { level := k + 1, poly := p, key := f, roots := rs }
     let link (t : Array RAN) (C : LiteralSample) : Option (List Link) :=
       match parent with
       | none => some []
@@ -584,7 +566,7 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) {N n : Nat} (P : 
     let chainPts ← used.mapM fun i => do
       tick
       let b := es[i]!
-      let point ← pointWithM tick (s.push b) reqs budget
+      let point ← Coverings.Cert.pointOfM tick (s.push b) reqs budget
       return ({ aliases := aliasesAt b, point : Boundary },
         ← Cert.need (link (s.push b) point.sample) "internal error: no link to the parent sample")
     let chain := chainPts.map (·.1)
@@ -613,9 +595,9 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) {N n : Nat} (P : 
           pure (Cell.sector lo hi))
         "internal error: a cell endpoint outside the chain"
       let t' := s.push t.sample
-      let point ← pointWithM tick t' reqs budget
+      let point ← Coverings.Cert.pointOfM tick t' reqs budget
       let l ← Cert.need (link t' point.sample) "internal error: no link to the parent sample"
-      let path' := path ++ [{ cell, family := fam, members : LevelInfo N }]
+      let path' := path ++ [{ cell, family := fam, members, roots := roots.toArray : LevelInfo N }]
       let known (l : Nat) (v : Nat) (a : KPoly) : OptionT m (Option Known) :=
         if levelLE l a then do
           let sign ← liftOption (signWitness point.sample a)

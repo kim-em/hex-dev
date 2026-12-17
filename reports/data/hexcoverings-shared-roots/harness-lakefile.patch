@@ -1,0 +1,14 @@
+diff --git a/lakefile.lean b/lakefile.lean
+index 6cd2c4c09..9c964a3d9 100644
+--- a/lakefile.lean
++++ b/lakefile.lean
+@@ -3694,3 +3694,9 @@ lean_exe hexcad_bench where
+ lean_exe hexcoverings_bench where
+   srcDir := "bench"
+   root := `HexCoverings.Bench
++
++-- Paired timing harness for shared root isolation in export (measurement only).
++-- ci: none
++lean_exe hexcoverings_export_time where
++  srcDir := "conformance"
++  root := `HexCoverings.ExportTime

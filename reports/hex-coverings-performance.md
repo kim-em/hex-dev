@@ -473,6 +473,36 @@ product checks of the high-degree atoms at rational conflict samples. Observed l
 exponents: search up to 3.5, replay 2.0–2.5. The replay agrees with its bound. The search
 is recorded as an observation only, since its count leaves out the `ofRat` constructions.
 
+## Export root isolation
+
+Export isolated each family member's roots once for the covering's stack and then again in
+every fact that needed a bracket (`factOf`), so a covering with `p` points and `r` requested
+facts per point could run up to `p · r` further isolations. Export now isolates each member
+once per covering and passes those roots to every fact (hex-coverings § Search, termination
+and fall-through). Paired AB/BA runs, 6 trials on one leased CPU, arm A main and arm B the
+change (`reports/data/hexcoverings-shared-roots`, `ExportTime.lean`). For the refutation
+formats the timed interval is the export call plus rendering the certificate's Lean literal
+and hashing it; HexCAD's `certify` is timed end to end. Medians of the paired B/A ratio, from
+`summary-2.txt`:
+
+| case | Collins | McCallum | `Cert` format |
+|---|---|---|---|
+| `atoms 128` (one level, 128 interval atoms) | 0.574 | 0.575 | 0.575 |
+| `shift 32` (the same in `y - x`, over the sector `x > 0`) | 0.700 | 0.703 | 0.700 |
+| `surd 32` (`shift 32` with `x > 0` replaced by `x² = 2`) | 0.243 | 0.245 | 0.238 |
+
+In `surd k` the `y` facts bracket over an irrational prefix and the sections `x = ±√2` bound
+the path cells, so the isolations that are now shared are expensive; the ratio falls from
+0.33 at `k = 8` to 0.24 at `k = 32`. These runs do not attribute the remaining time. Over the
+refutation corpus cases whose arm-A median is at least 5 ms the median ratio is 0.60 (0.49 to
+0.79); HexCAD's `certify` over the same cutoff takes 0.76 (0.69 to 0.90), and 0.78 (0.69 to
+0.91) over all its cases. Above the 5 ms cutoff no case's median ratio in the second run
+exceeds 0.90. The 39 cases below the cutoff have medians from 0.586 to 1.003 (median 0.782);
+the few above 1 are sub-millisecond exports, such as `random3-7` in the `Cert` format (1.003)
+and the near-zero `constant-false` exports in the first run. In every pair both
+arms produced the same refutation literal hash, and for HexCAD the same operator and cell
+counts; the committed fixtures and kernel modules regenerate byte-identical.
+
 ## Certificate bytes
 
 Certificate size is deterministic, so it is recorded by `lake exe hexcoverings_bench

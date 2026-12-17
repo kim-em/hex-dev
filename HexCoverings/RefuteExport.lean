@@ -184,9 +184,11 @@ def bracket (b : RAN) (roots : Array RAN) : Nat → Int → Option (Dyadic × Dy
       some (lo, hi)
     else bracket b roots fuel (2 * prec)
 
-/-- The fact for member `p` of level `j` at a point with coordinates `vals`. -/
-def factOf (s : LiteralSample) (vals : Array RAN) (j : Nat) (p : Poly n) (fuel : Nat) :
-    Except String Fact := do
+/-- The fact for member `p` of level `j` at a point with coordinates `vals`, given the real
+roots `roots` of `p` over `vals.extract 0 (j - 1)`. The exporters isolate those roots once per
+prefix and member (`rootsOverM`) and share them across the points of a covering. -/
+def factOf (s : LiteralSample) (vals : Array RAN) (j : Nat) (p : Poly n) (roots : Array RAN)
+    (fuel : Nat) : Except String Fact := do
   let f := toK j p
   let F := LiteralSample.specialize s.coords j f
   let fill := filler s
@@ -195,7 +197,7 @@ def factOf (s : LiteralSample) (vals : Array RAN) (j : Nat) (p : Poly n) (fuel :
     return { chain, lo := 0, hi := 0, loSide := fill, hiSide := fill, loSigns := [],
              hiSigns := [], atPoint := fill }
   let some b := vals[j - 1]? | throw "internal error: a fact above the sample"
-  let some (lo, hi) := bracket b (rootsOver (vals.extract 0 (j - 1)) p) fuel 8
+  let some (lo, hi) := bracket b roots fuel 8
     | throw s!"limit exportFuel = {fuel} reached: bracketing a sample coordinate"
   let some fact := (do
       let (a, d) ← s.coords[j - 1]?
@@ -217,21 +219,41 @@ where
 /-- Kernel list of `p` in its first `j` variables. -/
 abbrev toK (j : Nat) (p : Poly n) : KPoly := factOf.toK j p
 
-/-- A point with facts for the requested `(level, member)` pairs, running `tick` before the
-sample and before each fact. -/
+/-- A requested fact: member `poly` of level `level`, recorded under the kernel list `key`,
+with its real roots `roots` over the first `level - 1` coordinates. -/
+structure Request (n : Nat) where
+  level : Nat
+  poly : Poly n
+  key : KPoly
+  roots : Array RAN
+
+/-- The request for member `p` of level `j`, with its real roots `roots` over the prefix and
+the kernel list `toK j p`. -/
+def Request.of (j : Nat) (p : Poly n) (roots : Array RAN) : Request n :=
+  { level := j, poly := p, key := toK j p, roots }
+
+/-- A point with facts for the requests `reqs`, running `tick` before the sample and before
+each fact. -/
 def pointOfM {m : Type → Type} [Monad m] (tick : m Unit) (vals : Array RAN)
-    (reqs : List (Nat × Poly n)) (budget : Budget) : ExceptT String m Point := do
+    (reqs : List (Request n)) (budget : Budget) : ExceptT String m Point := do
   tick
   let sample ← liftExcept (exportSample vals budget.exportDegree budget.exportFuel)
-  let facts ← reqs.mapM fun (j, p) => do
+  let facts ← reqs.mapM fun r => do
     tick
-    return (j, toK j p, ← liftExcept (factOf sample vals j p budget.exportFuel))
+    return (r.level, r.key,
+      ← liftExcept (factOf sample vals r.level r.poly r.roots budget.exportFuel))
   return { sample, facts }
 
 /-- `pointOfM` without a tick. -/
-def pointOf (vals : Array RAN) (reqs : List (Nat × Poly n)) (budget : Budget) :
+def pointOf (vals : Array RAN) (reqs : List (Request n)) (budget : Budget) :
     Except String Point :=
   Id.run (pointOfM (pure ()) vals reqs budget).run
+
+/-- The requests for the bounds of a path level's cell: member `i` of the level's family, at
+level `j`, with its real roots `roots[i]` over the level's prefix. -/
+def boundRequests (j : Nat) (cell : Cell) (family : List (Poly n)) (roots : Array (Array RAN)) :
+    List (Request n) :=
+  cell.bounds.filterMap fun i => do pure (Request.of j (← family[i]?) (← roots[i]?))
 
 /-- `projection` in a monad, running `tick` before every step of each Brown run
 (`collinsProjectionM`), deduplicating with a hash set
@@ -266,11 +288,19 @@ def needM {m : Type → Type} [Monad m] {α : Type} (o : OptionT m α) (why : St
 
 /-! # Tree export -/
 
-/-- An ancestor cell during export. -/
+/-- An ancestor cell during export, with the real roots `roots[i]` that the exporter isolated
+for family member `i` over the level's prefix (HexCAD's exporter isolates a nullified member's
+Lazard evaluation instead). -/
 structure LevelInfo (n : Nat) where
   cell : Cell
   family : List (Poly n)
   members : List Nat
+  roots : Array (Array RAN)
+
+/-- The requests for the bounds of the path's cells: at each level `j`, member `i` of the
+level's family with its roots `roots[i]`, for every bound `i` of the level's cell. -/
+def pathRequests (path : List (LevelInfo n)) : List (Request n) :=
+  (path.zipIdx 1).flatMap fun (l, j) => boundRequests j l.cell l.family l.roots
 
 /-- `c · q = d · ∏ fᵢ^{eᵢ}` over the path, for `q` in `v` variables, running `tick`
 through the factorization of `q`. -/
@@ -329,7 +359,8 @@ def chainIn (es : Array RAN) (i : Nat) : Coverings.Cell → Bool
 /-- Export a covering over the prefix `s`, running `tick` before each sample
 point, projection member, cell and atom. -/
 def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Poly n))
-    (budget : Budget) : Nat → Array RAN → List (LevelInfo n) → List (Tree n) → OptionT m Cover
+    (budget : Budget) :
+    Nat → Array RAN → List (LevelInfo n) → List (Tree n) → OptionT m Cover
   | 0, _, _, _ => failure
   | fuel + 1, s, path, children => do
     tick
@@ -337,13 +368,14 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
     let fam := unionAll (children.map (·.info.boundary))
     let famK := fam.map (toK (k + 1))
     let famIdx := indexOf fam
-    let roots ← fam.mapM fun p => do
+    let roots ← fam.toArray.mapM fun p => do
       return ((← rootsOverM tick s p).toList.mergeSort fun a b => decide (a ≤ b)).toArray
     let aliasesAt (b : RAN) : List (Nat × Nat) :=
-      (roots.zipIdx).filterMap fun (rs, i) => (rs.findIdx? (· == b)).map (i, ·)
-    let reqs : List (Nat × Poly n) :=
-      (path.zipIdx 1).flatMap (fun (l, j) => l.cell.bounds.filterMap fun k => (l.family[k]?).map (j, ·))
-        ++ fam.map (k + 1, ·)
+      (roots.toList.zipIdx).filterMap fun (rs, i) => (rs.findIdx? (· == b)).map (i, ·)
+    -- Every point of this covering needs facts for the path bounds and the family; their
+    -- roots were isolated once, over the path prefixes and over `s`.
+    let reqs : List (Request n) :=
+      pathRequests path ++ (fam.zip roots.toList).map fun (p, rs) => Request.of (k + 1) p rs
     let es := sortedEndpoints (children.map (·.info.cell))
     let chain ← es.toList.mapM fun b => do
       tick
@@ -365,7 +397,7 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
           let hi' ← hi.mapM describe
           pure (Cell.sector lo' hi')
       let point ← liftOption (← ((pointOfM tick (s.push info.sample) reqs budget).run : m _)).toOption
-      let level : LevelInfo n := { cell, family := fam, members }
+      let level : LevelInfo n := { cell, family := fam, members, roots }
       let path' := path ++ [level]
       match t with
       | .conflict _ =>

@@ -481,6 +481,18 @@ in median paired ratio (individual pairs 0.54 to 1.12; corpus median 1.006); at 
 so they do not exercise the long-span painting that the change removes, and
 the timings attribute no cost to coverage.
 
+Every exporter (both refutation formats and HexCAD's) isolates the roots of
+each family member once per covering, over the covering's prefix
+(`rootsOverM`), and passes them in each request (`Cert.Request`) to every fact
+for that member at the covering's chain points and children; HexCAD isolates a
+nullified member's Lazard evaluation in its place. `factOf` takes the roots and
+does not isolate. In the two refutation formats a point also carries
+facts for the members that bound its ancestors' cells; those roots are kept with
+the ancestor (`LevelInfo.roots`, `pathRequests`), so they are isolated once, at
+the ancestor's covering. A covering therefore runs one isolation per family
+member, not one per point and request. Paired timings are in
+[the performance report](../../reports/hex-coverings-performance.md).
+
 The search and the export run in a caller's monad and call the caller's
 `tick` before each sample, root isolation, sign, factorization, Brown step of
 `pscsM`, resultant evaluated through `Poly.pscM` (none inside Brown's sequence;

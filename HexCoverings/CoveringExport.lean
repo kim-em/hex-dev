@@ -34,8 +34,8 @@ certificate.
 namespace Hex.Coverings.Covering
 
 open Hex Hex.RealFormula
-open Cert (Point Prod Known LevelInfo need needM pointOfM prodOf prodOfM toK qfAtoms Counts Path
-  memPath isRootOf aboveLo checkConflict kleene)
+open Cert (Point Prod Known LevelInfo Request pathRequests need needM pointOfM prodOf prodOfM
+  toK qfAtoms Counts Path memPath isRootOf aboveLo checkConflict kleene)
 
 /-- `cross`, running `tick` as `pscsM` (before every Brown step). -/
 def crossM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (f g : KPoly) :
@@ -187,9 +187,10 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
     let roots ← fam.toArray.mapM fun p => do
       tick
       return ((← rootsOverM tick s p).toList.mergeSort fun a b => decide (a ≤ b)).toArray
-    let reqs : List (Nat × Poly n) :=
-      (path.zipIdx 1).flatMap (fun (l, j) => l.cell.bounds.filterMap fun k => (l.family[k]?).map (j, ·))
-        ++ fam.map (k + 1, ·)
+    -- Every point of this covering needs facts for the path bounds and the family; their
+    -- roots were isolated once, over the path prefixes and over `s`.
+    let reqs : List (Request n) :=
+      pathRequests path ++ (fam.zip roots.toList).map fun (p, rs) => Request.of (k + 1) p rs
     let es := sortedEndpoints (children.map (·.info.cell))
     let defs ← need ((definingPolys k fam roots es).toList.mapM id)
       "internal error: a chain point without a defining polynomial"
@@ -210,7 +211,7 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
         "internal error: a cell endpoint outside the chain"
       let rc ← need (cell.resolve chain) "internal error: a cell does not resolve on the chain"
       let point ← pointOfM tick (s.push info.sample) reqs budget
-      let path' := path ++ [{ cell := rc, family := fam, members : LevelInfo n }]
+      let path' := path ++ [{ cell := rc, family := fam, members, roots : LevelInfo n }]
       match t with
       | .conflict _ =>
         let just := info.boundary ++ info.lower
