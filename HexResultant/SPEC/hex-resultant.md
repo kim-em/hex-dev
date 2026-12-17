@@ -15,8 +15,8 @@ successive number-field extensions. The last consumer lives in
 A naive implementation could form the `(n+m) × (n+m)` Sylvester matrix
 and take its Bareiss determinant. That costs `O((n+m)³)` coefficient
 operations. The subresultant chain reaches the same value in at most
-`min(n, m) + 1` pseudo-division calls, `O(n·m)` coefficient operations
-total. Intermediate coefficients in both algorithms are (up to sign)
+`min(n, m) + 1` pseudo-division calls, `O((n + 1)(m + 1))` coefficient
+operations total (`O(n·m)` for positive degrees). Intermediate coefficients in both algorithms are (up to sign)
 minors of the Sylvester matrix, so both have the same well-controlled
 coefficient growth: bit-length `O((n+m) · (log(n+m) + log ‖f‖∞ +
 log ‖g‖∞))` over `R = Int`. The saving is the operation count, a
