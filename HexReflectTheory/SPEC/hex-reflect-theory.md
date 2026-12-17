@@ -252,10 +252,11 @@ representatives on both sides of `p < 2c` and at `p = 2c`, a local hypothesis
 leaves the display unchanged, and omitting the caller's definition leaves its
 denotation folded. It checks that `closedNormNum` proves closed numeral
 conditions, equalities included, with type and instance parameters, uses
-`one_ne_zero` exactly for `1 ≠ 0`, and returns no proof for a metavariable
+`one_ne_zero` exactly for `1 ≠ 0` when `NeZero (1 : F)` is available, and returns no proof for a metavariable
 (left unassigned), a source value variable (even in a condition definitionally
 equal to `1 ≠ 0`), a false condition, or `2 ≠ 0` in an abstract field without
-`CharZero`.
+`CharZero`. The module is listed in the `HexConformance` globs, so CI's
+conformance step elaborates it.
 
 - Every carrier registration includes the exact instance expressions in its
   lookup identity.

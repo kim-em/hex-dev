@@ -141,15 +141,25 @@ meta def checkClosed (condition : Term) (proves : Bool) (viaOne := false) :
 
 /-! # `displayPolynomial` -/
 
-/-- info: integer display: two atoms, subtraction, unit coefficient and exponent -/
+/-- info: integer display: two atoms, subtraction, unit coefficient and exponent;
+a hypothesis about an atom leaves it unchanged -/
 #guard_msgs in
 run_elab do
-  checkDisplay
-    (← `(fun (x y : ℚ) => HexMvPolyTheory.eval₂MathlibHom (Int.castRingHom ℚ)
+  let source ← `(fun (x y : ℚ) => HexMvPolyTheory.eval₂MathlibHom (Int.castRingHom ℚ)
       (Hex.Reflect.ctxValuation (.branch 1 (.leaf x) (.leaf y)) 2)
-      (denote [([2, 1], (3 : Int)), ([0, 1], -1), ([0, 0], 1)])))
-    (← `(fun (x y : ℚ) => 3 * (x ^ 2 * y) + (1 - y)))
-  logInfo "integer display: two atoms, subtraction, unit coefficient and exponent"
+      (denote [([2, 1], (3 : Int)), ([0, 1], -1), ([0, 0], 1)]))
+  checkDisplay source (← `(fun (x y : ℚ) => 3 * (x ^ 2 * y) + (1 - y)))
+  -- The same display with `x = 0` in the local context.
+  lambdaTelescope (← elabClosed source) fun xs body => do
+    let plain ← HexReflectTheory.displayPolynomial body #[``denote]
+    let zero ← mkAppOptM ``OfNat.ofNat #[Lean.mkConst ``Rat, mkRawNatLit 0, none]
+    withLocalDeclD `h (← mkEq xs[0]! zero) fun h => do
+      let r ← HexReflectTheory.displayPolynomial body #[``denote]
+      unless (← instantiateMVars r.expr) == (← instantiateMVars plain.expr) do
+        throwError "the hypothesis changed the display: {r.expr}"
+      checkEquation (xs.push h) body r
+  logInfo "integer display: two atoms, subtraction, unit coefficient and exponent;
+a hypothesis about an atom leaves it unchanged"
 
 /-- info: empty term list displays as zero -/
 #guard_msgs in
@@ -169,16 +179,6 @@ run_elab do
       (denote [([0, 0, 40], (-2 : Int)), ([1, 1, 1], 1)])))
     (← `(fun (x y z : ℚ) => x * (y * z) - 2 * z ^ 40))
   logInfo "three atoms with a large exponent"
-
-/-- info: a hypothesis about an atom leaves the display unchanged -/
-#guard_msgs in
-run_elab do
-  checkDisplay
-    (← `(fun (x y : ℚ) (_ : x = 0) => HexMvPolyTheory.eval₂MathlibHom (Int.castRingHom ℚ)
-      (Hex.Reflect.ctxValuation (.branch 1 (.leaf x) (.leaf y)) 2)
-      (denote [([2, 1], (3 : Int)), ([0, 1], -1), ([0, 0], 1)])))
-    (← `(fun (x y : ℚ) (_ : x = 0) => 3 * (x ^ 2 * y) + (1 - y)))
-  logInfo "a hypothesis about an atom leaves the display unchanged"
 
 /-- info: the caller's denotation stays folded unless it is supplied -/
 #guard_msgs in
