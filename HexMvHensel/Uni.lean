@@ -609,6 +609,46 @@ private theorem remUnit_spec {q : Nat} (hq : 1 < q) (f F : ZPoly)
     exact ⟨A, qdvd_of_eq (by grind)
       (qdvd_add hA (qdvd_mul A (qdvd_reduce hq0 F)))⟩
 
+/-- A successful `invMod? a q` has `1 < q` and returns an inverse of `a` modulo `q`. -/
+private theorem invMod_some {q : Nat} {a inv : Int} (h : invMod? a q = some inv) :
+    1 < q ∧ (q : Int) ∣ inv * a - 1 := by
+  have hq : 1 < q := by
+    unfold invMod? at h
+    split at h
+    · contradiction
+    · omega
+  have hg : Int.gcd a q = 1 := by
+    unfold invMod? at h
+    rw [ite_eq_right (by omega)] at h
+    simp only at h
+    split at h
+    · rename_i heg
+      rw [pureIntExtGcd_fst] at heg
+      exact_mod_cast heg
+    · contradiction
+  obtain ⟨inv', h', hdvd⟩ := invMod_spec hq (unitMod_of_gcd hg)
+  rw [h] at h'
+  cases h'
+  exact ⟨hq, hdvd⟩
+
+/-- The remainder `remUnit? q f F`, defaulting to `0`, is zero or has fewer stored
+coefficients than `F`. -/
+private theorem remUnit_size (q : Nat) (f F : ZPoly) :
+    (remUnit? q f F).getD 0 = 0 ∨ ((remUnit? q f F).getD 0).size < F.size := by
+  unfold remUnit?
+  simp only
+  split
+  · exact Or.inl rfl
+  · rename_i hg
+    split
+    · exact Or.inl rfl
+    · rename_i inv hinv
+      obtain ⟨hq, hdvd⟩ := invMod_some hinv
+      rw [DensePoly.leadingCoeff_eq_coeff_last _ (by omega)] at hdvd
+      have haux := remUnitAux_spec hq (g := reduceUni q F) (by omega) hdvd
+        (f.size + 1) f (by have := size_reduceUni_le q f; omega)
+      exact Or.inr (Nat.lt_of_lt_of_le haux.1 (size_reduceUni_le q F))
+
 /-! # Producing and lifting the partial-fraction tuple -/
 
 /-- Compute the inverse of the complementary product modulo image `j` over
@@ -1048,6 +1088,18 @@ private theorem solveUniGo_getD (q : Nat) (c : ZPoly) :
       simp only [solveUniGo, List.getD_cons_succ]
       exact solveUniGo_getD q c Fs ss j (by simpa using h) (by simpa using hj)
 
+/-- Every entry of `solveUniGo q c images witness`, read with default `0`, is `0` or the
+remainder of `σ_j c` by the `j`-th image. -/
+private theorem solveUniGo_getD_cases (q : Nat) (c : ZPoly) :
+    ∀ (images witness : List ZPoly) (j : Nat),
+      (solveUniGo q c images witness).getD j 0 = 0 ∨
+        (solveUniGo q c images witness).getD j 0 =
+          (remUnit? q (zMul (witness.getD j 0) c) (images.getD j 0)).getD 0
+  | _ :: _, _ :: _, 0 => Or.inr rfl
+  | _ :: Fs, _ :: ss, j + 1 => solveUniGo_getD_cases q c Fs ss j
+  | [], _, _ => Or.inl rfl
+  | _ :: _, [], _ => Or.inl rfl
+
 /-! # The checked mathematical contract -/
 
 /-- The hypotheses on the univariate images and partial-fraction witness that
@@ -1182,17 +1234,23 @@ theorem solveUni_spec {q : Nat} {images witness : List ZPoly} {c : ZPoly}
   have hfin := qdvd_of_low hq (by omega) hPu.2 hD hlow
   exact qdvd_iff.mpr (qdvd_of_eq (by grind) (qdvd_add hfin hred))
 
-/-- Each component returned by `solveUni` has degree below its image. -/
-theorem solveUni_degree {q : Nat} {images witness : List ZPoly} {c : ZPoly}
-    (hq : 1 < q) (hw : witness.length = images.length) (j : Nat) (hj : j < images.length)
-    (hpos : 0 < (images.getD j 0).natDegree)
-    (hunit : Int.gcd (images.getD j 0).leadingCoeff (q : Int) = 1) :
+/-- Each component returned by `solveUni` has degree below its image, whenever that image
+has positive degree. -/
+theorem solveUni_degree {q : Nat} {images witness : List ZPoly} {c : ZPoly} (j : Nat)
+    (hpos : 0 < (images.getD j 0).natDegree) :
     ((solveUni q images witness c).getD j 0).natDegree <
       (images.getD j 0).natDegree := by
-  obtain ⟨hs, -⟩ := solveUni_rem (c := c) hq hw j hj hpos hunit
   have h2 := one_lt_size hpos
-  rw [DensePoly.natDegree_eq_size_sub_one, DensePoly.natDegree_eq_size_sub_one]
-  omega
+  have hlt : ∀ r : ZPoly, r = 0 ∨ r.size < (images.getD j 0).size →
+      r.natDegree < (images.getD j 0).natDegree := by
+    rintro r (rfl | hr)
+    · exact hpos
+    · rw [DensePoly.natDegree_eq_size_sub_one, DensePoly.natDegree_eq_size_sub_one]
+      omega
+  unfold solveUni
+  rcases solveUniGo_getD_cases q c images witness j with h | h <;> rw [h]
+  · exact hpos
+  · exact hlt _ (remUnit_size q _ _)
 
 /-- `solveUni` chooses the symmetric representative of each residue class. -/
 theorem solveUni_symCanonical {q : Nat} {images witness : List ZPoly}
@@ -1203,7 +1261,6 @@ theorem solveUni_symCanonical {q : Nat} {images witness : List ZPoly}
 /-- Degree-bounded solutions are unique coefficientwise modulo `q`. -/
 theorem solveUni_unique {q : Nat} {images witness tau : List ZPoly}
     {c : ZPoly} (hq : 1 < q) (hw : witness.length = images.length)
-    (hpos : ∀ j, j < images.length → 0 < (images.getD j 0).natDegree)
     (hunit : ∀ j, j < images.length →
       Int.gcd (images.getD j 0).leadingCoeff (q : Int) = 1)
     (hid : UniCongr q (uniCombination witness (complements images)) 1)
@@ -1215,6 +1272,8 @@ theorem solveUni_unique {q : Nat} {images witness tau : List ZPoly}
     ∀ j, j < images.length →
       UniCongr q (tau.getD j 0)
         ((solveUni q images witness c).getD j 0) := by
+  have hpos : ∀ j, j < images.length → 0 < (images.getD j 0).natDegree :=
+    fun j hj => Nat.lt_of_le_of_lt (Nat.zero_le _) (hdegree j hj)
   intro j hj
   obtain ⟨hs, A3, hA3⟩ := solveUni_rem (c := c) hq hw j hj (hpos j hj) (hunit j hj)
   have hlb := complements_length images
@@ -1286,7 +1345,6 @@ theorem solveUni_eq {q : Nat} {images witness tau : List ZPoly}
   intro j hj
   apply UniSymCanonical.eq_of_congr (hcanonical j hj)
     (solveUni_symCanonical (Nat.lt_trans Nat.zero_lt_one h.modulus) j)
-  exact solveUni_unique h.modulus h.lengths h.positiveDegree h.unitLeading h.identity hlen
-    hdegree hsum j hj
+  exact solveUni_unique h.modulus h.lengths h.unitLeading h.identity hlen hdegree hsum j hj
 
 end Hex.MvHensel

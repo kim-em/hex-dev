@@ -316,8 +316,9 @@ theorem uniCombination_eq (as bs : List ZPoly) :
   rw [HexPolyZTheory.equiv_apply, HexPolyTheory.coeff_toPolynomial, Polynomial.coeff_zero]
   rfl
 
-/-- `solveUni` solves the univariate partial-fraction equation modulo `q`. Its output has one
-component per image by `MvHensel.solveUni_length`. -/
+/-- `solveUni` solves the univariate partial-fraction equation modulo `q`. Since the solver
+truncates to the shorter of `images` and `witness`, its output has one component per image
+when `witness.length = images.length`, by `MvHensel.solveUni_length`. -/
 theorem solveUni_spec' {q : ℕ} {images witness : List ZPoly} {c : ZPoly}
     (h : MvHensel.UniValid q images witness)
     (hc : (MvHensel.reduceUni q c).natDegree < (MvHensel.uniProduct images).natDegree) :
@@ -326,15 +327,15 @@ theorem solveUni_spec' {q : ℕ} {images witness : List ZPoly} {c : ZPoly}
   rw [← uniCombination_eq, ← uniCongr_iff]
   exact MvHensel.solveUni_spec h hc
 
-/-- Each component returned by `solveUni` has degree below its image. -/
-theorem solveUni_degree' {q : ℕ} {images witness : List ZPoly} {c : ZPoly}
-    (hq : 1 < q) (hw : witness.length = images.length) (j : ℕ) (hj : j < images.length)
-    (hpos : 0 < (images.getD j 0).natDegree)
-    (hunit : Int.gcd (images.getD j 0).leadingCoeff (q : ℤ) = 1) :
+/-- Each component returned by `solveUni` has degree below its image, whenever that image
+has positive degree. -/
+theorem solveUni_degree' {q : ℕ} {images witness : List ZPoly} {c : ZPoly} (j : ℕ)
+    (hpos : 0 < (eZ (images.getD j 0)).natDegree) :
     (eZ ((MvHensel.solveUni q images witness c).getD j 0)).natDegree <
       (eZ (images.getD j 0)).natDegree := by
   simp only [HexPolyZTheory.equiv_apply, HexPolyTheory.natDegree_toPolynomial]
-  exact MvHensel.solveUni_degree hq hw j hj hpos hunit
+  simp only [HexPolyZTheory.equiv_apply, HexPolyTheory.natDegree_toPolynomial] at hpos
+  exact MvHensel.solveUni_degree j hpos
 
 /-- Each component returned by `solveUni` has its coefficients in the symmetric interval
 `(-q/2, q/2]`. -/
@@ -349,7 +350,6 @@ theorem solveUni_symCanonical' {q : ℕ} {images witness : List ZPoly} {c : ZPol
 with `solveUni` componentwise modulo `q`. -/
 theorem solveUni_unique' {q : ℕ} {images witness tau : List ZPoly} {c : ZPoly}
     (hq : 1 < q) (hw : witness.length = images.length)
-    (hpos : ∀ j, j < images.length → 0 < (images.getD j 0).natDegree)
     (hunit : ∀ j, j < images.length →
       Int.gcd (images.getD j 0).leadingCoeff (q : ℤ) = 1)
     (hid : MvHensel.UniCongr q (MvHensel.uniCombination witness (MvHensel.complements images)) 1)
@@ -363,7 +363,7 @@ theorem solveUni_unique' {q : ℕ} {images witness tau : List ZPoly} {c : ZPoly}
         Ideal.span {(q : Polynomial ℤ)} := by
   intro j hj
   rw [← uniCongr_iff]
-  refine MvHensel.solveUni_unique hq hw hpos hunit hid hlen (fun j hj => ?_) ?_ j hj
+  refine MvHensel.solveUni_unique hq hw hunit hid hlen (fun j hj => ?_) ?_ j hj
   · simpa only [HexPolyZTheory.equiv_apply, HexPolyTheory.natDegree_toPolynomial] using
       hdegree j hj
   · rw [uniCongr_iff, uniCombination_eq]

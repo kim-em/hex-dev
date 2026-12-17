@@ -48,7 +48,8 @@ example {n : Nat} {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
   `view_seed_zero`, `solveUni_spec'`, `diophantine_spec'`, and
   `lift_isLift`. The solver contract also has `solveUni_degree'`,
   `solveUni_symCanonical'`, and `solveUni_unique'`, and the Mathlib-free
-  `MvHensel.solveUni_length` gives one component per image.
+  `MvHensel.solveUni_length` gives one component per image when
+  `witness.length = images.length`; the solver truncates to the shorter list.
 - `boundsFactors_coeffBound`: `coeffBound` is a valid coefficient bound for
   every lift of a valid input, through the Kronecker substitution and the
   Mignotte bound. `boundsFactors_coeffBound_of_ne_zero` needs only a nonzero

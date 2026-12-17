@@ -1182,8 +1182,8 @@ theorem base_spec {q : Nat} {i : Fin (n + 1)} {d : Fin n → Nat}
   refine ⟨s.map (embedUni (cmp := cmp) i cmp'), hcheck, by simp [hslen], ?_, ?_, ?_⟩
   · intro j hj
     rw [hget]
-    have hdeg := solveUni_degree (c := c') huni.modulus huni.lengths j hj
-      (huni.positiveDegree j hj) (huni.unitLeading j hj)
+    have hdeg := solveUni_degree (q := q) (witness := witness) (c := c') j
+      (huni.positiveDegree j hj)
     exact (degLe_embedUni_main i _).mono (Nat.le_sub_one_of_lt hdeg)
   · intro y j _
     rw [hget]

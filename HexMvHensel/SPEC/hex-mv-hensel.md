@@ -755,24 +755,38 @@ def solveUni (q : Nat) (images witness : List ZPoly) (c : ZPoly) :
 which is defined because V5 makes `lc F_j` a unit modulo `q`.
 
 ```lean
-theorem solveUni_spec (h : valid inp = true)
+theorem solveUni_spec (h : UniValid q images witness)
     (hc : (reduceMod q c).degree < d₁) :
     Σ_j (solveUni q images witness c)[j] * b_j ≡ c  (mod q)
 theorem solveUni_length (h : witness.length = images.length) :
     (solveUni q images witness c).length = images.length
-theorem solveUni_degree : ((solveUni q images witness c)[j]).degree < (F j).degree
-theorem solveUni_symCanonical (hq : 0 < q) :
-    UniSymCanonical q ((solveUni q images witness c)[j])
-theorem solveUni_unique (h : valid inp = true)
+theorem solveUni_degree (hpos : 0 < (images.getD j 0).natDegree) :
+    ((solveUni q images witness c).getD j 0).natDegree < (images.getD j 0).natDegree
+theorem solveUni_symCanonical (hq : 0 < q) (j : Nat) :
+    UniSymCanonical q ((solveUni q images witness c).getD j 0)
+theorem solveUni_unique (hq : 1 < q) (hw : witness.length = images.length)
+    (hunit : ∀ j, gcd (lc F_j) q = 1)
+    (hid : Σ_j σ_j * b_j ≡ 1 (mod q))
+    (hlen : τ.length = images.length)
     (hτ : ∀ j, (τ j).degree < (F j).degree)
     (hsum : Σ_j τ j * b_j ≡ c (mod q)) :
     ∀ j, τ j ≡ (solveUni q images witness c)[j]  (mod q)
-theorem solveUni_eq
+theorem solveUni_eq (h : UniValid q images witness)
+    (hlen : τ.length = images.length)
     (hτ : ∀ j, (τ j).degree < (F j).degree)
     (hsum : Σ_j τ j * b_j ≡ c (mod q))
     (hcanonical : ∀ j, UniSymCanonical q (τ j)) :
     ∀ j, τ j = (solveUni q images witness c)[j]
 ```
+
+`UniValid q images witness` collects what a valid lift input supplies to the
+solver: `1 < q`, one witness per image, images of positive degree whose
+leading coefficients are coprime to `q`, the identity `Σ_j σ_j b_j ≡ 1
+(mod q)`, and witnesses of degree below their images. Each solver theorem
+takes only the parts its proof uses. Lookups `getD j 0` default to zero, so
+`solveUni_symCanonical` holds at every index, and `solveUni_degree` needs
+only the positive degree of the `j`-th image, because a missing component
+or a failed division gives zero.
 
 **Uniqueness is modulo `q`, and it cannot be an equality of `ZPoly`
 values.** The solution is unique as a tuple of residue classes, not as a
