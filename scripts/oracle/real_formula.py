@@ -155,7 +155,8 @@ def check_prenex(case: dict) -> None:
     except ValueError:
         assert case["decoded"] is None and case["swaps"] is None
         return
-    assert case["decoded"] == {"prefix": prefix, "matrixArity": total, "body": matrix}
+    record = {"wireVersion": 1, "freeArity": n, "matrixVersion": 1, "matrixArity": total}
+    assert case["decoded"] == dict(record, prefix=prefix, body=matrix)
 
     def swapped(depth: int) -> dict | None:
         # Only equal adjacent quantifiers commute; their coordinates exchange.
@@ -173,8 +174,7 @@ def check_prenex(case: dict) -> None:
 
         order = list(prefix)
         order[depth], order[depth + 1] = order[depth + 1], order[depth]
-        return {"prefix": order, "matrixArity": total,
-                "body": normalize(map_atoms(matrix, exchange), total)}
+        return dict(record, prefix=order, body=normalize(map_atoms(matrix, exchange), total))
 
     assert case["swaps"] == [swapped(d) for d in range(len(prefix))]
 

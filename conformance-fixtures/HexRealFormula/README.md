@@ -29,7 +29,7 @@ binding identity. Distinct binders may have the same name.
 * `operations.polynomials` lists every atom's canonical terms in left-to-right
   atom order, repeats included.
 
-The `ci-size` rows use four coordinates, total degree up to 29 and signed
+The `ci-size` rows use four coordinates, total degree 21 to 25 and signed
 coefficients below `2^31`, inside the `ci` profile's degree 16–32 and 8–32-bit
 coefficient ranges. Twelve terms per atom keep the exact Fraction evaluation
 and every checked removal well inside the conformance step's time budget.

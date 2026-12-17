@@ -87,8 +87,9 @@ private def emitDag (id : String) (d : Kernel.Dag) (inputs : Array (QF d.arity))
 /-- The encoded prefix and matrix of a decoded prenex formula. -/
 private def encoded {n : Nat} (p : Prenex n) : Json :=
   let k := p.toKernel
-  obj [("prefix", toJson (k.prefix.map quant)), ("matrixArity", toJson k.matrix.arity),
-    ("body", body k.matrix.body)]
+  obj [("wireVersion", toJson k.version), ("freeArity", toJson k.freeArity),
+    ("prefix", toJson (k.prefix.map quant)), ("matrixVersion", toJson k.matrix.version),
+    ("matrixArity", toJson k.matrix.arity), ("body", body k.matrix.body)]
 
 /-- A raw prenex wire record, its checked decoding re-encoded, and the result of
 every adjacent swap on the decoded formula. -/
@@ -103,15 +104,20 @@ private def emitPrenex (id : String) (n : Nat) (k : Kernel.Prenex)
     ("swaps", toJson (decoded.map fun p =>
       (List.range k.prefix.length).map fun d => (p.swap? d).map encoded))]
 
-/-- Deterministic CI-size terms over four coordinates: twelve terms of total
-degree up to 29, with signed coefficients below `2^31`, some colliding. -/
-private def ciTerms (seed : Nat) : MvPoly.Kernel.PolyList Int :=
-  (List.range 12).map fun i =>
-    ([(i * 7 + seed) % 17, (i * 5 + seed) % 9, (i * 3) % 5, i % 2],
-      (if i % 2 == 0 then 1 else -1) * (((i + 1) * 2654435761 + seed * 40503) % 2 ^ 31 : Nat))
+/-- Deterministic terms from a seed and size bounds: `count` terms whose
+exponent at coordinate `i` is below `bounds[i]`, with signed coefficients below
+`2^bits`. -/
+private def ciTerms (seed count bits : Nat) (bounds : List Nat) : MvPoly.Kernel.PolyList Int :=
+  (List.range count).map fun i =>
+    (bounds.zipIdx.map fun (b, j) => (i * (2 * j + 3) + seed * (j + 1)) % b,
+      (if i % 2 == 0 then 1 else -1) * (((i + 1) * 2654435761 + seed * 40503) % 2 ^ bits : Nat))
 
+/-- Four coordinates, twelve terms per atom, exponent bounds 17, 9, 5 and 2
+(total degree at most 29; 21 to 25 in these atoms), and coefficients below
+`2^31`. -/
 private def ciBody : Kernel.Body :=
-  .and (.atom (ciTerms 0) .ge) (.or (.atom (ciTerms 3) .lt) (.not (.atom (ciTerms 11) .eq)))
+  let t (seed : Nat) := ciTerms seed 12 31 [17, 9, 5, 2]
+  .and (.atom (t 0) .ge) (.or (.atom (t 3) .lt) (.not (.atom (t 11) .eq)))
 
 private def run : IO Unit := do
   -- CI-size cases, toward the `ci` profile's degree and coefficient ranges; see

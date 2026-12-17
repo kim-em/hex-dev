@@ -239,7 +239,10 @@ private def bigPoint (i : Fin 8) : Rat := (#[1/2, 3, -1, 2, 7, -1/3, 0, 1] : Arr
 #guard big.drop? 1 != none && big.drop? 0 == none
 #guard (big.lift.drop? 8) == some big
 #guard big.nnf.evalRat bigPoint == big.evalRat bigPoint
-#guard (big.moveLast 0).evalRat bigPoint == big.evalRat (fun k => bigPoint (QF.exchange 0 7 k))
+#guard big.moveLast 0 ==
+  let v (i : Fin 8) : Poly 8 := MvPoly.X i
+  .or (.and (.atom ⟨v 7 ^ 10 - v 3 * v 5 + MvPoly.C 7, .gt⟩) (.atom ⟨v 0 ^ 3 - v 7, .le⟩))
+    (.not (.atom ⟨v 6 ^ 2, .ne⟩))
 #guard QF.ofKernel? big.toKernel == some big
 
 private def quantified : Prenex 1 := .quant .existsReal (.quant .forallReal (.matrix f))
@@ -247,6 +250,7 @@ private def same : Prenex 1 := .quant .existsReal (.quant .existsReal (.matrix f
 #guard quantified.toView.prefix == [.existsReal, .forallReal]
 #guard quantified.toView.matrix == f
 #guard Prenex.ofView quantified.toView == quantified
+#guard !(quantified == same) && !(same == .quant .existsReal (.quant .existsReal (.matrix a)))
 #guard Prenex.ofView (n := 1) ⟨[.existsReal, .forallReal], f⟩ == quantified
 #guard Prenex.ofView (n := 3) ⟨[], f⟩ == .matrix f
 #guard quantified.toKernel == ⟨1, 1, [.existsReal, .forallReal], fKernel⟩
