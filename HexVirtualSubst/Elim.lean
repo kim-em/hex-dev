@@ -823,37 +823,95 @@ def pointBound (neg : Bool) (n : Nat) (φ : Formula) : Nat :=
 def degreeAt (j : Nat) (ps : List ListPoly) : Nat :=
   ps.foldr (fun p d => max (ListPoly.lastDegree j p) d) 0
 
+/-- The coordinatewise maximum of two exponent vectors, the shorter padded with zeros. -/
+def maxExps : List Nat → List Nat → List Nat
+  | [], b => b
+  | a, [] => a
+  | x :: a, y :: b => max x y :: maxExps a b
+
+/-- `maxExps` with the merged prefix kept reversed in `acc`, in tail position
+(`maxExpsGo_eq`). -/
+def maxExpsGo : List Nat → List Nat → List Nat → List Nat
+  | [], b, acc => acc.reverseAux b
+  | a, [], acc => acc.reverseAux a
+  | x :: a, y :: b, acc => maxExpsGo a b (max x y :: acc)
+
+theorem maxExpsGo_eq : ∀ (a b acc : List Nat), maxExpsGo a b acc = acc.reverse ++ maxExps a b
+  | [], b, acc => by simp [maxExpsGo, maxExps, List.reverseAux_eq]
+  | _ :: _, [], acc => by simp [maxExpsGo, maxExps, List.reverseAux_eq]
+  | x :: a, y :: b, acc => by simp [maxExpsGo, maxExps, maxExpsGo_eq a b]
+
+/-- `maxExps` at constant native stack (`maxExps_eq_maxExpsImpl`). -/
+@[inline] def maxExpsImpl (a b : List Nat) : List Nat := maxExpsGo a b []
+
+@[csimp] theorem maxExps_eq_maxExpsImpl : @maxExps = @maxExpsImpl := by
+  funext a b; simp [maxExpsImpl, maxExpsGo_eq]
+
+theorem getD_maxExps : ∀ (a b : List Nat) (j : Nat),
+    (maxExps a b).getD j 0 = max (a.getD j 0) (b.getD j 0)
+  | [], b, j => by simp [maxExps]
+  | _ :: _, [], j => by simp [maxExps]
+  | x :: a, y :: b, 0 => by simp [maxExps]
+  | x :: a, y :: b, j + 1 => by
+    simp only [maxExps, List.getD_cons_succ]; exact getD_maxExps a b j
+
+/-- The maximum exponent of every coordinate over the polynomials `ps`, in one pass over their
+terms: entry `j` is `degreeAt j ps` (`getD_degrees`). -/
+def degrees (ps : List ListPoly) : List Nat :=
+  ps.foldl (fun d p => p.foldl (fun d t => maxExps d t.1) d) []
+
+theorem getD_degrees (ps : List ListPoly) (j : Nat) : (degrees ps).getD j 0 = degreeAt j ps := by
+  have term : ∀ (p : ListPoly) (d : List Nat),
+      (p.foldl (fun d t => maxExps d t.1) d).getD j 0 = max (d.getD j 0) (ListPoly.lastDegree j p) := by
+    intro p
+    induction p with
+    | nil => intro d; simp [ListPoly.lastDegree]
+    | cons t p ih =>
+      intro d
+      simp only [List.foldl_cons, ih, getD_maxExps, ListPoly.lastDegree, List.foldr_cons,
+        ListPoly.lastExp, Nat.max_assoc]
+  have poly : ∀ (ps : List ListPoly) (d : List Nat),
+      (ps.foldl (fun d p => p.foldl (fun d t => maxExps d t.1) d) d).getD j 0 =
+        max (d.getD j 0) (degreeAt j ps) := by
+    intro ps
+    induction ps with
+    | nil => intro d; simp [degreeAt]
+    | cons p ps ih => intro d; simp only [List.foldl_cons, ih, term, degreeAt, List.foldr_cons, Nat.max_assoc]
+  rw [degrees, poly]; simp
+
 /-- Whether eliminating coordinate `j` of the normalized matrix `φ` as
 coordinate `m` is worth an attempt: it has a Gauss pivot, whose work is
 capped; or its degree exceeds two, a cheap decline; or `pointBound` times
 the size of `φ`, `size = (Formula.nodeCount φ, Formula.termCount φ)`, fits the
 node and term budgets. A size decline still builds
 output up to the budget, so a predicted one is not attempted. `ps` lists the
-distinct atom polynomials of `φ`. The degree at `j` is read from them, and the
-point bound from their images and those of the restricting equations under the
+distinct atom polynomials of `φ` and `ds` their `degrees`, as an array. The degree at `j` is read
+from `ds`, and the point bound from the images of `ps` and those of the restricting equations under the
 exchange of `j` and `m`. When every exponent vector of `φ` is longer than `j`
 and `m`, as on a valid matrix, the exchange is injective, so these are the
 distinct atom polynomials and the equations of the exchanged matrix. -/
-def feasible (q : Quantifier) (m : Nat) (φ : Formula) (ps : List ListPoly) (size : Nat × Nat)
-    (budget : Budget) (j : Nat) : Bool :=
-  Order.pivot q j m φ || decide (2 < degreeAt j ps) ||
+def feasible (q : Quantifier) (m : Nat) (φ : Formula) (ps : List ListPoly) (ds : Array Nat)
+    (size : Nat × Nat) (budget : Budget) (j : Nat) : Bool :=
+  Order.pivot q j m φ || decide (2 < ds.getD j 0) ||
     let swap (p : ListPoly) := if j = m then p else ListPoly.swap j m p
     let k := pointBoundOf m ((Gauss.equations (q == .forallReal) φ).map swap) (ps.map swap)
     decide (k * size.1 ≤ budget.maxNodes) && decide (k * size.2 ≤ budget.maxTerms)
 
 /-- The candidates for eliminating coordinate `n + b` of a block starting at
-`n`: by `Order.order` those that are `feasible`, or only `n + b` when
+`n`: by `Order.orderBy` those that are `feasible`, or only `n + b` when
 `budget.reorder` is off. The distinct atom polynomials and the size of the
-normalized matrix are computed once: `Order.orderBy` ranks by the degrees
-`degreeAt` reads from those polynomials, and `feasible` uses them for its
-degree cutoff and point bound. -/
+normalized matrix are computed once, and so are the degrees of every coordinate, in one pass
+over those polynomials into an array read in constant time (`degrees`, `getD_degrees`).
+`Order.orderBy` ranks by these degrees, and `feasible` uses them for its degree cutoff and the
+polynomials for its point bound. -/
 def candidates (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula) (budget : Budget) :
     List Nat :=
   if budget.reorder then
     let ψ := Formula.normalizeAtoms φ
     let ps := ListPoly.distinct (Formula.polys ψ)
+    let ds := (degrees ps).toArray
     let size := (Formula.nodeCount ψ, Formula.termCount ψ)
-    (Order.orderBy q n b slots ψ (degreeAt · ps)).filter (feasible q (n + b) ψ ps size budget)
+    (Order.orderBy q n b slots ψ (ds.getD · 0)).filter (feasible q (n + b) ψ ps ds size budget)
   else [n + b]
 
 /-- The candidates for the step of a block starting at `n` that eliminates

@@ -564,7 +564,8 @@ rank order, moving the candidate to the innermost coordinate by an exchange
     per step, through a balanced search tree ordered by `ListPoly.cmp`
     (`ListPoly.distinct`, compiled as `distinctImpl`; lists of at most 48
     entries keep the unbalanced tree). The rank (`Order.orderBy`) and the degree cutoff read
-    degrees from them (`Kernel.degreeAt`), and each candidate's point bound
+    the degree of every coordinate from one pass over them (`Kernel.degrees`,
+    equal entrywise to `Kernel.degreeAt`), and each candidate's point bound
     (`Kernel.pointBoundOf`) reads their images and those of the ordered
     restricting equations under its exchange; on a valid
     matrix the exchange is injective, so the decision is that of the exchanged
