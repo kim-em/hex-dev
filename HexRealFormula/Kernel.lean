@@ -77,9 +77,11 @@ def Body.decode (n : Nat) : Body → Option (RealFormula.QF n)
   | .and p q => return .and (← p.decode n) (← q.decode n)
   | .or p q => return .or (← p.decode n) (← q.decode n)
 
-/-- An exponent list of exactly `n` entries, converted to a monomial once. -/
+/-- An exponent list of exactly `n` entries, converted to a monomial in one walk.
+The array grows with the exponents read, so a malformed arity allocates nothing
+in advance. -/
 def monoOfList? (n : Nat) (e : List Nat) : Option (Mono n) :=
-  let a := e.foldl (fun a x => a.push x) (Array.emptyWithCapacity n)
+  let a := e.foldl (fun a x => a.push x) #[]
   if h : a.size = n then some ⟨a, h⟩ else none
 
 private theorem foldl_push (e : List Nat) (acc : Array Nat) :
@@ -99,8 +101,7 @@ def monoTerms? (n : Nat) : MvPoly.Kernel.PolyList Int → Option (List (Mono n �
 theorem monoOfList?_eq (n : Nat) (e : List Nat) :
     monoOfList? n e = if e.length = n then some (MvPoly.Kernel.mono n e) else none := by
   by_cases h : e.length = n
-  · simp only [monoOfList?, foldl_push, Array.emptyWithCapacity_eq, List.size_toArray, h,
-      Array.empty_append, ↓reduceDIte, ↓reduceIte, Option.some.injEq]
+  · simp only [monoOfList?, foldl_push, List.size_toArray, h, Array.empty_append, ↓reduceDIte, ↓reduceIte, Option.some.injEq]
     apply Vector.ext
     intro i hi
     simp only [MvPoly.Kernel.mono, Hex.Vector.getElem_ofFn']
