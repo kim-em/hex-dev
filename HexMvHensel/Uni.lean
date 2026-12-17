@@ -1127,11 +1127,25 @@ private theorem one_lt_size {F : ZPoly} (hpos : 0 < F.natDegree) : 1 < F.size :=
   omega
 
 /-- A leading coefficient coprime to `q` is a unit modulo `q`. -/
-private theorem unitMod_last {q : Nat} {F : ZPoly} (hpos : 0 < F.natDegree)
+private theorem unitMod_last {q : Nat} {F : ZPoly}
     (hunit : Int.gcd F.leadingCoeff (q : Int) = 1) :
     UnitMod q (F.coeff (F.size - 1)) := by
-  rw [DensePoly.leadingCoeff_eq_coeff_last _ (by have := one_lt_size hpos; omega)] at hunit
-  exact unitMod_of_gcd hunit
+  by_cases h : F.size = 0
+  · have h0 : F = 0 := (DensePoly.size_eq_zero_iff F).mp h
+    subst h0
+    rw [DensePoly.leadingCoeff_zero] at hunit
+    rw [DensePoly.coeff_zero]
+    exact unitMod_of_gcd hunit
+  · rw [DensePoly.leadingCoeff_eq_coeff_last _ (by omega)] at hunit
+    exact unitMod_of_gcd hunit
+
+/-- Modulo `q > 1`, a polynomial whose leading coefficient is coprime to `q` is nonzero. -/
+private theorem size_pos_of_gcd {q : Nat} {F : ZPoly} (hq : 1 < q)
+    (hunit : Int.gcd F.leadingCoeff (q : Int) = 1) : 0 < F.size := by
+  refine Nat.pos_of_ne_zero fun h => ?_
+  rw [(DensePoly.size_eq_zero_iff F).mp h, DensePoly.leadingCoeff_zero, Int.gcd_zero_left,
+    Int.natAbs_natCast] at hunit
+  omega
 
 /-- Under `UniValid`, every image has degree at least one. -/
 private theorem UniValid.size {q : Nat} {images witness : List ZPoly}
@@ -1143,19 +1157,22 @@ private theorem UniValid.size {q : Nat} {images witness : List ZPoly}
 private theorem UniValid.unit {q : Nat} {images witness : List ZPoly}
     (h : UniValid q images witness) (j : Nat) (hj : j < images.length) :
     UnitMod q ((images.getD j 0).coeff ((images.getD j 0).size - 1)) :=
-  unitMod_last (h.positiveDegree j hj) (h.unitLeading j hj)
+  unitMod_last (h.unitLeading j hj)
 
 /-- Component `j` of `solveUni` is the remainder of `σ_j * c` modulo `F_j`. -/
 private theorem solveUni_rem {q : Nat} {images witness : List ZPoly}
     {c : ZPoly} (hq : 1 < q) (hw : witness.length = images.length) (j : Nat)
-    (hj : j < images.length) (hpos : 0 < (images.getD j 0).natDegree)
     (hunit : Int.gcd (images.getD j 0).leadingCoeff (q : Int) = 1) :
     ((solveUni q images witness c).getD j 0).size < (images.getD j 0).size ∧
       ∃ A, QDvd q (witness.getD j 0 * c -
         (solveUni q images witness c).getD j 0 - A * images.getD j 0) := by
+  have hsize := size_pos_of_gcd hq hunit
+  have hj : j < images.length := by
+    refine Nat.lt_of_not_le fun hj => ?_
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none hj, Option.getD_none] at hsize
+    simp at hsize
   obtain ⟨r, hr, hrs, A, hA⟩ := remUnit_spec hq
-    (zMul (witness.getD j 0) c) _ (by have := one_lt_size hpos; omega)
-    (unitMod_last hpos hunit)
+    (zMul (witness.getD j 0) c) _ hsize (unitMod_last hunit)
   unfold solveUni
   rw [solveUniGo_getD q c images witness j hw hj, hr]
   simp only [Option.getD_some]
@@ -1182,8 +1199,8 @@ theorem solveUni_spec {q : Nat} {images witness : List ZPoly} {c : ZPoly}
     (by rw [hls, hlb]) (by rw [List.length_map, h.lengths, hlb]) (by
       intro k hk
       rw [hlb] at hk
-      obtain ⟨-, Ak, hAk⟩ := solveUni_rem (c := c) h.modulus h.lengths k hk
-        (h.positiveDegree k hk) (h.unitLeading k hk)
+      obtain ⟨-, Ak, hAk⟩ := solveUni_rem (c := c) h.modulus h.lengths k
+        (h.unitLeading k hk)
       refine ⟨0 - Ak, ?_⟩
       have hP := complements_prod images k hk
       rw [getD_map_of_lt _ _ k (by rw [h.lengths]; exact hk)]
@@ -1212,8 +1229,8 @@ theorem solveUni_spec {q : Nat} {images witness : List ZPoly} {c : ZPoly}
     rw [comb_low (n := (prodR images).size - 1) _ _ (by rw [hls, hlb]) (by
       intro k hk t ht
       rw [hlb] at hk
-      obtain ⟨hs, -⟩ := solveUni_rem (c := c) h.modulus h.lengths k hk
-        (h.positiveDegree k hk) (h.unitLeading k hk)
+      obtain ⟨hs, -⟩ := solveUni_rem (c := c) h.modulus h.lengths k
+        (h.unitLeading k hk)
       have hP := complements_prod images k hk
       have hF := h.size k hk
       have hbpos : 0 < ((complements images).getD k 0).size := by
@@ -1275,7 +1292,7 @@ theorem solveUni_unique {q : Nat} {images witness tau : List ZPoly}
   have hpos : ∀ j, j < images.length → 0 < (images.getD j 0).natDegree :=
     fun j hj => Nat.lt_of_le_of_lt (Nat.zero_le _) (hdegree j hj)
   intro j hj
-  obtain ⟨hs, A3, hA3⟩ := solveUni_rem (c := c) hq hw j hj (hpos j hj) (hunit j hj)
+  obtain ⟨hs, A3, hA3⟩ := solveUni_rem (c := c) hq hw j (hunit j hj)
   have hlb := complements_length images
   have hdvd : ∀ k, k < (complements images).length → k ≠ j →
       ∃ e, (complements images).getD k 0 = images.getD j 0 * e :=
@@ -1295,7 +1312,7 @@ theorem solveUni_unique {q : Nat} {images witness tau : List ZPoly}
   rw [qdvd_iff]
   apply qdvd_of_low hq (m := images.getD j 0)
     (A := tau.getD j 0 * A2 - witness.getD j 0 * A1 + A3) (by omega)
-    (unitMod_last (hpos j hj) (hunit j hj))
+    (unitMod_last (hunit j hj))
   · exact qdvd_of_eq (by grind)
       (qdvd_sub (qdvd_add (qdvd_mul (witness.getD j 0) hY) hA3)
         (qdvd_mul (tau.getD j 0) hX))

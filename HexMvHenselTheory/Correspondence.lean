@@ -352,7 +352,8 @@ theorem solveUni_unique' {q : ℕ} {images witness tau : List ZPoly} {c : ZPoly}
     (hq : 1 < q) (hw : witness.length = images.length)
     (hunit : ∀ j, j < images.length →
       Int.gcd (images.getD j 0).leadingCoeff (q : ℤ) = 1)
-    (hid : MvHensel.UniCongr q (MvHensel.uniCombination witness (MvHensel.complements images)) 1)
+    (hid : ((witness.zip (MvHensel.complements images)).map fun x => eZ x.1 * eZ x.2).sum -
+      1 ∈ Ideal.span {(q : Polynomial ℤ)})
     (hlen : tau.length = images.length)
     (hdegree : ∀ j, j < images.length →
       (eZ (tau.getD j 0)).natDegree < (eZ (images.getD j 0)).natDegree)
@@ -363,7 +364,10 @@ theorem solveUni_unique' {q : ℕ} {images witness tau : List ZPoly} {c : ZPoly}
         Ideal.span {(q : Polynomial ℤ)} := by
   intro j hj
   rw [← uniCongr_iff]
-  refine MvHensel.solveUni_unique hq hw hunit hid hlen (fun j hj => ?_) ?_ j hj
+  refine MvHensel.solveUni_unique hq hw hunit ((uniCongr_iff _ _ _).mpr ?_) hlen
+    (fun j hj => ?_) ?_ j hj
+  · rw [uniCombination_eq, HexPolyZTheory.equiv_apply, HexPolyZTheory.toPolynomial_one]
+    exact hid
   · simpa only [HexPolyZTheory.equiv_apply, HexPolyTheory.natDegree_toPolynomial] using
       hdegree j hj
   · rw [uniCongr_iff, uniCombination_eq]

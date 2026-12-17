@@ -745,8 +745,10 @@ At the base of the recursion the equation is over `ℤ/q`:
 
 ```lean
 /-- Given `Σ_j σ_j b_j ≡ 1 (mod q)` with unit leading coefficients and
-`deg (c mod q) < deg ∏_j F_j`, return the unique `(τ_1, …, τ_r)` with
-`deg τ_j < deg F_j` and `Σ_j τ_j b_j ≡ c (mod q)`. -/
+`deg (reduceUni q c) < deg ∏_j F_j`, return a tuple `(τ_1, …, τ_r)` with
+`deg τ_j < deg F_j` and `Σ_j τ_j b_j ≡ c (mod q)`. Such a tuple is unique up
+to congruence modulo `q`, and the returned one is the unique solution with
+symmetric-canonical coefficients. -/
 def solveUni (q : Nat) (images witness : List ZPoly) (c : ZPoly) :
     List ZPoly
 ```
@@ -756,34 +758,40 @@ which is defined because V5 makes `lc F_j` a unit modulo `q`.
 
 ```lean
 theorem solveUni_spec (h : UniValid q images witness)
-    (hc : (reduceMod q c).degree < d₁) :
-    Σ_j (solveUni q images witness c)[j] * b_j ≡ c  (mod q)
+    (hc : (reduceUni q c).natDegree < (uniProduct images).natDegree) :
+    UniCongr q (uniCombination (solveUni q images witness c) (complements images)) c
 theorem solveUni_length (h : witness.length = images.length) :
     (solveUni q images witness c).length = images.length
-theorem solveUni_degree (hpos : 0 < (images.getD j 0).natDegree) :
+theorem solveUni_degree (j : Nat) (hpos : 0 < (images.getD j 0).natDegree) :
     ((solveUni q images witness c).getD j 0).natDegree < (images.getD j 0).natDegree
 theorem solveUni_symCanonical (hq : 0 < q) (j : Nat) :
     UniSymCanonical q ((solveUni q images witness c).getD j 0)
 theorem solveUni_unique (hq : 1 < q) (hw : witness.length = images.length)
-    (hunit : ∀ j, gcd (lc F_j) q = 1)
-    (hid : Σ_j σ_j * b_j ≡ 1 (mod q))
-    (hlen : τ.length = images.length)
-    (hτ : ∀ j, (τ j).degree < (F j).degree)
-    (hsum : Σ_j τ j * b_j ≡ c (mod q)) :
-    ∀ j, τ j ≡ (solveUni q images witness c)[j]  (mod q)
+    (hunit : ∀ j < images.length,
+      Int.gcd (images.getD j 0).leadingCoeff (q : Int) = 1)
+    (hid : UniCongr q (uniCombination witness (complements images)) 1)
+    (hlen : tau.length = images.length)
+    (hdegree : ∀ j < images.length,
+      (tau.getD j 0).natDegree < (images.getD j 0).natDegree)
+    (hsum : UniCongr q (uniCombination tau (complements images)) c) :
+    ∀ j < images.length,
+      UniCongr q (tau.getD j 0) ((solveUni q images witness c).getD j 0)
 theorem solveUni_eq (h : UniValid q images witness)
-    (hlen : τ.length = images.length)
-    (hτ : ∀ j, (τ j).degree < (F j).degree)
-    (hsum : Σ_j τ j * b_j ≡ c (mod q))
-    (hcanonical : ∀ j, UniSymCanonical q (τ j)) :
-    ∀ j, τ j = (solveUni q images witness c)[j]
+    (hlen : tau.length = images.length)
+    (hdegree : ∀ j < images.length,
+      (tau.getD j 0).natDegree < (images.getD j 0).natDegree)
+    (hsum : UniCongr q (uniCombination tau (complements images)) c)
+    (hcanonical : ∀ j < images.length, UniSymCanonical q (tau.getD j 0)) :
+    ∀ j < images.length, tau.getD j 0 = (solveUni q images witness c).getD j 0
 ```
 
 `UniValid q images witness` collects what a valid lift input supplies to the
 solver: `1 < q`, one witness per image, images of positive degree whose
 leading coefficients are coprime to `q`, the identity `Σ_j σ_j b_j ≡ 1
-(mod q)`, and witnesses of degree below their images. Each solver theorem
-takes only the parts its proof uses. Lookups `getD j 0` default to zero, so
+(mod q)`, and witnesses of degree below their images. `solveUni_spec` and
+`solveUni_eq` take the whole bundle, including the witness-degree field,
+which neither proof needs. The other solver theorems take only the
+hypotheses their proofs use. Lookups `getD j 0` default to zero, so
 `solveUni_symCanonical` holds at every index, and `solveUni_degree` needs
 only the positive degree of the `j`-th image, because a missing component
 or a failed division gives zero.
