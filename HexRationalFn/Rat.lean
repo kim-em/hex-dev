@@ -272,3 +272,16 @@ this exposes the coefficient field's instance as an argument. -/
 theorem instFieldRat_eq : instFieldRat = (instField : Lean.Grind.Field (RationalFn Rat)) := rfl
 
 end Hex.RationalFn
+
+/-- info: 'Hex.RationalFn.ratAdd_csimp' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Hex.RationalFn.ratAdd_csimp
+/-- info: 'Hex.RationalFn.ratSub_csimp' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Hex.RationalFn.ratSub_csimp
+/-- info: 'Hex.RationalFn.ratMul_csimp' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Hex.RationalFn.ratMul_csimp
+/-- info: 'Hex.RationalFn.ratDiv_csimp' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms Hex.RationalFn.ratDiv_csimp
