@@ -3,7 +3,7 @@
 The [computational assessment](computational.md) covers the Mathlib-free real algebraic carrier, order, rounding, polynomial roots and square roots. The Theory assessment covers their interpretation, the ordered field and the root correctness theorems.
 See the [Theory assessment](theory-acceptance.md) and [Phase 6 findings](findings.md).
 
-The review covers source commit `f765ec884`. The module hashes in
+The review covers source commit `d93071d21`. The module hashes in
 [manifest.json](manifest.json) identify the reviewed sources.
 
 The [compiled inventory](declaration-use.json) comes from `UsageAudit.lean`,
@@ -15,15 +15,15 @@ named constants across the imported environment, including test and generated
 declarations, and collects the transitive kernel axioms of each inventoried
 constant.
 
-The shared capture contains 2,011 constants, of which 702 are classified
-as handwritten and 108 handwritten declarations have zero named users.
+The shared capture contains 2,129 constants, of which 754 are classified
+as handwritten and 116 handwritten declarations have zero named users.
 The counts for this pair are below.
 
 | Library | Constants | Handwritten | Handwritten with zero named users |
 | --- | ---: | ---: | ---: |
-| `HexRealAlgebraic` | 276 | 156 | 11 |
-| `HexRealAlgebraicTheory` | 323 | 180 | 57 |
-| Total | 599 | 336 | 68 |
+| `HexRealAlgebraic` | 286 | 161 | 11 |
+| `HexRealAlgebraicTheory` | 352 | 186 | 60 |
+| Total | 638 | 347 | 71 |
 
 The [zero-reference dispositions](zero-references.md) include evidence
 from source uses and exported contracts. The counts depend on the import

@@ -9,6 +9,7 @@
    "Hex.RealRootSet.Contains.match_1",
    "Hex.RealRootSet.noConfusionType",
    "Hex.RealAlgebraicNumber.exists_isRoot_of_odd_natDegree",
+   "Hex.RealAlgebraicPoly.ofArray_roots_finite",
    "Hex.RealClosure.Trivial.Map.Model.roots_eq",
    "Hex.RealClosure.Trivial.Map.Model.mem_roots_iff",
    "Hex.RealClosure.Trivial.Rational.roots_eq",
@@ -108,6 +109,7 @@
    "Hex.RealRootSet",
    "Hex.RealAlgebraicNumber.exists_isRoot_of_odd_natDegree",
    "Hex.RealAlgebraicPoly.roots_all_iff",
+   "Hex.RealAlgebraicPoly.ofArray_roots_finite",
    "Hex.RealAlgebraicPoly.realRoots.eq_1",
    "Hex.RealAlgebraicPoly.realRoots",
    "Hex.RealAlgebraicPoly.realRootsImpl.eq_1",
@@ -118,6 +120,7 @@
    "Hex.RealClosure.Trivial.Map.Model.mem_roots_iff",
    "Hex.RealClosure.Trivial.Map.output.eq_1",
    "Hex.RealClosure.Trivial.Map.output",
+   "Hex.RealClosure.Trivial.Rational.output.eq_3",
    "Hex.RealClosure.Trivial.Rational.output.eq_1",
    "Hex.RealClosure.Trivial.Rational.output",
    "Hex.RealClosure.Trivial.Rational.roots_eq",
@@ -232,6 +235,7 @@
    "Hex.RealRootSet.toArray.eq_1",
    "Hex.RealRootSet.toArray",
    "Hex.RealAlgebraicPoly.realRoots_noDuplicates",
+   "Hex.RealAlgebraicPoly.ofArray_roots_finite",
    "Hex.RealAlgebraicPoly.roots_multiplicity",
    "Hex.Coverings.realRoots",
    "Hex.RealClosure.Trivial.Map.Model.roots_eq",
@@ -441,6 +445,7 @@
    "Hex.RealAlgebraicNumber.exists_isRoot_of_odd_natDegree",
    "Hex.RealAlgebraicPoly.roots_all_iff",
    "Hex.RealAlgebraicPoly.realRoots_noDuplicates",
+   "Hex.RealAlgebraicPoly.ofArray_roots_finite",
    "Hex.RealAlgebraicPoly.contains_realRoots",
    "Hex.RealAlgebraicPoly.realRoots.eq_2",
    "Hex.RealAlgebraicPoly.realRoots",
@@ -774,6 +779,7 @@
    "Hex.RealAlgebraicNumber.exists_isRoot_of_odd_natDegree",
    "Hex.RealAlgebraicPoly.roots_all_iff",
    "Hex.RealAlgebraicPoly.realRoots_noDuplicates",
+   "Hex.RealAlgebraicPoly.ofArray_roots_finite",
    "Hex.RealAlgebraicPoly.contains_realRoots",
    "Hex.RealAlgebraicPoly.roots.eq_1",
    "Hex.RealAlgebraicPoly.roots",
@@ -796,6 +802,7 @@
    "Hex.RealClosure.Trivial.Map.output",
    "Hex.RealClosure.Trivial.Map.ofSuffix_roots",
    "Hex.RealClosure.Trivial.Rational.output.eq_2",
+   "Hex.RealClosure.Trivial.Rational.output.eq_3",
    "Hex.RealClosure.Trivial.Rational.output.eq_1",
    "Hex.RealClosure.Trivial.Rational.output",
    "Hex.RealClosure.Trivial.Rational.roots_eq",
@@ -866,15 +873,18 @@
    "Hex.RealAlgebraicNumber.ceil.eq_1",
    "Hex.RealAlgebraicNumber.ceil",
    "Hex.RealAlgebraicNumber.floor_bounds",
+   "Hex.RealAlgebraicNumber.compareRat",
    "Hex.RealAlgebraicNumber.floor_of_toRat?_none",
    "Hex.RealAlgebraicNumber.ceil_toReal",
    "Hex.RealAlgebraicNumber.toRat?_formula",
+   "Hex.RealAlgebraicNumber.compareRat_eq",
    "Hex.RealAlgebraicNumber.toRat?_eq_some",
    "Hex.RealAlgebraicNumber.floor.eq_1",
    "Hex.RealAlgebraicNumber.floor",
    "Hex.CAD.Cert.generatorOf",
    "Hex.Coverings.exportSample",
    "Hex.Coverings.ratBounds",
+   "Hex.Coverings.rootsWithM",
    "Hex.Coverings.evalUni",
    "Hex.Coverings.realRoots",
    "Hex.Coverings.rootsOver.rootsWith",
@@ -920,6 +930,38 @@
   "module": "HexRealAlgebraicTheory.Sqrt",
   "line": 74,
   "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [],
+  "name": "Hex.RealAlgebraicNumber.ltRat.eq_1",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "Hex.RealAlgebraicNumber.ltRat.eq_1",
+   "Hex.RealAlgebraicNumber.ltRat_iff",
+   "Hex.Coverings.Cert.bracket._f",
+   "Hex.Coverings.Cert.bracket._unsafe_rec",
+   "Hex.Coverings.Cert.bracket._sunfold"
+  ],
+  "name": "Hex.RealAlgebraicNumber.ltRat",
+  "module": "HexRealAlgebraic.Order",
+  "line": 196,
+  "kind": "definition",
   "generated": false,
   "axioms": [
    "propext",
@@ -1075,6 +1117,7 @@
    "Hex.RealAlgebraicNumber.linearOrder",
    "Hex.RealAlgebraicNumber.sqrt_unique",
    "Hex.RealAlgebraicNumber.field",
+   "Hex.RealAlgebraicPoly.ofArray_roots_finite",
    "Hex.RealClosure.evalCanonical_mod",
    "Hex.RealClosure.Expression.canonicalValue_zero",
    "Hex.RealClosure.Expression.canonicalValue_sub",
@@ -1187,6 +1230,7 @@
    "Hex.RealAlgebraicNumber.sqrtRoot?_isSome",
    "Hex.RealAlgebraicNumber.instOrderedRing",
    "Hex.RealAlgebraicNumber.instLawfulOrderLTOfLaws",
+   "Hex.RealAlgebraicNumber.ltRat_iff",
    "Hex.RealAlgebraicNumber.instLinearOrder",
    "Hex.RealAlgebraicNumber.ceil_bounds",
    "Hex.RealAlgebraicNumber.Laws.mul_lt_right",
@@ -1207,6 +1251,7 @@
    "Hex.RealAlgebraicNumber.linearOrder",
    "Hex.RealAlgebraicNumber.instIsStrictOrderedRing",
    "Hex.RealAlgebraicNumber.abs_eq",
+   "Hex.RealAlgebraicNumber.gtRat_iff",
    "Hex.RealAlgebraicNumber.sqrt?_eq_none",
    "Hex.RealAlgebraicNumber.instDecidableLT",
    "Hex.RealAlgebraicNumber.abs",
@@ -1216,9 +1261,6 @@
    "Hex.RealAlgebraicPoly.roots_spec",
    "Hex.RealAlgebraicPoly.roots_sorted",
    "Hex.Coverings.Cell.contains",
-   "Hex.Coverings.Cert.bracket._f",
-   "Hex.Coverings.Cert.bracket._unsafe_rec",
-   "Hex.Coverings.Cert.bracket._sunfold",
    "Hex.Coverings.cellAroundM",
    "Hex.RealClosure.lowerMatches.eq_2",
    "Hex.RealClosure.lowerMatches",
@@ -1239,6 +1281,7 @@
    "Hex.RCF.RealCoefficients.FieldBuild.roots_sorted",
    "Hex.RCF.RealCoefficients.solverIntervals_progress",
    "Hex.ZPoly.realAlgebraicRoots_sorted",
+   "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.gtRat_iff._simp_1_3",
    "_private.HexRealAlgebraicTheory.Order.0.Hex.RealAlgebraicNumber.abs_toReal._simp_1_1",
    "_private.HexRealAlgebraicTheory.Rounding.0.Hex.RealAlgebraicNumber.ceil_bounds._simp_1_1",
    "_private.HexRealAlgebraicTheory.Rounding.0.Hex.RealAlgebraicNumber.lt_floor_add_one._simp_1_1",
@@ -1398,10 +1441,12 @@
    "Hex.CAD.Cert.exportCoverM._sunfold",
    "Hex.CAD.Cert.exportCoverM._f",
    "Hex.CAD.lazardExps",
+   "Hex.RealAlgebraicPoly.ofArray_roots_finite",
    "Hex.RealAlgebraicPoly.coeff_ofArray",
    "Hex.RealAlgebraicPoly.toPolynomial_ofPolynomial",
    "Hex.Coverings.nullified",
    "Hex.Coverings.eliminantRoots",
+   "Hex.Coverings.rootsWithM",
    "Hex.Coverings.evalUni",
    "Hex.Coverings.realRoots",
    "Hex.Coverings.rootsOver.rootsWith",
@@ -1411,6 +1456,7 @@
    "Hex.Coverings.cover._f",
    "Hex.Coverings.cover._unsafe_rec",
    "Hex.Coverings.cover._sunfold",
+   "Hex.Coverings.eliminantRootsM",
    "Hex.RealClosure.Yun.map_packed",
    "Hex.RealClosure.Yun.decompose_packed",
    "Hex.RealClosure.Expression.canonicalValue_zero",
@@ -1574,7 +1620,7 @@
   ],
   "name": "Hex.RealAlgebraicNumber.ofRat_injective",
   "module": "HexRealAlgebraicTheory.Rational",
-  "line": 18,
+  "line": 19,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -1883,6 +1929,27 @@
  },
  {
   "users": [
+   "Hex.RealAlgebraicNumber.ltRat.eq_1",
+   "Hex.RealAlgebraicNumber.ltRat",
+   "Hex.RealAlgebraicNumber.ltRat_iff",
+   "Hex.RealAlgebraicNumber.compareRat_eq",
+   "Hex.RealAlgebraicNumber.gtRat.eq_1",
+   "Hex.RealAlgebraicNumber.gtRat",
+   "Hex.RealAlgebraicNumber.gtRat_iff"
+  ],
+  "name": "Hex.RealAlgebraicNumber.compareRat",
+  "module": "HexRealAlgebraic.Order",
+  "line": 174,
+  "kind": "definition",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
    "Hex.RealAlgebraicNumber.ceil_eq",
    "Hex.RealAlgebraicNumber.instFloorRing._proof_1",
    "Hex.RealAlgebraicNumber.ceil_toReal"
@@ -2038,7 +2105,7 @@
   ],
   "name": "Hex.RealAlgebraicNumber.ofRat_degree",
   "module": "HexRealAlgebraicTheory.Rational",
-  "line": 49,
+  "line": 50,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -2065,7 +2132,9 @@
  {
   "users": [
    "Hex.RealAlgebraicNumber.instLT",
+   "Hex.RealAlgebraicNumber.compareRat",
    "Hex.RealAlgebraicNumber.instLawfulOrderOrdOfLaws",
+   "Hex.RealAlgebraicNumber.ltRat_iff",
    "Hex.RealAlgebraicNumber.instLaws",
    "Hex.RealAlgebraicNumber.instLinearOrder",
    "Hex.RealAlgebraicNumber.instOrd",
@@ -2079,6 +2148,8 @@
    "Hex.RealAlgebraicNumber.Laws.recOn",
    "Hex.RealAlgebraicNumber.lt_iff",
    "Hex.RealAlgebraicNumber.linearOrder._proof_3",
+   "Hex.RealAlgebraicNumber.compareRat_eq",
+   "Hex.RealAlgebraicNumber.gtRat_iff",
    "Hex.RealAlgebraicNumber.sign.eq_1",
    "Hex.RealAlgebraicNumber.sign",
    "Hex.RealAlgebraicNumber.le_iff",
@@ -2292,6 +2363,7 @@
    "Hex.RealAlgebraicNumber.sqrtRoot?",
    "Hex.RealAlgebraicNumber.ext_iff",
    "Hex.RealAlgebraicNumber.pack_val",
+   "Hex.RealAlgebraicNumber.compareRat",
    "Hex.RealAlgebraicNumber.conj._proof_1",
    "Hex.RealAlgebraicNumber.conj",
    "Hex.RealAlgebraicNumber.intPow",
@@ -2331,6 +2403,7 @@
    "Hex.RealAlgebraicNumber.sub_toReal",
    "Hex.RealAlgebraicNumber.rounding_width",
    "Hex.RealAlgebraicNumber.toRat?_formula",
+   "Hex.RealAlgebraicNumber.compareRat_eq",
    "Hex.RealAlgebraicNumber.smul_toReal",
    "Hex.RealAlgebraicNumber.add_toReal",
    "Hex.RealAlgebraicNumber.conj_eq",
@@ -2374,6 +2447,7 @@
    "Hex.Coverings.minPolyIn",
    "Hex.Coverings.Sample.ofField",
    "Hex.Coverings.Sample.fieldValue",
+   "Hex.Coverings.eliminantRootsM",
    "Hex.Coverings.specializeField",
    "Hex.RealClosure.polyDenote_refine",
    "Hex.RealClosure.polyDenote_rebind",
@@ -2500,6 +2574,8 @@
    "Hex.RCF.RealCoefficients.Field.value_of_algebraic_eq",
    "Hex.RCF.RealCoefficients.Field.onSquare_value",
    "Hex.RCF.RealCoefficients.Field.generator_value",
+   "Hex.RCF.RealCoefficients.CommonPresentation.source_slack_pos",
+   "Hex.RCF.RealCoefficients.CommonPresentation.discSlack_pos",
    "Hex.RCF.RealCoefficients.CommonPresentation.checkPresentation_sound",
    "Hex.RCF.RealCoefficients.CommonPresentation.checkEntry_sound",
    "Hex.RCF.RealCoefficients.CommonPresentation.ofField_eval",
@@ -2550,6 +2626,7 @@
    "_private.HexRealCoefficients.Tactic.0.Hex.RCF.RealCoefficients.Tactic.proveNamedRoot",
    "_private.HexRealCoefficients.FieldSelection.0.Hex.RCF.RealCoefficients.FieldSelection.coordinate_value",
    "_private.HexRealCoefficients.RootAliases.0.Hex.RCF.RealCoefficients.Coefficients.radical_value",
+   "_private.HexRealCoefficients.FieldRuntime.0.Hex.RCF.RealCoefficients.FieldRuntime.boundPayloads.go._unsafe_rec",
    "_private.HexRealClosureTheory.NumberField.0.Hex.RealClosure.NumberField.value.eq_1",
    "_private.HexRealClosureTheory.NumberField.0.Hex.RealClosure.NumberField.value._proof_1",
    "_private.HexRealClosureTheory.NumberFieldTower.0.Hex.RealClosure.NumberField.Presentation.polynomial_map",
@@ -2708,6 +2785,7 @@
    "Hex.RealAlgebraicNumber.ofRat_injective",
    "Hex.RealAlgebraicNumber.floor_bounds",
    "Hex.RealAlgebraicNumber.ceil_toReal",
+   "Hex.RealAlgebraicNumber.compareRat_eq",
    "Hex.RealAlgebraicNumber.field._proof_6",
    "Hex.RealAlgebraicNumber.field._proof_7",
    "Hex.RealAlgebraicNumber.field._proof_5",
@@ -2731,6 +2809,19 @@
   "name": "Hex.RealAlgebraicNumber.ofRat_toReal",
   "module": "HexRealAlgebraicTheory.Basic",
   "line": 206,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [],
+  "name": "Hex.RealAlgebraicNumber.ltRat_iff",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 153,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -2985,12 +3076,16 @@
    "Hex.RealAlgebraicNumber.instNatCast",
    "Hex.RealAlgebraicNumber.ofRat_toAlgebraic",
    "Hex.RealAlgebraicNumber.floor_bounds",
+   "Hex.RealAlgebraicNumber.compareRat",
    "Hex.RealAlgebraicNumber.ofRat_degree",
    "Hex.RealAlgebraicNumber.ofRat_toReal",
+   "Hex.RealAlgebraicNumber.ltRat_iff",
    "Hex.RealAlgebraicNumber.instField",
    "Hex.RealAlgebraicNumber.instOne",
    "Hex.RealAlgebraicNumber.ceil_toReal",
    "Hex.RealAlgebraicNumber.instIntCast",
+   "Hex.RealAlgebraicNumber.compareRat_eq",
+   "Hex.RealAlgebraicNumber.gtRat_iff",
    "Hex.RealAlgebraicNumber.instOfNatHAddNatOfNat",
    "Hex.RealAlgebraicNumber.eq_of_degree_one",
    "Hex.RealAlgebraicNumber.toRat?_eq_some",
@@ -2998,9 +3093,6 @@
    "Hex.RealAlgebraicNumber.field._proof_7",
    "Hex.RealAlgebraicNumber.field._proof_5",
    "Hex.RealAlgebraicNumber.field",
-   "Hex.Coverings.Cert.bracket._f",
-   "Hex.Coverings.Cert.bracket._unsafe_rec",
-   "Hex.Coverings.Cert.bracket._sunfold",
    "Hex.Coverings.evalUni",
    "Hex.Coverings.midpoint",
    "Hex.Coverings.Sample.ofField",
@@ -3584,7 +3676,10 @@
    "Hex.RealAlgebraicNumber.linearOrder",
    "Hex.Coverings.coveringPairs",
    "Hex.Coverings.definingPolys",
-   "Hex.Coverings.cellAroundM"
+   "Hex.Coverings.cellAroundM",
+   "Hex.Coverings.endpointRank.go._unsafe_rec",
+   "Hex.Coverings.endpointRank.go._sunfold",
+   "Hex.Coverings.endpointRank.go._f"
   ],
   "name": "Hex.RealAlgebraicNumber.instOrd",
   "module": "HexRealAlgebraic.Order",
@@ -3687,6 +3782,200 @@
   "name": "Hex.RealAlgebraicNumber.mul",
   "module": "HexRealAlgebraic.Basic",
   "line": 109,
+  "kind": "definition",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [],
+  "name": "Hex.RealAlgebraicNumber.searchRat._sunfold",
+  "module": "HexRealAlgebraic.Order",
+  "line": 0,
+  "kind": "definition",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "Hex.RealAlgebraicNumber.searchRat.eq_def",
+   "Hex.RealAlgebraicNumber.searchRat"
+  ],
+  "name": "Hex.RealAlgebraicNumber.searchRat._f",
+  "module": "HexRealAlgebraic.Order",
+  "line": 0,
+  "kind": "definition",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "Hex.RealAlgebraicNumber.searchRat_sound"
+  ],
+  "name": "Hex.RealAlgebraicNumber.searchRat.eq_2",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [],
+  "name": "Hex.RealAlgebraicNumber.searchRat.eq_1",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [],
+  "name": "Hex.RealAlgebraicNumber.searchRat._unsafe_rec",
+  "module": "HexRealAlgebraic.Order",
+  "line": 0,
+  "kind": "definition",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [],
+  "name": "Hex.RealAlgebraicNumber.searchRat.match_1.congr_eq_2",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": []
+ },
+ {
+  "users": [],
+  "name": "Hex.RealAlgebraicNumber.searchRat.match_1.congr_eq_1",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": []
+ },
+ {
+  "users": [
+   "Hex.RealAlgebraicNumber.compareRat",
+   "Hex.RealAlgebraicNumber.searchRat._sunfold",
+   "Hex.RealAlgebraicNumber.searchRat._f",
+   "Hex.RealAlgebraicNumber.searchRat.eq_2",
+   "Hex.RealAlgebraicNumber.searchRat._unsafe_rec",
+   "Hex.RealAlgebraicNumber.searchRat.match_1.congr_eq_2",
+   "Hex.RealAlgebraicNumber.searchRat.match_1.congr_eq_1",
+   "Hex.RealAlgebraicNumber.searchRat.eq_def",
+   "Hex.RealAlgebraicNumber.searchRat_sound",
+   "Hex.RealAlgebraicNumber.compareRat_eq",
+   "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.searchRat.match_1.eq_2",
+   "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.searchRat.match_1.splitter",
+   "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.searchRat.match_1.eq_1"
+  ],
+  "name": "Hex.RealAlgebraicNumber.searchRat.match_1",
+  "module": "HexRealAlgebraic.Order",
+  "line": 0,
+  "kind": "definition",
+  "generated": true,
+  "axioms": []
+ },
+ {
+  "users": [],
+  "name": "Hex.RealAlgebraicNumber.searchRat.eq_def",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [],
+  "name": "Hex.RealAlgebraicNumber.searchRat.match_3.congr_eq_1",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [],
+  "name": "Hex.RealAlgebraicNumber.searchRat.match_3.congr_eq_2",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "Hex.RealAlgebraicNumber.searchRat._sunfold",
+   "Hex.RealAlgebraicNumber.searchRat._f",
+   "Hex.RealAlgebraicNumber.searchRat._unsafe_rec",
+   "Hex.RealAlgebraicNumber.searchRat.eq_def",
+   "Hex.RealAlgebraicNumber.searchRat.match_3.congr_eq_1",
+   "Hex.RealAlgebraicNumber.searchRat.match_3.congr_eq_2",
+   "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.searchRat.match_3.splitter",
+   "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.searchRat.match_3.eq_2",
+   "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.searchRat.match_3.eq_1"
+  ],
+  "name": "Hex.RealAlgebraicNumber.searchRat.match_3",
+  "module": "HexRealAlgebraic.Order",
+  "line": 0,
+  "kind": "definition",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "Hex.RealAlgebraicNumber.compareRat",
+   "Hex.RealAlgebraicNumber.searchRat._sunfold",
+   "Hex.RealAlgebraicNumber.searchRat.eq_2",
+   "Hex.RealAlgebraicNumber.searchRat.eq_1",
+   "Hex.RealAlgebraicNumber.searchRat.eq_def",
+   "Hex.RealAlgebraicNumber.searchRat_sound",
+   "Hex.RealAlgebraicNumber.compareRat_eq"
+  ],
+  "name": "Hex.RealAlgebraicNumber.searchRat",
+  "module": "HexRealAlgebraic.Order",
+  "line": 164,
   "kind": "definition",
   "generated": false,
   "axioms": [
@@ -3912,6 +4201,7 @@
    "Hex.RealAlgebraicPoly.roots_multiplicity",
    "Hex.RealAlgebraicPoly.roots_sorted",
    "Hex.Coverings.sortedEndpoints",
+   "Hex.Coverings.realRootsZM",
    "Hex.Coverings.atomConflictsM",
    "Hex.Coverings.coveringPairs",
    "Hex.Coverings.Cert.chainIn",
@@ -4040,6 +4330,8 @@
    "Hex.RealAlgebraicNumber.pow_toReal",
    "Hex.RealAlgebraicNumber.approx_bound",
    "Hex.RealAlgebraicNumber.sub_toReal",
+   "Hex.RealAlgebraicNumber.compareRat_eq",
+   "Hex.RealAlgebraicNumber.gtRat_iff",
    "Hex.RealAlgebraicNumber.zsmul_toReal",
    "Hex.RealAlgebraicNumber.smul_toReal",
    "Hex.RealAlgebraicNumber.add_toReal",
@@ -4059,6 +4351,7 @@
    "Hex.RealAlgebraicNumber.field._proof_2",
    "Hex.RealAlgebraicNumber.field._proof_5",
    "Hex.RealAlgebraicNumber.field",
+   "Hex.RealAlgebraicPoly.ofArray_roots_finite",
    "Hex.RealAlgebraicPoly.contains_realRoots",
    "Hex.RealAlgebraicPoly.coeff_ofArray",
    "Hex.RealAlgebraicPoly.roots_spec",
@@ -4224,6 +4517,8 @@
    "Hex.RCF.RealCoefficients.Field.value_ofField",
    "Hex.RCF.RealCoefficients.Field.value_of_algebraic_eq",
    "Hex.RCF.RealCoefficients.Field.generator_value",
+   "Hex.RCF.RealCoefficients.CommonPresentation.source_slack_pos",
+   "Hex.RCF.RealCoefficients.CommonPresentation.discSlack_pos",
    "Hex.RCF.RealCoefficients.CommonPresentation.checkPresentation_sound",
    "Hex.RCF.RealCoefficients.CommonPresentation.checkEntry_sound",
    "Hex.RCF.RealCoefficients.CommonPresentation.ofField_eval",
@@ -4274,6 +4569,7 @@
    "Hex.ZPoly.mem_realAlgebraicRoots_iff",
    "_private.HexRealAlgebraicTheory.Polynomial.0.Hex.RealAlgebraicPoly.map_real_horner",
    "_private.HexRealAlgebraicTheory.Polynomial.0.Hex.RealAlgebraicPoly.coeff_real_horner",
+   "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.gtRat_iff._simp_1_3",
    "_private.HexRealAlgebraicTheory.Laws.0.Hex.RealAlgebraicNumber.instLaws._simp_5",
    "_private.HexRealAlgebraicTheory.Order.0.Hex.RealAlgebraicNumber.abs_toReal._simp_1_1",
    "_private.HexRealAlgebraicTheory.Order.0.Hex.RealAlgebraicNumber.abs_toReal._simp_1_2",
@@ -5423,6 +5719,21 @@
  },
  {
   "users": [
+   "Hex.RealAlgebraicNumber.compareRat_eq"
+  ],
+  "name": "Hex.RealAlgebraicNumber.searchRat_sound",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 102,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
    "Hex.RealAlgebraicNumber.approx_error",
    "Hex.RealAlgebraicNumber.approx_enclosure",
    "Hex.RealAlgebraicNumber.approx_bound"
@@ -5480,6 +5791,7 @@
    "Hex.RealClosure.Trivial.Rational.roots_eq",
    "Hex.RCF.RealCoefficients.FieldBuild.proposeRoots_progress",
    "Hex.RCF.RealCoefficients.solverIntervals_progress",
+   "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.gtRat_iff._simp_1_3",
    "_private.HexRealAlgebraicTheory.Order.0.Hex.RealAlgebraicNumber.abs_toReal._simp_1_1",
    "_private.HexRealAlgebraicTheory.Rounding.0.Hex.RealAlgebraicNumber.ceil_bounds._simp_1_1",
    "_private.HexRealAlgebraicTheory.Rounding.0.Hex.RealAlgebraicNumber.lt_floor_add_one._simp_1_1",
@@ -5843,6 +6155,7 @@
    "Hex.RCF.RealCoefficients.Field.common_value",
    "Hex.RCF.RealCoefficients.Field.value_of_algebraic_eq",
    "Hex.RCF.RealCoefficients.Field.generator_value",
+   "Hex.RCF.RealCoefficients.CommonPresentation.source_slack_pos",
    "Hex.RCF.RealCoefficients.CommonPresentation.source_value",
    "Hex.RCF.RealCoefficients.Coefficients.root_toReal",
    "Hex.RCF.RealCoefficients.Coefficients.ofField_gen",
@@ -5939,6 +6252,7 @@
   "users": [
    "Hex.RealAlgebraicNumber.instLaws",
    "Hex.RealAlgebraicNumber.instSemanticBEq",
+   "Hex.RealAlgebraicPoly.ofArray_roots_finite",
    "Hex.RealClosure.NumberField.Presentation.generator_value",
    "Hex.RealClosure.NumberField.present?_success",
    "_private.HexRealAlgebraicTheory.Roots.0.Hex.RealRootSet.contains_iff._simp_1_5",
@@ -6056,6 +6370,29 @@
   ]
  },
  {
+  "users": [
+   "Hex.RealAlgebraicNumber.compareRat",
+   "Hex.RealAlgebraicNumber.searchRat._sunfold",
+   "Hex.RealAlgebraicNumber.searchRat._f",
+   "Hex.RealAlgebraicNumber.searchRat.eq_2",
+   "Hex.RealAlgebraicNumber.searchRat._unsafe_rec",
+   "Hex.RealAlgebraicNumber.searchRat.eq_def",
+   "Hex.RealAlgebraicNumber.searchRat_sound",
+   "Hex.RealAlgebraicNumber.compareRat_eq",
+   "Hex.RealAlgebraicNumber.squareOrder?_sound"
+  ],
+  "name": "Hex.RealAlgebraicNumber.squareOrder?",
+  "module": "HexRealAlgebraic.Order",
+  "line": 157,
+  "kind": "definition",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
   "users": [],
   "name": "Hex.RealAlgebraicNumber.pow_toReal",
   "module": "HexRealAlgebraicTheory.Basic",
@@ -6110,6 +6447,7 @@
   "users": [
    "Hex.RealAlgebraicNumber.instLinearOrder",
    "Hex.RealAlgebraicNumber.linearOrder",
+   "Hex.RealAlgebraicPoly.ofArray_roots_finite",
    "Hex.RealClosure.evalCanonical_real",
    "Hex.RCF.RealCoefficients.RadicalCert.roots_algebraic"
   ],
@@ -6146,6 +6484,67 @@
   "name": "Hex.RealAlgebraicNumber.toRat?_formula",
   "module": "HexRealAlgebraic.Order",
   "line": 97,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "Hex.RealAlgebraicNumber.ltRat_iff",
+   "Hex.RealAlgebraicNumber.gtRat_iff"
+  ],
+  "name": "Hex.RealAlgebraicNumber.compareRat_eq",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 123,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [],
+  "name": "Hex.RealAlgebraicNumber.gtRat.eq_1",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "Hex.RealAlgebraicNumber.gtRat.eq_1",
+   "Hex.RealAlgebraicNumber.gtRat_iff",
+   "Hex.Coverings.Cert.bracket._f",
+   "Hex.Coverings.Cert.bracket._unsafe_rec",
+   "Hex.Coverings.Cert.bracket._sunfold"
+  ],
+  "name": "Hex.RealAlgebraicNumber.gtRat",
+  "module": "HexRealAlgebraic.Order",
+  "line": 199,
+  "kind": "definition",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [],
+  "name": "Hex.RealAlgebraicNumber.gtRat_iff",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 158,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -6717,6 +7116,7 @@
    "Hex.CAD.Cert.exportCoverM._sunfold",
    "Hex.CAD.Cert.exportCoverM._f",
    "Hex.CAD.lazardExps",
+   "Hex.RealAlgebraicPoly.ofArray_roots_finite",
    "Hex.Coverings.sortedEndpoints",
    "Hex.Coverings.atomConflictsM",
    "Hex.Coverings.Cell.contains",
@@ -6729,12 +7129,13 @@
    "Hex.Coverings.Cert.exportCoverM._f",
    "Hex.Coverings.nullified",
    "Hex.Coverings.eliminantRoots",
-   "Hex.Coverings.cellSlots",
+   "Hex.Coverings.rootsWithM",
    "Hex.Coverings.realRoots",
    "Hex.Coverings.rootsOver.rootsWith",
    "Hex.Coverings.Covering.exportCoverM._sunfold",
    "Hex.Coverings.Covering.exportCoverM._f",
    "Hex.Coverings.Covering.exportCoverM._unsafe_rec",
+   "Hex.Coverings.eliminantRootsM",
    "Hex.RealClosure.NumberField.Presentation.checked",
    "Hex.RealClosure.NumberField.Presentation.noConfusion",
    "Hex.RealClosure.NumberField.Presentation.rec",
@@ -6962,7 +7363,7 @@
   ],
   "name": "Hex.RealAlgebraicNumber.eq_of_degree_one",
   "module": "HexRealAlgebraicTheory.Rational",
-  "line": 24,
+  "line": 25,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -7121,6 +7522,10 @@
    "Hex.Coverings.Sample.eval",
    "Hex.Coverings.Sample.irrational",
    "Hex.Coverings.Sample.sign",
+   "Hex.Coverings.eliminantRootsM",
+   "Hex.Coverings.endpointRank.go._unsafe_rec",
+   "Hex.Coverings.endpointRank.go._sunfold",
+   "Hex.Coverings.endpointRank.go._f",
    "Hex.Coverings.specializeField",
    "_private.HexRealCoefficients.CommonTactic.0.Hex.RCF.RealCoefficients.CommonTactic.coordinates._proof_15",
    "_private.HexRealCoefficients.CommonTactic.0.Hex.RCF.RealCoefficients.CommonTactic.coordinates._proof_16",
@@ -7252,6 +7657,8 @@
    "Hex.RealAlgebraicNumber.sign_eq",
    "Hex.RealAlgebraicNumber.lt_iff",
    "Hex.RealAlgebraicNumber.linearOrder._proof_3",
+   "Hex.RealAlgebraicNumber.compareRat_eq",
+   "Hex.RealAlgebraicNumber.gtRat_iff",
    "Hex.RealAlgebraicNumber.le_iff",
    "Hex.RealClosure.Trivial.Map.Model.compareRoots",
    "Hex.RealClosure.Trivial.Map.Model.compare",
@@ -7310,6 +7717,7 @@
    "Hex.RealAlgebraicNumber.instIsStrictOrderedRing",
    "Hex.RealAlgebraicNumber.sqrt_unique",
    "Hex.RealAlgebraicNumber.field",
+   "Hex.RealAlgebraicPoly.ofArray_roots_finite",
    "Hex.RealAlgebraicPoly.toPolynomial_ofPolynomial",
    "Hex.RealClosure.Expression.canonicalValue_zero",
    "Hex.RealClosure.Expression.canonicalValue_real",
@@ -7416,11 +7824,12 @@
   "users": [
    "Hex.RealAlgebraicNumber.floor_bounds",
    "Hex.RealAlgebraicNumber.ceil_toReal",
+   "Hex.RealAlgebraicNumber.compareRat_eq",
    "_private.HexRealCoefficients.AlgebraicCells.0.Hex.RCF.RealCoefficients.AlgebraicCells.point_success"
   ],
   "name": "Hex.RealAlgebraicNumber.toRat?_eq_some",
   "module": "HexRealAlgebraicTheory.Rational",
-  "line": 63,
+  "line": 64,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -7467,9 +7876,6 @@
    "Hex.RealAlgebraicNumber.floor",
    "Hex.CAD.stackOfM.indexIn",
    "Hex.Coverings.Cell.contains",
-   "Hex.Coverings.Cert.bracket._f",
-   "Hex.Coverings.Cert.bracket._unsafe_rec",
-   "Hex.Coverings.Cert.bracket._sunfold",
    "Hex.Coverings.cellAroundM",
    "Hex.RealClosure.lowerMatches.eq_2",
    "Hex.RealClosure.lowerMatches",
@@ -7550,6 +7956,7 @@
    "Hex.RealAlgebraicPoly.realRoots_eq_impl",
    "Hex.RealAlgebraicPoly.roots_multiplicity",
    "Hex.Coverings.sortedEndpoints",
+   "Hex.Coverings.realRootsZM",
    "Hex.Coverings.atomConflictsM",
    "Hex.Coverings.coveringPairs",
    "Hex.Coverings.Cert.chainIn",
@@ -7840,12 +8247,17 @@
    "Hex.RealAlgebraicNumber.ceil.eq_1",
    "Hex.RealAlgebraicNumber.ceil",
    "Hex.RealAlgebraicNumber.floor_bounds",
+   "Hex.RealAlgebraicNumber.compareRat",
    "Hex.RealAlgebraicNumber.floor_of_toRat?_none",
    "Hex.RealAlgebraicNumber.ceil_toReal",
+   "Hex.RealAlgebraicNumber.compareRat_eq",
    "Hex.RealAlgebraicNumber.floor.match_1.congr_eq_1",
    "Hex.RealAlgebraicNumber.floor.match_1.congr_eq_2",
    "Hex.RealAlgebraicNumber.floor.eq_1",
-   "Hex.RealAlgebraicNumber.floor"
+   "Hex.RealAlgebraicNumber.floor",
+   "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.floor.match_1.eq_2",
+   "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.floor.match_1.eq_1",
+   "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.floor.match_1.splitter"
   ],
   "name": "Hex.RealAlgebraicNumber.floor.match_1",
   "module": "HexRealAlgebraic.Order",
@@ -7888,6 +8300,22 @@
   "module": "HexRealAlgebraic.Order",
   "line": 127,
   "kind": "definition",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "Hex.RealAlgebraicNumber.searchRat_sound",
+   "Hex.RealAlgebraicNumber.compareRat_eq"
+  ],
+  "name": "Hex.RealAlgebraicNumber.squareOrder?_sound",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 85,
+  "kind": "theorem",
   "generated": false,
   "axioms": [
    "propext",
@@ -7963,6 +8391,8 @@
    "Hex.RealAlgebraicNumber.toRat?",
    "Hex.RealAlgebraicNumber.zpow_toReal",
    "Hex.RealAlgebraicNumber.sqrt_nonneg",
+   "Hex.RealAlgebraicNumber.ltRat.eq_1",
+   "Hex.RealAlgebraicNumber.ltRat",
    "Hex.RealAlgebraicNumber.toRealHom.eq_1",
    "Hex.RealAlgebraicNumber.toRealHom",
    "Hex.RealAlgebraicNumber.instDecidableEqOfLaws",
@@ -7992,6 +8422,7 @@
    "Hex.RealAlgebraicNumber.ofRoot?.eq_1",
    "Hex.RealAlgebraicNumber.ofRoot?",
    "Hex.RealAlgebraicNumber.exists_isRoot_of_odd_natDegree",
+   "Hex.RealAlgebraicNumber.compareRat",
    "Hex.RealAlgebraicNumber.floor_toReal",
    "Hex.RealAlgebraicNumber.conj._proof_1",
    "Hex.RealAlgebraicNumber.conj",
@@ -8022,6 +8453,7 @@
    "Hex.RealAlgebraicNumber.div",
    "Hex.RealAlgebraicNumber.instIsPreorderOfLaws",
    "Hex.RealAlgebraicNumber.repr_roundtrip",
+   "Hex.RealAlgebraicNumber.ltRat_iff",
    "Hex.RealAlgebraicNumber.inv_toReal",
    "Hex.RealAlgebraicNumber.instLaws",
    "Hex.RealAlgebraicNumber.sub_toAlgebraic",
@@ -8163,6 +8595,10 @@
    "Hex.RealAlgebraicNumber.instSemanticDecidableEq",
    "Hex.RealAlgebraicNumber.rounding_width",
    "Hex.RealAlgebraicNumber.toRat?_formula",
+   "Hex.RealAlgebraicNumber.compareRat_eq",
+   "Hex.RealAlgebraicNumber.gtRat.eq_1",
+   "Hex.RealAlgebraicNumber.gtRat",
+   "Hex.RealAlgebraicNumber.gtRat_iff",
    "Hex.RealAlgebraicNumber.zsmul_toReal",
    "Hex.RealAlgebraicNumber.instOfNatHAddNatOfNat",
    "Hex.RealAlgebraicNumber.smul_toReal",
@@ -8240,6 +8676,7 @@
    "Hex.RealAlgebraicPoly.roots_all_iff",
    "Hex.RealAlgebraicPoly.realRoot?",
    "Hex.RealAlgebraicPoly.realRoots_noDuplicates",
+   "Hex.RealAlgebraicPoly.ofArray_roots_finite",
    "Hex.RealAlgebraicPoly.ofArray._proof_1",
    "Hex.RealAlgebraicPoly.ofArray",
    "Hex.RealAlgebraicPoly.contains_realRoots",
@@ -8266,9 +8703,8 @@
    "Hex.RealAlgebraicPoly.realRoot?_complete",
    "Hex.Coverings.exportSample.match_6",
    "Hex.Coverings.exportSample",
-   "Hex.Coverings.Cert.bracket._f",
-   "Hex.Coverings.Cert.bracket._unsafe_rec",
-   "Hex.Coverings.Cert.bracket._sunfold",
+   "Hex.Coverings.realRootsZM",
+   "Hex.Coverings.rootsWithM",
    "Hex.Coverings.evalUni",
    "Hex.Coverings.realRoots",
    "Hex.Coverings.RAN",
@@ -8746,6 +9182,8 @@
    "Hex.RCF.RealCoefficients.Field.generator_value",
    "Hex.RCF.RealCoefficients.FieldRuntime.evalReal",
    "Hex.RCF.RealCoefficients.FieldRuntime.coefficient",
+   "Hex.RCF.RealCoefficients.CommonPresentation.source_slack_pos",
+   "Hex.RCF.RealCoefficients.CommonPresentation.discSlack_pos",
    "Hex.RCF.RealCoefficients.CommonPresentation.checkPresentation_sound",
    "Hex.RCF.RealCoefficients.CommonPresentation.checkEntry_sound",
    "Hex.RCF.RealCoefficients.CommonPresentation.ofField_eval",
@@ -8872,6 +9310,7 @@
    "_private.HexRealAlgebraicTheory.Polynomial.0.Hex.RealAlgebraicPoly.map_real_horner",
    "_private.HexRealAlgebraicTheory.Polynomial.0.Hex.RealAlgebraicPoly.coeff_real_horner",
    "_private.HexRealAlgebraicTheory.Roots.0.Hex.RealRootSet.contains_iff._simp_1_5",
+   "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.gtRat_iff._simp_1_3",
    "_private.HexRealAlgebraicTheory.Laws.0.Hex.RealAlgebraicNumber.instLaws._simp_5",
    "_private.HexRealAlgebraicTheory.Instances.0.Hex.RealAlgebraicNumber.orderedCube",
    "_private.HexRealAlgebraicTheory.Order.0.Hex.RealAlgebraicNumber.abs_toReal._simp_1_1",
@@ -8996,6 +9435,7 @@
    "_private.HexRealCoefficients.RootAliases.0.Hex.RCF.RealCoefficients.Coefficients.radical_value",
    "_private.HexRealCoefficients.RootAliases.0.Hex.RCF.RealCoefficients.Coefficients.root_nonneg._simp_1_1",
    "_private.HexRealCoefficients.RootAliases.0.Hex.RCF.RealCoefficients.Coefficients.root_pow._simp_1_1",
+   "_private.HexRealCoefficients.FieldRuntime.0.Hex.RCF.RealCoefficients.FieldRuntime.boundPayloads.go._unsafe_rec",
    "_private.HexRealCoefficients.FieldRuntime.0.Hex.RCF.RealCoefficients.FieldRuntime.evalRealUnsafe",
    "_private.HexRealClosureTheory.NumberField.0.Hex.RealClosure.NumberField.value.eq_1",
    "_private.HexRealClosureTheory.NumberField.0.Hex.RealClosure.NumberField.value._proof_1",
@@ -9044,6 +9484,7 @@
  {
   "users": [
    "Hex.RealAlgebraicNumber.exists_isRoot_of_odd_natDegree",
+   "Hex.RealAlgebraicPoly.ofArray_roots_finite",
    "Hex.RealAlgebraicPoly.roots_spec",
    "Hex.RealClosure.Trivial.Map.Model.roots_eq",
    "Hex.RealClosure.Trivial.Map.Model.mem_roots_iff",
@@ -9141,7 +9582,7 @@
   ],
   "name": "Hex.RealAlgebraicPoly.realRoots_noDuplicates",
   "module": "HexRealAlgebraicTheory.Roots",
-  "line": 102,
+  "line": 118,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -9167,6 +9608,7 @@
   "users": [
    "Hex.RealAlgebraicNumber.exists_isRoot_of_odd_natDegree",
    "Hex.RealAlgebraicPoly.roots_all_iff",
+   "Hex.RealAlgebraicPoly.ofArray_roots_finite",
    "Hex.RealAlgebraicPoly.coeff_ofArray",
    "Hex.RealAlgebraicPoly.toPolynomial_eq_zero",
    "Hex.RealAlgebraicPoly.roots_spec",
@@ -9207,6 +9649,19 @@
   ]
  },
  {
+  "users": [],
+  "name": "Hex.RealAlgebraicPoly.ofArray_roots_finite",
+  "module": "HexRealAlgebraicTheory.Roots",
+  "line": 89,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
   "users": [
    "Hex.RealAlgebraicPoly.ofArray"
   ],
@@ -9223,6 +9678,7 @@
  },
  {
   "users": [
+   "Hex.RealAlgebraicPoly.ofArray_roots_finite",
    "Hex.RealAlgebraicPoly.coeff_ofArray",
    "Hex.RealAlgebraicPoly.toPolynomial_ofArray",
    "Hex.RealAlgebraicPoly.ofPolynomial.eq_1",
@@ -9734,6 +10190,7 @@
  },
  {
   "users": [
+   "Hex.RealAlgebraicPoly.ofArray_roots_finite",
    "Hex.RealAlgebraicPoly.toPolynomial_ofPolynomial",
    "Hex.RealClosure.Trivial.Map.Model.polynomial",
    "Hex.RealClosure.Trivial.Rational.polynomial_real",
@@ -9783,6 +10240,7 @@
   "users": [
    "Hex.RealAlgebraicNumber.exists_isRoot_of_odd_natDegree",
    "Hex.RealAlgebraicPoly.roots_all_iff",
+   "Hex.RealAlgebraicPoly.ofArray_roots_finite",
    "Hex.RealAlgebraicPoly.roots.eq_1",
    "Hex.RealAlgebraicPoly.roots_spec",
    "Hex.RealAlgebraicPoly.roots_multiplicity",
@@ -10015,7 +10473,7 @@
   "users": [],
   "name": "Hex.RealAlgebraicPoly.roots_spec",
   "module": "HexRealAlgebraicTheory.Roots",
-  "line": 169,
+  "line": 185,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -10031,7 +10489,7 @@
   ],
   "name": "Hex.RealAlgebraicPoly.realRoots_sorted",
   "module": "HexRealAlgebraicTheory.Roots",
-  "line": 89,
+  "line": 105,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -10061,7 +10519,7 @@
   ],
   "name": "Hex.RealAlgebraicPoly.roots_multiplicity",
   "module": "HexRealAlgebraicTheory.Roots",
-  "line": 142,
+  "line": 158,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -10076,7 +10534,7 @@
   ],
   "name": "Hex.RealAlgebraicPoly.roots_positive",
   "module": "HexRealAlgebraicTheory.Roots",
-  "line": 165,
+  "line": 181,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -10189,7 +10647,7 @@
   ],
   "name": "Hex.RealAlgebraicPoly.roots_sorted",
   "module": "HexRealAlgebraicTheory.Roots",
-  "line": 118,
+  "line": 134,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -11826,6 +12284,7 @@
    "Hex.RealAlgebraicPoly.roots_all_iff",
    "Hex.RealAlgebraicPoly.realRoot?",
    "Hex.RealAlgebraicPoly.realRoots_noDuplicates",
+   "Hex.RealAlgebraicPoly.ofArray_roots_finite",
    "Hex.RealAlgebraicPoly.contains_realRoots",
    "Hex.RealAlgebraicPoly.Internal.factorPicker.congr_simp",
    "Hex.RealAlgebraicPoly.Internal.factorPicker",
@@ -12029,6 +12488,7 @@
  },
  {
   "users": [
+   "Hex.Coverings.realRootsZM",
    "Hex.Coverings.realRootsZ",
    "Hex.RealClosure.Root.canonical_real",
    "Hex.RealClosure.Root.canonical",
@@ -12310,6 +12770,19 @@
   ]
  },
  {
+  "users": [],
+  "name": "_private.HexRealAlgebraicTheory.Roots.0.Hex.RealAlgebraicPoly.ofArray_roots_finite._simp_1_1",
+  "module": "HexRealAlgebraicTheory.Roots",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
   "users": [
    "Hex.RealAlgebraicPoly.roots_multiplicity"
   ],
@@ -12357,7 +12830,7 @@
   ],
   "name": "_private.HexRealAlgebraicTheory.Roots.0.Hex.RealAlgebraicPoly.findMultiplicity_mem",
   "module": "HexRealAlgebraicTheory.Roots",
-  "line": 125,
+  "line": 141,
   "kind": "theorem",
   "generated": true,
   "axioms": [
@@ -12396,6 +12869,89 @@
   ]
  },
  {
+  "users": [],
+  "name": "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.searchRat.match_1.eq_2",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": []
+ },
+ {
+  "users": [
+   "Hex.RealAlgebraicNumber.compareRat_eq"
+  ],
+  "name": "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.searchRat.match_1.splitter",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 0,
+  "kind": "definition",
+  "generated": true,
+  "axioms": []
+ },
+ {
+  "users": [],
+  "name": "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.searchRat.match_1.eq_1",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": []
+ },
+ {
+  "users": [
+   "Hex.RealAlgebraicNumber.searchRat.eq_def"
+  ],
+  "name": "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.searchRat.match_3.splitter",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 0,
+  "kind": "definition",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [],
+  "name": "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.searchRat.match_3.eq_2",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [],
+  "name": "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.searchRat.match_3.eq_1",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "Hex.RealAlgebraicNumber.ltRat_iff"
+  ],
+  "name": "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.ltRat_iff._simp_1_2",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext"
+  ]
+ },
+ {
   "users": [
    "Hex.RealAlgebraicNumber.ofRat_injective"
   ],
@@ -12409,6 +12965,78 @@
    "Classical.choice",
    "Quot.sound"
   ]
+ },
+ {
+  "users": [
+   "Hex.RealAlgebraicNumber.gtRat_iff"
+  ],
+  "name": "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.gtRat_iff._simp_1_4",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "Hex.RealAlgebraicNumber.gtRat_iff"
+  ],
+  "name": "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.gtRat_iff._simp_1_3",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "Hex.RealAlgebraicNumber.gtRat_iff"
+  ],
+  "name": "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.gtRat_iff._simp_1_2",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext"
+  ]
+ },
+ {
+  "users": [],
+  "name": "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.floor.match_1.eq_2",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": []
+ },
+ {
+  "users": [],
+  "name": "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.floor.match_1.eq_1",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": []
+ },
+ {
+  "users": [
+   "Hex.RealAlgebraicNumber.compareRat_eq"
+  ],
+  "name": "_private.HexRealAlgebraicTheory.Rational.0.Hex.RealAlgebraicNumber.floor.match_1.splitter",
+  "module": "HexRealAlgebraicTheory.Rational",
+  "line": 0,
+  "kind": "definition",
+  "generated": true,
+  "axioms": []
  },
  {
   "users": [

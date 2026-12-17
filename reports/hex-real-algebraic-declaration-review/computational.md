@@ -1,6 +1,6 @@
 # HexRealAlgebraic · Computational declaration review
 
-Source assessment of the seven production modules at `f765ec884`. The primitives and
+Source assessment of the seven production modules at `d93071d21`. The primitives and
 compiler substitutions stay in the Mathlib-free library. The companion
 proves closure and interpretation and supplies the proof-only law witness.
 
@@ -15,9 +15,9 @@ counts include the private helpers omitted from the environment inventory. [HexR
 | `FieldSign` | 1 | 0 | 1 |
 | `Laws` | 50 | 2 | 52 |
 | `Norm` | 2 | 0 | 2 |
-| `Order` | 21 | 2 | 23 |
+| `Order` | 26 | 2 | 28 |
 | `Roots` | 32 | 0 | 32 |
-| Total | 156 | 4 | 160 |
+| Total | 161 | 4 | 165 |
 
 ## Basic
 
@@ -108,6 +108,10 @@ counts include the private helpers omitted from the environment inventory. [HexR
 | `floorLowerOf` / `floorUpperOf` / `floorLower` / `floorUpper` | The ball-based endpoint floors serve both the precision-two candidate definitions and the executable floor. | Retain |
 | `floor` / `floor_of_toRat?_none` | Rational inputs use rational floor. One enclosure supplies both candidates otherwise, with an exact comparison on demand. The branch law expresses this choice using the named candidates. | Retain |
 | `ceil` | Rational ceiling and the nonrational successor-of-floor formula have the independently proved usual ceiling laws. | Retain |
+| `squareOrder?` | Reads the order against `q` off the certified real interval of an isolating square when the interval excludes `q`. | Retain |
+| `searchRat` | Refines along a target list until the interval excludes `q`, failing on an empty schedule or a failed refinement; the companion proves a decided search sound for any schedule. | Retain |
+| `compareRat` | Compares with a rational without constructing `ofRat q`: a rational input compares as a rational, otherwise the stored isolation is probed and refined along targets up to the separation precision of the product with the linear factor, with `compare a (ofRat q)` as the fallback. The companion's `compareRat_eq` identifies it with `compare`. | Retain |
+| `ltRat` / `gtRat` | Boolean wrappers of `compareRat`, characterized by `ltRat_iff` and `gtRat_iff`. | Retain |
 ## Roots
 
 [HexRealAlgebraic/Roots.lean](../../HexRealAlgebraic/Roots.lean)

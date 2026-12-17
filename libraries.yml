@@ -657,12 +657,12 @@ libraries:
   HexRealAlgebraic:
     deps: [HexNumberField]
     mathlib: false
-    done_through: 5
+    done_through: 6
     status: active
   HexRealAlgebraicTheory:
     deps: [HexRealAlgebraic, HexNumberFieldTheory, HexRealRootsTheory]
     mathlib: true
-    done_through: 5
+    done_through: 6
     status: active
   HexNumberFieldTower:
     deps: [HexNumberField, HexResultant, HexBerlekampZassenhaus]
