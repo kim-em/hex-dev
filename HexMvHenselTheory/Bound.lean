@@ -89,11 +89,11 @@ private theorem weightedSum_finRange :
 
 /-- The Kronecker weight of a variable: one for the main variable and the
 mixed-radix weight for a remaining variable. -/
-noncomputable def kroneckerWt (i : Fin (n + 1)) (md : ℕ) (sd : Fin n → ℕ) (v : Fin (n + 1)) : ℕ :=
+def kroneckerWt (i : Fin (n + 1)) (md : ℕ) (sd : Fin n → ℕ) (v : Fin (n + 1)) : ℕ :=
   Fin.insertNth (α := fun _ => ℕ) i 1 (MvHensel.kroneckerWeight md sd) v
 
 /-- The Kronecker exponent of an exponent vector. -/
-noncomputable def kroneckerExp (i : Fin (n + 1)) (md : ℕ) (sd : Fin n → ℕ)
+def kroneckerExp (i : Fin (n + 1)) (md : ℕ) (sd : Fin n → ℕ)
     (s : Fin (n + 1) →₀ ℕ) : ℕ :=
   ∑ v, s v * kroneckerWt i md sd v
 
@@ -239,7 +239,7 @@ theorem boundsFactors_coeffBound_of_ne_zero {inp : MvHensel.Input n cmp cmp'}
   set G := e (MvHensel.shift i a g)
   set D := MvHensel.kroneckerDegreeWith i (MvHensel.kroneckerWeights md sd) shifted
   have hcoeff : MvPoly.coeff u (MvHensel.shift i a g) = G.coeff (HexMvPolyTheory.monoEquiv u) := by
-    simp [G, HexMvPolyTheory.equiv_apply]
+    simp only [G, HexMvPolyTheory.equiv_apply, HexMvPolyTheory.coeff_toMvPolynomial]
   rw [hcoeff]
   -- the shifted target is nonzero
   have hT : e inp.target ≠ 0 :=

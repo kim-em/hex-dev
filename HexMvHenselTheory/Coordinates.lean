@@ -66,11 +66,32 @@ theorem intRing_eq : CommRing.toGrindCommRing Int = Lean.Grind.instCommRingInt :
 /-! # The recursive view in the main variable -/
 
 /-- The recursive view of a polynomial as a univariate polynomial in the
-main variable `x_i` with coefficients in the remaining variables. -/
+main variable `x_i` with coefficients in the remaining variables, where
+`x_(i.succAbove j)` becomes the coefficient variable `X j`. -/
 def view (i : Fin (n + 1)) :
-    MvPolynomial (Fin (n + 1)) ℤ →ₐ[ℤ] Polynomial (MvPolynomial (Fin n) ℤ) :=
-  aeval (Fin.insertNth (α := fun _ => Polynomial (MvPolynomial (Fin n) ℤ)) i
-    Polynomial.X fun j => Polynomial.C (X j))
+    MvPolynomial (Fin (n + 1)) ℤ ≃ₐ[ℤ] Polynomial (MvPolynomial (Fin n) ℤ) :=
+  (renameEquiv ℤ (finSuccEquiv' i)).trans (optionEquivLeft ℤ (Fin n))
+
+/-- The recursive view sends the main variable to the polynomial variable. -/
+@[simp] theorem view_X_self (i : Fin (n + 1)) :
+    view i (X i) = Polynomial.X := by
+  simp [view, finSuccEquiv'_at, optionEquivLeft_X_none]
+
+/-- The recursive view sends a remaining variable to a constant. -/
+@[simp] theorem view_X_succAbove (i : Fin (n + 1)) (j : Fin n) :
+    view i (X (i.succAbove j)) = Polynomial.C (X j) := by
+  simp [view, finSuccEquiv'_succAbove, optionEquivLeft_X_some]
+
+/-- The recursive view is evaluation at the polynomial variable and the
+constant coefficient variables. -/
+private theorem view_eq_aeval (i : Fin (n + 1)) (P : MvPolynomial (Fin (n + 1)) ℤ) :
+    view i P = aeval (Fin.insertNth (α := fun _ => Polynomial (MvPolynomial (Fin n) ℤ)) i
+      Polynomial.X fun j => Polynomial.C (X j)) P := by
+  change (view i).toAlgHom P = _
+  congr 1
+  apply MvPolynomial.algHom_ext
+  intro k
+  refine Fin.succAboveCases i ?_ (fun j => ?_) k <;> simp
 
 /-- Monomials of the remaining variables. -/
 private theorem prod_X_pow (t : Fin n → ℕ) (c : ℤ) :
@@ -86,7 +107,7 @@ private theorem view_monomial (i : Fin (n + 1)) (s : Fin (n + 1) →₀ ℕ) (c 
       Polynomial.C (monomial
           (Finsupp.equivFunOnFinite.symm fun j => s (i.succAbove j)) c) *
         Polynomial.X ^ s i := by
-  rw [view, aeval_monomial, Finsupp.prod_fintype _ _ (fun _ => pow_zero _),
+  rw [view_eq_aeval, aeval_monomial, Finsupp.prod_fintype _ _ (fun _ => pow_zero _),
     Fin.prod_univ_succAbove _ i, ← prod_X_pow]
   simp only [Fin.insertNth_apply_same, Fin.insertNth_apply_succAbove,
     ← Polynomial.C_pow, ← map_prod, Polynomial.algebraMap_apply,
@@ -154,8 +175,7 @@ theorem view_eq_map (i : Fin (n + 1))
     view i (HexMvPolyTheory.equiv p) =
       (HexPolyTheory.toPolynomial (MvPoly.toUnivariate i cmp' p)).map
         (HexMvPolyTheory.equiv (R := Int) (cmp := cmp')).toRingHom := by
-  apply Polynomial.ext
-  intro k
+  ext k
   rw [coeff_view_eq (cmp' := cmp'), Polynomial.coeff_map, HexPolyTheory.coeff_toPolynomial]
   rfl
 
@@ -169,6 +189,12 @@ theorem lcIn_eq (i : Fin (n + 1)) (p : MvPoly (n + 1) Int cmp) :
       (HexMvPolyTheory.equiv (R := Int) (cmp := cmp')).injective,
     HexPolyTheory.leadingCoeff_toPolynomial]
   rfl
+
+/-- `lcIn_eq` in the `toMvPolynomial` form that `simp` normalises to. -/
+@[simp] theorem toMvPolynomial_lcIn (i : Fin (n + 1)) (p : MvPoly (n + 1) Int cmp) :
+    HexMvPolyTheory.toMvPolynomial (MvHensel.lcIn i cmp' p) =
+      (view i (HexMvPolyTheory.toMvPolynomial p)).leadingCoeff :=
+  by simpa using lcIn_eq (cmp' := cmp') i p
 
 /-! # Evaluation of the remaining variables -/
 
@@ -195,13 +221,11 @@ theorem imageMap_eq_map_view (i : Fin (n + 1)) (a : Fin n → ℤ)
     (P : MvPolynomial (Fin (n + 1)) ℤ) :
     imageMap i a P = (view i P).map (aeval a).toRingHom := by
   change imageMap i a P =
-    (Polynomial.mapAlgHom (aeval a)).comp (view i) P
+    (Polynomial.mapAlgHom (aeval a)).comp (view i).toAlgHom P
   congr 1
   apply MvPolynomial.algHom_ext
   intro k
-  refine Fin.succAboveCases i ?_ (fun j => ?_) k
-  · simp [imageMap, view]
-  · simp [imageMap, view]
+  refine Fin.succAboveCases i ?_ (fun j => ?_) k <;> simp [imageMap]
 
 /-- Horner evaluation with the computational library's integer structure is
 Mathlib evaluation. -/
@@ -219,12 +243,18 @@ theorem evalHorner_eq {k : Nat} {ord : Mono k → Mono k → Ordering} [IsMonomi
 theorem imageAt_eq (i : Fin (n + 1)) (a : Fin n → ℤ) (p : MvPoly (n + 1) Int cmp) :
     HexPolyZTheory.equiv (MvHensel.imageAt i cmp' a p) =
       imageMap i a (HexMvPolyTheory.equiv p) := by
-  apply Polynomial.ext
-  intro k
+  ext k
   rw [HexPolyZTheory.equiv_apply, HexPolyTheory.coeff_toPolynomial,
     MvHensel.imageAt_coeff, imageMap_eq_map_view, Polynomial.coeff_map,
     coeff_view_eq (cmp' := cmp'), evalHorner_eq]
   rfl
+
+/-- `imageAt_eq` in the `toPolynomial` form that `simp` normalises to. -/
+@[simp] theorem toPolynomial_imageAt (i : Fin (n + 1)) (a : Fin n → ℤ)
+    (p : MvPoly (n + 1) Int cmp) :
+    HexPolyZTheory.toPolynomial (MvHensel.imageAt i cmp' a p) =
+      imageMap i a (HexMvPolyTheory.toMvPolynomial p) :=
+  by simpa using imageAt_eq (cmp' := cmp') i a p
 
 /-! # Translation of the remaining variables -/
 
@@ -288,6 +318,13 @@ theorem shift_eq (i : Fin (n + 1)) (a : Fin n → ℤ) (p : MvPoly (n + 1) Int c
   refine Fin.succAboveCases i ?_ (fun j => ?_) k
   · simp
   · simp [Fin.succAbove_ne, remainingIndex_succAbove]
+
+/-- `shift_eq` in the `toMvPolynomial` form that `simp` normalises to. -/
+@[simp] theorem toMvPolynomial_shift (i : Fin (n + 1)) (a : Fin n → ℤ)
+    (p : MvPoly (n + 1) Int cmp) :
+    HexMvPolyTheory.toMvPolynomial (MvHensel.shift i a p) =
+      shiftMap i a (HexMvPolyTheory.toMvPolynomial p) :=
+  by simpa using shift_eq i a p
 
 /-- Translations compose additively: `shiftMap i a ∘ shiftMap i b = shiftMap i (a + b)`. -/
 private theorem shiftMap_shiftMap (i : Fin (n + 1)) (a b : Fin n → ℤ)

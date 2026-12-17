@@ -94,7 +94,7 @@ end Monomial
 /-! # Coordinates at the origin -/
 
 /-- The total degree of an exponent vector in the remaining variables. -/
-noncomputable def remainingDegree (i : Fin (n + 1)) (s : Fin (n + 1) →₀ ℕ) : ℕ :=
+def remainingDegree (i : Fin (n + 1)) (s : Fin (n + 1) →₀ ℕ) : ℕ :=
   ∑ j, s (i.succAbove j)
 
 /-- The Mathlib-free non-main degree is `remainingDegree`. -/
@@ -345,8 +345,11 @@ theorem ker_imageMap (i : Fin (n + 1)) (a : Fin n → ℤ) :
     rintro _ ⟨j, rfl⟩
     simp
 
+-- The name `quotient_evalIdeal` is fixed by the SPEC; the Mathlib-style name
+-- would be `quotientEvalIdealEquiv`.
 /-- The residue ring of the evaluation ideal is the univariate polynomial
 ring in the main variable. -/
+@[nolint defsWithUnderscore]
 def quotient_evalIdeal (i : Fin (n + 1)) (a : Fin n → ℤ) :
     (MvPolynomial (Fin (n + 1)) ℤ ⧸ evalIdeal i a) ≃+* Polynomial ℤ :=
   (Ideal.quotEquivOfEq (ker_imageMap i a).symm).trans
