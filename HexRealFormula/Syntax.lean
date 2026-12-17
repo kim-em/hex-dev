@@ -556,10 +556,10 @@ def termCount : QF n → Nat
   | .and p q | .or p q => p.termCount + q.termCount
 
 /-- Compiled `rename`: when the formula has at least two terms, the coordinate
-map is tabulated once, on the first coordinate lookup; the coordinate range is
-shared by every term, so each term costs one scatter. A formula with at most one
-term renames through `MvPoly.rename` with the map itself, since a table would
-cost as much as the scatter it serves. -/
+map is tabulated at most once, at the first coordinate lookup if one occurs, and
+the coordinate range is shared by every term, so each term costs one scatter. A
+formula with at most one term has no lookup to reuse, so it renames through
+`MvPoly.rename` with the map itself. -/
 def renameFast (σ : Fin n → Fin m) (p : QF n) : QF m :=
   if p.termCount ≤ 1 then p.map (MvPoly.rename Mono.lex σ) else
   let t : Thunk (IndexMap n m) := Thunk.mk fun _ => IndexMap.ofFn σ
@@ -673,8 +673,8 @@ theorem shift_succ (σ : Fin n → Fin m) (d : Nat) :
       omega
 
 /-- Compile prefix renaming: walk the prefix counting binders, then rename the
-matrix once by the shifted map, which `QF.renameFast` tabulates on its first
-coordinate lookup. -/
+matrix once by the shifted map through `QF.rename`, whose compiled form decides
+whether to tabulate it. -/
 def Prenex.renameFast (σ : Fin n → Fin m) (p : Prenex n) : Prenex m :=
   go σ 0 p
 where
