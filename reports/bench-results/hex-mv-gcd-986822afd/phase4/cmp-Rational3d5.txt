@@ -1,0 +1,37 @@
+env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=986822a-dirty, 2026-12-17T00:36:34Z, host=hex-build
+Hex.MvGcdBench.ComparatorCases.runLeanRational3d5    [fixed] repeats=3
+  repeat 0  8.154 ms  (×2^5, total 260.942 ms)
+  repeat 1  8.151 ms  (×2^5, total 260.818 ms)
+  repeat 2  8.017 ms  (×2^5, total 256.554 ms)
+  median: 8.151 ms    min: 8.017 ms    max: 8.154 ms
+  hash: all repeats agree
+  observed hash: 0xe4e174072095f1f2
+  expected hash: matches
+  peak RSS: 69_876 kB..70_724 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.ComparatorCases.runFlintRational3d5    [fixed] repeats=3
+  repeat 0  2.650 ms  (×2^7, total 339.182 ms)
+  repeat 1  2.646 ms  (×2^7, total 338.673 ms)
+  repeat 2  2.634 ms  (×2^7, total 337.123 ms)
+  median: 2.646 ms    min: 2.634 ms    max: 2.650 ms
+  hash: all repeats agree
+  observed hash: 0xe4e174072095f1f2
+  expected hash: matches
+  peak RSS: 72_064 kB..72_492 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.ComparatorCases.runSingularRational3d5    [fixed] repeats=3
+  repeat 0  3.512 ms  (×2^6, total 224.743 ms)
+  repeat 1  3.460 ms  (×2^6, total 221.468 ms)
+  repeat 2  3.466 ms  (×2^6, total 221.816 ms)
+  median: 3.466 ms    min: 3.460 ms    max: 3.512 ms
+  hash: all repeats agree
+  observed hash: 0xe4e174072095f1f2
+  expected hash: matches
+  peak RSS: 72_172 kB..72_572 kB (across 3 ok repeat(s))
+
+relative median (baseline = Hex.MvGcdBench.ComparatorCases.runLeanRational3d5, the first CLI argument):
+  Hex.MvGcdBench.ComparatorCases.runLeanRational3d5: 1.000× (8.151 ms)
+  Hex.MvGcdBench.ComparatorCases.runFlintRational3d5: 0.325× (2.646 ms)
+  Hex.MvGcdBench.ComparatorCases.runSingularRational3d5: 0.425× (3.466 ms)
+agreement: all functions agree on output
+exported to out/p4full/cmp-Rational3d5.json

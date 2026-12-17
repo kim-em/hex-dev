@@ -23,20 +23,20 @@ Times are medians per call. Every completed run matched its expected hash.
 Inputs are built at the prime 101 with images coprime mod 101. Each timed call
 runs `lift` to the coefficient bound and hashes the lifted factors.
 
-The current records are from commit `1cb1d88f8` on `hex-build`, one leased
-CPU, load average 56 to 81, in
-[`hex-mv-hensel-1cb1d88f8/phase4`](bench-results/hex-mv-hensel-1cb1d88f8/phase4/):
+The current records are from commit `986822afd` on `hex-build`, one leased
+CPU, load average 417 to 513, in
+[`hex-mv-hensel-986822afd/phase4`](bench-results/hex-mv-hensel-986822afd/phase4/):
 `hensel-parametric.json` runs the two parametric targets with three outer
 trials, and `hensel-all.json` reruns every registration unchanged; both come
-from [`hex-mv-gcd-1cb1d88f8/phase4/run.sh`](bench-results/hex-mv-gcd-1cb1d88f8/phase4/run.sh). Every row
+from [`hex-mv-gcd-986822afd/phase4/run.sh`](bench-results/hex-mv-gcd-986822afd/phase4/run.sh). Every row
 matched its expected hash.
 
 **Parametric registrations.**
 
 | target | model | schedule | medians (run / rerun) | verdict |
 |---|---|---|---|---|
-| `runMainDegree` | `d₁²` (derived upper bound: a fixed number of univariate solves of degree `d₁`, word-sized coefficients) | `d₁` = 5, 10, 20, 40, 80 at `v = 3` | 0.222, 0.423, 0.814, 1.84, 4.66 / 0.224, 0.424, 0.822, 1.86, 4.64 ms | inconclusive, β = -0.84 / -0.85 |
-| `runCoefficientSize` | `(l+1)²` (cited upper bound from the SPEC) | `k` = 7 … 255 | 1.14, 1.64, 3, 5.22, 7.74, 19.3 / 1.16, 1.62, 2.57, 4.36, 9.71, 15.3 ms | inconclusive, β = -1.13 / -1.14 |
+| `runMainDegree` | `d₁²` (derived upper bound: a fixed number of univariate solves of degree `d₁`, word-sized coefficients) | `d₁` = 5, 10, 20, 40, 80 at `v = 3` | 0.225, 0.421, 0.834, 1.85, 4.69 / 0.224, 0.425, 0.824, 1.86, 4.72 ms | inconclusive, β = -0.84 / -0.84 |
+| `runCoefficientSize` | `(l+1)²` (cited upper bound from the SPEC) | `k` = 7 … 255 | 1.12, 1.64, 2.57, 5.25, 9.74, 15.4 / 1.16, 1.63, 2.6, 4.38, 9.73, 19.3 ms | inconclusive, β = -1.14 / -1.07 |
 
 Both registrations declare upper bounds, and both verdicts are inconclusive
 because time grows more slowly than the bound, not faster: the residual slopes
@@ -49,10 +49,11 @@ only `O(d₁)`: each stage step also shifts, slices, truncates and reduces every
 factor and the error term term by term, and each call has a constant setup.
 Linear and constant terms make the measured growth slower than `d₁²`, which
 is the direction observed: the local exponents over successive doublings are
-0.93, 0.94, 1.18 and 1.34, rising towards 2.
+0.90, 0.99, 1.15 and 1.34, rising towards 2.
 
-Flat leaf profiles at `d₁` = 5 and 80 (`profile-main5.txt`,
-`profile-main80.txt`, summed by `categorize.py`) are consistent with this
+Flat leaf profiles at `d₁` = 5 and 80, recorded at `1cb1d88f8` in
+[`hex-mv-hensel-1cb1d88f8/phase4`](bench-results/hex-mv-hensel-1cb1d88f8/phase4/profile.sh)
+(`profile-main5.txt`, `profile-main80.txt`, summed by `categorize.py`), are consistent with this
 direction but do not resolve phase shares. Samples in the univariate
 arithmetic (`DensePoly` products, `zMul`, `zSub`, `remUnitAux`, `reduceUni`,
 `symMod`) are 1.4% at `d₁ = 5` and 12.1% at `d₁ = 80`, and those in
@@ -68,29 +69,32 @@ model claimed). Every family has at least two sizes. The source operation
 bound multiplies the SPEC's probe counts by the cost of each probe: `lift`
 takes `Σ_t d_t` stage steps, and each step is one product update of the `r`
 factors truncated to a box of `B` monomials, at most `O(r · B²)` coefficient
-operations, plus `∏_{k<t} (d_k + 1)` univariate solves of `r` divisions at
-degree `d₁`, `O(r · d₁²)` each.
+operations, plus univariate solves, `O(∏_j (d_j + 1))` over the lift, each `r`
+divisions at main degree `d₁`, `O(r · d₁²)`. The two terms grow at different
+rates, so the table gives each one's ratio between the end sizes; the whole
+lift's ratio lies between them.
 
-| family | sizes | medians | peak RSS | time ratio | bound ratio |
-|---|---|---|---:|---:|---:|
-| factor count | `r` = 2, 4, 6, 8 | 0.0701, 0.223, 0.512, 1.01 ms | 66.9–67.2 MB | 14× | ≈ 2100× |
-| variable count | `v` = 2 … 6 | 0.0433, 0.121, 0.357, 1.03, 2.87 ms | 66.9–67.2 MB | 2.8–2.9× per variable | ≥ 9× per variable |
-| nonconstant leading coefficient | `e` = 2, 6 | 0.286, 1.02 ms | 66.9–67.2 MB | 3.6× | ≈ 140× |
-| sparse target | `k` = 4, 8 | 0.423, 1.5 ms | 66.9–67.2 MB | 3.6× | ≈ 21× |
+| family | sizes | medians | peak RSS | time ratio | solve-term ratio | product-term ratio |
+|---|---|---|---:|---:|---:|---:|
+| factor count | `r` = 2, 4, 6, 8 | 0.0708, 0.211, 0.452, 0.822 ms | 66.4–67.1 MB | 12× | 218× | 2,100× |
+| variable count | `v` = 2 … 6 | 0.0437, 0.124, 0.343, 1.01, 2.81 ms | 66.3–67.1 MB | 2.8–2.9× per variable | 3× per variable | ≥ 9× per variable |
+| nonconstant leading coefficient | `e` = 2, 6 | 0.283, 1.01 ms | 66.4–66.8 MB | 3.6× | 6.8× | 140× |
+| sparse target | `k` = 4, 8 | 0.424, 1.49 ms | 66.3–66.9 MB | 3.5× | 3.6× | 26× |
 
-The operand inventories are in the family comments of
-`bench/HexMvHensel/Families.lean`: the factor-count target has `d₁ = d_y = 2r`
-and a box of `(2r + 1)²` monomials; the variable-count target has degree 2 in
-each of the `v - 1` side variables, a box of `3^(v-1)` monomials and
-`2(v - 1)` steps; the leading-coefficient target's side degrees grow as `2e`;
-and the sparse target's intermediates fill a `(k + 1)²` box over `2k` steps.
-Every observed ratio is below its bound ratio, so no growth exceeds the
-source bound; each extra variable costs about 2.8–2.9×, close to the
-`3^(v-1)` growth of the solve count alone. Peak RSS stays at the runner's
-process baseline. The limits: the product-update term uses schoolbook
-multiplication, which is loose for the heap products the lift performs, and,
-as the SPEC states, the cost of arithmetic modulo `q = p^l` depends on the
-modulus schedule and is not covered.
+The operand inventories follow from the constructors in
+`bench/HexMvHensel/Families.lean`. The factor-count target has `d₁ = d_y = 2r`,
+`2r` steps and a box of `(2r + 1)²` monomials. The variable-count target has
+`d₁ = 2` and degree 2 in each of the `v - 1` side variables, so `2(v - 1)`
+steps over a box of `3^v` monomials. The leading-coefficient target has
+`d₁ = 4` and side degrees `2e`: `4e` steps over a box of `5 (2e + 1)²`. The
+sparse target has `d₁ = 2` and side degrees `2k` after the shift: `4k` steps
+over a box of `3 (2k + 1)²`. Every observed ratio is below the larger of its two term ratios, so no
+growth exceeds the source bound. Variable count and the sparse target track
+the solve-term ratio, about 3× per variable and 3.6×. Peak RSS stays at the runner's process
+baseline. The limits: the product term uses schoolbook multiplication, which
+is loose for the heap products the lift performs, and, as the SPEC states, the
+cost of arithmetic modulo `q = p^l` depends on the modulus schedule and is not
+covered.
 
 **Regression check.** No benchmark baseline has been tagged, so the Hensel
 registrations are checked against the most recent committed baseline, the
@@ -102,8 +106,8 @@ registration, and every result hash agrees. All are within 2% except
 both arms alike: at `k = 31` the four runs give 2.570 (A), 2.613 (B), 3.001 (B)
 and 3.007 (A) ms, at `k = 127` 7.842 (A), 9.767 (B), 9.800 (B) and 7.833 (A)
 ms, at `k = 255` 19.28 (A), 19.30 (B), 15.41 (B) and 15.31 (A) ms. Unchanged
-runs of one binary in the Phase 4 records show the same split (`k = 31`: 2.999
-and 2.566 ms), so the ratio reflects which level each run landed on, not a
+trials of one binary in the Phase 4 records show the same split (`k = 31`: 2.986
+and 2.590 ms), so the ratio reflects which level each run landed on, not a
 change in the code.
 
 ## hex-mv-factor

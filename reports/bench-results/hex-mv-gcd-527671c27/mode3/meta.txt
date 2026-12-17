@@ -1,3 +1,0 @@
-head=527671c27741f01c3eec63166fa42dc824476726 cpus=111 start=2026-12-17T00:06:32Z load=62.62 75.22 82.34
-mode3 exit 0 end 2026-12-17T00:07:20Z load=84.13 79.24 83.36
-tree: 527671c27 with this change's bench sources (route-1 operation-bound arms and second sizes) uncommitted, git_dirty in the export

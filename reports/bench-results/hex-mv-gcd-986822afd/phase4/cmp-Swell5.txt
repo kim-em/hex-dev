@@ -1,0 +1,37 @@
+env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=986822a-dirty, 2026-12-17T00:36:25Z, host=hex-build
+Hex.MvGcdBench.ComparatorCases.runLeanSwell5    [fixed] repeats=3
+  repeat 0  355.926 µs  (×2^10, total 364.469 ms)
+  repeat 1  360.382 µs  (×2^10, total 369.031 ms)
+  repeat 2  359.424 µs  (×2^10, total 368.051 ms)
+  median: 359.424 µs    min: 355.926 µs    max: 360.382 µs
+  hash: all repeats agree
+  observed hash: 0x3f55cf2c712015fc
+  expected hash: matches
+  peak RSS: 70_028 kB..70_392 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.ComparatorCases.runFlintSwell5    [fixed] repeats=3
+  repeat 0  78.962 µs  (×2^12, total 323.430 ms)
+  repeat 1  79.356 µs  (×2^12, total 325.044 ms)
+  repeat 2  78.566 µs  (×2^12, total 321.808 ms)
+  median: 78.962 µs    min: 78.566 µs    max: 79.356 µs
+  hash: all repeats agree
+  observed hash: 0x3f55cf2c712015fc
+  expected hash: matches
+  peak RSS: 70_076 kB..70_472 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.ComparatorCases.runSingularSwell5    [fixed] repeats=3
+  repeat 0  122.593 µs  (×2^11, total 251.070 ms)
+  repeat 1  124.280 µs  (×2^11, total 254.526 ms)
+  repeat 2  119.955 µs  (×2^11, total 245.669 ms)
+  median: 122.593 µs    min: 119.955 µs    max: 124.280 µs
+  hash: all repeats agree
+  observed hash: 0x3f55cf2c712015fc
+  expected hash: matches
+  peak RSS: 69_920 kB..70_180 kB (across 3 ok repeat(s))
+
+relative median (baseline = Hex.MvGcdBench.ComparatorCases.runLeanSwell5, the first CLI argument):
+  Hex.MvGcdBench.ComparatorCases.runLeanSwell5: 1.000× (359.424 µs)
+  Hex.MvGcdBench.ComparatorCases.runFlintSwell5: 0.220× (78.962 µs)
+  Hex.MvGcdBench.ComparatorCases.runSingularSwell5: 0.341× (122.593 µs)
+agreement: all functions agree on output
+exported to out/p4full/cmp-Swell5.json
