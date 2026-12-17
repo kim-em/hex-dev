@@ -207,15 +207,55 @@ theorem toFormulaCut_eq : ∀ (k : Nat) (p : QF 1), toFormulaCut k p = toFormula
 @[csimp] theorem toFormula_eq_toFormulaImpl : @toFormula = @toFormulaImpl := by
   funext p; exact (toFormulaCut_eq 64 p).symm
 
-/-- Remove only parameters proved absent, retaining the final coordinate. -/
+/-- A monomial's value depends only on the coordinates it contains. -/
+private theorem prod_congr (m : Mono n) (ρ ρ' : Fin n → ℝ) (h : ∀ i, m[i] ≠ 0 → ρ i = ρ' i) :
+    Mono.prod ρ m = Mono.prod ρ' m := by
+  rw [HexMvPolyTheory.monoProd_eq_prod, HexMvPolyTheory.monoProd_eq_prod]
+  apply Finset.prod_congr rfl
+  intro i _
+  by_cases hi : m[i] = 0
+  · have hm : HexMvPolyTheory.monoEquiv m i = 0 := by simpa using hi
+    rw [hm, pow_zero, pow_zero]
+  · rw [h i hi]
+
+/-- A polynomial's value depends only on the coordinates of positive degree. -/
+private theorem eval_congr (p : RealFormula.Poly n) (ρ ρ' : Fin n → ℝ)
+    (h : ∀ i, p.degreeOf i ≠ 0 → ρ i = ρ' i) : p.eval ρ = p.eval ρ' := by
+  unfold Poly.eval
+  rw [MvPoly.eval₂_eq, MvPoly.eval₂_eq]
+  apply List.foldl_congr
+  intro acc t ht
+  have ht' : t.1 ∈ p.monomials := List.mem_map.mpr ⟨t, ht, rfl⟩
+  rw [prod_congr t.1 ρ ρ' fun i hi => h i fun h0 => hi (Nat.eq_zero_of_le_zero
+    ((MvPoly.degreeOf_monomial_le i p ht').trans_eq h0))]
+
+/-- A formula's value depends only on the coordinates of positive degree. -/
+private theorem toProp_congr (p : QF n) (ρ ρ' : Fin n → ℝ)
+    (h : ∀ i, p.degree i ≠ 0 → ρ i = ρ' i) : p.toProp ρ ↔ p.toProp ρ' := by
+  induction p with
+  | atom a =>
+    change a.cmp.toProp _ ↔ a.cmp.toProp _
+    rw [eval_congr a.p ρ ρ' h]
+  | tt | ff => rfl
+  | not p ih => exact not_congr (ih h)
+  | and p q ihp ihq | or p q ihp ihq =>
+    have hp := ihp fun i hi => h i fun h0 => hi (Nat.eq_zero_of_le_zero ((Nat.le_max_left ..).trans_eq h0))
+    have hq := ihq fun i hi => h i fun h0 => hi (Nat.eq_zero_of_le_zero ((Nat.le_max_right ..).trans_eq h0))
+    first | exact and_congr hp hq | exact or_congr hp hq
+
+/-- The formula in its last coordinate alone, when every other coordinate (each a parameter) is
+absent: one degree query per parameter, then one projection onto the last coordinate. -/
 @[expose] def univariate? : {n : Nat} → QF (n + 1) → Option (QF 1)
   | 0, p => some p
-  | n + 1, p => (p.drop? 0).bind (univariate? (n := n))
+  | n + 1, p =>
+    if (List.finRange (n + 1)).all (fun i => p.degree i.castSucc == 0) then
+      some (p.rename fun _ => 0)
+    else none
 
 theorem univariate_correct {n : Nat} {p : QF (n + 1)} {u : QF 1}
     (h : univariate? p = some u) (ρ : Fin (n + 1) → ℝ) :
     u.toProp (fun _ => ρ ⟨n, Nat.lt_succ_self n⟩) ↔ p.toProp ρ := by
-  induction n with
+  cases n with
   | zero =>
     simp only [univariate?, Option.some.injEq] at h
     subst u
@@ -225,18 +265,25 @@ theorem univariate_correct {n : Nat} {p : QF (n + 1)} {u : QF 1}
       apply Fin.ext
       omega
     rw [hv]
-  | succ n ih =>
-    obtain ⟨v, hv, hu⟩ := Option.bind_eq_some_iff.mp h
-    unfold QF.drop? at hv
-    split at hv
+  | succ n =>
+    rw [univariate?.eq_2] at h
+    split at h
     next hd =>
-      simp only [Option.some.injEq] at hv
-      subst v
-      have hi := ih hu (ρ ∘ (0 : Fin (n + 2)).succAbove)
-      have he : (0 : Fin (n + 2)).succAbove ⟨n, Nat.lt_succ_self n⟩ =
-          ⟨n + 1, Nat.lt_succ_self (n + 1)⟩ := by ext; simp
-      simpa only [Function.comp_apply, he] using hi.trans (QF.drop_correct 0 p hd ρ)
-    next hd => simp at hv
+      simp only [Option.some.injEq] at h
+      subst u
+      rw [QF.rename_correct]
+      apply toProp_congr
+      intro i hi
+      simp only [Function.comp_apply]
+      congr 1
+      apply Fin.ext
+      show n + 1 = i.val
+      have hlt : ¬ i.val < n + 1 := fun hlt => hi (by
+        have := List.all_eq_true.mp hd ⟨i.val, hlt⟩ (List.mem_finRange _)
+        simpa [Fin.castSucc] using this)
+      have := i.isLt
+      omega
+    next => simp at h
 
 /-- The RCF sentence quantifying a one-coordinate formula. -/
 @[expose] def sentence (q : Quantifier) (p : QF 1) : Hex.RCF.Sentence :=
