@@ -166,7 +166,11 @@ already supplied by hex-reflect:
   [hex-reflect](../../HexReflect/SPEC/hex-reflect.md#budgets-and-declines)). An
   atom's proof is composed with its semantics through a stated lemma, not by
   a definitional-equality search, and the valuation equality its coordinates
-  need is proved once per projected and ring valuation and reused.
+  need is proved once per projected and ring valuation and reused. Its
+  comparison is restated in the source's form by one lemma per comparison
+  (`Cmp.rel_gt` and the others), so the kernel never matches `Cmp.rel`
+  against the source by unfolding: on a large literal that search can unfold
+  `Real.lt` and then the term, past the kernel's recursion limit.
 
 Unsupported carriers, higher-order predicates, non-real binders, dependent
 binder types, and unrecognized arithmetic decline with a source location.

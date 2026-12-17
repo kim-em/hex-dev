@@ -277,10 +277,14 @@ Hex does not add a special case to make the two positions agree.
 ### Characteristic
 
 `Sym.Arith.Ring.charInst?` contains the exact `IsCharP` proof and
-characteristic when Lean can synthesize them. When it is present, conversion
-uses `Lean.Grind.CommRing.Expr.toPolyC` and its `denote_toPolyC` theorem,
-including the `c = 0` case. Otherwise it uses `Expr.toPoly` and
-`denote_toPoly`.
+characteristic when Lean can synthesize them. When the characteristic is
+positive, conversion uses `Lean.Grind.CommRing.Expr.toPolyC` and its
+`denote_toPolyC` theorem. In characteristic `0`, or without evidence, it uses
+`Expr.toPoly` and `denote_toPoly`: reducing modulo `0` changes no coefficient,
+and the kernel's reduction of `Expr.toPolyC` (and of core's `Expr.toPolyC_k`)
+hits deep recursion once a coefficient has about ten thousand bits, while
+`Expr.toPoly` reduces in milliseconds at any size the coefficient-bits guard
+admits.
 
 The characteristic, the proof expression, the coefficient provider, and the
 coefficient interpretation are part of conversion identity. A polynomial

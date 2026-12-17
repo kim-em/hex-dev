@@ -23,6 +23,12 @@ def quoteCmp : Cmp → Expr
   | .lt => mkConst ``Cmp.lt | .le => mkConst ``Cmp.le
   | .gt => mkConst ``Cmp.gt | .ge => mkConst ``Cmp.ge
 
+/-- The lemma stating `c.rel a b` in the source's form of the comparison `c`. -/
+def relLemma : Cmp → Name
+  | .eq => ``Cmp.rel_eq | .ne => ``Cmp.rel_ne
+  | .lt => ``Cmp.rel_lt | .le => ``Cmp.rel_le
+  | .gt => ``Cmp.rel_gt | .ge => ``Cmp.rel_ge
+
 def quoteQuantifier : Quantifier → Expr
   | .existsReal => mkConst ``Quantifier.existsReal
   | .forallReal => mkConst ``Quantifier.forallReal
@@ -131,6 +137,10 @@ private def atom (batch : Reflect.RingBatch) (source : Expr) (scope : Array Expr
   let dQ : Q(ℕ) := toExpr view.denominator
   let hd ← mkDecideProof q(0 < $dQ)
   let proof ← mkAppM ``Cmp.clear_correct #[quoteCmp cmp, hd, clearProof]
+  let some (_, rel) := (← instantiateMVars (← inferType proof)).iff?
+    | abort (.internal "the clearing proof is not an equivalence")
+  let rel := rel.getAppArgs
+  let proof ← mkAppM ``Iff.trans #[proof, mkApp2 (mkConst (relLemma cmp)) rel[1]! rel[2]!]
   let proof ← mkAppM ``Iff.trans #[← mkAppM ``Scoped.toProp_atom #[p, quoteCmp cmp, ρ], proof]
   let a ← mkAppM ``Atom.mk #[p, quoteCmp cmp]
   let qf ← mkAppM ``QF.atom #[a]

@@ -625,6 +625,18 @@ def Cmp.rel (c : Cmp) (a b : ℝ) : Prop :=
   | .eq => a = b | .ne => a ≠ b | .lt => a < b
   | .le => a ≤ b | .gt => b < a | .ge => b ≤ a
 
+/-! Each comparison's relation stated in the source's own form. The reifier
+ends every atom with one of these, so the kernel instantiates a lemma instead
+of searching for the definitional equality: on a large term that search can
+unfold `Real.lt` and then the term itself, past the kernel's recursion limit. -/
+
+theorem Cmp.rel_eq (a b : ℝ) : Cmp.eq.rel a b ↔ a = b := Iff.rfl
+theorem Cmp.rel_ne (a b : ℝ) : Cmp.ne.rel a b ↔ a ≠ b := Iff.rfl
+theorem Cmp.rel_lt (a b : ℝ) : Cmp.lt.rel a b ↔ a < b := Iff.rfl
+theorem Cmp.rel_le (a b : ℝ) : Cmp.le.rel a b ↔ a ≤ b := Iff.rfl
+theorem Cmp.rel_gt (a b : ℝ) : Cmp.gt.rel a b ↔ a > b := Iff.rfl
+theorem Cmp.rel_ge (a b : ℝ) : Cmp.ge.rel a b ↔ a ≥ b := Iff.rfl
+
 theorem Cmp.clear_correct (c : Cmp) {a b p : ℝ} {d : Nat}
     (hd : 0 < d) (hp : (a - b) * d = p) : c.toProp p ↔ c.rel a b := by
   have hd' : (0 : ℝ) < d := Nat.cast_pos.mpr hd
