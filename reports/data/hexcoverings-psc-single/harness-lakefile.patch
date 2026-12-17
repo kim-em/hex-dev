@@ -1,0 +1,11 @@
+--- a/lakefile.lean
++++ b/lakefile.lean
+@@ -3694,3 +3694,8 @@ lean_exe hexcad_bench where
+ lean_exe hexcoverings_bench where
+   srcDir := "bench"
+   root := `HexCoverings.Bench
++
++-- Single principal subresultant coefficient timing harness (measurement only).
++-- ci: none
++lean_exe psc_bench where
++  root := `HexCoverings.PscBench
