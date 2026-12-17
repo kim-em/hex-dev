@@ -35,13 +35,22 @@ example (f h : MvPoly 2 Int Mono.lex) :
 - Divisibility, maximality, and the `Associated` characterization of the
   transported checked gcd; the cofactor identities and their coprimality.
 - Named-variable content as a greatest common divisor of the recursive-view
-  coefficients, and the content-times-primitive-part identity.
-- Exact-division success characterized by Mathlib divisibility.
+  coefficients, the content-times-primitive-part identity, and primitivity
+  of the named-variable primitive part.
+- Exact-division success by a nonzero divisor characterized by Mathlib
+  divisibility.
 - The relative squarefree predicate as Mathlib's `Squarefree` of the
   primitive part over `ℤ`, and outright over a field.
-- The radical and the squarefree decomposition in Mathlib terms.
-- Decision procedures for `∣` and `Squarefree` in `MvPolynomial (Fin n) ℤ`,
-  and for `Squarefree` in `MvPolynomial (Fin n) ℚ`.
+- Squarefreeness of the radical, and the squarefree decomposition with its
+  uniqueness, in Mathlib terms.
+- Noncomputable `Decidable` instances for `∣` and `Squarefree` in
+  `MvPolynomial (Fin n) ℤ`, and for `Squarefree` in
+  `MvPolynomial (Fin n) ℚ`. They reach the executable tests through
+  `HexMvPolyTheory.equiv.symm`, which uses the choice-based
+  `Finset.toList`, so they cannot be evaluated. For executable decisions
+  run `divExact?` on `MvPoly`, and `isSquarefree`, which decides the relative
+  predicate; over `ℤ` Mathlib's `Squarefree` also needs the integer content
+  to be squarefree.
 
 # Verification
 
