@@ -648,12 +648,26 @@ def intBrownLoopM {m : Type → Type v} [Monad m] (tick : m PUnit) {n : Nat}
                       | none =>
                           intBrownLoopM tick pointFuel f h primes fuel (some next)
 
+/-- Brown's multivariate prime supply: the largest primes below `2 ^ 31`.
+A small prime is wrong for this route. Each interpolation layer draws its
+points from `0, …, min brownPointFuel p - 1`, so below the degree bound there
+are too few points to interpolate, and the route-1 probes on an image's
+cofactors miss spuriously when the field is small. -/
+def brownPrimes : List ZMod64.Prime :=
+  (ZMod64.primesBelow (2 ^ 31 - 1) 64).toList
+
+/-- The first `fuel` primes of Brown's supply; within `brownPrimes` this is
+its prefix, so the usual call repeats none of the trial division. -/
+def brownPrimeSupply (fuel : Nat) : List ZMod64.Prime :=
+  if fuel ≤ brownPrimes.length then brownPrimes.take fuel
+  else (ZMod64.primesBelow (2 ^ 31 - 1) fuel).toList
+
 /-- Full integer Brown route for arity at least two. -/
 def intBrownModularCertM {m : Type → Type v} [Monad m] (tick : m PUnit) {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
     (cfg : GcdConfig) (f h : MvPoly n Int cmp) :
     m (Option (GcdCert n Int cmp)) :=
-  let supply := smallPrimeSupply 257 cfg.brownPrimeFuel
+  let supply := brownPrimeSupply cfg.brownPrimeFuel
   intBrownLoopM tick cfg.brownPointFuel f h supply cfg.brownPrimeFuel none
 
 /-- `intBrownModularCertM` with no tick. -/

@@ -1225,6 +1225,12 @@ Fix the main variable `i`. Recursion on the remaining variables:
   dispatcher's route 4 stays reachable. The univariate leaf is the Euclidean algorithm over the
   field. The eventual integer candidate passes the same public checker.
 
+The prime layer draws its primes from the largest primes below `2^31`
+(`brownPrimeSupply`), up to `brownPrimeFuel` of them. A small prime is wrong
+here: a layer has only `min(brownPointFuel, p)` points, fewer than the degree
+bound needs once `p` is below it, and the probes on an image's cofactors miss
+spuriously in a small field.
+
 The prime layer needs the same machinery, one level up: primes must
 preserve the input degrees, primes giving a larger modular gcd degree
 are unlucky and are discarded with a restart,

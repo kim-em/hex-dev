@@ -39,7 +39,7 @@ private abbrev Q3 := MvPoly 3 Rat Mono.lex
 one. -/
 private def brownPrimeAt? (p : Nat) : Option ZMod64.Prime :=
   (ZMod64.primesBelow p 1)[0]?
-#guard (smallPrimeSupply 47 5).map (fun P => P.m) == [2, 3, 5, 7, 11]
+#guard (brownPrimeSupply 3).map (fun P => P.m) == [2147483647, 2147483629, 2147483587]
 /-- State marker proving that a backend received the route-0-reduced pair used
 by the fallback reconstruction guards below. -/
 private def observedRand {n : Nat} {cmp : Mono n → Mono n → Ordering}

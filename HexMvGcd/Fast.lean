@@ -40,12 +40,6 @@ def GcdConfig.default : GcdConfig where
   brownPrimeFuel := 64
   brownPointFuel := 4096
 
-/-- The genuinely small-prime-first prefix below a fixed bounded window.
-The whole window is enumerated before reversing; asking the downward scanner
-for only `fuel` entries would instead select the largest primes in it. -/
-def smallPrimeSupply (bound fuel : Nat) : List ZMod64.Prime :=
-  (ZMod64.primesBelow bound bound).toList.reverse.take fuel
-
 /-- State carried by a failed bounded draw.  `zeroBound` consumes nothing;
 rejection exhaustion reports the already-advanced state. -/
 def randErrorState (initial : Rand) : RandError → Rand
