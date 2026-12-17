@@ -715,7 +715,8 @@ This frontier is an intermediate result, not a complete `RootSet`.
 The frontier owns one validated derivative chain for its current head. Each
 cell retains its endpoints and a count computed once, from the prepared domain
 of the split that created it. All cells are bound to the current head.
-`Frontier.bisect?` uses `splitOn?` on the frontier's chain. A regular cut
+`Frontier.advance?` computes the selected cell's midpoint once and splits there
+with `Frontier.split?`, which uses `splitOn?` on the frontier's chain. A regular cut
 reuses the chain for the left half, checking its endpoints through the shared
 `PreparedDomain.withEndpoints?` API. A root cut prepares the changed quotient
 head once with `Sturm.prepare`, which checks the left half's endpoints. The
