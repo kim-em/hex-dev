@@ -12,7 +12,12 @@ public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Data.Rat.Defs
 
 /-!
-# Side-condition display conformance
+# HexReflectTheory conformance
+
+HexReflectTheory's runtime surface is its residue coefficient provider and the
+side-condition display. The provider is exercised through reflection in
+`conformance/HexReflect/ResidueConformance.lean`; this module covers the
+display operations.
 
 **Oracle:** none.
 
@@ -37,19 +42,22 @@ public import Mathlib.Data.Rat.Defs
 * a local hypothesis about an atom does not change the display;
 * without the caller's definition to unfold, the display leaves the caller's
   denotation in place;
-* `closedNormNum` proves `1 ≠ 0` in any nontrivial carrier by `one_ne_zero`,
-  and other closed numeral conditions, equalities included, by `norm_num`; every
-  returned proof is accepted by the kernel;
-* `closedNormNum` returns no proof for a condition containing a metavariable or
-  a source value variable, or one that `norm_num` does not prove.
+* `closedNormNum` proves `1 ≠ 0` by `one_ne_zero` when `NeZero (1 : F)` is
+  available, and other closed numeral conditions, equalities included, by
+  `norm_num`; every returned proof is accepted by the kernel;
+* `closedNormNum` returns no proof for a condition containing a metavariable,
+  which it leaves unassigned, or a source value variable, even when the
+  condition is definitionally `1 ≠ 0`, or for one that `norm_num` does not
+  prove.
 
 **Covered edge cases:**
 
 * the empty term list, displayed as `0`;
 * a one-atom and a three-atom environment, including a large exponent;
-* residue coefficients on both sides of the signed-representative boundary;
-* type and instance parameters in a closed condition, with and without
-  `CharZero`;
+* residue coefficients on both sides of the signed-representative boundary,
+  and at the boundary `p = 2c`;
+* type and instance parameters in a closed condition, including `2 ≠ 0` in
+  an abstract field with and without `CharZero`;
 * a value variable in scope that the condition does not mention;
 * a false closed condition.
 -/
@@ -59,6 +67,7 @@ namespace Hex.ReflectDisplayConformance
 open Lean Meta Elab Term Hex
 open scoped HexMvPolyTheory HexModArithTheory.ZMod64
 
+instance : ZMod64.Bounds 2 := ⟨by decide, by decide⟩
 instance : ZMod64.Bounds 5 := ⟨by decide, by decide⟩
 instance : ZMod64.Bounds 7 := ⟨by decide, by decide⟩
 
@@ -89,28 +98,34 @@ meta def kernelCheck (xs : Array Expr) (proof : Expr) : MetaM Unit := do
   let value ← mkLambdaFVars xs proof
   addDecl (.thmDecl { name, levelParams := [], type, value })
 
-/-- Display the body of `source` (a function of the atoms) and compare it with
-the body of `expected`, a function of the same atoms. -/
-meta def checkDisplay (source expected : Term) (extra : Array Name := #[``denote])
-    (clean := true) : TermElabM Unit := do
+/-- Check the kernel-accepted equation of a display of `body`, abstracted over
+the atoms `xs`. -/
+meta def checkEquation (xs : Array Expr) (body : Expr) (r : Simp.Result) : MetaM Unit := do
+    let proof ← r.getProof
+    unless ← isDefEq (← inferType proof) (← mkEq body (← instantiateMVars r.expr)) do
+      throwError "proof has the wrong type"
+    kernelCheck xs proof
+
+/-- Display the body of `source` (a function of the atoms) and require it to be
+the body of `expected`, a function of the same atoms: reducibly defeq to it
+and printed identically, so that the displayed syntax is the expected one. -/
+meta def checkDisplay (source expected : Term) : TermElabM Unit := do
   let d ← elabClosed source
   let e ← elabClosed expected
   lambdaTelescope d fun xs body => do
-    let r ← HexReflectTheory.displayPolynomial body extra
+    let r ← HexReflectTheory.displayPolynomial body #[``denote]
     let shown ← instantiateMVars r.expr
     let want := e.beta xs
     unless ← withReducible (isDefEq shown want) do
       throwError "display mismatch: {shown}, expected {want}"
-    if clean then
-      for c in quoted do
-        if shown.containsConst (· == c) then throwError "{c} remains in {shown}"
-    let proof ← r.getProof
-    unless ← isDefEq (← inferType proof) (← mkEq body shown) do
-      throwError "proof has the wrong type"
-    kernelCheck xs proof
+    unless toString (← ppExpr shown) == toString (← ppExpr want) do
+      throwError "display mismatch: {shown}, expected {want}"
+    for c in quoted do
+      if shown.containsConst (· == c) then throwError "{c} remains in {shown}"
+    checkEquation xs body r
 
 /-- Run `closedNormNum` on the body of `condition` and check whether it proves
-it; `viaOne` requires the `one_ne_zero` shortcut. -/
+it; `viaOne` says whether the proof is the `one_ne_zero` shortcut. -/
 meta def checkClosed (condition : Term) (proves : Bool) (viaOne := false) :
     TermElabM Unit := do
   let c ← elabClosed condition
@@ -120,8 +135,8 @@ meta def checkClosed (condition : Term) (proves : Bool) (viaOne := false) :
     | some proof =>
       unless proves do throwError "unexpected proof of {body}"
       unless ← isDefEq (← inferType proof) body do throwError "proof has the wrong type"
-      if viaOne && !proof.isAppOf ``one_ne_zero then
-        throwError "expected the one_ne_zero shortcut"
+      unless proof.isAppOf ``one_ne_zero == viaOne do
+        throwError "wrong normalizer for {body}"
       kernelCheck xs proof
 
 /-! # `displayPolynomial` -/
@@ -168,14 +183,17 @@ run_elab do
 /-- info: the caller's denotation stays folded unless it is supplied -/
 #guard_msgs in
 run_elab do
-  checkDisplay (extra := #[]) (clean := false)
-    (← `(fun (x : ℚ) => HexMvPolyTheory.eval₂MathlibHom (Int.castRingHom ℚ)
-      (Hex.Reflect.ctxValuation (.leaf x) 1) (denote [([1], (2 : Int))])))
-    (← `(fun (x : ℚ) => HexMvPolyTheory.eval₂MathlibHom (Int.castRingHom ℚ)
-      (Hex.Reflect.ctxValuation (.leaf x) 1) (denote [([1], (2 : Int))])))
+  let d ← elabClosed (← `(fun (x : ℚ) => HexMvPolyTheory.eval₂MathlibHom
+    (Int.castRingHom ℚ) (Hex.Reflect.ctxValuation (.leaf x) 1) (denote [([1], (2 : Int))])))
+  lambdaTelescope d fun xs body => do
+    let r ← HexReflectTheory.displayPolynomial body
+    let shown ← instantiateMVars r.expr
+    unless shown.containsConst (· == ``denote) do
+      throwError "the caller's denotation was unfolded: {shown}"
+    checkEquation xs body r
   logInfo "the caller's denotation stays folded unless it is supplied"
 
-/-- info: residue coefficients modulo 5 and 7 display as signed representatives -/
+/-- info: residue coefficients modulo 5, 7 and 2 display as signed representatives -/
 #guard_msgs in
 run_elab do
   -- Modulo 5: 4 ↦ -1 and 3 ↦ -2 (since 5 < 2c), while 2 ↦ 2.
@@ -193,7 +211,14 @@ run_elab do
       (Hex.Reflect.ctxValuation (.leaf x) 1)
       (denote [([2], ZMod64.ofNat 7 3), ([0], ZMod64.ofNat 7 4)])))
     (← `(fun (x : ZMod 7) => 3 * x ^ 2 - 3))
-  logInfo "residue coefficients modulo 5 and 7 display as signed representatives"
+  -- Modulo 2, at the boundary p = 2c: 1 ↦ 1.
+  checkDisplay
+    (← `(fun (x : ZMod 2) => HexMvPolyTheory.eval₂MathlibHom
+      (HexReflectTheory.residueHom 2 (ZMod 2))
+      (Hex.Reflect.ctxValuation (.leaf x) 1)
+      (denote [([1], ZMod64.ofNat 2 1), ([0], ZMod64.ofNat 2 1)])))
+    (← `(fun (x : ZMod 2) => x + 1))
+  logInfo "residue coefficients modulo 5, 7 and 2 display as signed representatives"
 
 /-! # `closedNormNum` -/
 
@@ -219,14 +244,23 @@ run_elab do
 /-- info: value variables, metavariables and false conditions give no proof -/
 #guard_msgs in
 run_elab do
+  let rat := Lean.mkConst ``Rat
+  let zero ← mkAppOptM ``OfNat.ofNat #[rat, mkRawNatLit 0, none]
+  let one ← mkAppOptM ``OfNat.ofNat #[rat, mkRawNatLit 1, none]
+  -- `(fun _ => 1) x ≠ 0` mentions `x` but is definitionally `1 ≠ 0`.
+  withLocalDeclD `x rat fun x => do
+    let p ← mkAppM ``Ne #[mkApp (.lam `y rat one .default) x, zero]
+    if (← HexReflectTheory.closedNormNum p).isSome then
+      throwError "unexpected proof with a value variable"
   checkClosed (← `(fun (x : ℚ) => x + 0 = x)) false
   -- A value variable in scope but absent from the condition does not matter.
   checkClosed (← `(fun (_ : ℚ) => (3 : ℚ) ≠ 0)) true
   checkClosed (← `((2 : ℚ) = 3)) false
-  let m ← mkFreshExprMVar (mkConst ``Rat)
-  let one ← mkAppOptM ``OfNat.ofNat #[mkConst ``Rat, mkRawNatLit 1, none]
-  if (← HexReflectTheory.closedNormNum (← mkEq m one)).isSome then
+  -- `?m ≠ 0` would unify with `1 ≠ 0`; the metavariable must stay unassigned.
+  let m ← mkFreshExprMVar rat
+  if (← HexReflectTheory.closedNormNum (← mkAppM ``Ne #[m, zero])).isSome then
     throwError "unexpected proof with a metavariable"
+  if ← m.mvarId!.isAssigned then throwError "the metavariable was assigned"
   logInfo "value variables, metavariables and false conditions give no proof"
 
 end Hex.ReflectDisplayConformance
