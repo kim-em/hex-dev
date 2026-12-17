@@ -332,7 +332,7 @@ theorem atomPolys_valid {n : Nat} {φ : Kernel.Body} (h : φ.Valid n) :
   induction φ with
   | atom p c => simpa [Kernel.Body.Valid] using h
   | tt | ff => simp
-  | not p ih => exact ih h
+  | not p ih => simpa only [Kernel.atomPolys_not] using ih h
   | and p q ihp ihq | or p q ihp ihq =>
     intro f hf
     have hf : f ∈ Kernel.atomPolys p ++ Kernel.atomPolys q := by

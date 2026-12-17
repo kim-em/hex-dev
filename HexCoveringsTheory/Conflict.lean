@@ -464,9 +464,10 @@ theorem kleene_spec {n : Nat} (ρ : Fin n → ℝ) (φ : Kernel.Body) (os rest :
     obtain ⟨s, hs, rfl⟩ := hb
     rw [ho s hs, Cmp.holds_sgn]
     rfl
-  | tt => cases hos; exact ⟨rfl, by simp [Cert.kleene, Kernel.Body.toProp]⟩
-  | ff => cases hos; exact ⟨rfl, by simp [Cert.kleene, Kernel.Body.toProp]⟩
+  | tt => rw [Kernel.atomPolys_tt] at hos; cases hos; exact ⟨rfl, by simp [Cert.kleene, Kernel.Body.toProp]⟩
+  | ff => rw [Kernel.atomPolys_ff] at hos; cases hos; exact ⟨rfl, by simp [Cert.kleene, Kernel.Body.toProp]⟩
   | not p ih =>
+    rw [Kernel.atomPolys_not] at hos
     obtain ⟨h1, h2⟩ := ih os rest hos
     refine ⟨h1, fun b hb ↦ ?_⟩
     simp only [Cert.kleene, Option.map_eq_some_iff] at hb
