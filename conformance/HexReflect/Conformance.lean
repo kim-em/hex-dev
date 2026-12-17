@@ -701,9 +701,11 @@ run_meta do
 -- characteristic `0` or carries the classification's evidence does not agree.
 /--
 info: characteristic-0 key: characteristic none, evidence none, ring characteristic 0; self true;
-differing in source false, carrier false, view false, classification false, epoch false,
+differing in source false, carrier false, view false, classification false,
+structure instances false, one structure instance false, epoch false,
 size false, characteristic 0 false, evidence false, provider false, coefficient type false,
-coefficient instances false, cast false, interpretation false, comparator false
+coefficient instances false, cast false, interpretation false,
+auxiliary instances false, comparator false
 -/
 #guard_msgs (whitespace := lax) in
 run_meta do
@@ -724,6 +726,9 @@ run_meta do
          ("carrier", { k with reflected := { v with carrier := mkConst ``Nat } }),
          ("view", { k with reflected := { v with view := .commSemiring } }),
          ("classification", { k with reflected := { v with structureId := v.structureId + 1 } }),
+         ("structure instances", { k with reflected := { v with instances := v.instances.pop } }),
+         ("one structure instance",
+           { k with reflected := { v with instances := v.instances.set! 0 (← wrap v.instances[0]!) } }),
          ("epoch", { k with epoch := k.epoch + 1 }),
          ("size", { k with n := k.n + 1 }),
          ("characteristic 0", { k with char? := some 0 }),
@@ -733,6 +738,7 @@ run_meta do
          ("coefficient instances", { k with coeffInstances := k.coeffInstances.pop }),
          ("cast", { k with ofInt := ← wrap k.ofInt }),
          ("interpretation", { k with interp := ← wrap k.interp }),
+         ("auxiliary instances", { k with auxInstances := k.auxInstances.push inst }),
          ("comparator", cg.key)]
       let parts := variants.map fun (name, v) => s!"{name} {k.agrees v}"
       let evidence := if k.charInst?.isSome then "some" else "none"
