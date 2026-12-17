@@ -293,8 +293,8 @@ theorems and the `nra` goals gives per-case medians of four paired ratios of 0.7
 (median 1.011), against 0.895–1.035 in an A/A control on the same schedule. The kernel checks
 identical definitions in both arms; the widest case is `refutation0` (pairs 0.54–1.04).
 
-**Sector scans.** Of the reads listed above, `checkSector` made `fam[g]?` and three
-`lookup`s per member. The sector check now runs as `checkSectorWalk` in both checkers. With increasing members, as
+**Sector scans.** Of the reads listed above, `checkSector` made `fam[g]?` and one or two
+`lookup`s per member: one per finite bound, or one at the cell's point when both ends are infinite. The sector check now runs as `checkSectorWalk` in both checkers. With increasing members, as
 the exporters now list them, one structural walk along the family reads each member's polynomial.
 It reads the member's count at the cell's point and at both bounding chain points from the fact
 at the same position among that point's facts of the level, where the exporter lists the
@@ -307,8 +307,8 @@ membership form. `fam.length` is hoisted in `checkNode` (`reports/data/hexcoveri
 
 | read | before | after |
 |---|---|---|
-| `checkSector`, `m` members, `F`-member family, `c` facts per point | per member: `fam[g]?` (`O(F)`) and a `lookup` (`O(c)`) at each finite bound's chain point, or at the cell's point when both ends are infinite, besides finding the bounding chain points | with increasing members and each point's facts of the level aligned with the family: `O(F)` per child once the bounds and the level's first fact are found, plus one `lookup` per misplaced fact; members out of order: the old cost after an `O(F)` walk |
-| `members.all (· < fam.length)` | `O(m)` comparisons, with `fam.length` recomputed if the kernel does not share it | `O(m)` comparisons after one `fam.length` |
+| `checkSector`, `m` members, `F`-member family, `c` facts per point | per member: `fam[g]?` (`O(F)`) and a `lookup` (`O(c)`) at each finite bound's chain point, or at the cell's point when both ends are infinite, besides finding the bounding chain points | with increasing members and each point's facts of the level aligned with the family: `O(F)` per child once the bounds and the level's first fact are found, with positional reads at up to three points per member, plus a failed positional read and one `O(c)` `lookup` per misplaced fact; members out of order: the old cost after an `O(F)` walk |
+| `members.all (· < fam.length)` | `O(m)` comparisons, with `fam.length` recomputed if the kernel does not share it | `O(m)` comparisons after one `fam.length` in the source; whether the kernel shared it before was not established |
 | `countOf` in `Cell.mem`, `aboveLo`, `isRootOf` | one call (family indexing and a `lookup`) per existing bound per cell membership test, repeated for each ancestor by `memPath` | unchanged; not per member |
 | `Prod.check` factor reads | `O(j + m + k)` per factor | unchanged; about 0.4% of the corpus kernel time (below) |
 
@@ -342,9 +342,12 @@ The pairs show no clear overall kernel change. The two largest corpus checks are
 (`sphere-product`, 1.002 and 1.009). Individual medians range from 0.902 to 1.107, with
 `auto/tower8` (1.107) and `two-squares` (1.076, all four pairs above 1) the slowest. Each arm
 checks its own export, and the exports differ in member order (three corpus certificates and
-`imo1964p2`). For the corpus, normalizing member order and keying each product and chain
-certificate by what it certifies makes all 80 exports identical between arms
-(`fixture-diff.txt`). The quadratic term the walk removes appears only with large sector subfamilies,
+`imo1964p2`). The raw exports differ in three corpus cases across four export formats (12 rows). For the
+corpus, normalizing member order and keying each product and chain certificate by what it
+certifies, keeping multiplicities, gives matching normalized hashes for all 80 exports, with no
+repeated members (`fixture-diff.txt`). The normalizer pairs lists with `zip` and relies on the
+exporter's shapes for successful exports; `imo1964p2` has only a whole-expression hash and no
+normalized comparison. The quadratic term the walk removes appears only with large sector subfamilies,
 which these certificates do not have.
 
 The compiled checker runs the same walk. In lean-bench AB/BA pairs (4 trials, one leased core),
@@ -358,8 +361,9 @@ declaration: the whole `Prod.check`, and the factor reads alone. Over 655 produc
 factors, the reads took 314 ms against 1686 ms for the checks (`prod-lookup.csv`). That figure
 includes each declaration's fixed cost, about 0.17–0.19 ms for a product with no factors.
 Measured standalone, all product checks come to about 2.1–2.3% of the corpus's whole kernel
-checks (74–82 s per trial for arm B), and the reads to about 0.4%. A trie could save at most
-part of that 0.4%, so the per-cover index trie was not built.
+checks (74–82 s per trial for arm B), and the reads to about 0.4%. Standalone timings include
+fixed costs and do not bound the reads' share inside the embedded checks, but they show no
+sign that the reads matter, so the per-cover index trie was not built.
 
 Export of the same family has the analogous linear scans. Each node maps its boundary
 members to family indices with `fam.findIdx?` (`exportCoverM`,
@@ -370,7 +374,7 @@ the intended work. Its observed exponents (up to 2.06) are consistent with that 
 this schedule, but the total time alone does not say which of the scan and the per-fact
 `bracket` cost dominates, and the model does not cover the scan. `searchDegreeDrop`
 agrees with `Θ(k²)`. The replay terms are reduced above. On main, the export's `fam.findIdx?`
-scans are replaced by `indexOf` hash maps (#11595), which neither measured arm contains.
+scans are replaced by `indexOf` hash maps (#11595), which neither arm of that export measurement contains (both sector-scan arms above have it).
 
 **(e) Unattributed excess in `produceWitness`.** Declared `Θ(d⁴)` integer operations
 (derivation in the bench module: `mulDense` products and leading-term exact division, no sorting), accepted as a
