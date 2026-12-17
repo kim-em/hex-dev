@@ -249,7 +249,9 @@ count sums the stored terms of every atom occurrence. -/
 /-- info: (5, 0, 10, 8, 8) -/
 #guard_msgs in #eval (f.termCount, zero.termCount, (QF.or f f).termCount, (QF.or f a).termCount,
   (QF.and a f).termCount)
-#guard cancel.termCount == 2 && (QF.not (.not a)).termCount == a.termCount
+/-- info: 2 -/
+#guard_msgs in #eval cancel.termCount
+#guard (QF.not (.not a)).termCount == a.termCount
 
 /-! Validation checks every exponent length, including zero terms and unused
 branches, and validated evaluation agrees with decoded evaluation on raw lists
@@ -292,17 +294,19 @@ private def bigPoint (i : Fin 8) : Rat := (#[1/2, 3, -1, 2, 7, -1/3, 0, 1] : Arr
 
 private def quantified : Prenex 1 := .quant .existsReal (.quant .forallReal (.matrix f))
 private def same : Prenex 1 := .quant .existsReal (.quant .existsReal (.matrix f))
+/-- The wire record of `quantified`: free arity 1, the two binders, and `fKernel`. -/
+private def quantifiedKernel : Kernel.Prenex := ⟨1, 1, [.existsReal, .forallReal], fKernel⟩
 #guard quantified.toView.prefix == [.existsReal, .forallReal]
 #guard quantified.toView.matrix == f
 #guard Prenex.ofView quantified.toView == quantified
 #guard !(quantified == same) && !(same == .quant .existsReal (.quant .existsReal (.matrix a)))
 #guard Prenex.ofView (n := 1) ⟨[.existsReal, .forallReal], f⟩ == quantified
 #guard Prenex.ofView (n := 3) ⟨[], f⟩ == .matrix f
-#guard quantified.toKernel == ⟨1, 1, [.existsReal, .forallReal], fKernel⟩
+#guard quantified.toKernel == quantifiedKernel
 #guard Prenex.ofKernel? quantified.toKernel == some quantified
 -- Kernel-form decidable equality and `BEq`, on equal and on distinct records:
 -- the prefixes differ in the second binder, or the matrices differ.
-#guard decide (quantified.toKernel = ⟨1, 1, [.existsReal, .forallReal], fKernel⟩)
+#guard decide (quantified.toKernel = quantifiedKernel)
 #guard !decide (quantified.toKernel = same.toKernel) && !(quantified.toKernel == same.toKernel)
 #guard !decide (same.toKernel = (Prenex.quant .existsReal (.quant .existsReal (.matrix a))).toKernel) &&
   !(same.toKernel == (Prenex.quant .existsReal (.quant .existsReal (.matrix a))).toKernel)
