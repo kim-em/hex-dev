@@ -98,14 +98,21 @@ variable {E : Type} [Zero E] [DecidableEq E] [One E] [Add E] [Neg E]
   [Sub E] [Mul E] [Inv E] [Div E] [NatCast E] {sign : E → Int}
   {context : Algebraic.Context E Unit sign ()}
 
-/-- Execute inverseFactor and the scaled xgcdLeft once each, following the production
-inverseCandidate. The split event observes the already computed local gcd. These events count
-only the local inverse sites; gcd calls within other kernels are not counted. -/
+/-- Follow the production inverseCandidate: the scaled xgcdLeft against the defining
+polynomial, and only when its gcd is not a nonzero constant, inverseFactor and the scaled
+xgcdLeft against the complementary factor. The split event observes the already computed local gcd.
+These events count only the local inverse sites; gcd calls within other kernels are not
+counted. -/
 def inverseRaw (trace : Bool) (depth : Nat) (a : Algebraic.Element context) : DensePoly E :=
-  let factors := traceOp trace depth "inverse_gcd" (fun _ => a.inverseFactor)
-  let factors := traceOp (trace && factors.1.natDegree > 0) depth "split" (fun _ => factors)
-  let eg := traceOp trace depth "inverse_xgcd" (fun _ => Algebraic.Scaled.xgcdLeft a.polynomial factors.2)
-  DensePoly.scale eg.gcd.leadingCoeff⁻¹ eg.left
+  let direct := traceOp trace depth "inverse_direct"
+    (fun _ => Algebraic.Scaled.xgcdLeft a.polynomial context.root.raw.head)
+  if direct.gcd.size = 1 then DensePoly.scale direct.gcd.leadingCoeff⁻¹ direct.left
+  else
+    let factors := traceOp trace depth "inverse_gcd" (fun _ => a.inverseFactor)
+    let factors := traceOp (trace && factors.1.natDegree > 0) depth "split" (fun _ => factors)
+    let eg := traceOp trace depth "inverse_xgcd"
+      (fun _ => Algebraic.Scaled.xgcdLeft a.polynomial factors.2)
+    DensePoly.scale eg.gcd.leadingCoeff⁻¹ eg.left
 
 theorem inverseRaw_eq (trace : Bool) (depth : Nat) (a : Algebraic.Element context) :
     inverseRaw trace depth a = a.inverseCandidate := by

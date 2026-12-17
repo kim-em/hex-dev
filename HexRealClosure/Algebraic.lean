@@ -27,8 +27,10 @@ and, if that is nonzero, at the upper endpoint), one Sturm query in a count-one 
 (`Context.singleSign?`), or the shared BKR sign determination (`Context.signQuery`).
 `Element.ofPoly` reduces by a monic clean defining polynomial (`Context.reduce`) and packs the
 result by its sign. The field operations are polynomial arithmetic followed by `ofPoly`; inversion
-divides out the gcd of the operand and the defining polynomial (`Element.inverseFactors`) and runs
-an extended gcd against the resulting cofactor (`Element.inversePolynomial`), using the
+runs an extended gcd against the defining polynomial and, only when that gcd is not a nonzero
+constant, divides out the gcd of the operand and the defining polynomial
+(`Element.inverseFactors`) and runs an extended gcd against the resulting cofactor
+(`Element.inversePolynomial`), using the
 reciprocal-once division of `Scaled`. Interpretation
 and field/order laws are proved in the companion theory.
 -/
@@ -723,11 +725,20 @@ division. -/
 @[expose] def inverseFactor (a : Element context) : DensePoly E × DensePoly E :=
   inverseFactors context.root.raw.head a.polynomial
 
-/-- Split locally by the actual gcd, divide the defining polynomial by it,
-and scale the one-sided Bézout coefficient by its computed constant gcd. -/
+/-- Run the one-sided extended gcd against the defining polynomial first. When its
+gcd is a nonzero constant, scale the Bézout coefficient by the reciprocal of that
+constant; for every other gcd, split locally by the actual gcd (`inverseFactors`) and
+scale the one-sided Bézout coefficient for the complementary factor. Under the
+interpretation hypotheses of the companion theorem, for an operand that is nonzero at
+the selected root, the value is that of the split-first computation. The representative
+is the same whenever the direct gcd has size one exactly when the monicized gcd in
+`inverseFactors` does, which holds for lawful coefficient operations. -/
 @[expose] def inversePolynomial (head p : DensePoly E) : DensePoly E :=
-  let eg := Scaled.xgcdLeft p (inverseFactors head p).2
-  DensePoly.scale eg.gcd.leadingCoeff⁻¹ eg.left
+  let direct := Scaled.xgcdLeft p head
+  if direct.gcd.size = 1 then DensePoly.scale direct.gcd.leadingCoeff⁻¹ direct.left
+  else
+    let eg := Scaled.xgcdLeft p (inverseFactors head p).2
+    DensePoly.scale eg.gcd.leadingCoeff⁻¹ eg.left
 
 /-- The inverse polynomial for this operand and its exact defining head. -/
 @[expose] def inverseCandidate (a : Element context) : DensePoly E :=
