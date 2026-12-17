@@ -97,7 +97,7 @@ def Prenex.ofKernel? (p : Kernel.Prenex) : Option (Prenex n) := do
     return ofView ⟨p.prefix, matrix⟩
 
 /-- The prefix and the encoded matrix, in one walk that carries the matrix
-arity as the binder depth. -/
+arity as the free arity plus the binder depth. -/
 def Prenex.kernelParts : Prenex n → List Quantifier × Kernel.QF
   | .matrix p => ([], p.toKernel)
   | .quant q p => let r := p.kernelParts; (q :: r.1, r.2)
@@ -125,7 +125,7 @@ def Prenex.toKernelFast (p : Prenex n) : Kernel.Prenex :=
   simp only [toKernel, toKernelFast, kernelParts_eq]
 
 /-- Decode a matrix under a prefix in one walk, checking the matrix arity at
-the base against the accumulated depth. -/
+the base against the free arity plus the accumulated depth. -/
 def Prenex.ofKernelParts (k : Kernel.QF) : (qs : List Quantifier) → Option (Prenex n)
   | [] => (QF.ofKernel? k).map .matrix
   | q :: qs => (ofKernelParts k qs).map (.quant q)

@@ -159,8 +159,8 @@ end QF
 /-! Order-preserving coordinate maps.
 Appending a zero exponent and removing a coordinate that is zero in every
 monomial both preserve strict `Mono.lex` order, so `lift` compiles to one
-in-order rebuild of each atom's terms and `drop` to a degree scan followed by
-one in-order rebuild, with no sorting or combining. -/
+in-order rebuild of each atom's terms and `drop`, given the coordinate's
+absence, to one in-order rebuild, with no sorting or combining. -/
 
 namespace Poly
 
@@ -549,7 +549,7 @@ theorem IndexMap.get_ofFn_apply (σ : Fin n → Fin m) (i : Fin n) :
 namespace QF
 
 /-- Compiled `rename`: the coordinate map is tabulated once per formula, on the
-first term reached, and the coordinate range is shared by every term, so each
+first coordinate lookup, and the coordinate range is shared by every term, so each
 term costs one scatter. -/
 def renameFast (σ : Fin n → Fin m) (p : QF n) : QF m :=
   let t : Thunk (IndexMap n m) := Thunk.mk fun _ => IndexMap.ofFn σ
@@ -657,8 +657,8 @@ theorem shift_succ (σ : Fin n → Fin m) (d : Nat) :
       omega
 
 /-- Compile prefix renaming: walk the prefix counting binders, then rename the
-matrix once by the shifted map, which `QF.renameFast` tabulates on the first
-term it reaches. -/
+matrix once by the shifted map, which `QF.renameFast` tabulates on its first
+coordinate lookup. -/
 def Prenex.renameFast (σ : Fin n → Fin m) (p : Prenex n) : Prenex m :=
   go σ 0 p
 where

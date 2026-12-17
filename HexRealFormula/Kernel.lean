@@ -79,8 +79,14 @@ def Body.decode (n : Nat) : Body → Option (RealFormula.QF n)
 
 /-- An exponent list of exactly `n` entries, converted to a monomial once. -/
 def monoOfList? (n : Nat) (e : List Nat) : Option (Mono n) :=
-  let a := e.toArray
+  let a := e.foldl (fun a x => a.push x) (Array.emptyWithCapacity n)
   if h : a.size = n then some ⟨a, h⟩ else none
+
+private theorem foldl_push (e : List Nat) (acc : Array Nat) :
+    e.foldl (fun a x => a.push x) acc = acc ++ e.toArray := by
+  induction e generalizing acc with
+  | nil => simp
+  | cons x xs ih => simp [ih]
 
 /-- Checked monomials of a term list, each exponent list converted once. -/
 def monoTerms? (n : Nat) : MvPoly.Kernel.PolyList Int → Option (List (Mono n × Int))
@@ -93,7 +99,8 @@ def monoTerms? (n : Nat) : MvPoly.Kernel.PolyList Int → Option (List (Mono n �
 theorem monoOfList?_eq (n : Nat) (e : List Nat) :
     monoOfList? n e = if e.length = n then some (MvPoly.Kernel.mono n e) else none := by
   by_cases h : e.length = n
-  · simp only [monoOfList?, List.size_toArray, h, ↓reduceDIte, ↓reduceIte, Option.some.injEq]
+  · simp only [monoOfList?, foldl_push, Array.emptyWithCapacity_eq, List.size_toArray, h,
+      Array.empty_append, ↓reduceDIte, ↓reduceIte, Option.some.injEq]
     apply Vector.ext
     intro i hi
     simp only [MvPoly.Kernel.mono, Hex.Vector.getElem_ofFn']
@@ -156,13 +163,14 @@ structure QF where
   body : Body
   deriving DecidableEq, BEq, Repr
 
-/-- A validated list tree, independent of tree-backed polynomial computation. -/
+/-- A validated list tree, evaluated by list arithmetic without `MvPoly` values. -/
 structure Validated (n : Nat) where
   body : Body
   valid : body.Valid n
   deriving DecidableEq
 
-/-- Validation visits both sides even when a Boolean branch is unused. -/
+/-- Successful validation visits both sides even when a Boolean branch is unused;
+a failing left branch stops the compiled check. -/
 def QF.validate (p : QF) : Option (Validated p.arity) :=
   if p.version != 1 then none
   else if h : p.body.Valid p.arity then some ⟨p.body, h⟩ else none
