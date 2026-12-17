@@ -10,19 +10,26 @@ import HexRealFormula
 Oracle: none for core; independent Python Fraction evaluation for emitted CI fixtures.
 Mode: core and the emitted oracle are always enabled.
 
-Covered operations: structural equality, node counts, polynomial collection,
-support and degree, rename/lift/drop, selected-coordinate permutation, NNF,
-implication/biconditional expansion, exact rational evaluation, checked kernel
-and DAG decoding, and prenex views, encoding and adjacent quantifier swaps.
+Covered operations: structural equality, node counts, term counts, polynomial
+collection, support, degree and absence, rename/lift/drop, selected-coordinate
+permutation, NNF, implication/biconditional expansion, exact rational
+evaluation, list-form validation, validated equality and evaluation, checked
+kernel and DAG decoding, and prenex views, encoding and adjacent quantifier
+swaps.
 
 Covered properties: canonical polynomial normalization, preservation under
-renaming and NNF, serialization round trips, safe unused-coordinate removal,
-and restriction of prefix swaps to adjacent equal quantifiers.
+renaming and NNF, implication and biconditional truth tables, evaluation under
+the exchanged valuation for `moveLast`, absence iff zero degree, validated
+evaluation agreeing with decoded evaluation, serialization round trips, safe
+unused-coordinate removal, and restriction of prefix swaps to adjacent equal
+quantifiers.
 
 Covered edge cases: zero arity and polynomials, unused variables, colliding
 coordinates, cancellation, nonadjacent renaming, negative denominators,
 strict/non-strict boundaries, malformed zero terms and unused branches,
-self-referencing DAGs, invalid input identifiers, and alternating prefixes.
+self-referencing DAGs, invalid input identifiers, alternating prefixes, raw
+lists with unsorted, duplicate and zero terms, a coordinate already last, and
+an eight-coordinate degree-ten formula.
 -/
 
 namespace Hex.RealFormula.Conformance
@@ -108,6 +115,7 @@ example : (Kernel.decideValidFast 2 longBody).decide = false := by decide
 -- `x^(2^40) - 1 = 0` at `x = 1`, and `x^(2^40 + 1) + 1 = 0` at `x = -1`.
 #guard (Kernel.Body.atom [([2 ^ 40], 1), ([0], -1)] .eq).evalRat [1]
 #guard (Kernel.Body.atom [([2 ^ 40 + 1], 1), ([0], 1)] .eq).evalRat [-1]
+#guard (Kernel.Body.and .tt (.not (.atom [([1], 2), ([0], -1)] .gt))).evalRat [1/2]
 -- The kernel also reduces these powers; `Nat.pow` would refuse exponents above `2^32`.
 example : (Kernel.Body.atom [([2 ^ 40], 1), ([0], -1)] .eq).evalRat [1] = true := by
   decide +kernel
@@ -116,6 +124,79 @@ example : (Kernel.Body.atom [([2 ^ 40], 1), ([0], -1)] .eq).evalRat [1] = true :
 #guard (Kernel.Dag.decode ⟨1, 0, #[.not 0], 0⟩ #[]) == none
 #guard (Kernel.Dag.decode ⟨1, 0, #[.tt, .input 1], 0⟩ #[zero]) == none
 #guard (Kernel.Dag.decode ⟨1, 0, #[.tt], 1⟩ #[]) == none
+
+/-! Implication and biconditional follow their Boolean truth tables at every
+sample, including constant operands and nested negations. -/
+private def samples : List (Fin 3 → Rat) :=
+  [sample, fun _ => 0, fun _ => 2, fun i => (#[-1, 1/3, 5] : Array Rat)[i.val]!]
+#guard samples.all fun ρ => (a.imp b).evalRat ρ == (!a.evalRat ρ || b.evalRat ρ)
+#guard samples.all fun ρ => ((QF.ff : QF 3).imp a).evalRat ρ && (a.imp .tt).evalRat ρ
+#guard samples.all fun ρ => ((QF.not f).imp (.not (.not b))).evalRat ρ ==
+  (f.evalRat ρ || b.evalRat ρ)
+#guard samples.all fun ρ => (a.iff b).evalRat ρ == (a.evalRat ρ == b.evalRat ρ)
+#guard samples.all fun ρ => ((QF.tt : QF 3).iff a).evalRat ρ == a.evalRat ρ
+#guard samples.all fun ρ => !(f.iff (.not f)).evalRat ρ
+#guard (a.iff b).nodeCount == 1 + 2 * (2 + a.nodeCount + b.nodeCount)
+
+/-! `moveLast` exchanges the selected coordinate with the last one: evaluation
+at the exchanged valuation is unchanged, the last coordinate is a fixed point,
+and the move is an involution. -/
+private def swapVal (i : Fin 3) (ρ : Fin 3 → Rat) : Fin 3 → Rat :=
+  fun k => ρ (QF.exchange i 2 k)
+#guard samples.all fun ρ => (f.moveLast 0).evalRat ρ == f.evalRat (swapVal 0 ρ)
+#guard samples.all fun ρ => (f.moveLast 1).evalRat ρ == f.evalRat (swapVal 1 ρ)
+#guard f.moveLast 2 == f
+#guard (f.moveLast 1).moveLast 1 == f
+#guard (f.moveLast 1).degree 2 == f.degree 1
+#guard (zero.lift.moveLast 0) == zero.lift
+
+/-! Structural equality compares normalized syntax. -/
+#guard (QF.atom ⟨x + y, .lt⟩ : QF 3) == .atom ⟨y + x, .lt⟩
+#guard !((QF.atom ⟨x + y, .lt⟩ : QF 3) == .atom ⟨x + y, .le⟩)
+#guard !(QF.and a b == QF.and b a)
+#guard (QF.atom ⟨x * y - y * x, .eq⟩ : QF 3) == .atom ⟨0, .eq⟩
+#guard zero == zero && !(zero == .atom ⟨0, .ne⟩)
+
+/-! Absence checks agree with zero degree at every coordinate, and the term
+count sums the stored terms of every atom occurrence. -/
+#guard (List.finRange 3).all fun i => f.absent i == (f.degree i == 0)
+#guard (List.finRange 4).all fun i => f.lift.absent i == (f.lift.degree i == 0)
+#guard (QF.tt : QF 3).absent 0 && (QF.atom ⟨x^12 - x^12 + z^9, .ne⟩).absent 0
+#guard f.termCount == 5 && zero.termCount == 0 && (QF.or f f).termCount == 10
+#guard cancel.termCount == 2 && (QF.not (.not a)).termCount == a.termCount
+
+/-! Validation checks every exponent length, including zero terms and unused
+branches, and validated evaluation agrees with decoded evaluation on raw lists
+that are unsorted and carry duplicate and zero terms. -/
+private def raw : Kernel.QF :=
+  ⟨1, 2, .and (.atom [([0, 1], 2), ([2, 0], 1), ([0, 1], -2), ([0, 0], 0), ([0, 0], -1)] .ge)
+    (.not (.atom [([1, 1], 3)] .eq))⟩
+#guard raw.validate.isSome
+#guard ([fun i => (#[1, 5] : Array Rat)[i.val]!, fun _ => 0, fun i => (#[-3, 1/2] : Array Rat)[i.val]!] :
+    List (Fin 2 → Rat)).all fun ρ =>
+  raw.validate.map (·.evalRat ρ) == (QF.ofKernel? raw : Option (QF 2)).map (·.evalRat ρ)
+#guard (({ arity := 2, body := .or .tt (.atom [([1], 1)] .eq) } : Kernel.QF).validate).isNone
+-- Validated equality compares the lists, so reordered terms are distinct.
+#guard raw.validate == raw.validate
+#guard !(raw.validate == (⟨1, 2, .tt⟩ : Kernel.QF).validate)
+#guard !((⟨1, 1, .atom [([1], 1), ([0], 1)] .eq⟩ : Kernel.QF).validate ==
+  (⟨1, 1, .atom [([0], 1), ([1], 1)] .eq⟩ : Kernel.QF).validate)
+
+/-! A larger instance: eight coordinates, degree ten, and every operation on it
+agrees with its contract. -/
+private def big : QF 8 :=
+  let v (i : Fin 8) : Poly 8 := MvPoly.X i
+  .or (.and (.atom ⟨v 0 ^ 10 - v 3 * v 5 + MvPoly.C 7, .gt⟩) (.atom ⟨v 7 ^ 3 - v 0, .le⟩))
+    (.not (.atom ⟨v 1 * v 3 * v 5 - v 5 * v 3 * v 1 + v 6 ^ 2, .ne⟩))
+private def bigPoint (i : Fin 8) : Rat := (#[1/2, 3, -1, 2, 7, -1/3, 0, 1] : Array Rat)[i.val]!
+#guard big.support == [0, 3, 5, 6, 7]
+#guard big.degree 0 == 10 && big.degree 1 == 0 && big.degree 6 == 2
+#guard (List.finRange 8).all fun i => big.absent i == (big.degree i == 0)
+#guard big.drop? 1 != none && big.drop? 0 == none
+#guard (big.lift.drop? 8) == some big
+#guard big.nnf.evalRat bigPoint == big.evalRat bigPoint
+#guard (big.moveLast 0).evalRat bigPoint == big.evalRat (fun k => bigPoint (QF.exchange 0 7 k))
+#guard QF.ofKernel? big.toKernel == some big
 
 private def quantified : Prenex 1 := .quant .existsReal (.quant .forallReal (.matrix f))
 private def same : Prenex 1 := .quant .existsReal (.quant .existsReal (.matrix f))
