@@ -28,6 +28,10 @@ theorem Fact.check_coord {s : LiteralSample} {j : ℕ} {f : KPoly} {fact : Fact}
   | none => simp [Fact.check, hcj] at h
   | some _ => exact (List.getElem?_eq_some_iff.1 hcj).1
 
+theorem lookup_mem {cs : Cert.Counts} {j : ℕ} {f : KPoly} {c : Count}
+    (h : Cert.lookup cs j f = some c) : (j, f, c) ∈ cs :=
+  Cert.lookup_some h
+
 theorem mem_of_mapM {α β : Type*} {g : α → Option β} :
     ∀ {l : List α} {l' : List β}, l.mapM g = some l' → ∀ b ∈ l', ∃ a ∈ l, g a = some b
   | [], l', h => by simp at h; subst h; simp
