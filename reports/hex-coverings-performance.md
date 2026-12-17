@@ -497,8 +497,9 @@ the path cells, so the isolations that are now shared are expensive; the ratio f
 refutation corpus cases whose arm-A median is at least 5 ms the median ratio is 0.60 (0.49 to
 0.79); HexCAD's `certify` over the same cutoff takes 0.76 (0.69 to 0.90), and 0.78 (0.69 to
 0.91) over all its cases. Above the 5 ms cutoff no case's median ratio in the second run
-exceeds 0.90; below it the ratios are noise around 1 (for example 1.003 for `random3-7` in the
-`Cert` format, and the near-zero `constant-false` exports in the first run). In every pair both
+exceeds 0.90. The 39 cases below the cutoff have medians from 0.586 to 1.003 (median 0.782);
+the few above 1 are sub-millisecond exports, such as `random3-7` in the `Cert` format (1.003)
+and the near-zero `constant-false` exports in the first run. In every pair both
 arms produced the same refutation literal hash, and for HexCAD the same operator and cell
 counts; the committed fixtures and kernel modules regenerate byte-identical.
 
