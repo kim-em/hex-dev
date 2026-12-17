@@ -1,0 +1,22 @@
+{
+ "names": [
+  "Hex.CAD.Bench.kahanCentreLazardQE",
+  "Hex.CAD.Bench.kahanCentreMcCallumQE",
+  "Hex.CAD.Bench.quadraticRootQE",
+  "Hex.CAD.Bench.davenportHeintzQE",
+  "Hex.CAD.Bench.boundedAboveQE",
+  "Hex.CAD.Bench.kahanCentreQE",
+  "Hex.CAD.Bench.circleParabolaQE"
+ ],
+ "orders": [
+  "AB",
+  "BA",
+  "AB",
+  "BA"
+ ],
+ "extra_run_args": [],
+ "absent": {
+  "baseline": [],
+  "candidate": []
+ }
+}

@@ -1,0 +1,32 @@
+{
+ "names": [
+  "Hex.RealClosure.Bench.runMetiSecond",
+  "Hex.RealClosure.Bench.measureMetiSecond",
+  "Hex.RealClosure.Bench.runIsolation",
+  "Hex.RealClosure.Bench.runNativeRoots",
+  "Hex.RealClosure.Bench.runGeneral",
+  "Hex.RealClosure.Bench.runMetiFirst",
+  "Hex.RealClosure.Bench.runTransport",
+  "Hex.RealClosure.Bench.runPacked",
+  "Hex.RealClosure.Bench.runAssembly",
+  "Hex.RealClosure.Bench.runPoly",
+  "Hex.RealClosure.Bench.runRoots",
+  "Hex.RealClosure.Bench.runTransportCached",
+  "Hex.RealClosure.Bench.runCanonical",
+  "Hex.RealClosure.Bench.runYun",
+  "Hex.RealClosure.Bench.runNested",
+  "Hex.RealClosure.Bench.runPolyCached",
+  "Hex.RealClosure.Bench.runPackedCached"
+ ],
+ "orders": [
+  "AB",
+  "BA",
+  "AB",
+  "BA"
+ ],
+ "extra_run_args": [],
+ "absent": {
+  "baseline": [],
+  "candidate": []
+ }
+}

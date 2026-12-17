@@ -1,0 +1,62 @@
+[
+ {
+  "exit": 0,
+  "cpu": "138",
+  "load_start": [
+   76.51,
+   67.42,
+   53.88
+  ],
+  "wall_seconds": 2362.37,
+  "name": "Hex.RealAlgebraicBench.runRationalQuotient",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "138",
+  "load_start": [
+   92.98,
+   82.2,
+   72.11
+  ],
+  "wall_seconds": 2385.821,
+  "name": "Hex.RealAlgebraicBench.runRationalQuotient",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "138",
+  "load_start": [
+   43.54,
+   51.51,
+   49.8
+  ],
+  "wall_seconds": 2391.562,
+  "name": "Hex.RealAlgebraicBench.runRationalQuotient",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "138",
+  "load_start": [
+   44.38,
+   45.03,
+   42.06
+  ],
+  "wall_seconds": 2364.694,
+  "name": "Hex.RealAlgebraicBench.runRationalQuotient",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ }
+]

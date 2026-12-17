@@ -1,0 +1,135 @@
+{
+ "declared": 10,
+ "missing": [],
+ "undeclared": [],
+ "duplicated": [],
+ "counts": {
+  "pass": 3,
+  "inconclusive": 6,
+  "incomplete": 0,
+  "invalid": 0,
+  "regression": 1
+ },
+ "not_pass": [
+  {
+   "name": "Hex.RealAlgebraicBench.runRounding",
+   "verdict": "inconclusive",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.1688,
+      13.0943
+     ],
+     "median_ratio": 6.6315,
+     "verdict": "inconclusive"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicBench.runApprox",
+   "verdict": "regression",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      8.1304,
+      1.1246
+     ],
+     "median_ratio": 4.6275,
+     "verdict": "regression"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicScaling.runCeil16",
+   "verdict": "inconclusive",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      8.1505,
+      1.0727
+     ],
+     "median_ratio": 4.6116,
+     "verdict": "inconclusive"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicBench.runCloseCompare",
+   "verdict": "inconclusive",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.1088,
+      1.0976
+     ],
+     "median_ratio": 1.1032,
+     "verdict": "inconclusive"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicScaling.runCompare256",
+   "verdict": "inconclusive",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.2157,
+      1.0724
+     ],
+     "median_ratio": 1.144,
+     "verdict": "inconclusive"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicBench.runSign",
+   "verdict": "inconclusive",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.0075,
+      1.1873
+     ],
+     "median_ratio": 1.0974,
+     "verdict": "inconclusive"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicScaling.runFloor256",
+   "verdict": "inconclusive",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.8476,
+      1.2062
+     ],
+     "median_ratio": 1.0269,
+     "verdict": "inconclusive"
+    }
+   ]
+  }
+ ],
+ "hash_differences": []
+}

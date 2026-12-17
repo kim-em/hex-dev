@@ -1,0 +1,122 @@
+[
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   470.22,
+   449.38,
+   379.72
+  ],
+  "wall_seconds": 3.734,
+  "name": "Hex.RealClosure.Bench.runYun",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   470.22,
+   449.38,
+   379.72
+  ],
+  "wall_seconds": 1.606,
+  "name": "Hex.RealClosure.Bench.runYun",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   474.53,
+   450.62,
+   380.49
+  ],
+  "wall_seconds": 1.34,
+  "name": "Hex.RealClosure.Bench.runYun",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   474.53,
+   450.62,
+   380.49
+  ],
+  "wall_seconds": 2.308,
+  "name": "Hex.RealClosure.Bench.runYun",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   474.53,
+   450.62,
+   380.49
+  ],
+  "wall_seconds": 1.763,
+  "name": "Hex.RealClosure.Bench.runYun",
+  "block": 2,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-2-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   478.25,
+   451.79,
+   381.25
+  ],
+  "wall_seconds": 0.94,
+  "name": "Hex.RealClosure.Bench.runYun",
+  "block": 2,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-2-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   478.25,
+   451.79,
+   381.25
+  ],
+  "wall_seconds": 5.679,
+  "name": "Hex.RealClosure.Bench.runYun",
+  "block": 3,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-3-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "121",
+  "load_start": [
+   480.07,
+   452.61,
+   381.89
+  ],
+  "wall_seconds": 1.231,
+  "name": "Hex.RealClosure.Bench.runYun",
+  "block": 3,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-3-baseline"
+ }
+]

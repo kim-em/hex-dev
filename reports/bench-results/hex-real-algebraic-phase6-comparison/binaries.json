@@ -1,0 +1,128 @@
+[
+ {
+  "arm": "baseline",
+  "commit": "db8fb8adea",
+  "executable": "hexrealalgebraic_bench",
+  "sha256": "083e8bbd7045d45bb683f0beb628c1204085affe605ae4bdf2bd2f65c21b39bf",
+  "note": "#11297; campaign baseline"
+ },
+ {
+  "arm": "candidate",
+  "commit": "04d851bef5",
+  "executable": "hexrealalgebraic_bench",
+  "sha256": "642968687b3c6c5687df8ad720197d89756ceec62dff85a95fa5f54b4ce53dd6",
+  "note": "campaign candidate"
+ },
+ {
+  "arm": "stopped-candidate",
+  "commit": "9486e4a757",
+  "executable": "hexrealalgebraic_bench",
+  "sha256": "307e1a58a84a7f852a531c355c33287646f58cdca5b9c55982e247c4d234034c",
+  "note": "candidate of the stopped four-block collection, before #11558"
+ },
+ {
+  "arm": "after-11327",
+  "commit": "cfb52f57b1",
+  "executable": "hexrealalgebraic_bench",
+  "sha256": "4677052992e80635f229f0bfcdefd0fcab5f90e3267e4c81bf54f2d95ed5b144",
+  "note": "#11327; byte-identical to the build at 211f42abb6, the sole parent of #11353"
+ },
+ {
+  "arm": "after-11353",
+  "commit": "55f8e919a1",
+  "executable": "hexrealalgebraic_bench",
+  "sha256": "582ef3dd045708fad9a5b6413ff934dc4dc681cef170e49fc00fe9ea6b4ebbb4",
+  "note": "#11353"
+ },
+ {
+  "arm": "after-11408",
+  "commit": "d904751b6e",
+  "executable": "hexrealalgebraic_bench",
+  "sha256": "f277d7372baea715578c68b9827cea2e939588b785c0458fca336bdf7960dbd9",
+  "note": "#11408"
+ },
+ {
+  "arm": "after-11428",
+  "commit": "5607071e00",
+  "executable": "hexrealalgebraic_bench",
+  "sha256": "ce46f4770468ffa67fcde9776b171c4f7c6d8be2c39dc7e46f167397be6e13c7",
+  "note": "#11428"
+ },
+ {
+  "arm": "after-11515",
+  "commit": "b0b94db4a5",
+  "executable": "hexrealalgebraic_bench",
+  "sha256": "b2f369c4e9fcacfc28747f8202dee6a2dbb59861c522f04897e0ea543df1121a",
+  "note": "#11515"
+ },
+ {
+  "arm": "after-11531",
+  "commit": "8e317813c9",
+  "executable": "hexrealalgebraic_bench",
+  "sha256": "de21c35fd8f334b5162b7870a7fea3d452e19f798b62a7de167f0bd3a1be75f4",
+  "note": "#11531"
+ },
+ {
+  "arm": "after-11547",
+  "commit": "a71d035a28",
+  "executable": "hexrealalgebraic_bench",
+  "sha256": "de21c35fd8f334b5162b7870a7fea3d452e19f798b62a7de167f0bd3a1be75f4",
+  "note": "#11547; byte-identical to after-11531"
+ },
+ {
+  "arm": "after-11544",
+  "commit": "eee6995db4",
+  "executable": "hexrealalgebraic_bench",
+  "sha256": "de21c35fd8f334b5162b7870a7fea3d452e19f798b62a7de167f0bd3a1be75f4",
+  "note": "#11544; byte-identical to after-11531"
+ },
+ {
+  "arm": "after-11546",
+  "commit": "2ef345a421",
+  "executable": "hexrealalgebraic_bench",
+  "sha256": "4aec9d1af816929ca34d47ff0236767a9782c4c00110fa187859792c0547e7ad",
+  "note": "#11546"
+ },
+ {
+  "arm": "after-11563",
+  "commit": "500d1e7e9f",
+  "executable": "hexrealalgebraic_bench",
+  "sha256": "4aec9d1af816929ca34d47ff0236767a9782c4c00110fa187859792c0547e7ad",
+  "note": "#11563; byte-identical to after-11546"
+ },
+ {
+  "arm": "after-11558",
+  "commit": "a8b319e284",
+  "executable": "hexrealalgebraic_bench",
+  "sha256": "642968687b3c6c5687df8ad720197d89756ceec62dff85a95fa5f54b4ce53dd6",
+  "note": "#11558; byte-identical to the campaign candidate"
+ },
+ {
+  "arm": "e2e-A",
+  "commit": "211f42abb6",
+  "executable": "hexcad_bench",
+  "sha256": "06f27f34b57a1b692fbd1ff0ca47f6de0f5b5b107f1fcc01162b3efd5448ab5d",
+  "note": "sole parent of #11353"
+ },
+ {
+  "arm": "e2e-B",
+  "commit": "55f8e919a1",
+  "executable": "hexcad_bench",
+  "sha256": "bbe387b9e2e5f274d73d864f39a92b021f8bebb46b6bc5437028cf3f6c2e4e13",
+  "note": "#11353"
+ },
+ {
+  "arm": "e2e-A",
+  "commit": "211f42abb6",
+  "executable": "hexrealclosure_bench",
+  "sha256": "5d6147922caeab6d82c2fa49eeb0849b0de3ae2bd33b081447366cd1adbd6812",
+  "note": "sole parent of #11353"
+ },
+ {
+  "arm": "e2e-B",
+  "commit": "55f8e919a1",
+  "executable": "hexrealclosure_bench",
+  "sha256": "d3a5198f7444e87c3f02c75b084cc4a83aa3a6a957ec1c1326e9158f16526887",
+  "note": "#11353"
+ }
+]

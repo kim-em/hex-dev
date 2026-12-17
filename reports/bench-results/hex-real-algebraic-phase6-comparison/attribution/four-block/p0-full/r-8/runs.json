@@ -1,0 +1,122 @@
+[
+ {
+  "exit": 0,
+  "cpu": "116",
+  "load_start": [
+   78.75,
+   104.05,
+   109.92
+  ],
+  "wall_seconds": 0.758,
+  "name": "Hex.RealAlgebraicBench.runSign",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "116",
+  "load_start": [
+   78.75,
+   104.05,
+   109.92
+  ],
+  "wall_seconds": 0.803,
+  "name": "Hex.RealAlgebraicBench.runSign",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "116",
+  "load_start": [
+   78.75,
+   104.05,
+   109.92
+  ],
+  "wall_seconds": 0.805,
+  "name": "Hex.RealAlgebraicBench.runSign",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "116",
+  "load_start": [
+   78.75,
+   104.05,
+   109.92
+  ],
+  "wall_seconds": 0.761,
+  "name": "Hex.RealAlgebraicBench.runSign",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "116",
+  "load_start": [
+   78.75,
+   104.05,
+   109.92
+  ],
+  "wall_seconds": 0.748,
+  "name": "Hex.RealAlgebraicBench.runSign",
+  "block": 2,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-2-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "116",
+  "load_start": [
+   77.09,
+   103.28,
+   109.64
+  ],
+  "wall_seconds": 0.803,
+  "name": "Hex.RealAlgebraicBench.runSign",
+  "block": 2,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-2-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "116",
+  "load_start": [
+   77.09,
+   103.28,
+   109.64
+  ],
+  "wall_seconds": 0.801,
+  "name": "Hex.RealAlgebraicBench.runSign",
+  "block": 3,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-3-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "116",
+  "load_start": [
+   77.09,
+   103.28,
+   109.64
+  ],
+  "wall_seconds": 0.746,
+  "name": "Hex.RealAlgebraicBench.runSign",
+  "block": 3,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-3-baseline"
+ }
+]

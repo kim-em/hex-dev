@@ -1,0 +1,62 @@
+[
+ {
+  "exit": 0,
+  "cpu": "106",
+  "load_start": [
+   136.8,
+   125.7,
+   103.61
+  ],
+  "wall_seconds": 4.007,
+  "name": "Hex.RealAlgebraicScaling.runCompare256",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "106",
+  "load_start": [
+   137.14,
+   125.96,
+   103.82
+  ],
+  "wall_seconds": 3.675,
+  "name": "Hex.RealAlgebraicScaling.runCompare256",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "106",
+  "load_start": [
+   137.61,
+   126.24,
+   104.03
+  ],
+  "wall_seconds": 3.613,
+  "name": "Hex.RealAlgebraicScaling.runCompare256",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "106",
+  "load_start": [
+   135.8,
+   126.05,
+   104.09
+  ],
+  "wall_seconds": 4.054,
+  "name": "Hex.RealAlgebraicScaling.runCompare256",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ }
+]

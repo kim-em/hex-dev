@@ -1,0 +1,122 @@
+[
+ {
+  "exit": 0,
+  "cpu": "116",
+  "load_start": [
+   76.9,
+   104.12,
+   109.98
+  ],
+  "wall_seconds": 0.792,
+  "name": "Hex.RealAlgebraicBench.runSign",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "116",
+  "load_start": [
+   76.9,
+   104.12,
+   109.98
+  ],
+  "wall_seconds": 0.783,
+  "name": "Hex.RealAlgebraicBench.runSign",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "116",
+  "load_start": [
+   76.9,
+   104.12,
+   109.98
+  ],
+  "wall_seconds": 0.799,
+  "name": "Hex.RealAlgebraicBench.runSign",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "116",
+  "load_start": [
+   76.9,
+   104.12,
+   109.98
+  ],
+  "wall_seconds": 0.809,
+  "name": "Hex.RealAlgebraicBench.runSign",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "116",
+  "load_start": [
+   76.9,
+   104.12,
+   109.98
+  ],
+  "wall_seconds": 0.798,
+  "name": "Hex.RealAlgebraicBench.runSign",
+  "block": 2,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-2-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "116",
+  "load_start": [
+   76.9,
+   104.12,
+   109.98
+  ],
+  "wall_seconds": 0.797,
+  "name": "Hex.RealAlgebraicBench.runSign",
+  "block": 2,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-2-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "116",
+  "load_start": [
+   76.9,
+   104.12,
+   109.98
+  ],
+  "wall_seconds": 0.793,
+  "name": "Hex.RealAlgebraicBench.runSign",
+  "block": 3,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-3-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "116",
+  "load_start": [
+   78.75,
+   104.05,
+   109.92
+  ],
+  "wall_seconds": 0.775,
+  "name": "Hex.RealAlgebraicBench.runSign",
+  "block": 3,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-3-baseline"
+ }
+]

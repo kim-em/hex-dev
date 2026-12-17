@@ -1,0 +1,8 @@
+{"trial": 0, "order": "AB", "arm": "A", "rc": 0, "wall_ns": 24388435444}
+{"trial": 0, "order": "AB", "arm": "B", "rc": 0, "wall_ns": 20909262959}
+{"trial": 1, "order": "BA", "arm": "B", "rc": 0, "wall_ns": 20151308962}
+{"trial": 1, "order": "BA", "arm": "A", "rc": 0, "wall_ns": 20419727983}
+{"trial": 2, "order": "AB", "arm": "A", "rc": 0, "wall_ns": 20395085964}
+{"trial": 2, "order": "AB", "arm": "B", "rc": 0, "wall_ns": 20423394995}
+{"trial": 3, "order": "BA", "arm": "B", "rc": 0, "wall_ns": 20455038267}
+{"trial": 3, "order": "BA", "arm": "A", "rc": 0, "wall_ns": 20387774407}

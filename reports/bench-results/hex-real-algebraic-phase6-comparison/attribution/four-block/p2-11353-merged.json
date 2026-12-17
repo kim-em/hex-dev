@@ -1,0 +1,113 @@
+{
+ "declared": 10,
+ "missing": [],
+ "undeclared": [],
+ "duplicated": [],
+ "counts": {
+  "pass": 5,
+  "inconclusive": 1,
+  "incomplete": 0,
+  "invalid": 0,
+  "regression": 4
+ },
+ "not_pass": [
+  {
+   "name": "Hex.RealAlgebraicBench.runRounding",
+   "verdict": "regression",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      2.322,
+      2.228,
+      3.0645,
+      2.3523
+     ],
+     "median_ratio": 2.3371,
+     "verdict": "regression"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicScaling.runCompare64",
+   "verdict": "regression",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.4947,
+      1.4588,
+      1.6135,
+      1.6002
+     ],
+     "median_ratio": 1.5475,
+     "verdict": "regression"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicBench.runApprox",
+   "verdict": "regression",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.2888,
+      1.2956,
+      1.1574,
+      1.317
+     ],
+     "median_ratio": 1.2922,
+     "verdict": "regression"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicScaling.runCeil16",
+   "verdict": "inconclusive",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.995,
+      0.9966,
+      1.2726,
+      1.2711
+     ],
+     "median_ratio": 1.1338,
+     "verdict": "inconclusive"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicScaling.runCompare256",
+   "verdict": "regression",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.1907,
+      1.2014,
+      1.2027,
+      1.2049
+     ],
+     "median_ratio": 1.2021,
+     "verdict": "regression"
+    }
+   ]
+  }
+ ],
+ "hash_differences": [
+  "Hex.RealAlgebraicBench.runApprox"
+ ]
+}

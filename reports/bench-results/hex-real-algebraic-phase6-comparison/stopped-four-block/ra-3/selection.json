@@ -1,0 +1,41 @@
+{
+ "names": [
+  "Hex.RealAlgebraicBench.runRationalQuotient",
+  "Hex.RealAlgebraicBench.runSortRoots",
+  "Hex.RealAlgebraicBench.runBareDiv",
+  "Hex.RealAlgebraicBench.runSub",
+  "Hex.RealAlgebraicBench.runQuadraticRoots4",
+  "Hex.RealAlgebraicBench.runIndependent4",
+  "Hex.RealAlgebraicBench.runTotallyReal8",
+  "Hex.RealAlgebraicBench.runBareIntPow",
+  "Hex.RealAlgebraicBench.runBareMul",
+  "Hex.RealAlgebraicBench.runInv",
+  "Hex.RealAlgebraicBench.runHardBareInv",
+  "Hex.RealAlgebraicBench.runNeg",
+  "Hex.RealAlgebraicBench.runRoots",
+  "Hex.RealAlgebraicBench.runProjections",
+  "Hex.RealAlgebraicScaling.runCeil16",
+  "Hex.RealAlgebraicBench.runHardBareIntPow",
+  "Hex.RealAlgebraicBench.runHardNatPow",
+  "Hex.RealAlgebraicBench.runEquality",
+  "Hex.RealAlgebraicBench.runHardNeg",
+  "Hex.RealAlgebraicBench.runHardBareNatPow",
+  "Hex.RealAlgebraicScaling.runFloor4",
+  "Hex.RealAlgebraicScaling.runAdd2",
+  "Hex.RealAlgebraicBench.runQuadraticRoots1",
+  "Hex.RealAlgebraicScaling.runSqrt2",
+  "Hex.RealAlgebraicScaling.runFloor256",
+  "Hex.RealAlgebraicScaling.runRational1024"
+ ],
+ "orders": [
+  "AB",
+  "BA",
+  "AB",
+  "BA"
+ ],
+ "extra_run_args": [],
+ "absent": {
+  "baseline": [],
+  "candidate": []
+ }
+}

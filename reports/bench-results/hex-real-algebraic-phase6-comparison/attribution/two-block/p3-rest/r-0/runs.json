@@ -1,0 +1,62 @@
+[
+ {
+  "exit": 0,
+  "cpu": "96",
+  "load_start": [
+   136.8,
+   125.7,
+   103.61
+  ],
+  "wall_seconds": 1.454,
+  "name": "Hex.RealAlgebraicBench.runRounding",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "96",
+  "load_start": [
+   137.14,
+   125.96,
+   103.82
+  ],
+  "wall_seconds": 1.437,
+  "name": "Hex.RealAlgebraicBench.runRounding",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "96",
+  "load_start": [
+   137.14,
+   125.96,
+   103.82
+  ],
+  "wall_seconds": 1.452,
+  "name": "Hex.RealAlgebraicBench.runRounding",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "96",
+  "load_start": [
+   137.14,
+   125.96,
+   103.82
+  ],
+  "wall_seconds": 1.435,
+  "name": "Hex.RealAlgebraicBench.runRounding",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ }
+]

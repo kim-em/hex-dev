@@ -1,0 +1,42 @@
+{
+ "names": [
+  "Hex.RealAlgebraicBench.runMembership",
+  "Hex.RealAlgebraicBench.runRationalRecognition",
+  "Hex.RealAlgebraicBench.runRationalFloor",
+  "Hex.RealAlgebraicBench.runRounding",
+  "Hex.RealAlgebraicBench.runConj",
+  "Hex.RealAlgebraicBench.runHardBareNeg",
+  "Hex.RealAlgebraicBench.runFieldSign",
+  "Hex.RealAlgebraicBench.runComplexAbs",
+  "Hex.RealAlgebraicScaling.runCeil64",
+  "Hex.RealAlgebraicScaling.runCompare4",
+  "Hex.RealAlgebraicScaling.runCompare16",
+  "Hex.RealAlgebraicBench.runHardAdd",
+  "Hex.RealAlgebraicBench.runBareNatPow",
+  "Hex.RealAlgebraicBench.runScalars",
+  "Hex.RealAlgebraicBench.runIntegerRoots",
+  "Hex.RealAlgebraicBench.runTotallyReal4",
+  "Hex.RealAlgebraicBench.runAdd",
+  "Hex.RealAlgebraicBench.runCompare",
+  "Hex.RealAlgebraicBench.runCompareExact",
+  "Hex.RealAlgebraicBench.runNatPow",
+  "Hex.RealAlgebraicBench.runHardBareAdd",
+  "Hex.RealAlgebraicScaling.runCeil4",
+  "Hex.RealAlgebraicScaling.runAdd8",
+  "Hex.RealAlgebraicBench.runRational",
+  "Hex.RealAlgebraicScaling.runSqrt4",
+  "Hex.RealAlgebraicBench.runHardIntPow",
+  "Hex.RealAlgebraicBench.runCloseCompare"
+ ],
+ "orders": [
+  "AB",
+  "BA",
+  "AB",
+  "BA"
+ ],
+ "extra_run_args": [],
+ "absent": {
+  "baseline": [],
+  "candidate": []
+ }
+}

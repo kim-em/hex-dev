@@ -1,0 +1,35 @@
+{
+ "declared": 6,
+ "missing": [],
+ "undeclared": [],
+ "duplicated": [],
+ "counts": {
+  "pass": 5,
+  "inconclusive": 1,
+  "incomplete": 0,
+  "invalid": 0,
+  "regression": 0
+ },
+ "not_pass": [
+  {
+   "name": "Hex.RealAlgebraicBench.runSign",
+   "verdict": "inconclusive",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.0022,
+      0.9948,
+      1.2311,
+      1.2019
+     ],
+     "median_ratio": 1.102,
+     "verdict": "inconclusive"
+    }
+   ]
+  }
+ ],
+ "hash_differences": []
+}

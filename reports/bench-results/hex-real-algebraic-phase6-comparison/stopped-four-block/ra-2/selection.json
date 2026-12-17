@@ -1,0 +1,41 @@
+{
+ "names": [
+  "Hex.RealAlgebraicBench.runPolyConstructors",
+  "Hex.RealAlgebraicBench.runLeafChecks",
+  "Hex.RealAlgebraicBench.runCancellingAdd",
+  "Hex.RealAlgebraicBench.runIndependent2",
+  "Hex.RealAlgebraicBench.runHardBareSub",
+  "Hex.RealAlgebraicBench.runEightRoots",
+  "Hex.RealAlgebraicBench.runBareAdd",
+  "Hex.RealAlgebraicBench.runIntPow",
+  "Hex.RealAlgebraicBench.runApprox",
+  "Hex.RealAlgebraicBench.runBareSub",
+  "Hex.RealAlgebraicBench.runReducible8",
+  "Hex.RealAlgebraicBench.runNorm",
+  "Hex.RealAlgebraicBench.runBareInv",
+  "Hex.RealAlgebraicBench.runIndependent8",
+  "Hex.RealAlgebraicBench.runSqrtTotal",
+  "Hex.RealAlgebraicBench.runBareNeg",
+  "Hex.RealAlgebraicBench.runIndependentReducible8",
+  "Hex.RealAlgebraicBench.runConstructors",
+  "Hex.RealAlgebraicBench.runQuadraticRoots2",
+  "Hex.RealAlgebraicBench.runOrder",
+  "Hex.RealAlgebraicBench.runCloseExact",
+  "Hex.RealAlgebraicBench.runSign",
+  "Hex.RealAlgebraicScaling.runRational64",
+  "Hex.RealAlgebraicScaling.runRational256",
+  "Hex.RealAlgebraicScaling.runFloor16",
+  "Hex.RealAlgebraicBench.runRationalRoots4"
+ ],
+ "orders": [
+  "AB",
+  "BA",
+  "AB",
+  "BA"
+ ],
+ "extra_run_args": [],
+ "absent": {
+  "baseline": [],
+  "candidate": []
+ }
+}
