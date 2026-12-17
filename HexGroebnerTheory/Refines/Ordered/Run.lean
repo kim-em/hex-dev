@@ -103,20 +103,22 @@ abbrev base (context : Context) (M : SymbolicMatrix) (modes : ByteArray) (reduce
     0, #[], #[], { data := Array.replicate (4 * M.columns.size) 0 }⟩
 
 /-- An output entry `(k, lead, p?)` of ordered elimination: row `k` has a
-pivot, `lead` is its leading monomial, and `p?` decodes it when `keep k lead`. -/
-structure Entry (context : Context) (T : MonomialTable) (M : SymbolicMatrix) (keep : Nat → Nat → Bool)
+pivot, `lead` is its leading monomial, and `p?` decodes it when `keep k lead reduced`,
+`reduced` telling whether row `k` was reduced rather than installed unreduced. -/
+structure Entry (context : Context) (T : MonomialTable) (M : SymbolicMatrix) (keep : Nat → Nat → Bool → Bool)
     (ps pvs : Array ByteArray) (ks : ByteArray) (x : Nat × Nat × Option Hex.Groebner.Polynomial) : Prop where
   pivot : isPivot ks[x.1]! = true
   lead : x.2.1 = M.columns[col ps[rank ks x.1]! 0]!
-  decode : keep x.1 x.2.1 = true → ∃ b : BasisElement, x.2.2 = some b.polynomial ∧
+  decode : keep x.1 x.2.1 (ks[x.1]! == Native.Signature.reducedKind) = true →
+    ∃ b : BasisElement, x.2.2 = some b.polynomial ∧
     Decodes context T M.columns true (⟨ps[rank ks x.1]!, pvs[rank ks x.1]!⟩, 1, x.1) b
-  drop : keep x.1 x.2.1 = false → x.2.2 = none
+  drop : keep x.1 x.2.1 (ks[x.1]! == Native.Signature.reducedKind) = false → x.2.2 = none
 
 /-- Row-level output of ordered elimination: the reducers are encoded as rows
 of their polynomials and, unless it stopped, the call loop recorded every row
 and the output lists the pivot rows in order. -/
 def Output (context : Context) (T : MonomialTable) (M : SymbolicMatrix) (modes : ByteArray)
-    (keep : Nat → Nat → Bool) (out : Option (Array (Nat × Nat × Option Hex.Groebner.Polynomial)) × Nat) :
+    (keep : Nat → Nat → Bool → Bool) (out : Option (Array (Nat × Nat × Option Hex.Groebner.Polynomial)) × Nat) :
     Prop :=
   ∃ reducers : Array SparseRow,
     List.Forall₂ (fun x r => RowOf M.columns x.polynomial r) M.reducers.toList reducers.toList ∧
@@ -126,7 +128,7 @@ def Output (context : Context) (T : MonomialTable) (M : SymbolicMatrix) (modes :
       ∀ x ∈ output, Entry context T M keep ps pvs ks x
 
 theorem ordered_ok {context : Context} {limits : Limits} {M : SymbolicMatrix} {modes : ByteArray}
-    {keep : Nat → Nat → Bool} {cap : Option Nat} {s s' : Workspace}
+    {keep : Nat → Nat → Bool → Bool} {cap : Option Nat} {s s' : Workspace}
     {out : Option (Array (Nat × Nat × Option Hex.Groebner.Polynomial)) × Nat}
     (h : (SymbolicMatrix.ordered context limits M modes keep cap).run s = (.ok out, s'))
     (hcol : Ordered context s.table M.columns)
@@ -302,7 +304,8 @@ theorem ordered_ok {context : Context} {limits : Limits} {M : SymbolicMatrix} {m
                   (output.push y).toList.map (·.1) = (List.range (r + 1)).filter (fun r => isPivot ks[r]!) := by
                 intro y hy
                 simp [Array.toList_push, List.range_succ, List.filter_append, hp, hmap, hy]
-              by_cases hkp : keep r M.columns[col ps[rank ks r]! 0]! = true
+              by_cases hkp : keep r M.columns[col ps[rank ks r]! 0]!
+                  (ks[r]! == Native.Signature.reducedKind) = true
               · simp only [hkp, ite_true]
                 refine (holds_bind _ _ s'' _ _).mpr ?_
                 rcases hd : (SymbolicMatrix.decode context limits M.columns

@@ -390,6 +390,39 @@ static void shoup_case(uint64_t p) {
     }
 }
 
+/* The divisibility scan against a direct model: support masks, the scan in
+   order, the hits up to the first divisor. Exponents are mostly small, with
+   zeros, so that masks, hits and divisors all occur; arities cross 64. */
+static void divisible_case(uint64_t arity,unsigned old,unsigned queries) {
+    uint8_t *ld=malloc(4*arity*(old+1)),*q=malloc(4*arity);
+    uint64_t *mask=malloc(8*(old+1));
+    require(ld && q && mask,"divisible allocation");
+    for(unsigned k=0;k<old;++k)
+        for(uint64_t i=0;i<arity;++i) sig_write(ld+4*(arity*k+i),4,below(4)?below(3):0);
+    for(unsigned k=0;k<old;++k) {
+        uint64_t m=0;
+        for(uint64_t i=0;i<arity;++i) if(sig_ld32(ld+4*(arity*k+i))) m|=(uint64_t)1<<(i%64);
+        mask[k]=m;
+        require(sig_support(arity,ld+4*arity*k)==m,"support mask");
+    }
+    for(unsigned t=0;t<queries;++t) {
+        for(uint64_t i=0;i<arity;++i)
+            sig_write(q+4*i,4,below(5)?below(5):(t%7?0:(uint64_t)UINT32_MAX-below(2)));
+        uint64_t qm=0,hits=0,found=0;
+        for(uint64_t i=0;i<arity;++i) if(sig_ld32(q+4*i)) qm|=(uint64_t)1<<(i%64);
+        for(unsigned k=0;k<old && !found;++k) {
+            if((mask[k]&~qm)!=0) continue;
+            ++hits;
+            int divides=1;
+            for(uint64_t i=0;i<arity;++i)
+                if(sig_ld32(ld+4*(arity*k+i))>sig_ld32(q+4*i)) {divides=0;break;}
+            found=(uint64_t)divides;
+        }
+        require(sig_divisible_scan(arity,old,mask,ld,q)==2*hits+found,"divisible scan");
+    }
+    free(ld);free(q);free(mask);
+}
+
 int main(void) {
     const uint64_t wide[]={3,256,65536,65537,1000003,2147483629,2147483646,2147483647};
     for(unsigned i=0;i<sizeof wide/sizeof *wide;++i) shoup_case(wide[i]);
@@ -419,6 +452,8 @@ int main(void) {
     const uint64_t arities[]={1,2,3,7,8,21,63,64,65,70,200};
     for(unsigned i=0;i<sizeof arities/sizeof *arities;++i)
         for(unsigned t=0;t<8;++t) set_case(arities[i],200,2+(unsigned)below(6));
+    for(unsigned i=0;i<sizeof arities/sizeof *arities;++i)
+        for(unsigned t=0;t<8;++t) divisible_case(arities[i],(unsigned)below(120),300);
     printf("signature_selftest: ok (AVX-512 %s, narrow kernels %d, wide kernels %d)\n",
            sig_has_avx512()?"checked":"unavailable",sig_narrow_simd()+1,sig_wide_simd()+1);
     return 0;

@@ -46,7 +46,7 @@ def rowsBelow (k : Nat) : Submodule (K context.field) (Poly context) :=
   Submodule.span (K context.field) {g | ∃ j < k, g = rowAt context T M j}
 
 /-- The contract of a completed ordered elimination returning `out`. -/
-structure OrderedSpec (modes : ByteArray) (keep : Nat → Nat → Bool)
+structure OrderedSpec (modes : ByteArray) (keep : Nat → Nat → Bool → Bool)
     (out : Array (Nat × Nat × Option Hex.Groebner.Polynomial)) : Prop where
   /-- The output rows are strictly increasing. -/
   sorted : (out.toList.map (·.1)).Pairwise (· < ·)
@@ -62,9 +62,9 @@ structure OrderedSpec (modes : ByteArray) (keep : Nat → Nat → Bool)
     (order context).toSyn ((order context).degree g) ≤
       (order context).toSyn ((order context).degree (rowAt context T M x.1)) ∧
     mono T context.variables x.2.1 = (order context).degree g ∧ x.2.1 ∈ M.columns ∧
-    (keep x.1 x.2.1 = true → ∃ p, x.2.2 = some p ∧ Canonical context T p ∧ denotePoly context T p = g ∧
-      ∀ i < p.size, p.monomial i ∈ M.columns) ∧
-    (keep x.1 x.2.1 = false → x.2.2 = none)
+    ∃ reduced, (keep x.1 x.2.1 reduced = true → ∃ p, x.2.2 = some p ∧ Canonical context T p ∧
+      denotePoly context T p = g ∧ ∀ i < p.size, p.monomial i ∈ M.columns) ∧
+    (keep x.1 x.2.1 reduced = false → x.2.2 = none)
   /-- Every non-duplicate row without a pivot lies in the span of the earlier rows. -/
   zero : ∀ k < M.reducers.size, modes[k]! ≠ Native.Signature.duplicateMode → (∀ x ∈ out, x.1 ≠ k) →
     rowAt context T M k ∈ rowsBelow context T M k
@@ -110,7 +110,8 @@ end
 /-- A completed ordered elimination on canonical reducers over ordered columns
 covering their supports satisfies `OrderedSpec`, and leaves the monomial table
 and support scratch unchanged. -/
-theorem ordered_spec {limits : Limits} {modes : ByteArray} {keep : Nat → Nat → Bool} {cap : Option Nat}
+theorem ordered_spec {limits : Limits} {modes : ByteArray} {keep : Nat → Nat → Bool → Bool}
+    {cap : Option Nat}
     {s s' : Workspace} {out : Option (Array (Nat × Nat × Option Hex.Groebner.Polynomial)) × Nat}
     (h : (SymbolicMatrix.ordered context limits M modes keep cap).run s = (.ok out, s'))
     (hcol : Solve.Ordered context s.table M.columns)
@@ -197,7 +198,7 @@ theorem ordered_spec {limits : Limits} {modes : ByteArray} {keep : Nat → Nat �
       rw [lead, column_eq]
       rw [getElem!_pos reducers x.1 hk] at this
       exact this
-    refine ⟨denotePoly context s.table d, ?_, ?_, fun hd => ?_, ?_, ?_, ?_, fun hkp => ?_, E.drop⟩
+    refine ⟨denotePoly context s.table d, ?_, ?_, fun hd => ?_, ?_, ?_, ?_, _, fun hkp => ?_, E.drop⟩
     · rw [hdc.leadingCoeff hT (by rw [hds]; exact hpos)]
       have := decoded_coefficient (context := context) (columns := M.columns)
         (r := (⟨ps[a]!, pvs[a]!⟩ : SparseRow)) 0
@@ -259,7 +260,7 @@ theorem pivot_label {k : ℕ} (hl : ∀ j ≤ k, Labelled (order context) f (s j
 
 /-- A non-duplicate row without a pivot, of strictly larger signature than
 every earlier row, gives a syzygy of its signature. -/
-theorem OrderedSpec.syzygy {keep : Nat → Nat → Bool} {out : Array (Nat × Nat × Option Hex.Groebner.Polynomial)}
+theorem OrderedSpec.syzygy {keep : Nat → Nat → Bool → Bool} {out : Array (Nat × Nat × Option Hex.Groebner.Polynomial)}
     (h : OrderedSpec context T M modes keep out) {k : ℕ} (hk : k < M.reducers.size)
     (hl : ∀ j ≤ k, Labelled (order context) f (s j) (rowAt context T M j)) (hlt : ∀ j < k, s j < s k)
     (hd : modes[k]! ≠ Native.Signature.duplicateMode) (hno : ∀ x ∈ out, x.1 ≠ k) :

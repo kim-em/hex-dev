@@ -248,12 +248,15 @@ private def select (context : Context) (limits : Limits) (state : State) :
 /-- Reduce the rows in signature order and classify each row. A duplicate row
 is only a pivot. Any other row reducing to zero adds its signature to the
 syzygy signatures. Every other row is a pivot. It becomes a new labelled element
-unless it is a reducer row whose leading column was free before reduction. The
-1-singular rule consumes signatures before preprocessing (`prepare`), so every
+unless it is a reducer row whose leading column was free before reduction. A
+reducer row is reduced exactly when its leading column already has a pivot,
+and its pivot then has a smaller leading monomial, so the rows decoded as
+elements (`kept`) are the selected rows and the reduced reducer rows; `kept`
+reads only the row modes, not the rows. The 1-singular rule consumes signatures before preprocessing (`prepare`), so every
 selected row that does not reduce to zero becomes an element. -/
-private def kept (rows : Array Row) (k lead : Nat) : Bool :=
-  let r := rows[k]!
-  !r.duplicate && (r.selected || lead != r.polynomial.monomial 0)
+private def kept (modes : ByteArray) (k _lead : Nat) (reduced : Bool) : Bool :=
+  let m := modes[k]!
+  m == Native.Signature.selectedMode || (m == Native.Signature.reducerMode && reduced)
 
 private def classify (context : Context) (limits : Limits) (state : State) (rows : Array Row)
     (pivots : Array (Nat × Nat × Option Polynomial)) : Computation (Array (Polynomial × Sig) × State) := do
@@ -370,8 +373,10 @@ private def dense (round : Round) : Bool :=
   let entries := round.rows.foldl (fun n r => n + r.polynomial.size) 0
   signed ≥ 1000 && 10 * entries ≥ round.rows.size * round.columns.size
 
-/-- New elements whose leading monomial an element below `old` divides. -/
-private def divisible (context : Context) (limits : Limits) (state : State) (old : Nat)
+/-- New elements whose leading monomial an element below `old` divides: the
+portable scan of the arena's leading monomials, which reserves each element's
+mask probes, then each exact comparison. -/
+private def divisibleLoop (context : Context) (limits : Limits) (state : State) (old : Nat)
     (fresh : Array (Polynomial × Sig)) : Computation Nat := do
   let table := (← get).table
   let mut count := 0
@@ -390,6 +395,37 @@ private def divisible (context : Context) (limits : Limits) (state : State) (old
           break
     if found then count := count + 1
   return count
+
+/-- The count and charges of `divisibleLoop` from the words `2 * hits + found`
+of `Native.Signature.divisible`, one per new element. -/
+private def charge (limits : Limits) (arity old n : Nat) (found : ByteArray) : Computation Nat := do
+  let mut count := 0
+  for j in [:n] do
+    spend limits (old + 1)
+    let e := Native.read found 8 (8 * j)
+    spendEach limits (e / 2) arity
+    count := count + e % 2
+  return count
+
+/-- New elements whose leading monomial an element below `old` divides. The
+native scan (`Native.Signature.divisible`) reads the packed leading vectors of
+the elements, whose support masks are the arena's, and reports each element's
+mask hits, so it charges what `divisibleLoop` charges; `divisibleLoop` serves
+any frame the scan rejects. -/
+private def divisible (context : Context) (limits : Limits) (state : State) (old : Nat)
+    (fresh : Array (Polynomial × Sig)) : Computation Nat := do
+  let table := (← get).table
+  let arity := context.variables
+  let scan := if limits.nativeRows && 0 < arity && arity ≤ Native.Signature.maxArity &&
+      table.count ≤ 4294967296 then
+      Native.Signature.divisible table.width.bytes.toUInt8 arity old table.exponents state.leads
+        (fresh.foldl (fun b (g, _) => Native.Signature.push32 b (g.monomial 0)) {})
+    else none
+  match scan with
+  | some found =>
+    if found.size == 8 * fresh.size then charge limits arity old fresh.size found
+    else divisibleLoop context limits state old fresh
+  | none => divisibleLoop context limits state old fresh
 
 /-- One atomic round: select, rewrite, preprocess, reduce in signature order,
 then install the syzygy signatures and pairs of the new elements before testing
@@ -440,7 +476,7 @@ def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
     if r.selected then Native.Signature.selectedMode
     else if r.duplicate then Native.Signature.duplicateMode else Native.Signature.reducerMode)
   let cap := bound.map (· - gate.subs)
-  let (some pivots, subs) ← matrix.ordered context limits modes (kept round.rows) cap |
+  let (some pivots, subs) ← matrix.ordered context limits modes (kept modes) cap |
     return ← handOver checkpoint .work
   let zeros := (← get).statistics.signature.zeroReductions
   let (fresh, state) ← classify context limits state round.rows pivots

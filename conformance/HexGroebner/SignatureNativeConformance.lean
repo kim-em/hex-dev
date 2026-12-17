@@ -13,8 +13,8 @@ independent row-by-row reduction are the references.
 Mode: always.
 Covered operations: the native signature-F4 frames — banded ordered
 elimination, syzygy tests and insertions, pair installation, batched syzygy
-screening of pending signatures and reducer
-lookup — against their portable references; ordered elimination against
+screening of pending signatures, reducer
+lookup and the divisibility scan of the handover gate — against their portable references; ordered elimination against
 row-by-row reduction; complete signature runs with native and portable frames.
 Covered properties: equal results, counters and work; bounded calls resumed
 from their own outputs equal one call; each row's remainder and kind equal
@@ -515,6 +515,28 @@ private def reducers : Bool := Id.run do
   return true
 
 #guard reducers
+
+/-- The divisibility scan agrees with its reference on every arena width, with
+leads given as packed vectors of arena monomials, and rejects an identifier
+outside the arena and a lead buffer shorter than `old` vectors. -/
+private def divisibleScan : Bool := Id.run do
+  let mut seed := 11
+  for (w, bound) in [(1, 4), (2, 300), (4, 70000)] do
+    for arity in [1, 3, 64, 65] do
+      let mut arena : ByteArray := {}
+      for _ in [:60 * arity] do
+        seed := next seed
+        arena := pushValue w arena (if pick seed 3 == 0 then 0 else pick seed (bound / 2))
+      let leads := (Array.range 25).foldl (fun b k => b ++ arenaVector w arity arena (2 * k)) {}
+      let queries := u32s (Array.range 60)
+      for old in [0, 1, 7, 25] do
+        let a := Native.Signature.divisible w.toUInt8 arity old arena leads queries
+        if a != divisiblePortable w.toUInt8 arity old arena leads queries || a.isNone then return false
+      if (Native.Signature.divisible w.toUInt8 arity 26 arena leads queries).isSome then return false
+      if (Native.Signature.divisible w.toUInt8 arity 3 arena leads (u32s #[60])).isSome then return false
+  return true
+
+#guard divisibleScan
 
 private def prime32003 : PrimeField := ⟨32003, Hex.Nat.isPrimeTrial_isPrime (by decide), by decide⟩
 private def prime31 : PrimeField := ⟨2147483647, Hex.Nat.isPrimeTrial_isPrime (by decide), by decide⟩

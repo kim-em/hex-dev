@@ -1182,6 +1182,28 @@ static int sig_set_insert(struct sig_set *s,uint64_t arity,const uint8_t *q,uint
     return 1;
 }
 
+/* Support mask of a u32 vector: bit i mod 64 for each nonzero word i, the
+   arena's cached monomial mask. */
+static inline uint64_t sig_support(uint64_t arity,const uint8_t *e) {
+    uint64_t m=0;
+    for(uint64_t i=0;i<arity;++i) if(sig_ld32(e+4*i)) m|=(uint64_t)1<<(i%64);
+    return m;
+}
+/* The divisibility scan of the handover gate for one u32 query vector q: the
+   first `old` u32 lead vectors `ld`, with support masks `mask`, in order, up to
+   the first that divides q. Returns 2*hits+found, hits counting the leads whose
+   mask is a submask of q's up to and including the divisor. */
+static uint64_t sig_divisible_scan(uint64_t arity,uint64_t old,const uint64_t *mask,
+        const uint8_t *ld,const uint8_t *q) {
+    uint64_t m=sig_support(arity,q),hits=0;
+    for(uint64_t k=0;k<old;++k) {
+        if((mask[k]&m)!=mask[k]) continue;
+        ++hits;
+        if(sig_divides(arity,ld+4*arity*k,q,4)) return 2*hits+1;
+    }
+    return 2*hits;
+}
+
 #ifndef HEX_GROEBNER_NO_LEAN
 /* min budget 2^40, read from a scalar or, where scalars are narrower, a big Nat. */
 static uint64_t sig_budget(b_lean_obj_arg x) {
@@ -1942,6 +1964,35 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_reducers(uint8_t width,b_le
     }
     free(vec);free(q);free(mask);
     return sig_some(sig_pair(out,lean_uint64_to_nat(work)));
+}
+
+/* Implements Native.Signature.divisiblePortable: for each query, the scan of
+   the first `old` lead vectors in order, counting support-mask hits up to the
+   first divisor, written as the u64 word 2*hits+found. */
+__attribute__((noinline))
+LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_divisible(uint8_t width,b_lean_obj_arg arity_arg,
+        b_lean_obj_arg old_arg,b_lean_obj_arg arena,b_lean_obj_arg leads,b_lean_obj_arg queries) {
+    if(!lean_is_scalar(arity_arg) || !lean_is_scalar(old_arg)) return lean_box(0);
+    uint64_t arity=lean_unbox(arity_arg),old=lean_unbox(old_arg),w=width;
+    size_t ab=lean_sarray_size(arena),lb=lean_sarray_size(leads),qb=lean_sarray_size(queries);
+    if((w!=1 && w!=2 && w!=4) || !arity || arity>4096 || ab%(arity*w) || qb%4 ||
+       old>lb/(4*arity)) return lean_box(0);
+    size_t count=ab/(arity*w),nq=qb/4;
+    const uint8_t *a=lean_sarray_cptr(arena),*ld=lean_sarray_cptr(leads),*qs=lean_sarray_cptr(queries);
+    for(size_t j=0;j<nq;++j) if(sig_ld32(qs+4*j)>=count) return lean_box(0);
+    uint64_t *mask=malloc(old*8+8);
+    uint8_t *q=malloc(4*arity);
+    if(!mask || !q) lean_internal_panic_out_of_memory();
+    for(uint64_t k=0;k<old;++k) mask[k]=sig_support(arity,ld+4*arity*k);
+    if(nq>SIZE_MAX/8) lean_internal_panic_out_of_memory();
+    lean_object *out=lean_alloc_sarray(1,nq*8,nq*8);
+    uint8_t *o=lean_sarray_cptr(out);
+    for(size_t j=0;j<nq;++j) {
+        sig_arena_vector(q,a,sig_ld32(qs+4*j),arity,(unsigned)w);
+        sig_write(o+8*j,8,sig_divisible_scan(arity,old,mask,ld,q));
+    }
+    free(mask);free(q);
+    return sig_some(out);
 }
 #endif
 #endif
