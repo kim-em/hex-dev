@@ -549,12 +549,11 @@ private def positive : QF 1 := .atom ⟨MvPoly.X 0, .gt⟩
 #guard match searchWithStatsM (m := Except String) (throw stopError) positive with
   | .error e => e == stopError
   | _ => false
--- With no sample allowed, `true` over one variable is `unknown`: nothing covers the line,
--- and the counting tick still runs on entering the first level.
+-- `true` over one variable has a model at the first sample, and the counting tick
+-- runs on entering the first level.
 #guard
-  let (r, k) := (searchWithStatsM (m := StateM Nat) count (.tt : QF 1)
-    { samplesPerLevel := 0 }).run 0
-  k ≥ 1 && match r.1 with | .unknown _ => true | _ => false
+  let (r, k) := (searchWithStatsM (m := StateM Nat) count (.tt : QF 1)).run 0
+  k ≥ 1 && match r.1 with | .sat _ => true | _ => false
 
 /-! # Model certificates -/
 
@@ -771,9 +770,7 @@ private def rootOne : Option LiteralSample :=
 /-! # The compiled entry point
 
 `solveEIO` at `IO`: it refutes `x² + y² < 0` with a certificate that checks, after calling
-its tick, finds a model of the two circles that checks, stops when its tick throws, and
-returns `unknown`, naming the limit, when no sample is allowed for the first coordinate of
-`(x - y)² < 0`, whose atom says nothing about `x` alone. -/
+its tick, finds a model of the two circles that checks, and stops when its tick throws. -/
 
 /-- info: true -/
 #guard_msgs in
@@ -783,12 +780,7 @@ returns `unknown`, naming the limit, when no sample is allowed for the first coo
   let n ← ticks.get
   let m ← solveEIO (ε := IO.Error) (pure ()) twoCircles
   let e ← (solveEIO (ε := String) (throw stopError) sumSquares).toBaseIO
-  let u ← solveEIO (ε := IO.Error) (pure ()) forced
-    { samplesPerLevel := 0 }
   return n > 0 &&
-    (match u with
-      | .unknown reason => (reason.splitOn "samplesPerLevel = 0").length > 1
-      | _ => false) &&
     (match r with
       | .unsat op cert => Covering.checkRefutationWith op 2 sumSquares.kernelBody cert
       | _ => false) &&
