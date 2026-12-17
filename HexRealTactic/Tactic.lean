@@ -46,6 +46,15 @@ open Lean Meta Elab Tactic
 
 initialize registerTraceClass `rcf.dispatch
 
+/-- `set_option trace.rcf.limits true` shows whether each stage of dispatch runs under a
+heartbeat limit. -/
+initialize registerTraceClass `rcf.limits
+
+/-- Trace whether `stage` runs under a heartbeat limit. -/
+def traceLimit (stage : String) : CoreM Unit := do
+  let limited := (← readThe Core.Context).maxHeartbeats != 0
+  trace[rcf.limits] "{stage}: {if limited then "limited" else "unlimited"}"
+
 /-- A decision procedure the front-end can dispatch to. `auto` lets the front-end choose. -/
 inductive Method where
   | auto
@@ -293,30 +302,35 @@ def alias? (ty : Expr) : MetaM (Option FVarId) := do
 /-- The hypotheses the univariate method reads as coefficient aliases of the variables of
 `target`: for each local `y` that the shape scan finds in a real term of `target`, not in a binder
 type or a proof, the first hypothesis `y = c` or `c = y` over a type defeq to `ℝ`
-with `c` closed. This is the search of `Hex.RCF.Reify.closeCoefficient?`, which substitutes that
-hypothesis, step for step: the equation is read without unfolding or removing metadata, and `y`
-is compared structurally. -/
+with `c` closed. This is the candidate rule of `Hex.RCF.Reify.closeCoefficient?`, which
+substitutes that hypothesis after checking it: the equation is read without unfolding or removing
+metadata, and `y` is compared structurally. The variables here are those of the shape scan, and
+no substitution is checked. One pass over the local context finds every alias. -/
 def usedAliases (target : Expr) : MetaM (Array FVarId) := withNewMCtxDepth do
   let real := mkConst ``Real
   let closed (e : Expr) := !e.hasFVar && !e.hasMVar && !e.hasLooseBVars
   let ((), cache) ← ((scanBlock target).run' {}).run {}
-  let mut used := #[]
+  let mut vars : Std.HashSet FVarId := {}
   for id in cache.vars.toArray do
-    let y := mkFVar id
-    unless ← isDefEq (← inferType y) real do continue
-    for d in ← getLCtx do
-      let some (ty, lhs, rhs) := d.type.eq? | continue
-      unless ← isDefEq ty real do continue
-      let value? := if lhs == y then some rhs else if rhs == y then some lhs else none
-      let some value := value? | continue
-      unless closed value do continue
-      used := used.push d.fvarId
-      break
+    if ← isDefEq (← inferType (mkFVar id)) real then vars := vars.insert id
+  let mut used := #[]
+  for d in ← getLCtx do
+    if vars.isEmpty then break
+    let some (ty, lhs, rhs) := d.type.eq? | continue
+    let y? := if lhs.isFVar && vars.contains lhs.fvarId! then
+        if closed rhs then some lhs.fvarId! else none
+      else if rhs.isFVar && vars.contains rhs.fvarId! && closed lhs then some rhs.fvarId!
+      else none
+    let some y := y? | continue
+    unless ← isDefEq ty real do continue
+    used := used.push d.fvarId
+    vars := vars.erase y
   return used
 
 /-- The shape of `target` in the current local context. Local definitions are unfolded first,
 as the methods do. -/
 def shape (target : Expr) : MetaM Shape := do
+  traceLimit "shape scan"
   let target ← Purify.unfoldLets (← instantiateMVars target)
   let (((), s), cache) ← ((scanBlock target).run {}).run {}
   let mut aliased := false
@@ -441,7 +455,8 @@ def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
         let closed (t : Expr) : MetaM Expr := do
           let proof ← Hex.RCF.proveGoal (.forallE `_x (mkConst ``Real) t .default)
           return mkApp proof (← mkNumeral (mkConst ``Real) 0)
-        let s ← bounded (shape target)
+        -- The scan precedes both proofs below, so it runs at the attempt's limit.
+        let s ← shape target
         if cfg.purify && s.binders == 0 && (s.params == 0 || s.aliased) then
           -- Separated by a rational, each side is a single coordinate.
           if cfg.separate then
@@ -483,7 +498,7 @@ def attempt (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Ex
     (final : Bool) : TacticM (Option Exception) := do
   let saved ← saveState
   let start ← IO.monoNanosNow
-  let body := run m cfg stx hints
+  let body := do traceLimit m.name; run m cfg stx hints
   let result ← tryCatchRuntimeEx
       (withCurrHeartbeats (allowance final body) *> pure none)
     fun e => do
@@ -526,9 +541,11 @@ constraints. Under `maxHeartbeats 0` its last attempt runs without a limit only 
 def purified (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
     (finalAllowed : Bool) : TacticM (Option (Array MessageData)) := do
   let saved ← saveState
-  -- Purification and its shape scan come before the purified attempts, so they are bounded.
+  -- Purification and its shape scan come before the purified attempts. They are bounded
+  -- unless the last of those attempts is the final one, which cannot run without them.
   -- A failure here propagates to `dispatch`, which reports it.
-  let purifiedShape ← bounded do
+  let purifiedShape ← allowance finalAllowed do
+    traceLimit "purification"
     let some r ← Purify.purify (← getMainGoal) hints | return none
     return some (r, ← r.goal.withContext do shape (← r.goal.getType))
   let some (r, s) := purifiedShape | return some #[]
@@ -569,7 +586,9 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
   if cfg.method != .auto then
     trace[rcf.dispatch] "{cfg.method.name}: pinned"
     return ← run cfg.method cfg stx hints
-  let s ← withMainContext do bounded (shape (← getMainTarget))
+  -- The shape scan precedes every attempt, so it runs at the caller's limit: under
+  -- `maxHeartbeats 0`, a bound here could end dispatch before the final attempt.
+  let s ← withMainContext do shape (← getMainTarget)
   let atom := match s.atom with | some e => m!"{e}" | none => m!"none"
   trace[rcf.dispatch] "shape: block {s.block}, nested {s.nested}, {s.binders} binder(s), \
     {s.params} parameter(s), non-polynomial term {atom}"
