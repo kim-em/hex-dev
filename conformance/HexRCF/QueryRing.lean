@@ -116,7 +116,8 @@ run_meta Lean.withoutExporting do
       (simp only [QueryReplay.check, QueryReplay.covered, QueryReplay.leading,
         QueryReplay.cached, lookup, head, test, lower, upper, parameter,
         SignInputs.certificate, Sturm.check, TarskiCertificate.check_eq,
-        SignedRemainderChain.check, Bool.and_eq_true, List.all_cons, List.all_nil,
+        ← SignedRemainderChain.checkList_eq_check, SignedRemainderChain.checkList,
+        Bool.and_eq_true, List.all_cons, List.all_nil,
         ← Array.all_toList, Array.toList_range])))
   let rec prove (goal : Lean.MVarId) : Lean.MetaM Unit := do
     let type ← Lean.Meta.whnf (← goal.getType)

@@ -245,8 +245,9 @@ recurrences and the terminal zero identity. No gcd or chain producer runs. -/
             (quotient * cert.chain.getD (n - 1) 0)
 
 /-- `check` with each chain walk as one list traversal: adjacent entries are
-paired by zipping the chain with its tail, so kernel reduction is linear in the
-chain length. Compiled code runs `check`. -/
+paired by zipping the chain with its tail, so the kernel visits each chain entry
+a bounded number of times. The polynomial arithmetic in each step is unchanged.
+Compiled code runs `check`. -/
 @[expose] noncomputable def checkList [NatCast D] (sign : D → Int) (p f : DensePoly D)
     (cert : SignedRemainderChain D) : Bool :=
   let n := cert.chain.size

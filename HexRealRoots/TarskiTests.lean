@@ -185,7 +185,7 @@ theorem shared_kernel :
       {literalChain with degrees := #[2, 1, 1]}} = false := by
   simp only [sharedProbe_eq, TarskiCertificate.checkDomain,
     TarskiCertificate.checkBindings, TarskiCertificate.checkQuery,
-    TarskiCertificate.Domain.binds, SignedRemainderChain.check,
+    TarskiCertificate.Domain.binds, SignedRemainderChain.checkList,
     ← Array.all_toList, Array.toList_range]
   decide +kernel
 
