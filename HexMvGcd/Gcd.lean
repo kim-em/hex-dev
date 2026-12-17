@@ -688,24 +688,6 @@ theorem gcd_eq_one_of_right_unit [IsMonomialOrder cmp]
     gcd f h = polyNormalize (gcd f h) := (gcd_normalized f h).symm
     _ = 1 := polyNormalize_unit _ hunit
 
-/-- The gcd times the left cofactor recovers the left input. -/
-theorem gcd_mul_cofactor_left [IsMonomialOrder cmp]
-    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
-    [GcdProducer R]
-    (f h : MvPoly n R cmp) :
-    gcd f h * (cofactors f h).1 = f := by
-  exact (checkedResult f h).1.symm
-
-/-- The gcd times the right cofactor recovers the right input. -/
-theorem gcd_mul_cofactor_right [IsMonomialOrder cmp]
-    [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
-    [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
-    [GcdProducer R]
-    (f h : MvPoly n R cmp) :
-    gcd f h * (cofactors f h).2 = h := by
-  exact (checkedResult f h).2.1.symm
-
 /-- Both inputs factor as the gcd times their cofactors. -/
 theorem cofactors_spec [IsMonomialOrder cmp]
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
@@ -1065,20 +1047,6 @@ theorem gcd_reorder
       rw [hcanon]
       unfold polyNormalize polyNormUnit
       rw [hlead]
-
-/-- Convert an arity-one integer polynomial to the actual `ZPoly` kernel. -/
-def toZPoly {cmp : Mono 1 → Mono 1 → Ordering}
-    [IsMonomialOrder cmp] (f : MvPoly 1 Int cmp) : ZPoly :=
-  let i : Fin 1 := ⟨0, by omega⟩
-  let q := toUnivariate i Mono.lex f
-  DensePoly.ofList <| (List.range q.size).map fun k => coeff Mono.zero (q.coeff k)
-
-/-- Convert an integer univariate kernel value back to arity one. -/
-def ofZPoly {cmp : Mono 1 → Mono 1 → Ordering}
-    [IsMonomialOrder cmp] (f : ZPoly) : MvPoly 1 Int cmp :=
-  let i : Fin 1 := ⟨0, by omega⟩
-  ofUnivariate (cmp := cmp) i Mono.lex <|
-    DensePoly.ofList <| (List.range f.size).map fun k => C (f.coeff k)
 
 /-- The multivariate `GcdOps` instance satisfies the gcd-domain laws, so multivariate polynomials
 can themselves be coefficients of a gcd computation. -/

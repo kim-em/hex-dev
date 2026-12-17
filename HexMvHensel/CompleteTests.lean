@@ -19,6 +19,14 @@ import all HexModArith.Prime
 
 section
 
+/-!
+Regression checks for the completeness layer. They cover the Kronecker
+weights and exponents that bound the factors, including the case with no
+side variables, and `coeffBound` on inputs with known bounds: a bound
+computed after shifting exceeds the one at the origin. `mvCoeffNormSq` is
+checked on a sparse input.
+-/
+
 namespace Hex.MvHensel.CompleteTests
 
 open Hex
@@ -31,7 +39,6 @@ def prime5 : ZMod64.Prime where
   prime := Hex.Nat.isPrimeTrial_isPrime (by decide)
 
 abbrev P := MvPoly 2 Int Mono.lex
-abbrev L := MvPoly 1 Int Mono.lex
 
 def x : P := X 0
 def y : P := X 1

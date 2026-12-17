@@ -48,8 +48,10 @@ performs a fixed number of univariate solves, each `r` multiplications and
 remainders of degree `d₁`: `O(d₁²)` coefficient operations. Each stage step
 also forms the product of the two current factors, each with `O(d₁)` terms
 per box cell, again `O(d₁²)` term products. The coefficients stay
-word-sized, so arithmetic has bounded cost and `d₁²` is a wall-time model.
-The result hash walks `O(d₁)` terms, below the model. -/
+word-sized, so arithmetic has bounded cost and `d₁²` bounds wall time. Each
+stage step also shifts, slices, truncates and reduces every factor term by
+term, `O(d₁)` work per box cell, so on these rungs the ratio to `d₁²` falls. The result hash walks `O(d₁)` terms,
+below the bound. -/
 setup_benchmark runMainDegree n => n * n
   with prep := mainDegreeInput
   where {
@@ -112,6 +114,19 @@ def runFactorCount4 (_ : Unit) : IO UInt64 := return runLift (← factorCount4.g
 def runFactorCount6 (_ : Unit) : IO UInt64 := return runLift (← factorCount6.get)
 def runFactorCount8 (_ : Unit) : IO UInt64 := return runLift (← factorCount8.get)
 
+initialize grouped2 : IO.Ref (Input 1 Mono.lex Mono.lex) ← IO.mkRef (groupedInput [4, 4])
+initialize grouped4 : IO.Ref (Input 1 Mono.lex Mono.lex) ←
+  IO.mkRef (groupedInput [2, 2, 2, 2])
+initialize grouped6 : IO.Ref (Input 1 Mono.lex Mono.lex) ←
+  IO.mkRef (groupedInput [2, 2, 1, 1, 1, 1])
+initialize grouped8 : IO.Ref (Input 1 Mono.lex Mono.lex) ←
+  IO.mkRef (groupedInput (List.replicate 8 1))
+
+def runGrouped2 (_ : Unit) : IO UInt64 := return runLift (← grouped2.get)
+def runGrouped4 (_ : Unit) : IO UInt64 := return runLift (← grouped4.get)
+def runGrouped6 (_ : Unit) : IO UInt64 := return runLift (← grouped6.get)
+def runGrouped8 (_ : Unit) : IO UInt64 := return runLift (← grouped8.get)
+
 /- Variable count: two factors dense multilinear in `v - 1` side variables.
 The box grows as `3^(v-1)`, and every factor has `2^(v-1)` terms. -/
 initialize variableCount2 : IO.Ref (Input 1 Mono.lex Mono.lex) ←
@@ -173,6 +188,10 @@ setup_fixed_benchmark runFactorCount2 where fixedConfig 0x20f57ab3d84676d9
 setup_fixed_benchmark runFactorCount4 where fixedConfig 0xd62d93eb57e0945a
 setup_fixed_benchmark runFactorCount6 where fixedConfig 0x75c8ed59bbcb0fb2
 setup_fixed_benchmark runFactorCount8 where fixedConfig 0x76502bc9119123fa
+setup_fixed_benchmark runGrouped2 where fixedConfig 0x6835abb2327727ba
+setup_fixed_benchmark runGrouped4 where fixedConfig 0x38e6a93ca8cef7f3
+setup_fixed_benchmark runGrouped6 where fixedConfig 0x7a7fa43a194487c2
+setup_fixed_benchmark runGrouped8 where fixedConfig 0x76502bc9119123fa
 setup_fixed_benchmark runVariableCount2 where fixedConfig 0xe0d01782db275d69
 setup_fixed_benchmark runVariableCount3 where fixedConfig 0xb005f31bda7bad04
 setup_fixed_benchmark runVariableCount4 where fixedConfig 0x23d4b04e624cea27

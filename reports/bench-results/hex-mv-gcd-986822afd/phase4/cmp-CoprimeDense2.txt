@@ -1,0 +1,37 @@
+env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=986822a-dirty, 2026-12-17T00:35:04Z, host=hex-build
+Hex.MvGcdBench.ComparatorCases.runLeanCoprimeDense2    [fixed] repeats=3
+  repeat 0  18.460 µs  (×2^14, total 302.455 ms)
+  repeat 1  19.358 µs  (×2^14, total 317.175 ms)
+  repeat 2  18.096 µs  (×2^14, total 296.488 ms)
+  median: 18.460 µs    min: 18.096 µs    max: 19.358 µs
+  hash: all repeats agree
+  observed hash: 0x227808efbc4a0df6
+  expected hash: matches
+  peak RSS: 70_192 kB..70_312 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.ComparatorCases.runFlintCoprimeDense2    [fixed] repeats=3
+  repeat 0  44.586 µs  (×2^13, total 365.253 ms)
+  repeat 1  45.751 µs  (×2^13, total 374.799 ms)
+  repeat 2  45.501 µs  (×2^13, total 372.749 ms)
+  median: 45.501 µs    min: 44.586 µs    max: 45.751 µs
+  hash: all repeats agree
+  observed hash: 0x227808efbc4a0df6
+  expected hash: matches
+  peak RSS: 70_120 kB..70_444 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.ComparatorCases.runSingularCoprimeDense2    [fixed] repeats=3
+  repeat 0  77.519 µs  (×2^12, total 317.521 ms)
+  repeat 1  76.504 µs  (×2^12, total 313.363 ms)
+  repeat 2  76.545 µs  (×2^12, total 313.531 ms)
+  median: 76.545 µs    min: 76.504 µs    max: 77.519 µs
+  hash: all repeats agree
+  observed hash: 0x227808efbc4a0df6
+  expected hash: matches
+  peak RSS: 70_040 kB..70_384 kB (across 3 ok repeat(s))
+
+relative median (baseline = Hex.MvGcdBench.ComparatorCases.runLeanCoprimeDense2, the first CLI argument):
+  Hex.MvGcdBench.ComparatorCases.runLeanCoprimeDense2: 1.000× (18.460 µs)
+  Hex.MvGcdBench.ComparatorCases.runFlintCoprimeDense2: 2.465× (45.501 µs)
+  Hex.MvGcdBench.ComparatorCases.runSingularCoprimeDense2: 4.147× (76.545 µs)
+agreement: all functions agree on output
+exported to out/p4full/cmp-CoprimeDense2.json

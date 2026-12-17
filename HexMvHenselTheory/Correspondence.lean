@@ -156,8 +156,8 @@ theorem lift_isLift {inp : MvHensel.Input n cmp cmp'} {cert : MvHensel.Cert n cm
     (h : MvHensel.lift inp = .ok cert) : IsLift inp (cert.factors.map e) :=
   (isLiftOf_iff inp _).mp (MvHensel.check_sound (MvHensel.lift_checks h))
 
-/-- A valid input with some Mathlib lift: the unique lift is what `lift`
-returns, once the modulus exceeds twice a coefficient bound. -/
+/-- On a valid input, a certificate returned by `lift` is the unique Mathlib
+lift. -/
 theorem lift_eq {inp : MvHensel.Input n cmp cmp'} {cert : MvHensel.Cert n cmp}
     {Fs : List (MvPolynomial (Fin (n + 1)) ℤ)}
     (hv : MvHensel.valid inp = true) (h : MvHensel.lift inp = .ok cert)

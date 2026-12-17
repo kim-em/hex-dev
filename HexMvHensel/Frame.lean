@@ -195,16 +195,6 @@ theorem restrictBy_eq_self {keep : Mono k → Bool} {p : MvPoly k Int order}
     intro hne
     exact hu (h u hne)
 
-/-- The restriction of `p` to `keep` is supported on `keep`. -/
-theorem supp_restrictBy (keep : Mono k → Bool) (p : MvPoly k Int order) :
-    Supp (fun u => keep u = true) (MvPoly.restrictBy keep p) := by
-  intro u hu
-  rw [MvPoly.coeff_restrictBy] at hu
-  by_cases h : keep u = true
-  · exact h
-  · rw [ite_eq_right h] at hu
-    exact absurd rfl hu
-
 /-- Restriction to any set of monomials preserves an existing support bound. -/
 theorem supp_of_restrictBy {S : Mono k → Prop} (keep : Mono k → Bool)
     {p : MvPoly k Int order} (h : Supp S p) : Supp S (MvPoly.restrictBy keep p) := by
@@ -340,27 +330,6 @@ theorem foldl_mul_zero_of_mem {α : Type} (xs : List α) (f : α → Int) (z : I
         · subst x
           exact absurd hfx hy
         · exact ih _ ⟨x, hxs, hfx⟩
-
-
-/-! # Term folds -/
-
-/-- A monomial with nonzero coefficient appears in the term list, paired with
-that coefficient. -/
-theorem mem_termsList {p : MvPoly k Int order} {u : Mono k}
-    (hu : MvPoly.coeff u p ≠ 0) : (u, MvPoly.coeff u p) ∈ p.termsList := by
-  apply MvPoly.mem_termsList_iff.mpr
-  unfold MvPoly.coeff at *
-  cases h : MvPoly.coeff? u p with
-  | none => rw [h] at hu; exact absurd rfl hu
-  | some c => rfl
-
-/-- The term list of a polynomial has no duplicate entries. -/
-theorem termsList_nodup (p : MvPoly k Int order) : p.termsList.Nodup := by
-  have h := MvPoly.monomials_nodup p
-  unfold MvPoly.monomials at h
-  unfold List.Nodup at *
-  rw [List.pairwise_map] at h
-  exact h.imp fun hne heq => hne (by rw [heq])
 
 
 /-! # Lists -/

@@ -1,0 +1,37 @@
+env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=986822a-dirty, 2026-12-17T00:37:33Z, host=hex-build
+Hex.MvGcdBench.ComparatorCases.runSingularCoprimeRouteSparse8    [fixed] repeats=3
+  repeat 0  164.803 µs  (×2^11, total 337.518 ms)
+  repeat 1  163.798 µs  (×2^11, total 335.460 ms)
+  repeat 2  167.347 µs  (×2^11, total 342.728 ms)
+  median: 164.803 µs    min: 163.798 µs    max: 167.347 µs
+  hash: all repeats agree
+  observed hash: 0xc81d2f17120678a5
+  expected hash: matches
+  peak RSS: 70_156 kB..70_472 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.ComparatorCases.runFlintCoprimeRouteSparse8    [fixed] repeats=3
+  repeat 0  132.031 µs  (×2^11, total 270.401 ms)
+  repeat 1  128.640 µs  (×2^11, total 263.456 ms)
+  repeat 2  131.371 µs  (×2^11, total 269.049 ms)
+  median: 131.371 µs    min: 128.640 µs    max: 132.031 µs
+  hash: all repeats agree
+  observed hash: 0xc81d2f17120678a5
+  expected hash: matches
+  peak RSS: 69_932 kB..70_120 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.ComparatorCases.runLeanCoprimeRouteSparse8    [fixed] repeats=3
+  repeat 0  538.197 µs  (×2^9, total 275.557 ms)
+  repeat 1  534.885 µs  (×2^9, total 273.861 ms)
+  repeat 2  536.789 µs  (×2^9, total 274.836 ms)
+  median: 536.789 µs    min: 534.885 µs    max: 538.197 µs
+  hash: all repeats agree
+  observed hash: 0xc81d2f17120678a5
+  expected hash: matches
+  peak RSS: 69_816 kB..70_424 kB (across 3 ok repeat(s))
+
+relative median (baseline = Hex.MvGcdBench.ComparatorCases.runSingularCoprimeRouteSparse8, the first CLI argument):
+  Hex.MvGcdBench.ComparatorCases.runSingularCoprimeRouteSparse8: 1.000× (164.803 µs)
+  Hex.MvGcdBench.ComparatorCases.runFlintCoprimeRouteSparse8: 0.797× (131.371 µs)
+  Hex.MvGcdBench.ComparatorCases.runLeanCoprimeRouteSparse8: 3.257× (536.789 µs)
+agreement: all functions agree on output
+exported to out/p4full/cmp-CoprimeRouteSparse8-rev.json

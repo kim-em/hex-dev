@@ -1,0 +1,3 @@
+3 cost 17137 gcd chain (deg_x, deg_y, digits): [(5, 2, 2), (4, 2, 2), (2, 2, 3), (1, 5, 9)] products 44 | cofactor chain: [(4, 1, 2), (3, 1, 2), (1, 1, 2), (0, 4, 7)] products 26
+5 cost 62212 gcd chain (deg_x, deg_y, digits): [(7, 2, 2), (6, 2, 2), (2, 2, 3), (1, 7, 13)] products 67 | cofactor chain: [(6, 1, 2), (5, 1, 2), (1, 1, 2), (0, 6, 10)] products 45
+ratio 3.630273676839587

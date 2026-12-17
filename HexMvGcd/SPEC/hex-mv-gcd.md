@@ -1891,8 +1891,10 @@ Families chosen to isolate each core route:
 
 - **Coprime pairs**, 2 to 8 variables, dense and sparse. Decides whether
   route 1 works. The required property is that the time is a small
-  multiple of the time to evaluate the inputs `n` times. A regression
-  means an interpolation is running when it should not.
+  multiple of route 1's operation bound: the `n` input evaluations to
+  univariate images plus the `n` image gcds at degree `d`, which the
+  proposal and the check each perform once. A regression means an
+  interpolation is running when it should not.
 - **Dense gcds**, 3 to 5 variables, degree 5 to 20 in each. Route 3.
 - **Sparse stress**, 5 to 12 variables, high degree, few terms. The
   Zippel route.
@@ -1930,6 +1932,29 @@ the **coprime** family the ratio should be within a small constant, since all
 three sides should discharge the inputs without full interpolation. A large
 ratio there means the fast path is not firing. No advance ratio claim is made
 on the remaining families.
+
+## Headline correctness theorem
+
+The headline correctness theorem is `HexMvGcdTheory.gcd_spec`, in
+`HexMvGcdTheory/Gcd.lean`:
+
+```lean
+theorem gcd_spec (f h : MvPoly n Int cmp) :
+    e (gcd f h) ∣ e f ∧ e (gcd f h) ∣ e h ∧
+      (∀ d, d ∣ e f → d ∣ e h → d ∣ e (gcd f h)) ∧
+      polyNormalize (gcd f h) = gcd f h ∧
+      e f = e (gcd f h) * e (cofactors f h).1 ∧
+      e h = e (gcd f h) * e (cofactors f h).2 ∧
+      ∀ d, d ∣ e (cofactors f h).1 → d ∣ e (cofactors f h).2 → IsUnit d
+```
+
+It is the end-to-end post-condition of the gcd API. `gcd f h` is a greatest
+common divisor in `MvPolynomial (Fin n) ℤ`, so by `gcd_associated` it is
+associated to every other one. It is the canonical associate for `cmp`
+(`polyNormalize` fixes it), which pins down the sign. The cofactors
+reconstruct both inputs and are coprime. The proof composes `gcd_dvd_left`,
+`gcd_dvd_right`, `dvd_gcd`, `gcd_normalized`, `cofactors_spec` and
+`cofactors_coprime`.
 
 ## The theory layer
 
@@ -1975,8 +2000,10 @@ for `p = 0` any factor list with `c = 0` reconstructs `p`.
 
 `normalize (e (gcd f h)) = e (gcd f h)` is not stated: Mathlib has no
 `NormalizationMonoid` on `MvPolynomial`, so the expression does not
-typecheck. The normalization fact stays the Mathlib-free `gcd_normalized`,
-and `gcd_associated` is its Mathlib-facing content.
+typecheck. The normalization fact stays the Mathlib-free `gcd_normalized`.
+`gcd_associated` states that `e (gcd f h)` is associated to every greatest
+common divisor in Mathlib's sense; it follows from divisibility and
+maximality alone.
 
 Mathlib has `Polynomial.content` for `R[X]` over a `NormalizedGCDMonoid`
 and no multivariate counterpart, so the content correspondence is the two
@@ -2088,19 +2115,16 @@ HexMvGcdTheory/
 HexMvGcdTheory.lean
 ```
 
-`libraries.yml` records the core library and its companion:
+`libraries.yml` records the core library and its companion; their phase and
+status are recorded there, not here:
 
 ```yaml
   HexMvGcd:
     deps: [HexBasic, HexMvPoly, HexPoly, HexPolyFp, HexResultant, HexArith, HexModArith, HexModular, HexPolyZGcd]
     mathlib: false
-    done_through: 1
-    status: active
   HexMvGcdTheory:
     deps: [HexMvGcd, HexMvPolyTheory]
     mathlib: true
-    done_through: 1
-    status: active
 ```
 
 `HexPolyZGcd` is the arity-one case, called rather than reimplemented;
@@ -2114,9 +2138,7 @@ bundled bounded-prime stream.
 `HexArith` is for the integer gcd and the extended Euclidean algorithm.
 `HexPoly` comes in through `DensePoly`, which `toUnivariate` returns.
 
-All dependencies named above are active. `HexMvGcd` is registered as active
-at `done_through: 1`; the prerequisite and coefficient-kernel milestone is
-complete. `HexMvGcdTheory` is registered as active at `done_through: 1`.
+All dependencies named above are active.
 
 ## Why gcd and squarefree decomposition are one library
 

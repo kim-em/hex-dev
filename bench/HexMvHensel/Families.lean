@@ -116,6 +116,31 @@ def factorCountFactors (r : Nat) : List (P 2) :=
 def factorCountInput (r : Nat) : Input 1 Mono.lex Mono.lex :=
   inputOf (origin 1) none (factorCountFactors r)
 
+/-! # Factor count at a fixed target
+
+The product of the eight factor-count quadratics, grouped into `r` blocks of
+consecutive factors: `4+4`, `2+2+2+2`, `2+2+1+1+1+1` and eight singletons. The
+target has `d₁ = d_y = 16` for every `r`, and one exponent serves all four
+groupings, so only the number of factors changes. -/
+def groupings : List (List Nat) :=
+  [[4, 4], [2, 2, 2, 2], [2, 2, 1, 1, 1, 1], List.replicate 8 1]
+
+/-- The factors of one grouping: each block's product, in order. -/
+def groupedFactors (sizes : List Nat) : List (P 2) :=
+  let fs := factorCountFactors 8
+  (sizes.foldl (fun (acc : List (P 2) × Nat) k =>
+      (acc.1 ++ [((fs.drop acc.2).take k).foldl (· * ·) 1], acc.2 + k))
+    ([], 0)).1
+
+/-- The exponent `inputOf` would pick for the grouping with the largest
+shifted coefficient. -/
+def groupedExponent : Nat :=
+  exponentFor <| groupings.foldl (fun acc g =>
+    (groupedFactors g).foldl (fun a f => max a (maxAbs (shift 0 (origin 1) f))) acc) 0
+
+def groupedInput (sizes : List Nat) : Input 1 Mono.lex Mono.lex :=
+  inputOf (origin 1) (some groupedExponent) (groupedFactors sizes)
+
 /-! # Variable count
 
 Two factors `x + ∏_k (1 + y_k)` and `x + 2 + ∏_k (1 - y_k)` in

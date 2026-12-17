@@ -1787,11 +1787,12 @@ theorem lift_progress {inp : Input n cmp cmp'} (h : valid inp = true) :
 
 /-! # Ticked twins
 
-The lift with a caller-supplied `tick` run before each correction step, each variable
-stage and each exponent doubling, so a caller in `CoreM` can raise the heartbeat error
-inside one lift. The twins are not proved equal to their pure counterparts. `liftM`
-returns a certificate only after the same `check` as `lift`, and its callers in
-`HexMvFactor` reach users through `checkDecomp`. -/
+The lift with a caller-supplied `tick` run before each correction step and each
+variable stage, so a caller in `CoreM` can raise the heartbeat error inside one lift.
+The twins are not proved equal to their pure counterparts. `liftM` returns a
+certificate only after the same `check` as `lift`. `HexMvFactor` calls
+`liftShiftedFastM`; its checked factorization entry points replay the assembled
+decomposition with `checkDecomp`. -/
 
 /-- The correction loop of `liftStageIncM` from power `k + 1` on: the steps of
 `liftStageInc`'s early-stopping fold, running `tick` before each step and solving
@@ -1873,23 +1874,5 @@ def liftM {m : Type → Type} [Monad m] (tick : m PUnit) (inp : Input n cmp cmp'
           tick
           pure (if check inp cert then .ok cert
             else .error (.reconstruct inp.setup.modulus))
-
-/-- Ticked twin of `liftWithAux`. -/
-def liftWithAuxM {m : Type → Type} [Monad m] (tick : m PUnit) :
-    Nat → Input n cmp cmp' → m (Except Failure (Cert n cmp))
-  | 0, inp => liftM tick inp
-  | fuel + 1, inp => do
-      match ← liftM tick inp with
-      | .ok cert => pure (.ok cert)
-      | .error failure@(.reconstruct _) =>
-          match raiseExponent? inp with
-          | none => pure (.error failure)
-          | some next => liftWithAuxM tick fuel next
-      | .error failure => pure (.error failure)
-
-/-- Ticked twin of `liftWith`. -/
-def liftWithM {m : Type → Type} [Monad m] (tick : m PUnit) (cfg : Config)
-    (inp : Input n cmp cmp') : m (Except Failure (Cert n cmp)) :=
-  liftWithAuxM tick cfg.doublings inp
 
 end Hex.MvHensel

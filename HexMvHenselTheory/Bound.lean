@@ -348,6 +348,35 @@ theorem boundsFactors_coeffBound {inp : MvHensel.Input n cmp cmp'}
   rw [HexPolyZTheory.binom_eq_choose]
   exact_mod_cast hfinal
 
+
+/-- The multivariate Hensel lift, in Mathlib's terms, for a valid input.
+
+* Every certificate `lift` returns is a lift: its factors multiply to the
+  target, agree with the images modulo the evaluation ideal, and carry the
+  prescribed leading coefficients. It is the only lift, and every shifted
+  factor's coefficients lie within `coeffBound`.
+* Once the modulus exceeds twice `coeffBound`, `lift` succeeds whenever a lift
+  `Fs` exists, and returns `Fs`. -/
+theorem lift_spec {inp : MvHensel.Input n cmp cmp'} (hv : MvHensel.valid inp = true) :
+    (∀ cert, MvHensel.lift inp = .ok cert →
+      IsLift inp (cert.factors.map e) ∧
+      (∀ Fs, IsLift inp Fs → cert.factors.map e = Fs) ∧
+      ∀ g ∈ cert.factors, ∀ u,
+        (MvPoly.coeff u (MvHensel.shift inp.setup.main inp.setup.point g)).natAbs ≤
+          MvHensel.coeffBound inp) ∧
+    (2 * MvHensel.coeffBound inp < inp.setup.modulus →
+      ∀ Fs, IsLift inp Fs → ∃ cert, MvHensel.lift inp = .ok cert ∧ cert.factors.map e = Fs) := by
+  have hB := boundsFactors_coeffBound hv
+  refine ⟨fun cert hc => ?_, fun hq Fs hF => ?_⟩
+  · have hlift := lift_isLift hc
+    exact ⟨hlift, fun Fs hF => lift_eq hv hc hF,
+      hB cert.factors ((isLiftOf_iff inp _).mpr hlift)⟩
+  · have hex : ∃ fs, MvHensel.IsLiftOf inp fs :=
+      ⟨Fs.map (HexMvPolyTheory.equiv (R := Int) (cmp := cmp)).symm, (isLiftOf_iff inp _).mpr (by
+        simpa [List.map_map, Function.comp_def] using hF)⟩
+    obtain ⟨cert, hc⟩ := MvHensel.lift_complete hv hB hq hex
+    exact ⟨cert, hc, lift_eq hv hc hF⟩
+
 end
 
 end HexMvHenselTheory

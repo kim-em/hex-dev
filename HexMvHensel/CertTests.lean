@@ -18,6 +18,16 @@ public meta import HexMvPoly.Ring
 
 section
 
+/-!
+Regression checks for the input contract and the certificate checker. `valid`
+accepts a well-formed input. Each other fixture is built so that `failure?`
+reports a given diagnostic first in validation order: the arity, a degree drop
+at the point, the image and leading products, a leading image, a prime dividing
+a leading coefficient, coprimality, and a witness degree. Some fixtures
+violate later conditions too. The public route reports the same diagnostics.
+`check` accepts a correct certificate and rejects an empty one.
+-/
+
 namespace Hex.MvHensel.CertTests
 
 open Hex

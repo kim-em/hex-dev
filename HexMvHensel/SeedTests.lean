@@ -17,6 +17,13 @@ public meta import HexMvPoly.Ring
 
 section
 
+/-!
+Checks for seeding: the `setLc` lemmas used to install a leading coefficient,
+`seed` and `setLc` evaluated on a small input, `prefixVars` (with
+`prefixVars 0` evaluating at the origin), and the default number of modulus
+doublings.
+-/
+
 namespace Hex.MvHensel.SeedTests
 
 open Hex

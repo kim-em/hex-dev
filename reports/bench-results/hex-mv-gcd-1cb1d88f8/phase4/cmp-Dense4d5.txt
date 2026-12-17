@@ -1,0 +1,37 @@
+env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=1cb1d88-dirty, 2026-12-16T16:42:55Z, host=hex-build
+Hex.MvGcdBench.ComparatorCases.runLeanDense4d5    [fixed] repeats=3
+  repeat 0  11.144 ms  (×2^5, total 356.608 ms)
+  repeat 1  11.266 ms  (×2^5, total 360.517 ms)
+  repeat 2  11.193 ms  (×2^5, total 358.167 ms)
+  median: 11.193 ms    min: 11.144 ms    max: 11.266 ms
+  hash: all repeats agree
+  observed hash: 0x194ca12395aa1c60
+  expected hash: matches
+  peak RSS: 71_748 kB..72_176 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.ComparatorCases.runFlintDense4d5    [fixed] repeats=3
+  repeat 0  13.471 ms  (×2^4, total 215.542 ms)
+  repeat 1  12.967 ms  (×2^4, total 207.476 ms)
+  repeat 2  13.590 ms  (×2^4, total 217.438 ms)
+  median: 13.471 ms    min: 12.967 ms    max: 13.590 ms
+  hash: all repeats agree
+  observed hash: 0x194ca12395aa1c60
+  expected hash: matches
+  peak RSS: 78_124 kB..78_260 kB (across 3 ok repeat(s))
+
+Hex.MvGcdBench.ComparatorCases.runSingularDense4d5    [fixed] repeats=3
+  repeat 0  20.403 ms  (×2^4, total 326.449 ms)
+  repeat 1  20.063 ms  (×2^4, total 321.004 ms)
+  repeat 2  19.961 ms  (×2^4, total 319.375 ms)
+  median: 20.063 ms    min: 19.961 ms    max: 20.403 ms
+  hash: all repeats agree
+  observed hash: 0x194ca12395aa1c60
+  expected hash: matches
+  peak RSS: 75_980 kB..76_360 kB (across 3 ok repeat(s))
+
+relative median (baseline = Hex.MvGcdBench.ComparatorCases.runLeanDense4d5, the first CLI argument):
+  Hex.MvGcdBench.ComparatorCases.runLeanDense4d5: 1.000× (11.193 ms)
+  Hex.MvGcdBench.ComparatorCases.runFlintDense4d5: 1.204× (13.471 ms)
+  Hex.MvGcdBench.ComparatorCases.runSingularDense4d5: 1.792× (20.063 ms)
+agreement: all functions agree on output
+exported to reports/bench-results/hex-mv-gcd-1cb1d88f8/phase4/cmp-Dense4d5.json

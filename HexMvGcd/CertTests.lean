@@ -132,8 +132,6 @@ def intMod3 : @CoeffHom Int prime3.m _ _ _ _ prime3.bounds := by
       map_add := by intro a b; exact Lean.Grind.Ring.intCast_add a b
       map_mul := by intro a b; exact Lean.Grind.Ring.intCast_mul a b }
 
-private abbrev P0 := MvPoly 0 Int Mono.lex
-
 def gcd00 : GcdCert 0 Int Mono.lex := .mk 0 1 1 .unit
 def gcd01 : GcdCert 0 Int Mono.lex := .mk 1 0 1 .unit
 def gcd11 : GcdCert 0 Int Mono.lex := .mk 1 1 1 .unit

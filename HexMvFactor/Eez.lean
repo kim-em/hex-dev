@@ -309,7 +309,7 @@ def liftValid {cmp' : Mono n → Mono n → Ordering} [IsMonomialOrder cmp']
     (inp : MvHensel.Input n cmp cmp') : Except MvHensel.Failure (MvHensel.Cert n cmp) :=
   Id.run (liftValidM (pure PUnit.unit) inp)
 
-/-- `MvHensel.liftWithM` with `liftValidM` on an already accepted input: a
+/-- `MvHensel.liftWithAux` with `liftValidM` on an already accepted input: a
 raised exponent is validated before it is lifted, as `MvHensel.lift` does. -/
 def liftAcceptedM {m : Type → Type} [Monad m] (tick : m PUnit)
     {cmp' : Mono n → Mono n → Ordering} [IsMonomialOrder cmp'] :

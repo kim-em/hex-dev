@@ -1,0 +1,30 @@
+env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=986822a-dirty, 2026-12-17T00:37:51Z, host=hex-build
+Hex.MvGcdBench.runRepeatedGcd3e2m21    [fixed] repeats=5
+  repeat 0  1.848 ms  (×2^7, total 236.495 ms)
+  repeat 1  1.847 ms  (×2^7, total 236.471 ms)
+  repeat 2  1.906 ms  (×2^7, total 243.980 ms)
+  repeat 3  1.866 ms  (×2^7, total 238.797 ms)
+  repeat 4  1.868 ms  (×2^7, total 239.078 ms)
+  median: 1.866 ms    min: 1.847 ms    max: 1.906 ms
+  hash: all repeats agree
+  observed hash: 0x7f1bab94f043e452
+  expected hash: matches
+  peak RSS: 69_752 kB..70_544 kB (across 5 ok repeat(s))
+
+Hex.MvGcdBench.runFlintRepeatedGcd3e2m21    [fixed] repeats=5
+  repeat 0  1.506 ms  (×2^8, total 385.530 ms)
+  repeat 1  1.505 ms  (×2^8, total 385.343 ms)
+  repeat 2  1.500 ms  (×2^8, total 384.128 ms)
+  repeat 3  1.494 ms  (×2^8, total 382.546 ms)
+  repeat 4  1.507 ms  (×2^8, total 385.810 ms)
+  median: 1.505 ms    min: 1.494 ms    max: 1.507 ms
+  hash: all repeats agree
+  observed hash: 0x7f1bab94f043e452
+  expected hash: matches
+  peak RSS: 71_604 kB..72_548 kB (across 5 ok repeat(s))
+
+relative median (baseline = Hex.MvGcdBench.runRepeatedGcd3e2m21, the first CLI argument):
+  Hex.MvGcdBench.runRepeatedGcd3e2m21: 1.000× (1.866 ms)
+  Hex.MvGcdBench.runFlintRepeatedGcd3e2m21: 0.807× (1.505 ms)
+agreement: all functions agree on output
+exported to out/p4full/cmp-repeated-3e2m21.json

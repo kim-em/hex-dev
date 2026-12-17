@@ -112,6 +112,19 @@ theorem cofactors_coprime (f h : MvPoly n Int cmp) (d : MvPolynomial (Fin n) ℤ
     (MvPoly.cofactors_coprime f h _ ((dvd_iff _ _).mpr hl) ((dvd_iff _ _).mpr hr))
   exact IsUnit.of_mul_eq_one (e u) (by rw [← map_mul, hu, map_one])
 
+/-- The multivariate gcd, in Mathlib's terms: `gcd f h` is a greatest common
+divisor of `e f` and `e h`, it is its own canonical associate, and the cofactors
+reconstruct both inputs and have no common non-unit divisor. -/
+theorem gcd_spec (f h : MvPoly n Int cmp) :
+    e (gcd f h) ∣ e f ∧ e (gcd f h) ∣ e h ∧
+      (∀ d, d ∣ e f → d ∣ e h → d ∣ e (gcd f h)) ∧
+      MvPoly.polyNormalize (gcd f h) = gcd f h ∧
+      e f = e (gcd f h) * e (cofactors f h).1 ∧
+      e h = e (gcd f h) * e (cofactors f h).2 ∧
+      ∀ d, d ∣ e (cofactors f h).1 → d ∣ e (cofactors f h).2 → IsUnit d :=
+  ⟨gcd_dvd_left f h, gcd_dvd_right f h, dvd_gcd f h, MvPoly.gcd_normalized f h,
+    (cofactors_spec f h).1, (cofactors_spec f h).2, cofactors_coprime f h⟩
+
 /-- Checked exact division succeeds with quotient `q` exactly when
 `e f = e q * e g`, for a nonzero divisor. -/
 theorem divExact?_eq_some {f g q : MvPoly n Int cmp} (hg : g ≠ 0) :

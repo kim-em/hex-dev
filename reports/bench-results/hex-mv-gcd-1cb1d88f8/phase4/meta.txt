@@ -1,0 +1,31 @@
+head=1cb1d88f856a9dce9820096af2d9199b45b888dd cpus=114 start=2026-12-16T16:41:04Z load=101.40 62.75 60.11 flint=0.9.0 singular=~/hex-tools/env/bin/Singular
+gcd-parametric exit 0 2026-12-16T16:41:42Z load=148.79 79.60 65.89
+gcd-mode3 exit 0 2026-12-16T16:42:09Z load=139.98 84.42 67.95
+cmp-CoprimeDense2 exit 0 2026-12-16T16:42:19Z load=134.01 85.01 68.32
+cmp-CoprimeSparse8 exit 0 2026-12-16T16:42:28Z load=129.45 84.88 68.36
+cmp-CoprimeRouteDense8 exit 0 2026-12-16T16:42:36Z load=122.98 84.97 68.57
+cmp-CoprimeRouteSparse8 exit 0 2026-12-16T16:42:45Z load=116.21 84.79 68.69
+cmp-Dense3d5 exit 0 2026-12-16T16:42:55Z load=110.93 84.70 68.83
+cmp-Dense4d5 exit 0 2026-12-16T16:43:04Z load=109.91 85.35 69.22
+cmp-Sparse5d4 exit 0 2026-12-16T16:43:13Z load=109.71 86.09 69.63
+cmp-Sparse5d16 exit 0 2026-12-16T16:43:21Z load=109.01 86.33 69.80
+cmp-Swell3 exit 0 2026-12-16T16:43:30Z load=103.79 85.97 69.86
+cmp-Swell5 exit 0 2026-12-16T16:43:40Z load=97.91 85.30 69.81
+cmp-Rational3d5 exit 0 2026-12-16T16:43:48Z load=95.75 85.06 69.82
+cmp-Rational4d5 exit 0 2026-12-16T16:43:56Z load=101.03 86.56 70.47
+cmp-Squarefree2m1 exit 0 2026-12-16T16:44:05Z load=99.79 86.77 70.71
+cmp-Squarefree4m7 exit 0 2026-12-16T16:44:13Z load=101.09 87.25 70.95
+cmp-Cofactor16 exit 0 2026-12-16T16:44:21Z load=100.15 87.52 71.22
+cmp-Cofactor64 exit 0 2026-12-16T16:44:29Z load=96.20 87.09 71.25
+cmp-CoprimeRouteDense8-rev exit 0 2026-12-16T16:44:38Z load=95.87 87.17 71.36
+cmp-CoprimeRouteSparse8-rev exit 0 2026-12-16T16:44:47Z load=93.63 86.99 71.47
+cmp-repeated-2e2m21 exit 0 2026-12-16T16:44:56Z load=90.36 86.49 71.48
+cmp-repeated-3e2m21 exit 0 2026-12-16T16:45:05Z load=86.43 85.78 71.41
+cmp-repeated-3e2m3 exit 0 2026-12-16T16:45:15Z load=83.44 85.17 71.36
+cmp-repeated-3e1m123 exit 0 2026-12-16T16:45:24Z load=80.89 84.57 71.31
+cmp-repeated-4e1m21 exit 0 2026-12-16T16:45:33Z load=78.81 84.07 71.23
+cmp-repeated-4e2m21 exit 0 2026-12-16T16:45:41Z load=75.16 83.12 71.05
+gcd-overhead exit 0 2026-12-16T16:45:49Z load=70.54 81.86 70.77
+hensel-parametric exit 0 2026-12-16T16:46:05Z load=67.45 80.63 70.54
+hensel-all exit 0 2026-12-16T16:47:18Z load=55.89 74.35 69.09
+end 2026-12-16T16:47:18Z

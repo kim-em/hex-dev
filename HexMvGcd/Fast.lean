@@ -819,14 +819,6 @@ def gateCert {n : Nat} {cmp : Mono n → Mono n → Ordering}
   let cert := GcdCert.mk g cofL cofR coprime
   if checkGcd f h cert then some cert else none
 
-/-- A certificate offered through `gateCert` has passed `checkGcd`. -/
-theorem gateCert_checks {n : Nat} {cmp : Mono n → Mono n → Ordering}
-    [IsMonomialOrder cmp] {f h g cofL cofR : MvPoly n Int cmp}
-    {coprime : CoprimeCert n Int cmp} {cert : GcdCert n Int cmp}
-    (hcert : gateCert f h g cofL cofR coprime = some cert) :
-    checkGcd f h cert = true :=
-  checkGcd_of_gate hcert
-
 /-- `checkedCandidate?` over the integers.  Before the PRS certificate, the
 cofactors' coprimality witness is tried as a route-1 image certificate at
 `coprimePrime`: on the cofactors of a large gcd PRS can cost more than the
@@ -849,34 +841,6 @@ def intCheckedCandidate? {n : Nat} {cmp : Mono n → Mono n → Ordering}
             ((wordCoprime? cofL cofR).bind (gateCert f h normalized cofL cofR)).orElse
               fun _ => gateCert f h normalized cofL cofR (prsCert cofL cofR).coprime
     | _, _ => none
-
-/-- Every candidate returned by `intCheckedCandidate?` has passed the
-complete multivariate certificate checker. -/
-theorem intCheckedCandidate?_checks {n : Nat}
-    {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
-    {f h candidate : MvPoly n Int cmp} {cert : GcdCert n Int cmp}
-    (hcert : intCheckedCandidate? f h candidate = some cert) :
-    checkGcd f h cert = true := by
-  unfold intCheckedCandidate? at hcert
-  split at hcert
-  · contradiction
-  · dsimp only at hcert
-    split at hcert
-    · split at hcert
-      · exact gateCert_checks hcert
-      · rename_i cofL cofR _ _ _ _
-        generalize hw : (wordCoprime? cofL cofR).bind
-          (gateCert f h (polyNormalize candidate) cofL cofR) = w at hcert
-        cases w with
-        | none =>
-            simp only [Option.orElse] at hcert
-            exact gateCert_checks hcert
-        | some c =>
-            simp only [Option.orElse, Option.some.injEq] at hcert
-            subst hcert
-            obtain ⟨c', _, hc'⟩ := Option.bind_eq_some_iff.mp hw
-            exact gateCert_checks hc'
-    · contradiction
 
 /-- Ticked twin of `intCheckedCandidate?`: the cofactors' route-4 coprimality
 witness comes from `prsCertM`, and `checkGcd` remains the acceptance gate. -/

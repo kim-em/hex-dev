@@ -1,0 +1,10 @@
+A=420e084ba47166dd3a14d4b2106079cfcf031690 B=86f2c4c87ce6f649fce96b12ec53ba6d26b1e6bd cpus=97 start=2026-12-16T17:58:31Z load=33.47 42.16 40.95
+hexmvgcd_bench 1 A exit 2 2026-12-16T18:02:58Z load=39.59 38.46 39.39
+hexmvgcd_bench 2 B exit 2 2026-12-16T18:07:26Z load=49.90 46.09 42.32
+hexmvgcd_bench 3 B exit 2 2026-12-16T18:11:57Z load=129.40 82.19 57.02
+hexmvgcd_bench 4 A exit 2 2026-12-16T18:16:32Z load=93.77 91.49 67.76
+hexmvhensel_bench 1 A exit 0 2026-12-16T18:17:36Z load=68.41 84.65 67.01
+hexmvhensel_bench 2 B exit 0 2026-12-16T18:18:41Z load=92.14 88.68 69.61
+hexmvhensel_bench 3 B exit 0 2026-12-16T18:19:46Z load=80.70 86.50 70.17
+hexmvhensel_bench 4 A exit 0 2026-12-16T18:20:50Z load=67.42 81.49 69.55
+end 2026-12-16T18:20:50Z
