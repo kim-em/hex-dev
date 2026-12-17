@@ -96,7 +96,7 @@ theorem constant_query (d : Sturm.PreparedDomain Rat)
         (nodeReduction false d (QueryReduction.operands [] (nodePreparation false d [] none)) []))).value = 0 := by
   simp only [nodePreparation, nodeReduction, useReduction, Bool.false_and, Bool.false_eq_true,
     ↓reduceIte, QueryReduction.operands, queryPoly, moment]
-  rw [Sturm.certifyPrepared, d.produced, hs, hp, hl, hu]
+  rw [Sturm.certifyPrepared, Sturm.PreparedDomain.chain_eq, d.produced, hs, hp, hl, hu]
   decide +kernel
 
 /-- No observations on a constant head satisfy the actual query premise for

@@ -297,7 +297,7 @@ theorem queryAt_checked {Ctx : Type v} [DecidableEq Ctx]
       (fun a => (signs a).2.2.2) context domain binding query
     have chainEq : domain.squarefree = cert.total.squarefree := by
       rw [domain.produced, binding, headEq, chain]
-    simpa only [Sturm.certifyPrepared, binding, headEq, lo, up, chainEq,
-      IsolationReplay.queryAt, lower, upper] using accepted
+    simpa only [Sturm.certifyPrepared, Sturm.PreparedDomain.chain_eq, binding, headEq, lo, up,
+      chainEq, IsolationReplay.queryAt, lower, upper] using accepted
 
 end Hex.RCF.RealCoefficients.IsolationReplay
