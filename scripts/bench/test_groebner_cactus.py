@@ -318,6 +318,40 @@ class CactusTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "marked rebuilt but is the recorded executable"):
                 cactus.load(self.with_frame(root / "same", rebuilt("c" * 64)))
 
+    def test_stage_sweep_hard_links(self):
+        """Hard-linking omitted outputs into the staging copy packs a byte-identical capsule."""
+        import os
+        import shutil
+        import subprocess
+        import sys
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            sweep = root / "sweep"
+            unit = sweep / "kat" / "kat1" / "msolve"
+            unit.mkdir(parents=True)
+            big = b"basis line\n" * (cactus.packer.MAX_OUTPUT // 8)
+            (unit / "kat1-b0-A.stdout").write_bytes(big)
+            (unit / "kat1-b0-B.basis").write_bytes(big[::-1])
+            (unit / "kat1-b0-A.stderr").write_text(f"ran in {cactus.ROOT}\n")  # small: rewritten in place
+            (unit / "samples.jsonl").write_text(json.dumps(dict(case="kat1", repo=str(cactus.ROOT))) + "\n")
+            before = {p: p.read_bytes() for p in sweep.rglob("*") if p.is_file()}
+            packed = {}
+            for name, stage in [("copied", shutil.copytree), ("linked", cactus.stage_sweep)]:
+                staged = root / name / "f4-cactus-x"
+                staged.parent.mkdir()
+                stage(sweep, staged)
+                linked = [(staged / p.relative_to(sweep)).stat().st_ino == p.stat().st_ino for p in sorted(before)]
+                self.assertEqual(linked, [name == "linked" and p.suffix in (".stdout", ".basis")
+                                          for p in sorted(before)])
+                out = root / name / "capsule.tar.xz"
+                subprocess.run([sys.executable, str(cactus.ROOT / "scripts/bench/groebner_comparator_capsule.py"),
+                                str(staged), str(out)], check=True, capture_output=True)
+                packed[name] = out.read_bytes()
+            self.assertEqual(packed["copied"], packed["linked"])
+            # the sweep keeps every file unchanged, the hard-linked outputs included
+            self.assertEqual({p: p.read_bytes() for p in sweep.rglob("*") if p.is_file()}, before)
+            self.assertTrue(all(os.stat(p).st_nlink == 1 for p in before))
+
     def test_limits_revision(self):
         """A revision re-measures a frame's limit-stopped inputs under the new limits."""
         def revision(compute="e" * 64, coverage=("kat8",)):

@@ -30,6 +30,7 @@ sys.path.insert(0, str(ROOT))
 from scripts.bench.neutral import host, host_names  # noqa: E402
 
 OUTPUTS = (".stdout", ".stderr", ".basis", ".gb")  # .gb: mathicgb's minimal basis
+MAX_OUTPUT = 64 * 1024  # default --max-output: larger outputs are hashed, then unlinked
 
 
 def replacements(extra):
@@ -49,7 +50,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sweep", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--max-output", type=int, default=64 * 1024)
+    parser.add_argument("--max-output", type=int, default=MAX_OUTPUT)
     parser.add_argument("--replace", action="append", default=[], metavar="OLD=NEW")
     args = parser.parse_args()
     sweep = args.sweep.resolve()
