@@ -601,7 +601,7 @@ private def isImage {n : Nat} : CoprimeCert n Int Mono.lex → Bool
         probedCandidate prime primeCoeffHom f h 1 == some false
   | none => false
 -- Over `𝔽₂` the probes cannot separate these coprime cofactors, so the image
--- is accepted through the field certificate.
+-- is skipped rather than certified: the prime layer moves to its next prime.
 #guard
   let x : P2 := X 0
   let y : P2 := X 1
@@ -614,7 +614,7 @@ private def isImage {n : Nat} : CoprimeCert n Int Mono.lex → Bool
         ZMod64.primeModulusOfPrime prime.prime
       let image := mapCoeffs (ZMod64.intCast prime.m)
       probedCandidate prime primeCoeffHom (image f) (image h) 1 == some false &&
-        (intBrownImage? 4 f h prime).isSome
+        (intBrownImage? 4 f h prime).isNone
   | none => false
 #guard
   let d := sqfDecomp (C 6 : P1)

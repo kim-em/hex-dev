@@ -539,15 +539,13 @@ def intBrownImageM {m : Type → Type v} [Monad m] (tick : m PUnit) {n : Nat}
           let corrected :=
             C (gammaImage * candidate.leadingCoeff⁻¹) * candidate
           -- The image is untrusted: only the integer candidate built from
-          -- it is certified.  It must divide both field images; cofactors
-          -- the probes find coprime accept it without a certificate, and
-          -- the field certificate is built only when they are inconclusive.
-          let accepted ←
-            match probedCandidate prime primeCoeffHom fImage hImage corrected with
-            | some true => pure true
-            | none => pure false
-            | some false =>
-                Option.isSome <$> checkedCandidateM tick fImage hImage corrected
+          -- it is certified.  It must divide both field images, with
+          -- cofactors the probes find coprime; when they are inconclusive
+          -- twice the prime is skipped.  A cofactor certificate here would
+          -- certify nothing the prime layer keeps, and a multivariate PRS
+          -- over a field can take minutes.
+          let accepted :=
+            probedCandidate prime primeCoeffHom fImage hImage corrected == some true
           if !accepted then pure none
           else
             -- Keep the gamma-scaled candidate, not the field-normalized
