@@ -313,8 +313,9 @@ inverse packet readers can use these dictionaries together with equal supplied
 queries and derivative prefixes. Their equality theorems preserve acceptance,
 rejection and the complete original-owner record. `QueryOperations` supplies
 proved computations of those queries, the actual remainder and native inverse
-candidate. Inverse reconstruction can check that equal candidate without a
-second ordinary xgcd computation.
+candidate. Inverse reconstruction can check that equal candidate without
+recomputing the native inverse (pseudo-division by a linear remainder, or the
+extended gcd).
 
 `Element.pack` takes a reduction function proved equal to the context's actual
 storage reduction. Supplied sign facts are looked up by the exact retained
@@ -375,6 +376,12 @@ For a checked inverse of `q(α)`:
 1. Decide `q(α) ≠ 0` by total sign determination. For the total field inverse,
    return zero when this test is false; the checked nonzero inverse returns
    `none`. Some other root of `p` making `q` nonzero is irrelevant.
+   If the remainder `r = b·X + a` of `q` modulo `p` is linear and
+   pseudo-division `bⁿ·p = Q·r + c` leaves a nonzero constant `c`, return
+   `−Q(α)/c` after one checked scalar inversion; this is a pseudo-Bézout
+   identity with `h = p`. Steps 2–4 are skipped and this result replaces the
+   extended gcd of step 5, whose certificate, that the product with the
+   original operand is one, is still required.
 2. Compute `g=gcd(p,q)` using the predecessor field operations. Since `g | q`,
    `g(α) ≠ 0`. If `degree g>0`, set `h=p/g` by exact division, retain
    `p=g*h`, and prove `h(α)=0`, `h` squarefree and `gcd(h,q)=1`. Squarefreeness

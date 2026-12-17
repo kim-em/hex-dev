@@ -98,27 +98,59 @@ variable {E : Type} [Zero E] [DecidableEq E] [One E] [Add E] [Neg E]
   [Sub E] [Mul E] [Inv E] [Div E] [NatCast E] {sign : E → Int}
   {context : Algebraic.Context E Unit sign ()}
 
-/-- Follow the production inverseCandidate: the scaled xgcdLeft against the defining
-polynomial, and only when its gcd is not a nonzero constant, inverseFactor and the scaled
-xgcdLeft against the complementary factor. The split event observes the already computed local gcd.
-These events count only the local inverse sites; gcd calls within other kernels are not
-counted. -/
+/-- Follow the production inverseCandidate (`Algebraic.invert`). One `inverse_direct`
+event covers the direct phase: the first division of the operand by the defining
+polynomial, then either pseudo-division of the defining polynomial by a linear
+remainder, when its pseudo-remainder is a nonzero constant (an `inverse_linear` event,
+which runs no xgcdLeft), or the scaled xgcdLeft continued against the defining polynomial. Only when that gcd is not a nonzero
+constant do inverseFactor and the scaled xgcdLeft against the complementary factor
+follow. The split event observes the already computed local gcd. These events count
+only the local inverse sites; gcd calls within other kernels are not counted. -/
 def inverseRaw (trace : Bool) (depth : Nat) (a : Algebraic.Element context) : DensePoly E :=
-  let direct := traceOp trace depth "inverse_direct"
-    (fun _ => Scaled.xgcdLeftInv a.polynomial context.root.raw.head)
-  if direct.1.gcd.size = 1 then
-    DensePoly.scale (Scaled.recip direct.1.gcd direct.2) direct.1.left
-  else
-    let factors := traceOp trace depth "inverse_gcd" (fun _ => a.inverseFactor)
-    let factors := traceOp (trace && factors.1.natDegree > 0) depth "split" (fun _ => factors)
-    let eg := traceOp trace depth "inverse_xgcd"
-      (fun _ => Scaled.xgcdLeftInv a.polynomial factors.2)
-    DensePoly.scale (Scaled.recip eg.1.gcd eg.2) eg.1.left
+  let head := context.root.raw.head
+  let direct : DensePoly E ⊕ (DensePoly.XGCDLeftResult E × Option E) :=
+    traceOp trace depth "inverse_direct" fun _ =>
+      if head.isZero then .inr (Scaled.xgcdLeftInv a.polynomial head)
+      else
+        let first := Scaled.divModInv a.polynomial head
+        let r := first.1.2
+        let rest := fun (_ : Unit) => Sum.inr
+          (Scaled.xgcdLeftAuxInv head 0 r (1 - first.1.1 * 0) first.2
+            (a.polynomial.size + head.size))
+        if r.size = 2 then
+          let qc := DensePoly.pseudoDivMod head r
+          if qc.2.size = 1 then
+            .inl (traceOp trace depth "inverse_linear"
+              fun _ => DensePoly.scale qc.2.leadingCoeff⁻¹ (0 - qc.1))
+          else rest ()
+        else rest ()
+  match direct with
+  | .inl inverse => inverse
+  | .inr direct =>
+    if direct.1.gcd.size = 1 then
+      DensePoly.scale (Scaled.recip direct.1.gcd direct.2) direct.1.left
+    else
+      let factors := traceOp trace depth "inverse_gcd" (fun _ => a.inverseFactor)
+      let factors := traceOp (trace && factors.1.natDegree > 0) depth "split" (fun _ => factors)
+      let eg := traceOp trace depth "inverse_xgcd"
+        (fun _ => Scaled.xgcdLeftInv a.polynomial factors.2)
+      DensePoly.scale (Scaled.recip eg.1.gcd eg.2) eg.1.left
 
 theorem inverseRaw_eq (trace : Bool) (depth : Nat) (a : Algebraic.Element context) :
     inverseRaw trace depth a = a.inverseCandidate := by
-  simp only [inverseRaw, traceOp_eq]
-  rfl
+  simp only [inverseRaw, traceOp_eq, Algebraic.Element.inverseCandidate,
+    Algebraic.Element.invert, Algebraic.Element.inverseFactor]
+  by_cases h₀ : context.root.raw.head.isZero = true
+  · simp only [h₀, ↓reduceIte, Algebraic.Element.inversePolynomial,
+      Algebraic.Element.inverseFinish]
+  · simp only [h₀, Bool.false_eq_true, ↓reduceIte]
+    by_cases h₁ : (Scaled.divModInv a.polynomial context.root.raw.head).1.2.size = 2
+    · simp only [h₁, ↓reduceIte]
+      by_cases h₂ : (DensePoly.pseudoDivMod context.root.raw.head
+          (Scaled.divModInv a.polynomial context.root.raw.head).1.2).2.size = 1
+      · simp only [h₂, ↓reduceIte]
+      · simp only [h₂, ↓reduceIte, Algebraic.Element.inverseFinish]
+    · simp only [h₁, ↓reduceIte, Algebraic.Element.inverseFinish]
 
 private def treeNodes : Replay E Unit → Nat
   | .leaf _ => 1

@@ -282,7 +282,9 @@ inversion algorithm. For selected
 `gcd(h,q)=1`. A nonconstant gcd gives `1≤degree h<degree p`; constant gcd
 needs no persistent change. Accepted `A*q+B*h=1` yields inverse `A(α)`.
 For a pseudo-Bézout identity with right side `c≠0`, the inverse is `A(α)/c`,
-with checked scalar inversion. The returned value times the original is one.
+with checked scalar inversion. A linear remainder `r` with nonzero constant
+pseudo-remainder `c` of `bⁿ·p = Q·r + c` gives `(−Q)·q ≡ c (mod p)` and inverse
+`−Q(α)/c`. The returned value times the original is one.
 
 `Context.transport_sound` quantifies over the full finite live context DAG,
 not just the inverted element. Re-encode `α` using derivatives of **h**,
@@ -1182,7 +1184,7 @@ consumer's finite conjunction.
 ### Inverse equations
 
 `Algebraic.Packing.Inverse` binds a nonzero native operand, its exact
-local gcd/Bézout candidate and checked signs for the operand and the
+native inverse candidate (`Element.invert`) and checked signs for the operand and the
 operand-times-output-minus-one equation. `Inverse.eval_inv` proves the
 inverse equation from the reached finite predecessor product and subtraction
 operations, with preservation of zero and one. `Inverse.realize_many` chooses
@@ -1213,8 +1215,8 @@ With a lawful predecessor interpretation into a real-closed field,
 scalar fact for the exact reduced key. A tower model in a non-Archimedean field
 is sufficient; an interpretation into ℝ is not required.
 `Packing.Inverse.build?_success` derives production for a nonzero operand and
-the exact native candidate, including sign-query success and the gcd/cofactor
-inverse equation. `Packing.Inverse.produce_success` composes both actual
+the exact native candidate, including sign-query success and the inverse
+equation, from a linear pseudo-division or from the gcd/cofactor. `Packing.Inverse.produce_success` composes both actual
 producers from that reduced-key fact, and `Packing.build?_bindings` and
 `Packing.Inverse.build?_argument` prove literal key and operand retention.
 The lawful predecessor model and presence of the reduced-key fact remain
@@ -1637,9 +1639,9 @@ and inverse `readPacketOperations?` readers validate the literal graph with
 these operations, then select equal supplied queries at the original owner.
 Their result-equality theorems include rejection and the entire returned record.
 `QueryOperations` computes original reduction, derivative prefixes, packing
-differences, inverse equations and native splitting candidates with the supplied
-operations. An inverse's equal supplied candidate is checked without executing
-ordinary xgcd a second time. `NativeReaders` builds these reader expressions
+differences, inverse equations and native inverse candidates (`Element.invert`)
+with the supplied operations. An inverse's equal supplied candidate is checked
+without recomputing the native inverse. `NativeReaders` builds these reader expressions
 from the typed predecessor operations. The [`KernelReplay.NativeReaders`](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/KernelReplay/NativeReaders.lean)
 fixture independently checks the original generator and canonical-zero packing
 requests, stored operands and native inverse candidate with the ordinary kernel.
@@ -1650,7 +1652,7 @@ by the caller.
 predecessor packing, stored-sign and inverse inventories. Each scalar reader
 collects only records at earlier original owners. Packing compares its literal
 supplied remainder with the original reduction; inversion checks the equal
-native splitting candidate and retained operand. Native execution exports only
+native inverse candidate and retained operand. Native execution exports only
 integer tags and JSON. Every resulting record is independently checked by its
 original reader and the ordinary kernel. Closed checked records are retained as
 private definitions, kernel checked before registration and compiled once per

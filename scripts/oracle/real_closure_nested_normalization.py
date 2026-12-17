@@ -213,7 +213,7 @@ def trace_data(path):
                 len(key.split(':')) == 2 and key.split(':')[0].isdecimal() and
                 key.split(':')[1] in {'add', 'sub', 'neg', 'mul', 'inv', 'div', 'sign', 'zero',
                                       'eq', 'split', 'inverse_gcd', 'inverse_xgcd',
-                                      'inverse_direct'} and
+                                      'inverse_direct', 'inverse_linear'} and
                 type(value) is int and value >= 0 for key, value in aggregate.items()),
                 'bad callback aggregate')
         elif active and line.startswith('NESTED '):
@@ -257,10 +257,15 @@ def validate_trace(row, trace):
     # The direct extended gcd against the defining polynomial runs before the split; traces
     # recorded before it existed have no such event.
     require(counts.get(f'{depth}:inverse_direct', 1) == 1, 'trace inverse_direct disagrees with row')
+    # The top-level inversion splits, so it cannot end at a linear remainder.
+    require(counts.get(f'{depth}:inverse_linear', 0) == 0, 'trace inverse_linear disagrees with row')
     for key, value in counts.items():
         level, operation = key.split(':')
         require(operation != 'inverse_direct' or value <= counts.get(f'{level}:inv', 0),
                 'trace has more direct inverse sites than inversions')
+        # A linear remainder inverted by pseudo-division ends the direct phase without xgcdLeft.
+        require(operation != 'inverse_linear' or value <= counts.get(f'{level}:inverse_direct', 0),
+                'trace has more linear inverses than direct inverse sites')
     operations = trace['operation_counts']
     if operations is not None:
         require(operations['poly_gcd'] == sum(value for key, value in counts.items()
@@ -268,7 +273,8 @@ def validate_trace(row, trace):
                 'polynomial gcd does not match observed inverse sites')
         require(operations['poly_xgcd_left'] == sum(value for key, value in counts.items()
                                                     if key.endswith(':inverse_xgcd') or
-                                                    key.endswith(':inverse_direct')),
+                                                    key.endswith(':inverse_direct')) -
+                sum(value for key, value in counts.items() if key.endswith(':inverse_linear')),
                 'polynomial xgcdLeft does not match observed inverse sites')
 
 
