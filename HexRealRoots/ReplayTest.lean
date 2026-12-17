@@ -59,16 +59,21 @@ example : orderedAdjacent (p := DensePoly.ofCoeffs #[(-1 : Int), 0, 1])
 
 /-- A degree-1024 polynomial, `∑_{i ≤ 1024} ((i mod 7) − 3) xⁱ`, built from a list so
 that the kernel constructs it in linear time. Certificates evaluate
-`ZPoly.evalDyadic` by kernel reduction, so these checks fail with
-`(kernel) deep recursion detected` if its coefficient fold stops being linear. -/
+`ZPoly.evalDyadic` by kernel reduction, so its cost there must be linear in the
+degree. The checks below run under a fixed kernel heartbeat budget, several
+times what the linear folds need; a quadratic fold exceeds it and a deeply
+nested one fails with `(kernel) deep recursion detected`. -/
 def evalPoly : ZPoly :=
   DensePoly.ofCoeffs ((List.range 1025).map fun i => ((i % 7 : Nat) : Int) - 3).toArray
 
 -- Integer points take the unnormalized numerator fold: `p(1) = −6`, `p(−1) = −2`.
+set_option maxHeartbeats 8000 in
 example : (ZPoly.evalDyadic evalPoly 1 == Dyadic.ofInt (-6)) = true := by decide +kernel
+set_option maxHeartbeats 8000 in
 example : (ZPoly.evalDyadic evalPoly (-1) == Dyadic.ofInt (-2)) = true := by decide +kernel
 
 -- Fractional points take the normalized dyadic fold: `p(1/2) < 0`.
+set_option maxHeartbeats 8000 in
 example : dyadicSign (ZPoly.evalDyadic evalPoly ((Dyadic.ofInt 1) >>> (1 : Int))) = -1 := by
   decide +kernel
 
