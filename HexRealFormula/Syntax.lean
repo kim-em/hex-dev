@@ -470,6 +470,38 @@ def evalRat (p : QF n) (ρ : Fin n → Rat) : Bool :=
   | .and p q => p.evalRat ρ && q.evalRat ρ
   | .or p q => p.evalRat ρ || q.evalRat ρ
 
+/-- `evalRat` reading the valuation from a table, which is built when a term
+first reads a coordinate and shared after that. -/
+def evalRatTab (v : Thunk (Array Rat)) (hv : v.get.size = n) : QF n → Bool
+  | .atom a => a.cmp.evalRat
+      (MvPoly.eval₂ (fun (z : Int) => (z : Rat)) (fun i => v.get[i.1]'(hv ▸ i.2)) a.p)
+  | .tt => true | .ff => false
+  | .not p => !evalRatTab v hv p
+  | .and p q => evalRatTab v hv p && evalRatTab v hv q
+  | .or p q => evalRatTab v hv p || evalRatTab v hv q
+
+/-- Compiled `evalRat`: the valuation is tabulated at most once per call, so a
+valuation that is itself computed, such as a prefix extended one coordinate
+at a time, is not recomputed at every coordinate of every term, and an
+evaluation that reads no coordinate does not call it. -/
+def evalRatFast (p : QF n) (ρ : Fin n → Rat) : Bool :=
+  evalRatTab (Thunk.mk fun _ => Array.ofFn ρ) Array.size_ofFn p
+
+@[csimp] theorem evalRat_eq_fast : @evalRat = @evalRatFast := by
+  funext n p ρ
+  unfold evalRatFast
+  induction p with
+  | atom a =>
+    simp only [evalRat, evalRatTab]
+    congr 1; congr 1
+    funext i
+    exact (Array.getElem_ofFn ..).symm
+  | tt => rfl
+  | ff => rfl
+  | not p ih => simp only [evalRat, evalRatTab, ih]
+  | and p q ihp ihq => simp only [evalRat, evalRatTab, ihp, ihq]
+  | or p q ihp ihq => simp only [evalRat, evalRatTab, ihp, ihq]
+
 end QF
 
 /-- Real quantifier kinds. -/

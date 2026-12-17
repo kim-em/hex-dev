@@ -77,18 +77,35 @@ def Body.decode (n : Nat) : Body → Option (RealFormula.QF n)
   | .and p q => return .and (← p.decode n) (← q.decode n)
   | .or p q => return .or (← p.decode n) (← q.decode n)
 
-/-- An exponent list of exactly `n` entries, converted to a monomial in one walk.
-The array grows with the exponents read, so a malformed arity allocates nothing
-in advance. -/
-def monoOfList? (n : Nat) (e : List Nat) : Option (Mono n) :=
-  let a := e.foldl (fun a x => a.push x) #[]
-  if h : a.size = n then some ⟨a, h⟩ else none
+/-- Push the exponents onto `a`, stopping with `none` at the first exponent past
+the arity `n`. -/
+def monoPush (n : Nat) : List Nat → Array Nat → Option (Array Nat)
+  | [], a => some a
+  | x :: xs, a => if a.size < n then monoPush n xs (a.push x) else none
 
-private theorem foldl_push (e : List Nat) (acc : Array Nat) :
-    e.foldl (fun a x => a.push x) acc = acc ++ e.toArray := by
-  induction e generalizing acc with
-  | nil => simp
-  | cons x xs ih => simp [ih]
+theorem monoPush_eq (n : Nat) (e : List Nat) (a : Array Nat) (h : a.size ≤ n) :
+    monoPush n e a = if e.length ≤ n - a.size then some (a ++ e.toArray) else none := by
+  induction e generalizing a with
+  | nil => simp [monoPush]
+  | cons x xs ih =>
+    by_cases hx : a.size < n
+    · rw [monoPush, ite_eq_left hx, ih (a.push x) (by simp; omega)]
+      simp only [Array.size_push, List.length_cons]
+      by_cases hl : xs.length ≤ n - (a.size + 1)
+      · rw [ite_eq_left hl, ite_eq_left (by omega)]
+        simp
+      · rw [ite_eq_right hl, ite_eq_right (by omega)]
+    · rw [monoPush, ite_eq_right hx, ite_eq_right (by simp; omega)]
+
+/-- An exponent list of exactly `n` entries, converted to a monomial in one walk.
+The array grows with the exponents read, and the walk stops at the first
+exponent past the arity: it pushes at most `n` exponents and reads at most
+`n + 1` list cells, so a long malformed list is rejected without reading its
+tail. -/
+def monoOfList? (n : Nat) (e : List Nat) : Option (Mono n) :=
+  match monoPush n e #[] with
+  | some a => if h : a.size = n then some ⟨a, h⟩ else none
+  | none => none
 
 /-- Checked monomials of a term list, each exponent list converted once. -/
 def monoTerms? (n : Nat) : MvPoly.Kernel.PolyList Int → Option (List (Mono n × Int))
@@ -101,13 +118,18 @@ def monoTerms? (n : Nat) : MvPoly.Kernel.PolyList Int → Option (List (Mono n �
 theorem monoOfList?_eq (n : Nat) (e : List Nat) :
     monoOfList? n e = if e.length = n then some (MvPoly.Kernel.mono n e) else none := by
   by_cases h : e.length = n
-  · simp only [monoOfList?, foldl_push, List.size_toArray, h, Array.empty_append, ↓reduceDIte, ↓reduceIte, Option.some.injEq]
+  · rw [monoOfList?, monoPush_eq n e #[] (by simp), ite_eq_left (by simp; omega)]
+    simp only [Array.empty_append, List.size_toArray, h, ↓reduceDIte, ↓reduceIte, Option.some.injEq]
     apply Vector.ext
     intro i hi
     simp only [MvPoly.Kernel.mono, Hex.Vector.getElem_ofFn']
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (show i < e.length by omega)]
     simp
-  · simp [monoOfList?, h]
+  · rw [monoOfList?, monoPush_eq n e #[] (by simp), ite_eq_right h]
+    simp only [List.size_toArray, List.length_nil, Nat.sub_zero, Array.empty_append]
+    by_cases hl : e.length ≤ n
+    · rw [ite_eq_left hl]; simp [h]
+    · rw [ite_eq_right hl]
 
 theorem monoTerms?_eq (n : Nat) (p : MvPoly.Kernel.PolyList Int) :
     monoTerms? n p = if p.all (fun t => t.1.length == n) then
@@ -264,12 +286,6 @@ reverse, emitted in one pass. -/
 def Poly.kernelTerms (p : Poly n) : MvPoly.Kernel.PolyList Int :=
   p.terms.foldl (fun acc t => (t.1.toList, t.2) :: acc) []
 
-private theorem foldl_cons_eq {α β : Type} (g : α → β) (l : List α) (acc : List β) :
-    l.foldl (fun acc t => g t :: acc) acc = (l.map g).reverse ++ acc := by
-  induction l generalizing acc with
-  | nil => rfl
-  | cons t ts ih => simp [ih]
-
 /-- The fixed lexicographic order makes the reversed term list canonical, so
 `Kernel.toList` returns it without normalizing. -/
 theorem Poly.kernelTerms_eq (p : Poly n) : p.kernelTerms = MvPoly.Kernel.toList p := by
@@ -289,7 +305,7 @@ theorem Poly.kernelTerms_eq (p : Poly n) : p.kernelTerms = MvPoly.Kernel.toList 
       obtain ⟨u, hu, rfl⟩ := List.mem_map.mp (List.mem_reverse.mp ht)
       exact p.nonzero u hu
   unfold Poly.kernelTerms
-  rw [← Array.foldl_toList, foldl_cons_eq, List.append_nil]
+  rw [← Array.foldl_toList, List.foldl_flip_cons_eq_append, List.append_nil]
   unfold MvPoly.Kernel.toList
   simp only [hrev, ↓reduceIte]
   rfl
