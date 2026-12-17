@@ -1,0 +1,48 @@
+# Kissing-number formula kissing_3_3 (9 coordinates, 3 equational constraints), projection levels
+# from an out-of-tree harness (KissL.lean.txt; the equational-constraint variant passes `ec`),
+# measured before #11584 and #11592. Prefixed lines are copied from the harness logs with their
+# line numbers; concurrent runs shared the [lazard] tag, so only lines identified by N=9 or by
+# their unique sizes are kept.
+## Lazard's operator (pl1.log)
+pl1: [lazard] N=9 eqs=3 eqfactors=3 initial=[0, 0, 1, 0, 0, 2, 0, 0, 3]
+pl1: [lazard] k=8 fam=3 pairs=3 disjointPairs=0 termsProdShareDisjoint=0/1000 terms=24 maxterms=10 maxdegk=2
+pl1: [lazard]   norm nonprim=0 nonsqfree=0 const=0 negdup=0 reducible=0 (6ms)
+pl1: [lazard]   primCert firstFail=none msToFirstFail=0 fails=[] checked=3 total=0ms
+pl1: [lazard]   raw=12 constRaw=3 facs=9 distinct=8 nonconstDistinct=8 proj=6ms factor=5ms
+pl1: [lazard] k=7 fam=8 pairs=28 disjointPairs=0 termsProdShareDisjoint=0/1000 terms=143 maxterms=74 maxdegk=2
+pl1: [lazard] k=6 fam=43 pairs=903 disjointPairs=204 termsProdShareDisjoint=6/1000 terms=2560 maxterms=662 maxdegk=4
+pl1: [lazard]   primCert firstFail=(some 7) msToFirstFail=953 fails=[7, 11, 18, 23, 24, 25] checked=28 total=61635ms
+pl1: [lazard]   STOP pairs>300
+pl1: [lazard] done sizes=[0, 0, 3, 0, 0, 6, 43, 8, 3] total=73505ms
+## Equational-constraint projection (pl1.log)
+pl1: [lazard+ec] N=9 eqs=3 eqfactors=3 initial=[0, 0, 1, 0, 0, 2, 0, 0, 3]
+pl1: [lazard+ec] k=8 fam=3 pairs=3 disjointPairs=0 termsProdShareDisjoint=0/1000 terms=24 maxterms=10 maxdegk=2
+pl1: [lazard+ec]   norm nonprim=0 nonsqfree=0 const=0 negdup=0 reducible=0 (7ms)
+pl1: [lazard+ec]   primCert firstFail=none msToFirstFail=0 fails=[] checked=3 total=0ms
+pl1: [lazard+ec]   ec member terms=4 otherECs=0
+pl1: [lazard+ec]   raw=5 constRaw=1 facs=4 distinct=3 nonconstDistinct=3 proj=0ms factor=2ms
+pl1: [lazard+ec] k=7 fam=3 pairs=3 disjointPairs=0 termsProdShareDisjoint=0/1000 terms=39 maxterms=18 maxdegk=2
+pl1: [lazard+ec]   norm nonprim=0 nonsqfree=0 const=0 negdup=0 reducible=0 (7ms)
+pl1: [lazard+ec]   primCert firstFail=none msToFirstFail=0 fails=[] checked=3 total=43ms
+pl1: [lazard+ec]   raw=12 constRaw=1 facs=18 distinct=14 nonconstDistinct=14 proj=27ms factor=958ms
+pl1: [lazard+ec] k=6 fam=10 pairs=45 disjointPairs=26 termsProdShareDisjoint=111/1000 terms=236 maxterms=78 maxdegk=2
+pl1: [lazard+ec]   norm nonprim=0 nonsqfree=0 const=0 negdup=0 reducible=0 (49ms)
+pl1: [lazard+ec]   primCert firstFail=none msToFirstFail=0 fails=[] checked=10 total=18585ms
+## Equational-constraint projection, factorization times above 0.8 s (pl2.log)
+pl2: [KissE] N=9 eqs=3 eqfactors=3 initial=[0, 0, 1, 0, 0, 2, 0, 0, 3]
+pl2: [KissE] k=8 fam=3 pairs=3 disjointPairs=0 termsProdShareDisjoint=0/1000 terms=24 maxterms=10 maxdegk=2
+pl2: [KissE]   norm nonprim=0 nonsqfree=0 const=0 negdup=0 reducible=0 (5ms)
+pl2: [KissE]   primCert firstFail=none msToFirstFail=0 fails=[] checked=3 total=0ms
+pl2: [KissE]   ec member terms=4 otherECs=0
+pl2: [KissE]   raw=5 constRaw=1 facs=4 distinct=3 nonconstDistinct=3 proj=1ms factor=2ms
+pl2: [KissE] k=7 fam=3 pairs=3 disjointPairs=0 termsProdShareDisjoint=0/1000 terms=39 maxterms=18 maxdegk=2
+pl2: [KissE]   norm nonprim=0 nonsqfree=0 const=0 negdup=0 reducible=0 (7ms)
+pl2: [KissE]   primCert firstFail=none msToFirstFail=0 fails=[] checked=3 total=41ms
+pl2: [KissE]     factor raw[1] terms=902 tdeg=12 -> 2 factors [78, 78] 811ms
+pl2: [KissE]   raw=12 constRaw=1 facs=18 distinct=14 nonconstDistinct=14 proj=28ms factor=931ms
+pl2: [KissE] k=6 fam=10 pairs=45 disjointPairs=26 termsProdShareDisjoint=111/1000 terms=236 maxterms=78 maxdegk=2
+pl2: [KissE]   norm nonprim=0 nonsqfree=0 const=0 negdup=0 reducible=0 (48ms)
+pl2: [KissE]   primCert firstFail=none msToFirstFail=0 fails=[] checked=10 total=16710ms
+pl2: [KissE]     factor raw[19] terms=432 tdeg=12 -> 1 factors [432] 36334ms
+pl2: [KissE]     factor raw[24] terms=432 tdeg=12 -> 1 factors [432] 40262ms
+pl2: [KissE]     factor raw[26] terms=1571 tdeg=16 -> 2 factors [139, 45] 144224ms

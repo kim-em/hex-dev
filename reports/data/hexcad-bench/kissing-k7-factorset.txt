@@ -1,0 +1,2 @@
+td k=8 fam=3 raw=12 nonzero=12 skipped=4 sameSet=true factorSetM_ms=[3, 2, 2, 2] factorSetDivM_ms=[2, 2, 2, 2]
+td k=7 fam=8 raw=52 nonzero=52 skipped=13 sameSet=true factorSetM_ms=[109490, 108449, 106885, 107229] factorSetDivM_ms=[14709, 14656, 14217, 14416]

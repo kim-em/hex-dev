@@ -1,0 +1,32 @@
+run: 1 benchmark(s) produced zero verdict-eligible rows: Hex.CAD.Bench.liftLines
+Hex.CAD.Bench.liftLines    expected complexity: n * n * n * n    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=d0bd36d-dirty, 2026-12-17T11:19:46Z, host=shared-build-host
+  param  per-call    repeats  C
+      0  701.000 ns  ×2^18    C=— [<floor] [trial 1/4]
+      1    1.517 ms  ×2^7     C=— [<floor] [trial 1/4]
+      2    7.439 ms  ×2^5     C=— [<floor] [trial 1/4]
+      4   45.903 ms  ×2^2     C=— [<floor] [trial 1/4]
+      8  351.649 ms  ×2^0     C=— [<floor] [trial 1/4]
+     16    —         —        C=— [killed at cap] [trial 1/4]
+      0  700.000 ns  ×2^18    C=— [<floor] [trial 2/4]
+      0  707.000 ns  ×2^18    C=— [<floor] [trial 3/4]
+      0  691.000 ns  ×2^18    C=— [<floor] [trial 4/4]
+      1    1.507 ms  ×2^7     C=— [<floor] [trial 2/4]
+      1    1.507 ms  ×2^7     C=— [<floor] [trial 3/4]
+      1    1.508 ms  ×2^7     C=— [<floor] [trial 4/4]
+      2    7.535 ms  ×2^5     C=— [<floor] [trial 2/4]
+      2    7.441 ms  ×2^5     C=— [<floor] [trial 3/4]
+      2    7.460 ms  ×2^5     C=— [<floor] [trial 4/4]
+      4   45.978 ms  ×2^2     C=— [<floor] [trial 2/4]
+      4   45.749 ms  ×2^2     C=— [<floor] [trial 3/4]
+      4   46.015 ms  ×2^2     C=— [<floor] [trial 4/4]
+      8  356.453 ms  ×2^0     C=— [<floor] [trial 2/4]
+      8  352.050 ms  ×2^0     C=— [<floor] [trial 3/4]
+      8  354.853 ms  ×2^0     C=— [<floor] [trial 4/4]
+  verdict: inconclusive (cMin=—, cMax=—, β=—)
+  per-spawn floor (harness self-measurement): 42.112 ms
+  peak RSS: 76_880 kB..79_220 kB (across 20 ok row(s))
+  ‼ every measurement was below 10.000× the per-spawn floor (per-spawn floor ≈ 42.112 ms); the function is too fast for child-process measurement at the configured params. Try the following: raise `--param-ceiling`, wrap the function in a hot inner loop, or use `setup_fixed_benchmark` for a single-shot reading.
+  ‼ ladder stopped at param=16 after hitting the wallclock cap (`maxSecondsPerCall = 1.000s`); subsequent rungs in the schedule were skipped. Raise the cap if you need to reach further, or use `where { paramSchedule := .custom #[...] }` to pin a tractable rung set.
+  ‼ only 0 verdict-eligible row(s) survived warmup-trim + signal-floor filter; the verdict is below resolution. Lower `--warmup-fraction`, raise `--param-ceiling`, or use `where { paramSchedule := .custom #[...] }` to pin a tractable rung set.
+exported to reports/data/hexcad-bench/run1-liftLines.jsonl

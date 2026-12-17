@@ -556,7 +556,11 @@ over `n` lines each give `Θ(n⁴)`; isolating and sorting each stack's roots is
 `O(n log n)`, counting rational operations as unit cost).
 Kahan's ellipse with free centre and free axis (four coordinates, two
 bound) and the Davenport–Heintz family `Φ_k` beyond `k = 1` are the
-doubly exponential stress cases.
+doubly exponential stress cases. They are fixed registrations, with no
+scaling claim: Kahan's ellipse under McCallum's and Lazard's operators and
+`Φ_2(x, 1)` under Lazard's. Collins' operator on Kahan's ellipse and
+`Φ_3(x, 1)` exceed the measurement caps
+([hexcad-performance](../../reports/hexcad-performance.md)).
 
 ## References
 
