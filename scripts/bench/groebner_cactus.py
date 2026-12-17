@@ -172,7 +172,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-from scripts.bench import fetch_raw  # noqa: E402
+from scripts.bench import fetch_raw, groebner_comparator_capsule as packer  # noqa: E402
 
 RESULTS = ROOT / "reports/bench-results"
 RECORDS = RESULTS / "hexgroebner-cactus.json"
@@ -1703,7 +1703,7 @@ def register_revision(sweep: Path, freeze: Path, previous_freeze: Path | None, c
         if capsule.exists() or fetch_raw.listed(capsule):
             raise SystemExit(f"{capsule.name} exists; records are never overwritten")
         staged = stage / name
-        shutil.copytree(sweep, staged)
+        stage_sweep(sweep, staged)
         shutil.copy2(freeze / "manifest.json", staged / "hex-freeze-manifest.json")
         if previous_freeze is not None:
             shutil.copy2(previous_freeze / "manifest.json", staged / "hex-previous-freeze-manifest.json")
@@ -1738,6 +1738,21 @@ def register_revision(sweep: Path, freeze: Path, previous_freeze: Path | None, c
         shutil.rmtree(stage, ignore_errors=True)
         lock.close()
     return entry
+
+
+def stage_sweep(sweep: Path, staged: Path) -> None:
+    """Copy `sweep` to `staged` for packing, hard-linking the process outputs
+    the capsule packer omits. The packer only hashes and unlinks those, so the
+    sweep keeps them unchanged; every file it may rewrite is a real copy."""
+    def copy(source, target):
+        if Path(source).suffix in packer.OUTPUTS and os.stat(source).st_size > packer.MAX_OUTPUT:
+            try:
+                os.link(source, target)
+                return target
+            except OSError:
+                pass  # another file system, or no hard links: copy instead
+        return shutil.copy2(source, target)
+    shutil.copytree(sweep, staged, copy_function=copy)
 
 
 def register(sweep: Path, freeze: Path, commit: str, pr: int | None, comparator: str | None, harness: str,
@@ -1825,7 +1840,7 @@ def register(sweep: Path, freeze: Path, commit: str, pr: int | None, comparator:
         if (capsule.exists() or fetch_raw.listed(capsule)) and capsule not in retired:
             raise SystemExit(f"{capsule.name} exists; records are never overwritten")
         staged = stage / name
-        shutil.copytree(sweep, staged)
+        stage_sweep(sweep, staged)
         shutil.copy2(freeze / "manifest.json", staged / "hex-freeze-manifest.json")
         if method2:
             shutil.copy2(previous_freeze / "manifest.json", staged / "hex-previous-freeze-manifest.json")
