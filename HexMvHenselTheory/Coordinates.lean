@@ -82,37 +82,23 @@ def view (i : Fin (n + 1)) :
     view i (X (i.succAbove j)) = Polynomial.C (X j) := by
   simp [view, finSuccEquiv'_succAbove, optionEquivLeft_X_some]
 
-/-- The recursive view is evaluation at the polynomial variable and the
-constant coefficient variables. -/
-private theorem view_eq_aeval (i : Fin (n + 1)) (P : MvPolynomial (Fin (n + 1)) ℤ) :
-    view i P = aeval (Fin.insertNth (α := fun _ => Polynomial (MvPolynomial (Fin n) ℤ)) i
-      Polynomial.X fun j => Polynomial.C (X j)) P := by
-  change (view i).toAlgHom P = _
-  congr 1
-  apply MvPolynomial.algHom_ext
-  intro k
-  refine Fin.succAboveCases i ?_ (fun j => ?_) k <;> simp
-
-/-- Monomials of the remaining variables. -/
-private theorem prod_X_pow (t : Fin n → ℕ) (c : ℤ) :
-    C c * ∏ j, (X j : MvPolynomial (Fin n) ℤ) ^ t j =
-      monomial (Finsupp.equivFunOnFinite.symm t) c := by
-  rw [monomial_eq, Finsupp.prod_fintype _ _ (fun _ => pow_zero _)]
-  rfl
-
-/-- The univariate view in `x_i` of the monomial `c x^s` is the constant monomial in the remaining
-variables times `X ^ s i`. -/
-private theorem view_monomial (i : Fin (n + 1)) (s : Fin (n + 1) →₀ ℕ) (c : ℤ) :
-    view i (monomial s c) =
-      Polynomial.C (monomial
-          (Finsupp.equivFunOnFinite.symm fun j => s (i.succAbove j)) c) *
-        Polynomial.X ^ s i := by
-  rw [view_eq_aeval, aeval_monomial, Finsupp.prod_fintype _ _ (fun _ => pow_zero _),
-    Fin.prod_univ_succAbove _ i, ← prod_X_pow]
-  simp only [Fin.insertNth_apply_same, Fin.insertNth_apply_succAbove,
-    ← Polynomial.C_pow, ← map_prod, Polynomial.algebraMap_apply,
-    MvPolynomial.algebraMap_eq, Polynomial.C_mul]
-  ring
+/-- Coefficients of the recursive view are coefficients of the source at the
+exponent vector with the main exponent inserted. -/
+theorem coeff_coeff_view (i : Fin (n + 1)) (P : MvPolynomial (Fin (n + 1)) ℤ)
+    (k : ℕ) (d : Fin n →₀ ℕ) :
+    ((view i P).coeff k).coeff d =
+      P.coeff (Finsupp.equivFunOnFinite.symm (Fin.insertNth (α := fun _ => ℕ) i k d)) := by
+  have hd : d.optionElim k =
+      (Finsupp.equivFunOnFinite.symm (Fin.insertNth (α := fun _ => ℕ) i k d)).mapDomain
+        (finSuccEquiv' i) := by
+    ext o
+    rw [← (finSuccEquiv' i).apply_symm_apply o,
+      Finsupp.mapDomain_apply_of_injective (finSuccEquiv' i).injective]
+    cases o with
+    | none => simp [finSuccEquiv'_symm_none]
+    | some j => simp [finSuccEquiv'_symm_some]
+  rw [view, AlgEquiv.trans_apply, optionEquivLeft_coeff_coeff, renameEquiv_apply, hd,
+    coeff_rename_mapDomain _ (finSuccEquiv' i).injective]
 
 /-- Coefficients of the recursive view are coefficients of the source at the
 monomial with the main exponent inserted. -/
@@ -120,38 +106,17 @@ theorem coeff_view (i : Fin (n + 1)) (P : MvPolynomial (Fin (n + 1)) ℤ)
     (k : ℕ) (m : Mono n) :
     ((view i P).coeff k).coeff (HexMvPolyTheory.monoEquiv m) =
       P.coeff (HexMvPolyTheory.monoEquiv (MvPoly.insertVar i k m)) := by
-  induction P using MvPolynomial.induction_on' with
-  | monomial s c =>
-      rw [view_monomial, Polynomial.coeff_C_mul_X_pow, coeff_monomial]
-      have key :
-          s = HexMvPolyTheory.monoEquiv (MvPoly.insertVar i k m) ↔
-            k = s i ∧
-              Finsupp.equivFunOnFinite.symm (fun j => s (i.succAbove j)) =
-                HexMvPolyTheory.monoEquiv m := by
-        simp only [Finsupp.ext_iff, HexMvPolyTheory.monoEquiv_apply,
-          Finsupp.coe_equivFunOnFinite_symm]
-        constructor
-        · intro h
-          refine ⟨?_, fun j => ?_⟩
-          · have := h i
-            rw [this]
-            exact (MvPoly.degreeOf_insertVar i k m).symm
-          · rw [h, ← remainingVar_eq]
-            exact MvHensel.Frame.degreeOf_insertVar_remaining i k m j
-        · rintro ⟨hk, h⟩ x
-          refine Fin.succAboveCases i ?_ (fun j => ?_) x
-          · rw [hk]
-            exact (MvPoly.degreeOf_insertVar i (s i) m).symm
-          · rw [h, ← remainingVar_eq]
-            exact (MvHensel.Frame.degreeOf_insertVar_remaining i k m j).symm
-      split_ifs with hk hs hs
-      · rw [coeff_monomial, ite_eq_left (key.mp hs.symm).2.symm]
-      · rw [coeff_monomial, ite_eq_right fun ht => hs (key.mpr ⟨hk, ht.symm⟩).symm]
-      · exact absurd (key.mp hs.symm).1 hk
-      · simp
-  | add p q hp hq =>
-      rw [map_add, Polynomial.coeff_add]
-      simp [hp, hq]
+  rw [coeff_coeff_view]
+  congr 1
+  ext x
+  refine Fin.succAboveCases i ?_ (fun j => ?_) x
+  · simp only [Finsupp.coe_equivFunOnFinite_symm, Fin.insertNth_apply_same,
+      HexMvPolyTheory.monoEquiv_apply]
+    exact (MvPoly.degreeOf_insertVar i k m).symm
+  · simp only [Finsupp.coe_equivFunOnFinite_symm, Fin.insertNth_apply_succAbove,
+      HexMvPolyTheory.monoEquiv_apply]
+    rw [← remainingVar_eq]
+    exact (MvHensel.Frame.degreeOf_insertVar_remaining i k m j).symm
 
 variable {cmp : Mono (n + 1) → Mono (n + 1) → Ordering} [IsMonomialOrder cmp]
   {cmp' : Mono n → Mono n → Ordering} [IsMonomialOrder cmp']

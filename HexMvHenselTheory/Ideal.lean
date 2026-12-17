@@ -8,7 +8,6 @@ module
 
 public import HexMvHenselTheory.Coordinates
 public import Mathlib.RingTheory.MvPolynomial.Ideal
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 public section
 

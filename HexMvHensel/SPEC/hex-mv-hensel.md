@@ -1674,7 +1674,8 @@ whenever a lift exists, and returns it. The proof composes `lift_isLift`,
 `hex-mv-hensel-theory` states in Mathlib's language the objects the
 Mathlib-free layer computes with, transports the checked identities, and
 discharges the coefficient bound. Writing `e` for hex-mv-poly's
-`equiv : MvPoly (n+1) Int cmp ≃+* MvPolynomial (Fin (n+1)) ℤ`:
+`equiv : MvPoly (n+1) Int cmp ≃+* MvPolynomial (Fin (n+1)) ℤ` and `eZ` for
+hex-poly-z-theory's `equiv : ZPoly ≃+* Polynomial ℤ`:
 
 ```lean
 /-- The evaluation ideal as a Mathlib ideal. -/
@@ -1698,6 +1699,15 @@ theorem boxCongr_iff (d m) :
 
 theorem evalIdeal_pow_le_boxIdeal : evalIdeal i a ^ (Σ_j d j + 1) ≤ boxIdeal i a d
 
+/-- The recursive view in the main variable: Mathlib's `optionEquivLeft`
+after renaming along `finSuccEquiv' i`. -/
+def view (i : Fin (n+1)) :
+    MvPolynomial (Fin (n+1)) ℤ ≃ₐ[ℤ] Polynomial (MvPolynomial (Fin n) ℤ) :=
+  (renameEquiv ℤ (finSuccEquiv' i)).trans (optionEquivLeft ℤ (Fin n))
+
+@[simp] theorem view_X_self : view i (X i) = Polynomial.X
+@[simp] theorem view_X_succAbove : view i (X (i.succAbove j)) = Polynomial.C (X j)
+
 /-- `IsLiftOf` in Mathlib: product, images under `imageMap` (evaluation of
 the remaining variables), and leading coefficients of the recursive `view`. -/
 def IsLift (inp : Input n cmp cmp') (Fs : List (MvPolynomial (Fin (n+1)) ℤ)) : Prop
@@ -1714,6 +1724,18 @@ theorem irreducible_of_image_irreducible' (hv : valid inp = true)
     (h : check inp cert = true) (hprim : (view main (e inp.target)).IsPrimitive)
     (hirr : ∀ j < inp.images.length, Irreducible (eZ inp.images[j])) :
     ∀ j < cert.factors.length, Irreducible (e cert.factors[j])
+
+/-- `solveUni_spec` modulo the constant `q`, with only the premises its proof
+uses, all implied by `UniValid q images witness`. -/
+theorem solveUni_spec' (hq : 1 < q) (hw : witness.length = images.length)
+    (hpos : ∀ j < images.length, 0 < (eZ (images.getD j 0)).natDegree)
+    (hunit : ∀ j < images.length,
+      Int.gcd (images.getD j 0).leadingCoeff (q : ℤ) = 1)
+    (hid : ((witness.zip (complements images)).map fun x => eZ x.1 * eZ x.2).sum - 1 ∈
+      Ideal.span {(q : Polynomial ℤ)})
+    (hc : (reduceUni q c).natDegree < (uniProduct images).natDegree) :
+    (((solveUni q images witness c).zip (complements images)).map
+        fun x => eZ x.1 * eZ x.2).sum - eZ c ∈ Ideal.span {(q : Polynomial ℤ)}
 
 /-- The bound the Mathlib-free `lift_complete` takes as a hypothesis. -/
 theorem boundsFactors_coeffBound (h : valid inp = true) :
