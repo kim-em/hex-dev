@@ -82,9 +82,8 @@ private def sample (i : Fin 3) : Rat := (#[1 / 2, 1, -1] : Array Rat)[i.val]!
 #guard f.polys == [x * x + y - MvPoly.C 2, z - x]
 /-- info: 4 -/
 #guard_msgs in #eval (QF.or f f).polys.length
-#guard zero.support == []
-#guard a.support == [0, 1]
-#guard f.support == [0, 1, 2]
+/-- info: ([], [0, 1], [0, 1, 2]) -/
+#guard_msgs in #eval (zero.support, a.support, f.support)
 /-- info: 2 -/
 #guard_msgs in #eval a.degree 0
 /-- info: 0 -/
@@ -99,7 +98,8 @@ private def sample (i : Fin 3) : Rat := (#[1 / 2, 1, -1] : Array Rat)[i.val]!
 #guard (QF.not .tt : QF 3).nnf == .ff && (QF.not .ff : QF 3).nnf == .tt
 #guard (QF.not (.and .tt (.not .ff)) : QF 3).nnf == .or .ff .ff
 #guard (QF.not (.and a (.not b))).nnf == .or (.atom ⟨x*x+y-MvPoly.C 2, .gt⟩) b
-#guard (a.imp b).evalRat sample == false
+/-- info: false -/
+#guard_msgs in #eval (a.imp b).evalRat sample
 #guard (a.iff a).evalRat sample
 
 #guard (f.rename id) == f
@@ -117,11 +117,12 @@ private def sample (i : Fin 3) : Rat := (#[1 / 2, 1, -1] : Array Rat)[i.val]!
 #guard_msgs in #eval f.lift.degree 3
 #guard (f.lift.drop? 3) == some f
 #guard f.drop? 0 == none
+/-- `a` with its unused last coordinate removed. -/
+private def aDrop2 : QF 2 := .atom ⟨MvPoly.X 0 * MvPoly.X 0 + MvPoly.X 1 - MvPoly.C 2, .le⟩
 -- `drop` with the zero-degree hypothesis supplied by a match on the degree.
-#guard (match h : a.degree 2 with | 0 => some (a.drop 2 h) | _ + 1 => none) ==
-  some (.atom ⟨MvPoly.X 0 * MvPoly.X 0 + MvPoly.X 1 - MvPoly.C 2, .le⟩)
+#guard (match h : a.degree 2 with | 0 => some (a.drop 2 h) | _ + 1 => none) == some aDrop2
 #guard (match h : f.lift.degree 3 with | 0 => some (f.lift.drop 3 h) | _ + 1 => none) == some f
-#guard a.drop? 2 == some (.atom ⟨MvPoly.X 0 * MvPoly.X 0 + MvPoly.X 1 - MvPoly.C 2, .le⟩)
+#guard a.drop? 2 == some aDrop2
 -- `drop` of a middle coordinate and of coordinate 0, each absent from a
 -- multi-term formula; the expected values rename `a` and `f` directly.
 #guard (match h : (a.rename (fun i => (#[0, 2, 3] : Array (Fin 4))[i.val]!)).degree 1 with
@@ -279,7 +280,8 @@ private def big : QF 8 :=
   .or (.and (.atom ⟨v 0 ^ 10 - v 3 * v 5 + MvPoly.C 7, .gt⟩) (.atom ⟨v 7 ^ 3 - v 0, .le⟩))
     (.not (.atom ⟨v 1 * v 3 * v 5 - v 5 * v 3 * v 1 + v 6 ^ 2, .ne⟩))
 private def bigPoint (i : Fin 8) : Rat := (#[1/2, 3, -1, 2, 7, -1/3, 0, 1] : Array Rat)[i.val]!
-#guard big.support == [0, 3, 5, 6, 7]
+/-- info: [0, 3, 5, 6, 7] -/
+#guard_msgs in #eval big.support
 /-- info: (10, 0, 2) -/
 #guard_msgs in #eval (big.degree 0, big.degree 1, big.degree 6)
 #guard (List.finRange 8).all fun i => big.absent i == (big.degree i == 0)
