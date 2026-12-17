@@ -1318,14 +1318,42 @@ theorem decideCertM_id (qs : List Quantifier) (φ : Formula) (cert : List Propos
 
 /-! # The reference producer -/
 
+/-- Pending work of `simplifyGo`: a formula to simplify, or the `n` simplified disjuncts or
+conjuncts on top of the result list to combine, or a negation to apply. -/
+inductive SimplifyFrame where
+  | visit (φ : Formula)
+  | or (n : Nat)
+  | and (n : Nat)
+  | not
+
+section
+local instance : Inhabited Formula := ⟨.tt⟩
+
+/-- `simplify` over the pending work `todo` onto the results `rs`, at constant native stack. -/
+partial def simplifyGo : List SimplifyFrame → List Formula → Formula
+  | [], [] => .tt
+  | [], r :: _ => r
+  | .visit φ :: todo, rs =>
+    match φ with
+    | .or .. =>
+      let ds := disjuncts φ
+      simplifyGo (ds.map .visit ++ .or ds.length :: todo) rs
+    | .and .. =>
+      let cs := conjuncts φ
+      simplifyGo (cs.map .visit ++ .and cs.length :: todo) rs
+    | .not p => simplifyGo (.visit p :: .not :: todo) rs
+    | p => simplifyGo todo (p :: rs)
+  | .or n :: todo, rs =>
+    simplifyGo todo (mkOrList (Formula.dedup (rs.take n).reverse).reverse :: rs.drop n)
+  | .and n :: todo, rs =>
+    simplifyGo todo ((Formula.dedup (rs.take n).reverse).reverse.foldr mkAnd .tt :: rs.drop n)
+  | .not :: todo, [] => simplifyGo todo []
+  | .not :: todo, r :: rs => simplifyGo todo (mkNot r :: rs)
+
+end
+
 /-- Remove repeated conjuncts and disjuncts, folding constants. -/
-partial def simplify (φ : Formula) : Formula :=
-  match φ with
-  | .or .. => mkOrList (Formula.dedup ((disjuncts φ).map simplify)).reverse
-  | .and .. =>
-    (Formula.dedup ((conjuncts φ).map simplify)).reverse.foldr mkAnd .tt
-  | .not p => mkNot (simplify p)
-  | p => p
+def simplify (φ : Formula) : Formula := simplifyGo [.visit φ] []
 
 /-- The steps of `produceM`: the quantifiers `ss` with their free arities, innermost first,
 above the certificate `cert` produced for the quantifiers inside them. -/

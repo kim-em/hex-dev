@@ -56,6 +56,85 @@ def nnf : Bool → Formula → Formula
   | true, .or p q => .or (nnf true p) (nnf true q)
   | false, .or p q => .and (nnf false p) (nnf false q)
 
+/-- Pending work of `nnfGo`: a subformula to put in negation normal form under a polarity, or
+a connective to apply to the two results on top of the result list. -/
+inductive NnfTask where
+  | visit (pos : Bool) (φ : Formula)
+  | and
+  | or
+
+/-- A bound on the steps `nnfGo` takes for one pending item. -/
+noncomputable def NnfTask.cost : NnfTask → Nat
+  | .visit _ φ => 2 * sizeOf φ
+  | _ => 1
+
+/-- `nnf` run over the pending work `todo` onto the results `rs`, at constant native stack
+(`nnfGo_visit`). -/
+def nnfGo : List NnfTask → List Formula → Formula
+  | [], [] => .tt
+  | [], r :: _ => r
+  | .visit true (.atom p c) :: todo, rs => nnfGo todo (.atom p c :: rs)
+  | .visit false (.atom p c) :: todo, rs => nnfGo todo (.atom p c.complement :: rs)
+  | .visit true .tt :: todo, rs => nnfGo todo (.tt :: rs)
+  | .visit false .ff :: todo, rs => nnfGo todo (.tt :: rs)
+  | .visit true .ff :: todo, rs => nnfGo todo (.ff :: rs)
+  | .visit false .tt :: todo, rs => nnfGo todo (.ff :: rs)
+  | .visit pos (.not p) :: todo, rs => nnfGo (.visit (!pos) p :: todo) rs
+  | .visit true (.and p q) :: todo, rs => nnfGo (.visit true p :: .visit true q :: .and :: todo) rs
+  | .visit false (.and p q) :: todo, rs =>
+    nnfGo (.visit false p :: .visit false q :: .or :: todo) rs
+  | .visit true (.or p q) :: todo, rs => nnfGo (.visit true p :: .visit true q :: .or :: todo) rs
+  | .visit false (.or p q) :: todo, rs =>
+    nnfGo (.visit false p :: .visit false q :: .and :: todo) rs
+  | .and :: todo, [] => nnfGo todo []
+  | .and :: todo, [r] => nnfGo todo [r]
+  | .and :: todo, r :: s :: rs => nnfGo todo (.and s r :: rs)
+  | .or :: todo, [] => nnfGo todo []
+  | .or :: todo, [r] => nnfGo todo [r]
+  | .or :: todo, r :: s :: rs => nnfGo todo (.or s r :: rs)
+termination_by todo => (todo.map NnfTask.cost).sum
+decreasing_by
+  all_goals simp_wf
+  all_goals simp [NnfTask.cost]
+  all_goals first | omega | exact Formula.sizeOf_pos _
+
+theorem nnfGo_visit : ∀ (φ : Formula) (pos : Bool) (todo : List NnfTask) (rs : List Formula),
+    nnfGo (.visit pos φ :: todo) rs = nnfGo todo (nnf pos φ :: rs)
+  | .atom _ _, true, _, _ | .atom _ _, false, _, _ | .tt, true, _, _ | .tt, false, _, _
+  | .ff, true, _, _ | .ff, false, _, _ => by rw [nnfGo]; rfl
+  | .not p, pos, todo, rs => by rw [nnfGo, nnfGo_visit p]; cases pos <;> rfl
+  | .and p q, true, todo, rs | .or p q, true, todo, rs | .and p q, false, todo, rs
+  | .or p q, false, todo, rs => by
+    rw [nnfGo, nnfGo_visit p, nnfGo_visit q, nnfGo]; rfl
+
+/-- `nnf`, recursing natively with at most `k` calls pending, tail calls not counted, and
+handing the subformulas beyond that to `nnfGo` (`nnfCut_eq`). -/
+def nnfCut : Nat → Bool → @& Formula → Formula
+  | 0, pos, φ => nnfGo [.visit pos φ] []
+  | _ + 1, true, .atom p c => .atom p c
+  | _ + 1, false, .atom p c => .atom p c.complement
+  | _ + 1, true, .tt | _ + 1, false, .ff => .tt
+  | _ + 1, true, .ff | _ + 1, false, .tt => .ff
+  | k + 1, pos, .not p => nnfCut (k + 1) (!pos) p
+  | k + 1, true, .and p q => .and (nnfCut k true p) (nnfCut k true q)
+  | k + 1, false, .and p q => .or (nnfCut k false p) (nnfCut k false q)
+  | k + 1, true, .or p q => .or (nnfCut k true p) (nnfCut k true q)
+  | k + 1, false, .or p q => .and (nnfCut k false p) (nnfCut k false q)
+
+theorem nnfCut_eq : ∀ (k : Nat) (pos : Bool) (φ : Formula), nnfCut k pos φ = nnf pos φ
+  | 0, pos, φ => by rw [nnfCut, nnfGo_visit, nnfGo]
+  | _ + 1, true, .atom _ _ | _ + 1, false, .atom _ _ | _ + 1, true, .tt | _ + 1, false, .tt
+  | _ + 1, true, .ff | _ + 1, false, .ff => by simp only [nnfCut, nnf]
+  | k + 1, pos, .not p => by rw [nnfCut, nnfCut_eq (k + 1) (!pos) p, nnf]
+  | k + 1, true, .and p q | k + 1, false, .and p q | k + 1, true, .or p q
+  | k + 1, false, .or p q => by simp only [nnfCut, nnf, nnfCut_eq k _ p, nnfCut_eq k _ q]
+
+/-- `nnf` at bounded native stack (`nnf_eq_nnfImpl`). -/
+@[inline] def nnfImpl (pos : Bool) (φ : Formula) : Formula := nnfCut 64 pos φ
+
+@[csimp] theorem nnf_eq_nnfImpl : @nnf = @nnfImpl := by
+  funext pos φ; exact (nnfCut_eq 64 pos φ).symm
+
 /-- Flatten conjunctions in a list of conjuncts. -/
 def expand (cs : List Formula) : List Formula := cs.flatMap conjuncts
 

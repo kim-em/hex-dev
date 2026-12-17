@@ -226,6 +226,97 @@ theorem erase_slotted : ∀ (φ : Formula) (m : Std.HashMap ListPoly Nat),
   | .and φ ψ, m | .or φ ψ, m => by
     simp only [slotted, Slotted.erase, erase_slotted φ m, erase_slotted ψ _]
 
+theorem Slotted.sizeOf_pos (φ : Slotted) : 0 < sizeOf φ := by
+  cases φ <;> simp only [Slotted.atom.sizeOf_spec, Slotted.tt.sizeOf_spec, Slotted.ff.sizeOf_spec,
+    Slotted.not.sizeOf_spec, Slotted.and.sizeOf_spec, Slotted.or.sizeOf_spec] <;> omega
+
+/-- `slotted` over the pending work `todo` onto the results `rs`, threading the slot map, at
+constant native stack (`slottedGo_visit`). -/
+def slottedGo : List Formula.Build → List Slotted → Std.HashMap ListPoly Nat →
+    Slotted × Std.HashMap ListPoly Nat
+  | [], [], m => (.tt, m)
+  | [], r :: _, m => (r, m)
+  | .visit (.atom p c) :: todo, rs, m =>
+    match m[p]? with
+    | some i => slottedGo todo (.atom p i c :: rs) m
+    | none => slottedGo todo (.atom p m.size c :: rs) (m.insert p m.size)
+  | .visit .tt :: todo, rs, m => slottedGo todo (.tt :: rs) m
+  | .visit .ff :: todo, rs, m => slottedGo todo (.ff :: rs) m
+  | .visit (.not φ) :: todo, rs, m => slottedGo (.visit φ :: .not :: todo) rs m
+  | .visit (.and φ ψ) :: todo, rs, m => slottedGo (.visit φ :: .visit ψ :: .and :: todo) rs m
+  | .visit (.or φ ψ) :: todo, rs, m => slottedGo (.visit φ :: .visit ψ :: .or :: todo) rs m
+  | .not :: todo, [], m => slottedGo todo [] m
+  | .not :: todo, r :: rs, m => slottedGo todo (.not r :: rs) m
+  | .and :: todo, [], m | .and :: todo, [_], m | .or :: todo, [], m | .or :: todo, [_], m =>
+    slottedGo todo [] m
+  | .and :: todo, r :: s :: rs, m => slottedGo todo (.and s r :: rs) m
+  | .or :: todo, r :: s :: rs, m => slottedGo todo (.or s r :: rs) m
+termination_by todo => (todo.map Formula.Build.cost).sum
+decreasing_by
+  all_goals simp_wf
+  all_goals try simp [Formula.Build.cost]
+  all_goals first | omega | exact Formula.sizeOf_pos _ | exact Slotted.sizeOf_pos _
+
+theorem slottedGo_visit : ∀ (φ : Formula) (todo : List Formula.Build) (rs : List Slotted)
+    (m : Std.HashMap ListPoly Nat),
+    slottedGo (.visit φ :: todo) rs m = slottedGo todo ((slotted φ m).1 :: rs) (slotted φ m).2
+  | .atom p c, todo, rs, m => by rw [slottedGo]; simp only [slotted]; split <;> rfl
+  | .tt, _, _, _ | .ff, _, _, _ => by rw [slottedGo]; rfl
+  | .not φ, todo, rs, m => by rw [slottedGo, slottedGo_visit φ, slottedGo]; rfl
+  | .and φ ψ, todo, rs, m | .or φ ψ, todo, rs, m => by
+    rw [slottedGo, slottedGo_visit φ, slottedGo_visit ψ, slottedGo]; rfl
+
+/-- `slotted`, recursing natively to depth `k` and handing the subformulas below it to
+`slottedGo` (`slottedCut_eq`). -/
+def slottedCut : Nat → @& Formula → Std.HashMap ListPoly Nat → Slotted × Std.HashMap ListPoly Nat
+  | 0, φ, m => slottedGo [.visit φ] [] m
+  | _ + 1, .atom p c, m =>
+    match m[p]? with
+    | some i => (.atom p i c, m)
+    | none => (.atom p m.size c, m.insert p m.size)
+  | _ + 1, .tt, m => (.tt, m)
+  | _ + 1, .ff, m => (.ff, m)
+  | k + 1, .not φ, m => let (φ, m) := slottedCut k φ m; (.not φ, m)
+  | k + 1, .and φ ψ, m =>
+    let (φ, m) := slottedCut k φ m; let (ψ, m) := slottedCut k ψ m; (.and φ ψ, m)
+  | k + 1, .or φ ψ, m =>
+    let (φ, m) := slottedCut k φ m; let (ψ, m) := slottedCut k ψ m; (.or φ ψ, m)
+
+theorem slottedCut_eq : ∀ (k : Nat) (φ : Formula) (m : Std.HashMap ListPoly Nat),
+    slottedCut k φ m = slotted φ m
+  | 0, φ, m => by rw [slottedCut, slottedGo_visit, slottedGo]
+  | _ + 1, .atom _ _, _ | _ + 1, .tt, _ | _ + 1, .ff, _ => by simp only [slottedCut, slotted]
+  | k + 1, .not φ, m => by simp only [slottedCut, slotted, slottedCut_eq k φ]
+  | k + 1, .and φ ψ, m | k + 1, .or φ ψ, m => by
+    simp only [slottedCut, slotted, slottedCut_eq k φ, slottedCut_eq k ψ]
+
+/-- `slotted` at bounded native stack (`slotted_eq_slottedImpl`). -/
+@[inline] def slottedImpl (φ : Formula) (m : Std.HashMap ListPoly Nat) :
+    Slotted × Std.HashMap ListPoly Nat :=
+  slottedCut 64 φ m
+
+@[csimp] theorem slotted_eq_slottedImpl : @slotted = @slottedImpl := by
+  funext φ m; exact (slottedCut_eq 64 φ m).symm
+
+/-- The coefficient cache of the compiled substitution, indexed by slot. -/
+abbrev Coeffs := Array (Option (ListPoly × ListPoly.Quadratic))
+
+/-- The sign cache of the compiled substitution at one point, indexed by slot. -/
+abbrev Signs := Array (Option (ListPoly × Sign))
+
+/-- Pending work of a rebuild of a slotted formula: a subformula to visit, or a connective to
+apply to the results on top of the result list. -/
+inductive Slotted.Task where
+  | visit (φ : Slotted)
+  | not
+  | and
+  | or
+
+/-- A bound on the steps a rebuild takes for one pending item. -/
+noncomputable def Slotted.Task.cost : Slotted.Task → Nat
+  | .visit φ => 2 * sizeOf φ
+  | _ => 1
+
 /-- The products of a root's coordinates that `Root.value` multiplies by the
 coefficients: `u² + v²·d`, `u·w`, `w²`, `u·v` and `v·w`. -/
 structure _root_.Hex.VirtualSubst.Root.Prods where
@@ -479,6 +570,55 @@ def atomsUpTo2 : Formula → Nat → Nat
   | .not φ, k => atomsUpTo2 φ k
   | .and φ ψ, k | .or φ ψ, k => let k := atomsUpTo2 φ k; if 2 ≤ k then k else atomsUpTo2 ψ k
 
+/-- `atomsUpTo2` over the formulas `todo` in order, stopping once the count reaches two after a
+leaf, at constant native stack (`atomsUpTo2Go_cons`). -/
+def atomsUpTo2Go : List Formula → Nat → Nat
+  | [], a => a
+  | .atom _ _ :: todo, a => let a := a + 1; if 2 ≤ a then a else atomsUpTo2Go todo a
+  | .tt :: todo, a | .ff :: todo, a => if 2 ≤ a then a else atomsUpTo2Go todo a
+  | .not p :: todo, a => atomsUpTo2Go (p :: todo) a
+  | .and p q :: todo, a | .or p q :: todo, a => atomsUpTo2Go (p :: q :: todo) a
+termination_by todo => (todo.map sizeOf).sum
+decreasing_by
+  all_goals simp_wf
+  all_goals try simp
+  all_goals first | omega | exact Formula.sizeOf_pos _
+
+theorem atomsUpTo2Go_cons : ∀ (φ : Formula) (todo : List Formula) (a : Nat),
+    atomsUpTo2Go (φ :: todo) a =
+      if 2 ≤ atomsUpTo2 φ a then atomsUpTo2 φ a else atomsUpTo2Go todo (atomsUpTo2 φ a)
+  | .atom _ _, _, _ | .tt, _, _ | .ff, _, _ => by rw [atomsUpTo2Go]; rfl
+  | .not p, todo, a => by rw [atomsUpTo2Go, atomsUpTo2Go_cons p]; rfl
+  | .and p q, todo, a | .or p q, todo, a => by
+    rw [atomsUpTo2Go, atomsUpTo2Go_cons p, atomsUpTo2Go_cons q]
+    simp only [atomsUpTo2]
+    split <;> simp [*]
+
+/-- `atomsUpTo2`, recursing natively with at most `k` calls pending, tail calls not counted,
+and handing the subformulas beyond that to `atomsUpTo2Go` (`atomsUpTo2Cut_eq`). -/
+def atomsUpTo2Cut : Nat → @& Formula → Nat → Nat
+  | 0, φ, a => atomsUpTo2Go [φ] a
+  | _ + 1, .atom _ _, a => a + 1
+  | _ + 1, .tt, a | _ + 1, .ff, a => a
+  | k + 1, .not p, a => atomsUpTo2Cut (k + 1) p a
+  | k + 1, .and p q, a | k + 1, .or p q, a =>
+    let a := atomsUpTo2Cut k p a; if 2 ≤ a then a else atomsUpTo2Cut (k + 1) q a
+
+theorem atomsUpTo2Cut_eq : ∀ (k : Nat) (φ : Formula) (a : Nat),
+    atomsUpTo2Cut k φ a = atomsUpTo2 φ a
+  | 0, φ, a => by rw [atomsUpTo2Cut, atomsUpTo2Go_cons, atomsUpTo2Go]; split <;> rfl
+  | _ + 1, .atom _ _, _ | _ + 1, .tt, _ | _ + 1, .ff, _ => by
+    simp only [atomsUpTo2Cut, atomsUpTo2]
+  | k + 1, .not p, a => by rw [atomsUpTo2Cut, atomsUpTo2Cut_eq (k + 1) p, atomsUpTo2]
+  | k + 1, .and p q, a | k + 1, .or p q, a => by
+    simp only [atomsUpTo2Cut, atomsUpTo2, atomsUpTo2Cut_eq k p, atomsUpTo2Cut_eq (k + 1) q]
+
+/-- `atomsUpTo2` at bounded native stack (`atomsUpTo2_eq_atomsUpTo2Impl`). -/
+@[inline] def atomsUpTo2Impl (φ : Formula) (a : Nat) : Nat := atomsUpTo2Cut 64 φ a
+
+@[csimp] theorem atomsUpTo2_eq_atomsUpTo2Impl : @atomsUpTo2 = @atomsUpTo2Impl := by
+  funext φ a; exact (atomsUpTo2Cut_eq 64 φ a).symm
+
 /-! # Compiled public substitution
 
 `substitute`, `eliminateAt` and `eliminate` run on the same slots and caches as
@@ -532,7 +672,86 @@ theorem substituteAll_spec (n : Nat) (t : Point) (sh : Shared) (hc : SharedGood 
     simp only [substituteAll, Slotted.erase, substitute, hr, hr']
     exact ⟨by rw [← e, ← e'], g'⟩
 
-/-- `substitute`, compiled as written (`substitutePlain_eq`). -/
+/-- `substituteAll` over the pending work `todo` onto the results `rs`, threading the caches,
+at constant native stack (`substituteAllGo_visit`). -/
+def substituteAllGo (n : Nat) (t : Point) (sh : Shared) :
+    List Slotted.Task → List Formula → Coeffs → Signs → Formula × Coeffs × Signs
+  | [], [], qs, ss => (.tt, qs, ss)
+  | [], r :: _, qs, ss => (r, qs, ss)
+  | .visit (.atom p i c) :: todo, rs, qs, ss =>
+    let (s, qs, ss) := signAt n t sh p i qs ss; substituteAllGo n t sh todo (s.cmp c :: rs) qs ss
+  | .visit .tt :: todo, rs, qs, ss => substituteAllGo n t sh todo (.tt :: rs) qs ss
+  | .visit .ff :: todo, rs, qs, ss => substituteAllGo n t sh todo (.ff :: rs) qs ss
+  | .visit (.not φ) :: todo, rs, qs, ss =>
+    substituteAllGo n t sh (.visit φ :: .not :: todo) rs qs ss
+  | .visit (.and φ ψ) :: todo, rs, qs, ss =>
+    substituteAllGo n t sh (.visit φ :: .visit ψ :: .and :: todo) rs qs ss
+  | .visit (.or φ ψ) :: todo, rs, qs, ss =>
+    substituteAllGo n t sh (.visit φ :: .visit ψ :: .or :: todo) rs qs ss
+  | .not :: todo, [], qs, ss => substituteAllGo n t sh todo [] qs ss
+  | .not :: todo, r :: rs, qs, ss => substituteAllGo n t sh todo (mkNot r :: rs) qs ss
+  | .and :: todo, [], qs, ss | .and :: todo, [_], qs, ss | .or :: todo, [], qs, ss
+  | .or :: todo, [_], qs, ss => substituteAllGo n t sh todo [] qs ss
+  | .and :: todo, r :: s :: rs, qs, ss => substituteAllGo n t sh todo (mkAnd s r :: rs) qs ss
+  | .or :: todo, r :: s :: rs, qs, ss => substituteAllGo n t sh todo (mkOr s r :: rs) qs ss
+termination_by todo => (todo.map Slotted.Task.cost).sum
+decreasing_by
+  all_goals simp_wf
+  all_goals try simp [Slotted.Task.cost]
+  all_goals first | omega | exact Formula.sizeOf_pos _ | exact Slotted.sizeOf_pos _
+
+theorem substituteAllGo_visit (n : Nat) (t : Point) (sh : Shared) :
+    ∀ (φ : Slotted) (todo : List Slotted.Task) (rs : List Formula) (qs : Coeffs) (ss : Signs),
+      substituteAllGo n t sh (.visit φ :: todo) rs qs ss =
+        let r := substituteAll n t sh φ qs ss
+        substituteAllGo n t sh todo (r.1 :: rs) r.2.1 r.2.2
+  | .atom _ _ _, _, _, _, _ | .tt, _, _, _, _ | .ff, _, _, _, _ => by rw [substituteAllGo]; rfl
+  | .not φ, todo, rs, qs, ss => by
+    rw [substituteAllGo, substituteAllGo_visit n t sh φ, substituteAllGo]; rfl
+  | .and φ ψ, todo, rs, qs, ss | .or φ ψ, todo, rs, qs, ss => by
+    rw [substituteAllGo, substituteAllGo_visit n t sh φ, substituteAllGo_visit n t sh ψ,
+      substituteAllGo]; rfl
+
+/-- `substituteAll`, recursing natively to depth `k` and handing the subformulas below it to
+`substituteAllGo` (`substituteAllCut_eq`). -/
+def substituteAllCut (n : Nat) (t : Point) (sh : Shared) :
+    Nat → @& Slotted → Coeffs → Signs → Formula × Coeffs × Signs
+  | 0, φ, qs, ss => substituteAllGo n t sh [.visit φ] [] qs ss
+  | _ + 1, .atom p i c, qs, ss => let (s, qs, ss) := signAt n t sh p i qs ss; (s.cmp c, qs, ss)
+  | _ + 1, .tt, qs, ss => (.tt, qs, ss)
+  | _ + 1, .ff, qs, ss => (.ff, qs, ss)
+  | k + 1, .not φ, qs, ss =>
+    let (f, qs, ss) := substituteAllCut n t sh k φ qs ss; (mkNot f, qs, ss)
+  | k + 1, .and φ ψ, qs, ss =>
+    let (f, qs, ss) := substituteAllCut n t sh k φ qs ss
+    let (g, qs, ss) := substituteAllCut n t sh k ψ qs ss
+    (mkAnd f g, qs, ss)
+  | k + 1, .or φ ψ, qs, ss =>
+    let (f, qs, ss) := substituteAllCut n t sh k φ qs ss
+    let (g, qs, ss) := substituteAllCut n t sh k ψ qs ss
+    (mkOr f g, qs, ss)
+
+theorem substituteAllCut_eq (n : Nat) (t : Point) (sh : Shared) :
+    ∀ (k : Nat) (φ : Slotted) (qs : Coeffs) (ss : Signs),
+      substituteAllCut n t sh k φ qs ss = substituteAll n t sh φ qs ss
+  | 0, φ, qs, ss => by rw [substituteAllCut, substituteAllGo_visit, substituteAllGo]
+  | _ + 1, .atom _ _ _, _, _ | _ + 1, .tt, _, _ | _ + 1, .ff, _, _ => by
+    simp only [substituteAllCut, substituteAll]
+  | k + 1, .not φ, qs, ss => by
+    simp only [substituteAllCut, substituteAll, substituteAllCut_eq n t sh k φ]
+  | k + 1, .and φ ψ, qs, ss | k + 1, .or φ ψ, qs, ss => by
+    simp only [substituteAllCut, substituteAll, substituteAllCut_eq n t sh k φ,
+      substituteAllCut_eq n t sh k ψ]
+
+/-- `substituteAll` at bounded native stack (`substituteAll_eq_substituteAllImpl`). -/
+@[inline] def substituteAllImpl (n : Nat) (t : Point) (sh : Shared) (φ : Slotted) (qs : Coeffs)
+    (ss : Signs) : Formula × Coeffs × Signs :=
+  substituteAllCut n t sh 64 φ qs ss
+
+@[csimp] theorem substituteAll_eq_substituteAllImpl : @substituteAll = @substituteAllImpl := by
+  funext n t sh φ qs ss; exact (substituteAllCut_eq n t sh 64 φ qs ss).symm
+
+/-- `substitute` without shared signs (`substitutePlain_eq`). -/
 def substitutePlain (n : Nat) (t : Point) : Formula → Formula
   | .atom p c => (t.sign n p).cmp c
   | .tt => .tt
@@ -546,6 +765,41 @@ theorem substitutePlain_eq (n : Nat) (t : Point) : ∀ φ, substitutePlain n t �
   | .not p => by simp only [substitutePlain, substitute, substitutePlain_eq n t p]
   | .and p q | .or p q => by
     simp only [substitutePlain, substitute, substitutePlain_eq n t p, substitutePlain_eq n t q]
+
+theorem substitutePlain_eq_rebuild (n : Nat) (t : Point) (φ : Formula) :
+    substitutePlain n t φ =
+      Formula.rebuild (fun p c => (t.sign n p).cmp c) .tt .ff mkNot mkAnd mkOr φ := by
+  induction φ <;> simp only [substitutePlain, Formula.rebuild, *]
+
+/-- `substitutePlain`, recursing natively to depth `k` and rebuilding the subformulas below it with
+`Formula.rebuildGo` (`substitutePlainCut_eq`). -/
+def substitutePlainCut (n : Nat) (t : Point) : Nat → @& Formula → Formula
+  | 0, φ =>
+    Formula.rebuildGo (fun p c => (t.sign n p).cmp c) .tt .ff mkNot mkAnd mkOr .tt [.visit φ] []
+  | _ + 1, .atom p c => (t.sign n p).cmp c
+  | _ + 1, .tt => .tt
+  | _ + 1, .ff => .ff
+  | k + 1, .not p => mkNot (substitutePlainCut n t k p)
+  | k + 1, .and p q => mkAnd (substitutePlainCut n t k p) (substitutePlainCut n t k q)
+  | k + 1, .or p q => mkOr (substitutePlainCut n t k p) (substitutePlainCut n t k q)
+
+theorem substitutePlainCut_eq (n : Nat) (t : Point) : ∀ (k : Nat) (φ : Formula),
+    substitutePlainCut n t k φ = substitutePlain n t φ
+  | 0, φ => by rw [substitutePlainCut, Formula.rebuildGo_single, substitutePlain_eq_rebuild]
+  | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => by simp only [substitutePlainCut, substitutePlain]
+  | k + 1, .not p => by
+    simp only [substitutePlainCut, substitutePlain, substitutePlainCut_eq n t k p]
+  | k + 1, .and p q | k + 1, .or p q => by
+    simp only [substitutePlainCut, substitutePlain, substitutePlainCut_eq n t k p,
+      substitutePlainCut_eq n t k q]
+
+/-- `substitutePlain` at bounded native stack (`substitutePlain_eq_substitutePlainImpl`). -/
+@[inline] def substitutePlainImpl (n : Nat) (t : Point) (φ : Formula) : Formula :=
+  substitutePlainCut n t 64 φ
+
+@[csimp] theorem substitutePlain_eq_substitutePlainImpl :
+    @substitutePlain = @substitutePlainImpl := by
+  funext n t φ; exact (substitutePlainCut_eq n t 64 φ).symm
 
 /-- `substitute`, sharing signs between equal atom polynomials
 (`substitute_eq_substituteImpl`). -/

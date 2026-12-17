@@ -1725,4 +1725,26 @@ private def nots : Formula := (List.range deep).foldl (fun φ _ => .not φ) leaf
   | .fail => false
 #guard (Order.orderBy ex 0 longLen [] .tt fun _ => 0).length == longLen + 1
 
+-- Deep formulas through the syntax rebuilds, which hold their pending work on lists.
+private def alt : Formula := (List.range deep).foldl (fun φ i =>
+  let a : Formula := .atom [([i + 2], 1)] .gt
+  if i % 2 == 0 then .and φ a else .or φ a) leaf
+#guard Formula.nodeCount (Formula.swap 0 1 leftAnd) == 2 * deep + 1
+#guard Formula.nodeCount (Gauss.truncate 1 leftAnd) == 2 * deep + 1
+#guard Formula.nodeCount (Gauss.substFormula 1 1 [([0], 1)] leftAnd) == 2 * deep + 1
+#guard Formula.nodeCount (Gauss.substKeep 1 1 [([0], 1)] rightOr) == 2 * deep + 1
+#guard Formula.nodeCount (substitute 1 .negInf leftAnd) == 2 * deep + 1
+#guard Formula.nodeCount (eliminateAt 1 (testPoints 1 leftAnd) leftAnd) == 2 * deep + 1
+#guard Kernel.disjuncts 1 leftAnd { maxNodes := 10 * deep, maxTerms := 10 * deep }
+  (Kernel.elimSet 1 leftAnd) 0 0 matches .success _
+#guard Formula.nodeCount (nnf false leftAnd) == 2 * deep + 1 && Formula.nodeCount (nnf true nots) == 1
+#guard Formula.nodeCount (Formula.simplify alt) == 2 * deep + 1
+#guard Formula.simplify leftAnd == Formula.simplify leaf
+#guard Formula.nodeCount (simplify alt) == 2 * deep + 1 && simplify leftOr == leaf
+private def wide : Formula := .or ((List.range deep).foldl (fun φ i =>
+  .and φ (.atom [([1], 1), ([0], Int.ofNat i + 1)] .gt)) leaf) (.atom [([0, 1], 1)] .gt)
+#guard Formula.nodeCount (Formula.simplify wide) == 2 * deep + 3
+#guard Kernel.disjuncts 1 nots { maxNodes := 10 * deep, maxTerms := 10 * deep }
+  [⟨.tt, .negInf⟩] 0 0 matches .success [_]
+
 end Hex.VirtualSubst.Conformance

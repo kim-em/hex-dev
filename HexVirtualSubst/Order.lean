@@ -45,6 +45,37 @@ def swap (j k : Nat) : Formula → Formula
   | .and p q => .and (swap j k p) (swap j k q)
   | .or p q => .or (swap j k p) (swap j k q)
 
+theorem swap_eq_rebuild (a b : Nat) (φ : Formula) :
+    swap a b φ =
+      Formula.rebuild (fun p c => .atom (ListPoly.swap a b p) c) .tt .ff .not .and .or φ := by
+  induction φ <;> simp only [swap, Formula.rebuild, *]
+
+/-- `swap`, recursing natively to depth `k` and rebuilding the subformulas below it with
+`Formula.rebuildGo` (`swapCut_eq`). -/
+def swapCut (a b : Nat) : Nat → @& Formula → Formula
+  | 0, φ =>
+    Formula.rebuildGo (fun p c => .atom (ListPoly.swap a b p) c) .tt .ff .not .and .or .tt
+      [.visit φ] []
+  | _ + 1, .atom p c => .atom (ListPoly.swap a b p) c
+  | _ + 1, .tt => .tt
+  | _ + 1, .ff => .ff
+  | k + 1, .not p => .not (swapCut a b k p)
+  | k + 1, .and p q => .and (swapCut a b k p) (swapCut a b k q)
+  | k + 1, .or p q => .or (swapCut a b k p) (swapCut a b k q)
+
+theorem swapCut_eq (a b : Nat) : ∀ (k : Nat) (φ : Formula), swapCut a b k φ = swap a b φ
+  | 0, φ => by rw [swapCut, Formula.rebuildGo_single, swap_eq_rebuild]
+  | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => by simp only [swapCut, swap]
+  | k + 1, .not p => by simp only [swapCut, swap, swapCut_eq a b k p]
+  | k + 1, .and p q | k + 1, .or p q => by
+    simp only [swapCut, swap, swapCut_eq a b k p, swapCut_eq a b k q]
+
+/-- `swap` at bounded native stack (`swap_eq_swapImpl`). -/
+@[inline] def swapImpl (a b : Nat) (φ : Formula) : Formula := swapCut a b 64 φ
+
+@[csimp] theorem swap_eq_swapImpl : @swap = @swapImpl := by
+  funext a b φ; exact (swapCut_eq a b 64 φ).symm
+
 /-- Move coordinate `j` to `m` by an exchange, or leave `φ` when they agree. -/
 def swapTo (j m : Nat) (φ : Formula) : Formula := if j = m then φ else swap j m φ
 
