@@ -151,7 +151,8 @@ theorem spec_scaleT (c : ZPoly) (p : BPoly) :
 
 theorem spec_deriv (p : BPoly) : spec θ (Hex.Coverings.BPoly.deriv p) = derivative (spec θ p) := by
   ext n
-  rw [Hex.Coverings.BPoly.deriv, coeff_ofCoeffs, coeff_derivative, coeff_spec]
+  rw [Hex.Coverings.BPoly.deriv_eq_impl, Hex.Coverings.BPoly.derivImpl, coeff_ofCoeffs,
+    coeff_derivative, coeff_spec]
   by_cases hn : n < p.size - 1
   · rw [Array.getD_eq_getD_getElem?, List.getElem?_toArray, List.getElem?_map, List.getElem?_range hn]
     simp only [Option.map_some, Option.getD_some, toPolyℝ_mul, eval_mul, toPolyℝ_constZ,
@@ -324,16 +325,8 @@ theorem LiteralSample.checkValue_sound {s : LiteralSample} {I : DyadicInterval}
 
 /-! ## Signed remainder chains -/
 
-theorem BPoly.eq_of_beq {p q : BPoly} (h : Hex.Coverings.BPoly.beq p q = true) : p = q := by
-  simp only [Hex.Coverings.BPoly.beq, Bool.and_eq_true, beq_iff_eq, List.all_eq_true,
-    List.mem_range, DensePoly.beqCoeffs_iff_eq] at h
-  obtain ⟨hs, hc⟩ := h
-  apply DensePoly.ext_coeff
-  intro k
-  by_cases hk : k < p.size
-  · exact hc k hk
-  · rw [DensePoly.coeff_eq_zero_of_size_le p (by omega),
-      DensePoly.coeff_eq_zero_of_size_le q (by omega)]
+theorem BPoly.eq_of_beq {p q : BPoly} (h : Hex.Coverings.BPoly.beq p q = true) : p = q :=
+  Hex.Coverings.BPoly.beq_iff_eq.1 h
 
 theorem eval_m {s : LiteralSample} {I : DyadicInterval} {θ : ℝ} (hθ : rootsOf s I = {θ}) :
     (toPolyℝ s.m).eval θ = 0 := by
@@ -427,6 +420,7 @@ theorem entry_deriv {p : BPoly} {l : Int} (hp : Entry θ (p, l))
   obtain ⟨hne, hdeg, hl⟩ := hp
   set P := BPoly.spec θ p
   have hsz : (Hex.Coverings.BPoly.deriv p).size ≤ p.size - 1 := by
+    rw [Hex.Coverings.BPoly.deriv_eq_impl]
     refine (DensePoly.size_ofCoeffs_le _).trans ?_
     simp
   have hn : 1 ≤ P.natDegree := by dsimp only at hdeg; omega

@@ -54,14 +54,114 @@ namespace BPoly
 /-- Multiply every coefficient by a polynomial in `t`. -/
 def scaleT (c : ZPoly) (p : BPoly) : BPoly := DensePoly.ofCoeffs (p.toArray.map (c * ·))
 
-/-- Equality of coefficient lists. -/
-def beq (p q : BPoly) : Bool :=
+/-- Equality of coefficient lists, by one walk over both lists. The kernel reduces this form;
+indexing `coeff k` for every `k` would walk the list from its head each time, which is quadratic
+in the size. Compiled code runs `beqImpl` (`beq_eq_impl`). -/
+noncomputable def beq (p q : BPoly) : Bool :=
+  p.size == q.size && (p.toList.zip q.toList).all fun c => DensePoly.beqCoeffs c.1 c.2
+
+/-- `beq` for compiled code, by indexed coefficients. -/
+def beqImpl (p q : BPoly) : Bool :=
   p.size == q.size && (List.range p.size).all fun k => DensePoly.beqCoeffs (p.coeff k) (q.coeff k)
 
-/-- The derivative in `x`. -/
-def deriv (p : BPoly) : BPoly :=
+/-- `c ↦ k · c` along a coefficient list whose first entry has index `k`. -/
+def derivGo : Nat → List ZPoly → List ZPoly
+  | _, [] => []
+  | k, c :: cs => LiteralSample.constZ (k : Int) * c :: derivGo (k + 1) cs
+
+/-- The derivative in `x`, by one walk over the coefficient list (the kernel form, linear in the
+size, as for `beq`). Compiled code runs `derivImpl` (`deriv_eq_impl`). -/
+noncomputable def deriv (p : BPoly) : BPoly :=
+  DensePoly.ofCoeffs (derivGo 1 (p.toList.drop 1)).toArray
+
+/-- `deriv` for compiled code, by indexed coefficients. -/
+def derivImpl (p : BPoly) : BPoly :=
   DensePoly.ofCoeffs ((List.range (p.size - 1)).map fun k =>
     LiteralSample.constZ ((k + 1 : Nat) : Int) * p.coeff (k + 1)).toArray
+
+theorem derivGo_getElem? (k : Nat) (l : List ZPoly) (i : Nat) :
+    (derivGo k l)[i]? = l[i]?.map fun c => LiteralSample.constZ ((k + i : Nat) : Int) * c := by
+  induction l generalizing k i with
+  | nil => rfl
+  | cons c cs ih =>
+    cases i with
+    | zero => rfl
+    | succ i =>
+      simp only [derivGo, List.getElem?_cons_succ, ih]
+      rw [Nat.add_assoc, Nat.add_comm 1 i]
+
+theorem coeff_eq_getD_toList (p : BPoly) (k : Nat) : p.coeff k = (p.toList[k]?).getD 0 := by
+  rw [← DensePoly.toArray_getD, Array.getD_eq_getD_getElem?, ← Array.getElem?_toList]
+  rfl
+
+theorem deriv_eq_impl (p : BPoly) : deriv p = derivImpl p := by
+  apply DensePoly.ext_coeff
+  intro k
+  rw [deriv, derivImpl, DensePoly.coeff_ofCoeffs, DensePoly.coeff_ofCoeffs,
+    Array.getD_eq_getD_getElem?, Array.getD_eq_getD_getElem?, List.getElem?_toArray,
+    List.getElem?_toArray, derivGo_getElem?, List.getElem?_drop, List.getElem?_map]
+  by_cases hk : k < p.size - 1
+  · rw [List.getElem?_range hk]
+    have hk' : k + 1 < p.toList.length := by rw [DensePoly.length_toList]; omega
+    rw [Nat.add_comm 1 k, List.getElem?_eq_getElem hk']
+    simp only [Option.map_some, Option.getD_some, coeff_eq_getD_toList,
+      List.getElem?_eq_getElem hk']
+  · rw [List.getElem?_eq_none (l := DensePoly.toList p) (by rw [DensePoly.length_toList]; omega),
+      List.getElem?_eq_none (l := List.range _) (by rw [List.length_range]; omega)]
+    rfl
+
+@[csimp]
+theorem deriv_csimp : @deriv = @derivImpl := by
+  funext p; exact deriv_eq_impl p
+
+/-- Lists whose zipped pairs all compare equal by `beqCoeffs`, and of equal length, are equal. -/
+theorem zip_all_beqCoeffs {l₁ l₂ : List ZPoly} (hl : l₁.length = l₂.length) :
+    ((l₁.zip l₂).all fun c => DensePoly.beqCoeffs c.1 c.2) = true ↔ l₁ = l₂ := by
+  induction l₁ generalizing l₂ with
+  | nil => cases l₂ <;> simp_all
+  | cons a as ih =>
+    cases l₂ with
+    | nil => simp at hl
+    | cons b bs =>
+      simp only [List.length_cons, Nat.add_right_cancel_iff] at hl
+      simp only [List.zip_cons_cons, List.all_cons, Bool.and_eq_true, DensePoly.beqCoeffs_iff_eq,
+        ih hl, List.cons.injEq]
+
+theorem beq_iff_eq {p q : BPoly} : beq p q = true ↔ p = q := by
+  rw [beq, Bool.and_eq_true, _root_.beq_iff_eq]
+  constructor
+  · rintro ⟨hs, h⟩
+    have hl : p.toList = q.toList :=
+      (zip_all_beqCoeffs (by rw [DensePoly.length_toList, DensePoly.length_toList, hs])).1 h
+    apply DensePoly.ext_coeff
+    intro k
+    rw [← DensePoly.toArray_getD, ← DensePoly.toArray_getD, Array.getD_eq_getD_getElem?,
+      Array.getD_eq_getD_getElem?, ← Array.getElem?_toList, ← Array.getElem?_toList]
+    exact congrArg (fun l : List ZPoly => l[k]?.getD 0) hl
+  · rintro rfl
+    exact ⟨rfl, (zip_all_beqCoeffs rfl).2 rfl⟩
+
+theorem beqImpl_iff_eq {p q : BPoly} : beqImpl p q = true ↔ p = q := by
+  simp only [beqImpl, Bool.and_eq_true, _root_.beq_iff_eq, List.all_eq_true, List.mem_range,
+    DensePoly.beqCoeffs_iff_eq]
+  constructor
+  · rintro ⟨hs, hc⟩
+    apply DensePoly.ext_coeff
+    intro k
+    by_cases hk : k < p.size
+    · exact hc k hk
+    · rw [DensePoly.coeff_eq_zero_of_size_le p (by omega),
+        DensePoly.coeff_eq_zero_of_size_le q (by omega)]
+  · rintro rfl
+    exact ⟨rfl, fun _ _ => rfl⟩
+
+theorem beq_eq_impl (p q : BPoly) : beq p q = beqImpl p q := by
+  apply Bool.eq_iff_iff.2
+  rw [beq_iff_eq, beqImpl_iff_eq]
+
+@[csimp]
+theorem beq_csimp : @beq = @beqImpl := by
+  funext p q; exact beq_eq_impl p q
 
 /-- Homogenized Horner: `horner a d cs = (v, d^|cs|)` with `v = Σ_k c_k · a^k · d^{|cs| - 1 - k}`
 for the coefficients `cs`, constant first. -/
