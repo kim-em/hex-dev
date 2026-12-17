@@ -744,9 +744,12 @@ error the stopping test reads.
 At the base of the recursion the equation is over `ℤ/q`:
 
 ```lean
-/-- Given `Σ_j σ_j b_j ≡ 1 (mod q)` with unit leading coefficients and
-`deg (c mod q) < deg ∏_j F_j`, return the unique `(τ_1, …, τ_r)` with
-`deg τ_j < deg F_j` and `Σ_j τ_j b_j ≡ c (mod q)`. -/
+/-- Given one witness per image, images of positive degree with unit
+leading coefficients, `Σ_j σ_j b_j ≡ 1 (mod q)`, and
+`deg (reduceUni q c) < deg ∏_j F_j`, return a tuple `(τ_1, …, τ_r)` with
+`deg τ_j < deg F_j` and `Σ_j τ_j b_j ≡ c (mod q)`. Such a tuple is unique up
+to congruence modulo `q`, and the returned one is the unique solution with
+symmetric-canonical coefficients. -/
 def solveUni (q : Nat) (images witness : List ZPoly) (c : ZPoly) :
     List ZPoly
 ```
@@ -755,21 +758,44 @@ def solveUni (q : Nat) (images witness : List ZPoly) (c : ZPoly) :
 which is defined because V5 makes `lc F_j` a unit modulo `q`.
 
 ```lean
-theorem solveUni_spec (h : valid inp = true)
-    (hc : (reduceMod q c).degree < d₁) :
-    Σ_j (solveUni q images witness c)[j] * b_j ≡ c  (mod q)
-theorem solveUni_degree : ((solveUni q images witness c)[j]).degree < (F j).degree
-theorem solveUni_symCanonical : UniSymCanonical q ((solveUni q images witness c)[j])
-theorem solveUni_unique (h : valid inp = true)
-    (hτ : ∀ j, (τ j).degree < (F j).degree)
-    (hsum : Σ_j τ j * b_j ≡ c (mod q)) :
-    ∀ j, τ j ≡ (solveUni q images witness c)[j]  (mod q)
-theorem solveUni_eq
-    (hτ : ∀ j, (τ j).degree < (F j).degree)
-    (hsum : Σ_j τ j * b_j ≡ c (mod q))
-    (hcanonical : ∀ j, UniSymCanonical q (τ j)) :
-    ∀ j, τ j = (solveUni q images witness c)[j]
+theorem solveUni_spec (h : UniValid q images witness)
+    (hc : (reduceUni q c).natDegree < (uniProduct images).natDegree) :
+    UniCongr q (uniCombination (solveUni q images witness c) (complements images)) c
+theorem solveUni_length (h : witness.length = images.length) :
+    (solveUni q images witness c).length = images.length
+theorem solveUni_degree (j : Nat) (hpos : 0 < (images.getD j 0).natDegree) :
+    ((solveUni q images witness c).getD j 0).natDegree < (images.getD j 0).natDegree
+theorem solveUni_symCanonical (hq : 0 < q) (j : Nat) :
+    UniSymCanonical q ((solveUni q images witness c).getD j 0)
+theorem solveUni_unique (hq : 1 < q) (hw : witness.length = images.length)
+    (hunit : ∀ j < images.length,
+      Int.gcd (images.getD j 0).leadingCoeff (q : Int) = 1)
+    (hid : UniCongr q (uniCombination witness (complements images)) 1)
+    (hlen : tau.length = images.length)
+    (hdegree : ∀ j < images.length,
+      (tau.getD j 0).natDegree < (images.getD j 0).natDegree)
+    (hsum : UniCongr q (uniCombination tau (complements images)) c) :
+    ∀ j < images.length,
+      UniCongr q (tau.getD j 0) ((solveUni q images witness c).getD j 0)
+theorem solveUni_eq (h : UniValid q images witness)
+    (hlen : tau.length = images.length)
+    (hdegree : ∀ j < images.length,
+      (tau.getD j 0).natDegree < (images.getD j 0).natDegree)
+    (hsum : UniCongr q (uniCombination tau (complements images)) c)
+    (hcanonical : ∀ j < images.length, UniSymCanonical q (tau.getD j 0)) :
+    ∀ j < images.length, tau.getD j 0 = (solveUni q images witness c).getD j 0
 ```
+
+`UniValid q images witness` collects what a valid lift input supplies to the
+solver: `1 < q`, one witness per image, images of positive degree whose
+leading coefficients are coprime to `q`, the identity `Σ_j σ_j b_j ≡ 1
+(mod q)`, and witnesses of degree below their images. `solveUni_spec` and
+`solveUni_eq` take the whole bundle, including the witness-degree field,
+which neither proof needs. The other solver theorems take only the
+hypotheses their proofs use. Lookups `getD j 0` default to zero, so
+`solveUni_symCanonical` holds at every index, and `solveUni_degree` needs
+only the positive degree of the `j`-th image, because a missing component
+or a failed division gives zero.
 
 **Uniqueness is modulo `q`, and it cannot be an equality of `ZPoly`
 values.** The solution is unique as a tuple of residue classes, not as a
@@ -781,7 +807,7 @@ symmetric-canonical representative, so the equality *does* hold under the
 extra hypothesis `∀ j, UniSymCanonical q (τ j)`. The lift itself uses the
 congruence form, `solveUni_unique`, to obtain coefficientwise divisibility.
 
-The degree hypothesis is stated on `reduceMod q c` rather than on `c`
+The degree hypothesis is stated on `reduceUni q c` rather than on `c`
 itself for the same reason: `q · x^(d₁)` has `ZPoly` degree `d₁` and
 reduces to zero, so raw degree is the wrong measurement.
 
@@ -1104,9 +1130,12 @@ def IsLiftOf (inp : Input n cmp cmp') (fs : List (MvPoly (n+1) Int cmp)) : Prop 
 
 theorem check_sound : check inp c = true → IsLiftOf inp c.factors
 theorem lift_checks : lift inp = .ok c → check inp c = true
+theorem lift_valid : lift inp = .ok c → valid inp = true
 ```
 
 `check_sound` is immediate: the checked conditions are the definition.
+`lift_valid` holds because `lift` rejects every input that fails
+validation before it starts.
 The content of this library is in the theorems that follow.
 
 **Progress.** Under V1 to V6 the lift never stalls: every diophantine
@@ -1691,15 +1720,22 @@ polynomial ring, so "lift along `I`" means what it appears to mean. It is
 the first isomorphism theorem for `imageMap`, whose kernel is the evaluation
 ideal.
 
-`boundsFactors_coeffBound` needs `valid inp`: when an image or prescribed
-leading coefficient is zero, `[0, g]` lifts the zero target for every `g`,
-while `coeffBound` of the zero target is zero.
+`boundsFactors_coeffBound` needs `valid inp`, because a zero target admits
+lifts with unbounded coefficients. Take main variable `x`, one remaining
+variable `y` evaluated at `0`, target `0`, images `[0, x]` and prescribed
+leading coefficients `[0, 1]`. Then `[0, x + N*y]` is a lift for every integer
+`N`, while `coeffBound` of the zero target is zero. Validity is used only to make
+the target nonzero, and `boundsFactors_coeffBound_of_ne_zero` states the
+bound under that hypothesis alone. Likewise `irreducible_of_image_irreducible'`
+uses validity only for V2, and `irreducible_of_image` takes that degree
+condition directly in place of `valid`.
 
 `boxIdeal` is the second ideal the design needs, and naming it here is
 what stops the two being confused. The truncation bounds each variable
-separately, so it is not a power of the evaluation ideal; the containment
-runs one way only, which is `evalIdeal_pow_le_boxIdeal` and the
-Mathlib-side form of `boxCongr_of_congrAt`.
+separately, so it need not be a power of the evaluation ideal. It is one
+when a single variable remains or when every `d j` is zero, but in general
+the containment runs one way only, which is `evalIdeal_pow_le_boxIdeal`
+and the Mathlib-side form of `boxCongr_of_congrAt`.
 
 `boundsFactors_coeffBound` is the one theorem here that is not transport.
 It needs a factor-coefficient inequality, which is analysis, so it is on
@@ -1714,8 +1750,8 @@ boundary. Whichever route is taken, the statement is about `shift i a g`
 rather than `g`, for the reason under "Reconstruction and the modulus".
 
 Following the project split, no other mathematical theorem about
-`MvPoly` belongs in the companion, plus one correspondence lemma per
-public semantic operation: `shift`, `imageAt`, `lcIn`, `truncate`,
+`MvPoly` belongs in the companion, plus at least one correspondence lemma
+per public semantic operation: `shift`, `imageAt`, `lcIn`, `truncate`,
 `seed`, `setLc`, `solveUni`, `diophantine`, and `lift`.
 
 ## Future extension: sparse Hensel lifting
