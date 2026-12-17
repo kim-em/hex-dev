@@ -380,23 +380,27 @@ atom. Its root `-b / a` is one of a sorted list of rational points, and its
 sign on each cell of those points follows from the root's position and the sign
 of `a`. The carrier of the remaining atoms is isolated as before, with each
 interval bisected until no rational point lies strictly inside it; the check
-also requires that every interval lies weakly on one side of every point. A
-real point lies in one cell of each decomposition, and the replay evaluates the
-formula on each pair of cells that meet, decided by comparing interval endpoints
-with the points. If bisection reaches a carrier root equal to a rational point,
-or a true verdict fails to build or replay, the goal uses the carrier of all
-atoms; a false verdict whose replay fails is an ordinary failure, as above.
+also requires that every interval lies weakly on one side of every point, in
+one merge walk over the intervals and the sorted points that accepts intervals
+in ascending order. A real point lies in one cell of each decomposition, and
+the replay evaluates the formula on each pair of cells that meet. A second
+merge walk lists these pairs, the cells of the common refinement, from left to
+right, comparing the next interval's upper endpoint with the next point. If
+bisection reaches a carrier root equal to a rational point, or a true verdict
+fails to build or replay, the goal uses the carrier of all atoms; a false
+verdict whose replay fails is an ordinary failure, as above.
 
-With `k` carrier roots and `r` rational points the replay tests the
-`(2k + 1)(2r + 1)` candidate pairs of cells and evaluates the formula, reading
-every atom, on the `2(k + r) + 1` pairs that meet; the sortedness check of the
-points (`List.Pairwise`) is quadratic in `r`. For
-`∀ x, (x ^ 2 - π) · (x ^ 2 - 4π) > 0 ∨ (1 < x ∧ x < 4) ∨
-(x < -1 ∧ -4 < x) ∨ x = 1/7 ∨ … ∨ x = m/7` (`k = 4`), where each point adds an
-atom, `m = 16` and `m = 32` give 19 and 34 distinct points; pair evaluation took
-772 and 1 376 ms, the sortedness check 52 and 139 ms and the separation and
-linear-entry checks about 0.3 and 0.45 s, beside a carrier check of about
-11–13 s in both runs.
+With `k` carrier roots and `r` rational points the sortedness check compares
+adjacent points, and the separation check and the pair enumeration each take
+`O(k + r)` steps; the formula is evaluated, reading every atom, on the
+`2(k + r) + 1` pairs that meet. On synthetic data with `k = r = 32`, kernel
+reduction of the separation check, the sortedness check and the enumeration
+took about 43, 14 and 32 ms, against 396, 123 and 2 321 ms for an all-pairs
+separation check, `List.Pairwise` and a filter of all `(2k + 1)(2r + 1)` pairs
+of cells. At `k = 4` and `r = 8` the three steps take about 15 ms (78 ms
+before), against about 12 s of kernel time for the whole goal
+`∀ x, x ^ 2 - π > 0 ∨ x ^ 2 - 4π < 0 ∨ x < 2 ∨ x = 1/7 ∨ …`, which has these
+`k` and `r`.
 
 A universal statement whose body is a disjunction, with linear atoms beside
 other atoms and no retained caller hypotheses, that the rules below do not
