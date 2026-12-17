@@ -314,6 +314,11 @@ def Canonical [Zero κ] (n : Nat) (p : PolyList κ) : Prop :=
   p.Pairwise (fun a b => b.1 < a.1) ∧
   ∀ t ∈ p, t.2 ≠ 0
 
+/-- Strictly descending exponents and no zero coefficient: `Canonical`
+without the arity conjunct. -/
+def Descending [Zero κ] (p : PolyList κ) : Prop :=
+  p.Pairwise (fun a b => b.1 < a.1) ∧ ∀ t ∈ p, t.2 ≠ 0
+
 /-- The structurally generated zero exponent has its declared length. -/
 theorem length_zeroExp (n : Nat) : (zeroExp n).length = n := by
   induction n with
@@ -432,27 +437,23 @@ theorem exp_mem_insert [Zero κ] [Add κ] [DecidableEq κ]
             · exact Or.inl h
             · exact Or.inr ⟨w, List.mem_cons_of_mem _ hw, he⟩
 
-/-- Insertion preserves canonical form. The inserted coefficient may be
-zero; in that case no term is added. -/
-theorem insert_canonical [Zero κ] [Add κ] [DecidableEq κ]
-    {n : Nat} {t : Term κ} {p : PolyList κ}
-    (ht : t.1.length = n) (hp : Canonical n p) :
-    Canonical n (insert t p) := by
+/-- Insertion preserves strict descent and nonzero coefficients. The
+inserted coefficient may be zero; in that case no term is added. -/
+theorem insert_descending [Zero κ] [Add κ] [DecidableEq κ]
+    {t : Term κ} {p : PolyList κ} (hp : Descending p) :
+    Descending (insert t p) := by
   induction p with
   | nil =>
       simp only [insert]
       split
-      · exact ⟨by simp, by simp, by simp⟩
-      · exact ⟨by simpa, by simp, by simp_all⟩
+      · exact ⟨by simp, by simp⟩
+      · exact ⟨by simp, by simp_all⟩
   | cons u us ih =>
-      rcases hp with ⟨hlen, hpair, hnz⟩
-      have huLen := hlen u (List.mem_cons_self ..)
-      have husLen : ∀ v ∈ us, v.1.length = n :=
-        fun v hv => hlen v (List.mem_cons_of_mem _ hv)
+      rcases hp with ⟨hpair, hnz⟩
       have husPair := (List.pairwise_cons.mp hpair).2
       have husNz : ∀ v ∈ us, v.2 ≠ 0 :=
         fun v hv => hnz v (List.mem_cons_of_mem _ hv)
-      have hi := ih ⟨husLen, husPair, husNz⟩
+      have hi := ih ⟨husPair, husNz⟩
       simp only [insert]
       split
       next hcmp =>
@@ -466,12 +467,8 @@ theorem insert_canonical [Zero κ] [Add κ] [DecidableEq κ]
             exact hrev
           exact expCmp_eq_lt_iff.mp hcmp'
         split
-        · exact ⟨hlen, hpair, hnz⟩
-        · refine ⟨?_, ?_, ?_⟩
-          · intro v hv
-            rcases List.mem_cons.mp hv with rfl | hv
-            · exact ht
-            · exact hlen v hv
+        · exact ⟨hpair, hnz⟩
+        · refine ⟨?_, ?_⟩
           · rw [List.pairwise_cons]
             refine ⟨?_, hpair⟩
             intro v hv
@@ -483,31 +480,18 @@ theorem insert_canonical [Zero κ] [Add κ] [DecidableEq κ]
             · assumption
             · exact hnz v hv
       next hcmp =>
-        have htu : t.1 = u.1 := by
-          rw [expCmp_eq_compare] at hcmp
-          exact Std.LawfulEqCmp.eq_of_compare hcmp
         split
-        · exact ⟨husLen, husPair, husNz⟩
-        · refine ⟨?_, ?_, ?_⟩
-          · intro v hv
-            rcases List.mem_cons.mp hv with rfl | hv
-            · exact huLen
-            · exact husLen v hv
-          · simpa using hpair
-          · intro v hv
-            rcases List.mem_cons.mp hv with rfl | hv
-            · assumption
-            · exact husNz v hv
-      next hcmp =>
-        have htu : t.1 < u.1 := by
-          exact expCmp_eq_lt_iff.mp hcmp
-        refine ⟨?_, ?_, ?_⟩
-        · intro v hv
+        · exact ⟨husPair, husNz⟩
+        · refine ⟨by simpa using hpair, ?_⟩
+          intro v hv
           rcases List.mem_cons.mp hv with rfl | hv
-          · exact huLen
-          · exact hi.1 v hv
+          · assumption
+          · exact husNz v hv
+      next hcmp =>
+        have htu : t.1 < u.1 := expCmp_eq_lt_iff.mp hcmp
+        refine ⟨?_, ?_⟩
         · rw [List.pairwise_cons]
-          refine ⟨?_, hi.2.1⟩
+          refine ⟨?_, hi.1⟩
           intro v hv
           rcases exp_mem_insert hv with h | ⟨w, hw, he⟩
           · simpa [h] using htu
@@ -516,7 +500,21 @@ theorem insert_canonical [Zero κ] [Add κ] [DecidableEq κ]
         · intro v hv
           rcases List.mem_cons.mp hv with rfl | hv
           · exact hnz v (List.mem_cons_self ..)
-          · exact hi.2.2 v hv
+          · exact hi.2 v hv
+
+/-- Insertion preserves canonical form. The inserted coefficient may be
+zero; in that case no term is added. -/
+theorem insert_canonical [Zero κ] [Add κ] [DecidableEq κ]
+    {n : Nat} {t : Term κ} {p : PolyList κ}
+    (ht : t.1.length = n) (hp : Canonical n p) :
+    Canonical n (insert t p) := by
+  have hd := insert_descending (t := t) ⟨hp.2.1, hp.2.2⟩
+  refine ⟨fun u hu => ?_, hd.1, hd.2⟩
+  rcases exp_mem_insert hu with h | ⟨v, hv, h⟩
+  · rw [h]
+    exact ht
+  · rw [h]
+    exact hp.1 v hv
 
 /-- Normalization emits a canonical list when every input exponent has the
 declared arity. -/
@@ -1293,6 +1291,18 @@ theorem denote_eq_ofTerms {n : Nat} {κ : Type u} [Lean.Grind.Semiring κ]
       · have hmt : m ≠ mono n t.1 := fun h => ht h.symm
         simp [ht, hmt, Lean.Grind.AddCommMonoid.zero_add]
 
+/-- Compiled `denote`: one bulk construction instead of a sum of singletons. -/
+def denoteImpl {n : Nat} {κ : Type u} [Lean.Grind.Semiring κ] [BEq κ]
+    [LawfulBEq κ] {cmp : Mono n → Mono n → Ordering}
+    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] (p : PolyList κ) : MvPoly n κ cmp :=
+  MvPoly.ofTerms (p.map fun t => (mono n t.1, t.2))
+
+/-- Compile `denote` through the bulk constructor `MvPoly.ofTerms`. -/
+@[csimp] theorem denote_eq_impl : @denote = @denoteImpl := by
+  funext n κ _ _ _ cmp _ _ p
+  letI : DecidableEq κ := instDecidableEqOfLawfulBEq
+  exact denote_eq_ofTerms p
+
 /-- Converting a vector monomial to a list and reading it back is exact. -/
 theorem mono_toList {n : Nat} (m : Mono n) : mono n m.toList = m := by
   apply Vector.ext
@@ -1650,6 +1660,410 @@ theorem coeffAt_eq_zero_of_length_ne [Zero κ] {e : List Nat}
         exact hp t (List.mem_cons_self ..)
       rw [coeffAt, ite_eq_right het]
       exact ih (fun u hu => hp u (List.mem_cons_of_mem _ hu))
+
+/-! # Compiled normalization
+
+`normalize` stays the insertion fold, for kernel reduction and proofs.
+Compiled code sorts once and combines each run of equal exponents in a single
+pass; the coefficient lookups below show that both build the same list. -/
+
+/-- Insertion's accumulation at one exponent: a new coefficient is added on
+the left of the accumulated one, or replaces it when that is zero. -/
+def addCoeff [Zero κ] [Add κ] [DecidableEq κ] (c a : κ) : κ :=
+  if a = 0 then c else c + a
+
+/-- The coefficient `normalize` accumulates at `e`: the input coefficients at
+`e`, folded from the right with `addCoeff`. -/
+def sumAt [Zero κ] [Add κ] [DecidableEq κ] (e : List Nat) (ts : PolyList κ) : κ :=
+  (ts.filter (fun t => t.1 = e)).foldr (fun t a => addCoeff t.2 a) 0
+
+/-- Lookup after inserting into a strictly descending list. -/
+theorem coeffAt_insert [Zero κ] [Add κ] [DecidableEq κ]
+    {t : Term κ} {p : PolyList κ} (hp : Descending p) (e : List Nat) :
+    coeffAt e (insert t p) =
+      if e = t.1 then addCoeff t.2 (coeffAt e p) else coeffAt e p := by
+  induction p with
+  | nil =>
+      by_cases he : e = t.1 <;> by_cases hz : t.2 = 0 <;>
+        simp [insert, coeffAt, addCoeff, he, hz]
+  | cons u us ih =>
+      have husPair := (List.pairwise_cons.mp hp.1).2
+      have husNz : ∀ v ∈ us, v.2 ≠ 0 :=
+        fun v hv => hp.2 v (List.mem_cons_of_mem _ hv)
+      have hunz := hp.2 u (List.mem_cons_self ..)
+      cases hc : expCmp t.1 u.1 with
+      | gt =>
+          have hut : u.1 < t.1 := by
+            have hcomp : compare t.1 u.1 = .gt := by
+              simpa [expCmp_eq_compare] using hc
+            have hrev : compare u.1 t.1 = .lt :=
+              Std.OrientedCmp.gt_iff_lt.mp hcomp
+            rw [← expCmp_eq_compare] at hrev
+            exact expCmp_eq_lt_iff.mp hrev
+          have hzero := coeffAt_eq_zero_of_gt_head hp.1 hut
+          by_cases he : e = t.1
+          · subst he
+            rw [insert, hc]
+            simp only
+            by_cases hz : t.2 = 0
+            · rw [ite_eq_left hz]
+              simp only [ite_true, hzero, hz, addCoeff]
+            · rw [ite_eq_right hz]
+              simp only [ite_true, hzero, addCoeff]
+              simp [coeffAt]
+          · by_cases hz : t.2 = 0
+            · simp [insert, hc, hz, he]
+            · simp [insert, hc, hz, he, coeffAt]
+      | eq =>
+          have htu : t.1 = u.1 := by
+            rw [expCmp_eq_compare] at hc
+            exact Std.LawfulEqCmp.eq_of_compare hc
+          have htail := coeffAt_tail_eq_zero hp.1
+          by_cases he : e = t.1
+          · have heu : e = u.1 := he.trans htu
+            rw [insert, hc]
+            simp only
+            rw [ite_eq_left he, coeffAt, ite_eq_left heu, addCoeff, ite_eq_right hunz]
+            by_cases hz : t.2 + u.2 = 0
+            · rw [ite_eq_left hz, hz, heu]
+              exact htail
+            · rw [ite_eq_right hz]
+              simp [coeffAt, heu]
+          · have heu : e ≠ u.1 := fun h => he (h.trans htu.symm)
+            by_cases hz : t.2 + u.2 = 0
+            · simp [insert, hc, hz, he, heu, coeffAt]
+            · simp [insert, hc, hz, he, heu, coeffAt]
+      | lt =>
+          have htu : t.1 < u.1 := expCmp_eq_lt_iff.mp hc
+          rw [insert, hc]
+          simp only
+          by_cases heu : e = u.1
+          · have he : e ≠ t.1 := by
+              intro h
+              rw [← h, heu] at htu
+              exact List.lt_irrefl _ htu
+            rw [coeffAt, ite_eq_left heu, ite_eq_right he, coeffAt, ite_eq_left heu]
+          · rw [coeffAt, ite_eq_right heu, ih ⟨husPair, husNz⟩, coeffAt, ite_eq_right heu]
+
+/-- Normalization emits a strictly descending list with no zero coefficient,
+whatever the exponent lengths. -/
+theorem descending_normalize [Zero κ] [Add κ] [DecidableEq κ]
+    (ts : PolyList κ) : Descending (normalize ts) := by
+  induction ts with
+  | nil => exact ⟨List.Pairwise.nil, by simp [normalize]⟩
+  | cons t ts ih => exact insert_descending ih
+
+/-- The coefficient function of `normalize` on an arbitrary term list. -/
+theorem coeffAt_normalize [Zero κ] [Add κ] [DecidableEq κ]
+    (ts : PolyList κ) (e : List Nat) :
+    coeffAt e (normalize ts) = sumAt e ts := by
+  induction ts with
+  | nil => simp [normalize, coeffAt, sumAt]
+  | cons t ts ih =>
+      rw [normalize, coeffAt_insert (descending_normalize ts), ih]
+      by_cases he : e = t.1
+      · rw [ite_eq_left he, sumAt, sumAt, List.filter_cons_of_pos (by simpa using he.symm),
+          List.foldr_cons]
+      · rw [ite_eq_right he, sumAt, sumAt,
+          List.filter_cons_of_neg (by simpa using fun h => he h.symm)]
+
+/-- Normalization leaves a strictly descending list with nonzero coefficients
+unchanged. -/
+theorem normalize_of_descending [Zero κ] [Add κ] [DecidableEq κ]
+    {ts : PolyList κ} (h : Descending ts) : normalize ts = ts := by
+  induction ts with
+  | nil => rfl
+  | cons t ts ih =>
+      have htnz := h.2 t (List.mem_cons_self ..)
+      rw [normalize, ih ⟨(List.pairwise_cons.mp h.1).2,
+        fun v hv => h.2 v (List.mem_cons_of_mem _ hv)⟩]
+      cases ts with
+      | nil => simp [insert, htnz]
+      | cons u us =>
+          have hut : u.1 < t.1 := (List.pairwise_cons.mp h.1).1 u (List.mem_cons_self ..)
+          have hcmp : compare t.1 u.1 = .gt := by
+            apply Std.OrientedCmp.gt_iff_lt.mpr
+            rw [← expCmp_eq_compare]
+            exact expCmp_eq_lt_iff.mpr hut
+          rw [insert, expCmp_eq_compare, hcmp]
+          simp [htnz]
+
+/-- Linear check for `Descending`. -/
+def isDescending [Zero κ] [DecidableEq κ] : PolyList κ → Bool
+  | [] => true
+  | [t] => decide (t.2 ≠ 0)
+  | t :: u :: ts =>
+      decide (t.2 ≠ 0) && (expCmp t.1 u.1 == .gt) && isDescending (u :: ts)
+
+theorem descending_of_isDescending [Zero κ] [DecidableEq κ] :
+    ∀ {p : PolyList κ}, isDescending p = true → Descending p
+  | [], _ => ⟨List.Pairwise.nil, by simp⟩
+  | [t], h => ⟨List.pairwise_singleton _ _, by simpa [isDescending] using h⟩
+  | t :: u :: ts, h => by
+      simp only [isDescending, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+      obtain ⟨⟨htnz, hcmp⟩, htail⟩ := h
+      have ih := descending_of_isDescending htail
+      have hut : u.1 < t.1 := by
+        rw [expCmp_eq_compare] at hcmp
+        have hrev : compare u.1 t.1 = .lt := Std.OrientedCmp.gt_iff_lt.mp hcmp
+        rw [← expCmp_eq_compare] at hrev
+        exact expCmp_eq_lt_iff.mp hrev
+      refine ⟨List.Pairwise.cons ?_ ih.1, ?_⟩
+      · intro v hv
+        rcases List.mem_cons.mp hv with rfl | hv
+        · exact hut
+        · exact List.lt_trans ((List.pairwise_cons.mp ih.1).1 v hv) hut
+      · intro v hv
+        rcases List.mem_cons.mp hv with rfl | hv
+        · exact htnz
+        · exact ih.2 v hv
+
+/-- The stable sort order: exponents weakly descending. -/
+def geExp (a b : Term κ) : Bool := expCmp a.1 b.1 != .lt
+
+theorem geExp_iff {a b : Term κ} : geExp a b = true ↔ b.1 ≤ a.1 := by
+  simp [geExp, expCmp_eq_lt_iff, List.not_lt]
+
+/-- Combine the runs of equal exponents of a weakly descending list; `e` is the
+exponent of the current run and `acc` its accumulated coefficient. -/
+def combineRun [Zero κ] [Add κ] [DecidableEq κ] (e : List Nat) (acc : κ) :
+    PolyList κ → PolyList κ
+  | [] => if acc = 0 then [] else [(e, acc)]
+  | t :: ts =>
+      if expBeq t.1 e then combineRun e (addCoeff t.2 acc) ts
+      else if acc = 0 then combineRun t.1 t.2 ts
+      else (e, acc) :: combineRun t.1 t.2 ts
+
+/-- Tail-recursive `combineRun`, pushing onto an output array. -/
+def combineRunTR [Zero κ] [Add κ] [DecidableEq κ] (e : List Nat) (acc : κ) :
+    PolyList κ → Array (Term κ) → Array (Term κ)
+  | [], out => if acc = 0 then out else out.push (e, acc)
+  | t :: ts, out =>
+      if expBeq t.1 e then combineRunTR e (addCoeff t.2 acc) ts out
+      else if acc = 0 then combineRunTR t.1 t.2 ts out
+      else combineRunTR t.1 t.2 ts (out.push (e, acc))
+
+theorem toList_combineRunTR [Zero κ] [Add κ] [DecidableEq κ] (e : List Nat)
+    (acc : κ) (ts : PolyList κ) (out : Array (Term κ)) :
+    (combineRunTR e acc ts out).toList = out.toList ++ combineRun e acc ts := by
+  fun_induction combineRunTR e acc ts out <;> simp_all [combineRun]
+
+/-- Compiled `combineRun`. -/
+def combineRunImpl [Zero κ] [Add κ] [DecidableEq κ] (e : List Nat) (acc : κ)
+    (ts : PolyList κ) : PolyList κ :=
+  (combineRunTR e acc ts #[]).toList
+
+/-- Compile `combineRun` with constant stack. -/
+@[csimp] theorem combineRun_eq_impl : @combineRun = @combineRunImpl := by
+  funext κ _ _ _ e acc ts
+  simp [combineRunImpl, toList_combineRunTR]
+
+/-- Combine every run of equal exponents of a weakly descending list. -/
+def combine [Zero κ] [Add κ] [DecidableEq κ] : PolyList κ → PolyList κ
+  | [] => []
+  | t :: ts => combineRun t.1 t.2 ts
+
+/-- A weakly descending list: `Descending` allowing repeated exponents and zero
+coefficients. -/
+abbrev WeaklyDescending (l : PolyList κ) : Prop :=
+  l.Pairwise (fun a b => b.1 ≤ a.1)
+
+private theorem combineRun_descending [Zero κ] [Add κ] [DecidableEq κ]
+    {l : PolyList κ} {e : List Nat} {acc : κ}
+    (hs : WeaklyDescending l) (hle : ∀ t ∈ l, t.1 ≤ e) :
+    Descending (combineRun e acc l) ∧ ∀ t ∈ combineRun e acc l, t.1 ≤ e := by
+  induction l generalizing e acc with
+  | nil =>
+      simp only [combineRun]
+      split
+      · exact ⟨⟨List.Pairwise.nil, by simp⟩, by simp⟩
+      · rename_i h
+        exact ⟨⟨List.pairwise_singleton _ _, by simpa using h⟩,
+          by simp⟩
+  | cons t ts ih =>
+      replace hs := List.pairwise_cons.mp hs
+      have het := hle t (List.mem_cons_self ..)
+      simp only [combineRun]
+      by_cases hte : expBeq t.1 e
+      · rw [ite_eq_left hte]
+        have h : t.1 = e := expBeq_iff.mp hte
+        exact ih hs.2 (fun u hu => h ▸ hs.1 u hu)
+      · rw [ite_eq_right hte]
+        have hne : t.1 ≠ e := fun h => hte (expBeq_iff.mpr h)
+        have hlt : t.1 < e := (List.le_iff_lt_or_eq.mp het).resolve_right hne
+        obtain ⟨hd, hle'⟩ := ih (e := t.1) (acc := t.2) hs.2 hs.1
+        split
+        · exact ⟨hd, fun u hu => List.le_trans (hle' u hu) het⟩
+        · rename_i hacc
+          refine ⟨⟨List.Pairwise.cons ?_ hd.1, ?_⟩, ?_⟩
+          · intro u hu
+            exact List.lt_of_le_of_lt (hle' u hu) hlt
+          · intro u hu
+            rcases List.mem_cons.mp hu with rfl | hu
+            · exact hacc
+            · exact hd.2 u hu
+          · intro u hu
+            rcases List.mem_cons.mp hu with rfl | hu
+            · exact List.le_refl _
+            · exact List.le_trans (hle' u hu) het
+
+private theorem coeffAt_combineRun [Zero κ] [Add κ] [DecidableEq κ]
+    {l : PolyList κ} {e : List Nat} {acc : κ}
+    (hs : WeaklyDescending l) (hle : ∀ t ∈ l, t.1 ≤ e) (k : List Nat) :
+    coeffAt k (combineRun e acc l) =
+      if k = e then (l.filter (fun t => t.1 = e)).foldl (fun a t => addCoeff t.2 a) acc
+      else (l.filter (fun t => t.1 = k)).foldl (fun a t => addCoeff t.2 a) 0 := by
+  induction l generalizing e acc with
+  | nil =>
+      simp only [combineRun, List.filter_nil, List.foldl_nil]
+      by_cases hk : k = e
+      · subst hk
+        split <;> simp_all [coeffAt]
+      · split <;> simp_all [coeffAt]
+  | cons t ts ih =>
+      replace hs := List.pairwise_cons.mp hs
+      have het := hle t (List.mem_cons_self ..)
+      simp only [combineRun]
+      by_cases hte : expBeq t.1 e
+      · rw [ite_eq_left hte]
+        have h : t.1 = e := expBeq_iff.mp hte
+        rw [ih hs.2 (fun u hu => h ▸ hs.1 u hu)]
+        by_cases hk : k = e
+        · rw [ite_eq_left hk, ite_eq_left hk, List.filter_cons_of_pos (by simpa using h),
+            List.foldl_cons]
+        · rw [ite_eq_right hk, ite_eq_right hk,
+            List.filter_cons_of_neg (by simpa [h] using fun h' => hk h'.symm)]
+      · rw [ite_eq_right hte]
+        have hne : t.1 ≠ e := fun h => hte (expBeq_iff.mpr h)
+        have hlt : t.1 < e := (List.le_iff_lt_or_eq.mp het).resolve_right hne
+        have hnil : ts.filter (fun u => u.1 = e) = [] := by
+          rw [List.filter_eq_nil_iff]
+          intro u hu he
+          have hue : u.1 < e := List.lt_of_le_of_lt (hs.1 u hu) hlt
+          rw [of_decide_eq_true he] at hue
+          exact List.lt_irrefl _ hue
+        have hfe : (t :: ts).filter (fun u => u.1 = e) = [] := by
+          rw [List.filter_cons_of_neg (by simpa using hne), hnil]
+        have ih' := ih (e := t.1) (acc := t.2) hs.2 hs.1
+        have hrest : k ≠ e → coeffAt k (combineRun t.1 t.2 ts) =
+            ((t :: ts).filter (fun u => u.1 = k)).foldl (fun a u => addCoeff u.2 a) 0 := by
+          intro hk
+          rw [ih']
+          by_cases hkt : k = t.1
+          · subst hkt
+            rw [ite_eq_left rfl, List.filter_cons_of_pos (by simp), List.foldl_cons]
+            simp [addCoeff]
+          · rw [ite_eq_right hkt, List.filter_cons_of_neg (by simpa using fun h => hkt h.symm)]
+        by_cases hacc : acc = 0
+        · rw [ite_eq_left hacc]
+          by_cases hk : k = e
+          · subst hk
+            rw [ite_eq_left rfl, hfe, List.foldl_nil, hacc, ih', ite_eq_right (fun h => hne h.symm),
+              hnil, List.foldl_nil]
+          · rw [ite_eq_right hk, hrest hk]
+        · rw [ite_eq_right hacc]
+          by_cases hk : k = e
+          · subst hk
+            rw [coeffAt, ite_eq_left rfl, ite_eq_left rfl, hfe, List.foldl_nil]
+          · rw [coeffAt, ite_eq_right hk, ite_eq_right hk, hrest hk]
+
+private theorem combine_spec [Zero κ] [Add κ] [DecidableEq κ]
+    {l : PolyList κ} (hs : WeaklyDescending l) :
+    Descending (combine l) ∧ ∀ k, coeffAt k (combine l) =
+      (l.filter (fun t => t.1 = k)).foldl (fun a t => addCoeff t.2 a) 0 := by
+  cases l with
+  | nil => exact ⟨⟨List.Pairwise.nil, by simp [combine]⟩, fun k => by simp [combine, coeffAt]⟩
+  | cons t ts =>
+      replace hs := List.pairwise_cons.mp hs
+      refine ⟨(combineRun_descending hs.2 hs.1).1, fun k => ?_⟩
+      simp only [combine]
+      rw [coeffAt_combineRun hs.2 hs.1]
+      by_cases hk : k = t.1
+      · subst hk
+        rw [ite_eq_left rfl, List.filter_cons_of_pos (by simp), List.foldl_cons]
+        simp [addCoeff]
+      · rw [ite_eq_right hk, List.filter_cons_of_neg (by simpa using fun h => hk h.symm)]
+
+private theorem geExp_trans (a b c : Term κ) :
+    geExp a b = true → geExp b c = true → geExp a c = true := by
+  simp only [geExp_iff]
+  exact fun hab hbc => List.le_trans hbc hab
+
+private theorem geExp_total (a b : Term κ) : (geExp a b || geExp b a) = true := by
+  simp only [Bool.or_eq_true, geExp_iff]
+  exact List.le_total _ _
+
+/-- The sort is stable: it keeps the order of the terms at each exponent. -/
+private theorem filter_mergeSort (l : PolyList κ) (k : List Nat) :
+    (l.mergeSort geExp).filter (fun t => t.1 = k) = l.filter (fun t => t.1 = k) := by
+  have hpw : (l.filter (fun t => t.1 = k)).Pairwise (fun a b => geExp a b = true) := by
+    have hmem : ∀ t ∈ l.filter (fun t => t.1 = k), t.1 = k := by
+      intro t ht
+      simpa using (List.mem_filter.mp ht).2
+    refine List.pairwise_of_forall_mem_list ?_
+    intro a ha b hb
+    rw [geExp_iff, hmem a ha, hmem b hb]
+    exact List.le_refl _
+  have hsub := List.sublist_mergeSort geExp_trans geExp_total hpw (List.filter_sublist (l := l))
+  have hsub2 : (l.filter (fun t => t.1 = k)).Sublist
+      ((l.mergeSort geExp).filter (fun t => t.1 = k)) := by
+    have := hsub.filter (fun t => t.1 = k)
+    rwa [List.filter_eq_self.mpr (fun a ha => (List.mem_filter.mp ha).2)] at this
+  have hperm := (List.mergeSort_perm l geExp).filter (fun t => decide (t.1 = k))
+  exact (hsub2.eq_of_length hperm.length_eq.symm).symm
+
+/-- Compiled `normalize`: return strictly descending input unchanged, insert
+short input term by term, and otherwise sort the reversed input stably and
+combine each run of equal exponents. -/
+def normalizeImpl [Zero κ] [Add κ] [DecidableEq κ] (ts : PolyList κ) : PolyList κ :=
+  if isDescending ts then ts
+  else if ts.length ≤ 16 then normalize ts
+  else combine (ts.reverse.mergeSort geExp)
+
+/-- Compile `normalize` in `O(t log t)` exponent comparisons, linear on
+strictly descending input. -/
+@[csimp] theorem normalize_eq_impl : @normalize = @normalizeImpl := by
+  funext κ _ _ _ ts
+  unfold normalizeImpl
+  split
+  next h => exact normalize_of_descending (descending_of_isDescending h)
+  next =>
+    split
+    next => rfl
+    have hs : WeaklyDescending (ts.reverse.mergeSort geExp) :=
+      (List.pairwise_mergeSort geExp_trans geExp_total _).imp
+        (fun h => geExp_iff.mp h)
+    obtain ⟨hd, hc⟩ := combine_spec hs
+    have hn := descending_normalize ts
+    apply coeffAt_ext hn.1 hd.1 hn.2 hd.2
+    intro k
+    rw [coeffAt_normalize, hc, filter_mergeSort, List.filter_reverse,
+      List.foldl_reverse, sumAt]
+
+/-- `toList`, compiled after `normalize_eq_impl` so that its fallback uses the
+compiled normalization. -/
+def toListImpl {n : Nat} {κ : Type u} [Lean.Grind.Semiring κ] [BEq κ]
+    [LawfulBEq κ] [DecidableEq κ]
+    {cmp : Mono n → Mono n → Ordering}
+    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
+    (p : MvPoly n κ cmp) : PolyList κ :=
+  let ts := p.termsList.map fun t => (t.1.toList, t.2)
+  let reversed := ts.reverse
+  if isCanonical n reversed then reversed else normalize ts
+
+/-- Compile `toList` through `toListImpl`. -/
+@[csimp] theorem toList_eq_impl : @toList = @toListImpl := rfl
+
+/-- `toRows`, compiled after `toList_eq_impl` so that each entry uses the
+compiled `toList`. -/
+def toRowsImpl {n : Nat} {κ : Type u} [Lean.Grind.Semiring κ]
+    [BEq κ] [LawfulBEq κ] [DecidableEq κ]
+    {cmp : Mono n → Mono n → Ordering} [Std.TransCmp cmp]
+    [Std.LawfulEqCmp cmp] (rows : List (List (MvPoly n κ cmp))) :
+    List (List (PolyList κ)) := rows.map (List.map toList)
+
+/-- Compile `toRows` through `toRowsImpl`. -/
+@[csimp] theorem toRows_eq_impl : @toRows = @toRowsImpl := rfl
 
 /-- Canonical list denotation is injective. -/
 theorem denote_injective {n : Nat} {κ : Type u} [Lean.Grind.Semiring κ]

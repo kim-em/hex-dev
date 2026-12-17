@@ -1,0 +1,14 @@
+A=bd8f336a52862d89e566e043dc846bf8ba1d6228 B=7070385b4082c8c68af86a1a888095e083549345 cpus=131 start=2026-12-17T02:17:53Z load=84.81 110.31 119.61
+hexmvpoly_bench 1 A exit 0 2026-12-17T02:17:57Z load=84.81 110.31 119.61
+hexmvpoly_bench 2 B exit 0 2026-12-17T02:18:00Z load=83.30 109.57 119.32
+hexmvpoly_bench 3 B exit 0 2026-12-17T02:18:03Z load=82.80 109.03 119.09
+hexmvpoly_bench 4 A exit 0 2026-12-17T02:18:06Z load=82.80 109.03 119.09
+hexvirtualsubst_bench 1 A exit 0 2026-12-17T02:18:12Z load=82.58 108.13 118.69
+hexvirtualsubst_bench 2 B exit 0 2026-12-17T02:18:21Z load=82.06 107.59 118.46
+hexvirtualsubst_bench 3 B exit 0 2026-12-17T02:18:29Z load=80.75 106.47 117.98
+hexvirtualsubst_bench 4 A exit 0 2026-12-17T02:18:34Z load=79.97 105.88 117.72
+hexcoverings_bench 1 A exit 0 2026-12-17T02:26:52Z load=42.48 62.38 91.96
+hexcoverings_bench 2 B exit 0 2026-12-17T02:35:11Z load=44.46 59.85 80.66
+hexcoverings_bench 3 B exit 0 2026-12-17T02:43:28Z load=57.61 52.45 68.57
+hexcoverings_bench 4 A exit 0 2026-12-17T02:51:57Z load=89.08 88.91 79.03
+end 2026-12-17T02:51:57Z

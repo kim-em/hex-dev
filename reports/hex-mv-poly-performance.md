@@ -396,4 +396,117 @@ the sparse rows, where the dense branch does not apply.
 sizes in both the run and its rerun. Inlining the small-product test removed
 that: round 2 is 2–5% faster at every size.
 
+## Compiled kernel normalization
+
+`Kernel.normalize` inserts each term into a descending list, and
+`Kernel.denote` adds one monomial at a time; both are quadratic in the number
+of terms `s` when compiled. Kernel reduction keeps those definitions. Compiled
+code uses `@[csimp]` forms proved equal to them:
+
+- `normalizeImpl` returns strictly descending input unchanged, inserts input
+  of at most 16 terms, and otherwise merge-sorts the reversed input and
+  combines each run of equal exponents with constant stack
+  (`normalize_eq_impl`, `combineRun_eq_impl`);
+- `denoteImpl` builds the polynomial in bulk with `MvPoly.ofTerms`
+  (`denote_eq_impl`);
+- `toListImpl` and `toRowsImpl` are `toList` and `toRows` compiled after
+  `normalize_eq_impl`, so that their fallbacks use it.
+
+`runKernelNormalize` normalizes an ascending stream of `n` terms in which
+every exponent occurs twice and some pairs cancel; `runKernelDenote` denotes
+a canonical list of `n` terms. Both declare `n · log₂ (n + 1)`.
+
+Measured on `hex-build`, pinned to one leased CPU, in the order A B B A with
+adjacent arms. A is `bd8f336a5` (main) with this change's
+`bench/HexMvPoly/Bench.lean`. Records and scripts are in
+`reports/bench-results/hex-mv-poly-kernel-normalize-7070385b4/`; every result
+hash agrees wherever a point appears in more than one arm. The run of record, `abba3/`, has B =
+`7070385b4`, whose compiled `normalize`, `toList` and `denote` are those of
+this change (later commits add `toRowsImpl`, which nothing compiled calls,
+tests and documentation). Load average 83 to 85 for the two kernel targets.
+Medians per call, A and B each the mean of their two arms:
+
+| target | n | A | B | A/B |
+|---|---:|---:|---:|---:|
+| `runKernelNormalize` | 256 | 0.0604 ms | 0.0227 ms | 2.7× |
+| `runKernelNormalize` | 1024 | 1.03 ms | 0.107 ms | 9.6× |
+| `runKernelNormalize` | 4096 | 17.4 ms | 0.473 ms | 37× |
+| `runKernelNormalize` | 8192 | 72.1 ms | 1.01 ms | 71× |
+| `runKernelDenote` | 256 | 0.393 ms | 0.0497 ms | 7.9× |
+| `runKernelDenote` | 1024 | 5.96 ms | 0.219 ms | 27× |
+| `runKernelDenote` | 4096 | 89.9 ms | 0.957 ms | 94× |
+| `runKernelDenote` | 8192 | 358 ms | 2.00 ms | 179× |
+
+B is consistent with `n · log₂ (n + 1)` on both targets (β = −0.042 and
+−0.047 for normalize, −0.066 and −0.067 for denote); A is inconclusive,
+growing faster than declared (β = +0.92 and +0.92 for normalize, +0.84 and
++0.84 for denote).
+
+The consumers that reach these functions:
+
+- `hexvirtualsubst_bench`, in `vsabba/`, a separate A B B A run whose A is
+  the same main as B, `0cb1a09d0`, with this change's bench file (load
+  average 59 to 69): the per-target geometric mean of B/A over all ten
+  targets is 0.96 to 1.03, except `coefficients`, 0.89. `table`, at 1.03,
+  has its largest rung's arms overlapping (A 4.77 and 5.28 ms, B 5.68 and
+  5.03 ms). The virtual-subst rows of `abba2/`, `abba3/` and `rerun3/` are
+  retained but are not a comparison of this change: their A, `bd8f336a5`,
+  predates two virtual-subst changes on B's base (#11646, #11649), and four
+  of the ten targets exist only in B.
+- `hexcoverings_bench`, which depends on neither of those changes, in
+  `abba3/`: every per-target geometric mean is 0.97 to 1.03, and every
+  result hash agrees. Sixteen of its rungs have both B arms slower than both
+  A arms, by at most 7%. Each is listed below with B/A, the ratio of the
+  arms' geometric means, and its target's geometric mean over all rungs:
+
+  | target | rung: B/A | target geometric mean |
+  |---|---|---|
+  | `checkAtoms` | 32: 1.073 | 1.020 |
+  | `searchDegreeDrop` | 16: 1.010; 32: 1.061 | 1.013 |
+  | `searchChainReversed` | 64: 1.055 | 1.004 |
+  | `checkInterleaved` | 8: 1.018; 32: 1.052 | 1.031 |
+  | `liftCoefficient` | 256: 1.050; 65536: 1.033 | 1.011 |
+  | `checkRepeatedRoots` | 16: 1.050 | 1.028 |
+  | `checkInterleavedAlgebraic` | 16: 1.027 | 0.994 |
+  | `searchCoefficient` | 65536: 1.021 | 1.007 |
+  | `checkChain` | 32: 1.018 | 1.008 |
+  | `projectRepeated` | 64: 1.015 | 1.023 |
+  | `projectDense` | 5: 1.014 | 0.997 |
+  | `searchAtoms` | 32: 1.012 | 0.998 |
+  | `checkAlgebraicModel` | 256: 1.006 | 0.989 |
+
+  The one
+  unchanged rerun (`rerun3/`) of `checkRepeatedRoots`, `searchDegreeDrop`
+  and `checkInterleaved` gives per-target geometric means of 0.995 to 1.004.
+
+The kernel definitions are unchanged; the compiled implementations are
+attached by `@[csimp]`. `kernel/` (script `kernel.sh`) is one paired
+run, in the order A B B A A B B A on one leased core (load average 53 to
+67), of `lake lean` on three modules whose `decide +kernel` proofs reduce
+these functions, with A = `0cb1a09d0` and B = `6fd9958ce`. B/A of the
+geometric mean wall time is 0.991 for
+`conformance/HexVirtualSubst/Conformance.lean` (A 4.38 to 4.54 s, B 4.35 to
+4.52 s), 1.001 for `conformance/HexCoverings/KernelModels.lean` (A 3.73 to
+3.79 s, B 3.74 to 3.77 s) and 0.995 for
+`conformance/HexCoverings/KernelRefutations.lean` (A 4.93 to 5.13 s, B 4.98
+to 5.01 s); the arms overlap in all three.
+
+`fixtures/` (script `fixtures/fxcheck.sh`) regenerates, at B, every
+conformance fixture whose emitter imports `HexMvPoly.Kernel`: fourteen
+`.jsonl` files across HexGroebner, HexCoverings, HexVirtualSubst, HexCAD,
+HexKronecker, HexPolyDet, HexMvPoly, HexDeterminantalIdeal, HexMvHensel,
+HexMvFactor and HexRealFormula, and the exported Coverings kernel replay
+modules `KernelModels.lean` and `KernelRefutations.lean`. All sixteen are
+byte-identical to the committed files.
+
+The two earlier paired runs are retained. `abba/` (B = `fc4282dd9`, the
+first commit, before its rebase onto `0cb1a09d0`, with the unchanged rerun
+`rerun/`) and `abba2/` (B = `e5b327455`, before the 16-term insertion
+branch) give the same kernel speedups. In `abba2/` several short-input
+coverings rungs were slower in both B arms (`projectRepeated` at 16, 1.11×;
+`liftAtomsRational` at 512, 1.07×), and in `abba3/` they are 1.00 and 0.96.
+Coverings calls `Kernel.toList` and `Kernel.denote` on small polynomials,
+and `abba2/`'s `toList` fallback sorted short input; that is the inferred
+cause, not confirmed by a profile.
+
 ## Concerns

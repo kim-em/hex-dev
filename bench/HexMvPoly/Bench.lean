@@ -20,7 +20,9 @@ registered independently so a timing change is attributable to one algorithm:
   `O(n² log n)`;
 * rename, partial evaluation, and substitution collisions, respectively
   `O(n)`, `O(n)`, and `O(n log n)`;
-* sums of three genuinely multivariate squares, `O(n² log n)`.
+* sums of three genuinely multivariate squares, `O(n² log n)`;
+* compiled kernel-list normalization of an ascending, colliding term stream
+  and bulk denotation of a canonical list, `O(n log n)`.
 
 Input construction is hoisted through `prep`. Timed targets return structural
 hashes of the canonical outputs, so result traversal stays within the declared
@@ -47,6 +49,7 @@ abbrev GrlexP4 (R : Type) [Zero R] := MvPoly 4 R Mono.grlex
 abbrev GrlexP8 (R : Type) [Zero R] := MvPoly 8 R Mono.grlex
 abbrev GrevlexP4 (R : Type) [Zero R] := MvPoly 4 R Mono.grevlex
 abbrev GrevlexP2 (R : Type) [Zero R] := MvPoly 2 R Mono.grevlex
+abbrev LexP2 (R : Type) [Zero R] := MvPoly 2 R Mono.lex
 
 /-- Stable structural hash of a canonical sparse polynomial. -/
 def checksum [Zero R] [Hashable R] {cmp : Mono n → Mono n → Ordering}
@@ -369,6 +372,51 @@ setup_benchmark runSumOfSquaresArithmetic n => n * n * Nat.log2 (n * n + 1)
   with prep := prepSumOfSquares
   where {
     paramSchedule := .custom #[8, 16, 32, 64, 128, 192, 256, 384, 512]
+    maxSecondsPerCall := 4.0
+    targetInnerNanos := 200000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+  }
+
+/-- An ascending stream of `n` two-variable kernel terms. Terms `2j` and
+`2j + 1` share an exponent; the pair cancels when `j` is even. Ascending
+input is the insertion fold's worst case. -/
+def prepKernelStream (n : Nat) : Kernel.PolyList Int :=
+  (List.range n).map fun i =>
+    ([i / 2, 1], if i % 4 = 1 then -1 else 1)
+
+/-- Stable structural hash of a kernel term list. -/
+def kernelChecksum (p : Kernel.PolyList Int) : UInt64 :=
+  p.foldl (fun acc t => mixHash (mixHash acc (hash t.1)) (hash t.2)) 0
+
+def runKernelNormalize (input : Kernel.PolyList Int) : UInt64 :=
+  kernelChecksum (Kernel.normalize input)
+
+/-- A canonical two-variable kernel list of `n` terms. -/
+def prepKernelCanonical (n : Nat) : Kernel.PolyList Int :=
+  (List.range n).reverse.map fun i => ([i, i % 3], (i : Int) + 1)
+
+def runKernelDenote (input : Kernel.PolyList Int) : UInt64 :=
+  checksum (Kernel.denote input : LexP2 Int)
+
+/- Cost model: compiled normalization stably sorts the `n` terms once and
+combines each run of equal exponents in one pass. -/
+setup_benchmark runKernelNormalize n => n * Nat.log2 (n + 1)
+  with prep := prepKernelStream
+  where {
+    paramSchedule := .custom #[256, 512, 1024, 2048, 4096, 8192]
+    maxSecondsPerCall := 4.0
+    targetInnerNanos := 200000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+  }
+
+/- Cost model: compiled denotation maps the `n` terms to monomials, sorts them
+once into the reference order, and combines them in one pass. -/
+setup_benchmark runKernelDenote n => n * Nat.log2 (n + 1)
+  with prep := prepKernelCanonical
+  where {
+    paramSchedule := .custom #[256, 512, 1024, 2048, 4096, 8192]
     maxSecondsPerCall := 4.0
     targetInnerNanos := 200000000
     signalFloorMultiplier := 1.0

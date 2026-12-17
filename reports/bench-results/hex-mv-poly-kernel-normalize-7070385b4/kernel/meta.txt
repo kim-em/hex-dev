@@ -1,0 +1,32 @@
+A=0cb1a09d01d43f26b6f8624929c33d460a665202 B=6fd9958ce956aabeb0480e85d5192c5f33e0fabc cpus=100 start=2026-12-17T03:26:25Z load=66.86 57.87 59.71
+warm A_TREE conformance/HexVirtualSubst/Conformance.lean exit 0
+warm B_TREE conformance/HexVirtualSubst/Conformance.lean exit 0
+HexVirtualSubst-Conformance 1 A exit 0 wall 4.536098655 2026-12-17T03:26:39Z load=66.10 58.01 59.74
+HexVirtualSubst-Conformance 2 B exit 0 wall 4.494855757 2026-12-17T03:26:44Z load=65.13 57.94 59.70
+HexVirtualSubst-Conformance 3 B exit 0 wall 4.522392270 2026-12-17T03:26:48Z load=64.08 57.84 59.66
+HexVirtualSubst-Conformance 4 A exit 0 wall 4.495368075 2026-12-17T03:26:53Z load=62.71 57.66 59.59
+HexVirtualSubst-Conformance 5 A exit 0 wall 4.471778689 2026-12-17T03:26:57Z load=61.69 57.53 59.54
+HexVirtualSubst-Conformance 6 B exit 0 wall 4.353969347 2026-12-17T03:27:02Z load=60.43 57.34 59.47
+HexVirtualSubst-Conformance 7 B exit 0 wall 4.357281967 2026-12-17T03:27:06Z load=59.60 57.22 59.42
+HexVirtualSubst-Conformance 8 A exit 0 wall 4.383887808 2026-12-17T03:27:11Z load=59.15 57.17 59.39
+warm A_TREE conformance/HexCoverings/KernelModels.lean exit 0
+warm B_TREE conformance/HexCoverings/KernelModels.lean exit 0
+HexCoverings-KernelModels 1 A exit 0 wall 3.733081951 2026-12-17T03:27:23Z load=57.66 56.91 59.28
+HexCoverings-KernelModels 2 B exit 0 wall 3.753579285 2026-12-17T03:27:26Z load=57.37 56.87 59.25
+HexCoverings-KernelModels 3 B exit 0 wall 3.739806170 2026-12-17T03:27:30Z load=57.37 56.87 59.25
+HexCoverings-KernelModels 4 A exit 0 wall 3.746241890 2026-12-17T03:27:34Z load=56.62 56.72 59.19
+HexCoverings-KernelModels 5 A exit 0 wall 3.726354956 2026-12-17T03:27:38Z load=56.41 56.67 59.16
+HexCoverings-KernelModels 6 B exit 0 wall 3.768813172 2026-12-17T03:27:41Z load=56.13 56.61 59.13
+HexCoverings-KernelModels 7 B exit 0 wall 3.751730421 2026-12-17T03:27:45Z load=56.13 56.61 59.13
+HexCoverings-KernelModels 8 A exit 0 wall 3.794346464 2026-12-17T03:27:49Z load=55.56 56.48 59.08
+warm A_TREE conformance/HexCoverings/KernelRefutations.lean exit 0
+warm B_TREE conformance/HexCoverings/KernelRefutations.lean exit 0
+HexCoverings-KernelRefutations 1 A exit 0 wall 4.929135897 2026-12-17T03:28:04Z load=56.10 56.57 59.06
+HexCoverings-KernelRefutations 2 B exit 0 wall 4.974940960 2026-12-17T03:28:09Z load=55.45 56.43 59.00
+HexCoverings-KernelRefutations 3 B exit 0 wall 4.988769304 2026-12-17T03:28:14Z load=54.93 56.31 58.95
+HexCoverings-KernelRefutations 4 A exit 0 wall 5.127853579 2026-12-17T03:28:19Z load=54.46 56.18 58.90
+HexCoverings-KernelRefutations 5 A exit 0 wall 4.967081005 2026-12-17T03:28:24Z load=54.02 56.06 58.84
+HexCoverings-KernelRefutations 6 B exit 0 wall 4.997751927 2026-12-17T03:28:29Z load=53.54 55.93 58.79
+HexCoverings-KernelRefutations 7 B exit 0 wall 5.004665613 2026-12-17T03:28:34Z load=53.49 55.88 58.75
+HexCoverings-KernelRefutations 8 A exit 0 wall 5.046842306 2026-12-17T03:28:39Z load=53.53 55.85 58.73
+end 2026-12-17T03:28:39Z
