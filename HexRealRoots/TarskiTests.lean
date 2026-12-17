@@ -282,6 +282,57 @@ open HexPoly.InterpretTests
 
 end Noncanonical
 
+namespace Hermite
+
+/-- Coefficientwise difference of coefficient lists, padding the shorter with zeros. -/
+def subList : List Int → List Int → List Int
+  | a, [] => a
+  | [], b => b.map (- ·)
+  | x :: a, y :: b => (x - y) :: subList a b
+
+/-- Coefficient lists of the probabilists' Hermite polynomials `[He_n, …, He_0]`, from
+`He_{k+1} = x He_k − k He_{k−1}`, built on lists so that the kernel constructs them in
+linear time per entry. -/
+def coeffs (n : Nat) : List (List Int) :=
+  let rec go : Nat → List Int → List Int → Nat → List (List Int) → List (List Int)
+    | 0, _, _, _, acc => acc
+    | m + 1, prev, cur, k, acc =>
+      let next := subList (0 :: cur) (prev.map ((k : Int) * ·))
+      go m cur next (k + 1) (next :: acc)
+  go (n - 1) [1] [0, 1] 1 [[0, 1], [1]]
+
+/-- The squarefree chain of `He_n` with `n + 1` entries. Since `He_n' = n He_{n−1}`,
+the initial reduction has rightScale `n`; each step is the three-term recurrence. -/
+def chain (n : Nat) : SignedRemainderChain Int :=
+  let c : Array ZPoly := ((coeffs n).map fun l => ofCoeffs l.toArray).toArray
+  { chain := c, degrees := Hex.Array.map' natDegree c
+    initial := ⟨1, 0, n⟩
+    steps := ((List.range (n - 1)).map fun i =>
+      (⟨1, ofCoeffs #[0, 1], ((n - 1 - i : Nat) : Int)⟩ : RemainderStep Int)).toArray
+    terminal := some (1, ofCoeffs #[0, 1]) }
+
+def head (n : Nat) : ZPoly := ofCoeffs ((coeffs n).headD []).toArray
+
+#guard TarskiCertificate.checkDomain Int.sign EndpointSigns.intDyadic (head 32) .negInf .posInf
+  (chain 32)
+
+-- Kernel replay of a 33-entry chain through `checkDomain`, whose chain walks are
+-- single list traversals, under a fixed heartbeat budget about twice what it needs.
+set_option maxHeartbeats 4000 in
+example : TarskiCertificate.checkDomain Int.sign EndpointSigns.intDyadic (head 32) .negInf .posInf
+    (chain 32) = true := by
+  decide +kernel
+
+-- Compiled code must run the array checker, not the kernel-facing list traversal.
+run_cmd do
+  let some entry := (Lean.Compiler.CSimp.ext.getState (← Lean.getEnv)).map.find?
+      ``SignedRemainderChain.checkList
+    | throwError "missing SignedRemainderChain.checkList compiler replacement"
+  unless entry.toDeclName == ``SignedRemainderChain.check do
+    throwError "SignedRemainderChain.checkList must compile through SignedRemainderChain.check"
+
+end Hermite
+
 /-- info: 'Hex.TarskiTests.literal_checks' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms literal_checks
