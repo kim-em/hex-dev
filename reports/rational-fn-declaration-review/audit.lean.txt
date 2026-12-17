@@ -31,7 +31,8 @@ run_cmd do
   let env ← getEnv
   let modules := ["HexRationalFn.Basic", "HexRationalFn.Normalize", "HexRationalFn.Arithmetic",
     "HexRationalFn.Field", "HexRationalFn.Map", "HexRationalFn.Eval", "HexRationalFn.Cert",
-    "HexRationalFn.Derivative", "HexRationalFn.Split", "HexRationalFnTheory.Correspondence",
+    "HexRationalFn.Derivative", "HexRationalFn.Split", "HexRationalFn.Rat",
+    "HexRationalFnTheory.Correspondence",
     "HexRationalFnTheory.Eval"]
   let constants := env.constants.toList
   let selected := constants.filter fun (name, _) =>

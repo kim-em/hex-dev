@@ -1,7 +1,7 @@
 # RationalFn declaration review
 
 Phase-6 "no dead or unreferenced declarations" evidence for `HexRationalFn`
-(nine computational modules, Mathlib-free) and `HexRationalFnTheory` (the
+(ten computational modules, Mathlib-free) and `HexRationalFnTheory` (the
 `Correspondence` and `Eval` companion modules). `HexRationalFnTheory/Tests.lean`
 is a test module and is used only as evidence of anonymous examples.
 Everything here refers to the commit that introduces this version of the
@@ -10,22 +10,22 @@ inventory, the one whose `declaration-use.json` has the `output_sha256` in
 manifest after checking it out. Reference counts are those of its import
 closure.
 
-- [computational.md](computational.md): individual assessment of all 202
+- [computational.md](computational.md): individual assessment of all 235
   handwritten computational declarations (generality, hypotheses, whether they
   characterize the executed operation).
 - [companion.md](companion.md): the same for all 63 handwritten companion
   declarations; [theory-acceptance.md](theory-acceptance.md) summarizes the
   companion's acceptance.
 - [zero-references.md](zero-references.md) and
-  [zero-reference-dispositions.json](zero-reference-dispositions.json): the 48
+  [zero-reference-dispositions.json](zero-reference-dispositions.json): the 56
   retained handwritten declarations with no named user, each with a
   disposition, reason and file/line link, and the 11 declarations removed by
   this review with their replacements.
 
 ## Inventory
 
-[declaration-use.json](declaration-use.json) records, for each of the 574
-compiled constants attributed to the eleven production modules (including
+[declaration-use.json](declaration-use.json) records, for each of the 673
+compiled constants attributed to the twelve production modules (including
 generated structure declarations, equation lemmas and proofs), its kind,
 declaration line, instance flag, named users and axioms. It was produced by
 the retained [producer](audit.lean.txt), which imports the reverse-dependency
@@ -62,9 +62,10 @@ to its compiled constant; every non-generated compiled constant was matched.
 | `HexRationalFn/Cert` | 9 | 3 |
 | `HexRationalFn/Derivative` | 13 | 3 |
 | `HexRationalFn/Split` | 13 | 1 |
+| `HexRationalFn/Rat` | 33 | 8 |
 | `HexRationalFnTheory/Correspondence` | 58 | 20 |
 | `HexRationalFnTheory/Eval` | 5 | 3 |
-| **Total** | **265** | **48** |
+| **Total** | **298** | **56** |
 
 Named proof-body references count non-rfl simp/ext/instance uses. Anonymous
 examples, `#guard`s, `@[csimp]` replacements, rfl/dsimp reductions and
@@ -74,7 +75,7 @@ Neither count alone decides production use.
 
 ## Results
 
-**Axioms.** The union over all 574 constants is exactly `propext`,
+**Axioms.** The union over all 673 constants is exactly `propext`,
 `Classical.choice`, `Quot.sound`. No constant depends on `sorryAx` or another
 axiom.
 
@@ -91,7 +92,9 @@ use the replacements listed in [zero-references.md](zero-references.md#removed):
 `HexRationalFnTheory.Tests` moved out of the `HexRationalFnTheory` umbrella
 into the `HexRationalFnTests` library, together with `LintTests`.
 
-**Retained zero-reference declarations.** The remaining 48 are SPEC-named or
-SPEC-required characterizations, `*With_eq` plan-independence laws, `@[csimp]`
-replacements, the `LawfulBEq` instance, an rfl characterization, existing
+**Retained zero-reference declarations.** The remaining 56 are SPEC-named or
+SPEC-required characterizations, `*With_eq` plan-independence laws, `*By_eq`
+common-factor independence laws, `@[csimp]`
+replacements, the `LawfulBEq` instance and two `RationalFn Rat` instances
+(`instAddRat`, `instCommRingRat`), an rfl characterization, existing
 anonymous examples, or public characterizing API. All four private helpers have named users.

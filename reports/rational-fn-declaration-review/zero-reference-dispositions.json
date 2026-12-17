@@ -110,20 +110,20 @@
   {
     "name": "Hex.RationalFn.derivative_C",
     "source": "HexRationalFn/Derivative.lean",
-    "line": 116,
+    "line": 118,
     "disposition": "retain: public characterizing API",
     "reason": "States the SPEC-required constant rule directly for the public derivative.",
     "evidence": "HexRationalFn/Derivative.lean",
-    "evidence_line": 116
+    "evidence_line": 118
   },
   {
     "name": "Hex.RationalFn.derivative_X",
     "source": "HexRationalFn/Derivative.lean",
-    "line": 121,
+    "line": 123,
     "disposition": "retain: public characterizing API",
     "reason": "States the SPEC-required indeterminate rule directly for the public derivative.",
     "evidence": "HexRationalFn/Derivative.lean",
-    "evidence_line": 121
+    "evidence_line": 123
   },
   {
     "name": "Hex.RationalFn.regular_neg",
@@ -218,11 +218,83 @@
   {
     "name": "Hex.RationalFn.splitWith_eq",
     "source": "HexRationalFn/Split.lean",
-    "line": 127,
+    "line": 129,
     "disposition": "retain: public characterizing API (plan independence)",
     "reason": "Identifies the whole planned split with the default split, including both returned components.",
     "evidence": "HexRationalFn/Split.lean",
-    "evidence_line": 127
+    "evidence_line": 129
+  },
+  {
+    "name": "Hex.RationalFn.cancelBy_eq",
+    "source": "HexRationalFn/Rat.lean",
+    "line": 159,
+    "disposition": "retain: public characterizing API (common-factor independence)",
+    "reason": "Identifies cancellation with a lawful supplied common factor with the planned `cancelWith`, as `*With_eq` does for plans.",
+    "evidence": "HexRationalFn/Rat.lean",
+    "evidence_line": 159
+  },
+  {
+    "name": "Hex.RationalFn.normalizeBy_eq",
+    "source": "HexRationalFn/Rat.lean",
+    "line": 167,
+    "disposition": "retain: public characterizing API (common-factor independence)",
+    "reason": "Identifies normalization with a lawful supplied common factor with the planned `normalizeWith`.",
+    "evidence": "HexRationalFn/Rat.lean",
+    "evidence_line": 167
+  },
+  {
+    "name": "Hex.RationalFn.ratAdd_csimp",
+    "source": "HexRationalFn/Rat.lean",
+    "line": 207,
+    "disposition": "retain: csimp compiler replacement",
+    "reason": "`@[csimp]` routes compiled `RationalFn Rat` addition through the modular integer gcd.",
+    "evidence": "HexRationalFn/Rat.lean",
+    "evidence_line": 207
+  },
+  {
+    "name": "Hex.RationalFn.ratSub_csimp",
+    "source": "HexRationalFn/Rat.lean",
+    "line": 220,
+    "disposition": "retain: csimp compiler replacement",
+    "reason": "`@[csimp]` routes compiled `RationalFn Rat` subtraction through the modular integer gcd.",
+    "evidence": "HexRationalFn/Rat.lean",
+    "evidence_line": 220
+  },
+  {
+    "name": "Hex.RationalFn.ratMul_csimp",
+    "source": "HexRationalFn/Rat.lean",
+    "line": 233,
+    "disposition": "retain: csimp compiler replacement",
+    "reason": "`@[csimp]` routes compiled `RationalFn Rat` multiplication through the modular integer gcd.",
+    "evidence": "HexRationalFn/Rat.lean",
+    "evidence_line": 233
+  },
+  {
+    "name": "Hex.RationalFn.ratDiv_csimp",
+    "source": "HexRationalFn/Rat.lean",
+    "line": 246,
+    "disposition": "retain: csimp compiler replacement",
+    "reason": "`@[csimp]` routes compiled `RationalFn Rat` division through the modular integer gcd.",
+    "evidence": "HexRationalFn/Rat.lean",
+    "evidence_line": 246
+  },
+  {
+    "name": "Hex.RationalFn.instAddRat",
+    "source": "HexRationalFn/Rat.lean",
+    "line": 251,
+    "disposition": "retain: instance",
+    "reason": "Selects the `RationalFn Rat` addition for `+`; found by instance resolution. A synthesized instance can appear in a constant body, but this inventory records no named user for this one.",
+    "evidence": "HexRationalFn/Rat.lean",
+    "evidence_line": 251
+  },
+  {
+    "name": "Hex.RationalFn.instCommRingRat",
+    "source": "HexRationalFn/Rat.lean",
+    "line": 267,
+    "disposition": "retain: instance",
+    "reason": "Makes the ring structure of `instFieldRat` the one found for `RationalFn Rat`, so ring-level users get the same arithmetic.",
+    "evidence": "HexRationalFn/Rat.lean",
+    "evidence_line": 267
   },
   {
     "name": "HexRationalFnTheory.coreField_eq",
@@ -231,7 +303,7 @@
     "disposition": "retain: existing anonymous compiled example",
     "reason": "Used in anonymous examples for two tower levels and in the OrderedFn test that rewrites between instance paths.",
     "evidence": "HexRealClosureTheory/SpecializeNested.lean",
-    "evidence_line": 1184
+    "evidence_line": 1195
   },
   {
     "name": "HexRationalFnTheory.algEquiv",
@@ -371,7 +443,7 @@
   {
     "name": "HexRationalFnTheory.coeffMap_eq_mapHom",
     "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 441,
+    "line": 444,
     "disposition": "retain: SPEC-named characterizing API; existing anonymous compiled example",
     "reason": "The theory SPEC names this identification of the executable map with the bundled homomorphism; a test example applies it. Its named users were removed with coeffMap_C and coeffMap_X.",
     "evidence": "HexRationalFnTheory/Tests.lean",
@@ -380,29 +452,29 @@
   {
     "name": "HexRationalFnTheory.mapHom_injective",
     "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 445,
+    "line": 448,
     "disposition": "retain: SPEC-required characterizing API",
     "reason": "The theory SPEC requires injectivity of coefficient transport; it is the only injectivity statement, covering coeffMap through coeffMap_eq_mapHom, and its named user coeffMap_injective was removed.",
     "evidence": "HexRationalFnTheory/Correspondence.lean",
-    "evidence_line": 445
+    "evidence_line": 448
   },
   {
     "name": "HexRationalFnTheory.mapHom_id",
     "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 454,
+    "line": 457,
     "disposition": "retain: SPEC-required characterizing API",
     "reason": "Proves the theory SPEC\u2019s identity law for coefficient transport.",
     "evidence": "HexRationalFnTheory/Correspondence.lean",
-    "evidence_line": 454
+    "evidence_line": 457
   },
   {
     "name": "HexRationalFnTheory.mapHom_comp",
     "source": "HexRationalFnTheory/Correspondence.lean",
-    "line": 470,
+    "line": 473,
     "disposition": "retain: SPEC-required characterizing API",
     "reason": "Proves the theory SPEC\u2019s composition law for successive coefficient embeddings.",
     "evidence": "HexRationalFnTheory/Correspondence.lean",
-    "evidence_line": 470
+    "evidence_line": 473
   },
   {
     "name": "HexRationalFnTheory.eval?_eq_some",

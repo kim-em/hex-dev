@@ -1,23 +1,25 @@
 # RationalFn computational declaration review
 
-Scope: the nine production modules of `HexRationalFn` with the module hashes in
-[manifest.json](manifest.json). The rows cover all 202 handwritten
+Scope: the ten production modules of `HexRationalFn` with the module hashes in
+[manifest.json](manifest.json). The rows cover all 235 handwritten
 declarations (Basic 26, Normalize 27, Arithmetic 39, Field 41, Map 16, Eval 18,
-Cert 9, Derivative 13, Split 13), including the 20 named and anonymous
+Cert 9, Derivative 13, Split 13, Rat 33), including the 26 named and anonymous
 instances and the three private helpers. Generated structure projections,
 constructors, recursors, equation lemmas and `_proof_`/`match_` auxiliaries
 are covered by the declaration that produces them.
 
-All declarations are stated over an arbitrary `[Lean.Grind.Field K]
+All declarations outside `Rat` are stated over an arbitrary `[Lean.Grind.Field K]
 [DecidableEq K]` (with `[Lean.Grind.Field L] [DecidableEq L]` for coefficient
-maps). No row assumes characteristic zero, a finite field, a specific
+maps); in `Rat`, the common-factor operations are generic and the remaining
+declarations are specific to `RationalFn Rat`. No row assumes characteristic zero, a finite field, a specific
 multiplication plan or Mathlib. The plan-taking operations `addWith`, `subWith`,
 `mulWith`, `divWith`, `powWith`, `polyPowWith`, `derivativeWith`, `splitWith`
 and `normalizeWith` each have a `*With_eq` theorem identifying them with the
 default-plan operation, so plan choice never changes their values. The
 plan-taking helpers `exactWith`, `commonWith`, `cancelWith`, `addCoreWith` and
 `certifyWith` have no such theorem. Every specification-level constant replaced at runtime
-(`ofPoly`, `0`, `1`) has a `@[csimp]` equation whose axioms are pinned by
+(`ofPoly`, `0`, `1`, and the `RationalFn Rat` operations `ratAdd`, `ratSub`,
+`ratMul`, `ratDiv`) has a `@[csimp]` equation whose axioms are pinned by
 `#guard_msgs`.
 
 ## Basic
@@ -181,6 +183,25 @@ plan-taking helpers `exactWith`, `commonWith`, `cancelWith`, `addCoreWith` and
 | `split_unique` | Uniqueness of the decomposition; SPEC-named. |
 | `splitWith_eq` | Plan-independence. |
 | `toPoly?`, `toPoly?_eq_some` | Polynomial recognition by denominator one, characterized exactly. |
+
+## Rat
+
+| Declaration | API and proof assessment |
+| --- | --- |
+| `LawfulCommon` | The hypothesis that a common-factor function computes the monic gcd; the only premise of the `By` operations. |
+| `LawfulCommon.eq_commonWith` | A lawful common-factor function is `commonWith` for every plan, so the `By` operations reduce to the planned ones. |
+| `LawfulCommon.spec` | Nonzero common factor dividing both inputs; supplies the divisibility proofs inside `cancelBy` and `normalizeBy`. |
+| `cancelBy`, `normalizeBy`, `addCoreBy`, `addBy`, `mulBy` | The bodies of `cancelWith`, `normalizeWith`, `addCoreWith`, `addWith` and `mulWith` with the common factor supplied as an argument. Proofs come from the same operations that execute. |
+| `cancelBy_eq`, `normalizeBy_eq`, `addBy_eq`, `mulBy_eq` | Common-factor independence: with a lawful common factor each `By` operation is the planned operation. `addBy_eq` and `mulBy_eq` prove the csimp equations. |
+| `ratCommon` | The monic gcd over `Rat` through `ZPoly.ratGcd`: clear denominators, take the modular `ℤ[x]` gcd, return the monic associate. |
+| `ratCommon_lawful` | `ZPoly.ratGcd_eq` shows `ratCommon` is lawful. |
+| `ratAdd`, `ratSub`, `ratMul`, `ratDiv` | Reducible definitions equal to the default-plan generic operations; the instances use them so that `@[csimp]` can replace them. |
+| `ratAddImpl`, `ratSubImpl`, `ratMulImpl`, `ratDivImpl` | Compiled arithmetic: `addBy`/`mulBy` with `ratCommon`; subtraction and division go through negation and inversion as in the generic operations. |
+| `ratAdd_csimp`, `ratSub_csimp`, `ratMul_csimp`, `ratDiv_csimp` | `@[csimp]` replacements; axioms pinned by `#guard_msgs`. |
+| `instAddRat`, `instSubRat`, `instMulRat`, `instDivRat` | Operator instances for `RationalFn Rat`, definitionally the generic ones. |
+| `instFieldRat` | The generic field with the four `RationalFn Rat` operations; definitionally `instField`. |
+| `instCommRingRat` | The ring structure of `instFieldRat`, so ring-level users find the same arithmetic. |
+| `instFieldRat_eq` | `rfl` identification with `instField`; rewriting with it exposes the coefficient field's instance. |
 
 ## Removed
 
