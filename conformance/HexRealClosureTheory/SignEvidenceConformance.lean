@@ -164,8 +164,7 @@ def bytesPass : Bool := bytesChecks.map (fun xs => xs.all (·.2)) == some true
     (Element.denote_inv (fun q : Rat => (q : ℝ))
       (fun _ => Rat.cast_eq_zero) (by simp) (fun _ _ => Rat.cast_add _ _)
       (fun _ _ => Rat.cast_sub _ _) (fun _ _ => Rat.cast_mul _ _)
-      (fun _ => by simp) rational_sign (fun _ => Rat.cast_neg _) (fun _ => Rat.cast_inv _)
-      (fun _ _ => Rat.cast_div _ _)) value ValueCodec.nat required bytes
+      (fun _ => by simp) rational_sign (fun _ => Rat.cast_neg _) (fun _ => Rat.cast_inv _)) value ValueCodec.nat required bytes
 
 /-- Both child packets are decoded and independently checked. The upper
 packet uses a strict predecessor reader built only from the lower packet's

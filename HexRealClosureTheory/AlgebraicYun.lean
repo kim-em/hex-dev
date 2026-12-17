@@ -38,7 +38,6 @@ variable (hsign : ∀ a, coeffSign a = (SignType.sign (f a) : Int))
 variable (hn : ∀ a, f (-a) = -f a) (hi : ∀ a, f a⁻¹ = (f a)⁻¹)
 variable (hd : ∀ a b, f (a / b) = f a / f b)
 
-include hd in
 /-- Yun's raw coefficient recurrence over one actual algebraic tower level
 interprets exactly as the same recurrence over its ambient field. The
 stored coefficients need no field laws as literal equalities. -/
@@ -56,11 +55,10 @@ theorem Context.mapYun (context : Context E Ctx coeffSign parent)
     (Element.denote_eq_zero f hz h1 ha hs hm hnat hsign hn hi)
     (Element.denote_sub f hz h1 ha hs hm hnat hsign hn hi)
     (Element.denote_mul f hz h1 ha hs hm hnat hsign hn hi)
-    (Element.denote_div f hz h1 ha hs hm hnat hsign hn hi hd)
-    (Element.denote_inv f hz h1 ha hs hm hnat hsign hn hi hd)
+    (Element.denote_div f hz h1 ha hs hm hnat hsign hn hi)
+    (Element.denote_inv f hz h1 ha hs hm hnat hsign hn hi)
     (Element.denote_nat f hz h1 ha hs hm hnat hsign hn hi) p
 
-include hd in
 /-- Yun's actual recurrence over a stored algebraic tower level passes the
 full exact replay after coefficient interpretation in the ambient field. -/
 theorem Context.checkYun (context : Context E Ctx coeffSign parent)
@@ -73,10 +71,9 @@ theorem Context.checkYun (context : Context E Ctx coeffSign parent)
         (fun x : Element context => x.denote f hz h1 ha hs hm hnat hsign)
         (Element.denote_eq_zero f hz h1 ha hs hm hnat hsign hn hi)
         (Yun.decomposeRaw p)) = true := by
-  rw [context.mapYun f hz h1 ha hs hm hnat hsign hn hi hd p]
+  rw [context.mapYun f hz h1 ha hs hm hnat hsign hn hi p]
   exact Yun.decompose_sound _
 
-include hd in
 /-- Each ambient root of an emitted factor has that factor's label as its
 multiplicity in the interpreted input polynomial. -/
 theorem Context.yun_rootMultiplicity
@@ -99,7 +96,7 @@ theorem Context.yun_rootMultiplicity
           (fun a : Element context => a.denote f hz h1 ha hs hm hnat hsign)
           (Element.denote_eq_zero f hz h1 ha hs hm hnat hsign hn hi) p)) =
       entry.2 := by
-  have hcheck := context.checkYun f hz h1 ha hs hm hnat hsign hn hi hd p
+  have hcheck := context.checkYun f hz h1 ha hs hm hnat hsign hn hi p
   rw [hdecomp] at hcheck
   simp only [Yun.Decomposition.map] at hcheck
   have hmem' :
@@ -115,7 +112,6 @@ theorem Context.yun_rootMultiplicity
     exact Array.mem_map.mpr ⟨entry, hmem, rfl⟩
   exact Yun.check_rootMultiplicity _ _ _ _ hmem' hcheck x hroot
 
-include hd in
 /-- The emitted tower factors cover exactly the roots of the interpreted
 input polynomial in the ambient real closed field. -/
 theorem Context.yun_roots_iff
@@ -137,7 +133,7 @@ theorem Context.yun_roots_iff
               (fun a : Element context => a.denote f hz h1 ha hs hm hnat hsign)
               (Element.denote_eq_zero f hz h1 ha hs hm hnat hsign hn hi)
               entry.1)) x := by
-  have hcheck := context.checkYun f hz h1 ha hs hm hnat hsign hn hi hd p
+  have hcheck := context.checkYun f hz h1 ha hs hm hnat hsign hn hi p
   rw [hdecomp] at hcheck
   simp only [Yun.Decomposition.map] at hcheck
   have hroots := Yun.check_roots_iff _ _ _ hcheck x

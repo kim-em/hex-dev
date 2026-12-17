@@ -739,9 +739,8 @@ theorem compare_spec (a b : Element context) :
 
 variable (hd : ∀ a b, f (a / b) = f a / f b)
 
-set_option linter.unusedSectionVars false in
-omit [Neg E] [NatCast E] [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K] in
-include h1 hs hm hi hd in
+omit [Neg E] [NatCast E] [Div E] [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K] in
+include hs hm hi in
 /-- The computed complementary factor transfers through a zero-reflecting
 coefficient interpretation, without injectivity or field laws on storage. -/
 theorem inverseFactors_map (head p : DensePoly E) :
@@ -790,7 +789,7 @@ theorem inverseFactors_map (head p : DensePoly E) :
       Scaled.map_gcd f hz hs hm hi]
 
 omit [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K] in
-include h1 hs hm hi hd in
+include hs hm hi in
 /-- The complementary factor of an element, through the interpretation. -/
 theorem cofactor_map (a : Element context) :
     DensePoly.Interpret.map f hz a.inverseFactor.2 =
@@ -798,11 +797,10 @@ theorem cofactor_map (a : Element context) :
         (DensePoly.monicize (DensePoly.gcd
           (DensePoly.Interpret.map f hz context.root.raw.head)
           (DensePoly.Interpret.map f hz a.polynomial)))).1 := by
-  exact inverseFactors_map (f := f) (hz := hz) (h1 := h1) (hs := hs) (hm := hm) (hi := hi)
-    (hd := hd) _ _
+  exact inverseFactors_map (f := f) (hz := hz) (hs := hs) (hm := hm) (hi := hi) _ _
 
 set_option maxHeartbeats 800000 in
-include hi hd in
+include hi in
 /-- The actual gcd split keeps the selected root in the complementary factor,
 which is squarefree and relatively prime to the nonzero operand. -/
 theorem cofactor_spec (a : Element context)
@@ -866,12 +864,12 @@ theorem cofactor_spec (a : Element context)
       exact dvd_add (dvd_mul_of_dvd_right hz_p _) (dvd_mul_of_dvd_right hz_q _)
     exact hrel hz_h hz_g
   have hh : interpret f hz a.inverseFactor.2 = toPolynomial h := by
-    rw [interpret_map, a.cofactor_map f hz h1 hs hm hi hd]
+    rw [interpret_map, a.cofactor_map f hz hs hm hi]
   rw [Context.evalPoly, hh, interpret_map]
   exact ⟨hhzero, hsq.of_mul_left, hcoprime⟩
 
 set_option maxHeartbeats 800000 in
-include hi hd in
+include hi in
 /-- The one-sided extended gcd returned for the complementary factor is an
 actual nonzero constant polynomial over the stored predecessor coefficients. -/
 theorem cofactor_constant (a : Element context)
@@ -881,7 +879,7 @@ theorem cofactor_constant (a : Element context)
   let q := a.polynomial
   let h := a.inverseFactor.2
   let eg := Scaled.xgcdLeft q h
-  have hcoprime := (a.cofactor_spec f hz h1 ha hs hm hnat hsign hi hd hne).2.2
+  have hcoprime := (a.cofactor_spec f hz h1 ha hs hm hnat hsign hi hne).2.2
   have hunit : IsUnit (EuclideanDomain.gcd (interpret f hz q) (interpret f hz h)) :=
     EuclideanDomain.gcd_isUnit_iff.mpr hcoprime.symm.isCoprime
   have hge : eg.gcd = Scaled.gcd q h := Scaled.xgcdLeft_gcd q h
@@ -906,7 +904,7 @@ theorem cofactor_constant (a : Element context)
     DensePoly.eq_C_leadingCoeff_of_size_one hsize⟩
 
 set_option maxHeartbeats 800000 in
-include hi hd in
+include hi in
 /-- The exact scaled Bézout coefficient computed by inversion is the inverse
 at the selected root; no successful split or constant gcd is assumed. -/
 theorem candidate_spec (a : Element context)
@@ -961,11 +959,11 @@ theorem candidate_spec (a : Element context)
     exact scaled context.root.raw.head (context.evalPoly_head f hz h1 ha hs hm hnat hsign)
       _ (DensePoly.leadingCoeff_ne_zero_of_pos_size _ (by rw [hsize]; exact Nat.one_pos))
       (DensePoly.eq_C_leadingCoeff_of_size_one hsize)
-  · obtain ⟨c, hc, hgcd⟩ := a.cofactor_constant f hz h1 ha hs hm hnat hsign hi hd hne
+  · obtain ⟨c, hc, hgcd⟩ := a.cofactor_constant f hz h1 ha hs hm hnat hsign hi hne
     exact scaled a.inverseFactor.2
-      (a.cofactor_spec f hz h1 ha hs hm hnat hsign hi hd hne).1 c hc hgcd
+      (a.cofactor_spec f hz h1 ha hs hm hnat hsign hi hne).1 c hc hgcd
 
-include hn hi hd in
+include hn hi in
 /-- Inversion is total, fixes canonical zero, and inverts every nonzero value. -/
 theorem denote_inv (a : Element context) :
     (a⁻¹).denote f hz h1 ha hs hm hnat hsign =
@@ -978,20 +976,20 @@ theorem denote_inv (a : Element context) :
     rw [ha0, denote_zero, inv_zero]
   | some p =>
     rw [denote_ofPoly f hz h1 ha hs hm hnat hsign hn hi]
-    apply candidate_spec f hz h1 ha hs hm hnat hsign hi hd a
+    apply candidate_spec f hz h1 ha hs hm hnat hsign hi a
     intro hzero
     have hsignzero : a.sign = 0 := by
       rw [a.sign_spec f hz h1 ha hs hm hnat hsign hn hi, hzero]
       simp only [_root_.sign_zero, SignType.coe_zero]
     exact p.nonzero (by simpa only [sign, h] using hsignzero)
 
-include hn hi hd in
+include hn hi in
 theorem denote_div (a b : Element context) :
     (a / b).denote f hz h1 ha hs hm hnat hsign =
       a.denote f hz h1 ha hs hm hnat hsign / b.denote f hz h1 ha hs hm hnat hsign := by
   change (a * b⁻¹).denote f hz h1 ha hs hm hnat hsign = _
   rw [denote_mul f hz h1 ha hs hm hnat hsign hn hi,
-    denote_inv f hz h1 ha hs hm hnat hsign hn hi hd, div_eq_mul_inv]
+    denote_inv f hz h1 ha hs hm hnat hsign hn hi, div_eq_mul_inv]
 
 end Element
 

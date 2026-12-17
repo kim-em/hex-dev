@@ -925,10 +925,12 @@ The inverse change helps the depth family, where element coefficients are
 themselves algebraic. It is 1.5% and 2.7% slower on `algebraic1` and
 `algebraic3`. Forming `1 / b` and then `a * (1 / b)` costs one more coefficient
 multiplication per division than a coefficient division `a * b⁻¹`; this is an
-unprofiled explanation, consistent with short quotients saving few inverses. Scaling by `b⁻¹` instead would remove that, but
-the inverse theorems would then no longer use the division hypothesis, and
-dropping it changes the signatures of `denote_inv` and `denote_div` across
-the downstream companion modules; that is left out. The sign change helps
+unprofiled explanation, consistent with short quotients saving few inverses.
+The measurements above are of the `a * (1 / b)` form. `Scaled` now scales by
+`b⁻¹`, which removes that multiplication. The inverse theorems (`candidate_spec`, `cofactor_spec`, `denote_inv`,
+`denote_div` and their tower, root-assembly and Yun consumers) no longer take the
+coefficient division hypothesis; `Context.field` and `Value` keep it in their
+signatures. The sign change helps
 every algebraic case. The generated-C entry counters of §Operation counters do
 not enter either changed site: on `algebraic2`, `algebraic4`, `depth2` and
 `depth3` every counter is identical before and after.
