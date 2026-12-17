@@ -737,7 +737,8 @@ part of the final proof, or of an auxiliary theorem it references, and is
 checked once when that declaration is added. A separate check would check the
 same term twice, and no caller relies on it failing early. Test and
 conformance code that checks a term on its own uses `Hex.Reflect.kernelCheck`,
-which goes through `addDecl`.
+which goes through `addDecl`; so does `Config.checkProofs`, which only test code
+sets.
 Measured with `decide +kernel` on a long `Nat` fold, on one leased CPU
 (`kernel-fold-rerun.jsonl`), the kernel stops with `(kernel) deterministic
 timeout` after 2.1 s, 3.7 s and 10.4 s at `maxHeartbeats` 1000, 4000 and
