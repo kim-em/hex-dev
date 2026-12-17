@@ -54,19 +54,40 @@ def searchLimits (limits : Limits) : Limits :=
 def leadExponents (table : MonomialTable) (basis : Array BasisElement) : Array (Array Nat) :=
   basis.map fun g => table.exponentsAt (g.polynomial.monomial 0)
 
-/-- Whether every variable has a pure power among the leading monomials, so
-that the staircase is finite. -/
-def finite (n : Nat) (leads : Array (Array Nat)) : Bool := Id.run do
-  let mut seen := Array.replicate n false
-  for e in leads do
-    let mut support := 0
-    let mut last := 0
-    for i in [:e.size] do
-      if e[i]! != 0 then
-        support := support + 1
-        last := i
-    if support == 1 then seen := seen.set! last true
-  return seen.all id
+/-- The variable of which the interned monomial `id` is a positive pure power.
+Its support mask has a single bit `b` exactly when its support lies among the
+variables `≡ b (mod 64)`, and the power is the one whose exponent is the
+degree. -/
+private def purePower (table : MonomialTable) (id : Nat) : Option Nat :=
+  let m := table.mask id
+  let d := table.degree id
+  if d == 0 || m &&& (m - 1) != 0 then none else go m.log2.toNat d (table.arity / 64 + 1)
+where
+  go (i d : Nat) : Nat → Option Nat
+    | 0 => none
+    | fuel + 1 =>
+      if i ≥ table.arity then none
+      else if (table.exponent id i).toNat == d then some i
+      else go (i + 64) d fuel
+
+/-- Whether every one of the `n` variables has a pure power among the leading
+monomials of `basis`, so that the staircase is finite. Reads only the degree,
+support mask and at most a few exponents of each leading monomial, and stops
+once every variable is seen. -/
+def finite (n : Nat) (table : MonomialTable) (basis : Array BasisElement) : Bool :=
+  go 0 (Array.replicate n false) 0
+where
+  go (j : Nat) (seen : Array Bool) (count : Nat) : Bool :=
+    if count ≥ n then true
+    else if h : j < basis.size then
+      match purePower table (basis[j].polynomial.monomial 0) with
+      | some i =>
+        if h' : i < seen.size then
+          if seen[i] then go (j + 1) seen count else go (j + 1) (seen.set i true) (count + 1)
+        else go (j + 1) seen count
+      | none => go (j + 1) seen count
+    else false
+  termination_by basis.size - j
 
 /-- A basis entry whose leading monomial divides `v`. -/
 private def divisor (leads : Array (Array Nat)) (degrees : Array Nat) (v : Array Nat)
@@ -352,7 +373,7 @@ def outcome (context : Context) (limits : Limits) (generators : Array RawPolynom
     (basis : Array BasisElement) (cache : ReducerCache) (pending : Nat)
     (scratch : Workspace) : Bool × Nat :=
   let leads := basis.map (·.polynomial.monomial 0)
-  if !finite context.variables (leadExponents scratch.table basis) then (false, 0) else
+  if !finite context.variables scratch.table basis then (false, 0) else
   match (search context (searchLimits limits) generators basis cache
       pending (context.variables - 1)).run scratch with
   | (.ok (some w, dense), after) =>
