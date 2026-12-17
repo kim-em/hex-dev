@@ -352,6 +352,45 @@ class CactusTests(unittest.TestCase):
             self.assertEqual({p: p.read_bytes() for p in sweep.rglob("*") if p.is_file()}, before)
             self.assertTrue(all(os.stat(p).st_nlink == 1 for p in before))
 
+    def test_omit_outputs(self):
+        """Dropping each finished campaign's large outputs packs the same capsule as packing them."""
+        import shutil
+        import subprocess
+        import sys
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            sweep = root / "sweep"
+            units = [sweep / "kat" / "kat1", sweep / "eco" / "eco2"]
+            big = b"basis line\n" * (cactus.packer.MAX_OUTPUT // 8)
+            for i, unit in enumerate(units):
+                (unit / "msolve").mkdir(parents=True)
+                (unit / "msolve" / f"{unit.name}-b0-A.stdout").write_bytes(big + bytes([i]))
+                (unit / "msolve" / f"{unit.name}-b0-P.basis").write_bytes(big[::-1] + bytes([i]))
+                (unit / "msolve" / f"{unit.name}-b0-B.stdout").write_bytes(b"small\n")  # under the limit: kept
+                (unit / "msolve" / "samples.jsonl").write_text(json.dumps(dict(repo=str(cactus.ROOT))) + "\n")
+            (sweep / "frame.json").write_text("{}\n")
+
+            def pack(name, stage):
+                staged = root / name / "f4-cactus-x"
+                staged.parent.mkdir()
+                stage(sweep, staged)
+                out = root / name / "capsule.tar.xz"
+                subprocess.run([sys.executable, str(cactus.ROOT / "scripts/bench/groebner_comparator_capsule.py"),
+                                str(staged), str(out)], check=True, capture_output=True)
+                return out.read_bytes()
+
+            current = pack("current", shutil.copytree)  # the packer hashes every output itself
+            for unit in units:
+                cactus.omit_outputs(sweep, unit)
+            left = sorted(p.name for p in sweep.rglob("*") if p.is_file())
+            self.assertEqual(left, sorted([cactus.OMITTED] * 2 + ["eco2-b0-B.stdout", "kat1-b0-B.stdout",
+                                                                  "samples.jsonl", "samples.jsonl", "frame.json"]))
+            self.assertEqual(pack("dropped", cactus.stage_sweep), current)
+            with tarfile.open(fileobj=io.BytesIO(current), mode="r:xz") as tar:
+                omitted = tar.extractfile("f4-cactus-x/omitted-outputs.sha256").read().decode().splitlines()
+                self.assertFalse(any(cactus.OMITTED in name for name in tar.getnames()))
+            self.assertEqual(len(omitted), 4)
+
     def test_limits_revision(self):
         """A revision re-measures a frame's limit-stopped inputs under the new limits."""
         def revision(compute="e" * 64, coverage=("kat8",)):
