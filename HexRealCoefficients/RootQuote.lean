@@ -81,7 +81,6 @@ private def replayRules : Array (Name × Name × Bool) := #[
   (``checkMoment, ``checkMoment_eq, false),
   (``TarskiCertificate.checkCached, ``TarskiCertificate.checkCached_eq, false),
   (``TarskiCertificate.check, ``TarskiCertificate.check_eq, false),
-  (``SignedRemainderChain.check, ``SignedRemainderChain.checkList_eq_check, true),
   (``Array.toList, ``Array.toList_range, false),
   (``Array.all, ``Array.all_toList, true),
   (``Array.foldlM, ``Array.foldlM_toList, true)]
