@@ -7,7 +7,7 @@
   "runs": {
     "pairs.csv": "4 trials; pairs 306, 318, 320, 470, 465, 469, 688; four fixture emitters; verify of five benches"
   },
-  "outputs_identical": "result column equal across arms for every case (summary.txt); every res: case also agrees with pscs j = 0",
+  "outputs_identical": "The result column holds timings for res: cases, so agreement is defined per kind (summ.py, column `results agree` of summary.txt): res: both arms report the harness's resultant equal to pscs at j = 0 and the same term count; emit: equal sha256 prefixes of the emitter's output; bench: both runs exited 0. Every case agrees. Every emit: hash in pairs.csv also equals the sha256 prefix of the committed fixture (qe.jsonl, resultant.jsonl, number_field.jsonl, mvgcd.jsonl), so no recorded emitter run was partial.",
   "summary": "summary.txt (summ.py pairs.csv)",
   "environment": {
     "host": "shared remote build host (192 cores, 2 NUMA nodes)",
@@ -16,5 +16,6 @@
     "toolchain": "leanprover/lean4:v4.37.0-rc2",
     "build": "lake build of each arm on the same host (release executables)",
     "load": "not recorded (shared host)"
-  }
+  },
+  "script_note": "pairs.csv was recorded by an earlier run_pairs.sh that took res: and emit: exit statuses after the command substitution, so a failure there would not have been recorded; the committed script records them. In pairs.csv every res: line is the harness's complete output line and every emit: hash equals the committed fixture's, so no recorded run failed."
 }

@@ -395,8 +395,8 @@ guarantees below remain independently useful and do not depend on `BrownLaw`.
 The public chain stores exactly Brown's nonzero `G₁, …, Gₖ`. It does not
 store the generated terminal zero, gap zeros from defective subresultants, the
 auxiliary `Hᵢ`, or the scalars `hᵢ`. Termination means
-`prem Gₖ₋₁ Gₖ = 0`; for a constant `Gₖ` this holds by size and is not
-computed.
+`prem Gₖ₋₁ Gₖ = 0`; when the loop reaches a constant `Gₖ` (`k ≥ 3`) this
+holds by size and is not computed.
 
 The structural API certifies this representation independently of the value
 correspondence: every stored term is nonzero, adjacent sizes strictly decrease
@@ -621,13 +621,15 @@ External oracles: python-flint (`fmpz_poly.resultant`) and cypari2
 ## Complexity contract
 
 - `pseudoDivMod` for `f, g` of degrees `n, m` runs in
-  `O((n − m + 1) · m)` coefficient operations, the same as schoolbook
-  polynomial division.
+  `O((n − m + 1) · (m + 1))` coefficient operations, the same as schoolbook
+  polynomial division; a constant divisor (`m = 0`) still costs `O(n + 1)`.
 - For two nonzero inputs, `subresultantChain f g` stores at most
-  `min(n, m) + 2` nonzero elements. It performs one fewer
-  pseudo-division calls than stored elements, including the final call whose
-  zero result is not stored, except that a chain ending in a constant skips
-  that final call; hence at most `min(n, m) + 1` calls and
+  `min(n, m) + 2` nonzero elements. A chain of `k` stored elements takes
+  `k − 1` pseudo-division calls, including the final call whose zero result is
+  not stored, except that when the loop reaches a constant `curr` (`k ≥ 3`) it
+  skips that final call and takes `k − 2`. The initial division of `G₁` by
+  `G₂` always runs, even for a constant `G₂`. Hence at most `min(n, m) + 1`
+  calls and
   `O(n·m)` coefficient operations total. Zero-input wrappers store at most
   one element and perform no pseudo-division. Over `R = Int`, intermediate coefficients have
   bit-length `O((n+m) · (log(n+m) + log ‖f‖∞ + log ‖g‖∞))`, since
