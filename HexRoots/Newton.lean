@@ -34,6 +34,20 @@ namespace Hex
 
 namespace TaylorShift
 
+/-- An upper bound `L` on `log₂ |c₂/c₁|` from the Taylor coefficients `cs` at
+    the centre, or `0` when `c₁ = 0` or there is no `c₂`. Near a simple root
+    with centre error `e`, the Newton step leaves error about `|c₂/c₁|·e²`, so
+    from a square of precision `prec` it reaches about `2·prec − L` bits. The
+    bound uses `|c₂| ≤ |Re c₂| + |Im c₂|` and `log₂ |c₁| ≥ (⌈log₂ |c₁|²⌉ − 1)/2`. -/
+@[expose] def contraction (cs : Array GaussDyadic) : Int :=
+  if cs.size < 3 then 0 else
+  let c1 := cs.getD 1 (0, 0)
+  let c2 := cs.getD 2 (0, 0)
+  let d := GaussDyadic.normSq c1
+  if d = 0 then 0 else
+  Hex.Dyadic.ceilLog2 (Hex.Dyadic.abs c2.1 + Hex.Dyadic.abs c2.2) -
+    (Hex.Dyadic.ceilLog2 d - 1) / 2
+
 /-- Speculative Newton step from already-computed Taylor coefficients. The
     caller is responsible for supplying the shift at `s.center`; this kernel
     exists so certification can reuse the shift that established its base
@@ -47,7 +61,8 @@ namespace TaylorShift
   let d  := GaussDyadic.normSq c1                        -- |c₁|², exact
   let t  := GaussDyadic.mul (GaussDyadic.ofInt (k : Int))
               (GaussDyadic.mul c0 (GaussDyadic.conj c1)) -- k·c₀·conj(c₁), exact
-  let prec' := max (s.prec + 2) (2 * s.prec)
+  let shrink := if k = 1 then max 0 (contraction cs) else 0
+  let prec' := max (s.prec + 2) (2 * s.prec - shrink)
   -- Magnitude bound `|t| ≤ tb := |Re t| + |Im t|`, inlined here rather than
   -- pulled from `GaussDyadic.hi` (which lives in the sibling `Pellet.lean`,
   -- deliberately not imported).
@@ -65,10 +80,16 @@ namespace TaylorShift
   -- without it, exact recentring compounds (each jump multiplies centre bits
   -- by about `2·deg p`), which measured as 30k-digit centres by the fourth
   -- jump on a degree-4 input. Certification never trusts the centre's
-  -- provenance, so rounding is harmless to soundness. `prec' = max (prec+2) (2·prec)`
-  -- gives at least a quarter-size square always (also for `prec ≤ 0`) and
-  -- precision doubling once `prec ≥ 2`; only success rate, never soundness,
-  -- depends on this choice. `Dyadic.invAtPrec` returns `0` for a zero argument
+  -- provenance, so rounding is harmless to soundness. For the atom step `k = 1` the
+  -- target `prec' = max (prec+2) (2·prec − max 0 L)`, with `L = contraction cs`, asks
+  -- for the bits a converged step can reach: requesting `2·prec` when
+  -- `|c₂/c₁|` is large overshoots by about `L` bits and never certifies. It
+  -- gives at least a quarter-size square always (also for `prec ≤ 0`), and
+  -- precision doubling once `prec ≥ 2` when `L ≤ 0`. When `L ≥ prec − 2` the
+  -- step is outside the quadratic regime and `prec + 2` is only a request.
+  -- Cluster steps `k > 1` keep `max (prec+2) (2·prec)`.
+  -- The target is a schedule: the caller's certification decides acceptance,
+  -- and only success rate, never soundness, depends on this choice. `Dyadic.invAtPrec` returns `0` for a zero argument
   -- (`Init.Data.Dyadic.Inv.lean`: the `.zero` case), so `c₁ = 0` yields
   -- `inv = 0` and `x' = x` harmlessly.
   { re := (s.re - t.1 * inv).roundDown (prec' + 3),
@@ -78,8 +99,10 @@ namespace TaylorShift
 end TaylorShift
 
 /-- Speculative Newton step `x' = x − k·c₀/c₁` from the centre of `s`,
-    returning the recentred, much smaller square at
-    `prec' = max (s.prec + 2) (2·s.prec)`. `k = 1` is the atom form; general
+    returning the recentred, smaller square at the requested
+    `prec' = max (s.prec + 2) (2·s.prec − max 0 L)`, where `L` is
+    `TaylorShift.contraction`'s bound on `log₂ |c₂/c₁|` for `k = 1` and `0`
+    for `k > 1`. `k = 1` is the atom form; general
     `k` is the `k`-order cluster step (BSSY §5). Purely speculative: the
     caller must re-certify and apply the coverage guard. Degree `< 1`
     (`cs.size < 2`) returns `s` unchanged; `c₁ = 0` gives `1/|c₁|² = 0`, so
