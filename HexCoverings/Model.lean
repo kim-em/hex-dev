@@ -43,12 +43,46 @@ structure ModelCert where
 
 namespace Kernel
 
-/-- Atom polynomials of a kernel formula, left to right with repeats. -/
-def atomPolys : Kernel.Body → List KPoly
-  | .atom p _ => [p]
-  | .tt | .ff => []
-  | .not p => atomPolys p
-  | .and p q | .or p q => atomPolys p ++ atomPolys q
+/-- Atom polynomials of a kernel formula, left to right with repeats, in one pass
+that prepends to an accumulator. -/
+def atomPolys (φ : Kernel.Body) : List KPoly := go φ []
+where
+  /-- `go φ acc = atomPolys φ ++ acc`. -/
+  go : Kernel.Body → List KPoly → List KPoly
+    | .atom p _, acc => p :: acc
+    | .tt, acc | .ff, acc => acc
+    | .not p, acc => go p acc
+    | .and p q, acc | .or p q, acc => go p (go q acc)
+
+theorem atomPolys.go_eq (φ : Kernel.Body) (acc : List KPoly) :
+    atomPolys.go φ acc = atomPolys φ ++ acc := by
+  unfold atomPolys
+  induction φ generalizing acc with
+  | atom p c => rfl
+  | tt | ff => rfl
+  | not p ih => exact ih acc
+  | and p q ihp ihq | or p q ihp ihq =>
+    simp only [go]
+    rw [ihp (go q acc), ihp (go q []), ihq acc, List.append_assoc]
+
+@[simp] theorem atomPolys_atom (p : KPoly) (c : RealFormula.Cmp) :
+    atomPolys (.atom p c) = [p] := rfl
+
+@[simp] theorem atomPolys_tt : atomPolys .tt = [] := rfl
+
+@[simp] theorem atomPolys_ff : atomPolys .ff = [] := rfl
+
+@[simp] theorem atomPolys_not (p : Kernel.Body) : atomPolys (.not p) = atomPolys p := rfl
+
+@[simp] theorem atomPolys_and (p q : Kernel.Body) :
+    atomPolys (.and p q) = atomPolys p ++ atomPolys q := by
+  show atomPolys.go p (atomPolys.go q []) = _
+  rw [atomPolys.go_eq]; rfl
+
+@[simp] theorem atomPolys_or (p q : Kernel.Body) :
+    atomPolys (.or p q) = atomPolys p ++ atomPolys q := by
+  show atomPolys.go p (atomPolys.go q []) = _
+  rw [atomPolys.go_eq]; rfl
 
 /-- Evaluate a kernel formula from atom signs supplied in left-to-right
 order, returning the unused suffix. -/
