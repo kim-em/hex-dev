@@ -1,0 +1,13 @@
+Hex.ReflectBench.runDedupConditions    expected complexity: n    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=d67fba1, 2026-12-17T14:45:48Z, host=shared-build-host
+   param  per-call    repeats  C
+      64    7.237 µs  ×2^14    C=113.081 †
+     256   30.753 µs  ×2^12    C=120.132
+   1_024  123.554 µs  ×2^10    C=120.659
+   4_096  578.256 µs  ×2^8     C=141.176
+  16_384    2.935 ms  ×2^5     C=179.159
+  65_536   14.831 ms  ×2^3     C=226.308
+  verdict: consistent with declared complexity (cMin=120.132, cMax=226.308, β=+0.120)
+  per-spawn floor (harness self-measurement): 37.652 ms
+  peak RSS: 103_432 kB..118_680 kB (across 6 ok row(s))
+exported to /work/w22c-hr6base/p6-dedup-rerun/A-4.jsonl
