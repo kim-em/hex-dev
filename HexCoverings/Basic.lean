@@ -101,8 +101,12 @@ def normalize (p : Poly n) : Poly n :=
 `tick` reaching every loop of the factorization (`MvFactor.factorM`), so a
 caller in `CoreM` can raise the heartbeat error inside it. Uses the checked
 bounded factorizer and falls back to its checked coarse answer. Only the
-products of the factors are checked, so they need not be irreducible. -/
-def factorsM {m : Type → Type} [Monad m] (tick : m Unit) (p : Poly n) :
+products of the factors are checked, so they need not be irreducible.
+
+Not specialized: it is compiled once here, at this module's monomial order and
+coefficients and for every monad, rather than copied with the whole
+factorization into each concrete-monad specialization of each caller. -/
+@[nospecialize] def factorsM {m : Type → Type} [Monad m] (tick : m Unit) (p : Poly n) :
     m (List (Poly n)) :=
   if p = 0 || isConst p then pure [] else do
   let raw : List (Poly n) := match ← MvFactor.factorM tick p with
