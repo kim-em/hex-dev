@@ -3225,6 +3225,13 @@ lean_exe hexmvpoly_bench where
   srcDir := "bench"
   root := `HexMvPoly.Bench
 
+-- `reflect` proof-probe examples (`libraries.yml: proof_probes`).
+-- ci: lib
+lean_lib HexReflectProofProbe where
+  srcDir := "bench"
+  globs := #[`HexReflect.ProofProbe.Support, `HexReflect.ProofProbe.Batch,
+    `HexReflect.ProofProbe.Power].map Glob.one
+
 -- ci: exe bench=HexReflect
 lean_exe hexreflect_bench where
   srcDir := "bench"

@@ -91,11 +91,15 @@ Mathlib-free conformance belongs in
 registrations in `conformance/HexReflect/TestProviders.lean`; the
 exact-instance scope check, which needs the `HexMvPolyTheory` scope, is
 `conformance/HexReflect/ScopeConformance.lean`; kernel replay is checked in
-`conformance/HexReflect/KernelConformance.lean`. Performance checks belong in
+`conformance/HexReflect/KernelConformance.lean`. These checks run at
+elaboration time; no operation is emitted as a fixture, so no external oracle
+applies. Performance checks belong in
 `bench/HexReflect/Bench.lean`; the families exercise batch sharing through
-the real session, characteristic-aware normalization, and proof
-reconstruction. The companion
-layout and ownership are specified in `hex-reflect-theory`.
+the real session, characteristic-aware normalization, proof reconstruction,
+and condition deduplication. The proof-probe examples in
+`bench/HexReflect/ProofProbe/` run the proof-producing batch on representative
+inputs and kernel-check every proof. The companion layout and ownership are
+specified in `hex-reflect-theory`.
 
 ## Session and monad
 
@@ -423,7 +427,8 @@ characteristic it does `n` multiplications where squaring does `log n` on
 small intermediates (`(1 + x) ^ 1024` modulo 2). For a dense multivariate
 base with classical multiplication, repeated multiplication by the small base
 can cost less than squaring its large intermediate powers; the measured cost
-of `(x + y + 1) ^ 10` modulo 7 is about twice that of repeated multiplication.
+of `(x + y + 1) ^ 10` modulo 7 is about twice that of repeated multiplication
+([data](../../reports/hex-reflect-performance.md#kernel-replay-of-literal-powers)).
 
 The interpretation theorems assume `RingExpr.varBound e ≤ k`; an
 out-of-range variable replays to the all-zero exponent, which is canonical but
@@ -639,7 +644,9 @@ Running the full `rcf` front end under `maxHeartbeats 1000` on
 the given number of bits, on one leased CPU, wall time of the whole file, medians of three trials
 (one at `2 ^ 22`). A file that only imports `HexRealTactic` takes 13.4 s
 (13.9 s in the second arm). The second arm raises the default to `2 ^ 40`
-(`unguarded.patch`). Data and drivers: [`reports/bench-results/hex-reflect-fd531344/`](../../reports/bench-results/hex-reflect-fd531344/README.md).
+(`unguarded.patch`). The two arms ran as separate campaigns, not adjacent
+pairs, so the table describes each arm on its own and supports no comparison
+between them. Data and drivers: [`reports/bench-results/hex-reflect-fd531344/`](../../reports/bench-results/hex-reflect-fd531344/README.md).
 
 | nominal bits of `c` | G1 (s) | G2 (s) | G1, limit `2 ^ 40` (s) | G2, limit `2 ^ 40` (s) |
 |---|---:|---:|---:|---:|
@@ -662,23 +669,25 @@ these goals.
 
 Measured on one leased CPU of the shared host, with `normalizeM` run as the
 session runs it (interpreted, polling `Core.checkSystem`, recording powers),
-against core's native `normalize`, medians of five adjacent runs in alternating
-order (`normalize.jsonl` in the same directory):
+against core's native `normalize`, medians of six adjacent runs in alternating
+`AB`/`BA` order
+([`normalize.jsonl`](../../reports/bench-results/hex-reflect-6d2af9c7f/normalize.jsonl),
+driver and context beside it):
 
 | input | `normalize` (ms) | `normalizeM` (ms) |
 |---|---:|---:|
-| `(x^2+1)^1000` | 122 | 125 |
-| `(x^2+1)^3000` | 1430 | 1441 |
-| `(2x+3)^1500` | 505 | 510 |
-| `(x+y+1)^200` | 1014 | 978 |
-| `(x+y+z+w+1)^30` | 412 | 493 |
-| `(x_1+1)⋯(x_12+1)` | 317 | 316 |
-| `x_1+⋯+x_10000` | 2.3 | 5.3 |
-| `(x+y+1)^200` mod 7 | 32 | 32 |
-| `(x^2+1)^1000` mod `2^61-1` | 232 | 234 |
+| `(x^2+1)^1000` | 124 | 127 |
+| `(x^2+1)^3000` | 1464 | 1478 |
+| `(2x+3)^1500` | 519 | 531 |
+| `(x+y+1)^200` | 910 | 938 |
+| `(x+y+z+w+1)^30` | 493 | 507 |
+| `(x_1+1)⋯(x_12+1)` | 335 | 337 |
+| `x_1+⋯+x_10000` | 2.5 | 5.4 |
+| `(x+y+1)^200` mod 7 | 32 | 33 |
+| `(x^2+1)^1000` mod `2^61-1` | 238 | 242 |
 
 On the sum of 10000 variables `normalizeM` takes 3 ms more than `normalize`,
-about 0.3 µs a summand; on `(x+y+z+w+1)^30` it takes 81 ms more. A guard that scanned each operand's coefficients at every product
+about 0.3 µs a summand; on `(x+y+z+w+1)^30` it takes 15 ms more. A guard that scanned each operand's coefficients at every product
 would cost as much as the product itself, which is why products are not
 guarded. `(x^2+1)^6000` stops at `maxHeartbeats` 1000 after 49 ms and at 10000
 after 0.58 s, and finishes within 100000 in 7.3 s; `(x+y+1)^400` stops after
@@ -690,8 +699,11 @@ A product of two large polynomials is not one native call: `normalizeM` polls
 at every term of the left factor, so the longest uninterrupted step is one
 `mulMon` and one `combine`, linear in the result so far. For factors that each
 take from about a hundred to fifty thousand heartbeats to build, the longest gap
-between two polls of `p * q`, measured from the start of the product to its
-last poll (after the last poll the final `mulConst` and `combine` run):
+between two polls while `normalizeM` runs on the whole expression `p * q`,
+building both factors and then the product, from its start to its last poll
+(after the last poll the final `mulConst` and `combine` run). The factors' own
+polls are included, so this is an upper bound on the longest gap within the
+product:
 
 | `p * q` | non-constant terms | `normalize` (s, one call) | `normalizeM` (s) | longest gap (ms) |
 |---|---:|---:|---:|---:|
@@ -734,7 +746,8 @@ part of the final proof, or of an auxiliary theorem it references, and is
 checked once when that declaration is added. A separate check would check the
 same term twice, and no caller relies on it failing early. Test and
 conformance code that checks a term on its own uses `Hex.Reflect.kernelCheck`,
-which goes through `addDecl`.
+which goes through `addDecl`; so does `Config.checkProofs`, which only test code
+sets.
 Measured with `decide +kernel` on a long `Nat` fold, on one leased CPU
 (`kernel-fold-rerun.jsonl`), the kernel stops with `(kernel) deterministic
 timeout` after 2.1 s, 3.7 s and 10.4 s at `maxHeartbeats` 1000, 4000 and

@@ -1,0 +1,14 @@
+#!/bin/bash
+# Paired A/B kernel replay probe. Usage: probe_ab.sh A B PROBE OUT
+#   A, B: two built trees, the same except for `power` and `powerMod`;
+#   PROBE: the probe file (KernelProbe.lean or KernelProbe2.lean); OUT: results directory.
+set -u
+A=$1; B=$2; P=$3; out=$4; mkdir -p $out
+export LAKE_RESTORE_ARTIFACTS=true
+run() { arm=$1; rep=$2; dir=$A; [ $arm = B ] && dir=$B
+  (cd $dir && timeout 1500 lake lean $P > $out/$arm-$rep.raw 2>&1)
+  grep -o "PROBE .*" $out/$arm-$rep.raw | sed "s/^/$arm $rep /" >> $out/all.txt; }
+: > $out/all.txt
+i=0
+for order in AB BA AB BA; do i=$((i+1)); run ${order:0:1} $i; run ${order:1:1} $i; done
+cat $out/all.txt

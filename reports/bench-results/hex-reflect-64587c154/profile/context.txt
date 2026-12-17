@@ -1,0 +1,7 @@
+commit fab8ce487bd50bbaeae46519613eac8a0ad17dd2
+cpus 96
+model name	: AMD EPYC 9R14
+perf version 6.1.193-244.421.amzn2023.x86_64
+39.20 42.66 46.15 41/2966 1329163
+2026-12-17T08:48:58Z
+2026-12-17T08:49:04Z

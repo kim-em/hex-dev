@@ -53,8 +53,8 @@ structure Config where
   /-- The `Lean.Meta.Sym.Arith` numeral-evaluation threshold. It governs
   classification and reification only, not polynomial expansion. -/
   expThreshold : Nat := 8
-  /-- Type-check every generated proof and report an ill-typed proof as a
-  failure. -/
+  /-- Kernel-check every generated proof with `kernelCheck` and report a
+  rejected proof as a failure. -/
   checkProofs : Bool := false
 
 /-- `polyTerms?`, polling `Core.checkSystem` at every term. Each term becomes a
@@ -76,6 +76,31 @@ def polyTermsM (n : Nat) (poly : Lean.Grind.CommRing.Poly) : MetaM (Option (List
       out := out.push (mo, k)
       p := rest
   return some out.toList
+
+/-- Kernel-check `e` in the current local context through `addDecl`, which
+passes `maxHeartbeats` and the cancellation token to the kernel.
+`Lean.Meta.checkWithKernel` passes neither, so a costly reduction in it can run
+past both limits. The temporary declaration is discarded. A failed check is
+reported in the same shape as `checkWithKernel`; interrupts propagate. -/
+def kernelCheck (e : Expr) : MetaM Unit := do
+  let original ← instantiateMVars e
+  let e ← mkLambdaFVars (← getLCtx).getFVars original (usedOnly := true)
+  let ty ← instantiateMVars (← inferType e)
+  let levelParams := (collectLevelParams (collectLevelParams {} ty) e).params.toList
+  let name ← mkFreshUserName `_hexReflectKernelCheck
+  let constant : ConstantVal := ⟨name, levelParams, ty⟩
+  let decl := if ← isProp ty then
+      Declaration.thmDecl ⟨constant, e, [name]⟩
+    else
+      Declaration.defnDecl ⟨constant, e, .opaque, .safe, [name]⟩
+  try
+    withoutModifyingEnv <|
+      withOptions (fun o => debug.skipKernelTC.set (Elab.async.set o false) false) <|
+        addDecl decl
+  catch ex =>
+    if ex.isInterrupt || ex.isRuntime then throw ex
+    throwError "kernel type checker failed at{indentExpr original}\nwith error message\n\
+      {ex.toMessageData}"
 
 section Ops
 
@@ -705,7 +730,7 @@ def Conversion.mkProof (c : Conversion) (input : Expr) (cfg : Config := {}) :
   let proof ← (mkExpectedTypeHint proofDenoted target : MetaM Expr)
   let value := c.valueOf tsE
   if cfg.checkProofs then
-    match ← (observing? (Meta.check proof) : MetaM (Option Unit)) with
+    match ← (observing? (kernelCheck proof) : MetaM (Option Unit)) with
     | some () => pure ()
     | none => failWith (.illTypedProof "the generated proof does not type-check")
   return {
@@ -737,31 +762,6 @@ def failures : m (Array Failure) :=
   return (← getThe State).failures
 
 end Ops
-
-/-- Kernel-check `e` in the current local context through `addDecl`, which
-passes `maxHeartbeats` and the cancellation token to the kernel.
-`Lean.Meta.checkWithKernel` passes neither, so a costly reduction in it can run
-past both limits. The temporary declaration is discarded. A failed check is
-reported in the same shape as `checkWithKernel`; interrupts propagate. -/
-def kernelCheck (e : Expr) : MetaM Unit := do
-  let original ← instantiateMVars e
-  let e ← mkLambdaFVars (← getLCtx).getFVars original (usedOnly := true)
-  let ty ← instantiateMVars (← inferType e)
-  let levelParams := (collectLevelParams (collectLevelParams {} ty) e).params.toList
-  let name ← mkFreshUserName `_hexReflectKernelCheck
-  let constant : ConstantVal := ⟨name, levelParams, ty⟩
-  let decl := if ← isProp ty then
-      Declaration.thmDecl ⟨constant, e, [name]⟩
-    else
-      Declaration.defnDecl ⟨constant, e, .opaque, .safe, [name]⟩
-  try
-    withoutModifyingEnv <|
-      withOptions (fun o => debug.skipKernelTC.set (Elab.async.set o false) false) <|
-        addDecl decl
-  catch ex =>
-    if ex.isInterrupt || ex.isRuntime then throw ex
-    throwError "kernel type checker failed at{indentExpr original}\nwith error message\n\
-      {ex.toMessageData}"
 
 /-- Count distinct nodes across emitted proofs, stopping at the supplied cap.
 Nodes are compared structurally, so structurally equal subexpressions, such as

@@ -70,6 +70,7 @@ BUILD_ONLY_LIBS = {
     "HexMvFactorKernelProbe",
     "HexRationalFnBenchSupport",
     "HexRationalFnKernelProbe",
+    "HexReflectProofProbe",
     "HexMvPolyBenchSupport",
     "HexModularBenchSupport",
     "HexMvPolyTheoryProofProbe",
