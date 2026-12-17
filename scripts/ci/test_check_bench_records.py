@@ -74,7 +74,8 @@ class PatternTest(unittest.TestCase):
         with zipfile.ZipFile(buffer, "w") as archive:
             archive.writestr("x.txt", b"{}")
         (root := Path(tempfile.mkdtemp())).joinpath("a.zip").write_bytes(buffer.getvalue())
-        error = RuntimeError("File 'ip-10-0-0-1.txt' is encrypted, password required for extraction")
+        error = RuntimeError("File %r is encrypted, password required for extraction"
+                             % "\tip-10-0-0-1.txt")
         try:
             with mock.patch.object(zipfile.ZipFile, "read", side_effect=error):
                 hits = check.scan("a.zip", root)

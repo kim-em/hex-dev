@@ -10,9 +10,9 @@ zip archives, for:
 
 * an internal desktop hostname (`dev-dsk-...`);
 * an EC2-style internal hostname (`ip-N-N-N-N`, optionally with a domain such as
-  `.<region>.compute.internal`), wherever it starts at a word boundary, so
-  also inside a hyphenated name such as `node-ip-...`; the pattern is
-  `neutral.EC2_HOST`;
+  `.<region>.compute.internal`), wherever it starts at an ASCII word boundary, so
+  also inside a hyphenated name such as `node-ip-...`, and whatever follows
+  the last number; the pattern is `neutral.EC2_HOST`;
 * a path under `/local/home/`;
 * a path under `/home/<user>/`, except the users in `PUBLIC_HOMES`;
 * a tar member whose owner or group is not root: its user and group names
@@ -120,8 +120,9 @@ def scan(name: str, root: Path = ROOT) -> list[str]:
             return scan_archive(Path(name), data)
         except (tarfile.TarError, zipfile.BadZipFile, OSError, EOFError, lzma.LZMAError,
                 RuntimeError) as error:
-            # RuntimeError: an encrypted ZIP member; its message names the member.
-            return [f"{redact(name)}: unreadable archive ({redact(str(error))})"]
+            # Print only the error type: messages can quote member names (an
+            # encrypted ZIP member raises RuntimeError), escaped past redaction.
+            return [f"{redact(name)}: unreadable archive ({type(error).__name__})"]
     return findings(name, data)
 
 
