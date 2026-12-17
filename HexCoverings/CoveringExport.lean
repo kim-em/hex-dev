@@ -199,7 +199,8 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
       let index ← need ((roots[d]?).bind (·.findIdx? (· == b)))
         "internal error: a chain point is not a root of its defining polynomial"
       return { member := d, index, point := ← pointOfM tick (s.push b) reqs budget }
-    let at? (b : RAN) : Option Nat := es.findIdx? (· == b)
+    let table := endpointTable es
+    let at? := endpointIndex es table
     let nodes ← children.mapM fun t => do
       tick
       let info := t.info
@@ -254,9 +255,12 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
         needM (prodOfM tick path k q)
           "internal error: a projection member is not a product of path factors"
       pure (req, certs)
+    let owners := slotOwners es (children.map (·.info.cell))
     let assign ← (List.range (2 * es.size + 1)).mapM fun i => do
       tick
-      need (children.findIdx? fun t => Cert.chainIn es i t.info.cell)
+      need (match owners with
+        | some o => o[i]!
+        | none => children.findIdx? fun t => Cert.chainIn es i t.info.cell)
         "internal error: a chain cell outside every child"
     return .mk famK req chain nodes assign certs
 
