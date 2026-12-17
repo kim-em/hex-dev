@@ -255,7 +255,7 @@ theorem evalGo_inl (a : Array Int) :
 
 /-- `eval a`, recursing natively to depth `k` and evaluating the subformulas below it with
 `evalGo` (`evalCut_eq`). The depth is a `UInt8`, so the shallow path adds only an unboxed
-zero test per node. -/
+zero test per node and an unboxed decrement on each non-tail call. -/
 def evalCut (a : @& Array Int) (k : UInt8) (φ : @& Indexed) : Bool :=
   if k = 0 then evalGo a (.inl φ) [] else
   match φ with
@@ -311,15 +311,22 @@ theorem evalNative_eq : @evalNative = @eval := by
   | not φ ih => simp only [evalNative, eval, ih]
   | and φ ψ ihφ ihψ | or φ ψ ihφ ihψ => simp only [evalNative, eval, ihφ, ihψ]
 
-/-- Whether every path from the root of `φ` has fewer than `k` nodes. It recurses natively
-at most `k` deep. -/
-def shallow (k : UInt8) (φ : @& Indexed) : Bool :=
-  if k = 0 then false else
+/-- What is left of the node budget `n` after a scan of `φ` that stops at depth `k`: `0` when
+the budget runs out, or when some path from the root has more than `k` nodes. It recurses
+natively at most `k` deep and visits at most `n` nodes, also when `φ` shares subformulas. -/
+def fits (k : UInt8) (n : UInt32) (φ : @& Indexed) : UInt32 :=
+  if k = 0 || n = 0 then 0 else
   match φ with
-  | .atom .. | .tt | .ff => true
-  | .not φ => shallow (k - 1) φ
-  | .and φ ψ | .or φ ψ => shallow (k - 1) φ && shallow (k - 1) ψ
+  | .atom .. | .tt | .ff => n - 1
+  | .not φ => fits (k - 1) (n - 1) φ
+  | .and φ ψ | .or φ ψ =>
+    let r := fits (k - 1) (n - 1) φ
+    if r = 0 then 0 else fits (k - 1) r ψ
 termination_by structural φ
+
+/-- Whether `evalNative` runs `φ` at a native depth of at most 64: a scan of at most 65536
+nodes finds no path from the root of more than 64 nodes. -/
+@[inline] def shallow (φ : Indexed) : Bool := φ.fits 64 65536 != 0
 
 end Indexed
 
@@ -426,7 +433,7 @@ theorem rowsWith_eval (φ ψ : Indexed) :
 and at bounded native stack otherwise (`rowsFrom_eq_rowsImpl`). The test is made once per
 table. -/
 def rowsImpl (φ ψ : Indexed) (j : Nat) (a : Array Int) : Bool × Array Int :=
-  if φ.shallow 64 && ψ.shallow 64 then rowsWith Indexed.evalNative φ ψ j a
+  if φ.shallow && ψ.shallow then rowsWith Indexed.evalNative φ ψ j a
   else rowsWith (fun a φ => φ.eval a) φ ψ j a
 
 @[csimp] theorem rowsFrom_eq_rowsImpl : @rowsFrom = @rowsImpl := by
@@ -1327,7 +1334,7 @@ theorem rowsWithM_eval {m : Type → Type} [Monad m] (tick : m Unit) (φ ψ : In
 (`rowsFromM_eq_rowsMImpl`). -/
 def rowsMImpl {m : Type → Type} [Monad m] (tick : m Unit) (φ ψ : Indexed) (j : Nat)
     (a : Array Int) : m (Bool × Array Int) :=
-  if φ.shallow 64 && ψ.shallow 64 then rowsWithM tick Indexed.evalNative φ ψ j a
+  if φ.shallow && ψ.shallow then rowsWithM tick Indexed.evalNative φ ψ j a
   else rowsWithM tick (fun a φ => φ.eval a) φ ψ j a
 
 @[csimp] theorem rowsFromM_eq_rowsMImpl : @rowsFromM = @rowsMImpl := by
