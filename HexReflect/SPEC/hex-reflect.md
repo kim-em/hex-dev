@@ -91,7 +91,9 @@ Mathlib-free conformance belongs in
 registrations in `conformance/HexReflect/TestProviders.lean`; the
 exact-instance scope check, which needs the `HexMvPolyTheory` scope, is
 `conformance/HexReflect/ScopeConformance.lean`; kernel replay is checked in
-`conformance/HexReflect/KernelConformance.lean`. Performance checks belong in
+`conformance/HexReflect/KernelConformance.lean`. These checks run at
+elaboration time; no operation is emitted as a fixture, so no external oracle
+applies. Performance checks belong in
 `bench/HexReflect/Bench.lean`; the families exercise batch sharing through
 the real session, characteristic-aware normalization, and proof
 reconstruction. The companion
