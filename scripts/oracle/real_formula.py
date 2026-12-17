@@ -12,6 +12,7 @@ from fractions import Fraction
 import json
 from pathlib import Path
 import sys
+import traceback
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -265,7 +266,8 @@ def main() -> int:
                 seed=info.get("seed", 0), case_id=str(info.get("case", f"line-{line_number}")),
                 kind=str(info.get("kind", "?")), input_record=info or {"line": line.rstrip()},
                 lean_output=None, oracle_output=None, oracle_name="python fractions",
-                oracle_version=sys.version.split()[0], diff=repr(error))
+                oracle_version=sys.version.split()[0],
+                diff=traceback.format_exc(limit=-1))
             print(f"failure record: {path}", file=sys.stderr)
             print(f"HexRealFormula profile=ci seed=0 line={line_number} "
                   f"case={info.get('case', '?')}: {error}\ninput={line.rstrip()}", file=sys.stderr)

@@ -33,7 +33,7 @@ Covered edge cases: zero arity and polynomials, negated Boolean constants,
 unused variables, colliding
 coordinates, cancellation, nonadjacent renaming, negative denominators,
 strict/non-strict boundaries, malformed zero terms and unused branches,
-self-referencing DAGs, invalid input identifiers, alternating prefixes, raw
+DAG leaves written inline, self-referencing DAGs, invalid input identifiers, alternating prefixes, raw
 lists with unsorted, duplicate and zero terms, a coordinate already last, and
 an eight-coordinate degree-ten formula.
 -/
@@ -141,6 +141,9 @@ example : (Kernel.Body.atom [([2 ^ 40], 1), ([0], -1)] .eq).evalRat [1] = true :
   decide +kernel
 #guard (Kernel.Dag.decode ⟨1, 0, #[.input 0, .not 0, .or 0 1], 2⟩ #[zero]) ==
   some (.or zero (.not zero))
+-- Inline atoms and constants decode in place, normalized.
+#guard (Kernel.Dag.decode ⟨1, 1, #[.atom [([0], -1), ([1], 2)] .lt, .ff, .or 0 1, .not 2], 3⟩ #[]) ==
+  some (.not (.or (.atom ⟨MvPoly.C 2 * MvPoly.X 0 - MvPoly.C 1, .lt⟩) .ff) : QF 1)
 #guard (Kernel.Dag.decode ⟨1, 0, #[.not 0], 0⟩ #[]) == none
 #guard (Kernel.Dag.decode ⟨1, 0, #[.tt, .input 1], 0⟩ #[zero]) == none
 #guard (Kernel.Dag.decode ⟨1, 0, #[.tt], 1⟩ #[]) == none

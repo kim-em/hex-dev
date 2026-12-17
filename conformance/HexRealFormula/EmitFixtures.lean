@@ -152,6 +152,8 @@ private def run : IO Unit := do
     (fun _ => (0 : Fin 1))
   emitDag "sharing" ⟨1, 1, #[.input 0, .not 0, .and 0 1, .or 2 2], 3⟩
     #[.atom ⟨MvPoly.X 0, .lt⟩]
+  emitDag "inline-leaves" ⟨1, 1, #[.atom [([0], -1), ([1], 2)] .lt, .tt, .and 0 1, .not 2,
+    .or 3 0], 4⟩ #[]
   emitDag "empty-dag" ⟨1, 0, #[], 0⟩ #[]
   emitDag "self-reference" ⟨1, 0, #[.not 0], 0⟩ #[]
   emitDag "bad-unreachable-input" ⟨1, 0, #[.tt, .input 1], 0⟩ #[.tt]
