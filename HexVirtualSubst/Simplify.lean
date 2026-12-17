@@ -207,19 +207,39 @@ def join (conj : Bool) : List Formula → Formula
   | [φ] => φ
   | φ :: φs => if conj then mkAnd φ (join conj φs) else mkOr φ (join conj φs)
 
-/-- `join` as a right fold, which compiled code runs at bounded native stack
-(`join_eq_joinImpl`): the unit is absorbed by the last element. -/
-def joinImpl (conj : Bool) (φs : List Formula) : Formula :=
-  foldrCut (fun φ ψ => if conj then mkAnd φ ψ else mkOr φ ψ) (if conj then .tt else .ff) 64 φs
-
-@[csimp] theorem join_eq_joinImpl : @join = @joinImpl := by
-  funext conj φs
+theorem join_eq_foldr (conj : Bool) (φs : List Formula) :
+    join conj φs =
+      φs.foldr (fun φ ψ => if conj then mkAnd φ ψ else mkOr φ ψ) (if conj then .tt else .ff) := by
   induction φs with
   | nil => rfl
   | cons φ φs ih =>
     cases φs with
     | nil => cases conj <;> cases φ <;> rfl
-    | cons ψ φs => simp only [join, joinImpl, foldrCut_eq, List.foldr_cons] at ih ⊢; rw [ih]
+    | cons ψ φs => simp only [join, List.foldr_cons] at ih ⊢; rw [ih]
+
+/-- `join`, recursing natively through the first `k` elements and folding the rest with
+core's array-based `List.foldr` (`joinCut_eq`). -/
+def joinCut (conj : Bool) : Nat → List Formula → Formula
+  | _, [] => if conj then .tt else .ff
+  | _, [φ] => φ
+  | 0, φ :: ψ :: φs =>
+    (φ :: ψ :: φs).foldr (fun φ ψ => if conj then mkAnd φ ψ else mkOr φ ψ)
+      (if conj then .tt else .ff)
+  | k + 1, φ :: ψ :: φs =>
+    if conj then mkAnd φ (joinCut conj k (ψ :: φs)) else mkOr φ (joinCut conj k (ψ :: φs))
+
+theorem joinCut_eq (conj : Bool) : ∀ k (φs : List Formula), joinCut conj k φs = join conj φs
+  | _, [] => by simp only [joinCut, join]
+  | _, [_] => by simp only [joinCut, join]
+  | 0, φ :: ψ :: φs => by rw [joinCut, join_eq_foldr]
+  | k + 1, φ :: ψ :: φs => by rw [joinCut, joinCut_eq conj k (ψ :: φs)]; rfl
+
+/-- `join` at bounded native stack (`join_eq_joinImpl`). -/
+def joinImpl (conj : Bool) (φs : List Formula) : Formula := joinCut conj 64 φs
+
+@[csimp] theorem join_eq_joinImpl : @join = @joinImpl := by
+  funext conj φs
+  exact (joinCut_eq conj 64 φs).symm
 
 /-- Combine the simplified children of one chain. -/
 noncomputable def combine (conj : Bool) (cs : List Formula) : Formula :=

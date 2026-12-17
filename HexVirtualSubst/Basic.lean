@@ -138,7 +138,7 @@ theorem isFalse_iff (p : Formula) : isFalse p = true ↔ p = .ff := by
 /-- `List.foldr f b as`, recursing natively through the first `k` elements and folding the
 rest with core's array-based `List.foldr`, so that short lists skip the array copy and long
 ones run at bounded native stack (`foldrCut_eq`). -/
-def foldrCut {α β : Type} (f : α → β → β) (b : β) : Nat → List α → β
+@[specialize] def foldrCut {α β : Type} (f : α → β → β) (b : β) : Nat → List α → β
   | _, [] => b
   | 0, as => as.foldr f b
   | k + 1, a :: as => f a (foldrCut f b k as)
