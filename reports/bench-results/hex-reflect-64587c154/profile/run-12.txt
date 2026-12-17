@@ -1,0 +1,14 @@
+Hex.ReflectBench.runConvertChar3    expected complexity: n * 4 ^ n    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=fab8ce4-dirty, 2026-12-17T08:49:01Z, host=shared-build-host
+  param  per-call    repeats  C
+     12  331.601 ms  ×2^0     C=1.648 [trial 1/4]
+     12  331.899 ms  ×2^0     C=1.648 [trial 2/4]
+     12  328.235 ms  ×2^0     C=1.648 [trial 3/4]
+     12  335.018 ms  ×2^0     C=1.648 [trial 4/4]
+  verdict: inconclusive (cMin=—, cMax=—, β=—)
+  per-spawn floor (harness self-measurement): 40.622 ms
+  peak RSS: 105_016 kB..106_736 kB (across 4 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+       12  4/4     331.750 ms  328.235 ms  335.018 ms  2.045%
+  ‼ only 1 verdict-eligible row(s) survived warmup-trim + signal-floor filter; the verdict is below resolution. Lower `--warmup-fraction`, raise `--param-ceiling`, or use `where { paramSchedule := .custom #[...] }` to pin a tractable rung set.

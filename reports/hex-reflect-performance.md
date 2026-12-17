@@ -109,20 +109,43 @@ integer conversion on this family.
 
 ### Conversion
 
-Every comparison of the product also does constant work besides the monomial
-walk: it allocates the merged term and adds (and, modulo 3, reduces) a
-coefficient. The cost is therefore `4 ^ n · (a + b n)`, which approaches the
-model only as `a / (b n)` vanishes, and lean-bench's constant `t / (n · 4 ^ n)`
-falls toward `b` along the ladder (2.40, 1.91, 1.69, 1.55 for the
-characteristic-3 family at `n` = 6 … 12). Fitting `t / 4 ^ n = a + b n` to the
-medians at `n` = 6 … 12 leaves residuals within 2.2% in both runs
-(`runConvert`: `a` = 8.2, `b` = 0.97; `runConvertChar3`: `a` = 9.8, `b` = 0.72,
-and 9.6, 0.74 in the rerun, in ns), and the `n` term is about half the cost at
-`n = 12` (59% and 47%). The residue arithmetic adds to `a`, so the
-characteristic-3 family is further from its asymptote: it is inconclusive in
-the run and the rerun, while `runConvert` passes. Both are within the
-`n · 4 ^ n` bound, with the cost per comparison growing with the monomial
-length as derived.
+The cost per comparison is not only the monomial walk. Each step of the merge
+(`Poly.combine`, `Poly.combineC`) matches, allocates the result node and
+adjusts reference counts, and each call of `Mon.degree`, `Mon.length` (the fuel
+of `Mon.revlex`) and `Mon.revlexFuel` has a fixed cost besides its walk. The
+cost is therefore `4 ^ n · (a + b n)`: it approaches the model only as
+`a / (b n)` vanishes, and lean-bench's constant `t / (n · 4 ^ n)` falls toward
+`b` along the ladder (2.40, 1.91, 1.69, 1.55 for the characteristic-3 family at
+`n` = 6 … 12). Fitting `t / 4 ^ n = a + b n` to the medians at `n` = 6 … 12
+leaves residuals within 2.2% in both runs (`runConvert`: `a` = 8.2, `b` = 0.97;
+`runConvertChar3`: `a` = 9.8, `b` = 0.72, and 9.6, 0.74 in the rerun, in ns);
+the fit describes the data and is not a model.
+
+A profile of `runConvertChar3` at `n` = 8 and 12 (user cycles by symbol,
+[`profile/`](bench-results/hex-reflect-64587c154/profile/profile.sh), one leased
+CPU) attributes the time by phase:
+
+| `n` | median | monomial walks | merge loop (`Poly.combineC`) | rest |
+| --- | ---: | ---: | ---: | ---: |
+| 8 | 1.061 ms | 54% | 13% | 33% |
+| 12 | 331.8 ms | 74% | 14% | 13% |
+
+"Monomial walks" is `Mon.degree`, `Mon.length`, `Mon.revlexFuel`, `Mon.grevlex`,
+`Mon.revlex` and `Nat.blt`; "rest" is allocation, reference counting and, at
+`n = 8`, a larger share of the harness's fixed cost. The walks' share grows
+with `n`, as their `O(k)` cost per comparison predicts, while the merge loop,
+the constant per comparison, keeps a constant share. The residue reduction of
+the characteristic-3 family runs when two monomials are equal, on constants
+(`addConstC`) and while forming each two-term partial product (`mulMonC`,
+`mulConstC`), not at the comparisons of the merge, where unequal monomials
+carry their coefficients through unchanged. The family is inconclusive in
+the run and the rerun because the walks' fixed and constant-per-step costs are
+still about half of `a + b n` at `n = 12`; `runConvert` passes. The fit
+implies a lower-order share of about 45% at `n = 12`; the profile does not
+separate fixed per-call work from length-dependent work inside the comparison
+symbols, so that share is inferred from the fit, not measured. Both families
+are consistent with `n · 4 ^ n` over `n` = 6 … 12, as the leading term of
+`4 ^ n · (a + b n)`.
 
 ### Condition deduplication
 
