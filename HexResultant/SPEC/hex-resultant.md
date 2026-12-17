@@ -630,7 +630,8 @@ External oracles: python-flint (`fmpz_poly.resultant`) and cypari2
   skips that final call and takes `k − 2`. The initial division of `G₁` by
   `G₂` always runs, even for a constant `G₂`. Hence at most `min(n, m) + 1`
   calls and
-  `O(n·m)` coefficient operations total. Zero-input wrappers store at most
+  `O((n + 1)(m + 1))` coefficient operations total (`O(n·m)` for positive
+  degrees; a constant input still costs one linear pseudo-division). Zero-input wrappers store at most
   one element and perform no pseudo-division. Over `R = Int`, intermediate coefficients have
   bit-length `O((n+m) · (log(n+m) + log ‖f‖∞ + log ‖g‖∞))`, since
   every chain element's coefficients are (up to sign) minors of the
