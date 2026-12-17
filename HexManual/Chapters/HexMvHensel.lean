@@ -106,11 +106,12 @@ tag := "hex-mv-hensel-inputs"
 
 The witness is a solution of the partial-fraction equation
 `Σⱼ σⱼ · ∏_{k ≠ j} F_k ≡ 1` modulo the working modulus `p^l`, with
-`deg σⱼ < deg Fⱼ`; it exists when the images keep their degrees and are
-pairwise coprime modulo `p`. {name}`Hex.MvHensel.witnessOf?` computes it by
+`deg σⱼ < deg Fⱼ`; it exists when the images form a nonempty list of
+polynomials of positive degree that keep their degrees and are pairwise
+coprime modulo `p`. {name}`Hex.MvHensel.witnessOf?` computes it by
 the extended Euclidean algorithm in `F_p[x]`, then lifts it one power of `p`
-at a time to `p^l`. It returns `none` when an image of positive degree loses
-degree modulo `p`, when the images are not pairwise coprime there, or when
+at a time to `p^l`. It returns `none` when the image list is empty, when
+an image has degree zero or loses degree modulo `p`, when the images are not pairwise coprime there, or when
 the exponent is zero.
 
 {docstring Hex.MvHensel.witnessOf?}
@@ -135,7 +136,9 @@ tag := "hex-mv-hensel-corrections"
 %%%
 
 Each lifting step must find corrections `Δⱼ` with
-`Σⱼ Δⱼ · bⱼ ≡ c`, where `c` is the current error and `bⱼ` is the product of
+`Σⱼ Δⱼ · bⱼ ≡ c`, where `c` is the coefficient of the current power of the
+new variable in the error, reduced modulo the prime power and truncated to
+the degree box, and `bⱼ` is the product of
 all current factors except the `j`-th, taken with the newly introduced
 variable set to zero, so that every `bⱼ` has image `∏_{k ≠ j} F_k`. Each
 `Δⱼ` must have degree below `deg Fⱼ` in the main variable. In one variable
@@ -169,7 +172,8 @@ the origin and embeds each image with its leading coefficient replaced by
 the prescribed one. Stage `k` then brings in the `k`-th remaining variable:
 it installs the prescribed leading coefficients restricted to the variables
 introduced so far, the new one included, and for each power of the new variable up to its degree in the
-target, computes the error of the current product, solves the correction
+target, computes the error of the current product, reduced and truncated
+to the box, takes its coefficient of that power, solves the correction
 equation for the coefficient of that power, and adds the truncated
 corrections reduced modulo `p^l`. The shifted factors are translated back
 and handed to the checker.

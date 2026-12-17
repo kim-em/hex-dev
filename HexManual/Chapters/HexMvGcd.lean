@@ -88,9 +88,11 @@ otherwise that leading term moves to the remainder.
 {docstring Hex.MvPoly.divMod_spec}
 
 Exact division stops at the first term that cannot be cancelled, and returns
-`none` when the division leaves a remainder. A quotient it returns has been
-validated by multiplication, so no hypothesis on the coefficient operations
-is needed for soundness:
+`none` when the division leaves a remainder. At each cancellation step the
+scalar quotient of the two leading coefficients is checked by multiplying it
+back by the divisor's leading coefficient. Soundness, `f = q * g`, follows
+from those checks alone, so no hypothesis on the coefficient operations is
+needed for it:
 
 {docstring Hex.MvPoly.divExact?}
 
@@ -148,7 +150,8 @@ so it divides both contents in that variable, and the evidence continues
 with a certificate that those contents, polynomials in one variable fewer,
 are coprime. In the second, `u f + v h` is a nonzero polynomial `r` in the
 other variables, and the same content recursion follows. The remaining
-constructors record evaluation probes at word-sized primes, and, over `Rat`,
+constructors record evaluation probes at a word-sized prime, described
+under the coprimality probes below, and, over `Rat`,
 the integer evidence for the primitive integer models of the two cofactors.
 That integer evidence is always replayed with integer arithmetic.
 
@@ -177,11 +180,14 @@ tag := "hex-mv-gcd-computing"
 out the common monomial and the gcd of the scalar contents and multiplies it
 back at the end. On the reduced pair a coefficient-specific producer
 proposes a certificate, and the proposal is accepted only if
-{name}`Hex.MvPoly.checkGcd` replays it for the original inputs. When no
-reduction applies, or a proposal is missing or rejected, the dispatcher
-returns the certificate of the subresultant route described below, which
-{name}`Hex.MvPoly.prsCert_checks` proves to pass the checker without a
-runtime replay. Over the integers the producer tries, in order:
+{name}`Hex.MvPoly.checkGcd` replays it for the original inputs. When a
+proposal is missing or rejected, the subresultant route described below
+runs on the reduced pair, and its certificate is restored and replayed
+against the original inputs in the same way. Zero and unit inputs get a
+direct certificate, which is replayed too. Only when no reduction applies,
+or one of these replays fails, does the dispatcher return the subresultant
+certificate for the original inputs directly, without a runtime replay; {name}`Hex.MvPoly.prsCert_checks` proves that this certificate passes
+the checker. Over the integers the producer tries, in order:
 
 1. *Arity one.* In one variable this is a separate branch: the inputs are
    handed to the dense integer gcd of
@@ -191,10 +197,15 @@ runtime replay. Over the integers the producer tries, in order:
    methods apply in other arities.
 2. *A one-step remainder.* A strict remainder of one input by the other is
    offered as the gcd, and the divisor itself when the division is exact.
-3. *Coprimality probes.* The inputs are evaluated at random points modulo
-   word-sized primes. When the images are coprime, the probes form a
-   certificate that the gcd is `1`, the common case for rational-function
-   simplification.
+3. *Coprimality probes.* For each variable in which both inputs have
+   positive degree, the inputs are evaluated at a random point of the other
+   variables modulo a word-sized prime; the images must keep the degree in
+   that variable and have a constant gcd. Coprime images alone could hide a
+   common factor that is constant in that variable, or a scalar one, so the
+   certificate also needs a probe for every such variable and a Bézout
+   identity over the coefficients, a weighted sum of coefficients of the two
+   inputs equal to `1`. Such a certificate shows that the gcd is `1`, the
+   common case for rational-function simplification.
 4. *The heuristic gcd GCDHEU.* Kronecker substitution of growing powers of
    an integer base turns each input into one integer; their integer gcd is
    read back as a polynomial from its symmetric digits. The integer gcd may
@@ -210,7 +221,7 @@ runtime replay. Over the integers the producer tries, in order:
    degree are separate decisions of the point and prime layers.
 
 If none of these produces an accepted certificate, the result comes from
-the deterministic route, whose certificate is not replayed at run time: the extended subresultant PRS, recursive in the
+the deterministic route: the extended subresultant PRS, recursive in the
 number of variables, which is proved always to produce a certificate the
 checker accepts. Over `Rat` the inputs are first replaced by their primitive
 integer models and the integer gcd is lifted back, with Brown's method over
@@ -303,9 +314,11 @@ tag := "hex-mv-gcd-square-free"
 A polynomial is square-free when every repeated divisor is constant. The
 decomposition writes a polynomial as a scalar times `a₁ a₂² ⋯ a_k^k`,
 keeping only the nonconstant `aᵢ`, which are primitive, square-free and
-pairwise coprime. The primitive part is first normalized, and the unit used
-to normalize it moves into the scalar, so the scalar is the content up to
-that unit. It runs Yun's square-free algorithm in one main
+pairwise coprime. The scalar is the content times a unit collected from
+the normalizations along the recursion: the normalization of the primitive
+part, the scalar of the recursive decomposition of the content in the main
+variable, and the normalization of the quotient by that content. It runs
+Yun's square-free algorithm in one main
 variable at a time, using gcds with partial derivatives, and splits off the
 content in that variable recursively.
 
@@ -338,8 +351,8 @@ characteristic zero or is perfect, which covers `Int`, `Rat` and `ZMod64 p`:
 {docstring Hex.MvPoly.radical_dvd}
 
 For `-6 (x + 1)³ (y + 2)²` the content, a normalized gcd of the
-coefficients, is `6`, while the scalar of the decomposition is `-6`, since
-the normalization unit `-1` of the primitive part moves into it. The factors
+coefficients, is `6`, while the scalar of the decomposition is `-6`: the
+normalizations along the recursion contribute the unit `-1`. The factors
 are listed by increasing multiplicity, and the radical is `(x + 1)(y + 2)`:
 
 ```lean
