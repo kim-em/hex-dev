@@ -56,6 +56,8 @@ display operations.
 * a one-atom and a three-atom environment, including a large exponent;
 * residue coefficients on both sides of the signed-representative boundary,
   and at the boundary `p = 2c`;
+* natural residues read through `toResidues`, as the rank and
+  determinantal-ideal frontends quote them;
 * type and instance parameters in a closed condition, including `2 ≠ 0` in
   an abstract field with and without `CharZero`;
 * a value variable in scope that the condition does not mention;
@@ -83,7 +85,8 @@ end
 meta def quoted : Array Name :=
   #[``HexMvPolyTheory.eval₂MathlibHom, ``denote, ``MvPoly.Kernel.denote,
     ``Hex.Reflect.ctxValuation, ``Lean.RArray.get, ``HexReflectTheory.residueHom,
-    ``HexReflectTheory.signedResidue, ``ZMod64.ofNat]
+    ``HexReflectTheory.signedResidue, ``ZMod64.ofNat, ``MvPoly.Kernel.toResidues,
+    ``MvPoly.Kernel.CoeffMap.map]
 
 meta def elabClosed (stx : Term) : TermElabM Expr := do
   let e ← elabTerm stx none
@@ -109,11 +112,12 @@ meta def checkEquation (xs : Array Expr) (body : Expr) (r : Simp.Result) : MetaM
 /-- Display the body of `source` (a function of the atoms) and require it to be
 the body of `expected`, a function of the same atoms: reducibly defeq to it
 and printed identically, so that the displayed syntax is the expected one. -/
-meta def checkDisplay (source expected : Term) : TermElabM Unit := do
+meta def checkDisplay (source expected : Term) (extra : Array Name := #[``denote]) :
+    TermElabM Unit := do
   let d ← elabClosed source
   let e ← elabClosed expected
   lambdaTelescope d fun xs body => do
-    let r ← HexReflectTheory.displayPolynomial body #[``denote]
+    let r ← HexReflectTheory.displayPolynomial body extra
     let shown ← instantiateMVars r.expr
     let want := e.beta xs
     unless ← withReducible (isDefEq shown want) do
@@ -218,6 +222,14 @@ run_elab do
       (Hex.Reflect.ctxValuation (.leaf x) 1)
       (denote [([1], ZMod64.ofNat 2 1), ([0], ZMod64.ofNat 2 1)])))
     (← `(fun (x : ZMod 2) => x + 1))
+  -- The frontends' path: natural residues read through `toResidues`, with
+  -- every definition of that path supplied to unfold.
+  checkDisplay (extra := #[``denote, ``MvPoly.Kernel.toResidues, ``MvPoly.Kernel.CoeffMap.map])
+    (← `(fun (x y : ZMod 5) => HexMvPolyTheory.eval₂MathlibHom
+      (HexReflectTheory.residueHom 5 (ZMod 5))
+      (Hex.Reflect.ctxValuation (.branch 1 (.leaf x) (.leaf y)) 2)
+      (denote (MvPoly.Kernel.toResidues 5 [([0, 2], 4), ([0, 0], 1)]))))
+    (← `(fun (_ y : ZMod 5) => 1 - y ^ 2))
   logInfo "residue coefficients modulo 5, 7 and 2 display as signed representatives"
 
 /-! # `closedNormNum` -/

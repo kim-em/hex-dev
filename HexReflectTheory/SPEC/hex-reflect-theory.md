@@ -248,7 +248,8 @@ Existing Mathlib-free reflection conformance remains unchanged.
 on integer and residue term lists through a caller denotation passed as a
 definition to unfold: the display is source syntax over the atoms, the
 equation is kernel-checked, residue coefficients appear as signed
-representatives on both sides of `p < 2c` and at `p = 2c`, a local hypothesis
+representatives on both sides of `p < 2c` and at `p = 2c`, including natural
+residues read through `toResidues` as the frontends quote them, a local hypothesis
 leaves the display unchanged, and omitting the caller's definition leaves its
 denotation folded. It checks that `closedNormNum` proves closed numeral
 conditions, equalities included, with type and instance parameters, uses
