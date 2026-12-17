@@ -82,6 +82,7 @@ coefficients are reduced, share a denominator of `ε`-degree 30 and reach
 
 A prototype product that clears denominators and normalizes each output
 coefficient once still leaves `r₂` incomplete at a 900 s cap. On the captured
-operands, the prototype's cleared products and sums take 0.1 s, and one of its
-21 full normalizations, each against a coprime denominator, takes 167 s. The
-production product's internal split was not timed.
+operands, the prototype's cleared products and sums take 0.17 s, and one of its
+21 full normalizations, each against a coprime denominator, takes 168 s. The
+production product's internal split was not timed. These runs used `DESCGCD=0`
+(no run-time gcd check in the operand-size describer).

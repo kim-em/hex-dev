@@ -1121,15 +1121,17 @@ One instrumented run per arm on one leased CPU, 1800 s cap each:
 - A scratch replacement for that product clears denominators, multiplies
   in `ℚ[ε][X]` without polynomial gcds and normalizes each of the 21 output
   coefficients once. In one clean run with a 900 s cap, the `r₀` and `r₁`
-  stage payloads are unchanged and `r₁` takes 3.37 s, against 3.89–3.94 s
-  in earlier unpaired runs. `r₂` still does not complete, and a product
-  with the same operand sizes is again open at the last sample.
+  stage payloads are unchanged and `r₁` takes 3.42 s, against 3.97 s in a
+  concurrent unpaired run without the replacement. `r₂` still does not
+  complete, and a product with the same operand sizes is again open at the
+  last sample.
 - On the captured operands, neither the production product nor the
   replacement reports a completed product before its 1200 s command cap (both exit by timeout). In separate measurements, the cleared
-  convolution takes 0.1 s, and the first full output normalization, of a
+  convolution takes 0.17 s, and the first full output normalization, of a
   degree-56 numerator against a coprime degree-60 denominator (gcd, exact
-  divisions and monic scaling), takes 167 s. The production product's
-  internal split was not timed.
+  divisions and monic scaling), takes 168 s. The production product's
+  internal split was not timed. The runs with operand sizes used `DESCGCD=0`,
+  so the size describer ran no gcd inside the timed products.
 
 ## Measurement coverage and remaining work
 

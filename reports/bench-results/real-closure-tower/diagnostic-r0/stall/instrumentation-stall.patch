@@ -385,7 +385,7 @@ index c2d6b64f3b..d6e07e33d4 100644
    if p.isZero then .ok .all
    else
 diff --git a/bench/HexRealClosure/TowerMeasurements.lean b/bench/HexRealClosure/TowerMeasurements.lean
-index fce07fc60e..fff38d998d 100644
+index fce07fc60e..b9b4cf2fe7 100644
 --- a/bench/HexRealClosure/TowerMeasurements.lean
 +++ b/bench/HexRealClosure/TowerMeasurements.lean
 @@ -8,6 +8,7 @@ import HexRealClosure.AlgebraicCodec
@@ -424,25 +424,32 @@ index fce07fc60e..fff38d998d 100644
      return (C, ⟨name, s.headDegree, s.roots, s.multiplicities, s.record, stop - start,
        (evalAtRoot (context := C) head).sign, r.sign, C.canReduce⟩)
  
-@@ -162,8 +168,126 @@ private def gen {E : Type} [Zero E] [DecidableEq E] [One E] [Add E] [Neg E]
+@@ -162,8 +168,133 @@ private def gen {E : Type} [Zero E] [DecidableEq E] [One E] [Add E] [Neg E]
      (C : Algebraic.Context E Unit sign ()) : Algebraic.Element C :=
    Algebraic.Element.ofPoly (DensePoly.monomial 1 1)
  
-+/-- Scratch: size summary of one `ℚ(ε)` value. -/
-+def descE0 (x : E₀) : String :=
++/-- Scratch: size summary of one `ℚ(ε)` value; with `check`, also a run-time coprimality
++check of its numerator and denominator (`g1`). The check runs a `ℚ[ε]` gcd inside the
++timer that names the operands, so it is off unless `DESCGCD=1`. -/
++def descE0 (check : Bool) (x : E₀) : String :=
 +  let f := x.stored
 +  let bits (q : Rat) : Nat := max (q.num.natAbs.log2 + 1) (q.den.log2 + 1)
 +  let mb (p : DensePoly Rat) : Nat := p.toArray.foldl (fun m q => max m (bits q)) 0
-+  let g := DensePoly.monicize (DensePoly.gcd f.num f.den) == 1
-+  s!"n{f.num.natDegree}/d{f.den.natDegree}/b{max (mb f.num) (mb f.den)}/{if g then "g1" else "GCD!"}"
++  let base := s!"n{f.num.natDegree}/d{f.den.natDegree}/b{max (mb f.num) (mb f.den)}"
++  if check then
++    let g := DensePoly.monicize (DensePoly.gcd f.num f.den) == 1
++    s!"{base}/{if g then "g1" else "GCD!"}"
++  else base
 +
-+unsafe def installSizerImpl : IO Unit :=
-+  Hex.Prof.sizer.set (some fun x => descE0 (unsafeCast x))
++unsafe def installSizerImpl : IO Unit := do
++  let check := (← IO.getEnv "DESCGCD") == some "1"
++  IO.eprintln s!"DESCGCD={if check then 1 else 0}"
++  Hex.Prof.sizer.set (some fun x => descE0 check (unsafeCast x))
 +
 +@[implemented_by installSizerImpl] def installSizer : IO Unit := pure ()
 +
 +/-! Scratch lever (c): an `r₀` product that clears `ℚ(ε)` denominators, multiplies in
-+`ℚ[ε][X]` without polynomial gcds, and normalizes each output coefficient once. -/
++`ℚ[ε][X]` without gcds, and normalizes each output coefficient once. -/
 +
 +def ratText (q : Rat) : String := s!"{q.num}/{q.den}"
 +
@@ -552,7 +559,7 @@ index fce07fc60e..fff38d998d 100644
      DensePoly (Algebraic.Element C₀) :=
    let up (a : E₀) : Algebraic.Element C₀ := Algebraic.Element.ofCoeff a
    let e := eps
-@@ -179,7 +303,11 @@ predicate; `clock` records each stage's isolation time. -/
+@@ -179,7 +310,11 @@ predicate; `clock` records each stage's isolation time. -/
  def build (eager clock : Bool) (stages : Nat := 5) : IO (Array Observation) := do
    let codec₀ := BaseContext.Element.codec base
    let clean₀ : E₀ → Bool := if eager then BaseContext.Element.isClean else fun _ => false
@@ -565,7 +572,7 @@ index fce07fc60e..fff38d998d 100644
    if stages ≤ 1 then return #[o₀]
    let codec₁ := Algebraic.Element.codec (context := C₀) codec₀
    let (C₁, o₁) ← step Algebraic.Element.sign codec₁.encode (cleanOf eager C₀) clock "r1"
-@@ -230,10 +358,38 @@ def main (args : List String) : IO UInt32 := do
+@@ -230,10 +365,38 @@ def main (args : List String) : IO UInt32 := do
      unless arm == "clean" || arm == "eager" do throw (IO.userError "arm must be clean|eager")
      let some n := stages.toNat? | throw (IO.userError "stages must be natural")
      unless 1 ≤ n && n ≤ 5 do throw (IO.userError "stages must be 1..5")

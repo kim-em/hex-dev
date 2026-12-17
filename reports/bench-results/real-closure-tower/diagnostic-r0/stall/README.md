@@ -13,22 +13,26 @@ It adds three things to the timers of the diagnostic:
 - a replacement `r₀` product enabled by `CLEARMUL`, with standalone `micro`
   modes (`new`, `old`, `prod`, `gcd0`) on captured operands.
 
-The runs used the patch in stages:
-- [stack.stderr](stack.stderr) ([run7.sh](run7.sh)) used the timers and the stack only.
-- [sizes.stderr](sizes.stderr) ([run8.sh](run8.sh)) added the operand sizes.
-- [lever-c.stderr](lever-c.stderr) ([run10.sh](run10.sh)) added the replacement product.
-- [capture.stderr](capture.stderr) and [micro-full.stderr](micro-full.stderr)
-  ([run11.sh](run11.sh)) added operand capture before the product and the
-  `new` and `old` micro modes.
-- [micro-parts.stdout](micro-parts.stdout) ([run12.sh](run12.sh)) used the
-  whole patch, adding the `prod` and `gcd0` modes.
+The runs:
+- [stack.stderr](stack.stderr) ([run7.sh](run7.sh)) used the timers and the stack only,
+  with no operand sizes.
+- [run13.sh](run13.sh) ([run13.log](run13.log)) ran the rest with the whole patch and
+  `DESCGCD=0`, as three chains on three leased CPUs: [sizes.stderr](sizes.stderr) (operand
+  sizes), [lever-c.stderr](lever-c.stderr) (the replacement product), and
+  [capture.stderr](capture.stderr) (operand capture before the product) followed on the same
+  CPU by the `new` and `old` micro modes ([micro-full.stderr](micro-full.stderr)) and the
+  `prod` and `gcd0` modes ([micro-parts.stdout](micro-parts.stdout)). Each `.stderr` file
+  starts with the `DESCGCD=0` line the harness prints.
 
-In a size entry `nA/dB/bC/g1`:
+`DESCGCD=0` turns off the size describer's optional run-time coprimality check, a `ℚ[ε]` gcd
+of each logged coefficient that would otherwise run inside the timer naming the operands.
+
+In a size entry `nA/dB/bC`:
 - `A` and `B` are the `ε`-degrees of the numerator and denominator of one `ℚ(ε)` coefficient.
 - `C` is the largest bit length of any of their rational coefficients, where
   the bit length of a rational is the larger of the bit lengths of its
   numerator and denominator (also in [gcdcheck.py](gcdcheck.py)).
-- `g1` records that the numerator and denominator were checked coprime at run time.
+- Coprimality of each numerator and denominator is checked offline, in [gcdcheck.py](gcdcheck.py).
 
 **Where the clean arm stalls.** [stack.stderr](stack.stderr) is a separate
 900 s rerun of the diagnostic's clean arm. About 465 s after the `r₂`
@@ -52,8 +56,7 @@ The call chain, read from the source:
    product of the two stored `r₀` representatives followed by `Element.ofPoly`.
 
 In [sizes.stderr](sizes.stderr) (600 s cap) the product open at the last
-stack sample has the following operand sizes, with all 11 + 11 coefficients
-reduced; the 900 s stack run recorded no sizes. In the separate capture below, the
+stack sample has the following operand sizes; the 900 s stack run recorded no sizes. In the separate capture below, the
 captured operands are the same stored `r₀` value and share one
 denominator:
 - 11 coefficients in `r₀`'s variable, so degree 10 against a defining
@@ -80,17 +83,14 @@ Degree 10 is permitted:
 
 For the 11×11 square that is 21 normalizations. Results:
 
-- [lever-c.stderr](lever-c.stderr) ([run10.sh](run10.sh), 900 s cap): the
+- [lever-c.stderr](lever-c.stderr) (900 s cap): the
   `r₀` and `r₁` `STAGE` payloads are identical to those of the earlier
   diagnostic runs.
-  - `r₁` takes 3.37 s. The earlier clean runs took 3.90, 3.89 and 3.94 s.
-    This comparison is unpaired: the runs are sequential and the
-    instrumentation differs.
-  - `r₂` does not complete. A product with the same operand sizes first
-    appears in a stack sample 450 s after the first sample, as in
-    [sizes.stderr](sizes.stderr). Its `clearMul` timer is still open at the
-    last sample, 401 s after it opened.
-- [capture.stderr](capture.stderr) ([run11.sh](run11.sh), 600 s cap) wrote
+  - `r₁` takes 3.42 s, against 3.97 s in [sizes.stderr](sizes.stderr) on another
+    CPU at the same time. This comparison is unpaired.
+  - `r₂` does not complete. A product with the same operand sizes is open in the
+    last stack sample, inside a `clearMul` timer still open 400 s after it opened.
+- [capture.stderr](capture.stderr) (600 s cap) wrote
   to [operands.txt](operands.txt), before multiplying, the operands of the
   first product with at least 11 coefficients in each operand. Its size
   summaries match those of the open product in [sizes.stderr](sizes.stderr),
@@ -101,16 +101,15 @@ For the 11×11 square that is 21 normalizations. Results:
     cap, which covers the whole command including operand parsing.
     Each mode logged its start line. The standard output
     [micro-full.stdout](micro-full.stdout) is empty, and the job log
-    [run11.log](run11.log) records exit status 124 (timeout) for both modes.
-  - [micro-parts.stdout](micro-parts.stdout) ([run12.sh](run12.sh),
-    [run12.log](run12.log)) gives two separate measurements: `prod`, the
+    [run13.log](run13.log) records exit status 124 (timeout) for both modes.
+  - [micro-parts.stdout](micro-parts.stdout) gives two separate measurements: `prod`, the
     cleared convolution using the operands' common denominator directly
     (without the lcm setup of `clearMul`), and `gcd0`, the first output
-    normalization. The cleared products and sums take 106 ms in `prod` and 105 ms again inside `gcd0`, and give 21
+    normalization. The cleared products and sums take 172 ms in `prod` and 170 ms again inside `gcd0`, and give 21
     numerators of `ε`-degree 40–60 over a denominator of `ε`-degree 60. The
     first full normalization, `RationalFn.ofFraction?` on the degree-56
     numerator and that denominator (gcd, exact divisions and monic scaling),
-    takes 167 s.
+    takes 168 s.
 - [gcdcheck.py](gcdcheck.py) ([gcdcheck.txt](gcdcheck.txt)) is a functional
   SymPy check of the same 21 fractions, with no timing. It confirms that
   the two operands are equal. Every numerator is coprime to the degree-60
@@ -119,11 +118,11 @@ For the 11×11 square that is 21 normalizations. Results:
   factors, of degrees 4, 4, 6 and 6, with multiplicities 1, 2, 1 and 2.
 
 **Disposition.** Diagnostic only.
-- Reduction of the `ℚ(ε)` coefficients is not missing: every operand is coprime by construction and by the run-time check.
+- Reduction of the `ℚ(ε)` coefficients is not missing: every operand is coprime by construction and by [gcdcheck.txt](gcdcheck.txt).
 - The 900 s clean run with the product with cleared denominators
-  ([run10.log](run10.log)) logged no `r₂` completion and still had a
+  ([lever-c.stderr](lever-c.stderr)) logged no `r₂` completion and still had a
   `clearMul` call open at its final stack sample.
 - On the captured operands, in separate measurements, the cleared
-  convolution takes 0.1 s and the first full output normalization takes
-  167 s.
+  convolution takes 0.17 s and the first full output normalization takes
+  168 s.
 - The production product's internal split was not timed.
