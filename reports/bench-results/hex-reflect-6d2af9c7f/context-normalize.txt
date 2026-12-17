@@ -1,0 +1,7 @@
+commit a8af59e2016f6a88f509723ce599ece3b06bf838
+cpus 102
+model name	: AMD EPYC 9R14
+Lean (version 4.37.0-rc2, x86_64-unknown-linux-gnu, commit 97c12b4b3a30da846df0acb6ea9bedffa21428ea, Release)
+48.50 49.82 53.40 43/3444 1028218
+2026-12-17T08:29:03Z
+2026-12-17T08:29:56Z

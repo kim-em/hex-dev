@@ -177,7 +177,14 @@ and the kernel's time and resident memory against `maxHeartbeats`. Their raw
 data and drivers are in
 [`hex-reflect-fd531344/`](bench-results/hex-reflect-fd531344/README.md), which
 the SPEC section links and which records each command, the leased core and the
-one unchanged rerun.
+one unchanged rerun. The `normalize` against `normalizeM` table is from a
+re-run with six adjacent `AB`/`BA` blocks per input
+([`hex-reflect-6d2af9c7f/normalize.jsonl`](bench-results/hex-reflect-6d2af9c7f/README.md));
+the five-block run stays in `hex-reflect-fd531344/`. The coefficient-size
+arms with the default and the raised limit ran as separate campaigns, and the
+SPEC compares neither with the other. The longest gap of a product is measured
+over normalizing the whole expression, factors included, an upper bound on
+the gap within the product.
 
 ## Proof probes
 
