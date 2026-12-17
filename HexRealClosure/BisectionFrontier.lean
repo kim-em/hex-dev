@@ -362,37 +362,39 @@ theorem Frontier.prepare?_position {sign : E → Int} {p : DensePoly E} {lower u
   · cases Option.some.inj accepted
     rfl
 
-/-- Bisect one cell over the frontier's chain. A regular cut reuses the chain
-for both halves; a root cut prepares the quotient's chain once. -/
-def Frontier.bisect? {sign : E → Int} (frontier : Frontier sign) (cell : Cell sign frontier.head) :
-    Option (Split sign frontier.head (.finite cell.lower) (.finite cell.upper)
-      (midpoint cell.lower cell.upper)) :=
-  splitOn? frontier.chain frontier.bound (.finite cell.lower) (.finite cell.upper)
-    (midpoint cell.lower cell.upper)
+/-- Split one cell at `point` over the frontier's chain. The split fails unless
+`point` lies strictly between the cell's endpoints. A regular cut reuses the
+chain for both halves; a root cut prepares the quotient's chain once. -/
+def Frontier.split? {sign : E → Int} (frontier : Frontier sign) (cell : Cell sign frontier.head)
+    (point : E) :
+    Option (Split sign frontier.head (.finite cell.lower) (.finite cell.upper) point) :=
+  splitOn? frontier.chain frontier.bound (.finite cell.lower) (.finite cell.upper) point
 
-/-- Bisection over the frontier's chain returns exactly the fresh split,
-including its data. -/
+/-- Splitting at the midpoint over the frontier's chain returns exactly the
+fresh bisection, including its data. -/
 @[simp] theorem Frontier.bisect_eq {sign : E → Int} (frontier : Frontier sign)
     (cell : Cell sign frontier.head) :
-    frontier.bisect? cell = Bisection.bisect? sign frontier.head cell.lower cell.upper :=
+    frontier.split? cell (midpoint cell.lower cell.upper) =
+      Bisection.bisect? sign frontier.head cell.lower cell.upper :=
   splitOn?_eq _ _ _ _ _
 
-/-- Perform one selected bisection in place. A root cut emits its point
-between the two halves and transports every other cell to the quotient with
-its endpoints and count unchanged; the quotient chain of the left half becomes
-the frontier's chain. -/
+/-- Perform one selected bisection in place, computing the midpoint once for
+the split and both halves. A root cut emits its point between the two halves
+and transports every other cell to the quotient with its endpoints and count
+unchanged; the quotient chain of the left half becomes the frontier's chain. -/
 def Frontier.advance? {sign : E → Int} (frontier : Frontier sign)
     (before : List (Item sign frontier.head)) (selected : Cell sign frontier.head)
     (after : List (Item sign frontier.head))
     (_chosen : select frontier.items = some (before, selected, after)) :
     Option (Frontier sign) := do
-  let split ← frontier.bisect? selected
   let point := midpoint selected.lower selected.upper
+  let split ← frontier.split? selected point
   let left : Cell sign split.mode.head := ⟨selected.lower, point, Sturm.countPrepared split.left⟩
   let right : Cell sign split.mode.head := ⟨point, selected.upper, Sturm.countPrepared split.right⟩
   return ⟨split.mode.head, split.left, ⟨split.left_bound.1, split.left_bound.2.1⟩,
     split.mode.rebind before ++ .cell left ::
-      (split.mode.removed.toList.map .point ++ .cell right :: split.mode.rebind after),
+      (split.mode.removed.toList.map (Item.point : E → Item sign split.mode.head) ++
+        .cell right :: split.mode.rebind after),
     frontier.nodes + 1, by simp [cellsOf, List.filterMap_append, Item.cell?]⟩
 
 /-- Advancement succeeds exactly when the actual split succeeds. -/
