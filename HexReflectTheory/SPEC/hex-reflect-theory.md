@@ -27,8 +27,8 @@ provider, `Correspondence.lean` for polynomial theorems, `Kernel.lean` and
 `KernelResidue.lean` for the interpretation of hex-reflect's kernel replay,
 and `Display.lean` for the display and closed-numeral normalization of side
 conditions shared by the rank and determinantal-ideal frontends. It has no
-independent conformance, benchmark, or proof-probe target;
-the computational owner tests each registration and conversion path.
+benchmark or proof-probe target. Its conformance modules live beside
+hex-reflect's, under `conformance/HexReflect/`.
 
 ## Carrier translations
 
@@ -241,6 +241,17 @@ including a product ring with zero divisors, decline with a diagnostic.
 Additional tests cover the `Fin`/`ZMod` retry with a Mathlib ring already in
 scope and integer fallback for a Grind-only `ZMod64` carrier.
 Existing Mathlib-free reflection conformance remains unchanged.
+
+`conformance/HexReflect/DisplayConformance.lean` checks `displayPolynomial`
+on integer and residue term lists through a caller denotation passed as a
+definition to unfold: the display is source syntax over the atoms, the
+equation is kernel-checked, residue coefficients appear as signed
+representatives on both sides of `p < 2c`, a local hypothesis leaves the
+display unchanged, and omitting the caller's definition leaves its denotation
+folded. It checks that `closedNormNum` proves closed numeral conditions,
+equalities included, with type and instance parameters, uses `one_ne_zero` for
+`1 ≠ 0`, and returns no proof for metavariables, source value variables,
+false conditions, or `2 ≠ 0` without `CharZero`.
 
 - Every carrier registration includes the exact instance expressions in its
   lookup identity.
