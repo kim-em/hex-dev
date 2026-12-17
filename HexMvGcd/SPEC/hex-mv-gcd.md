@@ -1354,10 +1354,12 @@ back into a polynomial with the main variable first.
   general case, a gcd whose leading coefficient in every variable has
   several terms, needs leading-coefficient reconstruction (LINZIP) and is
   not specified.
-- *Acceptance.* The candidate goes through `intCheckedCandidate?` (in the
-  ticked route, its twin `intCheckedCandidateM`) on the
-  original inputs: exact division by the candidate, a coprimality
-  certificate for the two cofactors, and `checkGcd`. This route adds no
+- *Acceptance.* The candidate goes through `intCheckedCandidateM` (the
+  entry point without ticks, `intZippelCert?`, runs the same code in `Id`) on the route-0-reduced
+  pair in its original variable order: exact division by the candidate, a
+  coprimality certificate for the two cofactors, and `checkGcd`. The
+  dispatcher then checks the restored certificate against the unreduced
+  inputs. This route adds no
   certificate constructor and no proof obligation; like Brown it is an
   unverified producer.
 

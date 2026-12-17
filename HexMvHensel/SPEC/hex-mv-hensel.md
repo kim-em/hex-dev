@@ -744,9 +744,9 @@ error the stopping test reads.
 At the base of the recursion the equation is over `ℤ/q`:
 
 ```lean
-/-- Given `Σ_j σ_j b_j ≡ 1 (mod q)` with unit leading coefficients,
-return the unique `(τ_1, …, τ_r)` with `deg τ_j < deg F_j` and
-`Σ_j τ_j b_j ≡ c (mod q)`. -/
+/-- Given `Σ_j σ_j b_j ≡ 1 (mod q)` with unit leading coefficients and
+`deg (c mod q) < deg ∏_j F_j`, return the unique `(τ_1, …, τ_r)` with
+`deg τ_j < deg F_j` and `Σ_j τ_j b_j ≡ c (mod q)`. -/
 def solveUni (q : Nat) (images witness : List ZPoly) (c : ZPoly) :
     List ZPoly
 ```
@@ -778,8 +778,8 @@ tuple of integer polynomials. At `q = 5`, `F_1 = x`, `F_2 = x + 1`,
 satisfies both degree bounds and `5(x+1) - 5x = 5 ≡ 0`. An equality
 conclusion would be false on that input. `solveUni` returns the
 symmetric-canonical representative, so the equality *does* hold under the
-extra hypothesis `∀ j, UniSymCanonical q (τ j)`, and that is the form the
-lift uses.
+extra hypothesis `∀ j, UniSymCanonical q (τ j)`. The lift itself uses the
+congruence form, `solveUni_unique`, to obtain coefficientwise divisibility.
 
 The degree hypothesis is stated on `reduceMod q c` rather than on `c`
 itself for the same reason: `q · x^(d₁)` has `ZPoly` degree `d₁` and

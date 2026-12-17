@@ -210,8 +210,8 @@ def remUnitAux (q : Nat) (g : ZPoly) (invLead : Int) :
 
 /-- Checked remainder of `f` modulo `g` in `(Z/qZ)[x]`. The divisor is first reduced modulo `q`;
 the result is `none` when that reduction is zero or its leading coefficient is not a unit modulo
-`q`, and otherwise the remainder computed by `remUnitAux` with the inverse of that leading
-coefficient. -/
+`q` (always for `q ≤ 1`, where `invMod?` declines), and otherwise the remainder computed by
+`remUnitAux` with the inverse of that leading coefficient. -/
 def remUnit? (q : Nat) (f g : ZPoly) : Option ZPoly :=
   let g := reduceUni q g
   if g.size = 0 then none
