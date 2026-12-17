@@ -60,5 +60,35 @@ class CorpusTests(unittest.TestCase):
                 self.assertTrue(sympy.Poly(substituted, x[-2], x[-1], modulus=p).is_zero)
 
 
+class CorpusV3Tests(unittest.TestCase):
+    def test_noon_matches_v2_definition(self):
+        from scripts.bench.groebner_corpus_v3 import instance
+        # Noon-n over F_p: 10 x_i sum_{j != i} x_j^2 - 11 x_i + 10.
+        value = instance('noon3', 7)[1]
+        self.assertEqual(value['variables'], 3)
+        self.assertIn([[[1, 2, 0], 3], [[1, 0, 2], 3], [[1, 0, 0], 3], [[0, 0, 0], 3]], value['generators'])
+
+    def test_minrank_minors_vanish_on_rank_drop(self):
+        from scripts.bench.groebner_corpus_v3 import determinant, minrank
+        p = 101
+        a, b = {(1, 0): 3, (0, 0): 1}, {(0, 1): 5}
+        # rows proportional: every 2 x 2 minor is zero
+        self.assertEqual(determinant([[a, b], [{e: 2 * c % p for e, c in a.items()},
+                                                {e: 2 * c % p for e, c in b.items()}]], p), {})
+        n, polynomials = minrank(2, 2, 5, 2, p, 1)
+        self.assertEqual((n, len(polynomials)), (4, 10))
+        self.assertTrue(all(max(sum(e) for e, _ in poly) == 4 for poly in polynomials))
+
+    def test_underdetermined_shape(self):
+        from scripts.bench.groebner_corpus_v3 import instance
+        for p in [2, 32003, 2147483647]:
+            family, value, provenance = instance('mq-n6-m4', p)
+            self.assertEqual((family, value['variables'], len(value['generators'])),
+                             ('positive-dimensional', 6, 4))
+            self.assertEqual(instance('mq-n6-m4', p)[1], value)
+            self.assertTrue(all(sum(e) <= 2 and 0 < c < p for poly in value['generators'] for e, c in poly))
+            self.assertEqual((provenance['n'], provenance['m']), (6, 4))
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -3,6 +3,7 @@
 import argparse
 from collections import Counter
 import hashlib
+import json
 from pathlib import Path
 import sys
 
@@ -22,6 +23,8 @@ def main():
     cap = Capsule(args.archive)
     suite = cap.json('suite.json')
     protocol, cases = suite['protocol'], suite['cases']
+    if protocol['format'] == 3:
+        return check_v3(cap, args)
     require(protocol['format'] == 2, 'corpus protocol version differs')
     require(len(cases) == 126 and len({c['name'] for c in cases}) == 126, 'case identities differ')
     require(Counter(c['split'] for c in cases) == {'primary': 90, 'lex': 9, 'heldout': 27},
@@ -142,6 +145,102 @@ def main():
     else:
         args.report.write_text(text)
     print('Verified fixed F4 corpus: 126 inputs, hashes, field/order identity, family balance and protocol.')
+
+
+def check_v3(cap, args):
+    """Corpus v3: v2 unchanged, plus generated instances over the same fields."""
+    from scripts.bench import groebner_corpus_v3 as v3
+    suite = cap.json('suite.json')
+    protocol, cases = suite['protocol'], suite['cases']
+    base = protocol['base']
+    require(base['sha256'] == v3.BASE_SHA256 and base['suite_sha256'] == v3.BASE_SUITE_SHA256,
+            'v3 base corpus differs')
+    v2 = v3.base_files(args.archive.parent / base['archive'])
+    for relative, data in v2.items():
+        moved = f'v2/{relative}' if relative in ('suite.json', 'generator.py', 'sha256.json') else relative
+        require(cap.read(moved) == data, f'v2 file {relative} differs in v3')
+    old = json.loads(v2['suite.json'])['cases']
+    require(cases[:len(old)] == old, 'v2 case records differ in v3')
+    added = cases[len(old):]
+    require([c['name'] for c in added] == protocol['added'] and len({c['name'] for c in cases}) == len(cases),
+            'added case identities differ')
+    fields = {p for _, p in v3.FIELDS}
+    expected = [(family, f'{name}-{width}', p) for family, names in v3.ADDED.items()
+                for name in names for width, p in v3.FIELDS]
+    require([(c['family'], c['name'], c['p']) for c in added] == expected, 'added cases differ from the generator')
+    for c in added:
+        raw = cap.read(c['input'])
+        require(hashlib.sha256(raw).hexdigest() == c['input_sha256'] and c['split'] == 'primary'
+                and c['order'] == 'grevlex' and c['p'] in fields, 'added input metadata differs')
+        value = cap.json(c['input'])
+        require(value['p'] == c['p'] and value['variables'] == c['variables'] and value['generators'],
+                'added input differs from its record')
+        for polynomial in value['generators']:
+            require(polynomial and len({tuple(e) for e, _ in polynomial}) == len(polynomial),
+                    'noncanonical polynomial support')
+            require(all(len(e) == c['variables'] and all(type(x) is int and x >= 0 for x in e)
+                        and type(k) is int and 0 < k < c['p'] for e, k in polynomial), 'invalid term')
+        require(c['provenance'].get('definition'), 'added input records no definition')
+    require(hashlib.sha256(cap.read('generator.py')).hexdigest() == protocol['generator_sha256'],
+            'generator hash differs')
+    if args.current:
+        require((ROOT / 'scripts/bench/groebner_corpus_v3.py').read_bytes() == cap.read('generator.py'),
+                'current v3 generator differs')
+        for c in added:
+            _, value, provenance = v3.instance(c['name'].rsplit('-', 1)[0], c['p'])
+            require(cap.read(c['input']) == v3.encoded(value) and provenance == c['provenance'],
+                    f'{c["name"]} does not regenerate')
+    primary = [c for c in cases if c['split'] == 'primary']
+    counts = Counter(c['family'] for c in primary)
+    lines = ['# Fixed finite-field F4 performance corpus v3', '',
+        'Corpus v3 is corpus v2 ([hexgroebner-corpus.md](hexgroebner-corpus.md)) with every input, case '
+        'record and protocol rule unchanged, plus larger instances of the five families whose largest v2 '
+        'input default msolve solves in well under a second (noon, minrank, dense-quadratic, triangular and '
+        'positive-dimensional): those v2 inputs measure fixed per-process costs rather than F4 scaling. It '
+        'contains no timing result and establishes no performance milestone.', '',
+        f'The primary split has {len(primary)} grevlex systems: the 90 of v2 and {len(added)} added, each '
+        'added case in F₂, F₃₂₀₀₃ and F₂₁₄₇₄₈₃₆₄₇ as in v2. The ten families keep equal weight in the '
+        'family-balanced ratio, so a family with more inputs is not weighted more. The lex and held-out '
+        'splits are v2\'s.', '',
+        '| Family | Added cases per field | Primary systems across fields |', '|---|---|---:|']
+    for family in sorted(counts):
+        names = v3.ADDED.get(family, [])
+        lines.append(f'| {family} | {", ".join(names) if names else "—"} | {counts[family]} |')
+    lines += ['', '## Added instances', '',
+        'Every added input is generated by `scripts/bench/groebner_corpus_v3.py` from its mathematical '
+        'definition or a seeded generator; no polynomial file is copied from another repository. Each case '
+        'records its definition and citation and, where random, its seed.', '']
+    seen = set()
+    for c in added:
+        key = c['provenance']['definition']
+        if key in seen:
+            continue
+        seen.add(key)
+        members = sorted({x['name'].rsplit('-', 1)[0] for x in added if x['provenance']['definition'] == key})
+        lines.append(f'- {", ".join(members)}: {key}')
+    lines += ['', 'Characteristic two keeps v2\'s convention: the same integer definition reduced modulo 2, '
+        'in the ordinary polynomial ring without field equations, which makes noon over F₂ trivial as in v2.',
+        '', '## Scoring', '',
+        'The headline is v2\'s: for each comparator, the geometric mean of jointly solved Hex/comparator '
+        'ratios within each family across fields, then the geometric mean with equal family weights. A second '
+        'headline reports the same ratio over only the inputs on which default msolve takes at least one '
+        'second (the median of its own repetitions in the frame). Headlines on v2 and v3 are not comparable; '
+        'the v3 headline restricted to its 90 v2 inputs is.', '', '## Replay', '',
+        f'Corpus capsule `{cap.path.name}`: SHA-256 `{cap.sha256}`. It carries v2\'s files at their v2 '
+        'paths (v2\'s suite, generator and hash list under `v2/`), the added inputs, the v3 suite and the v3 '
+        'generator, with individual SHA-256 bindings. Reproduction needs only the committed v2 capsule:', '',
+        '```bash',
+        'python3 scripts/bench/groebner_corpus_v3.py --output /new/f4-fixed-corpus-v3',
+        'python3 scripts/bench/groebner_corpus_report.py \\',
+        f'  --archive reports/bench-results/raw/{cap.path.name} \\',
+        '  --report reports/bench-results/hexgroebner-corpus-v3.md --check --current', '```', '',
+        '[Issue #10987](https://github.com/kim-em/hex-dev/issues/10987) remains open.', '']
+    text = '\n'.join(lines)
+    if args.check:
+        require(args.report.read_text() == text, 'report differs; regenerate it')
+    else:
+        args.report.write_text(text)
+    print(f'Verified fixed F4 corpus v3: {len(cases)} inputs, v2 unchanged, {len(added)} added inputs.')
 
 
 if __name__ == '__main__':
