@@ -63,7 +63,8 @@ namespace Budget
 def get (b : Budget) : BudgetDimension → Nat
   | .coefficientBits => b.coefficientBits
 
-/-- Replace the amount recorded for one dimension. -/
+/-- Replace the amount recorded for one dimension. With a single dimension the
+result does not read `b`; the argument keeps the per-dimension signature. -/
 def set (b : Budget) : BudgetDimension → Nat → Budget
   | .coefficientBits, v => { b with coefficientBits := v }
 
@@ -72,9 +73,10 @@ def zero : Budget :=
   { coefficientBits := 0 }
 
 /-- The default limit: `coefficientBits` declines a power of a numeral literal
-(or a rational a consumer evaluates) whose result could be larger than the largest size whose end-to-end tactic run still stops
-promptly at a small `maxHeartbeats`. The measurements are in
-`SPEC/hex-reflect.md`, "Budgets and declines". -/
+(or a rational a consumer evaluates) whose result could be larger than the
+largest size whose end-to-end tactic run still stops promptly at a small
+`maxHeartbeats`. The measurements are in `SPEC/hex-reflect.md`, "Budgets and
+declines". -/
 @[expose] def default : Budget :=
   { coefficientBits := 2 ^ 18 }
 
@@ -82,10 +84,12 @@ promptly at a small `maxHeartbeats`. The measurements are in
 def max (a b : Budget) : Budget :=
   { coefficientBits := Nat.max a.coefficientBits b.coefficientBits }
 
+/-- Reading back a dimension just set gives the value set. -/
 @[simp] theorem get_set_same (b : Budget) (d : BudgetDimension) (v : Nat) :
     (b.set d v).get d = v := by
   cases d <;> rfl
 
+/-- Every dimension of `zero` is `0`. -/
 @[simp] theorem get_zero (d : BudgetDimension) : zero.get d = 0 := by
   cases d <;> rfl
 
@@ -107,7 +111,9 @@ structure BudgetExhausted where
 
 /-- Limits together with the largest amounts seen. -/
 structure BudgetState where
+  /-- The limits checked against. -/
   initial : Budget
+  /-- The largest amount charged so far in each dimension. -/
   consumed : BudgetUsage := Budget.zero
   deriving Repr, BEq, Inhabited
 
@@ -141,6 +147,7 @@ def charge (s : BudgetState) (d : BudgetDimension) (amount : Nat) :
   else
     .error (s.exhausted d amount)
 
+/-- A step that `charge` records also passes `check`. -/
 theorem check_of_charge {s s' : BudgetState} {d : BudgetDimension} {amount : Nat}
     (h : s.charge d amount = .ok s') : s.check d amount = .ok () := by
   unfold charge at h

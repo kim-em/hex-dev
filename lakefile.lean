@@ -1065,6 +1065,12 @@ lean_lib HexMvFactorTheory where
   roots := #[`HexMvFactorTheory, `HexMvFactorTheory.Tests,
     `HexMvFactorTheory.FactorTacticTests]
 
+-- Declaration lint regression for HexReflect.
+-- ci: lib
+@[default_target]
+lean_lib HexReflectLintTests where
+  globs := #[.one `HexReflectTheory.LintTests]
+
 -- Declaration lint regression for the multivariate gcd, Hensel and
 -- factorization libraries.
 -- ci: lib

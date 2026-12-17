@@ -40,7 +40,7 @@ open Lean Meta Sym Arith
 attribute [hex_reflect_provider] intCoefficients
 
 /-- The standalone canonicalization capabilities of `SymM`. -/
-instance : MonadCanon SymM where
+instance instMonadCanonSymM : MonadCanon SymM where
   canonExpr := Sym.canon
   synthInstance? := Sym.synthInstance?
 
@@ -49,6 +49,7 @@ abbrev ReflectM := StateRefT State SymM
 
 /-- Session configuration. -/
 structure Config where
+  /-- The limits of the session. -/
   budget : Budget := Budget.default
   /-- The `Lean.Meta.Sym.Arith` numeral-evaluation threshold. It governs
   classification and reification only, not polynomial expansion. -/
@@ -129,12 +130,6 @@ def charge (d : BudgetDimension) (amount : Nat) (step : String := "") : m Unit :
     set { s with budget := b
                  requestUsage := s.requestUsage.set d (Nat.max (s.requestUsage.get d) amount) }
   | .error e => declineWith (.budgetExhausted { e with step })
-
-/-- Check that `amount` fits dimension `d` without consuming it. -/
-def checkBudget (d : BudgetDimension) (amount : Nat) : m Unit := do
-  match (← getThe State).budget.check d amount with
-  | .ok () => return ()
-  | .error e => declineWith (.budgetExhausted e)
 
 /-- The largest amounts charged by the current entry point so far. -/
 def consumed : m BudgetUsage :=
@@ -219,15 +214,17 @@ def getAtom (i : Nat) : m Expr := do
 def atoms : m (Array Expr) :=
   return (← getThe State).vars.atoms
 
-instance : MonadMkVar m where
+/-- Atom allocation in the session. -/
+instance instMonadMkVar : MonadMkVar m where
   mkVar e := do visitNode; mkAtom e
 
 /-- Canonicalization through the lifted `SymM`. -/
-instance : MonadCanon m where
+instance instMonadCanon : MonadCanon m where
   canonExpr e := (Sym.canon e : SymM Expr)
   synthInstance? e := (Sym.synthInstance? e : SymM (Option Expr))
 
-instance : MonadGetVar m where
+/-- Atom lookup in the session. -/
+instance instMonadGetVar : MonadGetVar m where
   getVar := getAtom
 
 /-- Seal the environment at its current size. Sealing an already sealed
@@ -237,20 +234,16 @@ def sealAtoms : m Sealed := do
   set s
   return sealed
 
-/-- The sealed environment, if sealing has happened. -/
-def sealed? : m (Option Sealed) :=
-  return (← getThe State).sealed?
-
 /-! # Views over the `Sym.Arith` classification state -/
 
 /-- Error reporting through the classification reader. -/
-instance : MonadError (ReaderT Nat m) where
+instance instMonadErrorReaderT : MonadError (ReaderT Nat m) where
   add ref msg := (AddErrorMessageContext.add ref msg : m _)
 
 /-- Commutative-ring capabilities for the classification identity supplied by
 the reader. The record is read from, and written back to,
 `Lean.Meta.Sym.Arith.State`. -/
-instance : MonadCommRing (ReaderT Nat m) where
+instance instMonadCommRingReaderT : MonadCommRing (ReaderT Nat m) where
   getCommRing := do
     (visitNode : m Unit)
     let id ← read
@@ -262,7 +255,7 @@ instance : MonadCommRing (ReaderT Nat m) where
 
 /-- Commutative-semiring capabilities for the classification identity supplied
 by the reader. -/
-instance : MonadCommSemiring (ReaderT Nat m) where
+instance instMonadCommSemiringReaderT : MonadCommSemiring (ReaderT Nat m) where
   getCommSemiring := do
     (visitNode : m Unit)
     let id ← read
@@ -679,10 +672,6 @@ def Conversion.valueOf (c : Conversion) (tsE : Expr) : Expr :=
       c.provider.beqInst, c.provider.lawfulBEqInst, c.order.quoteCmp n,
       c.order.quoteTransCmp n, c.order.quoteLawfulEqCmp n, c.provider.ofInt, tsE]
 
-/-- The quoted converted polynomial `ofIntTerms ofInt ts`. -/
-def Conversion.quotedValue (c : Conversion) : Expr :=
-  c.valueOf (quoteTerms c.sealed.n c.terms)
-
 /-- Assemble the interpretation proof of a conversion. The proof applies the
 general soundness theorem to the quoted reflected syntax, sealed context, and
 term list; the equality between the pure conversion and the quoted term list
@@ -792,6 +781,7 @@ where
 /-- Cheap normalizers a frontend configures for discharging conditions. Each
 returns a proof of the proposition or `none`. -/
 structure ConditionPolicy where
+  /-- The normalizers, tried in order. -/
   normalizers : Array (Expr → MetaM (Option Expr)) := #[]
 
 /-- Try to discharge conditions by definitional equality with a local
@@ -828,15 +818,23 @@ def run (x : ReflectM α) (cfg : Config := {}) : MetaM α :=
 
 /-- One converted batch entry together with its proof. -/
 structure RingEntry where
+  /-- The caller's input expression. -/
   input : Expr
+  /-- The reified input. -/
   reflected : ReifiedRing
+  /-- The conversion record: the integer terms, provider and order. -/
   conversion : Conversion
+  /-- The equality result: the interpretation of the converted polynomial, the
+  instantiated input, and the proof that they are equal. -/
   result : EqualityResult
 
 /-- A sealed commutative-ring batch. -/
 structure RingBatch where
+  /-- The sealed environment shared by every entry. -/
   sealed : Sealed
+  /-- The entries, in input order. -/
   entries : Array RingEntry
+  /-- The budget the batch consumed. -/
   usage : BudgetUsage
 
 /-- Lift a non-success outcome to another value type. -/

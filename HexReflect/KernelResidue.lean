@@ -69,15 +69,18 @@ def ringListMod (p k : Nat) : RingExpr → PolyList Nat
   | .neg a => negMod p (ringListMod p k a)
   | .pow a n => powerMod p k (ringListMod p k a) n
 
+/-- A replayed residue constant is canonical modulo `p`. -/
 theorem canonical_constantMod (p k : Nat) (z : Int) : CanonicalMod p k (constantMod p k z) := by
   cases z with
   | ofNat n => exact smulMod_canonical p n (oneMod_canonical p k)
   | negSucc n => exact negMod_canonical p (smulMod_canonical p (n + 1) (oneMod_canonical p k))
 
+/-- A replayed residue atom is canonical modulo `p`. -/
 theorem canonical_atomMod (p k i : Nat) : CanonicalMod p k (atomMod p k i) := by
   unfold atomMod
   split <;> simp_all [CanonicalMod, Canonical, length_unitExp, Nat.blt_eq]
 
+/-- Residue exponentiation by squaring preserves canonical form modulo `p`. -/
 theorem canonical_powBySqMod (p k : Nat) (a : PolyList Nat) (fuel n : Nat)
     (ha : CanonicalMod p k a) : CanonicalMod p k (powBySqMod p k a fuel n) := by
   induction fuel generalizing n with
@@ -90,6 +93,7 @@ theorem canonical_powBySqMod (p k : Nat) (a : PolyList Nat) (fuel n : Nat)
       · exact mulMod_canonical p (ih _) (ih _)
       · exact mulMod_canonical p (mulMod_canonical p (ih _) (ih _)) ha
 
+/-- Residue exponentiation preserves canonical form modulo `p`. -/
 theorem canonical_powerMod (p k : Nat) (a : PolyList Nat) (n : Nat)
     (ha : CanonicalMod p k a) : CanonicalMod p k (powerMod p k a n) := by
   unfold powerMod
@@ -107,6 +111,7 @@ theorem canonical_powerMod (p k : Nat) (a : PolyList Nat) (n : Nat)
     · exact canonical_powBySqMod p k _ n n ha
   · exact canonical_powBySqMod p k _ n n ha
 
+/-- Every ring expression replayed with residues is canonical modulo `p`. -/
 theorem canonical_ringListMod (p k : Nat) (e : RingExpr) :
     CanonicalMod p k (ringListMod p k e) := by
   induction e with

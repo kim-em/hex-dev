@@ -47,11 +47,6 @@ def atoms : Vars → Array Expr
   | .growing atoms _ => atoms
   | .sealed _ atoms _ => atoms
 
-/-- Whether the environment is sealed. -/
-def isSealed : Vars → Bool
-  | .growing .. => false
-  | .sealed .. => true
-
 end Vars
 
 /-- A sealed environment: the fixed size, the ordered atom array, the seal
@@ -60,10 +55,15 @@ generator when the session sealed, so seals of different sessions never
 coincide. Values are produced only by sealing a session; a conversion checks
 that the value it receives is the session's own. -/
 structure Sealed where private mk ::
+  /-- The number of atoms. -/
   n : Nat
+  /-- The atoms, in allocation order. -/
   atoms : Array Expr
+  /-- The atom array has `n` entries. -/
   size_eq : atoms.size = n
+  /-- The session's seal count when this value was sealed. -/
   epoch : Nat
+  /-- The fresh name drawn when the session sealed. -/
   id : Name
 
 /-- The atom at a sealed index. -/
@@ -74,10 +74,15 @@ def Sealed.atom (s : Sealed) (i : Fin s.n) : Expr :=
 requested view, classification identity, and the exact structure
 instances. -/
 structure ViewKey where
+  /-- The canonical source expression. -/
   source : Expr
+  /-- The canonical carrier. -/
   carrier : Expr
+  /-- The requested view. -/
   view : RequestedView
+  /-- The `Lean.Meta.Sym.Arith` classification identity. -/
   structureId : Nat
+  /-- The exact structure instances of the classification. -/
   instances : Array Expr
 
 namespace ViewKey
@@ -94,6 +99,7 @@ end ViewKey
 
 /-- A reified commutative-ring input. -/
 structure ReifiedRing where
+  /-- The view identity. -/
   key : ViewKey
   /-- The canonical source expression. -/
   source : Expr
@@ -103,6 +109,7 @@ structure ReifiedRing where
   ringId : Nat
   /-- The exact `IsCharP` evidence and characteristic, when Lean found them. -/
   charInst? : Option (Expr × Nat)
+  /-- The reflected ring expression, over the session's atoms. -/
   expr : RingExpr
   /-- The name of the session that reified it, whose atoms its variables index. -/
   session : Name
@@ -110,10 +117,15 @@ structure ReifiedRing where
 /-- A reified commutative-semiring input. It retains its reflected expression
 for future consumers and claims no polynomial conversion. -/
 structure ReifiedSemiring where
+  /-- The view identity. -/
   key : ViewKey
+  /-- The canonical source expression. -/
   source : Expr
+  /-- The canonical carrier. -/
   carrier : Expr
+  /-- The `Lean.Meta.Sym.Arith` classification identity. -/
   semiringId : Nat
+  /-- The reflected semiring expression, over the session's atoms. -/
   expr : Lean.Meta.Sym.Arith.SemiringExpr
   /-- The name of the session that reified it, whose atoms its variables index. -/
   session : Name
@@ -121,17 +133,27 @@ structure ReifiedSemiring where
 /-- A sealed semiring input: the reflected expression against a sealed atom
 array. -/
 structure SealedSemiring where
+  /-- The reified input. -/
   reflected : ReifiedSemiring
+  /-- The sealed environment its variables index. -/
   sealed : Sealed
 
 /-- A requested target monomial order together with its quotation. -/
 structure MonoOrder where
+  /-- A label for the order. Conversion identity uses the quoted comparator,
+  not this name. -/
   name : Name
+  /-- The comparator at each number of variables. -/
   cmp : (n : Nat) → Mono n → Mono n → Ordering
+  /-- The comparator is transitive. -/
   transCmp : ∀ n, Std.TransCmp (cmp n)
+  /-- The comparator returns `.eq` exactly on equal monomials. -/
   lawfulEqCmp : ∀ n, Std.LawfulEqCmp (cmp n)
+  /-- The quoted comparator at a given number of variables. -/
   quoteCmp : Nat → Expr
+  /-- The quoted `Std.TransCmp` instance at a given number of variables. -/
   quoteTransCmp : Nat → Expr
+  /-- The quoted `Std.LawfulEqCmp` instance at a given number of variables. -/
   quoteLawfulEqCmp : Nat → Expr
 
 attribute [instance] MonoOrder.transCmp MonoOrder.lawfulEqCmp
@@ -179,16 +201,25 @@ provider with its quoted coefficient type, instances, coefficient map,
 interpretation and auxiliary instances, and the quoted target comparator at
 the sealed size. -/
 structure ConversionKey where
+  /-- The reflected view. -/
   reflected : ViewKey
+  /-- The seal count of the sealed environment. -/
   epoch : Nat
+  /-- The size of the sealed environment. -/
   n : Nat
+  /-- The characteristic used by normalization, if any. -/
   char? : Option Nat
+  /-- The exact characteristic evidence, if any. -/
   charInst? : Option Expr
+  /-- The coefficient provider. -/
   provider : ProviderId
+  /-- The quoted coefficient type. -/
   coeffType : Expr
   /-- The quoted `Zero`, `Add`, `BEq`, and `LawfulBEq` instances. -/
   coeffInstances : Array Expr
+  /-- The quoted coefficient map `Int → C`. -/
   ofInt : Expr
+  /-- The quoted interpretation `C → α`. -/
   interp : Expr
   /-- The provider's auxiliary instances, returned with the conversion. -/
   auxInstances : Array Expr
@@ -218,12 +249,21 @@ end ConversionKey
 characteristic choice, the coefficient provider, the target order, the
 integer-coefficient term list, and the consumed budget. -/
 structure Conversion where
+  /-- The conversion identity. -/
   key : ConversionKey
+  /-- The reified source. -/
   reflected : ReifiedRing
+  /-- The sealed environment. -/
   sealed : Sealed
+  /-- The coefficient provider. -/
   provider : CoeffProvider
+  /-- The target monomial order. -/
   order : MonoOrder
+  /-- The integer-coefficient terms of the normalized polynomial. -/
   terms : List (Mono sealed.n × Int)
+  /-- The budget recorded when the conversion was first built. A cache hit
+  returns this record unchanged; the current request's usage is the one its
+  outcome reports. -/
   usage : BudgetUsage
 
 /-- The executable polynomial with integer coefficients under the requested
@@ -237,9 +277,13 @@ def Conversion.char? (c : Conversion) : Option Nat :=
 
 /-- The identity of a provider selection. -/
 structure ProviderKey where
+  /-- The requested capability. -/
   capability : Capability
+  /-- The canonical carrier. -/
   carrier : Expr
+  /-- The `Lean.Meta.Sym.Arith` classification identity. -/
   structureId : Nat
+  /-- The exact structure instances of the classification. -/
   instances : Array Expr
 
 /-- Semantic fields are compared first, then canonical expression identity. -/
@@ -263,14 +307,20 @@ def SourceIndex.find? {α : Type} (ix : SourceIndex) (xs : Array α) (e : Expr) 
 
 /-- Reflected-view caches, one per requested view, in insertion order. -/
 structure ViewCache where
+  /-- Reified commutative-ring inputs. -/
   ring : Array ReifiedRing := #[]
+  /-- Positions in `ring`, by canonical source. -/
   ringIndex : SourceIndex := {}
+  /-- Reified commutative-semiring inputs. -/
   semiring : Array ReifiedSemiring := #[]
+  /-- Positions in `semiring`, by canonical source. -/
   semiringIndex : SourceIndex := {}
 
 /-- Converted-value cache, in insertion order. -/
 structure ConversionCache where
+  /-- The cached conversions. -/
   entries : Array Conversion := #[]
+  /-- Positions in `entries`, by canonical source of the reflected input. -/
   index : SourceIndex := {}
 
 /-- Number of cached conversions. -/
@@ -281,16 +331,24 @@ abbrev ProviderCache := Array (ProviderKey × ProviderOutcome Evidence)
 
 /-- The session state. -/
 structure State where
+  /-- The atom environment. -/
   vars : Vars := .growing #[] {}
+  /-- Reflected-view caches. -/
   views : ViewCache := {}
+  /-- Converted-value cache. -/
   converted : ConversionCache := {}
+  /-- Provider-selection cache. -/
   providers : ProviderCache := #[]
+  /-- The conditions recorded so far, deduplicated. -/
   conditions : Conditions := {}
+  /-- The session's limits and the largest amounts charged. -/
   budget : BudgetState
   /-- The largest amounts charged by the innermost running entry point; the
   session's own record is `budget.consumed`. -/
   requestUsage : BudgetUsage := Budget.zero
+  /-- Every decline recorded so far, in order. -/
   declines : Array Decline := #[]
+  /-- Every failure recorded so far, in order. -/
   failures : Array Failure := #[]
   /-- Number of seal operations so far; the next sealed identity. -/
   sealEpoch : Nat := 0
@@ -320,13 +378,6 @@ def sealVars (s : State) (id : Name) : State × Sealed :=
       { n := atoms.size, atoms := atoms, size_eq := rfl, epoch := epoch, id := id })
   | .sealed n atoms h =>
     (s, { n := n, atoms := atoms, size_eq := h, epoch := s.sealEpoch, id := s.sealId })
-
-/-- The sealed environment, if sealing has happened. -/
-def sealed? (s : State) : Option Sealed :=
-  match s.vars with
-  | .growing .. => none
-  | .sealed n atoms h =>
-    some { n := n, atoms := atoms, size_eq := h, epoch := s.sealEpoch, id := s.sealId }
 
 /-- Whether a sealed value is this session's current sealed environment. -/
 def owns (s : State) (sealed : Sealed) : Bool :=
