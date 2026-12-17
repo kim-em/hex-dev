@@ -6,7 +6,7 @@ It must carry the neutral host label of `scripts/bench/neutral.py` rather
 than a hostname, and repository-relative or `~/...` paths rather than
 absolute paths under a home directory. This scans every tracked file under the directory,
 including the members (contents and names) of committed tar, gzip, xz and
-zip archives, for:
+zip archives, and every file and member name, for:
 
 * an internal desktop hostname (`dev-dsk-...`);
 * an EC2-style internal hostname (`ip-N-N-N-N`, optionally with a domain such as
@@ -110,6 +110,11 @@ def scan_archive(path: Path, data: bytes) -> list[str]:
 
 
 def scan(name: str, root: Path = ROOT) -> list[str]:
+    """Findings for the tracked file `name`: its path, then its contents."""
+    return findings(name, name.encode()) + scan_contents(name, root)
+
+
+def scan_contents(name: str, root: Path = ROOT) -> list[str]:
     path = root / name
     try:
         data = path.read_bytes()
