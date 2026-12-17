@@ -63,6 +63,8 @@ remain available as the entry points of their methods.
 
 `set_option trace.rcf.dispatch true` logs the shape, each method that was
 skipped and why, and the outcome and wall time of each attempt.
+`set_option trace.rcf.limits true` logs whether each stage runs under a
+heartbeat limit (§ Dispatch).
 
 ## Shape pass
 
@@ -131,6 +133,16 @@ Dispatch tries the applicable allowed methods in the order below. Each
 attempt runs on a saved state with a fresh heartbeat budget. A failure,
 including a runtime exception such as heartbeat exhaustion, restores the
 state and moves to the next method. Interrupts propagate.
+
+Under `maxHeartbeats 0`, only the final attempt runs without a limit: the
+last applicable method on the original goal or, when none applies, the last
+applicable method on the purified goal. Every earlier attempt gets a fresh,
+finite allowance at Lean's default, for the elaborator and the kernel, so an
+attempt that would run indefinitely cannot keep the later ones from running.
+Purification and its shape scan get the same allowance, except when the
+final attempt is on the purified goal: then they keep the caller's limit,
+as does the dispatch shape scan, since the final attempt cannot run without
+them. A nonzero `maxHeartbeats` applies to every stage unchanged.
 
 A checked false verdict ends dispatch when there are no hints and the local
 context does not constrain the goal's variables: it has no propositional

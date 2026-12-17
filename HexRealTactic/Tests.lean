@@ -471,6 +471,27 @@ h : 1 < 0
 #guard_msgs in
 example (h : (1 : ℝ) < 0) : ∀ y : ℝ, y ^ 2 < 0 := by rcf (method := .rcf)
 
+-- The alias of a variable is its first hypothesis `y = c` or `c = y` with `c` closed; a later
+-- one, and the alias of a local the goal does not mention, are not. One pass over the context
+-- finds them all, so `n` variables with their aliases after them take time linear in `n`.
+open Lean Meta in
+run_meta do
+  let real := mkConst ``Real
+  withLocalDeclsDND #[(`x, real), (`y, real), (`z, real)] fun v => do
+    let c (k : Nat) := mkNumeral real k
+    withLocalDeclsDND #[(`hx, ← mkEq v[0]! (← c 1)), (`hx', ← mkEq v[0]! (← c 2)),
+        (`hy, ← mkEq (← c 3) v[1]!), (`hz, ← mkEq v[2]! (← c 4))] fun h => do
+      let target ← mkAppM ``LT.lt #[← mkAdd v[0]! v[1]!, ← c 0]
+      let used ← usedAliases target
+      unless used == #[h[0]!.fvarId!, h[2]!.fvarId!] do throwError "aliases {used.map mkFVar}"
+  let n := 3000
+  withLocalDeclsDND ((Array.range n).map fun i => (Name.mkSimple s!"x{i}", real)) fun xs => do
+    let hs ← xs.mapM fun x => return (`h, ← mkEq x (← mkNumeral real 1))
+    withLocalDeclsDND hs fun h => do
+      let sum ← xs.foldlM (fun s x => mkAdd s x) (← mkNumeral real 0)
+      let used ← usedAliases (← mkAppM ``LT.lt #[sum, ← mkNumeral real 0])
+      unless used == h.map (·.fvarId!) do throwError "{used.size} aliases of {n} variables"
+
 /-! ## Unsupported constructs in the goal -/
 
 /--
@@ -995,6 +1016,49 @@ cad: not allowed by `methods`
 #guard_msgs in
 set_option maxHeartbeats 20000 in
 example : ∀ x y : ℝ, x ^ 5000 + y ^ 2 + 1 > 0 := by rcf (methods := [.psatz])
+
+-- Under `maxHeartbeats 0`, the stages before the final attempt that it needs run without a
+-- limit: the dispatch shape scan, the univariate shape scan, and purification with its shape scan
+-- when the final attempt is on the purified goal. A stage that another follows is limited.
+/--
+trace: [rcf.limits] shape scan: unlimited
+[rcf.limits] rcf: limited
+[rcf.limits] shape scan: limited
+-/
+#guard_msgs in
+set_option maxHeartbeats 0 in
+set_option trace.rcf.limits true in
+example : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf
+
+/--
+trace: [rcf.limits] shape scan: unlimited
+[rcf.limits] rcf: unlimited
+[rcf.limits] shape scan: unlimited
+-/
+#guard_msgs in
+set_option maxHeartbeats 0 in
+set_option trace.rcf.limits true in
+example : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf (methods := [.rcf])
+
+/--
+trace: [rcf.limits] shape scan: unlimited
+[rcf.limits] purification: unlimited
+[rcf.limits] shape scan: unlimited
+[rcf.limits] cad: unlimited
+-/
+#guard_msgs in
+set_option maxHeartbeats 0 in
+set_option trace.rcf.limits true in
+example : ∀ x : ℝ, Real.pi * x ^ 2 ≥ 0 := by rcf (methods := [.cad])
+
+/--
+trace: [rcf.limits] shape scan: limited
+[rcf.limits] rcf: limited
+[rcf.limits] shape scan: limited
+-/
+#guard_msgs in
+set_option trace.rcf.limits true in
+example : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf (methods := [.rcf])
 
 /-! Under `maxHeartbeats 0`, a stage that another follows runs with a fresh, finite allowance for
 both the elaborator and the kernel; the final stage keeps the unlimited one, and a nonzero limit
