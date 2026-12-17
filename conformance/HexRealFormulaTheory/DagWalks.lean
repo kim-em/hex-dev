@@ -102,8 +102,9 @@ run_meta do
 
 -- A divisor built from a parameter `z` that is not a coordinate, `z * z`
 -- iterated 60 times with shared operands: the coordinate check visits each
--- distinct subterm once, and the divisor is then declined as non-constant
--- syntax rather than walked as a tree before any heartbeat check.
+-- distinct subterm once, and the scalar walk then declines `z` as
+-- non-literal syntax, rather than the divisor being walked as a tree before
+-- any heartbeat check.
 /-- info: declined -/
 #guard_msgs in
 run_meta do
@@ -116,7 +117,11 @@ run_meta do
       withCurrHeartbeats <| ((Reify.arithmetic #[x] (← mkAppM ``HDiv.hDiv #[x, t])).run
         { config, budget := .ofBudget config.ring.budget }).run
     match r with
-    | .error _ => logInfo "declined"
+    | .error (.unsupported s reason) =>
+      unless s == z && reason == "expected rational literal arithmetic" do
+        throwError "unexpected decline: {reason}"
+      logInfo "declined"
+    | .error _ => throwError "unexpected decline"
     | .ok _ => throwError "a divisor with a free parameter was accepted"
 
 end Hex.RealFormula.DagWalksTests

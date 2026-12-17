@@ -312,14 +312,14 @@ partial def arithmeticStep (coords : Array Expr) (source : Expr) : ReifyM Arithm
       abort (.unsupported source "division by a non-constant expression is unsupported")
     -- `scalar` validates the divisor against the closed rational grammar, so a
     -- closed non-polynomial expression is not accepted merely because a
-    -- simplifier knows its value, and evaluates it. A divisor that itself
-    -- contains a division is first walked by `arithmetic`, which declines an
-    -- inner real division by zero that `norm_num` would evaluate to zero. A
-    -- division under a scalar cast is read by `scalar` in both walks, as it was
-    -- when the divisor was always walked.
+    -- simplifier knows its value, and evaluates it. A valid divisor that itself
+    -- contains a division is then walked by `arithmetic`, which declines an
+    -- inner real division by zero that `norm_num` evaluated to zero. A division
+    -- under a scalar cast is read by `scalar` in both walks, as it was when the
+    -- divisor was always walked.
+    let (value, b) ← scalar args[5]!
     if hasDivision args[5]! then
       let _ ← arithmetic #[] args[5]!
-    let (value, b) ← scalar args[5]!
     if value == 0 then abort (.unsupported source "division by zero is unsupported")
     let k := value.num.natAbs
     charge .coefficientBits (a.denominator.log2 + k.log2 + 2)
