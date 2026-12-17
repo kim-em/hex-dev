@@ -7,6 +7,8 @@ module
 
 public import HexRealCoefficients
 
+open Lean Meta
+
 /-! # `rcf` in asynchronously elaborated theorems
 
 One representative goal per method, at the default `Elab.async` and `maxHeartbeats`.
@@ -91,5 +93,63 @@ private theorem chainWork : ∀ x : ℝ, x ^ 2 - Real.pi > 0 ∨ x ^ 3 = 1 / 7 �
     x ^ 3 = 3 / 7 ∨ x ^ 3 = 4 / 7 ∨ x ^ 3 = 5 / 7 ∨ x ^ 3 = 6 / 7 ∨ x ^ 3 = 8 / 7 ∨
     x ^ 3 = 9 / 7 := by
   rcf
+
+/-! Heartbeats stop a pseudo-division between two coefficient products. The quotient of
+`x` by `b`, with `b` a sum of 1000 monomials in one coefficient variable, forms `b ^ 2`
+twice, a division the work estimate accepts; under 1000 heartbeats it stops with the
+heartbeat error named after the division's poll, and under the default limit it
+completes. -/
+
+meta def wideDivision : DensePoly (Hex.RCF.RealCoefficients.PolynomialBounds.Poly 1) ×
+    DensePoly (Hex.RCF.RealCoefficients.PolynomialBounds.Poly 1) :=
+  let b := MvPoly.ofTerms ((List.range 1000).map fun k => (#v[k], (1 : Rat)))
+  (DensePoly.ofCoeffs #[0, 1], DensePoly.ofCoeffs #[b])
+
+/--
+info: accepted: true
+---
+info: (deterministic) timeout at `«rcf pseudo-division»`, maximum number of heartbeats (1000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs in
+run_meta do
+  let (prev, cur) := wideDivision
+  logInfo m!"accepted: {decide (Hex.RCF.RealCoefficients.PolynomialBuild.chainWork prev cur ≤
+    Hex.RCF.RealCoefficients.Finite.maxChainWork)}"
+  let init ← IO.getNumHeartbeats
+  tryCatchRuntimeEx (do
+    let _ ← withTheReader Core.Context
+        (fun c => { c with maxHeartbeats := 1000 * 1000, initHeartbeats := init }) <|
+      DensePoly.positivePseudoDivM Hex.RCF.RealCoefficients.Finite.chainTick (fun _ => 1)
+        prev cur
+    logInfo "completed") fun e => do logInfo e.toMessageData
+
+/-- info: completed with a multiplier of 1999 terms -/
+#guard_msgs in
+run_meta do
+  let (prev, cur) := wideDivision
+  let r ← DensePoly.positivePseudoDivM Hex.RCF.RealCoefficients.Finite.chainTick (fun _ => 1)
+    prev cur
+  logInfo m!"completed with a multiplier of {r.multiplier.termsList.length} terms"
+
+/-! Under a small heartbeat limit the linear-atom goal fails with the heartbeat error,
+not a decline: no stage of the construction or of the disjunction fallback's direct
+containment gets a fresh allowance. -/
+
+/--
+error: (deterministic) timeout at `isDefEq`, maximum number of heartbeats (1000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs in
+set_option maxHeartbeats 1000 in
+private theorem exhausted : ∀ x : ℝ, x ^ 2 - Real.pi > 0 ∨ x < 2 ∨ x = 1 / 7 ∨ x = 2 / 7 ∨
+    x = 3 / 7 ∨ x = 4 / 7 ∨ x = 5 / 7 ∨ x = 6 / 7 ∨ x = 7 / 7 ∨ x = 8 / 7 := by
+  rcf (method := .rcf)
 
 end Hex.RealTactic.Async

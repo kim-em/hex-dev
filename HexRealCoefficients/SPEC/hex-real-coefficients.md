@@ -425,8 +425,8 @@ failure of its kernel replay propagates.
 Every signed remainder chain of a cell certificate, the squarefree chain of the
 radical and each atom's query chain, is built without content removal, so its
 coefficients can grow exponentially along the chain, and each pseudo-division is
-one native step that neither heartbeats nor cancellation can stop. Construction
-polls heartbeats before every division and refuses one whose estimated work
+costly. Two mechanisms bound the construction. The early, named one: before every
+division construction polls heartbeats and refuses a division whose estimated work
 (`PolynomialBuild.chainWork`) exceeds `Finite.maxChainWork` (10^10), with
 `rcf: remainder-chain work … exceeds the limit …`. The estimate counts the term
 products of a schoolbook division: with `d` quotient terms, each step multiplies the
@@ -439,7 +439,23 @@ step, times `d + 1` times the largest coefficient bit size. It is an estimate,
 not a bound: `DensePoly.pseudoDivMod` also multiplies stored powers of the leading
 coefficient with each other, and rational sizes can grow faster. On the measured chains
 a division estimated at 4.5·10^9 took 0.8 s and one at 1.2·10^9 took 0.17 s; the
-largest estimate among the existing tests is 4.5·10^9. The failure is retried at the next
+largest estimate among the existing tests is 4.5·10^9. The hard stop: every division
+runs as `DensePoly.positivePseudoDivM`, which polls heartbeats and cancellation
+(`Finite.chainTick`) before every coefficient multiplication, after the last, and
+before and after the sign query of its multiplier; between two polls there is one
+multiplication and at most one addition or subtraction, except the final negation of
+the three results when the multiplier's sign is negative, one linear pass. So
+`maxHeartbeats` and cancellation stop a long division at the next multiplication with
+``(deterministic) timeout at `rcf pseudo-division` ``. On the disjunction fallback a
+resource exhaustion, as before, falls back to direct containment; if that exhausts
+its resources too, in its setup or its search, the first exhaustion is reported,
+and an ordinary failure of direct containment is reported as before. A single
+multiplication of two sparse polynomials in the coefficient variables is the unit
+between polls (#11796). The sign query, `PolynomialBounds.sign?`, evaluates a coefficient
+already formed under polling at the fixed bounds; its cost is polynomial in that
+coefficient's number of terms, its bit sizes and its exponents, but a monomial's
+exponent can grow geometrically along a chain while the polls count products, so
+it is not bounded by the polled work (#11796). The work failure is retried at the next
 provider request like any other, except that a request whose frozen bounds repeat
 the previous attempt's skips construction, so a pass makes at most
 `Finite.requests.size` (five) attempts, and the extended pass, when it applies, at
@@ -451,9 +467,7 @@ direct containment is still tried after a work failure, and the work failure is
 reported if it fails too. Unguarded are the steps before the chains: the product of
 the atoms, the radical, computed by `PolynomialRadical.build` whose multivariate gcd
 is not guarded (#11790), and each chain's initial product `f * p'`, one
-multiplication of the inputs; within a division, the sign of the multiplier, an
-evaluation of the leading coefficient at the bounds, is not estimated; certificate
-replay also multiplies unguarded.
+multiplication of the inputs; certificate replay also multiplies unguarded.
 `PolynomialBuild.buildResultM_pure` and `LinearAtoms.buildM_pure` show that the
 guarded construction builds the same certificates.
 For `m = 8, 16, 32` equalities the tactic took 1.9, 2.2 and 3.7 s on this

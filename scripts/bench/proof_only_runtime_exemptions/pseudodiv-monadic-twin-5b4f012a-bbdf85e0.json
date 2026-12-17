@@ -1,0 +1,6 @@
+{
+  "path": "HexPoly/PseudoDiv.lean",
+  "baseline_blob": "5b4f012ab2bac025245ae699cce9837c5f2f61c1",
+  "current_blob": "bbdf85e088eb2c1ed0fc07acef0fb901ed5fbcd6",
+  "reason": "Adds `pseudoDivModM`, a monadic twin of `pseudoDivMod` that runs a caller's tick between coefficient products, and its `_pure` lemma; the body of `pseudoDivMod` is byte-identical and nothing in the factor service calls the twin, so the measured code is unchanged."
+}

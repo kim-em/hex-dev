@@ -591,8 +591,8 @@ private def repeatedTag : Name := `rcfRepeatedRoot
 
 /-- The largest estimated work (`PolynomialBuild.chainWork`) of one pseudo-division of a
 signed remainder chain. Chains over coefficient variables are built without content
-removal, so their coefficients can grow exponentially along the chain, and each division
-is one native step that neither heartbeats nor cancellation can stop. On the measured
+removal, so their coefficients can grow exponentially along the chain. The limit gives
+an early, named failure; `chainTick` stops a long division on heartbeats. On the measured
 chains a division estimated at `4.5 * 10 ^ 9` took 0.8 s, and one at `1.2 * 10 ^ 9`
 took 0.17 s. -/
 def maxChainWork : Nat := 10000000000
@@ -611,6 +611,11 @@ def chainGuard {n : Nat} (prev cur : DensePoly (PolynomialBounds.Poly n)) : Meta
       m!"rcf: remainder-chain work {work} of one pseudo-division exceeds the limit \
         {maxChainWork}")
 
+/-- Poll heartbeats and cancellation between two coefficient products of a
+pseudo-division, so that `maxHeartbeats` and cancellation stop a long division. -/
+def chainTick : MetaM Unit :=
+  Core.checkSystem "rcf pseudo-division"
+
 /-- Whether the radical of the non-linear atoms' product has a repeated root at
 the source valuation, shown by the signed remainder chain of the radical and its
 derivative: every element up to some `Cⱼ₋₁` of positive degree has a leading
@@ -628,7 +633,7 @@ private def repeatedRoot {n : Nat} (bounds : Fin n → Bounds)
   let product := RepresentationCarrier.product (polys.map PolynomialBuild.query)
   let some radical := PolynomialRadical.build () product | return false
   let sign := fun q => (PolynomialBounds.sign? bounds q).getD 0
-  let chain := (← PolynomialBuild.chainM chainGuard sign radical.core 1).chain
+  let chain := (← PolynomialBuild.chainM chainGuard chainTick sign radical.core 1).chain
   let resolved := fun (p : DensePoly (PolynomialBounds.Poly n)) =>
     sign p.leadingCoeff != 0
   let some j := chain.findIdx? (!resolved ·) | return false
@@ -668,11 +673,12 @@ private def buildPolynomial (prepared : Prepared)
     -- Exact linear atoms beside the other atoms' cells; the whole product only
     -- when no split is found or `checkLinear` declines it. A false verdict is
     -- reported by `checkLinear` once checked; every other failure propagates.
-    if let some split ← LinearAtoms.buildM chainGuard bounds formula depth then
+    if let some split ← LinearAtoms.buildM chainGuard bounds formula depth chainTick then
       if let some proof ← PolynomialLiteral.checkLinear bounds formula quantifier split
           boundsExpr prepared.source.valuation contained formulaExpr then
         return ⟨prepared, proof⟩
-    let data ← match ← PolynomialBuild.buildResultM chainGuard bounds formula depth with
+    let data ← match ← PolynomialBuild.buildResultM chainGuard bounds formula depth
+        (tick := chainTick) with
       | .ok data => pure data
       | .error error =>
         let message := match error with
@@ -836,9 +842,11 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
   -- come first; every failure other than an interruption, a replayed false
   -- verdict or a zero divisor, resource exhaustion and a repeated root
   -- included, falls back to direct containment, as before.
-  -- A remainder-chain work failure is reported if direct containment also fails.
+  -- A remainder-chain work failure is reported if direct containment also fails, and
+  -- a resource exhaustion if direct containment exhausts its resources too.
   let assumes ← used.fvarIds.anyM fun fvarId => do isProp (← fvarId.getType)
   let mut guarded : Option Exception := none
+  let mut exhausted : Option Exception := none
   if quantifier == .forallReal && !assumes && disjunctive prepared.source.original formula then
     let saved ← saveState
     let proved : Except Exception Certificate ← tryCatchRuntimeEx
@@ -852,59 +860,68 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
     match proved with
     | .ok certificate => return certificate
     | .error error =>
+      if error.isRuntime then exhausted := some error
       if let .error _ (.tagged tag _) := error then
         if tag == chainWorkTag then guarded := some error
-  let vars := (← getLCtx).getFVarIds.map mkFVar
-  let (lctx, instances, _) ← removeUnused vars used
-  withLCtx lctx instances do
-    let extra := prepared.witness.toArray.filter fun witness =>
-      !prepared.coefficients.contains witness
-    let enclosures := prepared.coefficients ++ extra
-    let facts ← enclosures.flatMapM fun e => do
-      return #[← mkAppM ``And.left #[e.proof], ← mkAppM ``And.right #[e.proof]]
-    let witness := prepared.witness.map (·.source) |>.getD q((0 : ℝ))
-    -- Prove the statement with `sources` replaced by variables, then apply the
-    -- proof to the sources and their bound facts.
-    let close (sources : Array Expr) : MetaM Expr := do
-      let types ← sources.mapM inferType
-      withLocalDeclsDND (types.mapIdx fun j t => (Name.mkSimple s!"coefficient{j}", t))
-        fun values => do
-          let abstract := fun (e : Expr) => if sources.isEmpty then e else
-            e.replace fun s => (sources.idxOf? s).map (values[·]!)
-          let target := abstract prepared.source.original
-          let witness := abstract witness
-          let factTypes ← facts.mapM fun f => return abstract (← inferType f)
-          -- Replacement also reaches dependent arguments, which can leave an
-          -- ill-typed statement; it fails here, inside the attempt. A well-typed
-          -- one gives back the original syntax when the sources are applied.
-          unless sources.isEmpty do
-            for e in factTypes ++ #[target, witness] do Meta.check e
-          withLocalDeclsDND (factTypes.mapIdx fun i t => (Name.mkSimple s!"bound{i}", t))
-            fun parameters => do
-              let proof ← prove target witness
-              return mkAppN (← mkLambdaFVars (values ++ parameters) proof) (sources ++ facts)
-    -- `ring` inside `nlinarith` normalises a coefficient source as a tree, so a
-    -- source with shared subterms costs its unshared size. Try the statement
-    -- over coefficient variables first; their bounds are the only facts the
-    -- search receives. Relations between coefficients, such as `π` and `π ^ 2`,
-    -- are visible only in the original statement, which is tried next, as
-    -- before, after any failure of the first attempt, resource exhaustion
-    -- included. Both attempts share the caller's heartbeat budget.
-    let sources := enclosures.foldl (init := #[]) fun acc e =>
-      if acc.contains e.source then acc else acc.push e.source
-    let saved ← saveState
-    let direct : MetaM Expr := if sources.isEmpty then close #[] else
-      tryCatchRuntimeEx (close sources) fun error => do
-        if error.isInterrupt then throw error
-        saved.restore
-        trace[Hex.RCF.Finite] "direct bounds over coefficient variables failed; retrying the original statement"
-        close #[]
-    let originalProof ← match guarded with
-      | none => direct
-      | some guard => tryCatchRuntimeEx direct fun error => do
+  let contain : MetaM Certificate := do
+    let vars := (← getLCtx).getFVarIds.map mkFVar
+    let (lctx, instances, _) ← removeUnused vars used
+    withLCtx lctx instances do
+      let extra := prepared.witness.toArray.filter fun witness =>
+        !prepared.coefficients.contains witness
+      let enclosures := prepared.coefficients ++ extra
+      let facts ← enclosures.flatMapM fun e => do
+        return #[← mkAppM ``And.left #[e.proof], ← mkAppM ``And.right #[e.proof]]
+      let witness := prepared.witness.map (·.source) |>.getD q((0 : ℝ))
+      -- Prove the statement with `sources` replaced by variables, then apply the
+      -- proof to the sources and their bound facts.
+      let close (sources : Array Expr) : MetaM Expr := do
+        let types ← sources.mapM inferType
+        withLocalDeclsDND (types.mapIdx fun j t => (Name.mkSimple s!"coefficient{j}", t))
+          fun values => do
+            let abstract := fun (e : Expr) => if sources.isEmpty then e else
+              e.replace fun s => (sources.idxOf? s).map (values[·]!)
+            let target := abstract prepared.source.original
+            let witness := abstract witness
+            let factTypes ← facts.mapM fun f => return abstract (← inferType f)
+            -- Replacement also reaches dependent arguments, which can leave an
+            -- ill-typed statement; it fails here, inside the attempt. A well-typed
+            -- one gives back the original syntax when the sources are applied.
+            unless sources.isEmpty do
+              for e in factTypes ++ #[target, witness] do Meta.check e
+            withLocalDeclsDND (factTypes.mapIdx fun i t => (Name.mkSimple s!"bound{i}", t))
+              fun parameters => do
+                let proof ← prove target witness
+                return mkAppN (← mkLambdaFVars (values ++ parameters) proof) (sources ++ facts)
+      -- `ring` inside `nlinarith` normalises a coefficient source as a tree, so a
+      -- source with shared subterms costs its unshared size. Try the statement
+      -- over coefficient variables first; their bounds are the only facts the
+      -- search receives. Relations between coefficients, such as `π` and `π ^ 2`,
+      -- are visible only in the original statement, which is tried next, as
+      -- before, after any failure of the first attempt, resource exhaustion
+      -- included. Both attempts share the caller's heartbeat budget.
+      let sources := enclosures.foldl (init := #[]) fun acc e =>
+        if acc.contains e.source then acc else acc.push e.source
+      let saved ← saveState
+      let direct : MetaM Expr := if sources.isEmpty then close #[] else
+        tryCatchRuntimeEx (close sources) fun error => do
           if error.isInterrupt then throw error
-          throw guard
-    return ⟨prepared, ← mkAppM ``Iff.mpr #[prepared.source.proof, originalProof]⟩
+          saved.restore
+          trace[Hex.RCF.Finite] "direct bounds over coefficient variables failed; retrying the original statement"
+          close #[]
+      let originalProof ← match guarded with
+        | none => direct
+        | some guard => tryCatchRuntimeEx direct fun error => do
+            if error.isInterrupt then throw error
+            throw guard
+      return ⟨prepared, ← mkAppM ``Iff.mpr #[prepared.source.proof, originalProof]⟩
+  -- Direct containment after a resource exhaustion exhausts it again, in its setup or
+  -- its search; report the first exhaustion, and let an ordinary failure propagate.
+  match exhausted with
+  | none => contain
+  | some first => tryCatchRuntimeEx contain fun error => do
+      if error.isInterrupt || !error.isRuntime then throw error
+      throw first
 
 /-- Construct a finite proof transactionally from checked preparation data. -/
 def build (prepared : Prepared) : MetaM Certificate := transaction (buildCore prepared)
