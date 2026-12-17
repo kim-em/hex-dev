@@ -1,0 +1,6 @@
+{"kind": "kernel_fold", "maxHeartbeats": 1000, "exit": 1, "timed_out": false, "cap_s": 900, "wall_s": 2.39, "peak_rss_kb": 692568, "first_message": "error: (kernel) deterministic timeout", "cpus": "118"}
+{"kind": "kernel_fold", "maxHeartbeats": 4000, "exit": 1, "timed_out": false, "cap_s": 900, "wall_s": 5.292, "peak_rss_kb": 749604, "first_message": "error: (kernel) deterministic timeout", "cpus": "118"}
+{"kind": "kernel_fold", "maxHeartbeats": 16000, "exit": 1, "timed_out": false, "cap_s": 900, "wall_s": 16.22, "peak_rss_kb": 2027600, "first_message": "error: (kernel) deterministic timeout", "cpus": "118"}
+{"kind": "kernel_fold", "maxHeartbeats": 50000, "exit": 1, "timed_out": false, "cap_s": 900, "wall_s": 94.768, "peak_rss_kb": 5712676, "first_message": "error: (kernel) deterministic timeout", "cpus": "118"}
+{"kind": "kernel_fold", "maxHeartbeats": 100000, "exit": 1, "timed_out": false, "cap_s": 900, "wall_s": 90.376, "peak_rss_kb": 11099564, "first_message": "error: (kernel) deterministic timeout", "cpus": "118"}
+{"kind": "kernel_fold", "maxHeartbeats": 200000, "exit": 1, "timed_out": false, "cap_s": 900, "wall_s": 105.443, "peak_rss_kb": 16935676, "first_message": "error: (kernel) deep recursion detected, use `set_option maxRecDepth <num>` to increase the limit", "cpus": "118"}
