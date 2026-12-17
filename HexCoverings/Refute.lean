@@ -534,9 +534,11 @@ theorem boundFacts_ahead (j : Nat) (P : Option (Option Counts)) : Ahead P (bound
 /-- `checkSector` with the members' polynomials and counts read by one walk along the family
 and the facts of each point (`sectorWalk`), when the members are increasing, as exported. After
 the bounding chain points are found and the facts before the level are skipped, a walk over `m`
-members of an `F`-member family whose facts are in family order takes `O(F)` list steps and
-polynomial comparisons; `checkSector` takes `O(m (F + c))` for `c` facts at each point. Facts
-out of place cost one `lookup` each, as in `checkSector`. Equal to `checkSector` for coherent
+members of an `F`-member family takes `O(F)` list steps and polynomial comparisons when each
+point's facts of the level list every family member in family order, one per index from `0`, as
+exported. `checkSector` takes `O(m (F + c))` for `c` facts at each point, besides finding the
+bounding chain points for each member. A fact out of place costs one `lookup`, as in
+`checkSector`. Equal to `checkSector` for coherent
 counts (`checkSectorWalk_eq`). -/
 def checkSectorWalk (cs : Counts) (j : Nat) (fam : List KPoly) (pts : List (Boundary × Counts))
     (members : List Nat) : Cell → Bool
