@@ -2064,7 +2064,7 @@ lean_lib HexConformance where
       `HexRealAlgebraic.ReprChecks, `HexRealClosure.ReprChecks, `HexRealAlgebraicTheory.FieldSignConformance].map Glob.one
 
     ++ #[`HexReflect.TestProviders, `HexReflect.Conformance, `HexReflect.ScopeConformance, `HexReflect.ResidueConformance,
-      `HexReflect.KernelConformance].map Glob.one
+      `HexReflect.KernelConformance, `HexReflectTheory.Conformance].map Glob.one
 
     -- Kernel reduction of structured readers through ordinary public imports.
     ++ #[`HexSignDet.PublicCodec, `HexRCF.PublicGraphCodec].map Glob.one

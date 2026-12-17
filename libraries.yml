@@ -406,7 +406,7 @@ libraries:
   HexReflectTheory:
     deps: [HexReflect, HexMvPolyTheory, HexModArithTheory]
     mathlib: true
-    done_through: 2
+    done_through: 3
     status: active
   HexKronecker:
     deps: [HexMvPoly, HexMatrix]
