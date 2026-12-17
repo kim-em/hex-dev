@@ -1,0 +1,20 @@
+#!/bin/bash
+# Paired AB/BA run of the HexRealFormula registrations touched by the change.
+# Usage: abba.sh A_TREE B_TREE OUTDIR, inside a job holding one leased CPU in $HEXR_CPUS.
+set -euo pipefail
+A=$1; B=$2; out=$3
+mkdir -p "$out"
+export LEAN_BENCH_HOST=shared-build-host
+names=(support supportArity rename renameTerms renameArity prefixRename swap move drop encode prefixEncode decode decodeTerms prefixDecode validate dag)
+args=(); for n in "${names[@]}"; do args+=("Hex.RealFormula.Bench.$n"); done
+echo "cpus $HEXR_CPUS"
+k=0
+for order in AB BA AB BA; do
+  k=$((k+1))
+  for arm in $(echo $order | grep -o .); do
+    tree=$A; [ "$arm" = B ] && tree=$B
+    echo "block $k arm $arm start $(date -u +%FT%TZ) load $(cut -d' ' -f1-3 /proc/loadavg)"
+    (cd "$tree" && taskset -c "$HEXR_CPUS" .lake/build/bin/hexrealformula_bench run "${args[@]}" --export-file "$out/block$k-$arm.jsonl" > "$out/block$k-$arm.txt" 2>&1)
+  done
+done
+echo ABBA-DONE

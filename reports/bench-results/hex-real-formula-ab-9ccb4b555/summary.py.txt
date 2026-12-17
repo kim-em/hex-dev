@@ -1,0 +1,21 @@
+"""Summarize a paired AB/BA lean-bench campaign: per registration, B/A median ratios."""
+import json, sys, statistics, glob, os
+d = sys.argv[1]
+runs = {}
+for f in sorted(glob.glob(os.path.join(d, 'block*-*.jsonl'))):
+    blk, arm = os.path.basename(f)[:-6].split('-')
+    for r in json.load(open(f))['results']:
+        runs.setdefault(r['function'], {}).setdefault(blk, {})[arm] = r
+print('| Registration | Params | B/A at largest param, per block | Median B/A over all params and blocks | Hashes agree |')
+print('|---|---|---|---|---|')
+for name in sorted(runs):
+    per_blk = []; allr = []; hashes = True
+    for blk, arms in sorted(runs[name].items()):
+        a = {t['param']: t['median_per_call_nanos'] for t in arms['A']['trial_summaries'] if t['ok_count']}
+        b = {t['param']: t['median_per_call_nanos'] for t in arms['B']['trial_summaries'] if t['ok_count']}
+        common = sorted(set(a) & set(b))
+        per_blk.append(b[common[-1]] / a[common[-1]])
+        allr += [b[p] / a[p] for p in common]
+        if arms['A'].get('hashable') != arms['B'].get('hashable'): hashes = False
+    short = name.split('.')[-1]
+    print(f"| `{short}` | {common[0]}–{common[-1]} | {' '.join(f'{x:.3f}' for x in per_blk)} | {statistics.median(allr):.3f} | {'yes' if hashes else 'NO'} |")
