@@ -243,7 +243,10 @@ the elimination oracles in [hex-virtual-subst](../../HexVirtualSubst/SPEC/hex-vi
 Sample agreement alone never certifies quantified equivalence.
 
 Provide at least typical, edge, and adversarial cases per operation under
-[testing](../../SPEC/testing.md). The `core` profile has no external oracle. RCF
+[testing](../../SPEC/testing.md). The `core` profile has no external oracle.
+The emitted CI fixtures are cross-checked in `always` mode by an independent
+Python oracle that uses only the standard library
+(`scripts/oracle/real_formula.py`). RCF
 round trips are companion tests, including half-open endpoints. Reifier
 regressions must distinguish `x` from a shadowed `x` and reject `sin x` rather
 than silently treating it as a second variable.

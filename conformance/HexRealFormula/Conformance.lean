@@ -97,6 +97,14 @@ private def sample (i : Fin 3) : Rat := (#[1 / 2, 1, -1] : Array Rat)[i.val]!
   some (.atom ⟨MvPoly.X 0 * MvPoly.X 0 + MvPoly.X 1 - MvPoly.C 2, .le⟩)
 #guard (match h : f.lift.degree 3 with | 0 => some (f.lift.drop 3 h) | _ + 1 => none) == some f
 #guard a.drop? 2 == some (.atom ⟨MvPoly.X 0 * MvPoly.X 0 + MvPoly.X 1 - MvPoly.C 2, .le⟩)
+-- `drop` of a middle coordinate and of coordinate 0, each absent from a
+-- multi-term formula; the expected values rename `a` and `f` directly.
+#guard (match h : (a.rename (fun i => (#[0, 2, 3] : Array (Fin 4))[i.val]!)).degree 1 with
+    | 0 => some ((a.rename (fun i => (#[0, 2, 3] : Array (Fin 4))[i.val]!)).drop 1 h)
+    | _ + 1 => none) ==
+  some (a.rename (fun i => (#[0, 1, 2] : Array (Fin 3))[i.val]!))
+#guard (match h : (f.rename Fin.succ).degree 0 with
+    | 0 => some ((f.rename Fin.succ).drop 0 h) | _ + 1 => none) == some f
 -- The compiled in-order `lift` and `drop` agree with renaming and with
 -- re-sorting on multi-term atoms, including a removed middle coordinate.
 #guard f.lift == f.rename Fin.castSucc
@@ -229,7 +237,10 @@ private def raw : Kernel.QF :=
   raw.validate.map (·.evalRat ρ) == (QF.ofKernel? raw : Option (QF 2)).map (·.evalRat ρ)
 #guard (({ arity := 2, body := .or .tt (.atom [([1], 1)] .eq) } : Kernel.QF).validate).isNone
 -- Validated equality compares the lists, so reordered terms are distinct.
-#guard raw.validate == raw.validate
+-- A separately written record with the same lists validates to an equal value.
+#guard raw.validate == (⟨1, 2, .and (.atom [([0, 1], 2), ([2, 0], 1), ([0, 1], -2), ([0, 0], 0),
+    ([0, 0], -1)] .ge) (.not (.atom [([1, 1], 3)] .eq))⟩ : Kernel.QF).validate
+#guard raw.validate.isSome && decide ((raw.validate).map (·.body) = some raw.body)
 #guard !(raw.validate == (⟨1, 2, .tt⟩ : Kernel.QF).validate)
 #guard !((⟨1, 1, .atom [([1], 1), ([0], 1)] .eq⟩ : Kernel.QF).validate ==
   (⟨1, 1, .atom [([0], 1), ([1], 1)] .eq⟩ : Kernel.QF).validate)
@@ -263,6 +274,12 @@ private def same : Prenex 1 := .quant .existsReal (.quant .existsReal (.matrix f
 #guard Prenex.ofView (n := 3) ⟨[], f⟩ == .matrix f
 #guard quantified.toKernel == ⟨1, 1, [.existsReal, .forallReal], fKernel⟩
 #guard Prenex.ofKernel? quantified.toKernel == some quantified
+-- Kernel-form decidable equality and `BEq`, on equal and on distinct records:
+-- the prefixes differ in the second binder, or the matrices differ.
+#guard decide (quantified.toKernel = ⟨1, 1, [.existsReal, .forallReal], fKernel⟩)
+#guard !decide (quantified.toKernel = same.toKernel) && !(quantified.toKernel == same.toKernel)
+#guard !decide (same.toKernel = (Prenex.quant .existsReal (.quant .existsReal (.matrix a))).toKernel)
+#guard decide (f.toKernel = fKernel) && !decide (f.toKernel = a.toKernel) && !(f.toKernel == a.toKernel)
 #guard quantified.nodeCount == 6
 #guard quantified.swap? 0 == none
 #guard same.swap? 2 == none
