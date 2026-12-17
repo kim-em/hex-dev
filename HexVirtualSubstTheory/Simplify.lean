@@ -558,7 +558,8 @@ theorem valid_join {n : Nat} (conj : Bool) :
 
 theorem holds_combine (l : List ℝ) (conj : Bool) (cs : List Formula) :
     holds l (combine conj cs) ↔ Sem conj (holds l) cs := by
-  unfold combine
+  rw [combine_eq_combineLits]
+  unfold combineLits
   dsimp only
   rw [holds_join, sem_append, sem_map, sem_reverse]
   have hs := sem_collect l conj 0 cs .leaf []
@@ -576,7 +577,8 @@ theorem holds_combine (l : List ℝ) (conj : Bool) (cs : List Formula) :
 
 theorem valid_combine {n : Nat} (conj : Bool) {cs : List Formula} (h : ∀ c ∈ cs, c.Valid n) :
     (combine conj cs).Valid n := by
-  unfold combine
+  rw [combine_eq_combineLits]
+  unfold combineLits
   dsimp only
   obtain ⟨hl, ho⟩ := valid_collect conj (i := 0) (lits := .leaf) (others := []) h trivial
     (by simp)
