@@ -100,7 +100,7 @@ theorem rpow_bound (x y t : ℝ) (h : t = x ^ y) : (x < 0 ∨ 0 ≤ t) ∧ (x �
     · exact Or.inr (Real.rpow_pos_of_pos hx y)
     · exact Or.inl (le_of_not_gt hx)
 
-theorem pow_bound (x t : ℝ) (n : ℕ) (h : t = x ^ n) : (x < 0 ∨ 0 ≤ t) ∧ (x ≤ 0 ∨ 0 < t) := by
+theorem pow_bound (x : ℝ) (n : ℕ) (t : ℝ) (h : t = x ^ n) : (x < 0 ∨ 0 ≤ t) ∧ (x ≤ 0 ∨ 0 < t) := by
   subst h
   refine ⟨?_, ?_⟩
   · by_cases hx : 0 ≤ x
@@ -315,17 +315,14 @@ def references : Std.HashMap Name (Array Name) :=
     (``LT.lt, #[``lt_real]),
     (``LE.le, #[``le_real])]
 
-/-- Whether `e`, an application of a head of `references`, is the standard operation: its
+/-- Whether the head `h` applied to `args` is the standard operation: its
 arity, and its arguments other than the operands, agree with the left side of a statement of
 `Standard` for its head, at instance transparency. Operands are not compared. A local or scoped
 instance is not standard unless it unfolds to the standard one, and an argument compared that
 mentions a bound variable, such as a quantified instance, is not standard. -/
-def standard (e : Expr) : MetaM Bool := do
-  let e := e.consumeMData
-  let some h := e.getAppFn.constName? | return false
+def standardArgs (h : Name) (args : Array Expr) : MetaM Bool := do
   let some refs := references[h]? | return false
-  let n := e.getAppNumArgs
-  let args := e.getAppArgs
+  let n := args.size
   withNewMCtxDepth <| withReducibleAndInstances do
     for r in refs do
       let (_, _, ty) ← forallMetaTelescope (← getConstInfo r).type
@@ -335,19 +332,29 @@ def standard (e : Expr) : MetaM Bool := do
       let mut agree := true
       for i in [0:n] do
         if refArgs[i]!.isMVar then continue
-        unless !args[i]!.hasLooseBVars && (← isDefEq args[i]! refArgs[i]!) do
+        if args[i]!.hasLooseBVars then
+          agree := false
+          break
+        unless ← isDefEq args[i]! refArgs[i]! do
           agree := false
           break
       if agree then return true
     return false
 
+/-- `standardArgs` for the application `e`. -/
+def standard (e : Expr) : MetaM Bool := do
+  let e := e.consumeMData
+  let some h := e.getAppFn.constName? | return false
+  standardArgs h e.getAppArgs
+
 /-- The value of the natural literal `e`: a raw literal, or a numeral under the standard
 instance. Unlike `getNatValue?`, a numeral under another instance has none. -/
 def natValue? (e : Expr) : MetaM (Option Nat) := do
-  if let some n := getRawNatValue? e then return some n
-  unless e.isAppOfArity ``OfNat.ofNat 3 && (← isNatTy e.appFn!.appFn!.appArg!) do return none
-  unless ← standard e do return none
-  return getRawNatValue? e.appFn!.appArg!
+  let some n ← getNatValue? e | return none
+  if e.consumeMData.isRawNatLit then return some n
+  -- A numeral, whose spine may carry metadata, which `head?` reads through.
+  let some (``OfNat.ofNat, args) := head? e | return none
+  return if ← standardArgs ``OfNat.ofNat args then some n else none
 
 /-- The left side of the statement `r` of `Standard` at `args`: the standard operation. -/
 def reference (r : Name) (args : Array Expr) : MetaM Expr := do

@@ -905,6 +905,16 @@ example (x : ℝ) : x ^ (@OfNat.ofNat ℕ 2 ⟨0⟩) = x := by rcf
 #guard_msgs (substring := true) in
 example : ∀ d : HDiv ℝ ℝ ℝ, ∀ x : ℝ, @HDiv.hDiv ℝ ℝ ℝ d x 1 = x := by rcf
 
+open Lean Meta in
+run_meta do
+  let real := mkConst ``Real
+  let one ← mkNumeral real 1
+  let e := mkAppN (mkConst ``HDiv.hDiv [0, 0, 0]) #[real, real, real, .bvar 0, one, one]
+  if ← Purify.standard e then throwError "a bound instance is standard"
+
+-- A power with a symbolic exponent is opaque with its sign bounds.
+example (x : ℝ) (n : ℕ) (hx : 0 < x) : 0 < x ^ n := by rcf
+
 -- Separation builds its rational and the comparisons it proves from the standard operations,
 -- whatever the local instances.
 open Lean Meta in
