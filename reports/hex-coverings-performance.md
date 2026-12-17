@@ -286,11 +286,73 @@ still scan lists:
 - `lookup` in `checkSector`;
 - `countOf` in `Cell.mem` and the chain-point checks;
 - the projection-member checks (`Prod.check`).
-Those are kernel-facing definitions and are not changed here. `checkAtoms`, whose children
+Those are kernel-facing definitions and are not changed by these replacements (the sector
+check is addressed below). `checkAtoms`, whose children
 have few members, is unchanged (0.985–1.014). Kernel replay of the `KernelRefutations`
 theorems and the `nra` goals gives per-case medians of four paired ratios of 0.76–1.08
 (median 1.011), against 0.895–1.035 in an A/A control on the same schedule. The kernel checks
 identical definitions in both arms; the widest case is `refutation0` (pairs 0.54–1.04).
+
+**Sector scans.** Of the reads listed above, `checkSector` made `fam[g]?` and three
+`lookup`s per member. The sector check now runs as `checkSectorWalk` in both checkers. With increasing members, as
+the exporters now list them, one structural walk along the family reads each member's polynomial.
+It reads the member's count at the cell's point and at both bounding chain points from the fact
+at the same position among that point's facts of the level, where the exporter lists the
+family's facts in family order. It falls back to `lookup` for a fact out of place, and to
+`checkSector` for members out of order. Every fact of a checked point is checked, so two facts
+of one member agree on what the sector check reads (`Cert.Coherent`), and the walk is proved
+equal to `checkSector` (`checkSectorWalk_eq`). Acceptance is unchanged for every certificate;
+the proofs read `Sees` in its membership form. `fam.length` is hoisted in `checkNode`, where the
+kernel already computed it once (`reports/data/hexcoverings-scans`).
+
+| read | before | after |
+|---|---|---|
+| `checkSector`, `m` members, `F`-member family, `c` facts per point | `O(m (F + c))` per child, plus the bounding chain points per member | `O(F)` per child once the bounds and the level's first fact are found; `O(c)` per misplaced fact |
+| `members.all (· < fam.length)` | `O(m)` (kernel), `O(m F)` if recomputed | `O(m)` |
+| `countOf` in `Cell.mem`, `aboveLo`, `isRootOf` | one scan per bound per node | unchanged: one scan per bound per node, not per member |
+| `Prod.check` factor reads | `O(j + m + k)` per factor | unchanged; profiled as noise (below) |
+
+A kernel micro-benchmark of the index-read encodings has these timings. Each entry is the
+median of 5 runs in ms, on one leased core, for a family of the size in the header, reading a
+half-size index list (`/var/tmp/w22e-kenc/gen.py`, not committed). The merge walk is the
+encoding used.
+
+| encoding | 64 | 256 | 1024 | 4096 |
+|---|---|---|---|---|
+| sorted: base | 17.6 | 424 | 9250 | - |
+| sorted: trie | 16.1 | 113 | 930 | 5570 |
+| sorted: merge | 3.8 | 16.3 | 86.6 | 512 |
+| sorted: zip | 8.8 | 42.8 | 263 | 1449 |
+| sorted: sort+merge | 17.5 | 112 | 792 | 4177 |
+| unsorted: base | 16.0 | 341 | 6869 | - |
+| unsorted: trie | 14.6 | 96 | 845 | 4862 |
+| unsorted: sort+merge | 16.6 | 107 | 767 | 4100 |
+
+The corpus certificates are small at their sectors: 501 sector children carry 615 members in
+all. Every one is in order, and no read falls back (`scan-count.csv`). Four paired AB/BA trials
+on one leased core (`pairs-*.csv`, `summary.txt`) gave these kernel ratios:
+- the replay suite: per-case medians 0.969–1.076, median 1.020;
+- the Collins and `refutationAuto` refutations of every unsat corpus case: 0.902–1.107, median
+  0.986, and 1.002 and 1.009 on `sphere-product`, the largest (14–15 s);
+- the whole kernel check of `nra`'s certificate for IMO 1964 P2 (`imo1964p2.prop`, CPU time,
+  fresh processes): 1.032, range 0.993–1.036.
+Most ratios lie within the spread of the earlier A/A control (0.895–1.035). A few lie above
+it: `two-squares` (1.076, all four pairs 1.007–1.290) and `imo1964p2` (1.032, three of four
+pairs 1.029–1.036, one 0.993). Each arm checks its own export, which differs in member order. On these
+certificates, whose sectors have one or two members, the walk gives no kernel gain and costs
+up to a few percent. The quadratic term it removes appears only with large sector subfamilies.
+The compiled checker runs the same walk. In lean-bench AB/BA pairs (4 trials, one leased core),
+`checkDegreeDrop` took 1.015, 1.015, 0.927 and 0.816 times the base at `k = 4, 8, 16, 32`
+(177 ms to 144 ms at `k = 32`), and `checkAtoms` took 0.968–1.013 (`pairs-checkDegreeDrop`,
+`pairs-checkAtoms`).
+
+`Prod.check`'s factor reads were profiled before any change to them. Every projection product
+of the corpus's Collins and McCallum refutations was kernel-checked twice as its own
+declaration: the whole `Prod.check`, and the factor reads alone. Over 655 products with 563
+factors, the reads took 314 ms against 1686 ms for the checks (`prod-lookup.csv`). That figure
+includes each declaration's fixed cost, about 0.17–0.19 ms for a product with no factors. All
+products together are under 2% of the corpus's whole kernel checks, so the reads are noise
+there. The per-cover index trie was not built.
 
 Export of the same family has the analogous linear scans. Each node maps its boundary
 members to family indices with `fam.findIdx?` (`exportCoverM`,

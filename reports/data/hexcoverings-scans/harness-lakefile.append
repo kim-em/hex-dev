@@ -1,0 +1,26 @@
+
+-- Sector-walk fallback counter (measurement only).
+-- ci: none
+lean_exe hexcoverings_scan_count where
+  srcDir := "conformance"
+  root := `HexCoverings.ScanCount
+
+-- Kernel share of Prod.check's factor reads (measurement only).
+-- ci: none
+lean_exe hexcoverings_prod_lookup where
+  srcDir := "conformance"
+  root := `HexCoverings.ProdLookup
+  supportInterpreter := true
+
+-- Kernel time of the coverings corpus refutations (measurement only).
+-- ci: none
+lean_exe hexcoverings_corpus_kernel where
+  srcDir := "conformance"
+  root := `HexCoverings.CorpusKernel
+  supportInterpreter := true
+
+-- Order-normalized certificate hashes (measurement only).
+-- ci: none
+lean_exe hexcoverings_cert_norm where
+  srcDir := "conformance"
+  root := `HexCoverings.CertNorm

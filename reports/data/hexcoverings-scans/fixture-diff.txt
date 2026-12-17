@@ -1,0 +1,8 @@
+search.jsonl: lines that differ between a3c393f3a9 and this change
+  circle-parabola: fields ['refutationHash']; refutationBytes 458165 -> 458165
+  two-circles: fields ['refutationHash']; refutationBytes 804577 -> 804577
+  sphere-product: fields ['refutationHash']; refutationBytes 4172607 -> 4172607
+cert-norm (80 exported certificates: Cert, Covering Collins, Covering McCallum, refutationAuto):
+  raw hash differs: ['circle-parabola', 'sphere-product', 'two-circles']
+  order-normalized hash differs: none
+KERNEL-SAME for KernelModels and KernelRefutations; FIXTURE-SAME HexCAD qe.jsonl.

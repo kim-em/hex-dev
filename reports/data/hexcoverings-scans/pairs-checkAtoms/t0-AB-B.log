@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.checkAtoms    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=979ad0e-dirty, 2026-12-17T01:56:40Z, host=shared-build-host
+  param  per-call    repeats  C
+     16    5.338 ms  ×2^4     C=20989.447 [trial 1/4] †
+     32   20.752 ms  ×2^2     C=20366.798 [trial 1/4]
+     64   82.462 ms  ×2^0     C=20242.055 [trial 1/4]
+    128  320.640 ms  ×2^0     C=19718.551 [trial 1/4]
+    256    1.266 s   ×2^0     C=19343.183 [trial 1/4]
+     16    5.408 ms  ×2^4     C=20989.447 [trial 2/4] †
+     32   20.959 ms  ×2^2     C=20366.798 [trial 2/4]
+     64   86.891 ms  ×2^0     C=20242.055 [trial 2/4]
+    128  325.497 ms  ×2^0     C=19718.551 [trial 2/4]
+    256    1.270 s   ×2^0     C=19343.183 [trial 2/4]
+     16    5.409 ms  ×2^4     C=20989.447 [trial 3/4] †
+     32   22.361 ms  ×2^2     C=20366.798 [trial 3/4]
+     64   83.361 ms  ×2^0     C=20242.055 [trial 3/4]
+    128  325.692 ms  ×2^0     C=19718.551 [trial 3/4]
+    256    1.252 s   ×2^0     C=19343.183 [trial 3/4]
+     16    5.291 ms  ×2^4     C=20989.447 [trial 4/4] †
+     32   19.865 ms  ×2^2     C=20366.798 [trial 4/4]
+     64   78.360 ms  ×2^0     C=20242.055 [trial 4/4]
+    128  317.974 ms  ×2^0     C=19718.551 [trial 4/4]
+    256    1.286 s   ×2^0     C=19343.183 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=19343.183, cMax=20366.798, β=-0.026)
+  per-spawn floor (harness self-measurement): 40.777 ms
+  peak RSS: 80_612 kB..385_712 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread 
+       16  4/4       5.373 ms    5.291 ms    5.409 ms  2.195% 
+       32  4/4      20.856 ms   19.865 ms   22.361 ms  11.970%
+       64  4/4      82.911 ms   78.360 ms   86.891 ms  10.290%
+      128  4/4     323.069 ms  317.974 ms  325.692 ms  2.389% 
+      256  4/4       1.268 s     1.252 s     1.286 s   2.711% 
+exported to /var/tmp/w22e-scan-bench-atoms/t0-AB-B.jsonl

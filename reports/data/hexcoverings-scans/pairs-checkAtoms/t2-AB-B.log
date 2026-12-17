@@ -1,0 +1,34 @@
+Hex.Coverings.Bench.checkAtoms    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=979ad0e-dirty, 2026-12-17T02:23:47Z, host=shared-build-host
+  param  per-call    repeats  C
+     16    5.426 ms  ×2^4     C=21223.236 [trial 1/4] †
+     32   20.868 ms  ×2^2     C=20055.503 [trial 1/4]
+     64   81.442 ms  ×2^0     C=19762.857 [trial 1/4]
+    128  330.927 ms  ×2^0     C=20013.239 [trial 1/4]
+    256    1.284 s   ×2^0     C=19434.649 [trial 1/4]
+     16    5.440 ms  ×2^4     C=21223.236 [trial 2/4] †
+     32   20.092 ms  ×2^2     C=20055.503 [trial 2/4]
+     64   80.116 ms  ×2^0     C=19762.857 [trial 2/4]
+    128  330.350 ms  ×2^0     C=20013.239 [trial 2/4]
+    256    1.277 s   ×2^0     C=19434.649 [trial 2/4]
+     16    5.335 ms  ×2^4     C=21223.236 [trial 3/4] †
+     32   20.206 ms  ×2^2     C=20055.503 [trial 3/4]
+     64   82.330 ms  ×2^0     C=19762.857 [trial 3/4]
+    128  325.444 ms  ×2^0     C=20013.239 [trial 3/4]
+    256    1.271 s   ×2^0     C=19434.649 [trial 3/4]
+     16    5.456 ms  ×2^4     C=21223.236 [trial 4/4] †
+     32   22.532 ms  ×2^2     C=20055.503 [trial 4/4]
+     64   80.456 ms  ×2^0     C=19762.857 [trial 4/4]
+    128  323.741 ms  ×2^0     C=20013.239 [trial 4/4]
+    256    1.269 s   ×2^0     C=19434.649 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=19434.649, cMax=20055.503, β=-0.012)
+  per-spawn floor (harness self-measurement): 39.698 ms
+  peak RSS: 79_736 kB..385_612 kB (across 20 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread 
+       16  4/4       5.433 ms    5.335 ms    5.456 ms  2.226% 
+       32  4/4      20.537 ms   20.092 ms   22.532 ms  11.881%
+       64  4/4      80.949 ms   80.116 ms   82.330 ms  2.734% 
+      128  4/4     327.897 ms  323.741 ms  330.927 ms  2.191% 
+      256  4/4       1.274 s     1.269 s     1.284 s   1.177% 
+exported to /var/tmp/w22e-scan-bench-atoms/t2-AB-B.jsonl
