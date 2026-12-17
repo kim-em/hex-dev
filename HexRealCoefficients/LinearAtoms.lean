@@ -242,4 +242,33 @@ def build (bounds : Fin n → Bounds) (formula : QF (n + 1)) (depth : Nat) :
   let cert : Certificate n := ⟨linear, points, base⟩
   if check bounds formula cert then some cert else none
 
+/-- `build`, running `guard prev cur` before each pseudo-division of every signed
+remainder chain it builds (`PolynomialBuild.buildResultM`). -/
+def buildM {m : Type → Type} [Monad m]
+    (guard : DensePoly (Poly n) → DensePoly (Poly n) → m Unit)
+    (bounds : Fin n → Bounds) (formula : QF (n + 1)) (depth : Nat) :
+    m (Option (Certificate n)) := do
+  let (linear, points) := classify formula
+  if linear.isEmpty then return none
+  let rest := symbolic linear formula
+  if rest.polys.isEmpty then return none
+  let some base := (← PolynomialBuild.buildResultM guard bounds rest depth (separate points)).toOption
+    | return none
+  let cert : Certificate n := ⟨linear, points, base⟩
+  return if check bounds formula cert then some cert else none
+
+theorem buildM_pure (bounds : Fin n → Bounds) (formula : QF (n + 1)) (depth : Nat) :
+    Id.run (buildM (fun _ _ => pure ()) bounds formula depth) = build bounds formula depth := by
+  have idBind : ∀ {α β : Type} (x : Id α) (f : α → Id β), x >>= f = f x := fun _ _ => rfl
+  have built := PolynomialBuild.buildResultM_pure (n := n)
+  simp only [Id.run] at built
+  simp only [buildM, build, Id.run, idBind, built]
+  by_cases h₁ : (classify formula).1.isEmpty
+  · simp only [h₁, ite_true]; rfl
+  · by_cases h₂ : (symbolic (classify formula).1 formula).polys.isEmpty
+    · simp only [h₁, h₂, ite_true, ite_false, Bool.false_eq_true]; rfl
+    · simp only [h₁, h₂, ite_false, Bool.false_eq_true]
+      cases (PolynomialBuild.buildResult bounds (symbolic (classify formula).1 formula) depth
+        (separate (classify formula).2)).toOption <;> rfl
+
 end Hex.RCF.RealCoefficients.LinearAtoms

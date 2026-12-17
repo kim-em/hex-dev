@@ -589,6 +589,28 @@ private partial def prove (target : Expr) (witness : Expr) : MetaM Expr := do
 /-- Marks a cell failure that no provider request can change. -/
 private def repeatedTag : Name := `rcfRepeatedRoot
 
+/-- The largest estimated work (`PolynomialBuild.chainWork`) of one pseudo-division of a
+signed remainder chain. Chains over coefficient variables are built without content
+removal, so their coefficients can grow exponentially along the chain, and each division
+is one native step that neither heartbeats nor cancellation can stop. On the measured
+chains a division estimated at `4.5 * 10 ^ 9` took 0.8 s, and one at `1.2 * 10 ^ 9`
+took 0.17 s. -/
+def maxChainWork : Nat := 10000000000
+
+/-- Marks a remainder-chain work failure, which `buildCore` reports when direct
+containment also fails. -/
+private def chainWorkTag : Name := `rcfChainWork
+
+/-- Poll heartbeats and cancellation, then refuse a pseudo-division whose estimated work
+exceeds `maxChainWork`, by name. -/
+def chainGuard {n : Nat} (prev cur : DensePoly (PolynomialBounds.Poly n)) : MetaM Unit := do
+  Core.checkSystem "rcf remainder chain"
+  let work := PolynomialBuild.chainWork prev cur
+  if work > maxChainWork then
+    throw <| .error (← getRef) (.tagged chainWorkTag
+      m!"rcf: remainder-chain work {work} of one pseudo-division exceeds the limit \
+        {maxChainWork}")
+
 /-- Whether the radical of the non-linear atoms' product has a repeated root at
 the source valuation, shown by the signed remainder chain of the radical and its
 derivative: every element up to some `Cⱼ₋₁` of positive degree has a leading
@@ -606,8 +628,7 @@ private def repeatedRoot {n : Nat} (bounds : Fin n → Bounds)
   let product := RepresentationCarrier.product (polys.map PolynomialBuild.query)
   let some radical := PolynomialRadical.build () product | return false
   let sign := fun q => (PolynomialBounds.sign? bounds q).getD 0
-  let chain := (SignedRemainderChain.build sign SignedRemainderChain.normalizeId
-    radical.core 1).chain
+  let chain := (← PolynomialBuild.chainM chainGuard sign radical.core 1).chain
   let resolved := fun (p : DensePoly (PolynomialBounds.Poly n)) =>
     sign p.leadingCoeff != 0
   let some j := chain.findIdx? (!resolved ·) | return false
@@ -644,23 +665,14 @@ private def buildPolynomial (prepared : Prepared)
         #[mkApp boundsExpr i, mkApp prepared.source.valuation i])
     let contained ← FieldLiteral.proveFinCases containmentType (prepared.coefficients.map (·.proof))
     let depth := FieldLiteral.rcf.algebraic.directDepth.get (← getOptions)
-    -- Exact linear atoms beside the other atoms' cells; otherwise the whole product.
-    if let some split := LinearAtoms.build bounds formula depth then
-      match LinearAtoms.run formula quantifier split with
-      | some false =>
-        -- Replay the false verdict; `checkLinear` reports it once checked.
-        let _ ← PolynomialLiteral.checkLinear bounds formula quantifier split boundsExpr
-          prepared.source.valuation contained formulaExpr
-        throwError PolynomialLiteral.falseVerdict
-      | some true =>
-        -- `checkLinear` restores the state on failure; the whole product is then tried.
-        try
-          let proof ← PolynomialLiteral.checkLinear bounds formula quantifier split boundsExpr
-            prepared.source.valuation contained formulaExpr
-          return ⟨prepared, proof⟩
-        catch _ => pure ()
-      | none => pure ()
-    let data ← match PolynomialBuild.buildResult bounds formula depth with
+    -- Exact linear atoms beside the other atoms' cells; the whole product only
+    -- when no split is found or `checkLinear` declines it. A false verdict is
+    -- reported by `checkLinear` once checked; every other failure propagates.
+    if let some split ← LinearAtoms.buildM chainGuard bounds formula depth then
+      if let some proof ← PolynomialLiteral.checkLinear bounds formula quantifier split
+          boundsExpr prepared.source.valuation contained formulaExpr then
+        return ⟨prepared, proof⟩
+    let data ← match ← PolynomialBuild.buildResultM chainGuard bounds formula depth with
       | .ok data => pure data
       | .error error =>
         let message := match error with
@@ -824,17 +836,24 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
   -- come first; every failure other than an interruption, a replayed false
   -- verdict or a zero divisor, resource exhaustion and a repeated root
   -- included, falls back to direct containment, as before.
+  -- A remainder-chain work failure is reported if direct containment also fails.
   let assumes ← used.fvarIds.anyM fun fvarId => do isProp (← fvarId.getType)
+  let mut guarded : Option Exception := none
   if quantifier == .forallReal && !assumes && disjunctive prepared.source.original formula then
     let saved ← saveState
-    let proved ← tryCatchRuntimeEx (some <$> buildPolynomial prepared formula quantifier)
+    let proved : Except Exception Certificate ← tryCatchRuntimeEx
+      (Except.ok <$> buildPolynomial prepared formula quantifier)
       fun error => do
         if error.isInterrupt then throw error
         let message ← error.toMessageData.toString
         if message == PolynomialLiteral.falseVerdict || message == zeroDivisor then throw error
         saved.restore
-        pure none
-    if let some certificate := proved then return certificate
+        pure (Except.error error)
+    match proved with
+    | .ok certificate => return certificate
+    | .error error =>
+      if let .error _ (.tagged tag _) := error then
+        if tag == chainWorkTag then guarded := some error
   let vars := (← getLCtx).getFVarIds.map mkFVar
   let (lctx, instances, _) ← removeUnused vars used
   withLCtx lctx instances do
@@ -874,12 +893,17 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
     let sources := enclosures.foldl (init := #[]) fun acc e =>
       if acc.contains e.source then acc else acc.push e.source
     let saved ← saveState
-    let originalProof ← if sources.isEmpty then close #[] else
+    let direct : MetaM Expr := if sources.isEmpty then close #[] else
       tryCatchRuntimeEx (close sources) fun error => do
         if error.isInterrupt then throw error
         saved.restore
         trace[Hex.RCF.Finite] "direct bounds over coefficient variables failed; retrying the original statement"
         close #[]
+    let originalProof ← match guarded with
+      | none => direct
+      | some guard => tryCatchRuntimeEx direct fun error => do
+          if error.isInterrupt then throw error
+          throw guard
     return ⟨prepared, ← mkAppM ``Iff.mpr #[prepared.source.proof, originalProof]⟩
 
 /-- Construct a finite proof transactionally from checked preparation data. -/

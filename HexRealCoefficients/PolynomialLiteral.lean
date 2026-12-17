@@ -137,18 +137,14 @@ meta def linearExpr (formulaExpr : Expr) (formula : QF (n + 1))
   let base ← certificateExpr symbolicExpr (LinearAtoms.symbolic cert.linear formula) cert.base
   mkAppM ``LinearAtoms.Certificate.mk #[linearArr, points, base]
 
-private meta def checkLinearCore (bounds : Fin n → Bounds) (formula : QF (n + 1))
-    (quantifier : Quantifier) (cert : LinearAtoms.Certificate n)
+private meta def checkLinearCore (formula : QF (n + 1))
+    (quantifier : Quantifier) (cert : LinearAtoms.Certificate n) (value : Bool)
     (boundsExpr valuationExpr containedExpr formulaExpr : Expr) : MetaM Expr := do
-  unless LinearAtoms.check bounds formula cert do
-    throwError "rcf: linear-atom certificate failed replay"
-  let some value := LinearAtoms.run formula quantifier cert
-    | throwError "rcf: polynomial cell evaluation remains unresolved"
   guardReplay value do
     let literal ← instantiateMVars (← linearExpr formulaExpr formula cert)
     if literal.hasMVar || literal.hasFVar then
       throwError "rcf: polynomial certificate data is not closed"
-    let frozenName := mkPrivateName (← getEnv) (← mkFreshUserName `LinearData)
+    let frozenName ← mkAuxDeclName `LinearData
     let frozen ← mkAuxDefinitionFor frozenName literal (compile := false)
     enableRealizationsForConst frozenName
     setReducibilityStatus frozenName .reducible
@@ -199,12 +195,17 @@ meta def check (bounds : Fin n → Bounds) (formula : QF (n + 1))
     (boundsExpr valuationExpr containedExpr formulaExpr : Expr) : MetaM Expr :=
   isolated (checkCore bounds formula quantifier cert boundsExpr valuationExpr containedExpr formulaExpr)
 
-/-- Check a split certificate with exact linear atoms. A false verdict throws
-`falseVerdict` once its refutation is checked. -/
+/-- Check a split certificate with exact linear atoms. `none` is the only
+decline: the native preflight rejects the certificate or leaves a cell
+unresolved, before any declaration is added. A false verdict throws
+`falseVerdict` once its refutation is checked; every other failure of the
+kernel replay propagates. -/
 meta def checkLinear (bounds : Fin n → Bounds) (formula : QF (n + 1))
     (quantifier : Quantifier) (cert : LinearAtoms.Certificate n)
-    (boundsExpr valuationExpr containedExpr formulaExpr : Expr) : MetaM Expr :=
-  isolated (checkLinearCore bounds formula quantifier cert boundsExpr valuationExpr containedExpr
-    formulaExpr)
+    (boundsExpr valuationExpr containedExpr formulaExpr : Expr) : MetaM (Option Expr) := do
+  unless LinearAtoms.check bounds formula cert do return none
+  let some value := LinearAtoms.run formula quantifier cert | return none
+  some <$> isolated (checkLinearCore formula quantifier cert value boundsExpr valuationExpr
+    containedExpr formulaExpr)
 
 end Hex.RCF.RealCoefficients.PolynomialLiteral

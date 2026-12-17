@@ -386,9 +386,11 @@ in ascending order. A real point lies in one cell of each decomposition, and
 the replay evaluates the formula on each pair of cells that meet. A second
 merge walk lists these pairs, the cells of the common refinement, from left to
 right, comparing the next interval's upper endpoint with the next point. If
-bisection reaches a carrier root equal to a rational point, or a true verdict
-fails to build or replay, the goal uses the carrier of all atoms; a false
-verdict whose replay fails is an ordinary failure, as above.
+bisection reaches a carrier root equal to a rational point, no split applies, the
+split's base certificate cannot be built, or `checkLinear` declines (its native
+preflight rejects the certificate or leaves a cell unresolved), the goal uses the
+carrier of all atoms; any failure of the split's kernel replay, true or false, is
+an ordinary failure, as above.
 
 With `k` carrier roots and `r` rational points the sortedness check compares
 adjacent points, and the separation check and the pair enumeration each take
@@ -416,6 +418,44 @@ proved is still proved when its search fits the budget the cells leave. The
 fallback covers every failure while the certificate is built, including the
 replay of its verdict; once built, the certificate's separate final check
 (`Finite.check`) is not followed by direct containment.
+Once a split certificate is built, it is declined, and the whole product tried,
+only when its native preflight rejects it or leaves a cell unresolved; every
+failure of its kernel replay propagates.
+
+Every signed remainder chain of a cell certificate, the squarefree chain of the
+radical and each atom's query chain, is built without content removal, so its
+coefficients can grow exponentially along the chain, and each pseudo-division is
+one native step that neither heartbeats nor cancellation can stop. Construction
+polls heartbeats before every division and refuses one whose estimated work
+(`PolynomialBuild.chainWork`) exceeds `Finite.maxChainWork` (10^10), with
+`rcf: remainder-chain work … exceeds the limit …`. The estimate counts the term
+products of a schoolbook division: with `d` quotient terms, each step multiplies the
+running coefficients by the divisor's leading coefficient and subtracts a multiple
+of the divisor, so no coefficient formed has more than `PolynomialBuild.stepTerms`
+terms, the smaller of `(2 t) ^ d s` (`s`, `t` the largest term counts of a
+coefficient of the dividend and the divisor) and the monomials within the degree
+box those steps allow. The estimate is `d` times that bound times the products per
+step, times `d + 1` times the largest coefficient bit size. It is an estimate,
+not a bound: `DensePoly.pseudoDivMod` also multiplies stored powers of the leading
+coefficient with each other, and rational sizes can grow faster. On the measured chains
+a division estimated at 4.5·10^9 took 0.8 s and one at 1.2·10^9 took 0.17 s; the
+largest estimate among the existing tests is 4.5·10^9. The failure is retried at the next
+provider request like any other, except that a request whose frozen bounds repeat
+the previous attempt's skips construction, so a pass makes at most
+`Finite.requests.size` (five) attempts, and the extended pass, when it applies, at
+most five more. When both passes fail with ordinary errors the last failure of the
+first pass is reported; a final verdict or zero divisor in the extended pass or on
+a reduced target supersedes it, and deferred algebraic enclosures can restart the
+round. A work failure never becomes a silent decline. On the disjunction fallback,
+direct containment is still tried after a work failure, and the work failure is
+reported if it fails too. Unguarded are the steps before the chains: the product of
+the atoms, the radical, computed by `PolynomialRadical.build` whose multivariate gcd
+is not guarded (#11790), and each chain's initial product `f * p'`, one
+multiplication of the inputs; within a division, the sign of the multiplier, an
+evaluation of the leading coefficient at the bounds, is not estimated; certificate
+replay also multiplies unguarded.
+`PolynomialBuild.buildResultM_pure` and `LinearAtoms.buildM_pure` show that the
+guarded construction builds the same certificates.
 For `m = 8, 16, 32` equalities the tactic took 1.9, 2.2 and 3.7 s on this
 split, against 2.2, 3.8 and 9.7 s before for the failed direct search followed
 by purification and `virtual_subst` (medians of three paired runs on one core).
