@@ -98,6 +98,19 @@ private theorem chargeScan_stable (R : MonomialTable → SupportWorkspace → Pr
   rw [hrun]
   refine ⟨rfl, hv, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, hs⟩ <;> simp only [packedUsage] <;> omega
 
+/-- Product-row resolution charges and counts but leaves the arena alone. -/
+private theorem resolveRow_stable (n : Nat) (queue : PairQueue) (new : Nat)
+    (plan : Native.Install.Plan) :
+    Stable f (fun s => TableValid s.table n) (fun L => PairQueue.resolveRow L queue new plan)
+      (fun _ s => TableValid s.table n) := by
+  unfold PairQueue.resolveRow
+  refine Stable.ite (fun _ => Stable.pure _ fun _ h => h) fun _ => ?_
+  refine Stable.bind (Q := fun _ s => TableValid s.table n) (Stable.spend _ fun _ h => h)
+    fun _ => ?_
+  refine Stable.bind (Q := fun _ s => TableValid s.table n) (Stable.untracked _
+    (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
+    (fun _ => rfl) (fun _ => rfl) fun _ h => h) fun _ => Stable.pure _ fun _ h => h
+
 private theorem install_frame (context : Context) (n : Nat) (queue : PairQueue)
     (basis : Array BasisElement) (new : Nat) :
     Stable f (fun s => TableValid s.table n) (fun L => queue.install context L basis new)
@@ -120,15 +133,15 @@ private theorem install_frame (context : Context) (n : Nat) (queue : PairQueue)
   · rw [table_of_values hv]
     simp only [degree_work]
   refine Stable.get_need (K := ?K)
-    (fun _ => { pairs := act.size, work := act.size * (2 * (context.variables + 1)) }) ?hK ?he2
+    (fun _ => { pairs := act.1.size, work := act.1.size * (2 * (context.variables + 1)) }) ?hK ?he2
   case he2 =>
     intro L s _ _ hc
     have hp := hc.pairs
     have hw := hc.work
     simp only at hp hw
     have hfit : ¬ min (L.pairs - s.statistics.pairs)
-        ((L.work - s.statistics.work) / (2 * (context.variables + 1))) < act.size := by
-      have : act.size ≤ (L.work - s.statistics.work) / (2 * (context.variables + 1)) :=
+        ((L.work - s.statistics.work) / (2 * (context.variables + 1))) < act.1.size := by
+      have : act.1.size ≤ (L.work - s.statistics.work) / (2 * (context.variables + 1)) :=
         (Nat.le_div_iff_mul_le (by omega)).2 (by omega)
       omega
     simp only [hfit, ↓reduceIte]
@@ -137,24 +150,15 @@ private theorem install_frame (context : Context) (n : Nat) (queue : PairQueue)
   refine Stable.bind (Q := fun _ s => TableValid s.table n)
     ((chargeScan_stable (fun T _ => TableValid T n) _ _ _).weaken (fun _ h => h.1) fun _ _ h => h)
     fun _ => ?_
-  refine Stable.bind (Q := fun _ s => TableValid s.table n)
-    (Stable.forIn_range (Nat.zero_le _) (fun _ _ s => TableValid s.table n)
-      (fun _ s => TableValid s.table n) (fun k _ _ acc => ?_) fun _ _ h => h) fun q₁ => ?_
-  · refine Stable.bind (Q := fun _ s => TableValid s.table n)
-      ((resolve_stable (fun T _ => TableValid T n) acc _ new).weaken (fun _ h => h)
-        fun _ _ h => h.2) fun _ => ?_
-    refine Stable.bind (Q := fun _ s => TableValid s.table n) (Stable.untracked _
-      (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
-      (fun _ => rfl) (fun _ => rfl) fun _ h => h) fun _ => Stable.pure _ fun _ h => h
+  refine Stable.bind (Q := fun _ s => TableValid s.table n) (resolveRow_stable n _ new _)
+    fun q₁ => ?_
   refine Stable.bind (Q := fun _ s => TableValid s.table n) (Stable.spend _ fun _ h => h)
     fun _ => ?_
   refine Stable.bind (Q := fun _ s => TableValid s.table n)
     (Stable.forIn_range (Nat.zero_le _) (fun _ _ s => TableValid s.table n)
       (fun _ s => TableValid s.table n) (fun g _ _ acc => ?_) fun _ _ h => h) fun q₂ => ?_
-  · 
-    refine Stable.bind (Q := fun _ s => TableValid s.table n) (Stable.spendEach _ _ fun _ h => h)
+  · refine Stable.bind (Q := fun _ s => TableValid s.table n) (Stable.spendEach _ _ fun _ h => h)
       fun _ => ?_
-    refine Stable.ite (fun _ => Stable.pure _ fun _ h => h) fun _ => ?_
     refine Stable.ite (fun _ => ?_) fun _ => ?_
     · refine Stable.bind (Q := fun _ s => TableValid s.table n) (Stable.untracked _
         (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
@@ -166,15 +170,9 @@ private theorem install_frame (context : Context) (n : Nat) (queue : PairQueue)
     refine Stable.bind (Q := fun _ s => TableValid s.table n)
       ((push_stable (fun T _ => TableValid T n) acc _).weaken (fun _ h => h.1)
         fun _ _ h => h.2) fun _ => Stable.pure _ fun _ h => h
-  refine Stable.ite (fun _ => ?_) fun _ => ?_
-  · refine Stable.bind (Q := fun _ s => TableValid s.table n)
-      (Stable.forIn_range (Nat.zero_le _) (fun _ _ s => TableValid s.table n)
-        (fun _ s => TableValid s.table n) (fun _ _ _ _ => ?_) fun _ _ h => h) fun _ => ?_
-    · exact Stable.ite (fun _ => Stable.pure _ fun _ h => h) fun _ => Stable.pure _ fun _ h => h
-    · exact Stable.bind (Q := fun _ s => TableValid s.table n) (Stable.spend _ fun _ h => h)
-        fun _ => Stable.pure _ fun _ h => h
-  · exact Stable.bind (Q := fun _ s => TableValid s.table n) (Stable.spend _ fun _ h => h)
-      fun _ => Stable.pure _ fun _ h => h
+  refine Stable.bind (Q := fun _ s => TableValid s.table n) (Stable.spend _ fun _ h => h)
+    fun _ => ?_
+  exact Stable.ite (fun _ => Stable.pure _ fun _ h => h) fun _ => Stable.pure _ fun _ h => h
 
 /-- **Pair installation is stable**, under either setting of
 `gebauerMoller`. The requirement includes one pair per earlier index on the

@@ -91,13 +91,7 @@ namespace PairSet
 
 instance : EmptyCollection PairSet := ⟨⟨#[], 0⟩⟩
 
-/-- Byte `j` of a row; bytes past its end are zero. -/
-@[inline] def byte (row : ByteArray) (j : Nat) : UInt8 :=
-  if h : j < row.size then row[j] else 0
-
-/-- Bit `i` of a row. -/
-@[inline] def bit (row : ByteArray) (i : Nat) : Bool :=
-  (byte row (i / 8)).toNat.testBit (i % 8)
+open Native.Install (bit mark)
 
 /-- Whether `k` is in the set. -/
 def contains (s : PairSet) (k : Nat × Nat) : Bool :=
@@ -108,17 +102,6 @@ instance : Membership (Nat × Nat) PairSet := ⟨fun s k => s.contains k = true�
 /-- Whether no pair has been inserted. -/
 def isEmpty (s : PairSet) : Bool := s.size == 0
 
-/-- `row` zero-extended to at least `bytes` bytes. -/
-def widen (row : ByteArray) (bytes : Nat) : ByteArray :=
-  if row.size < bytes then widen (row.push 0) bytes else row
-termination_by bytes - row.size
-decreasing_by simp only [ByteArray.size_push]; omega
-
-/-- Set bit `i` of a row. -/
-def mark (row : ByteArray) (i : Nat) : ByteArray :=
-  let row := widen row (i / 8 + 1)
-  row.set! (i / 8) (UInt8.ofNat ((byte row (i / 8)).toNat ||| 1 <<< (i % 8)))
-
 /-- Add `k`. The row is taken out of the row array while it is updated, so an
 unshared set updates it in place. -/
 def insert (s : PairSet) (k : Nat × Nat) : PairSet :=
@@ -128,6 +111,22 @@ def insert (s : PairSet) (k : Nat × Nat) : PairSet :=
   let row := rows.getD k.2 .empty
   let rows := rows.set! k.2 ByteArray.empty
   ⟨rows.set! k.2 (mark row k.1), s.size + 1⟩
+
+/-- Insert `(i, j)` for every set bit `i < bound` of `row`, in increasing order. -/
+def insertBits (s : PairSet) (j : Nat) (row : ByteArray) : Nat → PairSet
+  | 0 => s
+  | bound + 1 =>
+    let s := insertBits s j row bound
+    if bit row bound then s.insert (bound, j) else s
+
+/-- Add `(i, j)` for every set bit `i` of `row`, of which there are `count`.
+When row `j` is still empty, `row` becomes row `j` as it stands. -/
+def insertRow (s : PairSet) (j : Nat) (row : ByteArray) (count : Nat) : PairSet :=
+  if (s.rows.getD j .empty).size == 0 then
+    let rows := if j < s.rows.size then s.rows
+      else s.rows ++ Array.replicate (j + 1 - s.rows.size) ByteArray.empty
+    ⟨rows.set! j row, s.size + count⟩
+  else insertBits s j row (8 * row.size)
 
 end PairSet
 
@@ -142,6 +141,8 @@ structure PairQueue where
   /-- Stable indices eligible for future pairs. Retired polynomials and existing
   obligations remain in their original basis and queue positions. -/
   active : Array Nat := #[]
+  /-- The leading monomials of `active`, position by position. -/
+  leads : Array Nat := #[]
   /-- First basis index not yet considered for GM eligibility. This remains
   unchanged during Buchberger installation; a later GM call fills the gap. -/
   frontier : Nat := 0
@@ -244,60 +245,87 @@ private def chargeScan (limits : Limits) (plan : Native.Install.Plan) (n unit : 
     if plan.flags[p]! &&& 2 != 0 then
       modify fun s => { s with statistics.gmPairs := s.statistics.gmPairs + 1 }
 
+/-- Resolve every product pair of `new` at once: they all lie in row `new`.
+Charges the row length plus a logarithmic set charge. -/
+private def resolveRow (limits : Limits) (queue : PairQueue) (new : Nat)
+    (plan : Native.Install.Plan) : Computation PairQueue := do
+  if plan.products == 0 then return queue
+  spend limits (plan.row.size + 4 * (queue.resolved.size + 2).log2)
+  modify fun s => { s with statistics.productPairs := s.statistics.productPairs + plan.products }
+  return { queue with resolved := queue.resolved.insertRow new plan.row plan.products }
+
+/-- The positions whose flag byte has bit 2 clear (the new leading monomial
+does not divide theirs), with their leading monomials. -/
+def keep (flags : ByteArray) (active leads : Array Nat) : Array Nat × Array Nat :=
+  Nat.fold active.size (fun p _ r =>
+    if flags[p]! &&& 4 == 0 then (r.1.push active[p]!, r.2.push leads[p]!) else r) (#[], #[])
+
 /-- Install minimal new LCMs using the Gebauer–Möller strategy (Becker and
-Weispfenning, algorithm UPDATE). Product pairs remain available as divisibility
-filters. Equal LCMs prefer a product pair, then the earliest basis index.
+Weispfenning, algorithm UPDATE). A product pair (coprime leading monomials) is
+resolved and forms no LCM group: it is neither queued nor used as a divisibility
+filter. Equal LCMs of the other pairs prefer the earliest basis index.
 Omitted pairs are never marked resolved: their justification can still depend
 on retained pairs. Coverage uses LCM, then maximum basis index, then a final
 level: zero for a retained representative, one for another equal-LCM group
-member, and one plus the prior retirement-chain depth for an ungenerated pair.
-At installation of the larger index, active indices have depth zero; a removed
-index has depth one plus the depth of its replacement. Replacement along that
-chain decreases depth; connecting obligations have smaller maximum index.
+member, and two plus a retirement rank for an ungenerated pair. Every index
+removed from eligibility has a witness, an index whose leading monomial divides
+its own, that is eligible or of smaller rank: UPDATE's removal of an old index
+whose leading monomial the new one divides (witness the new index), and the
+exclusion of a new index whose leading monomial an eligible one divides
+(witness that index, which is smaller). Replacement along the witnesses
+decreases the level; connecting obligations have smaller maximum index.
 Proper-LCM chains decrease the first component, even with retired reducers.
-This is a dependency contract for the outstanding producer proof.
 
 This is UPDATE’s removal from its eligible basis set G; the polynomial arena
 retains the removed entries for reduction and derivations.
 
 In either mode, for i < j, (i,j) was considered at j's installation unless j
 was installed under GM after i was removed from eligibility. Buchberger
-installation never removes an index or changes an existing replacement chain.
-The drivers install indices in increasing order. `active` is ascending and lies
-below `frontier`; every earlier index has been installed. A gap before `new`
-consists of indices already installed by the Buchberger route. The helper also
-allows isolated installations, which alone establish no global pair coverage.
-A repeated earlier installation conservatively adds all Buchberger pairs and
-retains eligibility metadata; the drivers do not need this fallback.
+installation never removes an index or changes an existing witness. The
+drivers install indices in increasing order. `active` is ascending and lies
+below `frontier`; every earlier index has been installed. `leads` caches the
+leading monomials of `active`, and is rebuilt if its length disagrees. A gap
+before `new` consists of indices already installed by the Buchberger route. The
+helper also allows isolated installations, which alone establish no global pair
+coverage. A repeated earlier installation conservatively adds all Buchberger
+pairs and retains eligibility metadata; the drivers do not need this fallback.
 
 Proper old-pair pruning is deferred to selection. Retired basis entries remain
 in the basis for heap pairs and derivations; future new-pair installation
 omits them, and so does the reducer index of a round (`restrict`) under `grlex`
 and `grevlex`. Installation with the retiring polynomial precedes retirement, retaining
-the necessary connecting obligation.
+the necessary connecting obligation. A new index excluded from eligibility still
+receives its pairs with every considered index, including the queued pair with
+its divisor; it retires nothing.
 
 LCMs are compared as transient exponent vectors (`Native.Install.plan`, or the
-portable `Native.Install.planWith` for block orders); only a
-queued pair interns its LCM in the shared monomial table. Charges follow the
+portable `Native.Install.planWith` for block orders); a product pair is found
+from the cached support masks and forms no LCM, and only a queued pair interns
+its LCM in the shared monomial table. All product pairs of `new` lie in row
+`new` of `resolved`, which the plan builds as one bit row. Charges follow the
 plan in phases: per considered pair `2 * (variables + 1)` units (bookkeeping,
 then the transient LCM and its grouping probe) and the pair allowance, with the
-retirement charge at the first retiring position; then every product pair's
-resolution; the sort reservation; and, per distinct LCM in increasing order,
-its divisor tests followed by any queued pair's LCM interning and insertion. -/
+retirement charge at the first retiring position; then one charge for the
+product row, of its length plus a logarithmic set charge; the sort reservation;
+and, per distinct non-product LCM in increasing order, its divisor tests
+followed by any queued pair's LCM interning and insertion. -/
 def install (context : Context) (limits : Limits) (queue : PairQueue)
     (basis : Array BasisElement) (new : Nat) : Computation PairQueue := do
   if !limits.gebauerMoller then return ← installBuchberger context limits queue basis new
   let mut queue := queue
   if new < queue.frontier then return ← installBuchberger context limits queue basis new
   let mut active := queue.active
-  queue := { queue with active := #[] }
+  let mut leads := if queue.leads.size == active.size then queue.leads
+    else active.map fun i => basis[i]!.polynomial.monomial 0
+  queue := { queue with active := #[], leads := #[] }
   spend limits (new - queue.frontier)
-  for i in [queue.frontier:new] do active := active.push i
+  for i in [queue.frontier:new] do
+    active := active.push i
+    leads := leads.push (basis[i]!.polynomial.monomial 0)
   let b := basis[new]!.polynomial.monomial 0
   let sugarB := basis[new]!.sugar
   let table := (← get).table
   let degreeB := table.degree b
-  let leads := active.map fun i => basis[i]!.polynomial.monomial 0
   let n := active.size
   let unit := 2 * (context.variables + 1)
   -- Plan only a prefix the scan charges can reach, so exhaustion is observed
@@ -306,33 +334,29 @@ def install (context : Context) (limits : Limits) (queue : PairQueue)
   let statistics := (← get).statistics
   let fit := min (limits.pairs - statistics.pairs) ((limits.work - statistics.work) / unit)
   let planned := if fit < n then leads.extract 0 (fit + 1) else leads
+  let ids := if fit < n then active.extract 0 (fit + 1) else active
   -- Block orders have no native order code and take the portable plan.
   let plan := match context.order with
     | .lex => Native.Install.plan limits.nativeMonomials 0 table.width.bytes table.arity
-        table.count b table.exponents planned
+        table.count b table.exponents table.metadata planned ids
     | .grlex => Native.Install.plan limits.nativeMonomials 1 table.width.bytes table.arity
-        table.count b table.exponents planned
+        table.count b table.exponents table.metadata planned ids
     | .grevlex => Native.Install.plan limits.nativeMonomials 2 table.width.bytes table.arity
-        table.count b table.exponents planned
+        table.count b table.exponents table.metadata planned ids
     | order@(.block ..) =>
       Native.Install.planWith (fun x y => order.compareExponents x y == .lt)
-        table.width.bytes table.arity table.count b table.exponents planned
+        table.width.bytes table.arity table.count b table.exponents table.metadata planned ids
   if plan.status != 1 then throw (.representation .index)
   chargeScan limits plan n unit
-  for k in [:plan.products.size / 4] do
-    queue ← queue.resolve limits active[(Packed.read .u32 plan.products k).toNat]! new
-    modify fun s => { s with statistics.productPairs := s.statistics.productPairs + 1 }
+  queue ← resolveRow limits queue new plan
   let groups := plan.groups.size / 12
   spend limits (groups * (groups.log2 + 1) * (context.variables + 1))
   for g in [:groups] do
     let position := (Packed.read .u32 plan.groups (3*g)).toNat
     let tested := (Packed.read .u32 plan.groups (3*g+1)).toNat
-    let flags := (Packed.read .u32 plan.groups (3*g+2)).toNat
-    let product := flags % 2 == 1
-    let dominated := flags / 2 % 2 == 1
+    let dominated := (Packed.read .u32 plan.groups (3*g+2)).toNat / 2 % 2 == 1
     -- One charge per divisor tested, up to and including the first that divides.
     spendEach limits (if dominated then tested + 1 else tested) (context.variables + 1)
-    if product then continue
     if dominated then
       modify fun s => { s with statistics.gmPairs := s.statistics.gmPairs + 1 }
       continue
@@ -346,14 +370,15 @@ def install (context : Context) (limits : Limits) (queue : PairQueue)
       | .degree => degree
       | .sugar => sugar
     queue ← queue.push limits ⟨i, new, lcm, sugar, priority⟩
-  let retired := plan.retire < n
-  let mut retained : Array Nat := #[]
-  if retired then
-    for p in [:n] do
-      if plan.flags[p]! &&& 4 == 0 then retained := retained.push active[p]!
+  -- A new element whose leading monomial an eligible one divides stays out of
+  -- eligibility and retires nothing; otherwise it retires those it divides.
+  let redundant := plan.redundant < n
+  let retired := !redundant && plan.retire < n
   -- Conservatively charge a complete copy, even if retained is already unique.
   spend limits (active.size + 1)
-  return { queue with active := (if retired then retained else active).push new, frontier := new + 1 }
+  let (kept, keptLeads) := if retired then keep plan.flags active leads else (active, leads)
+  if redundant then return { queue with active := kept, leads := keptLeads, frontier := new + 1 }
+  return { queue with active := kept.push new, leads := keptLeads.push b, frontier := new + 1 }
 
 /-- A completed chain and a proper-LCM chain have different dependency contracts. -/
 inductive PairCriterion where

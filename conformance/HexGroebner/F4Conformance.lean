@@ -407,8 +407,11 @@ private def pairCriteria (scheduling : Scheduling) : Bool := Id.run do
     let basis ← setup #[#[1, 1], #[0, 1], #[1, 0]]
     let queue ← ({} : PairQueue).install context limits basis 2
     let statistics := (← get).statistics
-    return queue.heap.isEmpty && queue.resolved.contains (PairQueue.key 1 2) &&
-      !queue.resolved.contains (PairQueue.key 0 2) && statistics.gmPairs == 1 && statistics.productPairs == 1
+    -- The product pair (1, 2) is resolved and forms no LCM group, so the pair
+    -- (0, 2) with the same LCM is queued rather than counted as its duplicate.
+    return queue.heap.size == 1 && queue.heap.first?.any (fun p => p.left == 0 && p.right == 2) &&
+      queue.resolved.contains (PairQueue.key 1 2) && !queue.resolved.contains (PairQueue.key 0 2) &&
+      statistics.gmPairs == 0 && statistics.productPairs == 1 && queue.active == #[1, 2]
   let dominated : Computation Bool := do
     let basis ← setup #[#[2, 1], #[2, 0], #[1, 0], #[1, 1]]
     let queue ← ({} : PairQueue).install context limits basis 3
@@ -428,7 +431,15 @@ private def pairCriteria (scheduling : Scheduling) : Bool := Id.run do
     return selectedCount == 3 && queue.heap.isEmpty && queue.resolved.isEmpty &&
       (← get).statistics.gmPairs == 1 && (← get).statistics.pairs == 4 &&
       queue.active == #[3] && queue.frontier == 4
-  for trial in [proper, equal, product, dominated, multiple] do
+  -- A new element whose leading monomial an eligible one divides gets its pairs
+  -- but does not become eligible; the cached leads follow the eligible indices.
+  let redundant : Computation Bool := do
+    let basis ← setup #[#[1, 0], #[2, 0]]
+    let mut queue : PairQueue := {}
+    for new in [:basis.size] do queue ← queue.install context limits basis new
+    return queue.active == #[0] && queue.frontier == 2 && queue.heap.size == 1 &&
+      queue.leads == #[basis[0]!.polynomial.monomial 0]
+  for trial in [proper, equal, product, dominated, multiple, redundant] do
     match trial.run { table := { arity := 2 }, statistics := {} } with
     | (.ok true, _) => pure ()
     | _ => return false

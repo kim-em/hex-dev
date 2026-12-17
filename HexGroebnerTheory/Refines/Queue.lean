@@ -11,6 +11,7 @@ import all HexGroebner.Runtime
 import all HexGroebner.Reducer
 public import HexGroebnerTheory.Refines.Heap
 public import HexGroebnerTheory.Refines.Basic
+public import HexGroebnerTheory.Refines.Install.Bits
 
 @[expose] public section
 
@@ -164,67 +165,7 @@ theorem contains_iff (t : PairSet) (k : Nat × Nat) : t.contains k = true ↔ k 
 
 @[simp] theorem not_mem_empty (k : Nat × Nat) : k ∉ (∅ : PairSet) := by
   change ¬ PairSet.contains _ _ = true
-  simp [PairSet.contains, PairSet.bit, PairSet.byte, EmptyCollection.emptyCollection]
-
-private theorem byte_eq (row : ByteArray) (j : Nat) : PairSet.byte row j = row.data[j]?.getD 0 := by
-  unfold PairSet.byte
-  split
-  · rename_i h
-    have h' : j < row.data.size := h
-    rw [Array.getElem?_eq_getElem h']; rfl
-  · rename_i h
-    have h' : ¬ j < row.data.size := h
-    rw [Array.getElem?_eq_none (by omega)]; rfl
-
-private theorem data_set (w : ByteArray) (p : Nat) (v : UInt8) :
-    (w.set! p v).data = w.data.setIfInBounds p v := by
-  cases w; rfl
-
-/-- Widening keeps every byte. -/
-private theorem byte_widen (row : ByteArray) (bytes j : Nat) :
-    PairSet.byte (PairSet.widen row bytes) j = PairSet.byte row j := by
-  fun_induction PairSet.widen row bytes with
-  | case1 row h ih =>
-    rw [ih, byte_eq, byte_eq, ByteArray.data_push, Array.getElem?_push]
-    split
-    · rename_i hj
-      rw [Array.getElem?_eq_none (by omega)]; rfl
-    · rfl
-  | case2 => rfl
-
-private theorem size_widen (row : ByteArray) (bytes : Nat) :
-    bytes ≤ (PairSet.widen row bytes).size := by
-  fun_induction PairSet.widen row bytes with
-  | case1 row h ih => exact ih
-  | case2 row h => omega
-
-/-- Marking sets one bit and keeps the others. -/
-private theorem bit_mark (row : ByteArray) (i i' : Nat) :
-    PairSet.bit (PairSet.mark row i) i' = (i' == i || PairSet.bit row i') := by
-  have hs := size_widen row (i / 8 + 1)
-  have hb := byte_widen row (i / 8 + 1)
-  unfold PairSet.mark PairSet.bit
-  generalize PairSet.widen row (i / 8 + 1) = w at hs hb
-  rw [← hb (i' / 8), byte_eq, byte_eq w]
-  rw [data_set, Array.getElem?_setIfInBounds]
-  have hw : i / 8 < w.data.size := by
-    have : w.size = w.data.size := rfl
-    omega
-  by_cases hq : i / 8 = i' / 8
-  · rw [ite_eq_left_of_eq_true _ _ (eq_true hq), ite_eq_left_of_eq_true _ _ (eq_true hw), Option.getD_some, ← hq,
-      byte_eq]
-    have hlt : (w.data[i / 8]?.getD 0).toNat ||| 1 <<< (i % 8) < 2 ^ 8 :=
-      Nat.or_lt_two_pow (UInt8.toNat_lt _)
-        (by rw [Nat.one_shiftLeft]; exact Nat.pow_lt_pow_right (by omega) (by omega))
-    rw [UInt8.toNat_ofNat_of_lt' hlt, Nat.testBit_or, Nat.one_shiftLeft, Nat.testBit_two_pow]
-    by_cases hm : i % 8 = i' % 8
-    · have : i' = i := by omega
-      subst this; simp
-    · have : i' ≠ i := by omega
-      simp [hm, this]
-  · rw [ite_eq_right_of_eq_false _ _ (eq_false hq)]
-    have : i' ≠ i := by omega
-    simp [this]
+  simp [PairSet.contains, Native.Install.bit, Native.Install.byte, EmptyCollection.emptyCollection]
 
 /-- Insertion adds exactly one key. -/
 theorem mem_insert_iff (t : PairSet) (a k : Nat × Nat) :
@@ -258,7 +199,7 @@ theorem mem_insert_iff (t : PairSet) (a k : Nat × Nat) :
       Array.size_setIfInBounds]
     by_cases hk : a.2 = k.2
     · rw [ite_eq_left_of_eq_true _ _ (eq_true hk), ite_eq_left_of_eq_true _ _ (eq_true hsz), Option.getD_some]
-      rw [bit_mark, ← hk]
+      rw [Native.Install.bit_mark, ← hk]
       have := hrow a.2
       simp only [Array.getD_eq_getD_getElem?] at this
       rw [this]
@@ -280,6 +221,97 @@ theorem mem_insert_iff (t : PairSet) (a k : Nat × Nat) :
       · rintro (rfl | h)
         · exact absurd rfl hk
         · exact h
+
+/-- Inserting the set bits below `bound` of a row. -/
+theorem mem_insertBits_iff (t : PairSet) (j : Nat) (row : ByteArray) (bound : Nat) (k : Nat × Nat) :
+    k ∈ t.insertBits j row bound ↔ k ∈ t ∨ (k.2 = j ∧ k.1 < bound ∧ Native.Install.bit row k.1 = true) := by
+  induction bound with
+  | zero => simp [PairSet.insertBits]
+  | succ b ih =>
+    simp only [PairSet.insertBits]
+    split
+    · rename_i hb
+      rw [mem_insert_iff, ih]
+      constructor
+      · rintro (rfl | h | ⟨h1, h2, h3⟩)
+        · exact .inr ⟨rfl, by omega, hb⟩
+        · exact .inl h
+        · exact .inr ⟨h1, by omega, h3⟩
+      · rintro (h | ⟨h1, h2, h3⟩)
+        · exact .inr (.inl h)
+        · by_cases hk : k.1 = b
+          · exact .inl (Prod.ext hk h1)
+          · exact .inr (.inr ⟨h1, by omega, h3⟩)
+    · rename_i hb
+      rw [ih]
+      constructor
+      · rintro (h | ⟨h1, h2, h3⟩)
+        · exact .inl h
+        · exact .inr ⟨h1, by omega, h3⟩
+      · rintro (h | ⟨h1, h2, h3⟩)
+        · exact .inl h
+        · have : k.1 ≠ b := fun he => by rw [he] at h3; simp [h3] at hb
+          exact .inr ⟨h1, by omega, h3⟩
+
+/-- Inserting a row adds exactly the keys `(i, j)` of its set bits `i`. -/
+theorem mem_insertRow_iff (t : PairSet) (j : Nat) (row : ByteArray) (count : Nat) (k : Nat × Nat) :
+    k ∈ t.insertRow j row count ↔ k ∈ t ∨ (k.2 = j ∧ Native.Install.bit row k.1 = true) := by
+  unfold PairSet.insertRow
+  split
+  · rename_i hempty
+    simp only [beq_iff_eq] at hempty
+    generalize hrows : (if j < t.rows.size then t.rows
+      else t.rows ++ Array.replicate (j + 1 - t.rows.size) ByteArray.empty) = rows
+    have hsz : j < rows.size := by
+      rw [← hrows]; split
+      · assumption
+      · simp; omega
+    have hrow : ∀ j', rows.getD j' .empty = t.rows.getD j' .empty := by
+      intro j'
+      rw [← hrows]
+      split
+      · rfl
+      · simp only [Array.getD_eq_getD_getElem?, Array.getElem?_append, Array.getElem?_replicate]
+        split
+        · rfl
+        · split <;> simp [Array.getElem?_eq_none (by omega : t.rows.size ≤ j')]
+    change PairSet.contains _ _ = true ↔ PairSet.contains _ _ = true ∨ _
+    unfold PairSet.contains
+    simp only [Array.set!_eq_setIfInBounds, Array.getD_eq_getD_getElem?, Array.getElem?_setIfInBounds]
+    by_cases hk : j = k.2
+    · rw [ite_eq_left_of_eq_true _ _ (eq_true hk), ite_eq_left_of_eq_true _ _ (eq_true hsz), Option.getD_some]
+      have hold : Native.Install.bit (t.rows[k.2]?.getD ByteArray.empty) k.1 = false := by
+        apply Native.Install.bit_size
+        have := hempty
+        rw [hk] at this
+        simp only [Array.getD_eq_getD_getElem?] at this
+        omega
+      rw [hold]
+      constructor
+      · intro h; exact .inr ⟨hk.symm, h⟩
+      · rintro (h | ⟨-, h⟩)
+        · simp at h
+        · exact h
+    · rw [ite_eq_right_of_eq_false _ _ (eq_false hk)]
+      have := hrow k.2
+      simp only [Array.getD_eq_getD_getElem?] at this
+      rw [this]
+      constructor
+      · exact .inl
+      · rintro (h | ⟨h1, -⟩)
+        · exact h
+        · exact absurd h1.symm hk
+  · rw [mem_insertBits_iff]
+    constructor
+    · rintro (h | ⟨h1, -, h3⟩)
+      · exact .inl h
+      · exact .inr ⟨h1, h3⟩
+    · rintro (h | ⟨h1, h3⟩)
+      · exact .inl h
+      · refine .inr ⟨h1, ?_, h3⟩
+        by_contra hge
+        rw [Native.Install.bit_size (by omega)] at h3
+        simp at h3
 
 /-- `resolve` inserts `key i j`, keeps the other queue fields and only charges
 work. -/
@@ -347,7 +379,7 @@ both invariants are preserved, and only work is charged. -/
 theorem pop_heap {limits : Limits} {queue queue' : PairQueue} {o : Option CriticalPair}
     {s s' : Workspace} (h : (pop limits queue).run.run s = (.ok (o, queue'), s')) :
     queue'.resolved = queue.resolved ∧ queue'.active = queue.active ∧
-      queue'.frontier = queue.frontier ∧
+      queue'.leads = queue.leads ∧ queue'.frontier = queue.frontier ∧
       WorkOnly s s' ∧ s.statistics.work ≤ s'.statistics.work ∧
       (Ordered queue.heap → Ordered queue'.heap) ∧ (WF queue.heap → WF queue'.heap) ∧
       (toMultiset queue.heap = 0 → o = none ∧ queue' = queue ∧ s' = s) ∧
@@ -355,9 +387,9 @@ theorem pop_heap {limits : Limits} {queue queue' : PairQueue} {o : Option Critic
         toMultiset queue.heap = p ::ₘ toMultiset queue'.heap ∧
         (Ordered queue.heap → ∀ q ∈ toMultiset queue.heap, sortKey p ≤ sortKey q)) := by
   rcases pop_ok h with ⟨hh, rfl, rfl, rfl⟩ | ⟨r, count, pair, left, right, hh, rfl, rfl, hw, hle⟩
-  · refine ⟨rfl, rfl, rfl, WorkOnly.refl _, le_rfl, id, id, fun _ => ⟨rfl, rfl, rfl⟩, ?_⟩
+  · refine ⟨rfl, rfl, rfl, rfl, WorkOnly.refl _, le_rfl, id, id, fun _ => ⟨rfl, rfl, rfl⟩, ?_⟩
     intro hne; simp [hh] at hne
-  · refine ⟨rfl, rfl, rfl, hw, hle, fun o => ?_, fun w => ?_, ?_, ?_⟩
+  · refine ⟨rfl, rfl, rfl, rfl, hw, hle, fun o => ?_, fun w => ?_, ?_, ?_⟩
     · rw [hh] at o; exact o.2.1.meld o.2.2
     · rw [hh] at w; exact w.2.2.2.1.meld w.2.2.2.2
     · intro h0; simp [hh] at h0
@@ -549,6 +581,7 @@ structure Selection (context : Context) (limits : Limits) (index : ReducerIndex)
   wf : WF queue'.heap
   ordered : Ordered queue.heap → Ordered queue'.heap
   active : queue'.active = queue.active
+  leads : queue'.leads = queue.leads
   frontier : queue'.frontier = queue.frontier
   table : s'.table = s.table
   support : s'.support = s.support
@@ -639,7 +672,7 @@ theorem select_ok {context : Context} {limits : Limits} {queue queue' : PairQueu
     Nat.sub_zero, Nat.add_sub_cancel, Nat.div_one] at hloop
   have inv := forIn_inv (fun pref (b : PairQueue × Array CriticalPair × Option Nat) t =>
       WF b.1.heap ∧ (Ordered queue.heap → Ordered b.1.heap) ∧ b.1.active = queue.active ∧
-      b.1.frontier = queue.frontier ∧ t.table = s.table ∧ t.support = s.support ∧
+      b.1.leads = queue.leads ∧ b.1.frontier = queue.frontier ∧ t.table = s.table ∧ t.support = s.support ∧
       (∃ ps : List (CriticalPair × PairCriterion),
         toMultiset queue.heap = (b.2.1.toList : Multiset CriticalPair) +
           ((ps.map Prod.fst : List CriticalPair) : Multiset CriticalPair) + toMultiset b.1.heap ∧
@@ -652,14 +685,14 @@ theorem select_ok {context : Context} {limits : Limits} {queue queue' : PairQueu
       (b.2.2 = none → b.2.1 = #[]) ∧
       (pref ≠ [] → toMultiset queue.heap ≠ 0 →
         Multiset.card (toMultiset b.1.heap) < Multiset.card (toMultiset queue.heap))) ?_
-    ⟨wf, id, rfl, rfl, rfl, rfl, ⟨[], by simp, by simp, by simp [Grows], by simp⟩, by simp,
+    ⟨wf, id, rfl, rfl, rfl, rfl, rfl, ⟨[], by simp, by simp, by simp [Grows], by simp⟩, by simp,
       fun _ => rfl, by simp⟩ hloop
   · clear hloop
-    obtain ⟨hwf, hord, hact, hfro, htab, hsup, ⟨ps, hsplit, hps, hgrow, hkeep⟩, hpri, hnone,
+    obtain ⟨hwf, hord, hact, hlds, hfro, htab, hsup, ⟨ps, hsplit, hps, hgrow, hkeep⟩, hpri, hnone,
       hprog⟩ := inv
     dsimp only at *
     have hlen : queue.heap.size = Multiset.card (toMultiset queue.heap) := wf.size_eq
-    refine ⟨ps, hwf, hord, hact, hfro, htab, hsup, hsplit, hps, hgrow, hkeep, ?_, ?_⟩
+    refine ⟨ps, hwf, hord, hact, hlds, hfro, htab, hsup, hsplit, hps, hgrow, hkeep, ?_, ?_⟩
     · intro p hp q hq
       cases hpr : pr with
       | none => rw [hnone hpr] at hp; simp at hp
@@ -670,14 +703,14 @@ theorem select_ok {context : Context} {limits : Limits} {queue queue' : PairQueu
       cases hc : queue.heap.size with
       | zero => omega
       | succ n => simp
-  · rintro pref x suff hxs ⟨qu, sel, pr⟩ t res t' ⟨hwf, hord, hact, hfro, htab, hsup,
+  · rintro pref x suff hxs ⟨qu, sel, pr⟩ t res t' ⟨hwf, hord, hact, hlds, hfro, htab, hsup,
       ⟨ps, hsplit, hps, hgrow, hkeep⟩, hpri, hnone, hprog⟩ hbody
     dsimp only at hbody
     split at hbody
     · rename_i hstop
       simp only [pure_ok] at hbody
       obtain ⟨rfl, rfl⟩ := hbody
-      refine ⟨hwf, hord, hact, hfro, htab, hsup, ⟨ps, hsplit, hps, hgrow, hkeep⟩, hpri, hnone,
+      refine ⟨hwf, hord, hact, hlds, hfro, htab, hsup, ⟨ps, hsplit, hps, hgrow, hkeep⟩, hpri, hnone,
         fun _ hne => card_lt hsplit ?_ hne⟩
       simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, PairHeap.isEmpty_iff] at hstop
       rcases hstop with h | h
@@ -692,7 +725,7 @@ theorem select_ok {context : Context} {limits : Limits} {queue queue' : PairQueu
         on_goal 1 =>
           simp only [pure_ok] at hbody
           obtain ⟨rfl, rfl⟩ := hbody
-          refine ⟨hwf, hord, hact, hfro, htab, hsup, ⟨ps, hsplit, hps, hgrow, hkeep⟩, hpri,
+          refine ⟨hwf, hord, hact, hlds, hfro, htab, hsup, ⟨ps, hsplit, hps, hgrow, hkeep⟩, hpri,
             hnone, fun _ hne => card_lt hsplit (.inl (hpri d rfl).1) hne⟩
         rename_i hfirst
         have hsel : ∀ p, qu.heap.first? = some p → ∀ q ∈ sel, q.priority = p.priority := by
@@ -711,7 +744,7 @@ theorem select_ok {context : Context} {limits : Limits} {queue queue' : PairQueu
       all_goals
         simp only [bind_ok] at hbody
         obtain ⟨⟨o, next⟩, t₁, hpop, hbody⟩ := hbody
-        obtain ⟨hres₁, hact₁, hfro₁, hw₁, -, hord₁, hwf₁, -, hne⟩ := pop_heap hpop
+        obtain ⟨hres₁, hact₁, hlds₁, hfro₁, hw₁, -, hord₁, hwf₁, -, hne⟩ := pop_heap hpop
         obtain ⟨p, rfl, hfp, hmp, -⟩ := hne hgo.1
         dsimp only at hbody
         simp only [bind_ok] at hbody
@@ -728,7 +761,8 @@ theorem select_ok {context : Context} {limits : Limits} {queue queue' : PairQueu
           simp only [pure_ok] at hbody
           obtain ⟨rfl, rfl⟩ := hbody
           have hsplit' := split_push hsplit hmp
-          refine ⟨hwf₁ hwf, fun o => hord₁ (hord o), hact₁.trans hact, hfro₁.trans hfro, htab₂,
+          refine ⟨hwf₁ hwf, fun o => hord₁ (hord o), hact₁.trans hact, hlds₁.trans hlds,
+            hfro₁.trans hfro, htab₂,
             hsup₂, ⟨ps, hsplit', hps, hgrow, ?_⟩, ?_, by simp,
             fun _ hne => card_lt hsplit' (.inl (by simp)) hne⟩
           · intro q hq
@@ -752,7 +786,8 @@ theorem select_ok {context : Context} {limits : Limits} {queue queue' : PairQueu
           subst hmod
           obtain ⟨rfl, hw₃, -⟩ := resolve_ok hres
           have hsplit' := split_prune (c := .resolved) hsplit hmp
-          refine ⟨hwf₁ hwf, fun o => hord₁ (hord o), hact₁.trans hact, hfro₁.trans hfro,
+          refine ⟨hwf₁ hwf, fun o => hord₁ (hord o), hact₁.trans hact, hlds₁.trans hlds,
+            hfro₁.trans hfro,
             hw₃.table.trans htab₂, hw₃.support.trans hsup₂,
             ⟨ps ++ [(p, .resolved)], hsplit', ?_, ?_, fun q hq => keep_push (Q := fun pre =>
               Tested context limits index basis s.table queue.resolved pre q .keep) (hkeep q hq)⟩,
@@ -781,7 +816,8 @@ theorem select_ok {context : Context} {limits : Limits} {queue queue' : PairQueu
           simp only [modify_ok] at hmod
           subst hmod
           have hsplit' := split_prune (c := .proper) hsplit hmp
-          refine ⟨hwf₁ hwf, fun o => hord₁ (hord o), hact₁.trans hact, hfro₁.trans hfro,
+          refine ⟨hwf₁ hwf, fun o => hord₁ (hord o), hact₁.trans hact, hlds₁.trans hlds,
+            hfro₁.trans hfro,
             htab₂, hsup₂, ⟨ps ++ [(p, .proper)], hsplit', ?_, ?_, fun q hq => keep_push (Q := fun pre =>
               Tested context limits index basis s.table queue.resolved pre q .keep) (hkeep q hq)⟩,
             hpri, hnone, fun _ hne => card_lt hsplit' (.inr (.inl (by simp))) hne⟩

@@ -167,6 +167,7 @@ the queued pairs and the resolved set gains exactly the keys of coprime steps. -
 structure Buchberger.Installation (limits : Limits) (basis : Array BasisElement) (new : Nat)
     (queue : PairQueue) (s : Workspace) (queue' : PairQueue) (s' : Workspace) : Prop where
   active : queue'.active = queue.active
+  leads : queue'.leads = queue.leads
   frontier : queue'.frontier = queue.frontier
   support : s'.support = s.support
   wf : WF queue.heap → WF queue'.heap
@@ -211,7 +212,8 @@ private theorem installBuchberger_ok {context : Context} {limits : Limits}
   simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size,
     Nat.sub_zero, Nat.add_sub_cancel, Nat.div_one] at hloop
   have inv := forIn_inv (fun pref (qu : PairQueue) t =>
-      qu.active = queue.active ∧ qu.frontier = queue.frontier ∧ t.support = s.support ∧
+      qu.active = queue.active ∧ qu.leads = queue.leads ∧ qu.frontier = queue.frontier ∧
+      t.support = s.support ∧
       (WF queue.heap → WF qu.heap) ∧ (Ordered queue.heap → Ordered qu.heap) ∧
       ∃ (st : Nat → Workspace) (out : Nat → Option CriticalPair),
         st 0 = s ∧ st pref.length = t ∧
@@ -221,13 +223,13 @@ private theorem installBuchberger_ok {context : Context} {limits : Limits}
             Multiset CriticalPair) ∧
         ∀ k, k ∈ qu.resolved ↔ k ∈ queue.resolved ∨
           ∃ i < pref.length, out i = none ∧ k = key i new) ?_
-    ⟨rfl, rfl, rfl, id, id, fun _ => s, fun _ => none, rfl, rfl, by simp, by simp, by simp⟩ hloop
+    ⟨rfl, rfl, rfl, rfl, id, id, fun _ => s, fun _ => none, rfl, rfl, by simp, by simp, by simp⟩ hloop
   · clear hloop
-    obtain ⟨hact, hfro, hsup, hwf, hord, st, out, h0, hn, hsteps, hheap, hres⟩ := inv
+    obtain ⟨hact, hlds, hfro, hsup, hwf, hord, st, out, h0, hn, hsteps, hheap, hres⟩ := inv
     simp only [List.length_range'] at hn hsteps hheap hres
-    exact ⟨hact, hfro, hsup, hwf, hord, st, out, h0, hn, hsteps, hheap, hres⟩
-  · rintro pref x suff hxs qu t res t' ⟨hact, hfro, hsup, hwf, hord, st, out, h0, hj, hsteps,
-      hheap, hres⟩ hbody
+    exact ⟨hact, hlds, hfro, hsup, hwf, hord, st, out, h0, hn, hsteps, hheap, hres⟩
+  · rintro pref x suff hxs qu t res t' ⟨hact, hlds, hfro, hsup, hwf, hord, st, out, h0, hj,
+      hsteps, hheap, hres⟩ hbody
     clear hloop
     obtain ⟨rfl, hlt⟩ := range_split hxs
     simp only [bind_ok, get_ok] at hbody
@@ -266,7 +268,7 @@ private theorem installBuchberger_ok {context : Context} {limits : Limits}
       obtain ⟨q', t₃, hr, _, t₄, h₄, rfl, rfl⟩ := hbody
       obtain ⟨rfl, hw₃, -⟩ := resolve_ok hr
       obtain ⟨st', out', hst, hst₁, hout, hout₁⟩ := hnew t₄ none
-      refine ⟨hact, hfro, by rw [← h₄]; exact hw₃.support.trans hsup₂, hwf, hord, st', out',
+      refine ⟨hact, hlds, hfro, by rw [← h₄]; exact hw₃.support.trans hsup₂, hwf, hord, st', out',
         ?_, ?_, ?_, ?_, ?_⟩
       · rw [hst 0 (Nat.zero_le _), h0]
       · simpa using hst₁
@@ -305,7 +307,7 @@ private theorem installBuchberger_ok {context : Context} {limits : Limits}
       obtain ⟨rfl, hw₄, -⟩ := push_ok hpush
       obtain ⟨st', out', hst, hst₁, hout, hout₁⟩ :=
         hnew t₄ (some (Buchberger.pair limits basis new pref.length lcm t₃.table))
-      refine ⟨hact, hfro, hw₄.support.trans ((combine_support hcomb).trans hsup₂),
+      refine ⟨hact, hlds, hfro, hw₄.support.trans ((combine_support hcomb).trans hsup₂),
         fun w => hpw (hwf w), fun o => hpo (hord o), st', out', ?_, ?_, ?_, ?_, ?_⟩
       · rw [hst 0 (Nat.zero_le _), h0]
       · simpa using hst₁

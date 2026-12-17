@@ -11,32 +11,36 @@
 #include <string.h>
 
 /* Gebauer-Moller installation plan; implements Native.Install.scanPortable.
-   The LCM of every considered pair is a transient sparse exponent vector (its
+   A pair whose cached support masks are disjoint is a product pair, recorded
+   as one bit of the product row at the cost of one metadata load. The LCM of
+   every other considered pair is a transient sparse exponent vector (its
    nonzero exponents and their variables) in a private buffer; no
-   monomial-table state is read beyond the borrowed arena or written at all.
-   Equal LCMs are grouped through a private open-addressing table (its hash is
-   internal and unobservable), the distinct LCMs are sorted in increasing term
-   order (on packed sort keys when exponents fit 16 bits) and tested against
-   the earlier minimal LCMs in insertion order.
+   monomial-table state is read beyond the borrowed arena and metadata or
+   written at all. Equal LCMs are grouped through a private open-addressing
+   table (its hash is internal and unobservable), the distinct LCMs are sorted
+   in increasing term order (on packed sort keys when exponents fit 16 bits)
+   and tested against the earlier minimal LCMs in insertion order.
 
    Admission (status 3 otherwise, mirrored by the portable model): width 1/2/4,
-   1 <= arity <= 4096, count <= 2^32-1, at most 16384 positions and at most
-   2^22 position-exponents. Hence private storage is below 40 MiB.
+   1 <= arity <= 4096, count <= 2^32-1, at most 2^20 positions and at most
+   2^26 position-exponents. Hence private LCM storage is below 512 MiB, and the
+   product row, one bit per basis index below 2^32, below 512 MiB.
    Invalid geometry or an identifier outside the arena returns status 0. Private
    allocation failure makes install_scan return status 3; the Lean binding then
    panics out of memory, as Lean allocation does, so it never diverges from the
    portable model. */
 
-#define INSTALL_POSITIONS 16384u
-#define INSTALL_VISITS (UINT64_C(1)<<22)
+#define INSTALL_POSITIONS (UINT64_C(1)<<20)
+#define INSTALL_VISITS (UINT64_C(1)<<26)
 /* Frames of at most this many variables take the dense scan. */
 #define INSTALL_DENSE 32u
 
 struct install_plan {
-    uint8_t *flags;      /* n bytes */
-    uint32_t *groups;    /* 3 words per distinct LCM */
-    uint32_t *products;  /* product positions */
-    uint32_t group_count,product_count,duplicates,retire;
+    uint8_t *flags;      /* n bytes, the caller's */
+    uint32_t *groups;    /* 3 words per distinct non-product LCM */
+    uint8_t *row;        /* product row over the basis indices, row_bytes long, the caller's */
+    size_t row_bytes;
+    uint32_t group_count,product_count,duplicates,retire,redundant;
     uint8_t status;
 };
 
@@ -46,9 +50,38 @@ static inline uint32_t install_read(const uint8_t *p,unsigned width) {
     return (uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24);
 }
 
+/* Releases the plan's own buffer; flags and row belong to the caller. */
 static void install_release(struct install_plan *p) {
-    free(p->flags);free(p->groups);free(p->products);
-    p->flags=NULL;p->groups=NULL;p->products=NULL;
+    free(p->groups);p->groups=NULL;
+}
+
+/* The support mask of identifier `id`: the second little-endian u64 word of
+   its 24-byte metadata record, read bytewise, independent of host byte order. */
+static inline uint64_t install_mask(const uint8_t *meta,uint64_t id) {
+    const uint8_t *m=meta+(size_t)id*24+8;
+    uint64_t x=0;
+    for(unsigned i=0;i<8;++i) x|=(uint64_t)m[i]<<(8*i);
+    return x;
+}
+
+/* Whether arena row x divides arena row y componentwise. */
+__attribute__((noinline))
+static int install_row_divides(const uint8_t *arena,unsigned width,uint64_t arity,uint64_t x,uint64_t y) {
+    const uint8_t *u=arena+(size_t)x*arity*width,*v=arena+(size_t)y*arity*width;
+    for(uint64_t i=0;i<arity;++i) if(install_read(u+i*width,width)>install_read(v+i*width,width)) return 0;
+    return 1;
+}
+
+/* Record product position p: its flags, the first retiring and redundant
+   positions, and bit ids[p] of the product row. */
+static inline void install_product(struct install_plan *plan,uint64_t n,uint64_t p,uint32_t id,
+        int divided,int divides) {
+    plan->flags[p]=(uint8_t)(1|(divided?4:0)|(divides?8:0));
+    if(divided && plan->retire==n) plan->retire=(uint32_t)p;
+    if(divides && plan->redundant==n) plan->redundant=(uint32_t)p;
+    plan->row[id>>3]|=(uint8_t)(1u<<(id&7));
+    if((size_t)(id>>3)+1>plan->row_bytes) plan->row_bytes=(size_t)(id>>3)+1;
+    ++plan->product_count;
 }
 
 /* Sparse exponent vectors: group g's nonzero exponents are val[off[g]] ..
@@ -339,18 +372,15 @@ static int install_dense_pack(uint8_t order,const uint32_t *lcm,const uint64_t *
     return 1;
 }
 
-/* `leads` holds n identifiers already checked below count. On status 1 the
-   caller owns the three plan buffers and releases them with install_release. */
+/* `leads` holds n identifiers already checked below count, and `ids` n basis
+   indices; `flags` and the zeroed `row` are as for install_scan. On status 1 the
+   caller releases the groups with install_release. */
 __attribute__((noinline))
-static struct install_plan install_scan_dense(uint8_t order,unsigned width,uint64_t arity,uint64_t count,
-        uint64_t b,const uint8_t *arena,size_t arena_bytes,const uint32_t *leads,uint64_t n) {
+static struct install_plan install_scan_dense(uint8_t order,unsigned width,uint64_t arity,
+        uint64_t b,const uint8_t *arena,const uint8_t *meta,const uint32_t *leads,const uint32_t *ids,
+        uint64_t n,uint8_t *flags,uint8_t *row) {
     struct install_plan plan;memset(&plan,0,sizeof plan);
-    plan.status=3;
-    if((width!=1 && width!=2 && width!=4) || arity==0 || arity>4096 || count>UINT32_MAX ||
-       n>INSTALL_POSITIONS || n*arity>INSTALL_VISITS) return plan;
-    plan.status=0;
-    if(arena_bytes!=count*arity*width || b>=count) return plan;
-    for(uint64_t p=0;p<n;++p) if(leads[p]>=count) return plan;
+    plan.flags=flags;plan.row=row;
     plan.status=3;
     uint64_t slots=1;
     while(slots<2*n) slots*=2;
@@ -359,13 +389,10 @@ static struct install_plan install_scan_dense(uint8_t order,unsigned width,uint6
     uint64_t *mult=malloc((size_t)arity*8);
     uint64_t *degree=malloc((size_t)(n?n:1)*8),*mask=malloc((size_t)(n?n:1)*8);
     uint32_t *table=calloc((size_t)slots,4),*rep=malloc((size_t)(n?n:1)*4);
-    uint8_t *rep_product=malloc((size_t)(n?n:1));
     uint32_t *sorted=malloc((size_t)(n?n:1)*4),*tmp=malloc((size_t)(n?n:1)*4),*minimal=malloc((size_t)(n?n:1)*4);
-    plan.flags=malloc((size_t)(n?n:1));
     plan.groups=malloc((size_t)(n?n:1)*12);
-    plan.products=malloc((size_t)(n?n:1)*4);
-    if(!lcm || !bvec || !mult || !degree || !mask || !table || !rep || !rep_product || !sorted || !tmp ||
-       !minimal || !plan.flags || !plan.groups || !plan.products) {
+    if(!lcm || !bvec || !mult || !degree || !mask || !table || !rep || !sorted || !tmp ||
+       !minimal || !plan.groups) {
         install_release(&plan);goto done;
     }
     uint32_t top=0;
@@ -375,13 +402,20 @@ static struct install_plan install_scan_dense(uint8_t order,unsigned width,uint6
         mult[i]=install_multiplier(i);
     }
     uint32_t m=0;
-    plan.retire=(uint32_t)n;
+    uint64_t mb=install_mask(meta,b);
+    plan.retire=(uint32_t)n;plan.redundant=(uint32_t)n;
     for(uint64_t p=0;p<n;++p) {
+        uint64_t ma=install_mask(meta,leads[p]);
+        if(!(ma&mb)) {
+            install_product(&plan,n,p,ids[p],!mb && install_row_divides(arena,width,arity,b,leads[p]),
+                !ma && install_row_divides(arena,width,arity,leads[p],b));
+            continue;
+        }
         const uint8_t *a=arena+(size_t)leads[p]*arity*width;
         uint32_t *v=lcm+(size_t)m*arity;   /* candidate slot for a new group */
         uint64_t d=0,bits=0,hash=0;
         uint32_t high=0;
-        int product=1,divided=1;
+        int product=1,divided=1,divides=1;
         for(uint64_t i=0;i<arity;++i) {
             uint32_t x=install_read(a+i*width,width),y=bvec[i];
             uint32_t z=x>y?x:y;
@@ -389,10 +423,12 @@ static struct install_plan install_scan_dense(uint8_t order,unsigned width,uint6
             if(z) bits|=UINT64_C(1)<<(i%64);
             if(x && y) product=0;
             if(y>x) divided=0;
+            if(x>y) divides=0;
         }
-        uint8_t flag=(uint8_t)((product?1:0)|(divided?4:0));
+        if(product) {install_product(&plan,n,p,ids[p],divided,divides);continue;}
+        uint8_t flag=(uint8_t)((divided?4:0)|(divides?8:0));
         if(divided && plan.retire==n) plan.retire=(uint32_t)p;
-        if(product) plan.products[plan.product_count++]=(uint32_t)p;
+        if(divides && plan.redundant==n) plan.redundant=(uint32_t)p;
         uint64_t s=install_finish(hash)&(slots-1);
         uint32_t g=UINT32_MAX;
         for(;;) {
@@ -405,12 +441,9 @@ static struct install_plan install_scan_dense(uint8_t order,unsigned width,uint6
         if(g==UINT32_MAX) {
             top|=high;
             if(d>dtop) dtop=d;
-            table[s]=m+1;degree[m]=d;mask[m]=bits;rep[m]=(uint32_t)p;rep_product[m]=(uint8_t)product;
+            table[s]=m+1;degree[m]=d;mask[m]=bits;rep[m]=(uint32_t)p;
             ++m;
-        } else {
-            if(!product || !rep_product[g]) {++plan.duplicates;flag|=2;}
-            if(product && !rep_product[g]) {rep[g]=(uint32_t)p;rep_product[g]=1;}
-        }
+        } else {++plan.duplicates;flag|=2;}
         plan.flags[p]=flag;
     }
     for(uint32_t g=0;g<m;++g) sorted[g]=g;
@@ -447,12 +480,12 @@ static struct install_plan install_scan_dense(uint8_t order,unsigned width,uint6
         int dominated=tested<kept;
         if(!dominated) minimal[kept++]=g;
         plan.groups[3*k]=rep[g];plan.groups[3*k+1]=tested;
-        plan.groups[3*k+2]=(uint32_t)((rep_product[g]?1:0)|(dominated?2:0));
+        plan.groups[3*k+2]=dominated?2u:0u;
     }
     plan.group_count=m;
     plan.status=1;
 done:
-    free(lcm);free(bvec);free(mult);free(degree);free(mask);free(table);free(rep);free(rep_product);
+    free(lcm);free(bvec);free(mult);free(degree);free(mask);free(table);free(rep);
     free(sorted);free(tmp);free(minimal);
     return plan;
 }
@@ -511,22 +544,28 @@ static int install_reserve(uint16_t **idx,uint32_t **val,size_t *cap,size_t need
     return 1;
 }
 
-/* `leads` holds n identifiers already checked below count. On status 1 the
-   caller owns the three plan buffers and releases them with install_release.
-   Each LCM is the merge of the supports of its two leading monomials, so a
-   pair costs one zero-skipping scan of the old row plus the two supports,
-   rather than a pass over every variable. */
+/* `leads` holds n monomial identifiers and `ids` n basis indices; the caller
+   supplies `flags` (n bytes) and `row`, zeroed and at least max(ids)/8+1 bytes
+   long, which the plan fills. On status 1 the caller releases the groups with
+   install_release. A pair whose support masks are disjoint is a product pair
+   at the cost of one metadata load; it forms no LCM. Each other LCM is the
+   merge of the supports of its two leading monomials, so such a pair costs one
+   zero-skipping scan of the old row plus the two supports, rather than a pass
+   over every variable. */
 __attribute__((noinline))
 static struct install_plan install_scan(uint8_t order,unsigned width,uint64_t arity,uint64_t count,
-        uint64_t b,const uint8_t *arena,size_t arena_bytes,const uint32_t *leads,uint64_t n) {
+        uint64_t b,const uint8_t *arena,size_t arena_bytes,const uint8_t *meta,size_t meta_bytes,
+        const uint32_t *leads,const uint32_t *ids,uint64_t n,uint8_t *flags,uint8_t *row) {
     struct install_plan plan;memset(&plan,0,sizeof plan);
+    plan.flags=flags;plan.row=row;
     plan.status=3;
     if((width!=1 && width!=2 && width!=4) || arity==0 || arity>4096 || count>UINT32_MAX ||
        n>INSTALL_POSITIONS || n*arity>INSTALL_VISITS) return plan;
     plan.status=0;
-    if(arena_bytes!=count*arity*width || b>=count) return plan;
+    if(arena_bytes!=count*arity*width || meta_bytes!=count*24 || b>=count) return plan;
     for(uint64_t p=0;p<n;++p) if(leads[p]>=count) return plan;
-    if(arity<=INSTALL_DENSE) return install_scan_dense(order,width,arity,count,b,arena,arena_bytes,leads,n);
+    if(arity<=INSTALL_DENSE)
+        return install_scan_dense(order,width,arity,b,arena,meta,leads,ids,n,flags,row);
     plan.status=3;
     uint64_t slots=1;
     while(slots<2*n) slots*=2;
@@ -539,13 +578,10 @@ static struct install_plan install_scan(uint8_t order,unsigned width,uint64_t ar
     uint64_t *mult=malloc((size_t)arity*8);
     uint64_t *degree=malloc((size_t)(n?n:1)*8),*mask=malloc((size_t)(n?n:1)*8),*kmask=malloc((size_t)(n?n:1)*8);
     uint32_t *table=calloc((size_t)slots,4),*rep=malloc((size_t)(n?n:1)*4);
-    uint8_t *rep_product=malloc((size_t)(n?n:1));
     uint32_t *sorted=malloc((size_t)(n?n:1)*4),*tmp=malloc((size_t)(n?n:1)*4),*minimal=malloc((size_t)(n?n:1)*4);
-    plan.flags=malloc((size_t)(n?n:1));
     plan.groups=malloc((size_t)(n?n:1)*12);
-    plan.products=malloc((size_t)(n?n:1)*4);
-    if(!bi || !ai || !bv || !av || !off || !mult || !degree || !mask || !kmask || !table || !rep || !rep_product ||
-       !sorted || !tmp || !minimal || !plan.flags || !plan.groups || !plan.products ||
+    if(!bi || !ai || !bv || !av || !off || !mult || !degree || !mask || !kmask || !table || !rep ||
+       !sorted || !tmp || !minimal || !plan.groups ||
        !install_reserve(&sidx,&sval,&cap,(size_t)n*4+arity,limit)) {
         install_release(&plan);goto done;
     }
@@ -556,11 +592,18 @@ static struct install_plan install_scan(uint8_t order,unsigned width,uint64_t ar
     uint32_t m=0;
     size_t tail=0;
     off[0]=0;
-    plan.retire=(uint32_t)n;
+    uint64_t mb=install_mask(meta,b);
+    plan.retire=(uint32_t)n;plan.redundant=(uint32_t)n;
     for(uint64_t p=0;p<n;++p) {
+        uint64_t ma=install_mask(meta,leads[p]);
+        if(!(ma&mb)) {
+            install_product(&plan,n,p,ids[p],!mb && install_row_divides(arena,width,arity,b,leads[p]),
+                !ma && install_row_divides(arena,width,arity,leads[p],b));
+            continue;
+        }
         uint32_t vn=0,high=0;
         uint64_t d=0,bits=0,hash=0;
-        int product=1,divided=1;
+        int product=1,divided=1,divides=1;
         uint32_t an=install_support(arena+(size_t)leads[p]*arity*width,width,arity,ai,av),i=0,j=0;
         if(!install_reserve(&sidx,&sval,&cap,tail+an+bn,limit)) {install_release(&plan);goto done;}
         uint16_t *vi=sidx+tail;   /* candidate entries for a new group */
@@ -576,10 +619,12 @@ static struct install_plan install_scan(uint8_t order,unsigned width,uint64_t ar
             bits|=UINT64_C(1)<<(k%64);
             if(x && y) product=0;
             if(y>x) divided=0;
+            if(x>y) divides=0;
         }
-        uint8_t flag=(uint8_t)((product?1:0)|(divided?4:0));
+        if(product) {install_product(&plan,n,p,ids[p],divided,divides);continue;}
+        uint8_t flag=(uint8_t)((divided?4:0)|(divides?8:0));
         if(divided && plan.retire==n) plan.retire=(uint32_t)p;
-        if(product) plan.products[plan.product_count++]=(uint32_t)p;
+        if(divides && plan.redundant==n) plan.redundant=(uint32_t)p;
         uint64_t s=install_finish(hash)&(slots-1);
         uint32_t g=UINT32_MAX;
         for(;;) {
@@ -593,12 +638,9 @@ static struct install_plan install_scan(uint8_t order,unsigned width,uint64_t ar
         if(g==UINT32_MAX) {
             top|=high;
             if(d>dtop) dtop=d;
-            table[s]=m+1;degree[m]=d;mask[m]=bits;rep[m]=(uint32_t)p;rep_product[m]=(uint8_t)product;
+            table[s]=m+1;degree[m]=d;mask[m]=bits;rep[m]=(uint32_t)p;
             tail+=vn;off[++m]=(uint32_t)tail;
-        } else {
-            if(!product || !rep_product[g]) {++plan.duplicates;flag|=2;}
-            if(product && !rep_product[g]) {rep[g]=(uint32_t)p;rep_product[g]=1;}
-        }
+        } else {++plan.duplicates;flag|=2;}
         plan.flags[p]=flag;
     }
     struct install_sparse lcm={off,sidx,sval};
@@ -648,13 +690,13 @@ static struct install_plan install_scan(uint8_t order,unsigned width,uint64_t ar
         int dominated=tested<kept;
         if(!dominated) {kmask[kept]=mask[g];minimal[kept++]=g;}
         plan.groups[3*k]=rep[g];plan.groups[3*k+1]=tested;
-        plan.groups[3*k+2]=(uint32_t)((rep_product[g]?1:0)|(dominated?2:0));
+        plan.groups[3*k+2]=dominated?2u:0u;
     }
     plan.group_count=m;
     plan.status=1;
 done:
     free(bi);free(ai);free(bv);free(av);free(off);free(sidx);free(sval);
-    free(mult);free(degree);free(mask);free(kmask);free(table);free(rep);free(rep_product);
+    free(mult);free(degree);free(mask);free(kmask);free(table);free(rep);
     free(sorted);free(tmp);free(minimal);
     return plan;
 }
@@ -677,56 +719,71 @@ static lean_object *install_bytes(const uint8_t *data,size_t size) {
     return out;
 }
 
+/* Reads n boxed identifiers into out; 0 unless every one is a scalar below `bound`. */
+static int install_unbox(b_lean_obj_arg array,size_t n,uint64_t bound,uint32_t *out) {
+    for(size_t p=0;p<n;++p) {
+        lean_object *x=lean_array_get_core(array,p);
+        if(!lean_is_scalar(x) || lean_unbox(x)>=bound) return 0;
+        out[p]=(uint32_t)lean_unbox(x);
+    }
+    return 1;
+}
+
 /* ABI: order, width are u8; arity, count and the new identifier are u64;
    arena is a borrowed ByteArray of count*arity little-endian exponents of the
-   given width; leads is a borrowed Array Nat. A non-scalar lead exceeds every
-   admitted count and returns status 0, exactly as the portable model does.
-   The result is Plan(flags,groups,products : ByteArray; duplicates,retire : Nat;
-   status : UInt8), with object fields in declaration order. */
+   given width, metadata a borrowed ByteArray of count 24-byte records; leads
+   and ids are borrowed Array Nat. A non-scalar lead or basis index exceeds
+   every admitted bound and returns status 0, exactly as the portable model
+   does. The result is Plan(flags,groups,row : ByteArray; products,duplicates,
+   retire,redundant : Nat; status : UInt8), with object fields in declaration
+   order. */
 LEAN_EXPORT lean_obj_res lean_hex_groebner_install_scan(uint8_t order,uint8_t width,uint64_t arity,
-        uint64_t count,uint64_t b,b_lean_obj_arg arena,b_lean_obj_arg leads) {
+        uint64_t count,uint64_t b,b_lean_obj_arg arena,b_lean_obj_arg metadata,b_lean_obj_arg leads,
+        b_lean_obj_arg idx) {
     size_t n=lean_array_size(leads);
     struct install_plan plan;memset(&plan,0,sizeof plan);
     plan.status=3;
-    uint32_t *ids=NULL;
+    lean_object *flags=NULL,*row=NULL;
     if((width==1 || width==2 || width==4) && arity && arity<=4096 && count<=UINT32_MAX &&
        n<=INSTALL_POSITIONS && n*arity<=INSTALL_VISITS) {
-        ids=malloc(n?n*4:1);
+        uint32_t *ids=malloc(n?n*8:1);
         if(!ids) lean_internal_panic_out_of_memory();
-        {
-            int scalar=1;
-            for(size_t p=0;p<n;++p) {
-                lean_object *x=lean_array_get_core(leads,p);
-                if(!lean_is_scalar(x) || lean_unbox(x)>=count) {scalar=0;break;}
-                ids[p]=(uint32_t)lean_unbox(x);
-            }
-            if(!scalar) plan.status=0;
-            else {
-                plan=install_scan(order,width,arity,count,b,lean_sarray_cptr(arena),
-                    lean_sarray_size(arena),ids,n);
-                /* Admitted frames decline only on private allocation failure;
-                   abort as the Lean runtime does rather than diverge from `scanPortable`. */
-                if(plan.status==3) lean_internal_panic_out_of_memory();
-            }
+        if(lean_array_size(idx)!=n || !install_unbox(leads,n,count,ids) ||
+           !install_unbox(idx,n,UINT64_C(1)<<32,ids+n)) plan.status=0;
+        else {
+            uint32_t top=0;
+            for(size_t p=0;p<n;++p) if(ids[n+p]>top) top=ids[n+p];
+            size_t cap=(size_t)(top>>3)+1;
+            flags=lean_alloc_sarray(1,n,n);
+            row=lean_alloc_sarray(1,cap,cap);
+            memset(lean_sarray_cptr(row),0,cap);
+            plan=install_scan(order,width,arity,count,b,lean_sarray_cptr(arena),lean_sarray_size(arena),
+                lean_sarray_cptr(metadata),lean_sarray_size(metadata),ids,ids+n,n,
+                lean_sarray_cptr(flags),lean_sarray_cptr(row));
+            /* Admitted frames decline only on private allocation failure;
+               abort as the Lean runtime does rather than diverge from `scanPortable`. */
+            if(plan.status==3) lean_internal_panic_out_of_memory();
         }
+        free(ids);
     }
-    free(ids);
-    lean_object *out=lean_alloc_ctor(0,5,1);
+    lean_object *out=lean_alloc_ctor(0,7,1);
     if(plan.status==1) {
-        lean_ctor_set(out,0,install_bytes(plan.flags,n));
+        lean_to_sarray(row)->m_size=plan.row_bytes;
+        lean_ctor_set(out,0,flags);
         lean_ctor_set(out,1,install_words(plan.groups,(size_t)plan.group_count*3));
-        lean_ctor_set(out,2,install_words(plan.products,plan.product_count));
-        lean_ctor_set(out,3,lean_box(plan.duplicates));
-        lean_ctor_set(out,4,lean_box(plan.retire));
+        lean_ctor_set(out,2,row);
+        lean_ctor_set(out,3,lean_box(plan.product_count));
+        lean_ctor_set(out,4,lean_box(plan.duplicates));
+        lean_ctor_set(out,5,lean_box(plan.retire));
+        lean_ctor_set(out,6,lean_box(plan.redundant));
     } else {
-        lean_ctor_set(out,0,install_bytes(NULL,0));
-        lean_ctor_set(out,1,install_bytes(NULL,0));
-        lean_ctor_set(out,2,install_bytes(NULL,0));
-        lean_ctor_set(out,3,lean_box(0));
-        lean_ctor_set(out,4,lean_box(0));
+        if(flags) lean_dec_ref(flags);
+        if(row) lean_dec_ref(row);
+        for(unsigned k=0;k<3;++k) lean_ctor_set(out,k,install_bytes(NULL,0));
+        for(unsigned k=3;k<7;++k) lean_ctor_set(out,k,lean_box(0));
     }
     install_release(&plan);
-    lean_ctor_set_uint8(out,5*sizeof(void*),plan.status);
+    lean_ctor_set_uint8(out,7*sizeof(void*),plan.status);
     return out;
 }
 #endif

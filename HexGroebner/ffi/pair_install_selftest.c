@@ -74,36 +74,72 @@ static int model_less(uint8_t order,const uint32_t *x,const uint32_t *y,uint64_t
     return 0;
 }
 
+/* Metadata records for count identifiers: the support mask (bit i % 64 for
+   every nonzero exponent i) when `coherent`, otherwise random masks, which the
+   plan must follow exactly as the portable model does. */
+static struct buffer metadata_new(const struct buffer *arena,unsigned width,uint64_t arity,uint64_t count,
+        int coherent) {
+    struct buffer meta=buffer_new(count*24,1);
+    for(uint64_t id=0;id<count;++id) {
+        uint64_t mask=0;
+        if(coherent) {for(uint64_t i=0;i<arity;++i) if(get(arena->data,width,arity,id,i)) mask|=UINT64_C(1)<<(i%64);}
+        else mask=next()%3==0?0:(next()<<33)^next()^(next()<<50);
+        put(meta.data+id*24,8,next());put(meta.data+id*24+8,8,mask);put(meta.data+id*24+16,8,next());
+    }
+    readonly(&meta);
+    return meta;
+}
+
+static uint64_t model_mask(const struct buffer *meta,uint64_t id) {
+    uint64_t x=0;
+    for(unsigned i=0;i<8;++i) x|=(uint64_t)meta->data[id*24+8+i]<<(8*i);
+    return x;
+}
+
 static void check(uint8_t order,unsigned width,uint64_t arity,uint64_t count,uint64_t b,
-        const struct buffer *arena,const uint32_t *leads,uint64_t n) {
-    struct install_plan plan=install_scan(order,width,arity,count,b,arena->data,arena->size,leads,n);
+        const struct buffer *arena,const struct buffer *meta,const uint32_t *leads,const uint32_t *ids,uint64_t n) {
+    uint8_t *out_flags=malloc(n?n:1),*out_row=calloc(1<<17,1);
+    require(out_flags && out_row,"output allocation");
+    struct install_plan plan=install_scan(order,width,arity,count,b,arena->data,arena->size,meta->data,meta->size,
+        leads,ids,n,out_flags,out_row);
     require(plan.status==1,"admitted plan completes");
     uint32_t *v=malloc((n?n:1)*arity*4),*rep=malloc((n?n:1)*4),*sorted=malloc((n?n:1)*4);
-    uint8_t *rp=malloc(n?n:1),*flags=malloc(n?n:1);
-    uint32_t m=0,dups=0,retire=(uint32_t)n,products=0;
-    require(v && rep && sorted && rp && flags,"model allocation");
+    uint8_t *flags=malloc(n?n:1),*row=calloc(1<<17,1);
+    uint32_t m=0,dups=0,retire=(uint32_t)n,redundant=(uint32_t)n,products=0;
+    size_t row_bytes=0;
+    require(v && rep && sorted && flags && row,"model allocation");
+    uint64_t mb=model_mask(meta,b);
     for(uint64_t p=0;p<n;++p) {
         uint32_t *w=v+(size_t)m*arity;
-        int product=1,divided=1;
+        uint64_t ma=model_mask(meta,leads[p]);
+        int disjoint=!(ma&mb),coprime=1,b_le_a=1,a_le_b=1;
         for(uint64_t i=0;i<arity;++i) {
             uint32_t x=get(arena->data,width,arity,leads[p],i),y=get(arena->data,width,arity,b,i);
             w[i]=x>y?x:y;
-            if(x && y) product=0;
-            if(y>x) divided=0;
+            if(x && y) coprime=0;
+            if(y>x) b_le_a=0;
+            if(x>y) a_le_b=0;
         }
-        flags[p]=(uint8_t)((product?1:0)|(divided?4:0));
+        int product=disjoint || coprime;
+        int divided=(!disjoint || !mb) && b_le_a,divides=(!disjoint || !ma) && a_le_b;
+        flags[p]=(uint8_t)((product?1:0)|(divided?4:0)|(divides?8:0));
         if(divided && retire==n) retire=(uint32_t)p;
-        if(product) {require(plan.products[products]==p,"product position");++products;}
+        if(divides && redundant==n) redundant=(uint32_t)p;
+        if(product) {
+            row[ids[p]>>3]|=(uint8_t)(1u<<(ids[p]&7));
+            if((size_t)(ids[p]>>3)+1>row_bytes) row_bytes=(size_t)(ids[p]>>3)+1;
+            ++products;
+            continue;
+        }
         uint32_t g=0;
         while(g<m && memcmp(v+(size_t)g*arity,w,arity*4)) ++g;
-        if(g==m) {rep[m]=(uint32_t)p;rp[m]=(uint8_t)product;++m;}
-        else {
-            if(!product || !rp[g]) {++dups;flags[p]|=2;}
-            if(product && !rp[g]) {rep[g]=(uint32_t)p;rp[g]=1;}
-        }
+        if(g==m) {rep[m]=(uint32_t)p;++m;}
+        else {++dups;flags[p]|=2;}
     }
-    require(products==plan.product_count,"product count");
-    require(dups==plan.duplicates && retire==plan.retire && m==plan.group_count,"plan summary");
+    require(products==plan.product_count && row_bytes==plan.row_bytes && !memcmp(row,plan.row,row_bytes),
+        "product row");
+    require(dups==plan.duplicates && retire==plan.retire && redundant==plan.redundant && m==plan.group_count,
+        "plan summary");
     require(!memcmp(flags,plan.flags,n),"position flags");
     for(uint32_t g=0;g<m;++g) {
         uint32_t k=g;
@@ -122,10 +158,31 @@ static void check(uint8_t order,unsigned width,uint64_t arity,uint64_t count,uin
         int dominated=tested<kept;
         if(!dominated) minimal[kept++]=g;
         require(plan.groups[3*k]==rep[g] && plan.groups[3*k+1]==tested &&
-            plan.groups[3*k+2]==(uint32_t)((rp[g]?1:0)|(dominated?2:0)),"group record");
+            plan.groups[3*k+2]==(uint32_t)(dominated?2:0),"group record");
     }
-    free(minimal);free(v);free(rep);free(sorted);free(rp);free(flags);
-    install_release(&plan);
+    free(minimal);free(v);free(rep);free(sorted);free(flags);free(row);
+    install_release(&plan);free(out_flags);free(out_row);
+}
+
+/* Basis indices for n positions: increasing with gaps, below 2^20. */
+static uint32_t *indices(uint64_t n) {
+    uint32_t *ids=malloc((n?n:1)*4),at=0;
+    require(ids!=NULL,"ids allocation");
+    for(uint64_t p=0;p<n;++p) {at+=1+(uint32_t)(next()%(n>4096?2:9));ids[p]=at%(1u<<20);}
+    return ids;
+}
+
+/* Every order with coherent and with random masks. */
+static void check_all(unsigned width,uint64_t arity,uint64_t count,const struct buffer *arena,
+        const uint32_t *leads,uint64_t n) {
+    uint32_t *ids=indices(n);
+    for(int coherent=1;coherent>=0;--coherent) {
+        struct buffer meta=metadata_new(arena,width,arity,count,coherent);
+        for(uint8_t order=0;order<4;++order)
+            check(order,width,arity,count,(uint32_t)(next()%count),arena,&meta,leads,ids,n);
+        release(meta);
+    }
+    free(ids);
 }
 
 /* spread 0: zeros and the three largest values of the width (packed-key
@@ -144,7 +201,7 @@ static void random_case(unsigned width,uint64_t arity,uint64_t count,uint64_t n,
     uint32_t *leads=malloc((n?n:1)*4);
     require(leads!=NULL,"leads allocation");
     for(uint64_t p=0;p<n;++p) leads[p]=(uint32_t)(next()%count);
-    for(uint8_t order=0;order<4;++order) check(order,width,arity,count,(uint32_t)(next()%count),&arena,leads,n);
+    check_all(width,arity,count,&arena,leads,n);
     free(leads);release(arena);
 }
 
@@ -169,7 +226,7 @@ static void sparse_case(unsigned width,uint64_t arity,uint64_t count,uint64_t n,
     uint32_t *leads=malloc((n?n:1)*4);
     require(leads!=NULL,"leads allocation");
     for(uint64_t p=0;p<n;++p) leads[p]=(uint32_t)(next()%count);
-    for(uint8_t order=0;order<4;++order) check(order,width,arity,count,(uint32_t)(next()%count),&arena,leads,n);
+    check_all(width,arity,count,&arena,leads,n);
     free(leads);release(arena);
 }
 
@@ -177,20 +234,29 @@ static void boundaries(void) {
     struct buffer arena=buffer_new(4*2,1);
     put(arena.data,1,1);put(arena.data+2,1,2);
     readonly(&arena);
-    uint32_t leads[2]={0,1};
+    struct buffer meta=metadata_new(&arena,1,2,4,1);
+    uint32_t leads[2]={0,1},ids[2]={0,9};
+    uint8_t bf[2],br[2]={0,0};
     struct install_plan p;
-    p=install_scan(0,3,2,4,0,arena.data,arena.size,leads,2);require(p.status==3,"width");
-    p=install_scan(0,1,0,4,0,arena.data,arena.size,leads,2);require(p.status==3,"zero arity");
-    p=install_scan(0,1,4097,4,0,arena.data,arena.size,leads,2);require(p.status==3,"arity cap");
-    p=install_scan(0,1,2,UINT64_C(1)<<32,0,arena.data,arena.size,leads,2);require(p.status==3,"count cap");
-    p=install_scan(0,1,2,4,0,arena.data,arena.size,leads,16385);require(p.status==3,"position cap");
-    p=install_scan(0,1,2,4,0,arena.data,arena.size-1,leads,2);require(p.status==0,"arena geometry");
-    p=install_scan(0,1,2,4,4,arena.data,arena.size,leads,2);require(p.status==0,"new identifier");
+    p=install_scan(0,3,2,4,0,arena.data,arena.size,meta.data,meta.size,leads,ids,2,bf,br);require(p.status==3,"width");
+    p=install_scan(0,1,0,4,0,arena.data,arena.size,meta.data,meta.size,leads,ids,2,bf,br);require(p.status==3,"zero arity");
+    p=install_scan(0,1,4097,4,0,arena.data,arena.size,meta.data,meta.size,leads,ids,2,bf,br);require(p.status==3,"arity cap");
+    p=install_scan(0,1,2,UINT64_C(1)<<32,0,arena.data,arena.size,meta.data,meta.size,leads,ids,2,bf,br);
+    require(p.status==3,"count cap");
+    p=install_scan(0,1,2,4,0,arena.data,arena.size,meta.data,meta.size,leads,ids,(UINT64_C(1)<<20)+1,bf,br);
+    require(p.status==3,"position cap");
+    p=install_scan(0,1,128,4,0,arena.data,arena.size,meta.data,meta.size,leads,ids,(UINT64_C(1)<<19)+1,bf,br);
+    require(p.status==3,"visit cap");
+    p=install_scan(0,1,2,4,0,arena.data,arena.size-1,meta.data,meta.size,leads,ids,2,bf,br);require(p.status==0,"arena geometry");
+    p=install_scan(0,1,2,4,0,arena.data,arena.size,meta.data,meta.size-1,leads,ids,2,bf,br);
+    require(p.status==0,"metadata geometry");
+    p=install_scan(0,1,2,4,4,arena.data,arena.size,meta.data,meta.size,leads,ids,2,bf,br);require(p.status==0,"new identifier");
     leads[1]=4;
-    p=install_scan(0,1,2,4,0,arena.data,arena.size,leads,2);require(p.status==0,"lead identifier");
-    p=install_scan(0,1,2,4,0,arena.data,arena.size,leads,0);require(p.status==1 && p.group_count==0 && p.retire==0,"empty");
+    p=install_scan(0,1,2,4,0,arena.data,arena.size,meta.data,meta.size,leads,ids,2,bf,br);require(p.status==0,"lead identifier");
+    p=install_scan(0,1,2,4,0,arena.data,arena.size,meta.data,meta.size,leads,ids,0,bf,br);
+    require(p.status==1 && p.group_count==0 && p.retire==0 && p.redundant==0 && p.row_bytes==0,"empty");
     install_release(&p);
-    release(arena);
+    release(meta);release(arena);
 }
 
 /* Only the new monomial carries the widest exponent, so the lane width must
@@ -200,8 +266,12 @@ static void new_exponent_lane(uint64_t top) {
     struct buffer arena=buffer_new(3*2*2,1);
     put(arena.data,2,3);put(arena.data+4,2,2);put(arena.data+10,2,top);
     readonly(&arena);
-    uint32_t leads[2]={0,1};
-    for(uint8_t order=0;order<4;++order) check(order,2,2,3,2,&arena,leads,2);
+    uint32_t leads[2]={0,1},ids[2]={5,70};
+    for(int coherent=1;coherent>=0;--coherent) {
+        struct buffer meta=metadata_new(&arena,2,2,3,coherent);
+        for(uint8_t order=0;order<4;++order) check(order,2,2,3,2,&arena,&meta,leads,ids,2);
+        release(meta);
+    }
     release(arena);
 }
 
@@ -236,9 +306,12 @@ int main(void) {
                 sparse_case(widths[w],wide[a],1+next()%60,next()%300,end,1+next()%4);
                 sparse_case(widths[w],wide[a],2+next()%10,next()%300,end,0);
             }
-    /* Full admission bound: 16384 positions of arity 256. */
-    random_case(1,256,64,16384,1,0);
-    random_case(1,256,64,16384,1,2);
+    /* Large frames: 65536 positions of arity 256, 2^20 positions of arity 33,
+       and 2^20 positions of arity 64, exactly the visit cap. */
+    random_case(1,256,64,65536,1,0);
+    random_case(1,256,64,65536,1,2);
+    sparse_case(1,33,64,UINT64_C(1)<<20,1,2);
+    sparse_case(1,64,64,UINT64_C(1)<<20,1,2);
     puts("pair_install_selftest: passed");
     return 0;
 }

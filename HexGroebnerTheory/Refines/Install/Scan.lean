@@ -7,119 +7,21 @@ Authors: Kim Morrison
 module
 
 public import HexGroebnerTheory.Refines.Install.Order
+public import HexGroebnerTheory.Refines.Install.Bits
 
 @[expose] public section
 
-/-! The installation plan as two folds, its word encoding, and the scan.
+/-! The installation plan's word encoding and its position scan.
 
-`planWith_eq` rewrites the valid-geometry plan as a fold of `scanStep` over the
-positions followed by a fold of `groupStep` over the sorted distinct LCMs.
 `read_encode` reads u32 words back through `Packed.read`. `scanInv_fold` gives
-the scan's outputs: per-position flags, increasing product positions, the LCM
-slot table, distinct LCMs in first-occurrence order, their representatives
-(first product pair, else first position), whether each group has a product
-pair, the duplicate count and the first retiring position. -/
+the scan's outputs: per-position flags, the product row and count, the LCM slot
+table, the distinct non-product LCMs in first-occurrence order, their first
+positions, the duplicate count and the first retiring and redundant
+positions. Product positions form no group. -/
 
 open Hex.Groebner.Native.Install
 
 namespace HexGroebnerTheory.Refines.Install
-
-/-! The plan as two folds. -/
-
-/-- Exponent row of an arena identifier, as the plan reads it. -/
-def row (arena : ByteArray) (width arity id : Nat) : Array Nat :=
-  (Array.range arity).map fun i => exponent arena width arity id i
-
-/-- Componentwise maximum of two exponent rows. -/
-def lcmVec (arity : Nat) (a b : Array Nat) : Array Nat :=
-  (Array.range arity).map fun i => max a[i]! b[i]!
-
-/-- Disjoint supports. -/
-def coprime (arity : Nat) (a b : Array Nat) : Bool :=
-  (Array.range arity).all fun i => a[i]! == 0 || b[i]! == 0
-
-/-- Scan state: flags, products, LCM slots, distinct LCMs, representatives,
-representative product bits, duplicate count, first retirement. -/
-abbrev Scan := ByteArray × ByteArray × Std.HashMap (Array Nat) Nat × Array (Array Nat) ×
-  Array Nat × Array Bool × Nat × Nat
-
-/-- One position of the scan. -/
-def scanStep (n p : Nat) (lcm : Array Nat) (product divided : Bool) (s : Scan) : Scan :=
-  let retire := if (divided && s.2.2.2.2.2.2.2 == n) = true then p else s.2.2.2.2.2.2.2
-  let products := if product = true then push32 s.2.1 p else s.2.1
-  let flag : Nat := (if product = true then 1 else 0) + if divided = true then 4 else 0
-  match s.2.2.1[lcm]? with
-  | none => (s.1.push flag.toUInt8, products, s.2.2.1.insert lcm s.2.2.2.2.1.size,
-      s.2.2.2.1.push lcm, s.2.2.2.2.1.push p, s.2.2.2.2.2.1.push product, s.2.2.2.2.2.2.1, retire)
-  | some g =>
-    let old := s.2.2.2.2.2.1[g]!
-    let dup := (!product || !old) = true
-    let flag := if dup then flag + 2 else flag
-    let reps := if (product && !old) = true then s.2.2.2.2.1.set! g p else s.2.2.2.2.1
-    let repProduct := if (product && !old) = true then s.2.2.2.2.2.1.set! g true else s.2.2.2.2.2.1
-    (s.1.push flag.toUInt8, products, s.2.2.1, s.2.2.2.1, reps, repProduct,
-      if dup then s.2.2.2.2.2.2.1 + 1 else s.2.2.2.2.2.2.1, retire)
-
-/-- One distinct LCM of the group pass: state is the minimal list and the groups. -/
-def groupStep (vectors : Array (Array Nat)) (reps : Array Nat) (repProduct : Array Bool) (g : Nat)
-    (s : Array Nat × ByteArray) : Array Nat × ByteArray :=
-  let tested := (s.1.findIdx? fun h => divides vectors[h]! vectors[g]!).getD s.1.size
-  let dominated := tested < s.1.size
-  (if (!decide dominated) = true then s.1.push g else s.1,
-    push32 (push32 (push32 s.2 reps[g]!) tested)
-      ((if repProduct[g]! = true then 1 else 0) + if dominated then 2 else 0))
-
-theorem forIn_eq_foldl {α β : Type} (l : List α) (init : β) (f : α → β → Id (ForInStep β))
-    (g : α → β → β) (h : ∀ a b, f a b = pure (.yield (g a b))) :
-    forIn l init f = pure (l.foldl (fun b a => g a b) init) := by
-  rw [show f = fun a b => pure (.yield (g a b)) from funext fun a => funext fun b => h a b]
-  exact List.forIn_pure_yield_eq_foldl _ _
-
-/-- Valid plan geometry: the condition under which `planWith` has status 1. -/
-def Valid (width arity count new : Nat) (arena : ByteArray) (leads : Array Nat) : Prop :=
-  (width = 1 ∨ width = 2 ∨ width = 4) ∧ arena.size = count * arity * width ∧ new < count ∧
-    ∀ x ∈ leads, x < count
-
-/-- Under valid geometry, `planWith` is the position scan followed by the group pass. -/
-theorem planWith_eq (less : Array Nat → Array Nat → Bool) (width arity count new : Nat)
-    (arena : ByteArray) (leads : Array Nat) (hv : Valid width arity count new arena leads) :
-    planWith less width arity count new arena leads =
-      let b := row arena width arity new
-      let s := (List.range leads.size).foldl (fun s p =>
-        let a := row arena width arity leads[p]!
-        scanStep leads.size p (lcmVec arity a b) (coprime arity a b) (lcmVec arity a b == a) s)
-        (ByteArray.emptyWithCapacity leads.size, ByteArray.empty, {}, #[], #[], #[], 0, leads.size)
-      let sorted := (List.range s.2.2.2.2.1.size).mergeSort fun g h =>
-        !less s.2.2.2.1[h]! s.2.2.2.1[g]!
-      let t := sorted.foldl (fun t g => groupStep s.2.2.2.1 s.2.2.2.2.1 s.2.2.2.2.2.1 g t)
-        (#[], ByteArray.empty)
-      { flags := s.1, groups := t.2, products := s.2.1, duplicates := s.2.2.2.2.2.2.1,
-        retire := s.2.2.2.2.2.2.2 } := by
-  obtain ⟨hw, ha, hn, hl⟩ := hv
-  have hc : (width != 1 && width != 2 && width != 4 || arena.size != count * arity * width ||
-      decide (new ≥ count) || leads.any fun x => decide (x ≥ count)) = false := by
-    have : (leads.any fun x => decide (x ≥ count)) = false := by
-      rw [Array.any_eq_false]; intro i hi; have := hl _ (Array.getElem_mem hi); simp; omega
-    simp only [this, ha, bne_self_eq_false, Bool.or_false, Bool.or_eq_false_iff, decide_eq_false_iff_not]
-    exact ⟨by rcases hw with rfl | rfl | rfl <;> rfl, by omega⟩
-  unfold planWith
-  simp only [hc, Bool.false_eq_true, ite_false]
-  rw [Std.Legacy.Range.forIn_eq_forIn_range']
-  rw [forIn_eq_foldl _ _ _ (fun p s => scanStep leads.size p
-    (lcmVec arity (row arena width arity leads[p]!) (row arena width arity new))
-    (coprime arity (row arena width arity leads[p]!) (row arena width arity new))
-    (lcmVec arity (row arena width arity leads[p]!) (row arena width arity new) ==
-      row arena width arity leads[p]!) s)]
-  · simp only [Std.Legacy.Range.size, Nat.sub_zero, Nat.add_sub_cancel, Nat.div_one,
-      ← List.range_eq_range', Id.run, pure_bind]
-    rw [forIn_eq_foldl _ _ _ (fun g t => groupStep _ _ _ g t)]
-    · rfl
-    · intro g t
-      unfold groupStep
-      split <;> rename_i h <;> simp only [h, ite_true, Bool.false_eq_true, ite_false]
-  · intro p s
-    unfold scanStep row lcmVec coprime
-    split <;> split <;> split <;> (try split) <;> (try split) <;> simp_all
 
 theorem getElem!_data (b : ByteArray) (i : Nat) : b[i]! = b.data[i]! := by
   rw [getElem!_def, getElem!_def]
@@ -220,312 +122,189 @@ theorem read_encode (l : List Nat) (hl : ∀ v ∈ l, v < 2 ^ 32) (k : Nat) (hk 
 /-! Scan semantics. -/
 
 section Scan
-variable (n : Nat) (L : Nat → Array Nat) (P D : Nat → Bool)
+variable (n : Nat) (L : Nat → Array Nat) (P D R : Nat → Bool) (I : Nat → Nat)
 
-/-- An earlier position has the same LCM. -/
-def seen (p : Nat) : Bool := (List.range p).any fun q => L q == L p
+/-- An earlier non-product position has the same LCM. -/
+def seen (p : Nat) : Bool := (List.range p).any fun q => !P q && L q == L p
 
-/-- Some position before `k` with the LCM of `f` is a product pair. -/
-def productIn (k f : Nat) : Bool := (List.range k).any fun q => L q == L f && P q
+/-- First positions of the distinct non-product LCMs among positions below `k`,
+increasing. -/
+def firsts (k : Nat) : List Nat := (List.range k).filter fun p => !P p && !seen L P p
 
-/-- The scan counts `p` as an equal-LCM duplicate: an earlier position has its
-LCM, and `p` is not a product pair or no earlier product pair has its LCM. -/
-def dup (p : Nat) : Bool := seen L p && (!P p || !productIn L P p p)
+/-- The scan counts `p` as an equal-LCM duplicate: a non-product position with
+the LCM of an earlier non-product position. -/
+def dup (p : Nat) : Bool := !P p && seen L P p
 
 /-- Flag value of a position. -/
 def flagOf (p : Nat) : Nat :=
-  (if P p then 1 else 0) + (if D p then 4 else 0) + (if dup L P p then 2 else 0)
-
-/-- First positions of the distinct LCMs among positions below `k`, increasing. -/
-def firsts (k : Nat) : List Nat := (List.range k).filter fun p => !seen L p
-
-/-- Representative after scanning `k` positions of the group of `f`: its first
-product pair, else `f`. -/
-def repOf (k f : Nat) : Nat := ((List.range k).find? fun q => L q == L f && P q).getD f
-
-/-- Initial scan state. -/
-def scanInit : Scan := (ByteArray.emptyWithCapacity n, ByteArray.empty, {}, #[], #[], #[], 0, n)
+  (if P p then 1 else 0) + (if D p then 4 else 0) + (if R p then 8 else 0) +
+    (if dup L P p then 2 else 0)
 
 /-- Scan invariant after `k` positions. -/
 structure ScanInv (k : Nat) (s : Scan) : Prop where
-  flags : s.1.data.toList = (List.range k).map fun p => (flagOf L P D p).toUInt8
-  products : s.2.1 = encode ((List.range k).filter P)
-  slots : ∀ v, s.2.2.1[v]? = (firsts L k).findIdx? fun f => L f == v
-  vectors : s.2.2.2.1.toList = (firsts L k).map L
-  reps : s.2.2.2.2.1.toList = (firsts L k).map (repOf L P k)
-  repProduct : s.2.2.2.2.2.1.toList = (firsts L k).map (productIn L P k)
-  duplicates : s.2.2.2.2.2.2.1 = ((List.range k).filter (dup L P)).length
-  retire : s.2.2.2.2.2.2.2 = ((List.range k).find? D).getD n
+  flags : s.flags.data.toList = (List.range k).map fun p => (flagOf L P D R p).toUInt8
+  row : ∀ i, bit s.row i = true ↔ ∃ p < k, P p = true ∧ I p = i
+  products : s.products = ((List.range k).filter P).length
+  slots : ∀ v, s.slots[v]? = (firsts L P k).findIdx? fun f => L f == v
+  vectors : s.vectors.toList = (firsts L P k).map L
+  reps : s.reps.toList = firsts L P k
+  duplicates : s.duplicates = ((List.range k).filter (dup L P)).length
+  retire : s.retire = ((List.range k).find? D).getD n
+  redundant : s.redundant = ((List.range k).find? R).getD n
 
-theorem seen_eq_true {p : Nat} : seen L p = true ↔ ∃ q < p, L q = L p := by
+theorem seen_eq_true {p : Nat} : seen L P p = true ↔ ∃ q < p, P q = false ∧ L q = L p := by
   simp [seen]
 
-theorem mem_firsts {k f : Nat} : f ∈ firsts L k ↔ f < k ∧ seen L f = false := by
+theorem mem_firsts {k f : Nat} : f ∈ firsts L P k ↔ f < k ∧ P f = false ∧ seen L P f = false := by
   simp [firsts]
 
-theorem exists_first {k q : Nat} (hq : q < k) : ∃ f ∈ firsts L k, L f = L q := by
+/-- Every non-product position shares its LCM with a first position. -/
+theorem exists_first {k q : Nat} (hq : q < k) (hP : P q = false) :
+    ∃ f ∈ firsts L P k, L f = L q := by
   induction q using Nat.strong_induction_on with
   | _ q ih =>
-    cases h : seen L q
-    · exact ⟨q, (mem_firsts L).2 ⟨hq, h⟩, rfl⟩
-    · obtain ⟨q', hq', he⟩ := (seen_eq_true L).1 h
-      obtain ⟨f, hf, hfe⟩ := ih q' hq' (by omega)
+    cases h : seen L P q
+    · exact ⟨q, (mem_firsts L P).2 ⟨hq, hP, h⟩, rfl⟩
+    · obtain ⟨q', hq', hP', he⟩ := (seen_eq_true L P).1 h
+      obtain ⟨f, hf, hfe⟩ := ih q' hq' (by omega) hP'
       exact ⟨f, hf, hfe.trans he⟩
 
-theorem seen_iff {k : Nat} : seen L k = true ↔ ∃ f ∈ firsts L k, L f = L k := by
+theorem seen_iff {k : Nat} : seen L P k = true ↔ ∃ f ∈ firsts L P k, L f = L k := by
   constructor
   · intro h
-    obtain ⟨q, hq, he⟩ := (seen_eq_true L).1 h
-    obtain ⟨f, hf, hfe⟩ := exists_first L hq
+    obtain ⟨q, hq, hP, he⟩ := (seen_eq_true L P).1 h
+    obtain ⟨f, hf, hfe⟩ := exists_first L P hq hP
     exact ⟨f, hf, hfe.trans he⟩
   · rintro ⟨f, hf, he⟩
-    exact (seen_eq_true L).2 ⟨f, ((mem_firsts L).1 hf).1, he⟩
+    have := (mem_firsts L P).1 hf
+    exact (seen_eq_true L P).2 ⟨f, this.1, this.2.1, he⟩
 
-theorem firsts_inj {k f g : Nat} (hf : f ∈ firsts L k) (hg : g ∈ firsts L k) (he : L f = L g) :
+theorem firsts_inj {k f g : Nat} (hf : f ∈ firsts L P k) (hg : g ∈ firsts L P k) (he : L f = L g) :
     f = g := by
-  have hf' := (mem_firsts L).1 hf
-  have hg' := (mem_firsts L).1 hg
+  have hf' := (mem_firsts L P).1 hf
+  have hg' := (mem_firsts L P).1 hg
   rcases Nat.lt_trichotomy f g with h | h | h
-  · have := (seen_eq_true L).2 ⟨f, h, he⟩; simp_all
+  · have := (seen_eq_true L P).2 ⟨f, h, hf'.2.1, he⟩; simp_all
   · exact h
-  · have := (seen_eq_true L).2 ⟨g, h, he.symm⟩; simp_all
+  · have := (seen_eq_true L P).2 ⟨g, h, hg'.2.1, he.symm⟩; simp_all
 
-theorem firsts_nodup (k : Nat) : (firsts L k).Nodup :=
+theorem firsts_nodup (k : Nat) : (firsts L P k).Nodup :=
   (List.nodup_range).filter _
 
 theorem firsts_succ (k : Nat) :
-    firsts L (k + 1) = firsts L k ++ if seen L k then [] else [k] := by
+    firsts L P (k + 1) = firsts L P k ++ if (!P k && !seen L P k) = true then [k] else [] := by
   simp only [firsts, List.range_succ, List.filter_append, List.filter_cons, List.filter_nil]
-  cases seen L k <;> rfl
 
-theorem productIn_succ (k f : Nat) :
-    productIn L P (k + 1) f = (productIn L P k f || (L k == L f && P k)) := by
-  simp [productIn, List.range_succ, List.any_append]
+theorem scanInv_init : ScanInv n L P D R I 0 (Scan.init n) := by
+  refine ⟨rfl, ?_, rfl, ?_, rfl, rfl, rfl, rfl, rfl⟩
+  · intro i; simp [Scan.init]
+  · intro v; simp [Scan.init, firsts]
 
-theorem repOf_succ (k f : Nat) :
-    repOf L P (k + 1) f =
-      if (!productIn L P k f && (L k == L f && P k)) = true then k else repOf L P k f := by
-  simp only [repOf, productIn, List.range_succ, List.find?_append, List.find?_cons, List.find?_nil]
-  cases h : List.find? (fun q => L q == L f && P q) (List.range k) with
+private theorem first_step (k : Nat) (D : Nat → Bool) (r : Nat) (hr : r = ((List.range k).find? D).getD n)
+    (hk : k < n) :
+    (if (D k && r == n) = true then k else r) = ((List.range (k + 1)).find? D).getD n := by
+  subst hr
+  rw [List.range_succ, List.find?_append]
+  cases h : (List.range k).find? D with
   | some q =>
-    have : ((List.range k).any fun q => L q == L f && P q) = true := by
-      rw [List.any_eq_true]
-      exact ⟨q, List.mem_of_find?_eq_some h, by simpa using List.find?_some h⟩
-    simp [this]
-  | none =>
-    have : ((List.range k).any fun q => L q == L f && P q) = false := by
-      rw [List.any_eq_false]
-      intro q hq
-      simpa using List.find?_eq_none.1 h q hq
-    simp only [this, Option.none_or]
-    cases (L k == L f && P k) <;> rfl
+    have : q < k := List.mem_range.1 (List.mem_of_find?_eq_some h)
+    simp [show q ≠ n by omega]
+  | none => cases hD : D k <;> simp [hD]
 
-theorem productIn_congr {k f g : Nat} (h : L f = L g) : productIn L P k f = productIn L P k g := by
-  simp [productIn, h]
-
-theorem repOf_congr {k f g : Nat} (h : L f = L g) :
-    ((List.range k).find? fun q => L q == L f && P q) = (List.range k).find? fun q => L q == L g && P q := by
-  simp [h]
-
-theorem repOf_spec (k f : Nat) :
-    (productIn L P k f = true ∧ repOf L P k f < k ∧ L (repOf L P k f) = L f ∧
-        P (repOf L P k f) = true ∧
-        ∀ q < repOf L P k f, L q = L f → P q = false) ∨
-      (productIn L P k f = false ∧ repOf L P k f = f ∧ ∀ q < k, L q = L f → P q = false) := by
-  unfold repOf productIn
-  cases h : (List.range k).find? (fun q => L q == L f && P q) with
-  | some q =>
-    left
-    rw [List.range_eq_range', List.find?_range'_eq_some] at h
-    obtain ⟨hq, hmem, hmin⟩ := h
-    simp only [Bool.and_eq_true, beq_iff_eq] at hq
-    refine ⟨?_, ?_, hq.1, hq.2, ?_⟩
-    · rw [List.any_eq_true]; exact ⟨q, by simpa [List.range_eq_range'] using hmem, by simp [hq.1, hq.2]⟩
-    · have : q ∈ List.range k := by rw [List.range_eq_range']; exact hmem
-      exact List.mem_range.1 this
-    · intro r hr he
-      have := hmin r (Nat.zero_le _) hr
-      simpa [he] using this
-  | none =>
-    right
-    have hall := List.find?_eq_none.1 h
-    refine ⟨?_, rfl, ?_⟩
-    · rw [List.any_eq_false]; intro q hq; simpa using hall q hq
-    · intro q hq he
-      simpa [he] using hall q (List.mem_range.2 hq)
-
-theorem scanInv_init : ScanInv n L P D 0 (scanInit n) := by
-  refine ⟨rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl⟩
-  intro v
-  simp [scanInit, firsts]
-
-theorem scanInv_step {k : Nat} {s : Scan} (hk : k < n) (hs : ScanInv n L P D k s) :
-    ScanInv n L P D (k + 1) (scanStep n k (L k) (P k) (D k) s) := by
-  have hretire : (if (D k && s.2.2.2.2.2.2.2 == n) = true then k else s.2.2.2.2.2.2.2) =
-      ((List.range (k + 1)).find? D).getD n := by
-    rw [hs.retire, List.range_succ, List.find?_append]
-    cases h : (List.range k).find? D with
-    | some q =>
-      have : q < k := List.mem_range.1 (List.mem_of_find?_eq_some h)
-      simp [show q ≠ n by omega]
-    | none => cases hD : D k <;> simp [hD]
-  have hproducts : (if P k = true then push32 s.2.1 k else s.2.1) =
-      encode ((List.range (k + 1)).filter P) := by
-    rw [hs.products, List.range_succ, List.filter_append]
-    cases hP : P k <;> simp [hP, encode_append]
+theorem scanInv_step {k : Nat} {s : Scan} (hk : k < n) (hs : ScanInv n L P D R I k s) :
+    ScanInv n L P D R I (k + 1) (scanStep n k (I k) (L k) (P k) (D k) (R k) s) := by
+  have hretire := first_step n k D s.retire hs.retire hk
+  have hredundant := first_step n k R s.redundant hs.redundant hk
   have hreps := congrArg List.length hs.reps
-  have hvec := congrArg List.length hs.vectors
-  have hrp := congrArg List.length hs.repProduct
-  simp only [Array.length_toList, List.length_map] at hreps hvec hrp
+  simp only [Array.length_toList] at hreps
   unfold scanStep
-  rw [hs.slots (L k)]
-  cases hfi : (firsts L k).findIdx? fun f => L f == L k with
-  | none =>
-    have hne : ∀ f ∈ firsts L k, L f ≠ L k := by
-      intro f hf he
-      have := List.findIdx?_eq_none_iff.1 hfi f hf
-      simp [he] at this
-    have hseen : seen L k = false := by
-      cases h : seen L k
-      · rfl
-      · obtain ⟨f, hf, he⟩ := (seen_iff L).1 h
-        exact absurd he (hne f hf)
-    have hpk : productIn L P k k = false := by
-      cases h : productIn L P k k
-      · rfl
-      · simp only [productIn, List.any_eq_true, Bool.and_eq_true, beq_iff_eq, List.mem_range] at h
-        obtain ⟨q, hq, he, -⟩ := h
-        have := (seen_eq_true L).2 ⟨q, hq, he⟩
-        simp_all
-    have hfs := firsts_succ L k
-    rw [hseen] at hfs
-    simp only [Bool.false_eq_true, ite_false] at hfs
-    refine ⟨?_, hproducts, ?_, ?_, ?_, ?_, ?_, hretire⟩
-    · simp [hs.flags, List.range_succ, flagOf, dup, hseen]
-    · intro v
-      rw [Std.HashMap.getElem?_insert, hfs, List.findIdx?_append]
-      by_cases hv : L k = v
-      · subst hv
-        simp [hfi, hreps]
-      · simp [hv, hs.slots v]
-    · simp [hs.vectors, hfs]
-    · rw [Array.toList_push, hs.reps, hfs, List.map_append]
-      congr 1
-      · apply List.map_congr_left
-        intro f hf
-        rw [repOf_succ]
-        simp [Ne.symm (hne f hf)]
-      · simp only [List.map_cons, List.map_nil, List.cons.injEq, and_true]
-        rw [repOf_succ, hpk]
-        cases hP : P k
-        · simp only [Bool.and_false, ite_false, Bool.false_eq_true]
-          rw [repOf]
-          have : ((List.range k).find? fun q => L q == L k && P q) = none := by
-            rw [List.find?_eq_none]
-            intro q hq
-            have := (List.mem_range.1 hq)
-            simp only [productIn, List.any_eq_false, List.mem_range] at hpk
-            exact hpk q this
-          simp [this]
-        · simp
-    · rw [Array.toList_push, hs.repProduct, hfs, List.map_append]
-      congr 1
-      · apply List.map_congr_left
-        intro f hf
-        rw [productIn_succ]
-        simp [Ne.symm (hne f hf)]
-      · simp [productIn_succ, hpk]
-    · simp [hs.duplicates, List.range_succ, List.filter_append, dup, hseen]
-  | some g =>
-    obtain ⟨hg, hgL, -⟩ := List.findIdx?_eq_some_iff_getElem.1 hfi
-    have hgL : L (firsts L k)[g] = L k := by simpa using hgL
-    have hseen : seen L k = true := (seen_iff L).2 ⟨_, List.getElem_mem hg, hgL⟩
-    have hfs := firsts_succ L k
-    rw [hseen] at hfs
-    simp only [ite_true, List.append_nil] at hfs
-    have hold : s.2.2.2.2.2.1[g]! = productIn L P k k := by
-      rw [← Array.getElem!_toList, hs.repProduct, getElem!_pos _ g (by simpa using hg)]
-      simp [productIn_congr L P hgL]
-    have hother : ∀ i (hi : i < (firsts L k).length), i ≠ g → L (firsts L k)[i] ≠ L k := by
-      intro i hi hig he
-      have := firsts_inj L (List.getElem_mem hi) (List.getElem_mem hg) (he.trans hgL.symm)
-      exact hig ((List.Nodup.getElem_inj_iff (firsts_nodup L k)).1 this)
-    dsimp only
-    rw [hold]
-    refine ⟨?_, hproducts, ?_, ?_, ?_, ?_, ?_, hretire⟩
-    · simp only [hs.flags, List.range_succ, List.map_append, ByteArray.push, Array.toList_push,
-        List.map_cons, List.map_nil, flagOf, dup, hseen, Bool.true_and]
-      congr 3
-      cases (!P k || !productIn L P k k) <;> simp
+  cases hP : P k
+  · simp only [Bool.false_eq_true, ite_false]
+    rw [hs.slots (L k)]
+    have hrow : ∀ i, bit s.row i = true ↔ ∃ p < k + 1, P p = true ∧ I p = i := by
+      intro i
+      rw [hs.row i]
+      constructor
+      · rintro ⟨p, hp, h⟩; exact ⟨p, by omega, h⟩
+      · rintro ⟨p, hp, h1, h2⟩
+        refine ⟨p, ?_, h1, h2⟩
+        rcases Nat.lt_or_ge p k with h | h
+        · exact h
+        · have : p = k := by omega
+          subst this; simp_all
+    have hprod : s.products = ((List.range (k + 1)).filter P).length := by
+      simp [hs.products, List.range_succ, List.filter_append, hP]
+    cases hfi : (firsts L P k).findIdx? fun f => L f == L k with
+    | none =>
+      have hne : ∀ f ∈ firsts L P k, L f ≠ L k := by
+        intro f hf he
+        have := List.findIdx?_eq_none_iff.1 hfi f hf
+        simp [he] at this
+      have hseen : seen L P k = false := by
+        cases h : seen L P k
+        · rfl
+        · obtain ⟨f, hf, he⟩ := (seen_iff L P).1 h
+          exact absurd he (hne f hf)
+      have hfs := firsts_succ L P k
+      simp only [hP, hseen, Bool.not_false, Bool.and_self, ite_true] at hfs
+      refine ⟨?_, hrow, hprod, ?_, ?_, ?_, ?_, hretire, hredundant⟩
+      · simp [hs.flags, List.range_succ, flagOf, dup, hseen, hP]
+      · intro v
+        rw [Std.HashMap.getElem?_insert, hfs, List.findIdx?_append]
+        by_cases hv : L k = v
+        · subst hv
+          simp [hfi, hreps]
+        · simp [hv, hs.slots v]
+      · simp [hs.vectors, hfs]
+      · simp [hs.reps, hfs]
+      · simp [hs.duplicates, List.range_succ, List.filter_append, dup, hseen]
+    | some g =>
+      obtain ⟨hg, hgL, -⟩ := List.findIdx?_eq_some_iff_getElem.1 hfi
+      have hgL : L (firsts L P k)[g] = L k := by simpa using hgL
+      have hseen : seen L P k = true := (seen_iff L P).2 ⟨_, List.getElem_mem hg, hgL⟩
+      have hfs := firsts_succ L P k
+      simp only [hseen, Bool.not_true, Bool.and_false, Bool.false_eq_true, ite_false,
+        List.append_nil] at hfs
+      refine ⟨?_, hrow, hprod, ?_, ?_, ?_, ?_, hretire, hredundant⟩
+      · simp only [hs.flags, List.range_succ, List.map_append, ByteArray.push, Array.toList_push,
+          List.map_cons, List.map_nil, flagOf, dup, hseen, hP]
+        congr 3
+      · intro v; rw [hfs, hs.slots v]
+      · rw [hs.vectors, hfs]
+      · rw [hs.reps, hfs]
+      · simp [hs.duplicates, List.range_succ, List.filter_append, dup, hseen, hP]
+  · simp only [ite_true]
+    have hfs := firsts_succ L P k
+    simp only [hP, Bool.not_true, Bool.false_and, Bool.false_eq_true, ite_false,
+      List.append_nil] at hfs
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, hretire, hredundant⟩
+    · simp [hs.flags, List.range_succ, flagOf, dup, hP]
+    · intro i
+      rw [bit_mark, Bool.or_eq_true, hs.row i]
+      constructor
+      · rintro (h | ⟨p, hp, h⟩)
+        · exact ⟨k, by omega, hP, (beq_iff_eq.1 h).symm⟩
+        · exact ⟨p, by omega, h⟩
+      · rintro ⟨p, hp, h1, h2⟩
+        rcases Nat.lt_or_ge p k with h | h
+        · exact Or.inr ⟨p, h, h1, h2⟩
+        · have : p = k := by omega
+          subst this; left; simp [h2]
+    · simp [hs.products, List.range_succ, List.filter_append, hP]
     · intro v; rw [hfs, hs.slots v]
     · rw [hs.vectors, hfs]
-    · rw [hfs]
-      have hpt : ∀ i (hi : i < (firsts L k).length), repOf L P (k + 1) (firsts L k)[i] =
-          if i = g ∧ (P k && !productIn L P k k) = true then k else repOf L P k (firsts L k)[i] := by
-        intro i hi
-        rw [repOf_succ]
-        by_cases hig : i = g
-        · subst hig
-          rw [productIn_congr L P hgL, hgL]
-          cases P k <;> cases productIn L P k k <;> simp
-        · simp [hig, Ne.symm (hother i hi hig)]
-      dsimp only
-      by_cases hc : (P k && !productIn L P k k) = true
-      · rw [ite_eq_left hc, Array.set!_eq_setIfInBounds, Array.toList_setIfInBounds, hs.reps]
-        apply List.ext_getElem (by simp)
-        intro i h1 h2
-        simp only [List.getElem_map, List.getElem_set]
-        rw [hpt i (by simpa using h2)]
-        by_cases hig : i = g
-        · subst hig; simp [hc]
-        · simp [hig, Ne.symm hig]
-      · rw [ite_eq_right hc, hs.reps]
-        apply List.ext_getElem (by simp)
-        intro i h1 h2
-        simp only [List.getElem_map]
-        rw [hpt i (by simpa using h2)]
-        simp [hc]
-    · rw [hfs]
-      have hpt : ∀ i (hi : i < (firsts L k).length), productIn L P (k + 1) (firsts L k)[i] =
-          if i = g ∧ (P k && !productIn L P k k) = true then true
-          else productIn L P k (firsts L k)[i] := by
-        intro i hi
-        rw [productIn_succ]
-        by_cases hig : i = g
-        · subst hig
-          rw [productIn_congr L P hgL, hgL]
-          cases P k <;> cases productIn L P k k <;> simp
-        · simp [hig, Ne.symm (hother i hi hig)]
-      dsimp only
-      by_cases hc : (P k && !productIn L P k k) = true
-      · rw [ite_eq_left hc, Array.set!_eq_setIfInBounds, Array.toList_setIfInBounds, hs.repProduct]
-        apply List.ext_getElem (by simp)
-        intro i h1 h2
-        simp only [List.getElem_map, List.getElem_set]
-        rw [hpt i (by simpa using h2)]
-        by_cases hig : i = g
-        · subst hig; simp [hc]
-        · simp [hig, Ne.symm hig]
-      · rw [ite_eq_right hc, hs.repProduct]
-        apply List.ext_getElem (by simp)
-        intro i h1 h2
-        simp only [List.getElem_map]
-        rw [hpt i (by simpa using h2)]
-        simp [hc]
-    · rw [hs.duplicates, List.range_succ, List.filter_append]
-      simp only [dup, hseen, Bool.true_and, List.filter_cons, List.filter_nil]
-      split <;> simp_all
-
+    · rw [hs.reps, hfs]
+    · simp [hs.duplicates, List.range_succ, List.filter_append, dup, hP]
 
 /-- The scan invariant holds after every prefix of the positions. -/
 theorem scanInv_fold {k : Nat} (hk : k ≤ n) :
-    ScanInv n L P D k ((List.range k).foldl (fun s p => scanStep n p (L p) (P p) (D p) s)
-      (scanInit n)) := by
+    ScanInv n L P D R I k ((List.range k).foldl
+      (fun s p => scanStep n p (I p) (L p) (P p) (D p) (R p) s) (Scan.init n)) := by
   induction k with
-  | zero => exact scanInv_init n L P D
+  | zero => exact scanInv_init n L P D R I
   | succ k ih =>
     rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
-    exact scanInv_step n L P D (by omega) (ih (by omega))
+    exact scanInv_step n L P D R I (by omega) (ih (by omega))
 
 end Scan
 
