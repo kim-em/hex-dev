@@ -384,7 +384,7 @@ libraries:
   HexMvGcdTheory:
     deps: [HexMvGcd, HexMvPolyTheory]
     mathlib: true
-    done_through: 2
+    done_through: 3
     status: active
   HexMvHenselTheory:
     deps: [HexMvHensel, HexMvPolyTheory, HexPolyTheory, HexPolyZTheory]
