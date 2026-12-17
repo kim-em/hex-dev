@@ -10,8 +10,9 @@ lowest terms with a monic denominator. It provides field arithmetic,
 partial evaluation, formal differentiation, the split into polynomial part
 and proper fraction, coefficient-field transport, and Bézout certificates
 that let the kernel check a normalization without a gcd search. It depends on
-[`hex-poly`](https://github.com/leanprover/hex-poly) and
-[`hex-poly-fast`](https://github.com/leanprover/hex-poly-fast) and does not
+[`hex-poly`](https://github.com/leanprover/hex-poly),
+[`hex-poly-fast`](https://github.com/leanprover/hex-poly-fast) and
+[`hex-poly-z-gcd`](https://github.com/leanprover/hex-poly-z-gcd) and does not
 import Mathlib. See
 [`hex-rational-fn-theory`](https://github.com/leanprover/hex-rational-fn-theory)
 for the equivalence with Mathlib's `RatFunc K`.

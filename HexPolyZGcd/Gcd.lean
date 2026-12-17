@@ -1362,6 +1362,21 @@ def ratGcd (f h : DensePoly Rat) : DensePoly Rat :=
   let g := toRatPoly (gcd fInt hInt)
   if g.isZero then 0 else DensePoly.scale g.leadingCoeff⁻¹ g
 
+/-- `ratGcd` is the monic associate of the integer gcd of two integer
+polynomials that are nonzero rational multiples of its inputs. -/
+theorem ratGcd_cleared (f h : DensePoly Rat) :
+    ∃ (F H : ZPoly) (cf ch : Rat), cf ≠ 0 ∧ ch ≠ 0 ∧
+      toRatPoly F = DensePoly.scale cf f ∧ toRatPoly H = DensePoly.scale ch h ∧
+      ratGcd f h = DensePoly.monicize (toRatPoly (gcd F H)) := by
+  have hpos : ∀ g : DensePoly Rat, ((ratDen g : Nat) : Rat) ≠ 0 := by
+    intro g hz
+    have := ratDenPos g
+    have : (ratDen g : Nat) = 0 := by exact_mod_cast hz
+    omega
+  exact ⟨clearRat (ratDen f) f, clearRat (ratDen h) h, (ratDen f : Rat), (ratDen h : Rat),
+    hpos f, hpos h, toRatPoly_clearRat _ f (coeffDenDvdRatDen f),
+    toRatPoly_clearRat _ h (coeffDenDvdRatDen h), rfl⟩
+
 /-! Small executable pins for the degenerate contracts and content handling. -/
 
 -- Mandatory structural inputs are tagged before generic dispatch.  These
