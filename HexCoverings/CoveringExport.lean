@@ -120,10 +120,11 @@ def checkNodeM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (φ : Ker
     let (cell, members, point) := node.head
     let (some rc, some cs) := (cell.resolve chain, point.counts) | return false
     let path' := path ++ [{ cell := rc, family := fam, members }]
+    let len := fam.length
     unless point.sample.coords.length == k + 1 &&
-        members.all (· < fam.length) &&
+        members.all (· < len) &&
         memPath cs path && rc.mem cs (k + 1) fam &&
-        checkSector cs (k + 1) fam pts members cell &&
+        checkSectorWalk cs (k + 1) fam pts members cell &&
         childOK op fam members cs (k + 1) do
       return false
     match node with
@@ -201,8 +202,8 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
     let nodes ← children.mapM fun t => do
       tick
       let info := t.info
-      let members ← need (info.boundary.mapM fun p => famIdx[p.termsList]?)
-        "internal error: a boundary polynomial outside the family"
+      let members := Cert.sortIndices (← need (info.boundary.mapM fun p => famIdx[p.termsList]?)
+        "internal error: a boundary polynomial outside the family")
       let cell ← need (match info.cell with
         | .section r => (at? r).map Cell.section
         | .sector lo hi => do pure (Cell.sector (← lo.mapM at?) (← hi.mapM at?)))

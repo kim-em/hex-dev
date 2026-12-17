@@ -1071,6 +1071,8 @@ theorem node_sound (hL : Lifting op Inv) (hφ : φ.Valid n) {fuel : ℕ}
     subst hres
     simp only [Bool.and_eq_true, beq_iff_eq, List.all_eq_true, decide_eq_true_eq] at h
     obtain ⟨⟨⟨⟨⟨⟨hlen, hml⟩, hmp⟩, hcm⟩, hsec⟩, hop⟩, hrest⟩ := h
+    rw [Hex.Coverings.Covering.checkSectorWalk_eq (Point.counts_coherent hpc)
+      (fun p hp ↦ (hpts p hp).elim fun _ h ↦ h.1.1.coherent)] at hsec
     obtain ⟨I, θ, hI, hθ, hcs, hs⟩ := Point.counts_sound hpc
     set y := samplePoint node.head.2.2.sample.coords θ
     have hylen : y.length = k + 1 := by simp [y, samplePoint, hlen]

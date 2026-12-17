@@ -28,15 +28,6 @@ theorem Fact.check_coord {s : LiteralSample} {j : ℕ} {f : KPoly} {fact : Fact}
   | none => simp [Fact.check, hcj] at h
   | some _ => exact (List.getElem?_eq_some_iff.1 hcj).1
 
-theorem lookup_mem {cs : Cert.Counts} {j : ℕ} {f : KPoly} {c : Count}
-    (h : Cert.lookup cs j f = some c) : (j, f, c) ∈ cs := by
-  simp only [Cert.lookup, Option.map_eq_some_iff] at h
-  obtain ⟨⟨j', f', c'⟩, hfind, rfl⟩ := h
-  have hp := List.find?_some hfind
-  simp only [Bool.and_eq_true, beq_iff_eq] at hp
-  obtain ⟨rfl, rfl⟩ := hp
-  exact List.mem_of_find?_eq_some hfind
-
 theorem mem_of_mapM {α β : Type*} {g : α → Option β} :
     ∀ {l : List α} {l' : List β}, l.mapM g = some l' → ∀ b ∈ l', ∃ a ∈ l, g a = some b
   | [], l', h => by simp at h; subst h; simp
@@ -65,7 +56,7 @@ theorem Point.counts_sound {p : Cert.Point} {cs : Cert.Counts} (h : p.counts = s
   · rename_i hcheck
     obtain ⟨hcs, I, hI, θ, hθ⟩ := LiteralSample.check_sound hcheck
     refine ⟨I, θ, hI, hθ, hcs, fun j f c hc ↦ ?_⟩
-    obtain ⟨⟨j', f', fa⟩, -, hfa⟩ := mem_of_mapM h _ (lookup_mem hc)
+    obtain ⟨⟨j', f', fa⟩, -, hfa⟩ := mem_of_mapM h _ hc
     simp only [Option.map_eq_some_iff, Prod.mk.injEq] at hfa
     obtain ⟨c', hc', h1, h2, h3⟩ := hfa
     subst j' f' c'
@@ -81,6 +72,12 @@ theorem Point.counts_sound {p : Cert.Point} {cs : Cert.Counts} (h : p.counts = s
     rw [hbd]
     exact hcount
   · contradiction
+
+/-- The counts of a checked point are coherent: two facts of one member agree. -/
+theorem Point.counts_coherent {p : Cert.Point} {cs : Cert.Counts} (h : p.counts = some cs) :
+    Cert.Coherent cs := by
+  obtain ⟨_, _, -, -, -, hs⟩ := Point.counts_sound h
+  exact Sees.coherent hs
 
 /-- A subfamily of a level over the base `S`, padded by zeros. -/
 noncomputable abbrev subBase {k : ℕ} (fam : List KPoly) (members : List ℕ) (S : Set (Fin k → ℝ)) :
@@ -158,7 +155,7 @@ theorem checkSector_valid (D : RootStack (onBase fam (pathSet path k)))
       | some c =>
         simp only [hl] at hg'
         simp at hg'
-        have hc := (hs (k + 1) _ c hl).2.2.2
+        have hc := (hs (k + 1) _ c (Cert.lookup_some hl)).2.2.2
         simp only [Nat.add_sub_cancel] at hc
         rw [← hfg, famFibre_take (by omega) hx] at hc
         rcases hg' with hz | htot

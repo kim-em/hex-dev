@@ -154,10 +154,11 @@ def ablNode (mode : Nat) (op : Covering.Operator) (n : Nat) (φ : Kernel.Body) :
     match cell.resolve chain, point.counts with
     | some rc, some cs =>
       let path' := path ++ [{ cell := rc, family := fam, members }]
+      let len := fam.length
       point.sample.coords.length == k + 1 &&
-      members.all (· < fam.length) &&
+      members.all (· < len) &&
       Cert.memPath cs path && rc.mem cs (k + 1) fam &&
-      Covering.checkSector cs (k + 1) fam pts members cell &&
+      Covering.checkSectorWalk cs (k + 1) fam pts members cell &&
       Covering.childOK op fam members cs (k + 1) &&
       match node with
       | .conflict _ _ _ atoms => Cert.checkConflict n φ path' (k + 1) point.sample atoms
