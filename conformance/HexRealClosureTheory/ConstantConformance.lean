@@ -19,24 +19,28 @@ Checks `RealContext.constant` on the registered Liouville provider for
 The search-progress premises of the constructor are proved for this provider in
 the theory library, so this module imports `HexOrderedFnTheory`.
 
-- **Oracle:** none (expected signs are hand calculations from the series:
-  `81/64 < liouvilleNumber 2 < 81/64 + 2^(-23)`)
+- **Oracle:** none (expected values are hand calculations from the series:
+  `81/64 + 2^(-24) < liouvilleNumber 2 < 81/64 + 2^(-24) + 2^(-119)`)
 - **Mode:** always
-- **Covered operations:** `RealContext.constant`, `RealContext.approx`, and `Element.sign`
-  over the constant's `Context.real`
+- **Covered operations:**
+  - `RealContext.constant`, on keys of versions `1`, `0` and `2^64`
+  - `RealContext.approx` of the constant, at widths `2^(-10)`, `2^(-30)`, `2^(-50)`, `0` and `-1`
+  - `Element.sign` over the constant's `Context.real`, with spot values pinned by `#guard_msgs`
+    for `X - 5/4`, `X - 13/10` (typical), `X - X` (zero) and the adversarial offsets below
 - **Covered properties:**
-  - the constant extends the key list of the rational prefix by its key
-  - the signs of `X - 5/4` and `X - 13/10`, and of the adversarial offsets below, equal the
-    hand-calculated signs of `liouvilleNumber 2 - c` (spot values, pinned with `#guard_msgs`)
+  - the constant extends the empty key list of the rational prefix by its key
+  - `X - 81/64` is positive in each constructed context
   - the sign is multiplicative and odd on the checked elements
-  - `approx` at width `δ` returns bounds of width at most `δ` that meet
-    `[81/64, 81/64 + 2^(-23)]`
+  - `approx` returns ordered bounds of width at most the request, or at most `1` for a
+    nonpositive request, that lie within `2^(-119)` of `81/64 + 2^(-24)` from the correct side
 - **Covered edge cases:**
   - zero, as `X - X`, has sign `0`
+  - key version `0`, and nonpositive widths `0` and `-1`
   - an unregistered key name is not present in the registry
 - **Adversarial cases:**
   - `X - 81/64` and `X - (81/64 + 2^(-23))`, whose values are `≈ ±2^(-24)`, so the sign needs
     the `i = 4` term of the series
+  - key version `2^64`
 -/
 
 namespace Hex.RealClosure.BaseContext.ConstantConformance
@@ -45,12 +49,12 @@ open OrderedFn OrderedFn.Oracle
 
 local instance (priority := 2000) : Lean.Grind.Field Rat := Lean.Grind.instFieldRat
 
-private def key : ConstantKey := ⟨"liouville", 1⟩
+private def key (version : Nat) : ConstantKey := ⟨"liouville", version⟩
 private def registry : Registry := fun k =>
   if k.name = "liouville" then some OrderedFn.LiouvilleTests.provider else none
 private abbrev prefixContext := RealContext.rational registry
 
-private theorem present : (registry key).isSome = true := by
+private theorem present (version : Nat) : (registry (key version)).isSome = true := by
   simp [registry, key]
 
 private theorem cast_source (F G : Lean.Grind.Field Rat) (h : F = G)
@@ -61,59 +65,68 @@ private theorem cast_source (F G : Lean.Grind.Field Rat) (h : F = G)
   cases h
   rfl
 
-private theorem source_eq :
-    prefixContext.source key present = OrderedFn.LiouvilleCoreTests.registered.source := by
+private theorem source_eq (version : Nat) :
+    prefixContext.source (key version) (present version) =
+      OrderedFn.LiouvilleCoreTests.registered.source := by
   simp only [OrderedFn.LiouvilleCoreTests.registered,
     cast_source _ _ HexRationalFnTheory.ratField_eq]
   rfl
 
-private theorem signProgress (f : RationalFn Rat) :
-    Acc (Next (Real.attempt (prefixContext.source key present) f)) 0 := by
+private theorem signProgress (version : Nat) (f : RationalFn Rat) :
+    Acc (Next (Real.attempt (prefixContext.source (key version) (present version)) f)) 0 := by
   rw [source_eq]
   exact OrderedFn.LiouvilleCoreTests.registered.signProgress f
 
-private theorem approxProgress (f : RationalFn Rat) (δ : Rat) :
-    Acc (Next (Real.approxAttempt (prefixContext.source key present)
+private theorem approxProgress (version : Nat) (f : RationalFn Rat) (δ : Rat) :
+    Acc (Next (Real.approxAttempt (prefixContext.source (key version) (present version))
       f (Real.requestWidth δ))) 0 := by
   rw [source_eq]
   exact OrderedFn.LiouvilleCoreTests.registered.approxProgress f δ
 
-private abbrev constant := prefixContext.constant key present signProgress approxProgress
-private abbrev context := Context.real constant
+private abbrev constant (version : Nat) :=
+  prefixContext.constant (key version) (present version) (signProgress version)
+    (approxProgress version)
+private abbrev context (version : Nat) := Context.real (constant version)
 
 /-- The element `X - c` of the constant's field, whose value is `liouvilleNumber 2 - c`. -/
-private def offset (c : Rat) : Element context := ⟨RationalFn.X - RationalFn.C c⟩
+private def offset (version : Nat) (c : Rat) : Element (context version) :=
+  ⟨RationalFn.X - RationalFn.C c⟩
 
 /-- `81/64`, the partial sum through `i = 3`. -/
 private def partial3 : Rat := 81 / 64
 
-#guard constant.chain.keys == [key]
+/-- `81/64 + 2^(-24)`, the partial sum through `i = 4`. -/
+private def partial4 : Rat := partial3 + 1 / 2 ^ 24
+
+#guard prefixContext.chain.keys == []
+#guard [1, 0, 2 ^ 64].all fun v => (constant v).chain.keys == [key v]
+#guard (offset 1 partial3).sign == 1 && (offset 0 partial3).sign == 1 &&
+  (offset (2 ^ 64) partial3).sign == 1
 #guard !(registry ⟨"pi", 1⟩).isSome
 
-/-- Signs of `X - 5/4`, `X - 13/10`, `X - 81/64`, `X - (81/64 + 2^(-23))` and `X - X`. -/
-private def signs : List Int :=
-  [(offset (5 / 4)).sign, (offset (13 / 10)).sign, (offset partial3).sign,
-    (offset (partial3 + 1 / 2 ^ 23)).sign, (offset 0 - offset 0).sign]
+/-- `X - 5/4`, `X - 13/10`, `X - 81/64`, `X - (81/64 + 2^(-23))` and `X - X`. -/
+private def elements : List (Element (context 1)) :=
+  [5 / 4, 13 / 10, partial3, partial3 + 1 / 2 ^ 23].map (offset 1) ++
+    [offset 1 0 - offset 1 0]
 
 /-- info: [1, -1, 1, -1, 0] -/
-#guard_msgs in #eval signs
+#guard_msgs in #eval elements.map Element.sign
 
-/-- The sign is multiplicative and odd on products and negations of the offsets. -/
+/-- The sign is multiplicative and odd on products and negations of the elements. -/
 private def multiplicative : Bool :=
-  let xs := [offset (5 / 4), offset (13 / 10), offset partial3,
-    offset (partial3 + 1 / 2 ^ 23), offset 0 - offset 0]
-  xs.all fun a => (-a).sign == -a.sign && xs.all fun b => (a * b).sign == a.sign * b.sign
+  elements.all fun a =>
+    (-a).sign == -a.sign && elements.all fun b => (a * b).sign == a.sign * b.sign
 
 #guard multiplicative
 
-/-- Bounds for the constant itself at widths `2^(-10)`, `2^(-30)` and `2^(-50)` are ordered,
-have width at most the request and meet `[81/64, 81/64 + 2^(-23)]`. -/
+/-- Bounds for the constant itself are ordered, have width at most the normalized request,
+and lie within `2^(-119)` of `partial4` from above. -/
 private def approxChecks : List Bool :=
-  [1 / 2 ^ 10, 1 / 2 ^ 30, 1 / 2 ^ 50].map fun (δ : Rat) =>
-    let b := constant.approx RationalFn.X δ
-    decide (b.lower ≤ b.upper) && decide (b.upper - b.lower ≤ δ) &&
-      decide (partial3 ≤ b.upper) && decide (b.lower ≤ partial3 + 1 / 2 ^ 23)
+  [1 / 2 ^ 10, 1 / 2 ^ 30, 1 / 2 ^ 50, 0, -1].map fun (δ : Rat) =>
+    let b := (constant 1).approx RationalFn.X δ
+    decide (b.lower ≤ b.upper) && decide (b.upper - b.lower ≤ Real.requestWidth δ) &&
+      decide (partial4 < b.upper) && decide (b.lower < partial4 + 1 / 2 ^ 119)
 
-#guard approxChecks == [true, true, true]
+#guard approxChecks == [true, true, true, true, true]
 
 end Hex.RealClosure.BaseContext.ConstantConformance
