@@ -51,7 +51,9 @@ inductive RequestedView where
 
 /-- Stable provider identity: declaration name plus a configuration version. -/
 structure ProviderId where
+  /-- The declaration name of the provider. -/
   name : Name
+  /-- The configuration version, distinguishing configurations of one provider. -/
   version : Nat := 0
   deriving Repr, BEq, DecidableEq, Hashable, Inhabited
 
@@ -120,9 +122,14 @@ inductive ProviderOutcome (α : Type) where
 /-- A transformed value whose equality proof holds under the listed
 conditions. -/
 structure ConditionalResult where
+  /-- The quoted result value. -/
   value : Expr
+  /-- The equality proof, valid under `conditions`. -/
   proof : Expr
+  /-- The conditions the proof depends on. -/
   conditions : Array Condition
+  /-- The sealed atom environment, as presentation data and valuation for the
+  source and proof. -/
   atoms : Array Expr
   deriving Inhabited
 
@@ -153,10 +160,16 @@ inductive PropertyEvidence where
 its justification. A failed certificate is never replaced with a weaker claim
 about the display value. -/
 structure PropertyResult where
+  /-- The computed display value. -/
   value : Expr
+  /-- The library-specific property of the value. -/
   property : Expr
+  /-- The justification of the property: a checked certificate plus its
+  soundness theorem, or a direct correctness theorem. -/
   evidence : PropertyEvidence
+  /-- The conditions the property depends on, if any. -/
   conditions : Array Condition := #[]
+  /-- The budget the request consumed. -/
   usage : BudgetUsage := Budget.zero
   deriving Inhabited
 
@@ -199,29 +212,19 @@ def usage : ProviderOutcome α → BudgetUsage
 
 end ProviderOutcome
 
-namespace Condition
-
-/-- Provenance identity: provider, source subexpression, operation, and
-reason. -/
-def sameProvenance (a b : Condition) : Bool :=
-  a.provider == b.provider && Meta.Sym.isSameExpr a.source b.source &&
-    a.operation == b.operation && a.reason == b.reason
-
-/-- Deduplication identity: provenance together with canonical proposition
-identity. -/
-def sameCondition (a b : Condition) : Bool :=
-  sameProvenance a b && Meta.Sym.isSameExpr a.proposition b.proposition
-
-end Condition
-
-/-- The deduplication identity of a condition as a hashable key: provider,
-source and proposition pointers, operation, and reason. Two conditions have
-equal keys exactly when `Condition.sameCondition` holds. -/
+/-- The deduplication identity of a condition as a hashable key: its provenance
+(provider, source subexpression, operation and reason) together with its
+canonical proposition, with the source and proposition compared by pointer. -/
 structure ConditionKey where
+  /-- The provider that introduced the condition. -/
   provider : Name
+  /-- The source subexpression, compared by pointer. -/
   source : Meta.Sym.ExprPtr
+  /-- The operation that introduced the condition. -/
   operation : String
+  /-- Why the operation needs the condition. -/
   reason : String
+  /-- The canonical proposition, compared by pointer. -/
   proposition : Meta.Sym.ExprPtr
   deriving BEq, Hashable
 
@@ -233,7 +236,9 @@ def Condition.key (c : Condition) : ConditionKey :=
 /-- A condition list in first-occurrence order together with the keys of its
 entries, so each insertion is an expected constant-time membership test. -/
 structure Conditions where
+  /-- The conditions, in first-occurrence order. -/
   items : Array Condition := #[]
+  /-- The keys of `items`. -/
   keys : Std.HashSet ConditionKey := {}
 
 /-- Append a condition unless an equal one is already present. The first
@@ -246,6 +251,7 @@ linear time. -/
 def dedupConditions (cs : Array Condition) : Array Condition :=
   (cs.foldl Conditions.add {}).items
 
+/-- Deduplication never lengthens a condition list. -/
 theorem dedupConditions_size_le (cs : Array Condition) :
     (dedupConditions cs).size ≤ cs.size := by
   unfold dedupConditions

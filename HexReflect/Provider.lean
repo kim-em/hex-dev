@@ -79,12 +79,17 @@ carrier, and the proof of `CoeffLaws`. The executable conversion keeps the
 integer coefficients produced by normalization; the quoted polynomial maps
 them through `ofInt`. -/
 structure CoeffProvider where
+  /-- The provider's identity. -/
   id : ProviderId
   /-- The quoted coefficient type `C : Type`. -/
   coeffType : Expr
+  /-- The quoted `Zero C` instance. -/
   zeroInst : Expr
+  /-- The quoted `Add C` instance. -/
   addInst : Expr
+  /-- The quoted `BEq C` instance. -/
   beqInst : Expr
+  /-- The quoted `LawfulBEq C` instance for `beqInst`. -/
   lawfulBEqInst : Expr
   /-- The quoted coefficient map `Int → C`. -/
   ofInt : Expr

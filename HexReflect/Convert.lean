@@ -109,6 +109,7 @@ def monoExps? (n : Nat) : Mon → Option (List Nat)
   | .unit => some (List.replicate n 0)
   | .mult pw m => if pw.x < n then (monoExps? n m).map (·.modify pw.x (· + pw.k)) else none
 
+/-- A specification exponent list has one entry per variable. -/
 theorem length_monoExps {n : Nat} : ∀ {m : Mon} {l : List Nat}, monoExps? n m = some l → l.length = n
   | .unit, l, h => by simp only [monoExps?, Option.some.injEq] at h; subst h; simp
   | .mult pw m, l, h => by
@@ -160,6 +161,7 @@ theorem monoExps_of_expsFrom {n : Nat} : ∀ {m : Mon} {pos : Nat} {l : List Nat
       omega
     · cases h
 
+/-- The one-pass exponent list from position `0` has one entry per variable. -/
 theorem length_expsFrom {n : Nat} {m : Mon} {l : List Nat} (h : expsFrom n 0 m = some l) :
     l.length = n := by
   simpa using length_monoExps (monoExps_of_expsFrom (Nat.zero_le n) h)
@@ -192,6 +194,7 @@ theorem monoOfMon_eq (n : Nat) (m : Mon) : monoOfMon? n m = monoSpec? n m := by
     simp [monoSpec?, hs, toMono, length_expsFrom hl]
   · rfl
 
+/-- The unit monomial is the zero exponent vector. -/
 theorem monoSpec?_unit (n : Nat) : monoSpec? n .unit = some Mono.zero := by
   simp only [monoSpec?, monoExps?, Option.map_some, Option.some.injEq, toMono,
     List.length_replicate, dite_true]
@@ -200,6 +203,8 @@ theorem monoSpec?_unit (n : Nat) : monoSpec? n .unit = some Mono.zero := by
   change (List.replicate n 0)[i]'(by simpa using hi) = _
   simp [Mono.zero]
 
+/-- Adding `k` to entry `x` of an exponent list of length `n` multiplies its
+monomial by the `k`-th power of variable `x`. -/
 theorem toMono_modify {n : Nat} (x k : Nat) (hx : x < n) (l : List Nat) (hl : l.length = n) :
     toMono n (l.modify x (· + k)) = Mono.mul (Mono.scale k (Mono.unit ⟨x, hx⟩)) (toMono n l) := by
   have hb : (l.modify x (· + k)).length = n := by rw [List.length_modify, hl]
@@ -221,6 +226,8 @@ theorem toMono_modify {n : Nat} (x k : Nat) (hx : x < n) (l : List Nat) (hl : l.
   · subst h; simp; omega
   · simp [h, Ne.symm h]
 
+/-- The specification of a product monomial: the power of an in-range variable
+times the specification of the rest, and `none` for an out-of-range variable. -/
 theorem monoSpec?_mult (n : Nat) (pw : Power) (m : Mon) :
     monoSpec? n (.mult pw m) =
       if h : pw.x < n then
@@ -294,27 +301,26 @@ def LiteralPower.describe (s : LiteralPower) : String :=
   s!"a power of a {s.base}-bit literal to the exponent {s.exponent}"
 
 /-- The `Poly` operations of one normalization mode: core's integer operations,
-or their forms modulo a characteristic. `scalar` is the value a scalar takes
-before it multiplies coefficients. -/
+or their forms modulo a characteristic. -/
 structure PolyOps where
+  /-- Sum of two polynomials. -/
   combine : Poly → Poly → Poly
+  /-- Product of an integer constant and a polynomial. -/
   mulConst : Int → Poly → Poly
+  /-- Product of a coefficient times a monomial and a polynomial. -/
   mulMon : Int → Mon → Poly → Poly
-  scalar : Int → Int
 
 /-- The operations of `Expr.toPoly`. -/
 def PolyOps.int : PolyOps where
   combine := Poly.combine
   mulConst := Poly.mulConst
   mulMon := Poly.mulMon
-  scalar := id
 
 /-- The operations of `Expr.toPolyC c`. -/
 def PolyOps.mod (c : Nat) : PolyOps where
   combine p q := p.combineC q c
   mulConst k p := p.mulConstC k c
   mulMon k m p := p.mulMonC k m c
-  scalar k := k % c
 
 section NormalizeM
 
@@ -325,6 +331,8 @@ of `p₁`. -/
 def mulM (o : PolyOps) (p₁ p₂ : Poly) : m Poly :=
   go p₁ (.num 0)
 where
+  /-- Add `p₂` times every term of the first argument to the accumulator, calling
+  `tick` at every term. -/
   go : Poly → Poly → m Poly
     | .num k, acc => do
       tick
@@ -339,6 +347,8 @@ def powM (o : PolyOps) (p : Poly) : Nat → m Poly
   | 0 => pure (.num 1)
   | k + 1 => loop k p
 where
+  /-- Multiply the accumulator by `p` the given number of times, calling `tick`
+  at every step. -/
   loop : Nat → Poly → m Poly
     | 0, acc => pure acc
     | j + 1, acc => do
@@ -397,6 +407,7 @@ def normalizeM (char? : Option Nat) (e : RingExpr) : m Poly :=
 
 end NormalizeM
 
+/-- With a pure `tick`, `mulM` with core's integer operations is `Poly.mul`. -/
 theorem mulM_int (p₁ p₂ : Poly) :
     mulM (m := Id) (pure ()) .int p₁ p₂ = p₁.mul p₂ := by
   unfold mulM Poly.mul
@@ -405,6 +416,7 @@ theorem mulM_int (p₁ p₂ : Poly) :
   | num k => rfl
   | add k mo p ih => exact ih _
 
+/-- With a pure `tick`, `mulM` with the operations modulo `c` is `Poly.mulC`. -/
 theorem mulM_mod (c : Nat) (p₁ p₂ : Poly) :
     mulM (m := Id) (pure ()) (.mod c) p₁ p₂ = p₁.mulC p₂ c := by
   unfold mulM Poly.mulC
@@ -413,6 +425,8 @@ theorem mulM_mod (c : Nat) (p₁ p₂ : Poly) :
   | num k => rfl
   | add k mo p ih => exact ih _
 
+/-- With a pure `tick` and integer operations, `j` steps of the power loop from
+`p.pow (i + 1)` reach `p.pow (i + 1 + j)`. -/
 theorem powM_loop_int (p : Poly) :
     ∀ j i, powM.loop (m := Id) (pure ()) .int p j (p.pow (i + 1)) =
       p.pow (i + 1 + j)
@@ -425,6 +439,8 @@ theorem powM_loop_int (p : Poly) :
     congr 1
     omega
 
+/-- With a pure `tick` and the operations modulo `c`, `j` steps of the power loop
+from `p.powC (i + 1) c` reach `p.powC (i + 1 + j) c`. -/
 theorem powM_loop_mod (c : Nat) (p : Poly) :
     ∀ j i, powM.loop (m := Id) (pure ()) (.mod c) p j (p.powC (i + 1) c) =
       p.powC (i + 1 + j) c
@@ -437,6 +453,7 @@ theorem powM_loop_mod (c : Nat) (p : Poly) :
     congr 1
     omega
 
+/-- With a pure `tick`, `powM` with core's integer operations is `Poly.pow`. -/
 theorem powM_int (p : Poly) (k : Nat) :
     powM (m := Id) (pure ()) .int p k = p.pow k := by
   cases k with
@@ -446,6 +463,7 @@ theorem powM_int (p : Poly) (k : Nat) :
     rw [show p.pow (0 + 1) = p from rfl, show 0 + 1 + k = k + 1 by omega] at h
     exact h
 
+/-- With a pure `tick`, `powM` with the operations modulo `c` is `Poly.powC`. -/
 theorem powM_mod (c : Nat) (p : Poly) (k : Nat) :
     powM (m := Id) (pure ()) (.mod c) p k = p.powC k c := by
   cases k with
@@ -455,6 +473,7 @@ theorem powM_mod (c : Nat) (p : Poly) (k : Nat) :
     rw [show p.powC (0 + 1) c = p from rfl, show 0 + 1 + k = k + 1 by omega] at h
     exact h
 
+/-- With pure `tick` and `guard`, `toPolyM` is core's `Expr.toPoly`. -/
 theorem toPolyM_pure (e : RingExpr) :
     toPolyM (m := Id) (pure ()) (fun _ => pure ()) e = e.toPoly := by
   induction e with
@@ -473,6 +492,7 @@ theorem toPolyM_pure (e : RingExpr) :
         | rfl
         | (simp only [toPolyM] at ih ⊢; rw [ih]; simp only [powM_int]; rfl)
 
+/-- With pure `tick` and `guard`, `toPolyCM c` is core's `Expr.toPolyC c`. -/
 theorem toPolyCM_pure (c : Nat) (e : RingExpr) :
     toPolyCM (m := Id) (pure ()) (fun _ => pure ()) c e = e.toPolyC c := by
   unfold Expr.toPolyC
@@ -506,6 +526,8 @@ def convertTerms? (n : Nat) (char? : Option Nat) (e : RingExpr) :
     Option (List (Mono n × Int)) :=
   if Nat.ble (RingExpr.varBound e) n then polyTerms? n (normalize char? e) else none
 
+/-- A successful `convertTerms?` is the term list `polyTerms?` reads off the
+normalized polynomial. -/
 theorem polyTerms_of_convertTerms {n : Nat} {char? : Option Nat} {e : RingExpr}
     {ts : List (Mono n × Int)} (h : convertTerms? n char? e = some ts) :
     polyTerms? n (normalize char? e) = some ts := by

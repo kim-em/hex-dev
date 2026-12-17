@@ -18,6 +18,7 @@ import HexReflect.TestProviders
 
 * budgets: `BudgetState.charge`, `BudgetState.check`, and exhaustion reports;
 * conditions: `Conditions.add`, `dedupConditions`, and `dischargeConditions`;
+* result records: `PropertyResult` with each `PropertyEvidence` form;
 * pure conversion: `RingExpr.size`, `RingExpr.varBound`, `RingExpr.termBound`,
   `RingExpr.satPow`, `normalizeM`, `monoOfMon?`, `polyTerms?`, `convertTerms?`,
   `convert?`, and `ofIntTerms`;
@@ -256,6 +257,33 @@ private def propB : Lean.Expr := mkConst ``False
 #guard (dedupConditions #[cond propB `p "r", cond propA `p "r", cond propB `p "r"]).map
   (·.proposition.constName!) == #[``False, ``True]
 
+/-! # Property results -/
+
+-- A property result of each evidence form type-checks: a direct theorem proves
+-- the property, and a soundness theorem applied to a proof that the checked
+-- certificate is `true` proves it.
+run_meta do
+  let property := mkConst ``True
+  let direct : PropertyResult :=
+    { value := mkNatLit 0, property, evidence := .theorem (mkConst ``True.intro),
+      conditions := #[cond propA `p "r"] }
+  let soundness ← Lean.Meta.withLocalDeclD `h (← Lean.Meta.mkEq (mkConst ``Bool.true)
+      (mkConst ``Bool.true)) fun h => Lean.Meta.mkLambdaFVars #[h] (mkConst ``True.intro)
+  let certified : PropertyResult :=
+    { value := mkNatLit 0, property,
+      evidence := .certificate (mkConst ``Bool.true) soundness }
+  for r in [direct, certified] do
+    let proof ← match r.evidence with
+      | .theorem proof => pure proof
+      | .certificate c soundness => do
+        pure (mkApp soundness (← Lean.Meta.mkEqRefl c))
+    Lean.Meta.check proof
+    unless ← Lean.Meta.isDefEq (← Lean.Meta.inferType proof) r.property do
+      throwError "property evidence does not prove the property"
+  unless direct.conditions.size == 1 && certified.conditions.isEmpty &&
+      certified.usage == Budget.zero do
+    throwError "property result fields"
+
 /-! # Sessions -/
 
 private def expect (ok : Bool) (message : String) : MetaM Unit := do
@@ -442,7 +470,9 @@ run_meta do
     let m ← mkFreshExprMVar intExpr (userName := `m)
     let hole ← add x m
     Hex.Reflect.run do
-      let .declined d _ ← reifyCommRing hole | throwError "expected a decline"
+      let first ← reifyCommRing hole
+      let .declined d _ := first | throwError "expected a decline"
+      expect (first.usage == Budget.zero) "a reification decline consumes no budget"
       logInfo d.toMessageData
       logInfo m!"views cached: {(← getThe Hex.Reflect.State).views.ring.size}"
       let .declined d _ ← reifyCommRing (← mkAppM ``String.append #[s, s])
@@ -452,6 +482,8 @@ run_meta do
       logInfo d.toMessageData
       let .declined d _ ← reifyCommSemiring (← add x x) | throwError "expected a decline"
       logInfo d.toMessageData
+      expect ((← declines).size == 4 && (← failures).isEmpty)
+        "the session records every decline and no failure"
 
 -- Semiring batches reify and seal, retaining the reflected expression and
 -- the atom array, and offer no ring conversion. A symbolic top-level power,
@@ -477,6 +509,9 @@ run_meta do
       logInfo m!"semiring: sealed {sr.sealed.n}, reflected {repr sr.reflected.expr}"
       logInfo m!"symbolic semiring power: {repr rp.expr}"
       expect (sr.sealed.atoms == #[n, k, p]) "atoms retained"
+      if h : 2 < sr.sealed.n then
+        expect (sr.sealed.atom ⟨2, h⟩ == p) "the atom at a sealed index"
+      else throwError "sealed size"
 
 -- One seal serves every semiring input reified before it; an input naming a
 -- variable outside the seal, reification after sealing, and a seal taken in
@@ -541,6 +576,9 @@ run_meta do
       let st ← getThe Hex.Reflect.State
       logInfo m!"cache: views {st.views.ring.size}, conversions {st.converted.size}, \
         provider selections {st.providers.size}"
+      let .success cg _ ← convert r s .grlex | throwError "conversion declined"
+      expect (cg.key.cmp == MonoOrder.grlex.quoteCmp 3 && cg.key.cmp != c1.key.cmp)
+        "the graded lexicographic comparator"
 
 -- The coefficient interpretation is part of the conversion key: an explicit
 -- provider whose interpretation is a different, definitionally equal term is a

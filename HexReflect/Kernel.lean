@@ -81,17 +81,21 @@ def ringList (k : Nat) : RingExpr → PolyList Int
   | .neg a => neg (ringList k a)
   | .pow a n => power k (ringList k a) n
 
+/-- The exponent list of an atom has one entry per variable. -/
 theorem length_unitExp (k i : Nat) : (unitExp k i).length = k := by
   induction k generalizing i with
   | zero => rfl
   | succ k ih => cases i <;> simp [unitExp, length_zeroExp, ih]
 
+/-- A replayed constant is canonical. -/
 theorem canonical_constant (k : Nat) (z : Int) : Canonical k (constant k z) :=
   smul_canonical z (one_canonical k)
 
+/-- A replayed atom is canonical. -/
 theorem canonical_atom (k i : Nat) : Canonical k (atom k i) := by
   simp [atom, Canonical, length_unitExp]
 
+/-- Exponentiation by squaring preserves canonical form. -/
 theorem canonical_powBySq (k : Nat) (p : PolyList Int) (fuel n : Nat) (hp : Canonical k p) :
     Canonical k (powBySq k p fuel n) := by
   induction fuel generalizing n with
@@ -104,6 +108,7 @@ theorem canonical_powBySq (k : Nat) (p : PolyList Int) (fuel n : Nat) (hp : Cano
       · exact mul_canonical (ih _) (ih _)
       · exact mul_canonical (mul_canonical (ih _) (ih _)) hp
 
+/-- Polynomial exponentiation preserves canonical form. -/
 theorem canonical_power (k : Nat) (p : PolyList Int) (n : Nat) (hp : Canonical k p) :
     Canonical k (power k p n) := by
   unfold power
@@ -118,6 +123,7 @@ theorem canonical_power (k : Nat) (p : PolyList Int) (n : Nat) (hp : Canonical k
     · exact canonical_powBySq k _ n n hp
   · exact canonical_powBySq k _ n n hp
 
+/-- Every replayed ring expression is canonical. -/
 theorem canonical_ringList (k : Nat) (e : RingExpr) : Canonical k (ringList k e) := by
   induction e with
   | num z | intCast z => exact canonical_constant k z
