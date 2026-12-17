@@ -654,6 +654,16 @@ at `f9800b995`, which differs from `e50a00a05` only in docstrings and names)
 gives 0.95×, 0.98×, 1.00× and 1.00×, every result hash agreeing. Later
 revisions of this branch change only docstrings, names and SPEC text.
 
+The ratios therefore include every change merged between the two revisions,
+not only this branch's. The baseline `420e084ba` does not contain #11650 (its
+merge commit `301280baa` is not an ancestor of `420e084ba`), and `e50a00a05`
+does. #11650 changes `intContentIn`, the integer content fold in the
+squarefree decomposition step `intSqfStep`, so it is on the benchmarked path
+of the squarefree-decomposition registrations (`runSquarefreeFixed`,
+`runSqfDecompFixed`, `Matrix.runSquarefree3m1to5` and the Lean
+`ComparatorCases` squarefree rows), whose B/A is 0.98× to 1.01×. Also between
+the revisions are #11569, #11580, #11624, #11665 and #11686.
+
 Earlier runs of the same script are retained:
 [`hex-mv-gcd-hensel-regression-420e084ba`](bench-results/hex-mv-gcd-hensel-regression-420e084ba/run.sh)
 (B = `86f2c4c87`, geometric mean 0.98) and
