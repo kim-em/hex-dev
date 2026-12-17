@@ -1,0 +1,13 @@
+Hex.MvHenselBench.runCoefficientSize    expected complexity: (n + 1) * (n + 1)    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f9800b9-dirty, 2026-12-17T04:57:47Z, host=hex-build
+  param  per-call   repeats  C
+      7   1.152 ms  ×2^8     C=17995.458 †
+     15   1.620 ms  ×2^8     C= 6330.077
+     31   2.552 ms  ×2^7     C= 2491.810
+     63   4.375 ms  ×2^6     C= 1068.211
+    127   7.959 ms  ×2^6     C=  485.787
+    255  15.127 ms  ×2^5     C=  230.823
+  verdict: inconclusive (cMin=230.823, cMax=6330.077, β=-1.167, looks faster than declared by ~n^1.167)
+  per-spawn floor (harness self-measurement): 37.550 ms
+  peak RSS: 66_256 kB..67_004 kB (across 6 ok row(s))
+exported to OUT/runCoefficientSize-2-B.json

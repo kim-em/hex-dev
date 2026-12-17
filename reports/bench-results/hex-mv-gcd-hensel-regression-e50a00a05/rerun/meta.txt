@@ -1,0 +1,18 @@
+A=420e084ba47166dd3a14d4b2106079cfcf031690 B=f9800b9956468acf4bb975e3bbbcd29f51d67990 cpus=96 start=2026-12-17T04:57:02Z load=139.47 95.55 90.51
+runFlintRepeatedGcd4e2m21 1 A exit 0 2026-12-17T04:57:07Z load=136.47 95.66 90.58
+runFlintRepeatedGcd4e2m21 2 B exit 0 2026-12-17T04:57:13Z load=132.11 95.43 90.53
+runFlintRepeatedGcd4e2m21 3 B exit 0 2026-12-17T04:57:17Z load=127.45 95.08 90.44
+runFlintRepeatedGcd4e2m21 4 A exit 0 2026-12-17T04:57:21Z load=127.45 95.08 90.44
+runFlintCofactor64 1 A exit 0 2026-12-17T04:57:23Z load=125.74 95.26 90.53
+runFlintCofactor64 2 B exit 0 2026-12-17T04:57:26Z load=125.74 95.26 90.53
+runFlintCofactor64 3 B exit 0 2026-12-17T04:57:28Z load=123.43 95.29 90.56
+runFlintCofactor64 4 A exit 0 2026-12-17T04:57:31Z load=123.43 95.29 90.56
+runFlintDense4d5 1 A exit 0 2026-12-17T04:57:34Z load=125.16 96.11 90.85
+runFlintDense4d5 2 B exit 0 2026-12-17T04:57:37Z load=122.75 96.09 90.88
+runFlintDense4d5 3 B exit 0 2026-12-17T04:57:40Z load=122.75 96.09 90.88
+runFlintDense4d5 4 A exit 0 2026-12-17T04:57:42Z load=121.00 96.18 90.93
+runCoefficientSize 1 A exit 0 2026-12-17T04:57:46Z load=121.00 96.18 90.93
+runCoefficientSize 2 B exit 0 2026-12-17T04:57:49Z load=119.08 96.19 90.96
+runCoefficientSize 3 B exit 0 2026-12-17T04:57:52Z load=115.55 95.84 90.88
+runCoefficientSize 4 A exit 0 2026-12-17T04:57:55Z load=115.55 95.84 90.88
+end 2026-12-17T04:57:55Z

@@ -1,0 +1,13 @@
+Hex.MvGcdBench.runFlintRepeatedGcd4e2m21    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=420e084-dirty, 2026-12-17T04:57:03Z, host=hex-build
+  repeat 0  8.281 ms  (×2^5, total 265.004 ms)
+  repeat 1  8.223 ms  (×2^5, total 263.141 ms)
+  repeat 2  8.059 ms  (×2^5, total 257.884 ms)
+  repeat 3  7.706 ms  (×2^5, total 246.585 ms)
+  repeat 4  7.757 ms  (×2^5, total 248.228 ms)
+  median: 8.059 ms    min: 7.706 ms    max: 8.281 ms
+  hash: all repeats agree
+  observed hash: 0x995b8cd911edfba5
+  expected hash: matches
+  peak RSS: 73_556 kB..74_240 kB (across 5 ok repeat(s))
+exported to OUT/runFlintRepeatedGcd4e2m21-1-A.json
