@@ -31,9 +31,13 @@ be integers, rationals, or the word-sized prime fields `ZMod64 p`.
 
 Every gcd comes with a certificate: the gcd, the two cofactors, and evidence
 that the cofactors have no common factor. A single recursive checker replays
-that evidence, and the public {name}`Hex.MvPoly.gcd` returns only gcds whose
-certificate it has accepted. The algorithms that propose candidates are
-therefore never trusted; they affect speed, not correctness.
+that evidence. Candidates from the fast algorithms are returned only after
+the checker has accepted them; the remaining branches return the
+certificate of a deterministic subresultant computation, which is proved
+once and for all to pass the checker. Either way every certificate behind
+the public {name}`Hex.MvPoly.gcd` passes the checker, and the algorithms
+that propose candidates are never trusted: they affect speed, not
+correctness.
 
 Downstream libraries use this as follows. {ref "hex-mv-hensel"}[`HexMvHensel`]
 states its irreducibility transfer with the content in a named main variable,
@@ -92,8 +96,11 @@ is needed for soundness:
 
 {docstring Hex.MvPoly.eq_mul_of_divExact?_eq_some}
 
-With lawful coefficient division the test is also complete, and
-{name}`Hex.MvPoly.instDecidableDvd` makes `d ∣ f` decidable through it.
+With lawful coefficient division the test is also complete for a nonzero
+divisor. A zero divisor is the exception: `divExact? 0 0` is `none` although
+`0 ∣ 0`, so {name}`Hex.MvPoly.instDecidableDvd`, which makes `d ∣ f`
+decidable, settles `d = 0` by testing `f = 0` and uses exact division
+otherwise.
 Here `x + y` divides `x² - y²` and `x + y + 1` does not:
 
 ```lean
@@ -169,13 +176,19 @@ tag := "hex-mv-gcd-computing"
 {name}`Hex.MvPoly.gcdCert` first handles zero and unit inputs, then divides
 out the common monomial and the gcd of the scalar contents and multiplies it
 back at the end. On the reduced pair a coefficient-specific producer
-proposes a certificate, and the result is accepted only if
-{name}`Hex.MvPoly.checkGcd` replays it for the original inputs. Over the
-integers the producer tries, in order:
+proposes a certificate, and the proposal is accepted only if
+{name}`Hex.MvPoly.checkGcd` replays it for the original inputs. When no
+reduction applies, or a proposal is missing or rejected, the dispatcher
+returns the certificate of the subresultant route described below, which
+{name}`Hex.MvPoly.prsCert_checks` proves to pass the checker without a
+runtime replay. Over the integers the producer tries, in order:
 
-1. *Arity one.* In one variable the inputs are handed to the dense integer
-   gcd of {ref "hex-poly-z-gcd"}[`HexPolyZGcd`], and the candidate it returns
-   is checked as a multivariate certificate.
+1. *Arity one.* In one variable this is a separate branch: the inputs are
+   handed to the dense integer gcd of
+   {ref "hex-poly-z-gcd"}[`HexPolyZGcd`], the candidate it returns is
+   checked as a multivariate certificate, and a rejected candidate falls
+   back to the subresultant certificate within the branch. The remaining
+   methods apply in other arities.
 2. *A one-step remainder.* A strict remainder of one input by the other is
    offered as the gcd, and the divisor itself when the division is exact.
 3. *Coprimality probes.* The inputs are evaluated at random points modulo
@@ -197,12 +210,14 @@ integers the producer tries, in order:
    degree are separate decisions of the point and prime layers.
 
 If none of these produces an accepted certificate, the result comes from
-the deterministic route: the extended subresultant PRS, recursive in the
+the deterministic route, whose certificate is not replayed at run time: the extended subresultant PRS, recursive in the
 number of variables, which is proved always to produce a certificate the
 checker accepts. Over `Rat` the inputs are first replaced by their primitive
 integer models and the integer gcd is lifted back, with Brown's method over
 `Rat` as the next attempt; over `ZMod64 p` the probes are followed by
 Brown's method over the field.
+
+{docstring Hex.MvPoly.prsCert_checks}
 
 {docstring Hex.MvPoly.GcdConfig}
 
@@ -228,7 +243,8 @@ through Gauss's lemma for polynomials over a gcd domain:
 
 {name}`Hex.MvPoly.isCoprime` tests whether the gcd is a unit,
 {name}`Hex.MvPoly.gcdList` folds the gcd over a list starting from `0`, and
-{name}`Hex.MvPoly.lcm` multiplies the gcd by both cofactors. The structural
+{name}`Hex.MvPoly.lcm` normalizes the product of the gcd and both
+cofactors. The structural
 reduction is visible in the second example: the common monomial `xy` and the
 common scalar `3` give the whole gcd.
 
@@ -285,9 +301,11 @@ tag := "hex-mv-gcd-square-free"
 %%%
 
 A polynomial is square-free when every repeated divisor is constant. The
-decomposition writes a polynomial as its scalar content times
-`a₁ a₂² ⋯ a_k^k`, keeping only the nonconstant `aᵢ`, which are square-free
-and pairwise coprime. It runs Yun's square-free algorithm in one main
+decomposition writes a polynomial as a scalar times `a₁ a₂² ⋯ a_k^k`,
+keeping only the nonconstant `aᵢ`, which are primitive, square-free and
+pairwise coprime. The primitive part is first normalized, and the unit used
+to normalize it moves into the scalar, so the scalar is the content up to
+that unit. It runs Yun's square-free algorithm in one main
 variable at a time, using gcds with partial derivatives, and splits off the
 content in that variable recursively.
 
@@ -319,12 +337,15 @@ characteristic zero or is perfect, which covers `Int`, `Rat` and `ZMod64 p`:
 
 {docstring Hex.MvPoly.radical_dvd}
 
-For `-6 (x + 1)³ (y + 2)²` the content is `-6`, the factors are listed by
-increasing multiplicity, and the radical is `(x + 1)(y + 2)`:
+For `-6 (x + 1)³ (y + 2)²` the content, a normalized gcd of the
+coefficients, is `6`, while the scalar of the decomposition is `-6`, since
+the normalization unit `-1` of the primitive part moves into it. The factors
+are listed by increasing multiplicity, and the radical is `(x + 1)(y + 2)`:
 
 ```lean
 def r : P := -6 * (x + 1) ^ 3 * (y + 2) ^ 2
 
+#guard MvPoly.content r == 6
 #guard (MvPoly.sqfDecomp r).content == -6
 #guard (MvPoly.sqfDecomp r).factors.map
     (fun a => (a.factor, a.multiplicity)) ==
@@ -364,7 +385,8 @@ example (d : MvPolynomial (Fin 2) ℤ)
 end HexMvGcdChapter
 ```
 
-Exact division decides Mathlib divisibility, and content in a named variable
+For a nonzero divisor, exact division decides Mathlib divisibility, and
+content in a named variable
 has the universal property of a gcd of the coefficients of the recursive
 view:
 

@@ -106,9 +106,12 @@ tag := "hex-mv-hensel-inputs"
 
 The witness is a solution of the partial-fraction equation
 `Σⱼ σⱼ · ∏_{k ≠ j} F_k ≡ 1` modulo the working modulus `p^l`, with
-`deg σⱼ < deg Fⱼ`; it exists when the images are pairwise coprime modulo
-`p`. {name}`Hex.MvHensel.witnessOf?` computes it by the extended Euclidean
-algorithm in `F_p[x]`, then lifts it one power of `p` at a time to `p^l`.
+`deg σⱼ < deg Fⱼ`; it exists when the images keep their degrees and are
+pairwise coprime modulo `p`. {name}`Hex.MvHensel.witnessOf?` computes it by
+the extended Euclidean algorithm in `F_p[x]`, then lifts it one power of `p`
+at a time to `p^l`. It returns `none` when an image of positive degree loses
+degree modulo `p`, when the images are not pairwise coprime there, or when
+the exponent is zero.
 
 {docstring Hex.MvHensel.witnessOf?}
 
@@ -116,8 +119,10 @@ algorithm in `F_p[x]`, then lifts it one power of `p` at a time to `p^l`.
 
 {docstring Hex.MvHensel.Failure}
 
-Validation checks, in this order: the tuple lengths and setup; that
-evaluation keeps the degree in the main variable; that the images multiply
+Validation checks, in this order: the shape of the input, meaning a
+nonempty image list with one leading coefficient and one witness entry per
+image, a positive exponent, positive degree of the target in the main
+variable, and positive degree of every image; that evaluation keeps the degree in the main variable; that the images multiply
 to the image of the target and the leading coefficients to its leading
 coefficient; that each leading coefficient evaluates to the leading
 coefficient of its image; that the prime divides no image leading
@@ -130,9 +135,14 @@ tag := "hex-mv-hensel-corrections"
 %%%
 
 Each lifting step must find corrections `Δⱼ` with
-`Σⱼ Δⱼ · ∏_{k ≠ j} f_k ≡ c`, where `c` is the current error. In one variable
+`Σⱼ Δⱼ · bⱼ ≡ c`, where `c` is the current error and `bⱼ` is the product of
+all current factors except the `j`-th, taken with the newly introduced
+variable set to zero, so that every `bⱼ` has image `∏_{k ≠ j} F_k`. Each
+`Δⱼ` must have degree below `deg Fⱼ` in the main variable. In one variable
 the witness solves it directly: multiply `c` by each `σⱼ` and reduce modulo
-`Fⱼ`, choosing symmetric representatives modulo the prime power.
+`Fⱼ`, choosing symmetric representatives modulo the prime power. This
+solves the equation when the error, reduced modulo the prime power, has
+degree below that of the product of the images.
 
 {docstring Hex.MvHensel.UniValid}
 
@@ -235,10 +245,13 @@ tag := "hex-mv-hensel-certificates"
 {docstring Hex.MvHensel.lift_progress}
 
 So a valid input either produces a checked lift or fails at reconstruction.
-Arithmetic during the lift is modulo `p^l`, and the factors are read off as
-symmetric representatives, so a coefficient of absolute value above
-`p^l / 2` comes out wrong and the final check rejects the product. The
-failure records the modulus, and {name}`Hex.MvHensel.liftWith` retries with
+Not every coefficient is reduced. In shifted coordinates, the coefficients
+of a factor that involve only the main variable come from its image, and
+those in its top main degree from the installed leading coefficient; both
+are carried exactly. Every other coefficient is written by a correction,
+as a symmetric residue modulo `p^l`. If a true shifted factor has such a
+coefficient of absolute value above `p^l / 2`, it comes out wrong, and the
+final check rejects the product. The failure records the modulus, and {name}`Hex.MvHensel.liftWith` retries with
 the exponent doubled, recomputing the witness, a bounded number of times;
 malformed inputs are not retried.
 
@@ -276,13 +289,15 @@ a checked lift is the lift.
 
 {docstring Hex.MvHensel.lift_unique}
 
-To know that a reconstruction failure means that no lift exists, the
-modulus must be large enough to represent every coefficient of every
-possible factor. {name}`Hex.MvHensel.coeffBound` bounds them: it shifts the
-target to the origin, maps it to one variable by a mixed-radix Kronecker
-substitution that is injective on its degree box, and applies the Mignotte
-bound `binom(D, D/2) · ‖T‖₂` to the resulting univariate polynomial `T` of
-degree `D`, with the Euclidean norm rounded up to an integer.
+A reconstruction failure proves that no lift exists once the modulus
+exceeds twice a bound on the coefficients of every compatible factor, taken
+in shifted coordinates. {name}`Hex.MvHensel.coeffBound` is such a bound. It
+shifts the target to the origin and considers the mixed-radix Kronecker
+substitution that sends it to one variable, injectively on its degree box.
+Without building that univariate polynomial, it reads its degree `D` and
+its squared Euclidean norm off the sparse terms of the shifted target `S`,
+and returns the Mignotte bound `binom(D, D/2) · ⌈‖S‖₂⌉`; injectivity makes
+`‖S‖₂` the norm of the Kronecker image.
 
 {docstring Hex.MvHensel.coeffBound}
 
@@ -293,7 +308,10 @@ degree `D`, with the Euclidean norm rounded up to an integer.
 {docstring Hex.MvHensel.no_lift_of_reconstruct}
 
 The bound is sufficient, not necessary. For `(x + y²)(x + 1)` at `y = 10`
-the bound is `5075`, yet the lift already succeeds modulo `101`:
+the bound is `5075`, yet the lift already succeeds modulo `101`. The
+shifted factor is `x + y² + 20y + 100`: the constant `100` comes exactly
+from the image `x + 100`, and the corrections `20` and `1` lie within
+half the modulus.
 
 ```lean
 def p101 : ZMod64.Prime where
@@ -322,10 +340,14 @@ def farInput? : Option (Input 1 Mono.lex Mono.lex) :=
     some farFactors
 ```
 
-The lift also transfers irreducibility. If the target is primitive in the
-main variable and every image is irreducible, then every lifted factor is
-irreducible, since a nontrivial splitting of a factor would evaluate to a
-splitting of its image without lowering the degree:
+The lift also transfers irreducibility. Take a valid input and a lift that
+has passed the checker, and suppose the target is primitive in the main
+variable and every image is irreducible. If a lifted factor splits as
+`g · h`, its image splits as the product of the images of `g` and `h`, so
+one of them, say that of `g`, is a unit. The image of the factor keeps its
+degree in the main variable, so the image of `g` keeps the degree of `g`,
+and `g` has main degree zero. A divisor of the target of main degree zero
+divides its content in the main variable, so primitivity makes `g` a unit:
 
 {docstring Hex.MvHensel.Irred}
 
