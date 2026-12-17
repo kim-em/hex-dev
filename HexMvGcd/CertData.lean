@@ -34,13 +34,21 @@ mutual
   inductive Coprime (R : Type u) [Lean.Grind.CommRing R] (E : Leaves.{v}) :
       (n : Nat) → (cmp : Mono n → Mono n → Ordering) →
       [Std.TransCmp cmp] → [Std.LawfulEqCmp cmp] → Type (max u v)
+    /-- One of the two polynomials is a unit. -/
     | unit {n cmp} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] : Coprime R E n cmp
+    /-- A scalar Bézout identity `u * f + v * h = 1` between two constants. -/
     | base {cmp} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
         (u v : R) : Coprime R E 0 cmp
+    /-- A polynomial Bézout identity `u * f + v * h = 1`. -/
     | bezout {n cmp} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
         (u v : MvPoly n R cmp) : Coprime R E n cmp
+    /-- Optional leaf evidence, checked by the leaf checker of the replay. -/
     | leaf {n cmp} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
         (data : E n cmp) : Coprime R E n cmp
+    /-- Images at the point `a` of the variables other than `x_i`, reduced through `φ` modulo the
+    prime `P`, that keep the degrees of the two polynomials in `x_i` and satisfy
+    `α * F + β * H = 1`, together with content certificates in `x_i` for both polynomials and
+    coprimality evidence `rest` for the two contents. -/
     | split {n cmp} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
         (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
         [IsMonomialOrder cmp'] (P : ZMod64.Prime)
@@ -49,12 +57,18 @@ mutual
         (α β : @FpPoly P.m P.bounds)
         (left right : Content R E n cmp') (rest : Coprime R E n cmp') :
         Coprime R E (n + 1) cmp
+    /-- A Bézout identity `u * f + v * h = r` with `r` a nonzero polynomial in the variables
+    other than `x_i`, together with content certificates in `x_i` for both polynomials and
+    coprimality evidence `rest` for the two contents. -/
     | splitBezout {n cmp} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
         (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
         [IsMonomialOrder cmp'] (u v : MvPoly (n + 1) R cmp)
         (r : MvPoly n R cmp')
         (left right : Content R E n cmp') (rest : Coprime R E n cmp') :
         Coprime R E (n + 1) cmp
+    /-- One probe per variable at the prime `P`, either absent (one polynomial is constant in that
+    variable) or a point at which both images keep their degree and have a constant gcd, together
+    with weights `u`, `v` on coefficients whose weighted sum over the two polynomials is `1`. -/
     | probes {n cmp} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
         (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
         (P : ZMod64.Prime) (φ : @CoeffHom R P.m _ _ _ _ P.bounds)

@@ -171,11 +171,14 @@ tag := "hex-mv-hensel-lifting"
 the origin and embeds each image with its leading coefficient replaced by
 the prescribed one. Stage `k` then brings in the `k`-th remaining variable:
 it installs the prescribed leading coefficients restricted to the variables
-introduced so far, the new one included, and for each power of the new variable up to its degree in the
-target, computes the error of the current product, reduced and truncated
-to the box, takes its coefficient of that power, solves the correction
-equation for the coefficient of that power, and adds the truncated
-corrections reduced modulo `p^l`. The shifted factors are translated back
+introduced so far, the new one included. Then, for each power `k` of the
+new variable from `1` up to its degree in the shifted target, it computes
+the error of the current product against the shifted target with all later
+variables set to zero, reduces it modulo `p^l` and truncates it to the
+degree box, takes its coefficient of the `k`-th power, solves the
+correction equation for that coefficient, and adds each correction,
+truncated and reduced modulo `p^l`, multiplied by the new variable to the
+power `k`. The shifted factors are translated back
 and handed to the checker.
 
 {docstring Hex.MvHensel.IsStage}
@@ -389,9 +392,15 @@ through the Kronecker substitution as an algebra homomorphism to
 {docstring HexMvHenselTheory.kronecker}
 
 The image condition is a statement about ideals. Evaluation at the point is
-reduction modulo the evaluation ideal, whose residue ring is `ℤ[x]`, and the
-congruences the lift maintains are membership in a power of that ideal, or
-in the box ideal, together with the modulus:
+reduction modulo the evaluation ideal, whose residue ring is `ℤ[x]`. The
+Mathlib-free library has two congruences in shifted coordinates. The stage
+invariant {name}`Hex.MvHensel.IsStage` maintains `BoxCongr`: the product of
+the factors agrees, modulo `p^l` and throughout the degree box, with the
+shifted target restricted to the variables introduced so far. After undoing
+the shift this is membership in the box ideal together with the modulus.
+The separate congruence `CongrAt`, agreement through a given total degree
+in the non-main variables, is membership in a power of the evaluation ideal
+together with the modulus:
 
 {docstring HexMvHenselTheory.evalIdeal}
 
@@ -400,6 +409,8 @@ in the box ideal, together with the modulus:
 {docstring HexMvHenselTheory.boxIdeal}
 
 {docstring HexMvHenselTheory.boxCongr_iff}
+
+{docstring HexMvHenselTheory.congrAt_iff}
 
 Mathlib-free irreducibility is Mathlib's `Irreducible`, so the transfer of
 irreducibility holds in `MvPolynomial (Fin (n + 1)) ℤ`:

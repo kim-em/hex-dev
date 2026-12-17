@@ -32,9 +32,10 @@ be integers, rationals, or the word-sized prime fields `ZMod64 p`.
 Every gcd comes with a certificate: the gcd, the two cofactors, and evidence
 that the cofactors have no common factor. A single recursive checker replays
 that evidence. Candidates from the fast algorithms are returned only after
-the checker has accepted them; the remaining branches return the
-certificate of a deterministic subresultant computation, which is proved
-once and for all to pass the checker. Either way every certificate behind
+the checker has accepted them, and so are the direct certificates for zero
+and unit inputs. The remaining branches return the certificate of a
+deterministic subresultant computation, which is proved once and for all to
+pass the checker. Either way every certificate behind
 the public {name}`Hex.MvPoly.gcd` passes the checker, and the algorithms
 that propose candidates are never trusted: they affect speed, not
 correctness.
@@ -139,6 +140,10 @@ ring of polynomials in several variables is not a principal ideal domain, so
 `u x + v y = 1` exists.
 
 {docstring Hex.MvPoly.GcdCert}
+
+{docstring Hex.MvPoly.CoprimeCert}
+
+{docstring Hex.MvPoly.Cert.Coprime}
 
 The coprimality evidence is a recursive term, one constructor per kind of
 argument. Besides a unit cofactor and a Bézout identity `u f + v h = 1`,
@@ -311,7 +316,8 @@ def q : P := (y + 1) * (x ^ 2 + x + 1)
 tag := "hex-mv-gcd-square-free"
 %%%
 
-A polynomial is square-free when every repeated divisor is constant. The
+A polynomial is square-free when it is nonzero and every repeated divisor
+is constant. The
 decomposition writes a polynomial as a scalar times `a₁ a₂² ⋯ a_k^k`,
 keeping only the nonconstant `aᵢ`, which are primitive, square-free and
 pairwise coprime. The scalar is the content times a unit collected from
