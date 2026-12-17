@@ -22,10 +22,18 @@ variable {E : Type u} [Zero E] [DecidableEq E] [One E] [Add E] [Sub E] [Mul E] [
 
 /-- Scale by the inverse of the absolute leading coefficient chosen by `sign`.
 For a nonzero polynomial under a lawful interpretation this factor is positive,
-controlling coefficient growth without forcing positive-leading entries. -/
+controlling coefficient growth without forcing positive-leading entries. When
+the storage satisfies `1 * 1 = 1` and `1 ≠ 0`, a nonzero constant becomes the
+literal `1` or `-1` rather than the product `c⁻¹ * a`, whose stored
+representative need not be reduced. A multiplicative interpretation with
+trivial kernel into a field sends the stored `1` to the field's `1` whenever the
+guard holds. -/
 @[expose] def normalize [Neg E] [Inv E] (sign : E → Int) (p : DensePoly E) : E × DensePoly E :=
-  let c := if sign p.leadingCoeff < 0 then -p.leadingCoeff else p.leadingCoeff
-  (c, DensePoly.scale c⁻¹ p)
+  let s := sign p.leadingCoeff
+  let c := if s < 0 then -p.leadingCoeff else p.leadingCoeff
+  (c, if p.size = 1 ∧ (1 : E) * 1 = 1 ∧ (1 : E) ≠ 0 then
+      DensePoly.C (if s < 0 then -1 else 1)
+    else DensePoly.scale c⁻¹ p)
 
 /-- A validated head and pair of endpoints, retaining the sign operation used
 for validation. Its private constructor is reached through preparation or

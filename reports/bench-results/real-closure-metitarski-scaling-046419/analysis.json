@@ -1,0 +1,208 @@
+{
+  "attempts": 24,
+  "completed_samples": 24,
+  "harness_dropped_leading": 0,
+  "harness_slope": -2.981325,
+  "harness_verdict": "inconclusive",
+  "interpretation": "Finite degree ladder over one fixed coefficient field; all six attempts retained per rung, including caps/errors. Medians use every completed point; incomplete rungs do not establish the full declared-family model. Descriptive medians/ranges and n^3-normalized medians, not an asymptotic theorem or host-independent budget.",
+  "rows": [
+    {
+      "batches": [
+        {
+          "below_signal_floor": false,
+          "inner_repeats": 8,
+          "total_nanos": 505375875,
+          "trial_index": 0
+        },
+        {
+          "below_signal_floor": false,
+          "inner_repeats": 8,
+          "total_nanos": 507086806,
+          "trial_index": 1
+        },
+        {
+          "below_signal_floor": false,
+          "inner_repeats": 8,
+          "total_nanos": 516335408,
+          "trial_index": 2
+        },
+        {
+          "below_signal_floor": false,
+          "inner_repeats": 8,
+          "total_nanos": 513135778,
+          "trial_index": 3
+        },
+        {
+          "below_signal_floor": false,
+          "inner_repeats": 8,
+          "total_nanos": 507305396,
+          "trial_index": 4
+        },
+        {
+          "below_signal_floor": false,
+          "inner_repeats": 8,
+          "total_nanos": 514612048,
+          "trial_index": 5
+        }
+      ],
+      "completed_trials": 6,
+      "degree": 3,
+      "descriptor_bytes": 980,
+      "failures": [],
+      "head_bytes": 59,
+      "max_ns": 64541926.0,
+      "median_ns": 63777573.375,
+      "min_ns": 63171984.375,
+      "normalized_median_ns": 2362132.347222222
+    },
+    {
+      "batches": [
+        {
+          "below_signal_floor": false,
+          "inner_repeats": 8,
+          "total_nanos": 512449002,
+          "trial_index": 0
+        },
+        {
+          "below_signal_floor": false,
+          "inner_repeats": 8,
+          "total_nanos": 516562737,
+          "trial_index": 1
+        },
+        {
+          "below_signal_floor": false,
+          "inner_repeats": 8,
+          "total_nanos": 512389568,
+          "trial_index": 2
+        },
+        {
+          "below_signal_floor": false,
+          "inner_repeats": 8,
+          "total_nanos": 516984091,
+          "trial_index": 3
+        },
+        {
+          "below_signal_floor": false,
+          "inner_repeats": 8,
+          "total_nanos": 515872410,
+          "trial_index": 4
+        },
+        {
+          "below_signal_floor": false,
+          "inner_repeats": 8,
+          "total_nanos": 514969920,
+          "trial_index": 5
+        }
+      ],
+      "completed_trials": 6,
+      "degree": 5,
+      "descriptor_bytes": 1034,
+      "failures": [],
+      "head_bytes": 65,
+      "max_ns": 64623011.375,
+      "median_ns": 64427645.625,
+      "min_ns": 64048696.0,
+      "normalized_median_ns": 515421.165
+    },
+    {
+      "batches": [
+        {
+          "below_signal_floor": false,
+          "inner_repeats": 8,
+          "total_nanos": 515159063,
+          "trial_index": 0
+        },
+        {
+          "below_signal_floor": false,
+          "inner_repeats": 8,
+          "total_nanos": 519014758,
+          "trial_index": 1
+        },
+        {
+          "below_signal_floor": false,
+          "inner_repeats": 8,
+          "total_nanos": 519613321,
+          "trial_index": 2
+        },
+        {
+          "below_signal_floor": false,
+          "inner_repeats": 8,
+          "total_nanos": 516740998,
+          "trial_index": 3
+        },
+        {
+          "below_signal_floor": false,
+          "inner_repeats": 8,
+          "total_nanos": 512735978,
+          "trial_index": 4
+        },
+        {
+          "below_signal_floor": false,
+          "inner_repeats": 8,
+          "total_nanos": 510724659,
+          "trial_index": 5
+        }
+      ],
+      "completed_trials": 6,
+      "degree": 7,
+      "descriptor_bytes": 1088,
+      "failures": [],
+      "head_bytes": 71,
+      "max_ns": 64951665.125,
+      "median_ns": 64493753.8125,
+      "min_ns": 63840582.375,
+      "normalized_median_ns": 188028.43677113703
+    },
+    {
+      "batches": [
+        {
+          "below_signal_floor": false,
+          "inner_repeats": 8,
+          "total_nanos": 522009277,
+          "trial_index": 0
+        },
+        {
+          "below_signal_floor": false,
+          "inner_repeats": 8,
+          "total_nanos": 526325469,
+          "trial_index": 1
+        },
+        {
+          "below_signal_floor": false,
+          "inner_repeats": 8,
+          "total_nanos": 521776122,
+          "trial_index": 2
+        },
+        {
+          "below_signal_floor": false,
+          "inner_repeats": 8,
+          "total_nanos": 522054602,
+          "trial_index": 3
+        },
+        {
+          "below_signal_floor": false,
+          "inner_repeats": 8,
+          "total_nanos": 522361671,
+          "trial_index": 4
+        },
+        {
+          "below_signal_floor": false,
+          "inner_repeats": 8,
+          "total_nanos": 521725142,
+          "trial_index": 5
+        }
+      ],
+      "completed_trials": 6,
+      "degree": 9,
+      "descriptor_bytes": 1142,
+      "failures": [],
+      "head_bytes": 77,
+      "max_ns": 65790683.625,
+      "median_ns": 65253992.4375,
+      "min_ns": 65215642.75,
+      "normalized_median_ns": 89511.64943415638
+    }
+  ],
+  "schema": 1,
+  "source": "04641923f47d72ba3bf5ce1c18ffa15e52726f97"
+}

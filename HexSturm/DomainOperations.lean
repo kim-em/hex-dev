@@ -41,7 +41,7 @@ The exact producer equation and endpoint proofs are transported, not rerun. -/
     (by
       have produced := @PreparedDomain.produced E _ _ one add sub mul natCast neg inv domain
       change squarefree = @SignedRemainderChain.build E _ _ one add sub mul neg natCast sign
-        (@normalize E _ _ mul neg inv sign) head
+        (@normalize E _ _ one mul neg inv sign) head
         (@One.one (DensePoly E) (@DensePoly.instOne E _ _ one)) at produced
       rw [ho, ha, hs, hm, hn, hg, hi] at produced
       exact produced)
