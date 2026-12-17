@@ -1742,7 +1742,7 @@ private def alt : Formula := (List.range deep).foldl (fun φ i =>
 #guard Formula.simplify leftAnd == Formula.simplify leaf
 #guard Formula.nodeCount (simplify alt) == 2 * deep + 1 && simplify leftOr == leaf
 private def wide : Formula := .or ((List.range deep).foldl (fun φ i =>
-  .and φ (.atom [([1], 1), ([0], i + 1)] .gt)) leaf) (.atom [([0, 1], 1)] .gt)
+  .and φ (.atom [([1], 1), ([0], Int.ofNat i + 1)] .gt)) leaf) (.atom [([0, 1], 1)] .gt)
 #guard Formula.nodeCount (Formula.simplify wide) == 2 * deep + 3
 #guard Kernel.disjuncts 1 nots { maxNodes := 10 * deep, maxTerms := 10 * deep }
   [⟨.tt, .negInf⟩] 0 0 matches .success [_]

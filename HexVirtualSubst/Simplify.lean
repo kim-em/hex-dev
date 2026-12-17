@@ -178,8 +178,8 @@ theorem chainGo_cons (conj : Bool) :
   | .not p, pos, todo, acc => by rw [chainGo, chainGo_cons conj p, chain]
   | .atom _ _, _, _, _ | .tt, _, _, _ | .ff, _, _, _ => by simp [chainGo, chain]
 
-/-- `chain`, recursing natively to depth `k` and handing the subformulas below it to
-`chainGo` (`chainCut_eq`). -/
+/-- `chain`, recursing natively with at most `k` calls pending, tail calls not counted, and
+handing the subformulas beyond that to `chainGo` (`chainCut_eq`). -/
 def chainCut (conj : Bool) : Nat → Bool → @& Formula → List (Bool × Formula) → List (Bool × Formula)
   | 0, pos, φ, acc => chainGo conj [(pos, φ)] acc
   | k + 1, pos, φ@(.and p q), acc =>
@@ -241,8 +241,8 @@ theorem partsGo_cons (conj : Bool) : ∀ (φ : Formula) (todo acc : List Formula
     · rfl
   | .atom _ _, _, _ | .tt, _, _ | .ff, _, _ | .not _, _, _ => by simp [partsGo, parts]
 
-/-- `parts`, recursing natively to depth `k` and handing the subformulas below it to
-`partsGo` (`partsCut_eq`). -/
+/-- `parts`, recursing natively with at most `k` calls pending, tail calls not counted, and
+handing the subformulas beyond that to `partsGo` (`partsCut_eq`). -/
 def partsCut (conj : Bool) : Nat → @& Formula → List Formula → List Formula
   | 0, φ, acc => partsGo conj [φ] acc
   | k + 1, φ@(.and p q), acc =>
@@ -1660,8 +1660,8 @@ where
       simp only [visits, List.map_cons, List.cons_append, List.reverse_cons, List.append_assoc]
       rw [ih]; exact visits_go fuel ih cs todo _
 
-/-- `goImpl`, recursing natively to depth `k` and handing the formulas below it to `goImplGo`
-(`goImplCut_eq`). -/
+/-- `goImpl`, recursing natively with at most `k` calls pending, tail calls not counted, and
+handing the formulas beyond that to `goImplGo` (`goImplCut_eq`). -/
 def goImplCut : Nat → Nat → Bool → @& Formula → Res
   | 0, fuel, pos, φ => goImplGo [.visit fuel pos φ] []
   | _ + 1, 0, pos, φ => .done (key (if pos then φ else mkNot φ))

@@ -107,8 +107,8 @@ theorem nnfGo_visit : ∀ (φ : Formula) (pos : Bool) (todo : List NnfTask) (rs 
   | .or p q, false, todo, rs => by
     rw [nnfGo, nnfGo_visit p, nnfGo_visit q, nnfGo]; rfl
 
-/-- `nnf`, recursing natively to depth `k` and handing the subformulas below it to `nnfGo`
-(`nnfCut_eq`). -/
+/-- `nnf`, recursing natively with at most `k` calls pending, tail calls not counted, and
+handing the subformulas beyond that to `nnfGo` (`nnfCut_eq`). -/
 def nnfCut : Nat → Bool → @& Formula → Formula
   | 0, pos, φ => nnfGo [.visit pos φ] []
   | _ + 1, true, .atom p c => .atom p c

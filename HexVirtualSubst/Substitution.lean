@@ -594,8 +594,8 @@ theorem atomsUpTo2Go_cons : ∀ (φ : Formula) (todo : List Formula) (a : Nat),
     simp only [atomsUpTo2]
     split <;> simp [*]
 
-/-- `atomsUpTo2`, recursing natively to depth `k` and handing the subformulas below it to
-`atomsUpTo2Go` (`atomsUpTo2Cut_eq`). -/
+/-- `atomsUpTo2`, recursing natively with at most `k` calls pending, tail calls not counted,
+and handing the subformulas beyond that to `atomsUpTo2Go` (`atomsUpTo2Cut_eq`). -/
 def atomsUpTo2Cut : Nat → @& Formula → Nat → Nat
   | 0, φ, a => atomsUpTo2Go [φ] a
   | _ + 1, .atom _ _, a => a + 1
@@ -751,7 +751,7 @@ theorem substituteAllCut_eq (n : Nat) (t : Point) (sh : Shared) :
 @[csimp] theorem substituteAll_eq_substituteAllImpl : @substituteAll = @substituteAllImpl := by
   funext n t sh φ qs ss; exact (substituteAllCut_eq n t sh 64 φ qs ss).symm
 
-/-- `substitute`, compiled as written (`substitutePlain_eq`). -/
+/-- `substitute` without shared signs (`substitutePlain_eq`). -/
 def substitutePlain (n : Nat) (t : Point) : Formula → Formula
   | .atom p c => (t.sign n p).cmp c
   | .tt => .tt

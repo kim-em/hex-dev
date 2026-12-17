@@ -427,8 +427,8 @@ theorem xTermsGo_cons (n : Nat) : ∀ (φ : Formula) (todo : List Formula) (a : 
     simp only [xTerms]
     split <;> simp [*]
 
-/-- `xTerms`, recursing natively to depth `k` and handing the subformulas below it to
-`xTermsGo` (`xTermsCut_eq`). -/
+/-- `xTerms`, recursing natively with at most `k` calls pending, tail calls not counted, and
+handing the subformulas beyond that to `xTermsGo` (`xTermsCut_eq`). -/
 def xTermsCut (n : Nat) : Nat → @& Formula → Nat → Nat
   | 0, φ, a => xTermsGo n [φ] a
   | _ + 1, .atom p _, a => p.foldl (fun a t => if lastExp n t.1 = 0 then a else a + 1) a
