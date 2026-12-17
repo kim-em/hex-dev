@@ -58,8 +58,9 @@ theorem isUnit_C_iff {σ : Type*} {r : R} :
     IsUnit (MvPolynomial.C r : MvPolynomial σ R) ↔ IsUnit r :=
   isUnit_map_iff MvPolynomial.C r
 
+omit [IsDomain R] in
 /-- Mathlib squarefreeness of the image implies the relative predicate. -/
-theorem squarefree_of_squarefree {p : MvPoly n R cmp}
+theorem squarefree_of_squarefree [IsReduced R] [Nontrivial R] {p : MvPoly n R cmp}
     (h : _root_.Squarefree (HexMvPolyTheory.equiv p)) : MvPoly.Squarefree p := by
   refine ⟨fun h0 => h.ne_zero (by rw [h0, map_zero]), fun d hd => ?_⟩
   apply isConst_of_isUnit

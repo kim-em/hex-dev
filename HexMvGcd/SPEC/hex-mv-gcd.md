@@ -1567,9 +1567,11 @@ theorem radical_zero [NatNoZero R] : radical (0 : MvPoly n R cmp) = 0
 
 `radical_dvd_sqfPrimitiveSplit` is the divisibility before the scalar of
 `sqfPrimitiveSplit` is restored; `radical_dvd` follows from it and
-`sqfPrimitiveSplit_product`. The normalized primitive part has content `1`,
-so every constant dividing the radical is a unit; the theory layer uses this
-to show that the radical is squarefree in Mathlib's sense.
+`sqfPrimitiveSplit_product`. For `p ≠ 0` the normalized primitive part has
+content `1`, so every constant dividing the radical is a unit; the theory
+layer uses this to show that the radical of a nonzero input is squarefree in
+Mathlib's sense. At `p = 0` both the part and the radical are `0`, which every
+constant divides.
 
 `NatNoZero R` asserts `(m : R) ≠ 0` for `0 < m`, which is characteristic
 zero stated Mathlib-free, with instances for `Int` and `Rat`. The cast in
