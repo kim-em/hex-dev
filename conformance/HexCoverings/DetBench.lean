@@ -15,7 +15,9 @@ certificate and collects each projected family together with its level. For
 every family it type-checks, in the kernel, the theorem that the Collins
 projection computed with the Laplace determinant (`Poly.detSquare`) or with
 fraction-free Bareiss elimination on row lists (`detRows`) equals the natively
-computed projection. The Bareiss quotients use `divExactFuel`, the
+computed projection: compiled `Cert.projection`, which reads every principal
+subresultant coefficient off one Brown run (`Cert.projection_eq_impl`), checked
+against the compiled Bareiss arm. The Bareiss quotients use `divExactFuel`, the
 `MvPoly.divExactAux` loop made structural in a fuel bound and reading leading
 terms off the increasing term lists, since the kernel does not reduce the
 well-founded loop or the tree's maximum-key query. Trials
@@ -179,9 +181,9 @@ unsafe def run (args : List String) : IO UInt32 := do
   let scale := degree.isSome
   if let some d := degree then
     let fam := [dense d]
-    let expected := laplace 1 fam
+    let expected := Cert.projection 1 fam
     unless bareiss 1 fam == expected do
-      IO.eprintln s!"dense {d}: compiled Bareiss and Laplace projections differ"
+      IO.eprintln s!"dense {d}: compiled Bareiss and Brown projections differ"
       return 1
     jobs := jobs.push (s!"dense{d}", 1, fam, expected)
   let unsat ← if scale then pure [] else expectedUnsat
@@ -194,9 +196,9 @@ unsafe def run (args : List String) : IO UInt32 := do
     let some cert := Cert.refutation φ c
       | IO.eprintln s!"{case.name}: refutation export failed"; return 1
     for (k, fam) in (families 0 cert).eraseDups do
-      let expected := laplace k fam
+      let expected := Cert.projection k fam
       unless bareiss k fam == expected do
-        IO.eprintln s!"{case.name}: compiled Bareiss and Laplace projections differ"
+        IO.eprintln s!"{case.name}: compiled Bareiss and Brown projections differ"
         return 1
       jobs := jobs.push (case.name, k, fam, expected)
   IO.println "trial,order,case,level,size,family,arm,ns"

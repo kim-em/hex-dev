@@ -692,7 +692,7 @@ def produceWitness (fg : DensePoly (RealFormula.Poly 1) × DensePoly (RealFormul
 -- operation count of the intended chain (the coefficient products sketched above), retained
 -- for paired sampling with a descriptive fitted verdict; it makes no timing-scaling claim.
 -- The registered timings (local exponents 6.19, 11.94, 18.46) do not fit the declared `d⁶`
--- curve on these rungs; the Laplace evaluation below is an open implementation defect. Operand
+-- curve on these rungs; they were measured when every psc was a Laplace expansion. Operand
 -- widths: the reductum coefficients have magnitude at most `d + 2` (sum of the absolute
 -- values of the two terms) and the derivative's coefficients `b ((b + 1) + |(b mod 3) - 1|)`
 -- at most `d (d + 2)`, so the entries have `O(log d)` bits, not a bounded number. By the
@@ -705,9 +705,8 @@ def produceWitness (fg : DensePoly (RealFormula.Poly 1) × DensePoly (RealFormul
 -- the minors; the representation changes between Lean's unboxed scalar `Int` and GMP
 -- inside the range. `normSetM` normalizes each of the `Θ(d³)` members (content and sign, `O(d)`
 -- each) and deduplicates them by a hash set of their term lists, `O(d)` each: `Θ(d⁴)`.
--- Declared: `d⁶`, an operation count of the subresultant-chain work sketched above. The executable instead evaluates
--- every psc as a first-row Laplace expansion (`Poly.detSquare`), `m!` products for a
--- minor of order `m`, which is superpolynomial.
+-- Declared: `d⁶`, an operation count of the subresultant-chain work sketched above. The
+-- executable (`collinsRawM`) reads every psc of a pair off one Brown run (`pscsM`).
 setup_benchmark projectDense d => d * d * d * d * d * d with prep := denseFamily
   where {
     paramSchedule := .custom #[2, 3, 4, 5, 6]

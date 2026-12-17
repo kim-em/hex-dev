@@ -41,13 +41,18 @@ open Hex Hex.RealFormula
 
 variable {k : Nat}
 
-/-- `Res(f, g)` as a kernel list, by the Laplace determinant of the Sylvester matrix. -/
+/-- `Res(f, g)` as a kernel list, by the Laplace determinant of the Sylvester matrix. Compiled
+(`Poly.psc_eq_impl`), a matrix of at most `2 × 2` is expanded directly, and otherwise the
+value is a power of a leading coefficient when an input is constant, read off one Brown run,
+or the closed form for a zero input. -/
 def laplace (f g : DensePoly (Poly k)) : KPoly :=
   MvPoly.Kernel.toList (Poly.psc f g f.natDegree g.natDegree 0)
 
-/-- `laplace` in a monad (`Poly.pscM`): the same value, computed by Brown's subresultant
-sequence after one `tick` (no checkpoint inside it) for nonzero inputs, and otherwise by the
-determinant (`Poly.detSquareM`), which ticks before expanding each minor of size at least three and before and through each entry–cofactor product (`mulM`). -/
+/-- `laplace` in a monad (`Poly.pscM`): the same value, expanded directly with no checkpoint
+when the Sylvester matrix is at most `2 × 2`; otherwise, with no checkpoint, a power of a
+leading coefficient when an input is a nonzero constant (`Poly.topPsc`) and the closed form for
+a zero input; otherwise computed by Brown's subresultant sequence after one `tick` (no
+checkpoint inside it). -/
 def laplaceM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly k)) : m KPoly :=
   return MvPoly.Kernel.toList (← Poly.pscM tick f g f.natDegree g.natDegree 0)
 
