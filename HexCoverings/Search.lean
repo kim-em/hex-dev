@@ -408,12 +408,11 @@ alone, the cross terms of these pairs, and the children's lower
 polynomials. `roots` are the real roots of the members of `bnd` over `t`. -/
 def coveringPairs (t : Array RAN) (bnd : List (Poly n)) (roots : Array (Array RAN))
     (cover : List (Tree n)) : List (Nat × Nat) :=
-  let idx (p : Poly n) : Nat := bnd.idxOf p
-  let rootsOf (p : Poly n) : Array RAN := roots.getD (idx p) #[]
+  let bndIdx := indexOf bnd
+  let idx (p : Poly n) : Nat := bndIdx[p.termsList]?.getD bnd.length
   let chain := sortedEndpoints (cover.map (·.info.cell))
   let defs := definingPolys t.size bnd roots chain
-  let defAt (e : RAN) : Option Nat :=
-    (chain.findIdx? fun c => compare c e == .eq).bind fun i => defs.getD i none
+  let defAt (e : RAN) : Option Nat := (endpointRank chain e).bind fun i => defs.getD i none
   let mk (a b : Nat) : Nat × Nat := if a ≤ b then (a, b) else (b, a)
   let within := cover.flatMap fun c =>
     let (lo, hi) : Option RAN × Option RAN := match c.info.cell with
@@ -421,17 +420,18 @@ def coveringPairs (t : Array RAN) (bnd : List (Poly n)) (roots : Array (Array RA
       | .sector lo hi => (lo, hi)
     c.info.boundary.flatMap fun q =>
       let i := idx q
+      let rs := roots.getD i #[]
       let below := match lo with
-        | some e => if (rootsOf q).any (fun r => decide (r ≤ e)) then (defAt e).toList else []
+        | some e => if rs.any (fun r => decide (r ≤ e)) then (defAt e).toList else []
         | none => []
       let above := match hi with
-        | some e => if (rootsOf q).any (fun r => decide (e ≤ r)) then (defAt e).toList else []
+        | some e => if rs.any (fun r => decide (e ≤ r)) then (defAt e).toList else []
         | none => []
       (below ++ above).filterMap fun d => if d == i then none else some (mk i d)
   let chained := ((defs.toList.zip defs.toList.tail).filterMap fun
     | (some a, some b) => if a == b then none else some (mk a b)
     | _ => none)
-  (within ++ chained).eraseDups
+  eraseDupsOn id (within ++ chained)
 
 /-- Cell of `x_k` around `x` over `s` explained by the normalized polynomials
 `ps`, which all have level at most `k + 1`, running `tick` before each root

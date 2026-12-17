@@ -291,18 +291,20 @@ noncomputable def cross (k : Nat) (f g : KPoly) : List KPoly :=
   ((qs.map MvPoly.Kernel.toList).filter fun q => !q.isEmpty).eraseDups
 
 /-- `cross` with the principal subresultant coefficients of each pair read off one Brown
-subresultant run (`pscsM`), `O((m + 1) (n + 1))` coefficient operations for a pair of degrees
-`m` and `n`, in place of a Laplace expansion of every coefficient. The compiled `cross`
+subresultant run (`pscsM`; a pair with a zero reductum is in closed form), `O((m + 1) (n + 1))`
+coefficient operations for a pair of degrees `m` and `n`, in place of a Laplace expansion of
+every coefficient, deduplicating with a hash set (`eraseDupsOn`). The compiled `cross`
 (`cross_eq_impl`). -/
 def crossImpl (k : Nat) (f g : KPoly) : List KPoly :=
-  let tf := (DensePoly.reducta (view k f)).eraseDups
-  let tg := (DensePoly.reducta (view k g)).eraseDups
+  let tf := eraseDupsOn viewKey (DensePoly.reducta (view k f))
+  let tg := eraseDupsOn viewKey (DensePoly.reducta (view k g))
   let qs := tf.flatMap fun r => tg.flatMap fun s => Id.run (pscsM (pure ()) r s)
-  ((qs.map MvPoly.Kernel.toList).filter fun q => !q.isEmpty).eraseDups
+  eraseDupsOn id ((qs.map MvPoly.Kernel.toList).filter fun q => !q.isEmpty)
 
 @[csimp] theorem cross_eq_impl : @cross = @crossImpl := by
   funext k f g
-  simp only [cross, crossImpl, pscsM_id]
+  simp only [cross, crossImpl, pscsM_id, eraseDupsOn_eq _ beq_viewKey,
+    eraseDupsOn_eq id (fun _ _ => rfl)]
 
 /-- The distinct nonzero members of the projections of the required families,
 as kernel lists in `k` variables. -/
@@ -313,6 +315,20 @@ def requiredProjection (k : Nat) (fam : List KPoly) (fams : List (List Nat)) : L
       | some f, some g => cross k f g
       | _, _ => []
     | _ => []).eraseDups
+
+/-- `requiredProjection` deduplicating with a hash set (`eraseDupsOn`). The compiled
+`requiredProjection` (`requiredProjection_eq_impl`). -/
+def requiredProjectionImpl (k : Nat) (fam : List KPoly) (fams : List (List Nat)) : List KPoly :=
+  eraseDupsOn id (fams.flatMap fun
+    | [q] => (fam[q]?).toList.flatMap fun f => Cert.projection k [f]
+    | [q, d] => match fam[q]?, fam[d]? with
+      | some f, some g => cross k f g
+      | _, _ => []
+    | _ => [])
+
+@[csimp] theorem requiredProjection_eq_impl : @requiredProjection = @requiredProjectionImpl := by
+  funext k fam fams
+  simp only [requiredProjection, requiredProjectionImpl, eraseDupsOn_eq id (fun _ _ => rfl)]
 
 /-- McCallum's projection of a required family `[q]` or `[q, d]` of a covering of level
 `k + 1` (`Hex.CAD.Cert.mcProjection`), with the chain certificates `rc`, as kernel lists in `k`
