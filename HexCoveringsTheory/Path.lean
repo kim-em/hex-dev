@@ -44,14 +44,28 @@ def InPath (path : Cert.Path) (y : List ℝ) : Prop :=
   ∀ j (h : j < path.length),
     (y.take j, y.getD j 0) ∈ path[j].cell.toCell.set (famFibre path[j].family)
 
-/-- The counts `cs` of a certificate point are correct at the real point `y`. -/
+/-- The counts `cs` of a certificate point are correct at the real point `y`: every fact, not
+only the first of each member that `Cert.lookup` reads. -/
 def Sees (cs : Cert.Counts) (y : List ℝ) : Prop :=
-  ∀ j f c, Cert.lookup cs j f = some c → 1 ≤ j ∧ j ≤ y.length ∧ (∀ u ∈ f, u.1.length = j) ∧
+  ∀ j f c, (j, f, c) ∈ cs → 1 ≤ j ∧ j ≤ y.length ∧ (∀ u ∈ f, u.1.length = j) ∧
     CountOK c (fibre f (y.take (j - 1))) (y.getD (j - 1) 0)
 
 section Sound
 
 variable {cs : Cert.Counts} {y : List ℝ} {j : ℕ} {fam : List KPoly}
+
+theorem CountOK.agree {c c' : Count} {q : ℝ[X]} {b : ℝ} (h : CountOK c q b)
+    (h' : CountOK c' q b) : c.Agree c' := by
+  have hz : c.zero = c'.zero := Bool.eq_iff_iff.2 (h.1.trans h'.1.symm)
+  refine ⟨hz, fun hc ↦ ?_⟩
+  have hq : q ≠ 0 := fun hq ↦ by simp [h.1.2 hq] at hc
+  obtain ⟨ht, hb, hr⟩ := h.2 hq
+  obtain ⟨ht', hb', hr'⟩ := h'.2 hq
+  exact ⟨ht.trans ht'.symm, hb.trans hb'.symm, Bool.eq_iff_iff.2 (hr.trans hr'.symm)⟩
+
+/-- Correct counts are coherent: two facts of one member at the point agree. -/
+theorem Sees.coherent (hs : Sees cs y) : Cert.Coherent cs := fun j f c c' h h' ↦
+  (hs j f c h).2.2.2.agree (hs j f c' h').2.2.2
 
 theorem Sees.countOf (hs : Sees cs y) {k : ℕ} {c : Count} (h : Cert.countOf cs j fam k = some c) :
     CountOK c (famFibre fam k (y.take (j - 1))) (y.getD (j - 1) 0) := by
@@ -61,7 +75,7 @@ theorem Sees.countOf (hs : Sees cs y) {k : ℕ} {c : Count} (h : Cert.countOf cs
     have hc : Cert.lookup cs j f = some c := by simpa [Cert.countOf, hf] using h
     have : fam.getD k [] = f := by simp [List.getD_eq_getElem?_getD, hf]
     rw [famFibre, this]
-    exact (hs j f c hc).2.2.2
+    exact (hs j f c (Cert.lookup_some hc)).2.2.2
 
 theorem Sees.aboveLo (hs : Sees cs y) {lo : Option (ℕ × ℕ)} (h : Cert.aboveLo cs j fam lo = true) :
     Below (famFibre fam) lo (y.take (j - 1)) (y.getD (j - 1) 0) := by

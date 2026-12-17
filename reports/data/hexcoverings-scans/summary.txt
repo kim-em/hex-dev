@@ -1,0 +1,84 @@
+== replay suite (per case, declarations summed)
+  am-gm: A median 889.0 ms, B/A median 0.999 range 0.957-1.039 (n=4)
+  circle-bound: A median 644.7 ms, B/A median 1.067 range 0.977-1.123 (n=4)
+  disc-quadrant: A median 51.1 ms, B/A median 1.047 range 0.701-1.086 (n=4)
+  exists-sqrt2: A median 46.4 ms, B/A median 1.043 range 0.894-1.066 (n=4)
+  false-hyp: A median 12.0 ms, B/A median 0.986 range 0.968-1.038 (n=4)
+  gt-one: A median 313.9 ms, B/A median 1.014 range 0.905-1.159 (n=4)
+  local-cube: A median 180.1 ms, B/A median 1.034 range 0.992-1.165 (n=4)
+  local-sq: A median 94.3 ms, B/A median 1.047 range 0.936-1.088 (n=4)
+  local-unit: A median 1399.4 ms, B/A median 1.007 range 0.964-1.069 (n=4)
+  local-unused: A median 48.3 ms, B/A median 0.992 range 0.919-1.063 (n=4)
+  nat-context: A median 178.6 ms, B/A median 0.969 range 0.934-1.108 (n=4)
+  refutation0: A median 24.4 ms, B/A median 1.054 range 0.813-1.095 (n=4)
+  refutation1: A median 27.0 ms, B/A median 0.981 range 0.956-1.292 (n=4)
+  refutation2: A median 75.8 ms, B/A median 1.026 range 0.982-1.085 (n=4)
+  refutation3: A median 101.0 ms, B/A median 1.014 range 0.674-1.319 (n=4)
+  refutation4: A median 184.2 ms, B/A median 1.073 range 0.922-1.137 (n=4)
+  sq-plus-one: A median 97.0 ms, B/A median 1.014 range 0.949-1.089 (n=4)
+  two-circles: A median 75.3 ms, B/A median 0.975 range 0.882-1.025 (n=4)
+  two-circles-upper: A median 87.8 ms, B/A median 1.035 range 0.995-1.153 (n=4)
+  two-squares: A median 149.9 ms, B/A median 1.076 range 1.007-1.290 (n=4)
+  per-case medians 0.969-1.076, median 1.020
+  total B/A per trial: 1.038, 1.024, 0.972, 1.048
+== corpus refutations
+  auto/circle-parabola: A median 1970.9 ms, B/A median 0.951 range 0.917-1.072 (n=4)
+  auto/constant-false: A median 24.7 ms, B/A median 0.972 range 0.890-1.096 (n=4)
+  auto/hyperbola-quadrant: A median 611.7 ms, B/A median 1.103 range 0.956-1.211 (n=4)
+  auto/kahan-specialization: A median 4635.1 ms, B/A median 0.983 range 0.408-1.043 (n=4)
+  auto/negated-implication: A median 887.8 ms, B/A median 0.992 range 0.934-1.077 (n=4)
+  auto/random2-0: A median 187.5 ms, B/A median 0.930 range 0.818-0.979 (n=4)
+  auto/random2-10: A median 188.2 ms, B/A median 0.938 range 0.913-0.954 (n=4)
+  auto/random2-15: A median 2958.0 ms, B/A median 1.015 range 0.953-1.078 (n=4)
+  auto/random2-22: A median 642.0 ms, B/A median 0.980 range 0.965-1.041 (n=4)
+  auto/random2-3: A median 134.8 ms, B/A median 0.902 range 0.693-0.941 (n=4)
+  auto/random2-7: A median 96.0 ms, B/A median 0.944 range 0.694-1.156 (n=4)
+  auto/random3-1: A median 211.7 ms, B/A median 0.979 range 0.821-1.118 (n=4)
+  auto/random3-6: A median 1156.9 ms, B/A median 0.977 range 0.930-1.008 (n=4)
+  auto/random3-7: A median 26.7 ms, B/A median 0.917 range 0.913-1.007 (n=4)
+  auto/sphere-product: A median 13941.7 ms, B/A median 1.009 range 0.974-1.011 (n=4)
+  auto/square-negative: A median 767.0 ms, B/A median 1.059 range 0.745-1.129 (n=4)
+  auto/sum-squares-negative: A median 501.3 ms, B/A median 1.022 range 0.905-1.137 (n=4)
+  auto/tower4: A median 1738.0 ms, B/A median 1.033 range 0.965-1.101 (n=4)
+  auto/tower8: A median 1916.8 ms, B/A median 1.107 range 0.956-1.228 (n=4)
+  auto/two-circles: A median 3164.5 ms, B/A median 1.009 range 0.915-1.204 (n=4)
+  collins/circle-parabola: A median 2150.5 ms, B/A median 1.037 range 0.952-1.433 (n=4)
+  collins/constant-false: A median 28.2 ms, B/A median 0.906 range 0.881-0.931 (n=4)
+  collins/hyperbola-quadrant: A median 753.7 ms, B/A median 0.985 range 0.809-1.171 (n=4)
+  collins/kahan-specialization: A median 4899.8 ms, B/A median 0.969 range 0.538-1.057 (n=4)
+  collins/negated-implication: A median 921.7 ms, B/A median 1.008 range 0.941-1.092 (n=4)
+  collins/random2-0: A median 206.7 ms, B/A median 0.952 range 0.877-0.975 (n=4)
+  collins/random2-10: A median 179.0 ms, B/A median 0.932 range 0.913-1.020 (n=4)
+  collins/random2-15: A median 3240.4 ms, B/A median 0.996 range 0.971-1.010 (n=4)
+  collins/random2-22: A median 725.8 ms, B/A median 1.035 range 0.996-1.082 (n=4)
+  collins/random2-3: A median 161.6 ms, B/A median 0.910 range 0.788-0.979 (n=4)
+  collins/random2-7: A median 88.1 ms, B/A median 0.984 range 0.972-1.179 (n=4)
+  collins/random3-1: A median 213.9 ms, B/A median 0.988 range 0.947-1.159 (n=4)
+  collins/random3-6: A median 1282.5 ms, B/A median 0.965 range 0.959-0.974 (n=4)
+  collins/random3-7: A median 29.4 ms, B/A median 1.021 range 0.939-1.061 (n=4)
+  collins/sphere-product: A median 15499.0 ms, B/A median 1.002 range 0.819-1.022 (n=4)
+  collins/square-negative: A median 861.3 ms, B/A median 0.955 range 0.463-1.055 (n=4)
+  collins/sum-squares-negative: A median 553.0 ms, B/A median 1.037 range 0.689-1.167 (n=4)
+  collins/tower4: A median 1867.0 ms, B/A median 1.027 range 0.908-1.107 (n=4)
+  collins/tower8: A median 2070.8 ms, B/A median 1.025 range 0.941-1.105 (n=4)
+  collins/two-circles: A median 3446.1 ms, B/A median 0.995 range 0.902-1.052 (n=4)
+  per-case medians 0.902-1.107, median 0.986
+  total B/A per trial: 0.831, 0.973, 1.029, 1.021
+== imo1964p2 whole kernel check (CPU time)
+  imo1964p2: A median 14830.0 ms, B/A median 1.032 range 0.993-1.036 (n=4)
+  per-case medians 1.032-1.032, median 1.032
+  total B/A per trial: 1.036, 1.035, 0.993, 1.029
+  certificate hashes: ['1902646595', '351690685']
+== pairs-checkDegreeDrop (compiled, lean-bench, analyze.py of hexcoverings-replay-lookups)
+param 4: A 2.601 ms, B 2.669 ms, B/A median 1.015 pairs 1.024 1.057 1.002 1.007
+param 8: A 8.937 ms, B 9.018 ms, B/A median 1.015 pairs 1.034 1.051 0.984 0.997
+param 16: A 40.075 ms, B 37.691 ms, B/A median 0.927 pairs 0.900 1.045 0.886 0.955
+param 32: A 176.985 ms, B 144.320 ms, B/A median 0.816 pairs 0.826 0.850 0.784 0.806
+== pairs-checkAtoms
+param 16: A 5.321 ms, B 5.403 ms, B/A median 1.013 pairs 0.989 1.004 1.022 1.044
+param 32: A 21.035 ms, B 20.367 ms, B/A median 0.968 pairs 0.958 0.940 1.037 0.978
+param 64: A 81.463 ms, B 80.657 ms, B/A median 0.997 pairs 1.002 0.983 0.997 0.996
+param 128: A 324.249 ms, B 323.191 ms, B/A median 0.993 pairs 0.985 0.987 1.016 0.999
+param 256: A 1274.634 ms, B 1268.493 ms, B/A median 0.996 pairs 0.989 1.002 1.003 0.977
+== prod-lookup.csv
+  655 products, 563 factors: Prod.check 1686 ms, factor reads alone 314 ms (0.186), each a separate kernel declaration including its fixed cost (about 0.17-0.19 ms per product with no factors)

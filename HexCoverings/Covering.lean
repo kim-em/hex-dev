@@ -144,6 +144,52 @@ def checkSector (cs : Counts) (j : Nat) (fam : List KPoly) (pts : List (Bound ×
         l.zero || h.zero || h.below == l.below + (if l.isRoot then 1 else 0)
       | _, _ => false
 
+/-- `checkSector` by one walk along the family and the facts of each point
+(`Cert.sectorWalk`), as `Cert.checkSectorWalk`. Equal to `checkSector` for coherent counts
+(`checkSectorWalk_eq`). -/
+def checkSectorWalk (cs : Counts) (j : Nat) (fam : List KPoly) (pts : List (Bound × Counts))
+    (members : List Nat) : Cell → Bool
+  | .section _ => true
+  | .sector lo hi =>
+    let point (i : Nat) : Option Counts := pts[i]?.map (·.2)
+    let L := lo.map point
+    let H := hi.map point
+    match Cert.sectorWalk j cs L H members 0 fam (Cert.levelFacts j cs) (Cert.boundFacts j L)
+        (Cert.boundFacts j H) with
+    | some b => b
+    | none => checkSector cs j fam pts members (.sector lo hi)
+
+theorem checkSectorWalk_eq {cs : Counts} {pts : List (Bound × Counts)} (hc : Cert.Coherent cs)
+    (hpts : ∀ p ∈ pts, Cert.Coherent p.2) (j : Nat) (fam : List KPoly) (members : List Nat)
+    (cell : Cell) :
+    checkSectorWalk cs j fam pts members cell = checkSector cs j fam pts members cell := by
+  cases cell with
+  | «section» => rfl
+  | sector lo hi =>
+    have hb : ∀ (b : Option Nat) p, b.map (fun i => pts[i]?.map (·.2)) = some (some p) →
+        Cert.Coherent p := by
+      rintro (_ | i) p h
+      · simp at h
+      · simp only [Option.map_some, Option.some.injEq, Option.map_eq_some_iff] at h
+        obtain ⟨q, hq, rfl⟩ := h
+        exact hpts q (List.mem_of_getElem? hq)
+    simp only [checkSectorWalk]
+    split
+    · next b h =>
+      have := Cert.sectorWalk_eq hc (hb lo) (hb hi) fam [] members _ _ _ b Cert.levelFacts_mem
+        (Cert.boundFacts_ahead j _) (Cert.boundFacts_ahead j _) h
+      rw [this, List.nil_append, checkSector]
+      congr 1
+      funext g
+      cases fam[g]? with
+      | none => rfl
+      | some f =>
+        simp only [Cert.sectorBy]
+        rcases lo with _ | l <;> rcases hi with _ | u <;>
+          simp only [Option.map_none, Option.map_some] <;>
+          (try cases pts[l]?) <;> (try cases pts[u]?) <;> rfl
+    · rfl
+
 /-- A count with a root at or below the coordinate. A zero specialization has
 none: the member's singleton projection makes it zero over the whole base
 cell. An unknown count counts as having one, which only adds requirements. -/
@@ -476,10 +522,11 @@ def checkNode (n : Nat) (φ : Kernel.Body) (op : Operator) : Nat → Path → Na
     match cell.resolve chain, point.counts with
     | some rc, some cs =>
       let path' := path ++ [{ cell := rc, family := fam, members }]
+      let len := fam.length
       point.sample.coords.length == k + 1 &&
-      members.all (· < fam.length) &&
+      members.all (· < len) &&
       memPath cs path && rc.mem cs (k + 1) fam &&
-      checkSector cs (k + 1) fam pts members cell &&
+      checkSectorWalk cs (k + 1) fam pts members cell &&
       childOK op fam members cs (k + 1) &&
       match node with
       | .conflict _ _ _ atoms => checkConflict n φ path' (k + 1) point.sample atoms

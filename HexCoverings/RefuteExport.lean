@@ -309,6 +309,10 @@ where
     | .not p, acc => go p acc
     | .and p q, acc | .or p q, acc => go p (go q acc)
 
+/-- Member indices in increasing order without repeats, as the checker's walks along the
+family read them (`checkSectorWalk`); the checker accepts them in any order. -/
+def sortIndices (ms : List Nat) : List Nat := (ms.mergeSort (· ≤ ·)).eraseReps
+
 /-- Chain cell `i` of sorted endpoints lies in a search cell. -/
 def chainIn (es : Array RAN) (i : Nat) : Coverings.Cell → Bool
   | .section r => i % 2 == 1 && es[i / 2]? == some r
@@ -352,7 +356,7 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
     let nodes ← children.mapM fun t => do
       tick
       let info := t.info
-      let members ← liftOption (info.boundary.mapM fun p => famIdx[p.termsList]?)
+      let members := sortIndices (← liftOption (info.boundary.mapM fun p => famIdx[p.termsList]?))
       let describe (b : RAN) : Option (Nat × Nat) := (aliasesAt b).find? (members.contains ·.1)
       let cell ← liftOption <| match info.cell with
         | .section r => do let (i, a) ← describe r; pure (Cell.root i a)

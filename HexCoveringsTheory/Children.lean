@@ -64,6 +64,13 @@ def IdxOK (p : Cert.Boundary × Cert.Counts) (i : Fin D.count) : Prop :=
     y.getD k 0 = D.root i ⟨bx k y, hx⟩
 
 omit hk in
+/-- The counts of a boundary point are coherent (`Sees.coherent`). -/
+theorem IdxOK.coherent {p : Cert.Boundary × Cert.Counts} {i : Fin D.count} (h : IdxOK D p i) :
+    Cert.Coherent p.2 := by
+  obtain ⟨y, ⟨hs, -⟩, -⟩ := h
+  exact hs.coherent
+
+omit hk in
 theorem IdxOK.alias {p : Cert.Boundary × Cert.Counts} {i : Fin D.count} (h : IdxOK D p i)
     {β : ℕ × ℕ} (hβ : β ∈ p.1.aliases) (x : pathSet path k) (t : ℝ) :
     IsIndexedRoot (onBase fam _ β.1 x) β.2 t ↔ D.root i x = t := by
@@ -272,7 +279,7 @@ theorem boundPoint_sound {pts : List (Cert.Boundary × Cert.Counts)}
   obtain ⟨hb, ha⟩ := below_iff_of_alias D (hi.alias D hβ)
   refine ⟨i, hb, ha, ?_⟩
   obtain ⟨y, ⟨hs, hlen, -, -⟩, hx, ht⟩ := hi
-  have hcount := (hs (k + 1) f c hc).2.2.2
+  have hcount := (hs (k + 1) f c (Cert.lookup_some hc)).2.2.2
   have hget : fam.getD g [] = f := by simp [List.getD_eq_getElem?_getD, hf]
   simp only [Nat.add_sub_cancel] at hcount
   rw [← hget, ← famFibre, famFibre_take (by omega) hx, ht] at hcount

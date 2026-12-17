@@ -398,6 +398,8 @@ theorem node_sound (hφ : φ.Valid n) {fuel : ℕ} (ih : CoverOK n φ fuel) :
     · rename_i cs hpc
       rw [Bool.and_eq_true] at h
       obtain ⟨hc, hconf⟩ := h
+      rw [Cert.checkSectorWalk_eq (Point.counts_coherent hpc)
+        (fun p hp ↦ (hpts p hp).elim fun _ h ↦ h.coherent D)] at hc
       replace hc := ChildCheck.core hpc hc
       obtain ⟨hgood', I, θ, hI, hθ, hcs, hlen, hy⟩ := child_good hgood hfam
         (nonempty_subDelineation hgood hfam hproj members) D hpts hpc hc.1 hc.2
@@ -419,6 +421,8 @@ theorem node_sound (hφ : φ.Valid n) {fuel : ℕ} (ih : CoverOK n φ fuel) :
     · rename_i cs hpc
       rw [Bool.and_eq_true] at h
       obtain ⟨hc, hsplit⟩ := h
+      rw [Cert.checkSectorWalk_eq (Point.counts_coherent hpc)
+        (fun p hp ↦ (hpts p hp).elim fun _ h ↦ h.coherent D)] at hc
       replace hc := ChildCheck.core hpc hc
       obtain ⟨hgood', -⟩ := child_good hgood hfam
         (nonempty_subDelineation hgood hfam hproj members) D hpts hpc hc.1 hc.2

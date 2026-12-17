@@ -379,6 +379,22 @@ path with base cell `S`:
 So each child extends the path to a good path, and induction over the
 covering tree gives `¬ ∃ ρ, φ.toProp ρ`.
 
+Both checkers run the sector check of a child as `checkSectorWalk`. When the child's
+members are strictly increasing, one walk along the family reads each member's
+polynomial. It starts at each point's first fact of the level and takes the member's
+count at each of the three points from the fact at the same position, using `lookup`
+when that fact is missing or belongs to another member or level. Members out of order
+fall back to `checkSector`. Every fact of a checked point is checked, so two facts of
+one member at one point agree on every field the sector check reads
+(`Cert.Coherent`, `HexCoveringsTheory.Point.counts_coherent`). Hence the walk accepts
+exactly when `checkSector` does (`checkSectorWalk_eq`), whatever the order of members
+and facts. The exporters list each child's members in increasing family-index order
+without repeats; a point's facts of the covering's own level follow the family, after
+the ancestor levels' facts. This order is a performance property only. The sector check
+accepts members and facts in any order. In a `Covering` certificate, the member order
+also fixes the order of `required`, and with it the positions of `req` and `certs`,
+which the exporter computes from the exported children.
+
 A `Covering` certificate is checked against one projection operator
 throughout, fixed for the whole certificate: `Covering.checkRefutationWith op`
 with `op : Covering.Operator` either `.collins` (`Covering.checkRefutation` is

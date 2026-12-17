@@ -322,6 +322,269 @@ def checkSector (cs : Counts) (j : Nat) (fam : List KPoly) (pts : List (Boundary
         l.zero || h.zero || h.below == l.below + (if l.isRoot then 1 else 0)
       | _, _ => false
 
+/-! # The sector check by one walk along the family
+
+The exporter lists the members of a child in increasing order and the facts of each level of a
+point in family order. `checkSectorWalk` then reads each member's polynomial and its counts at
+the three points of a sector by one walk along the family and those facts, falling back to
+`lookup` for a fact out of place and to `checkSector` for members out of order. Two checked
+facts of one member at one point agree on every field the sector check reads (`Count.Agree`),
+so the walk accepts exactly when `checkSector` does (`checkSectorWalk_eq`, for coherent counts:
+`HexCoveringsTheory.Point.counts_coherent`). -/
+
+/-- Two counts of one polynomial agree on whether it is zero and, when it is not, on its roots. -/
+def _root_.Hex.Coverings.Count.Agree (c c' : Count) : Prop :=
+  c.zero = c'.zero ∧
+    (c.zero = false → c.total = c'.total ∧ c.below = c'.below ∧ c.isRoot = c'.isRoot)
+
+/-- Any two facts of one member of one level at a point agree. -/
+def Coherent (cs : Counts) : Prop :=
+  ∀ j f c c', (j, f, c) ∈ cs → (j, f, c') ∈ cs → c.Agree c'
+
+/-- Two optional counts are both absent or agree. -/
+def OptAgree : Option Count → Option Count → Prop
+  | none, none => True
+  | some c, some c' => c.Agree c'
+  | _, _ => False
+
+theorem lookup_some {cs : Counts} {j : Nat} {f : KPoly} {c : Count} (h : lookup cs j f = some c) :
+    (j, f, c) ∈ cs := by
+  simp only [lookup, Option.map_eq_some_iff] at h
+  obtain ⟨⟨j', f', c'⟩, hf, rfl⟩ := h
+  have hm := List.mem_of_find?_eq_some hf
+  have hp := List.find?_some hf
+  simp only [Bool.and_eq_true, beq_iff_eq] at hp
+  obtain ⟨rfl, rfl⟩ := hp
+  exact hm
+
+theorem lookup_none {cs : Counts} {j : Nat} {f : KPoly} {c : Count} (h : lookup cs j f = none) :
+    (j, f, c) ∉ cs := by
+  intro hm
+  simp only [lookup, Option.map_eq_none_iff, List.find?_eq_none] at h
+  simpa using h _ hm
+
+theorem lookup_agree {cs : Counts} (hc : Coherent cs) {j : Nat} {f : KPoly} {c : Count}
+    (h : (j, f, c) ∈ cs) : OptAgree (some c) (lookup cs j f) := by
+  cases hl : lookup cs j f with
+  | none => exact absurd h (lookup_none hl)
+  | some c' => exact hc j f c c' h (lookup_some hl)
+
+theorem OptAgree.refl (o : Option Count) : OptAgree o o := by
+  rcases o with _ | c
+  · trivial
+  · exact ⟨rfl, fun _ ↦ ⟨rfl, rfl, rfl⟩⟩
+
+/-- The count of `f` at level `j` of a point with counts `cs`, from the head of `s`, the facts of
+`cs` still ahead of a walk, when it is a fact of `f` at level `j`, and otherwise by `lookup`. -/
+def readAt (j : Nat) (cs s : Counts) (f : KPoly) : Option Count :=
+  match s with
+  | (j', f', c) :: _ => if j' == j && f' == f then some c else lookup cs j f
+  | [] => lookup cs j f
+
+theorem readAt_agree {cs s : Counts} (hc : Coherent cs) (hs : ∀ e ∈ s, e ∈ cs) (j : Nat)
+    (f : KPoly) : OptAgree (readAt j cs s f) (lookup cs j f) := by
+  match s with
+  | [] => exact OptAgree.refl _
+  | (j', f', c) :: _ =>
+    simp only [readAt]
+    split
+    · next h =>
+      simp only [Bool.and_eq_true, beq_iff_eq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      exact lookup_agree hc (hs _ (List.mem_cons_self ..))
+    · exact OptAgree.refl _
+
+/-- The sector condition of `checkSector` for one member, from its count at the cell's point
+(`c`) and at the bounding chain points (`lo`, `hi`; `none` for an infinite end, `some none` for
+a missing count). -/
+def sectorOf (c : Option Count) (lo hi : Option (Option Count)) : Bool :=
+  match lo, hi with
+  | none, none => match c with
+    | some c => c.zero || c.total == 0
+    | none => false
+  | none, some (some h) => h.zero || h.below == 0
+  | some (some l), none => l.zero || l.total == l.below + (if l.isRoot then 1 else 0)
+  | some (some l), some (some h) =>
+    l.zero || h.zero || h.below == l.below + (if l.isRoot then 1 else 0)
+  | _, _ => false
+
+/-- Optional bound counts that are both infinite ends or agree. -/
+def BoundAgree : Option (Option Count) → Option (Option Count) → Prop
+  | none, none => True
+  | some o, some o' => OptAgree o o'
+  | _, _ => False
+
+theorem _root_.Hex.Coverings.Count.Agree.or_eq {c c' : Count} (h : c.Agree c') {b b' : Bool}
+    (hb : c.zero = false → b = b') : (c.zero || b) = (c'.zero || b') := by
+  rw [← h.1]
+  cases hz : c.zero
+  · simp [hb hz]
+  · rfl
+
+theorem sectorOf_congr {c c' : Option Count} {lo lo' hi hi' : Option (Option Count)}
+    (hc : OptAgree c c') (hlo : BoundAgree lo lo') (hhi : BoundAgree hi hi') :
+    sectorOf c lo hi = sectorOf c' lo' hi' := by
+  rcases lo with _ | _ | l <;> rcases lo' with _ | _ | l' <;> simp only [BoundAgree, OptAgree] at hlo <;>
+    rcases hi with _ | _ | h <;> rcases hi' with _ | _ | h' <;> simp only [BoundAgree, OptAgree] at hhi <;>
+    simp only [sectorOf]
+  · rcases c with _ | c <;> rcases c' with _ | c' <;> simp only [OptAgree] at hc
+    · rfl
+    · exact Count.Agree.or_eq hc fun hz ↦ by rw [(hc.2 hz).1]
+  · exact Count.Agree.or_eq hhi fun hz ↦ by rw [(hhi.2 hz).2.1]
+  · exact Count.Agree.or_eq hlo fun hz ↦ by rw [(hlo.2 hz).1, (hlo.2 hz).2.1, (hlo.2 hz).2.2]
+  · rw [Bool.or_assoc, Bool.or_assoc]
+    exact Count.Agree.or_eq hlo fun hz ↦ Count.Agree.or_eq hhi fun hz' ↦ by
+      rw [(hhi.2 hz').2.1, (hlo.2 hz).2.1, (hlo.2 hz).2.2]
+
+/-- The members of `ms` (indices from `i` on, into `fs`, the family from index `i` on) pass
+the sector condition, with the counts read from the heads of the walks `sc`, `sl`, `sh` along
+the facts of the cell's point `cs` and of the bounding chain points `lo` and `hi`, which advance
+with the family (`readAt`). `none` when the walk cannot decide: an index of `ms` comes before
+one already passed. Structural in `fs`. -/
+def sectorWalk (j : Nat) (cs : Counts) (lo hi : Option (Option Counts)) :
+    List Nat → Nat → List KPoly → Counts → Counts → Counts → Option Bool
+  | [], _, _, _, _, _ => some true
+  | g :: _, i, [], _, _, _ => if i ≤ g then some false else none
+  | g :: gs, i, f :: fs, sc, sl, sh =>
+    if g == i then
+      if sectorOf (readAt j cs sc f) (lo.map (·.bind fun p => readAt j p sl f))
+          (hi.map (·.bind fun p => readAt j p sh f)) then
+        sectorWalk j cs lo hi gs (i + 1) fs sc.tail sl.tail sh.tail
+      else some false
+    else if i < g then sectorWalk j cs lo hi (g :: gs) (i + 1) fs sc.tail sl.tail sh.tail
+    else none
+
+/-- The facts of level `j` onward: a walk along the family starts here. -/
+def levelFacts (j : Nat) (cs : Counts) : Counts := cs.dropWhile (·.1 != j)
+
+/-- The facts ahead of a walk along a bound's point, if it has counts. -/
+def boundFacts (j : Nat) : Option (Option Counts) → Counts
+  | some (some p) => levelFacts j p
+  | _ => []
+
+/-- The sector condition of a member at the cell's point and the bounding points, by `lookup`. -/
+abbrev sectorBy (j : Nat) (cs : Counts) (lo hi : Option (Option Counts)) (f : KPoly) : Bool :=
+  sectorOf (lookup cs j f) (lo.map (·.bind (lookup · j f))) (hi.map (·.bind (lookup · j f)))
+
+/-- Facts ahead of a walk along an optional bound's point are facts of that point. -/
+def Ahead (P : Option (Option Counts)) (s : Counts) : Prop :=
+  ∀ p, P = some (some p) → ∀ e ∈ s, e ∈ p
+
+theorem Ahead.tail {P : Option (Option Counts)} {s : Counts} (h : Ahead P s) : Ahead P s.tail :=
+  fun p hp e he ↦ h p hp e (List.mem_of_mem_tail he)
+
+theorem bound_agree {P : Option (Option Counts)} (hP : ∀ p, P = some (some p) → Coherent p)
+    {s : Counts} (hs : Ahead P s) (j : Nat) (f : KPoly) :
+    BoundAgree (P.map (·.bind fun p => readAt j p s f)) (P.map (·.bind (lookup · j f))) := by
+  rcases P with _ | _ | p
+  · trivial
+  · trivial
+  · exact readAt_agree (hP p rfl) (hs p rfl) j f
+
+theorem sectorWalk_eq {j : Nat} {cs : Counts} {lo hi : Option (Option Counts)} (hc : Coherent cs)
+    (hlo : ∀ p, lo = some (some p) → Coherent p) (hhi : ∀ p, hi = some (some p) → Coherent p) :
+    ∀ (fs pre : List KPoly) (ms : List Nat) (sc sl sh : Counts) (b : Bool),
+      (∀ e ∈ sc, e ∈ cs) → Ahead lo sl → Ahead hi sh →
+      sectorWalk j cs lo hi ms pre.length fs sc sl sh = some b →
+      b = ms.all fun g => match (pre ++ fs)[g]? with
+        | none => false
+        | some f => sectorBy j cs lo hi f
+  | _, _, [], _, _, _, b, _, _, _, h => by simp [sectorWalk] at h; simp [h]
+  | [], pre, g :: gs, _, _, _, b, _, _, _, h => by
+    simp only [sectorWalk] at h
+    split at h
+    · simp only [Option.some.injEq] at h
+      subst h
+      have : pre[g]? = none := List.getElem?_eq_none (by omega)
+      simp [List.all_cons, this]
+    · simp at h
+  | f :: fs, pre, g :: gs, sc, sl, sh, b, hsc, hsl, hsh, h => by
+    have hp : sectorOf (readAt j cs sc f) (lo.map (·.bind fun p => readAt j p sl f))
+        (hi.map (·.bind fun p => readAt j p sh f)) = sectorBy j cs lo hi f :=
+      sectorOf_congr (readAt_agree hc hsc j f) (bound_agree hlo hsl j f) (bound_agree hhi hsh j f)
+    have hsc' : ∀ e ∈ sc.tail, e ∈ cs := fun e he ↦ hsc e (List.mem_of_mem_tail he)
+    simp only [sectorWalk, hp] at h
+    by_cases hg : g = pre.length
+    · subst hg
+      simp only [beq_self_eq_true, ite_true] at h
+      cases hq : sectorBy j cs lo hi f
+      · simp only [hq, Bool.false_eq_true, ite_false, Option.some.injEq] at h
+        subst h
+        simp [hq]
+      · simp only [hq, ite_true] at h
+        have := sectorWalk_eq hc hlo hhi fs (pre ++ [f]) gs _ _ _ b hsc' hsl.tail hsh.tail
+          (by simpa using h)
+        simp only [List.append_assoc, List.cons_append, List.nil_append] at this
+        simp [List.all_cons, hq, this]
+    · have hne : (g == pre.length) = false := by simpa using hg
+      simp only [hne, Bool.false_eq_true, ite_false] at h
+      split at h
+      · have := sectorWalk_eq hc hlo hhi fs (pre ++ [f]) (g :: gs) _ _ _ b hsc' hsl.tail hsh.tail
+          (by simpa using h)
+        simpa using this
+      · simp at h
+
+theorem levelFacts_mem {j : Nat} {cs : Counts} : ∀ e ∈ levelFacts j cs, e ∈ cs :=
+  fun _ he ↦ (List.dropWhile_suffix _).subset he
+
+theorem boundFacts_ahead (j : Nat) (P : Option (Option Counts)) : Ahead P (boundFacts j P) := by
+  rintro p rfl e he
+  exact levelFacts_mem e he
+
+/-- `checkSector` with the members' polynomials and counts read by one walk along the family
+and the facts of each point (`sectorWalk`), when the members are increasing, as exported. After
+the bounding chain points are found and the facts before the level are skipped, a walk over `m`
+members of an `F`-member family takes `O(F)` list steps and polynomial comparisons when each
+point's facts of the level list every family member in family order, one per index from `0`, as
+exported. `checkSector` takes `O(m (F + c))` for `c` facts at each point, besides finding the
+bounding chain points for each member. A fact out of place costs one `lookup`, as in
+`checkSector`. Equal to `checkSector` for coherent
+counts (`checkSectorWalk_eq`). -/
+def checkSectorWalk (cs : Counts) (j : Nat) (fam : List KPoly) (pts : List (Boundary × Counts))
+    (members : List Nat) : Cell → Bool
+  | .root _ _ => true
+  | .sector lo hi =>
+    let L := lo.map (boundPoint pts)
+    let H := hi.map (boundPoint pts)
+    match sectorWalk j cs L H members 0 fam (levelFacts j cs) (boundFacts j L) (boundFacts j H) with
+    | some b => b
+    | none => checkSector cs j fam pts members (.sector lo hi)
+
+theorem checkSector_eq_sectorBy (cs : Counts) (j : Nat) (fam : List KPoly)
+    (pts : List (Boundary × Counts)) (members : List Nat) (lo hi : Option (Nat × Nat)) :
+    checkSector cs j fam pts members (.sector lo hi) = members.all fun g => match fam[g]? with
+      | none => false
+      | some f => sectorBy j cs (lo.map (boundPoint pts)) (hi.map (boundPoint pts)) f := by
+  simp only [checkSector]
+  congr 1
+  funext g
+  cases fam[g]? with
+  | none => rfl
+  | some f => cases lo <;> cases hi <;> rfl
+
+theorem checkSectorWalk_eq {cs : Counts} {pts : List (Boundary × Counts)} (hc : Coherent cs)
+    (hpts : ∀ p ∈ pts, Coherent p.2) (j : Nat) (fam : List KPoly) (members : List Nat)
+    (cell : Cell) :
+    checkSectorWalk cs j fam pts members cell = checkSector cs j fam pts members cell := by
+  cases cell with
+  | root => rfl
+  | sector lo hi =>
+    have hb : ∀ (b : Option (Nat × Nat)) p, b.map (boundPoint pts) = some (some p) →
+        Coherent p := by
+      rintro (_ | b) p h
+      · simp at h
+      · simp only [Option.map_some, Option.some.injEq, boundPoint,
+          Option.map_eq_some_iff] at h
+        obtain ⟨q, hq, rfl⟩ := h
+        exact hpts q (List.mem_of_find?_eq_some hq)
+    simp only [checkSectorWalk]
+    split
+    · next b h =>
+      rw [checkSector_eq_sectorBy]
+      exact sectorWalk_eq hc (hb lo) (hb hi) fam [] members _ _ _ b levelFacts_mem
+        (boundFacts_ahead j _) (boundFacts_ahead j _) h
+    · rfl
+
 /-- Chain cell `i` (sector at even `i`, boundary at odd `i`) lies in the cell. -/
 def contains (j : Nat) (fam : List KPoly) (pts : List (Boundary × Counts)) (i : Nat) :
     Cell → Bool
@@ -358,10 +621,11 @@ def checkNode (n : Nat) (φ : Kernel.Body) : Nat → Path → Nat → List KPoly
     | none => false
     | some cs =>
       let path' := path ++ [{ cell, family := fam, members }]
+      let len := fam.length
       point.sample.coords.length == k + 1 &&
-      members.all (· < fam.length) && cell.bounds.all members.contains &&
+      members.all (· < len) && cell.bounds.all members.contains &&
       memPath cs path && cell.mem cs (k + 1) fam &&
-      checkSector cs (k + 1) fam pts members cell &&
+      checkSectorWalk cs (k + 1) fam pts members cell &&
       match node with
       | .conflict _ _ _ atoms => checkConflict n φ path' (k + 1) point.sample atoms
       | .split _ _ _ cover => decide (k + 2 ≤ n) && checkCover n φ fuel path' (k + 1) cover

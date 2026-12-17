@@ -1,0 +1,29 @@
+Hex.Coverings.Bench.checkDegreeDrop    expected complexity: k * k    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=a3c393f-dirty, 2026-12-17T01:49:08Z, host=shared-build-host
+  param  per-call    repeats  C
+      4    2.593 ms  ×2^5     C=161297.351 [trial 1/4]
+      8    9.041 ms  ×2^3     C=136770.072 [trial 1/4]
+     16   40.426 ms  ×2^1     C=155511.762 [trial 1/4]
+     32  177.165 ms  ×2^0     C=170519.746 [trial 1/4]
+      4    2.569 ms  ×2^5     C=161297.351 [trial 2/4]
+      8    8.642 ms  ×2^3     C=136770.072 [trial 2/4]
+     16   38.904 ms  ×2^1     C=155511.762 [trial 2/4]
+     32  172.801 ms  ×2^0     C=170519.746 [trial 2/4]
+      4    2.617 ms  ×2^5     C=161297.351 [trial 3/4]
+      8    8.857 ms  ×2^3     C=136770.072 [trial 3/4]
+     16   39.196 ms  ×2^1     C=155511.762 [trial 3/4]
+     32  172.471 ms  ×2^0     C=170519.746 [trial 3/4]
+      4    2.564 ms  ×2^5     C=161297.351 [trial 4/4]
+      8    8.649 ms  ×2^3     C=136770.072 [trial 4/4]
+     16   40.695 ms  ×2^1     C=155511.762 [trial 4/4]
+     32  176.424 ms  ×2^0     C=170519.746 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=136770.072, cMax=170519.746, β=+0.043)
+  per-spawn floor (harness self-measurement): 41.419 ms
+  peak RSS: 81_700 kB..116_096 kB (across 16 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+    param  trials  median      min         max         spread
+        4  4/4       2.581 ms    2.564 ms    2.617 ms  2.042%
+        8  4/4       8.753 ms    8.642 ms    9.041 ms  4.554%
+       16  4/4      39.811 ms   38.904 ms   40.695 ms  4.498%
+       32  4/4     174.612 ms  172.471 ms  177.165 ms  2.688%
+exported to /var/tmp/w22e-scan-bench-dd/t3-BA-A.jsonl
