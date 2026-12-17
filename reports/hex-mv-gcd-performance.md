@@ -54,7 +54,10 @@ Each family above also has a second canonical size, registered with an
 expected hash and only the child-process safety cap: the public operations
 and `runSwell3` on `prepPublic 6` and degree 3, `Matrix.runDenseGcd4d5`,
 `Matrix.runSparseStress5d64`, `Matrix.runRationalGcd4d5` and
-`Matrix.runSquarefree3m1to3`. Route 1 has genuine route-1 pairs at arities 2,
+`Matrix.runSquarefree3m1to3`. The dense and rational families also have a
+degree axis at arity 3, `Matrix.runDenseGcd3d{5,10,20}` and
+`Matrix.runRationalGcd3d{5,10,20}`, and the squarefree family the pattern
+`2,3,5,7` in five variables, `Matrix.runSquarefree5m2357`. Route 1 has genuine route-1 pairs at arities 2,
 4 and 6, dense and sparse degree 128 (`Matrix.runRoute{Dense,Sparse}{2,4,6}`),
 and a sparse arity-8 pair at degree 32 (`Matrix.runRouteSparse8d32`). Every
 route-1 pair has a `…Ref` arm timing its operation bound (see
@@ -106,7 +109,7 @@ coverage.
 
 Every external-comparator family has two matched endpoints and three arms:
 Hex, **FLINT fmpz_mpoly and fmpq_mpoly via python-flint**, and
-**Singular gcd, quotient, and factorize**. All 42 registrations pin the same
+**Singular gcd, quotient, and factorize**. All 48 registrations pin the same
 semantic hash per endpoint. Integer and rational GCD, exact division, and squarefree
 decomposition therefore compare like outputs even where the systems choose
 different algorithms.
@@ -157,6 +160,13 @@ performance verdicts. The old bounded sparse probes there returned zero after
 a single Brown image; because they did not complete the advertised gcd
 operation, the suite does not register them.
 
+Two completed runs at earlier heads are retained and superseded by this one,
+because main has since changed the multiplication and division they rely on:
+[`hex-mv-gcd-1cb1d88f8/phase4`](bench-results/hex-mv-gcd-1cb1d88f8/phase4/run.sh),
+the previous Phase 4 run, and
+[`hex-mv-gcd-527671c27/mode3`](bench-results/hex-mv-gcd-527671c27/mode3/run.sh),
+the first run of the second sizes and route-1 arms.
+
 The mode-3 export, from the same run, is `gcd-mode3.json`, SHA-256
 `ffddc91fb72e7d4edca04760c8daef1f2eb7dfa3d3fbafbf0dafb3eb6b5f22d2`. It holds
 every fixed-budget registration of `hexmvgcd_bench`. All 58 registrations
@@ -205,7 +215,8 @@ finding.
 The record is `gcd-mode3.json` of
 [`hex-mv-gcd-986822afd/phase4`](bench-results/hex-mv-gcd-986822afd/phase4/run.sh),
 described under [Verdicts](#verdicts). Peak RSS is the largest over the
-repeats; the process baseline of the runner is about 69 MB.
+repeats, in decimal megabytes; the process baseline of the runner is about
+70 MB.
 
 ### Route 1
 
@@ -233,13 +244,14 @@ The sparse pairs sit at about twice the bound at every arity and both
 degrees: the proposal (327.6 µs at arity 8) and the check (202.7 µs) each
 cost about one bound. The dense pairs add the prepass (609.0 µs at arity 8)
 and the structural reduction over many terms, 3.4× to 3.8× from arity 4 up.
-At arity 2 the whole call is 27 µs and fixed per-call work dominates. No
-interpolation runs in any of them. Peak RSS stays at the 69 MB baseline.
+At arity 2 the whole call is 27 µs, and the phase arms, registered at
+arity 8 only, do not attribute it; the bound itself is 5 µs there. No
+interpolation runs in any of them. Peak RSS stays at the 70 MB baseline.
 
 Every route-1 pair is a small multiple of the operation bound: 2.1× to 2.4×
 for the sparse pairs, 3.4× to 3.8× for the dense pairs from arity 4 up, and
 5.1× for the dense arity-2 pair, the largest ratio, where the bound itself is
-5 µs and the fixed per-call work is of the same size.
+5 µs.
 
 The bound has two limits. It assumes the first point of every probe is
 lucky; an unlucky point costs another probe of the same size, up to eight per
@@ -251,24 +263,41 @@ certificate, which the bound does not cover.
 
 | family | sizes | time | peak RSS | time ratio | bound ratio |
 |---|---|---:|---:|---:|---:|
-| `contentIn` | `prepPublic 2` → `6` | 1.014 → 3.372 ms | 68.9 → 68.8 MB | 3.3× | 13× |
-| `primPartIn` | `prepPublic 2` → `6` | 1.061 → 3.443 ms | 68.6 → 68.9 MB | 3.2× | 13× |
-| `gcd` | `prepPublic 2` → `6` | 0.539 → 2.114 ms | 68.9 → 68.9 MB | 3.9× | 17× |
-| `cofactors` | `prepPublic 2` → `6` | 0.519 → 2.135 ms | 68.7 → 68.7 MB | 4.1× | 17× |
-| `isCoprime` | `prepPublic 2` → `6` | 0.514 → 2.123 ms | 68.9 → 68.9 MB | 4.1× | 17× |
-| `gcdList` | `prepPublic 2` → `6` | 0.804 → 3.549 ms | 68.9 → 68.9 MB | 4.4× | 17× |
-| `lcm` | `prepPublic 2` → `6` | 0.536 → 2.186 ms | 68.7 → 68.5 MB | 4.1× | 17× |
-| `sqfDecomp` | `prepPublic 2` → `6` | 6.174 → 55.20 ms | 69.0 → 70.9 MB | 8.9× | 24× |
-| `radical` | `prepPublic 2` → `6` | 4.227 → 48.03 ms | 68.6 → 70.9 MB | 11× | 24× |
-| `isSquarefree` | `prepPublic 2` → `6` | 4.045 → 41.56 ms | 68.6 → 69.2 MB | 10× | 24× |
-| Brown dense gcd | arity 4 → 5, degree 5 | 132.5 → 1386 ms | 72.7 → 85.6 MB | 10× | 61× |
-| sparse stress | arity 5, degree 16 → 64 | 7.917 → 37.83 ms | 68.9 → 68.8 MB | 4.8× | 36× |
-| rational gcd | arity 4 → 5, degree 5 | 58.72 → 393.6 ms | 72.9 → 105.0 MB | 6.7× | 61× |
-| squarefree | arity 3, `1..3` → `1..5` | 5.317 → 248.1 ms | 68.9 → 71.6 MB | 47× | 230× |
-| swell | degree 3 → 5 | 0.358 → 0.528 ms | 68.8 → 68.8 MB | 1.5× | none |
+| `contentIn` | `prepPublic 2` → `6` | 1.014 → 3.372 ms | 70.5 → 70.5 MB | 3.3× | 13× |
+| `primPartIn` | `prepPublic 2` → `6` | 1.061 → 3.443 ms | 70.2 → 70.6 MB | 3.2× | 13× |
+| `gcd` | `prepPublic 2` → `6` | 0.539 → 2.114 ms | 70.5 → 70.6 MB | 3.9× | 17× |
+| `cofactors` | `prepPublic 2` → `6` | 0.519 → 2.135 ms | 70.4 → 70.4 MB | 4.1× | 17× |
+| `isCoprime` | `prepPublic 2` → `6` | 0.514 → 2.123 ms | 70.5 → 70.5 MB | 4.1× | 17× |
+| `gcdList` | `prepPublic 2` → `6` | 0.804 → 3.549 ms | 70.6 → 70.6 MB | 4.4× | 17× |
+| `lcm` | `prepPublic 2` → `6` | 0.536 → 2.186 ms | 70.3 → 70.2 MB | 4.1× | 17× |
+| `sqfDecomp` | `prepPublic 2` → `6` | 6.174 → 55.20 ms | 70.6 → 72.6 MB | 8.9× | 24× |
+| `radical` | `prepPublic 2` → `6` | 4.227 → 48.03 ms | 70.2 → 72.6 MB | 11× | 24× |
+| `isSquarefree` | `prepPublic 2` → `6` | 4.045 → 41.56 ms | 70.3 → 70.8 MB | 10× | 24× |
+| Brown dense gcd | arity 4 → 5, degree 5 | 132.5 → 1386 ms | 74.5 → 87.7 MB | 10× | 61× |
+| sparse stress | arity 5, degree 16 → 64 | 7.917 → 37.83 ms | 70.5 → 70.5 MB | 4.8× | 36× |
+| Brown dense gcd | arity 3, degree 5 → 10 → 20 | 13.64 → 51.98 → 483.8 ms | 72.6 → 74.4 → 81.9 MB | 3.8×, 35× | 22×, 790× |
+| rational gcd | arity 4 → 5, degree 5 | 58.72 → 393.6 ms | 74.6 → 107.5 MB | 6.7× | 61× |
+| rational gcd | arity 3, degree 5 → 10 → 20 | 8.185 → 47.56 → 343.6 ms | 70.7 → 74.6 → 88.9 MB | 5.8×, 42× | 22×, 790× |
+| squarefree | arity 3, `1..3` → `1..5` | 5.317 → 248.1 ms | 70.5 → 73.3 MB | 47× | 230× |
+| swell | degree 3 → 5 | 0.358 → 0.528 ms | 70.4 → 70.4 MB | 1.5× | none |
+
+The arity-3 degree rows are the endpoint record
+[`hex-mv-gcd-e6ab80c1e/endpoints`](bench-results/hex-mv-gcd-e6ab80c1e/endpoints/run.sh)
+(`endpoints.json`, SHA-256
+`bc56398699a4a6f4d9e1ed8e094fde2cd561c50f4a8133bb4fecd558f31a33c0`, one leased
+CPU, load average 441 to 445), built from this change's bench sources; it
+changes no library source from `986822afd`. All seven registrations matched
+their expected hashes. The same record holds the squarefree pattern `2,3,5,7`
+in five variables on `squarefreeStress5`, whose factors each involve one or
+two variables: 33.82 ms, 73.0 MB. The pattern on four linear factors that
+each involve all five variables, a product of degree 17 in every variable,
+was killed at the 60 s cap in all three repeats
+([`hex-mv-gcd-5ed7491a8/endpoints`](bench-results/hex-mv-gcd-5ed7491a8/endpoints/run.sh));
+that shape is outside what the suite can run within its caps, and the
+registration uses the sparser one.
 
 The sparse-stress family also has arities 8 and 12 at degree 16 (42.06 ms and
-243.3 ms, 68.8 MB both). The bound ratios come from the operand inventory of
+243.3 ms, 70.4 and 70.5 MB). The bound ratios come from the operand inventory of
 each family and the source bound of the route that settles it:
 
 - `prepPublic k` multiplies the common factor `x + y + 1` by two bivariate
@@ -276,31 +305,42 @@ each family and the source bound of the route that settles it:
   `d = k + 1` and dense size `D = (d + 1)²`: `d = 3`, `D = 16` at `k = 2` and
   `d = 7`, `D = 64` at `k = 6`. The dispatcher's gcd is bounded by route 3,
   `O(D)` images, each an `O(n · D)` evaluation and an `O(d²)` gcd, so
-  `O(D · (n · D + d²))`: 656 → 11,328, about 17×.
+  `O(D · (n · D + d²))`: 656 → 11,328, about 17×. `cofactors`, `isCoprime`
+  and `lcm` add the exact divisions or the product that rebuilds the
+  cofactors, and `gcdList` folds a third input, `input.product`, of degree
+  `3k + 3`; the bound counts the gcd on the pair only.
 - `contentIn`, `primPartIn` and the squarefree operations act on the
   product `common³ · left² · right`, of degree `3k + 3` = 9 and 21 in each
   variable. `contentIn` takes `d` recursive gcds on univariate coefficients
   of degree at most `d`, `O(d · d²)`, so `(21/9)³ ≈ 13`. `primPartIn` does
   the same and then divides each coefficient exactly by the content; that
-  division is linear in the coefficient terms and leaves the ratio at 13×.
+  division, a multivariate `divExact?`, is not counted.
   The squarefree operations take `O(n · M)` gcds with `M` fixed, each
   bounded by route 3 at dense size `(d + 1)²` = 100 and 484: about 24×.
 - `denseGcd n 5` multiplies a degree-5 box in every variable by a linear
-  common factor: degree 6 and `D = 7ⁿ`, with `t ≤ D` terms. Brown takes
+  common factor, and the right input by `x₀` once more: degree 6, and 7 in
+  `x₀`, so `D = 8 · 7ⁿ⁻¹`, with `t ≤ D` terms. Brown takes
   `O(D)` images, each an `O(n · t)` evaluation and an `O(d²)` gcd, so the
   bound grows as `D² · n`: `7² · 5/4 ≈ 61` from arity 4 to 5. The rational
-  family is the same shape over `ℚ`, plus a linear denominator scan.
+  family is the same shape over `ℚ`, plus a linear denominator scan. At
+  arity 3 and cofactor degree 5, 10 and 20, `D` = 392, 1,872 and 11,132, and
+  `D · (n · D + d²)` with `d` the largest degree, 7, 12 and 22, grows 22×
+  and 790×.
 - `sparseGapGcd 5 d` has a fixed number of terms, with maximum degree 21 and
   69 in a variable at `d` = 16 and 64. Zippel takes `O(n · deg · T)` image
   gcds, each an evaluation of the fixed terms and an `O(deg²)` gcd, so the
-  bound grows at most as `deg³`, `(69/21)³ ≈ 36`.
+  count grows at most as `deg³`, `(69/21)³ ≈ 36`. The evaluation's
+  exponentiation and image-array initialization also grow with `deg` and are
+  not counted.
 - `squarefreeShape 3 [1, …, M]` is a product of linear factors of total
   degree `M(M + 1)/2`, 6 and 15. Yun takes `O(n · M)` gcds, each bounded by
   route 3 at dense size `(deg + 1)³` and image degree `deg`,
   `O(D · (n · D + deg²))`: `5/3 · 51,253,248 / 365,295 ≈ 230`.
 
-Every family with a source bound has an observed ratio below its bound ratio,
-and memory stays within 37 MB of the process baseline at both sizes. The
+Every bound ratio above is a probe-count proxy: the source's probe count times
+the cost of one image evaluation and one image gcd, omitting the work each
+item names. Every family with such a proxy has an observed ratio below it, and
+memory stays within 38 MB of the process baseline at both sizes. The
 limits: the dispatcher may settle a pair by route 2 or route 4 instead of
 route 3, and the bound covers the route-3 cost only. Route 4, the extended
 subresultant chain, has no useful bound (SPEC complexity table), so the swell

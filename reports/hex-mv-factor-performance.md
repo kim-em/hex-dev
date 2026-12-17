@@ -28,8 +28,10 @@ CPU, load average 417 to 513, in
 [`hex-mv-hensel-986822afd/phase4`](bench-results/hex-mv-hensel-986822afd/phase4/):
 `hensel-parametric.json` runs the two parametric targets with three outer
 trials, and `hensel-all.json` reruns every registration unchanged; both come
-from [`hex-mv-gcd-986822afd/phase4/run.sh`](bench-results/hex-mv-gcd-986822afd/phase4/run.sh). Every row
-matched its expected hash.
+from [`hex-mv-gcd-986822afd/phase4/run.sh`](bench-results/hex-mv-gcd-986822afd/phase4/run.sh). Every fixed
+row matched its expected hash, and every parametric rung has a stable result
+hash. The previous run, at `1cb1d88f8`, is retained and superseded in
+[`hex-mv-hensel-1cb1d88f8/phase4`](bench-results/hex-mv-hensel-1cb1d88f8/phase4/).
 
 **Parametric registrations.**
 
@@ -49,7 +51,7 @@ only `O(d₁)`: each stage step also shifts, slices, truncates and reduces every
 factor and the error term term by term, and each call has a constant setup.
 Linear and constant terms make the measured growth slower than `d₁²`, which
 is the direction observed: the local exponents over successive doublings are
-0.90, 0.99, 1.15 and 1.34, rising towards 2.
+0.91, 0.99, 1.15 and 1.34, rising towards 2.
 
 Flat leaf profiles at `d₁` = 5 and 80, recorded at `1cb1d88f8` in
 [`hex-mv-hensel-1cb1d88f8/phase4`](bench-results/hex-mv-hensel-1cb1d88f8/phase4/profile.sh)
@@ -71,26 +73,29 @@ takes `Σ_t d_t` stage steps, and each step is one product update of the `r`
 factors truncated to a box of `B` monomials, at most `O(r · B²)` coefficient
 operations, plus univariate solves, `O(∏_j (d_j + 1))` over the lift, each `r`
 divisions at main degree `d₁`, `O(r · d₁²)`. The two terms grow at different
-rates, so the table gives each one's ratio between the end sizes; the whole
-lift's ratio lies between them.
+rates, so the table gives each one's ratio between the end sizes. Both are
+probe-count proxies: the lift also shifts, slices, truncates and reduces its
+factors, recurses through the multivariate solve, and replays its
+certificate, and neither term counts that work.
 
 | family | sizes | medians | peak RSS | time ratio | solve-term ratio | product-term ratio |
 |---|---|---|---:|---:|---:|---:|
-| factor count | `r` = 2, 4, 6, 8 | 0.0708, 0.211, 0.452, 0.822 ms | 66.4–67.1 MB | 12× | 218× | 2,100× |
-| variable count | `v` = 2 … 6 | 0.0437, 0.124, 0.343, 1.01, 2.81 ms | 66.3–67.1 MB | 2.8–2.9× per variable | 3× per variable | ≥ 9× per variable |
-| nonconstant leading coefficient | `e` = 2, 6 | 0.283, 1.01 ms | 66.4–66.8 MB | 3.6× | 6.8× | 140× |
-| sparse target | `k` = 4, 8 | 0.424, 1.49 ms | 66.3–66.9 MB | 3.5× | 3.6× | 26× |
+| factor count | `r` = 2, 4, 6, 8 | 0.0708, 0.211, 0.452, 0.822 ms | 66.8–67.1 MB | 12× | 218× | 2,100× |
+| variable count | `v` = 2 … 6 | 0.0437, 0.124, 0.343, 1.01, 2.81 ms | 66.8–67.1 MB | 2.8–2.9× per variable | 3× per variable | ≥ 9× per variable |
+| nonconstant leading coefficient | `e` = 2, 6 | 0.283, 1.01 ms | 66.7–66.8 MB | 3.6× | 6.8× | 140× |
+| sparse target | `k` = 4, 8 | 0.424, 1.49 ms | 66.8–66.9 MB | 3.5× | 3.6× | 25.5× |
 
 The operand inventories follow from the constructors in
-`bench/HexMvHensel/Families.lean`. The factor-count target has `d₁ = d_y = 2r`,
+`bench/HexMvHensel/Families.lean`. The factor-count target holds every
+factor at degree 2 in each variable, so its product has `d₁ = d_y = 2r`,
 `2r` steps and a box of `(2r + 1)²` monomials. The variable-count target has
 `d₁ = 2` and degree 2 in each of the `v - 1` side variables, so `2(v - 1)`
 steps over a box of `3^v` monomials. The leading-coefficient target has
 `d₁ = 4` and side degrees `2e`: `4e` steps over a box of `5 (2e + 1)²`. The
 sparse target has `d₁ = 2` and side degrees `2k` after the shift: `4k` steps
-over a box of `3 (2k + 1)²`. Every observed ratio is below the larger of its two term ratios, so no
-growth exceeds the source bound. Variable count and the sparse target track
-the solve-term ratio, about 3× per variable and 3.6×. Peak RSS stays at the runner's process
+over a box of `3 (2k + 1)²`. Every observed ratio is below both term ratios. Variable count and the
+sparse target come closest to the solve-term ratio, about 3× per variable
+and 3.6×. Peak RSS stays at the runner's process
 baseline. The limits: the product term uses schoolbook multiplication, which
 is loose for the heap products the lift performs, and, as the SPEC states, the
 cost of arithmetic modulo `q = p^l` depends on the modulus schedule and is not
