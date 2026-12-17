@@ -84,6 +84,10 @@ private def sample (i : Fin 3) : Rat := (#[1 / 2, 1, -1] : Array Rat)[i.val]!
 #guard f.lift.degree 3 == 0
 #guard (f.lift.drop? 3) == some f
 #guard f.drop? 0 == none
+-- `drop` with the zero-degree hypothesis supplied by a match on the degree.
+#guard (match h : a.degree 2 with | 0 => some (a.drop 2 h) | _ + 1 => none) ==
+  some (.atom ⟨MvPoly.X 0 * MvPoly.X 0 + MvPoly.X 1 - MvPoly.C 2, .le⟩)
+#guard (match h : f.lift.degree 3 with | 0 => some (f.lift.drop 3 h) | _ + 1 => none) == some f
 #guard a.drop? 2 == some (.atom ⟨MvPoly.X 0 * MvPoly.X 0 + MvPoly.X 1 - MvPoly.C 2, .le⟩)
 -- The compiled in-order `lift` and `drop` agree with renaming and with
 -- re-sorting on multi-term atoms, including a removed middle coordinate.
@@ -92,6 +96,14 @@ private def sample (i : Fin 3) : Rat := (#[1 / 2, 1, -1] : Array Rat)[i.val]!
   some (a.rename (fun i => (#[0, 1, 2] : Array (Fin 3))[i.val]!))
 #guard (a.rename (fun i => (#[0, 2, 3] : Array (Fin 4))[i.val]!)).drop? 2 == none
 
+/-! The wire record, written out: strictly descending lexicographic exponent
+lists with nonzero coefficients at the declared arity. -/
+private def fKernel : Kernel.QF :=
+  ⟨1, 3, .and (.atom [([2, 0, 0], 1), ([0, 1, 0], 1), ([0, 0, 0], -2)] .le)
+    (.not (.atom [([1, 0, 0], -1), ([0, 0, 1], 1)] .gt))⟩
+#guard f.toKernel == fKernel
+#guard zero.toKernel == ⟨1, 0, .atom [] .eq⟩
+#guard (QF.or .tt (.not .ff) : QF 2).toKernel == ⟨1, 2, .or .tt (.not .ff)⟩
 #guard QF.ofKernel? zero.toKernel == some zero
 #guard QF.ofKernel? f.toKernel == some f
 #guard QF.ofKernel? (QF.or f f).toKernel == some (.or f f)
@@ -136,15 +148,42 @@ private def samples : List (Fin 3 → Rat) :=
 #guard samples.all fun ρ => (a.iff b).evalRat ρ == (a.evalRat ρ == b.evalRat ρ)
 #guard samples.all fun ρ => ((QF.tt : QF 3).iff a).evalRat ρ == a.evalRat ρ
 #guard samples.all fun ρ => !(f.iff (.not f)).evalRat ρ
-#guard (a.iff b).nodeCount == 1 + 2 * (2 + a.nodeCount + b.nodeCount)
+#guard a.imp b == .or (.not a) b
+#guard a.iff b == .and (.or (.not a) b) (.or (.not b) a)
+
+/-! Comparisons: every sign against every comparison, and complements are the
+logical negation at every sign, the boundary included. -/
+private def cmps : List Cmp := [.eq, .ne, .lt, .le, .gt, .ge]
+#guard cmps.map (·.evalRat (-3/2)) == [false, true, true, true, false, false]
+#guard cmps.map (·.evalRat (1/7)) == [false, true, false, false, true, true]
+#guard cmps.map (·.complement) == [.ne, .eq, .ge, .gt, .le, .lt]
+#guard cmps.all fun c => [-1, 0, 1/3].all fun q : Rat => c.complement.evalRat q == !c.evalRat q
+#guard (QF.not (.atom ⟨x, .lt⟩ : QF 3)).nnf == .atom ⟨x, .ge⟩
+#guard (QF.not (.or (.atom ⟨x, .ge⟩) (.not (.atom ⟨y, .ne⟩))) : QF 3).nnf ==
+  .and (.atom ⟨x, .lt⟩) (.atom ⟨y, .ne⟩)
+
+/-! `map` transforms every polynomial in place, keeping comparisons and Boolean
+structure, and `polys` lists atoms left to right, keeping repeats. -/
+#guard f.map (· * MvPoly.C 2) ==
+  .and (.atom ⟨MvPoly.C 2 * (x * x + y - MvPoly.C 2), .le⟩) (.not (.atom ⟨MvPoly.C 2 * (z - x), .gt⟩))
+#guard (QF.or .tt (.not .ff) : QF 3).map (fun _ => x) == .or .tt (.not .ff)
+#guard (f.map (MvPoly.rename Mono.lex Fin.castSucc)) == f.lift
+#guard (QF.or f (.and b f)).polys ==
+  [x * x + y - MvPoly.C 2, z - x, z - x, x * x + y - MvPoly.C 2, z - x]
 
 /-! `moveLast` exchanges the selected coordinate with the last one: evaluation
 at the exchanged valuation is unchanged, the last coordinate is a fixed point,
 and the move is an involution. -/
-private def swapVal (i : Fin 3) (ρ : Fin 3 → Rat) : Fin 3 → Rat :=
-  fun k => ρ (QF.exchange i 2 k)
-#guard samples.all fun ρ => (f.moveLast 0).evalRat ρ == f.evalRat (swapVal 0 ρ)
-#guard samples.all fun ρ => (f.moveLast 1).evalRat ρ == f.evalRat (swapVal 1 ρ)
+private def swap02 (ρ : Fin 3 → Rat) : Fin 3 → Rat :=
+  fun k => (#[ρ 2, ρ 1, ρ 0] : Array Rat)[k.val]!
+private def swap12 (ρ : Fin 3 → Rat) : Fin 3 → Rat :=
+  fun k => (#[ρ 0, ρ 2, ρ 1] : Array Rat)[k.val]!
+#guard samples.all fun ρ => (f.moveLast 0).evalRat ρ == f.evalRat (swap02 ρ)
+#guard samples.all fun ρ => (f.moveLast 1).evalRat ρ == f.evalRat (swap12 ρ)
+-- The moved formulas, written out: `x ↔ z` and `y ↔ z`.
+#guard f.moveLast 0 == .and (.atom ⟨z * z + y - MvPoly.C 2, .le⟩) (.not (.atom ⟨x - z, .gt⟩))
+#guard f.moveLast? 1 ==
+  some (.and (.atom ⟨x * x + z - MvPoly.C 2, .le⟩) (.not (.atom ⟨y - x, .gt⟩)))
 #guard f.moveLast 2 == f
 #guard (f.moveLast 1).moveLast 1 == f
 #guard (f.moveLast 1).degree 2 == f.degree 1
@@ -182,8 +221,8 @@ private def raw : Kernel.QF :=
 #guard !((⟨1, 1, .atom [([1], 1), ([0], 1)] .eq⟩ : Kernel.QF).validate ==
   (⟨1, 1, .atom [([0], 1), ([1], 1)] .eq⟩ : Kernel.QF).validate)
 
-/-! A larger instance: eight coordinates, degree ten, and every operation on it
-agrees with its contract. -/
+/-! A larger instance with eight coordinates and degree ten: support, degree,
+absence, checked removal, NNF, `moveLast` and the kernel round trip. -/
 private def big : QF 8 :=
   let v (i : Fin 8) : Poly 8 := MvPoly.X i
   .or (.and (.atom ⟨v 0 ^ 10 - v 3 * v 5 + MvPoly.C 7, .gt⟩) (.atom ⟨v 7 ^ 3 - v 0, .le⟩))
@@ -203,6 +242,9 @@ private def same : Prenex 1 := .quant .existsReal (.quant .existsReal (.matrix f
 #guard quantified.toView.prefix == [.existsReal, .forallReal]
 #guard quantified.toView.matrix == f
 #guard Prenex.ofView quantified.toView == quantified
+#guard Prenex.ofView (n := 1) ⟨[.existsReal, .forallReal], f⟩ == quantified
+#guard Prenex.ofView (n := 3) ⟨[], f⟩ == .matrix f
+#guard quantified.toKernel == ⟨1, 1, [.existsReal, .forallReal], fKernel⟩
 #guard Prenex.ofKernel? quantified.toKernel == some quantified
 #guard quantified.nodeCount == 6
 #guard quantified.swap? 0 == none
@@ -233,5 +275,15 @@ private def same : Prenex 1 := .quant .existsReal (.quant .existsReal (.matrix f
 #guard (Prenex.ofKernel? ⟨1, 1, [], ⟨1, 1, .tt⟩⟩ : Option (Prenex 0)) == none
 #guard (Prenex.quant .forallReal (.quant .forallReal (.matrix zero.lift.lift))).swap? 0 ==
   some (.quant .forallReal (.quant .forallReal (.matrix zero.lift.lift)))
+-- A single swap exchanges the two binders' coordinates in an asymmetric matrix,
+-- at the outermost pair and one level down.
+#guard (Prenex.quant .existsReal (.quant .existsReal
+    (.matrix (.atom ⟨MvPoly.X 0 - MvPoly.X 1 * MvPoly.X 1, .lt⟩))) : Prenex 0).swap? 0 ==
+  some (.quant .existsReal (.quant .existsReal
+    (.matrix (.atom ⟨MvPoly.X 1 - MvPoly.X 0 * MvPoly.X 0, .lt⟩))))
+#guard (Prenex.quant .existsReal (.quant .forallReal (.quant .forallReal
+    (.matrix (.atom ⟨MvPoly.X 0 + MvPoly.X 1 - MvPoly.X 2 ^ 3, .ne⟩)))) : Prenex 0).swap? 1 ==
+  some (.quant .existsReal (.quant .forallReal (.quant .forallReal
+    (.matrix (.atom ⟨MvPoly.X 0 + MvPoly.X 2 - MvPoly.X 1 ^ 3, .ne⟩)))))
 
 end Hex.RealFormula.Conformance
