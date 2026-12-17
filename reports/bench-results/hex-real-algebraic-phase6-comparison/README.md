@@ -282,7 +282,7 @@ Both executables were rebuilt on the measurement host; their SHA-256 values
 (`post-fix-baseline`, `post-fix-candidate` in [binaries.json](binaries.json))
 differ from the earlier builds of the same commits, so every number in this
 section compares the two rebuilt executables. Both are statically linked to
-the Lean runtime. The 106 registrations ran in eight shards, the three
+the Lean runtime ([post-fix/ldd.txt](post-fix/ldd.txt)). The 106 registrations ran in eight shards, the three
 long-setup registrations in their own shards as before. Each shard ran on one
 CPU chosen as the least busy of CPUs 96–191 at its start, with both arms of
 every pair on that CPU; the CPU and the host load at the start and end of each

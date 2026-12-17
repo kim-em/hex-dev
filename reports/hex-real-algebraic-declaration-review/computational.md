@@ -110,7 +110,7 @@ counts include the private helpers omitted from the environment inventory. [HexR
 | `ceil` | Rational ceiling and the nonrational successor-of-floor formula have the independently proved usual ceiling laws. | Retain |
 | `squareOrder?` | Reads the order against `q` off the certified real interval of an isolating square when the interval excludes `q`. | Retain |
 | `searchRat` | Refines along a target list until the interval excludes `q`, failing on an empty schedule or a failed refinement; the companion proves a decided search sound for any schedule. | Retain |
-| `compareRat` | Compares with a rational without constructing `ofRat q`: a rational input compares as a rational, otherwise the stored isolation is probed and refined along targets up to the separation precision of the product with the linear factor, with `compare a (ofRat q)` as the fallback. The companion's `compareRat_eq` identifies it with `compare`. | Retain |
+| `compareRat` | Compares with a rational without constructing `ofRat q` on its fast paths: a rational input compares as a rational, otherwise the stored isolation is probed and refined along targets up to one more than the separation precision of the product with the linear factor, with `compare a (ofRat q)` as the fallback. The companion's `compareRat_eq` identifies it with `compare`. | Retain |
 | `ltRat` / `gtRat` | Boolean wrappers of `compareRat`, characterized by `ltRat_iff` and `gtRat_iff`. | Retain |
 ## Roots
 
