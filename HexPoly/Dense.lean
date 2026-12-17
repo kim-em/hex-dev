@@ -536,42 +536,88 @@ size agreement is forced by {name}`Hex.DensePoly.size_eq_of_coeff_eq`. -/
   intro i _hi
   exact hcoeff i
 
-/-- Coefficient-level Boolean equality of two dense polynomials: equal stored
-sizes and equal coefficients at every stored index. Because `DensePoly` has no
-trailing zero coefficients, this decides polynomial equality. Its explicit
-`Bool` fold also reduces on literal data after an ordinary public import. -/
+omit [Zero R] in
+/-- Boolean equality of two lists by one walk, comparing entries with `DecidableEq`. -/
 @[expose]
-def beqCoeffs (a b : DensePoly R) : Bool :=
-  a.size == b.size && (List.range a.size).all fun i => decide (a.coeff i = b.coeff i)
+def beqList : List R → List R → Bool
+  | [], [] => true
+  | x :: xs, y :: ys => decide (x = y) && beqList xs ys
+  | _, _ => false
 
-/-- {name}`beqCoeffs` is sound: a `true` result forces genuine polynomial equality. -/
-theorem eq_of_beqCoeffs {a b : DensePoly R} (h : beqCoeffs a b = true) : a = b := by
-  unfold beqCoeffs at h
-  rw [Bool.and_eq_true] at h
-  obtain ⟨hsize, hall⟩ := h
-  have hsz : a.size = b.size := eq_of_beq hsize
-  apply ext_coeff
-  intro i
-  by_cases hi : i < a.size
-  · exact of_decide_eq_true ((List.all_eq_true.mp hall) i (List.mem_range.mpr hi))
-  · have ha : a.coeff i = 0 := coeff_eq_zero_of_size_le a (Nat.le_of_not_lt hi)
-    have hb : b.coeff i = 0 := coeff_eq_zero_of_size_le b (by omega)
-    rw [ha, hb]
+omit [Zero R] in
+theorem beqList_iff_eq : ∀ {l₁ l₂ : List R}, beqList l₁ l₂ = true ↔ l₁ = l₂
+  | [], [] => by simp [beqList]
+  | [], _ :: _ => by simp [beqList]
+  | _ :: _, [] => by simp [beqList]
+  | x :: xs, y :: ys => by
+    simp only [beqList, Bool.and_eq_true, decide_eq_true_eq, beqList_iff_eq, List.cons.injEq]
+
+/-- Coefficient-level Boolean equality of two dense polynomials: equal stored
+coefficient lists. Because `DensePoly` has no trailing zero coefficients, this
+decides polynomial equality. It compares the sizes first, so polynomials of different
+sizes are rejected without evaluating any coefficient equality, then walks the two lists
+once, so the kernel reduces it on literal data in time linear in the size; indexing every
+coefficient would walk the list from its head each time. Compiled code runs
+`beqCoeffsImpl` (`beqCoeffs_eq_impl`). -/
+@[expose]
+noncomputable def beqCoeffs (a b : DensePoly R) : Bool :=
+  a.size == b.size && beqList a.coeffs.toList b.coeffs.toList
+
+/-- {name}`beqCoeffs` for compiled code: equal stored sizes and equal coefficients at
+every stored index. -/
+@[expose]
+def beqCoeffsImpl (a b : DensePoly R) : Bool :=
+  a.size == b.size && (List.range a.size).all fun i => decide (a.coeff i = b.coeff i)
 
 /-- {name}`beqCoeffs` decides equality: the checker returns `true` exactly on equal
 polynomials. -/
 theorem beqCoeffs_iff_eq {a b : DensePoly R} : beqCoeffs a b = true ↔ a = b := by
+  rw [beqCoeffs, Bool.and_eq_true, beqList_iff_eq]
   constructor
-  · exact eq_of_beqCoeffs
+  · rintro ⟨_, h⟩
+    apply ext_coeff
+    intro i
+    unfold coeff
+    rw [Array.getD_eq_getD_getElem?, Array.getD_eq_getD_getElem?, ← Array.getElem?_toList,
+      ← Array.getElem?_toList, h]
+  · rintro rfl
+    exact ⟨beq_self_eq_true _, rfl⟩
+
+/-- {name}`beqCoeffs` is sound: a `true` result forces genuine polynomial equality. -/
+theorem eq_of_beqCoeffs {a b : DensePoly R} (h : beqCoeffs a b = true) : a = b :=
+  beqCoeffs_iff_eq.1 h
+
+/-- {name}`beqCoeffsImpl` decides equality. -/
+theorem beqCoeffsImpl_iff_eq {a b : DensePoly R} : beqCoeffsImpl a b = true ↔ a = b := by
+  constructor
+  · intro h
+    unfold beqCoeffsImpl at h
+    rw [Bool.and_eq_true] at h
+    obtain ⟨hsize, hall⟩ := h
+    have hsz : a.size = b.size := eq_of_beq hsize
+    apply ext_coeff
+    intro i
+    by_cases hi : i < a.size
+    · exact of_decide_eq_true ((List.all_eq_true.mp hall) i (List.mem_range.mpr hi))
+    · have ha : a.coeff i = 0 := coeff_eq_zero_of_size_le a (Nat.le_of_not_lt hi)
+      have hb : b.coeff i = 0 := coeff_eq_zero_of_size_le b (by omega)
+      rw [ha, hb]
   · intro h
     subst h
-    unfold beqCoeffs
+    unfold beqCoeffsImpl
     rw [Bool.and_eq_true]
     constructor
     · exact beq_self_eq_true a.size
     · rw [List.all_eq_true]
       intro i _
       exact decide_eq_true rfl
+
+theorem beqCoeffs_eq_impl (a b : DensePoly R) : beqCoeffs a b = beqCoeffsImpl a b :=
+  Bool.eq_iff_iff.2 (beqCoeffs_iff_eq.trans beqCoeffsImpl_iff_eq.symm)
+
+@[csimp]
+theorem beqCoeffs_csimp : @beqCoeffs = @beqCoeffsImpl := by
+  funext R _ _ a b; exact beqCoeffs_eq_impl a b
 
 /-- The largest exponent with a stored coefficient, or `none` for the zero polynomial. -/
 @[expose]
