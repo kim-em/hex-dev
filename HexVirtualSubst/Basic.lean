@@ -569,8 +569,8 @@ def signCut (σ : ListPoly → Int) : Nat → @& Formula → Bool
   | _ + 1, .tt => true
   | _ + 1, .ff => false
   | k + 1, .not p => !signCut σ k p
-  | k + 1, .and p q => signCut σ k p && signCut σ k q
-  | k + 1, .or p q => signCut σ k p || signCut σ k q
+  | k + 1, .and p q => signCut σ k p && signCut σ (k + 1) q
+  | k + 1, .or p q => signCut σ k p || signCut σ (k + 1) q
 
 theorem signCut_eq (σ : ListPoly → Int) :
     ∀ (k : Nat) (φ : Formula), signCut σ k φ = signEval σ φ
@@ -578,7 +578,7 @@ theorem signCut_eq (σ : ListPoly → Int) :
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
   | k + 1, .not p => by simp only [signCut, signEval, signCut_eq σ k p]
   | k + 1, .and p q | k + 1, .or p q => by
-    simp only [signCut, signEval, signCut_eq σ k p, signCut_eq σ k q]
+    simp only [signCut, signEval, signCut_eq σ k p, signCut_eq σ (k + 1) q]
 
 /-- `signEval` at bounded native stack (`signEval_eq_signEvalImpl`). -/
 @[inline] def signEvalImpl (σ : ListPoly → Int) (φ : Formula) : Bool := signCut σ 64 φ

@@ -1659,9 +1659,10 @@ noncomputable def NestTask.cost : NestTask → Nat
   | .visit _ t => 2 * sizeOf t
   | _ => 1
 
-/-- `nestedM` run over the pending work `todo` onto the results `rs`, at constant native
-stack (`nestedLoop_visit`). -/
-def nestedLoop {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget) :
+/-- `nestedM` run over the pending work `todo` onto the results `rs` (`nestedLoop_visit`).
+The pending subtrees and connectives are held on lists; compiled at `Id` and `EIO`, where
+each step's continuation is a tail call, it runs at constant native stack. -/
+@[specialize] def nestedLoop {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget) :
     List NestTask → List Formula → m (ElimResult Formula)
   | [], ψ :: _ => pure (.success ψ)
   | .visit n (.body φ) :: todo, rs =>
@@ -1733,9 +1734,10 @@ theorem nestedLoop_eq {m : Type → Type} [Monad m] [LawfulMonad m] (tick : m Un
   refine bind_congr fun r => ?_
   cases r <;> simp [nestedLoop]
 
-/-- `nestedValM` run over the pending work `todo` onto the results `rs`, at constant native
-stack (`nestedValLoop_visit`). -/
-def nestedValLoop {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget) :
+/-- `nestedValM` run over the pending work `todo` onto the results `rs` (`nestedValLoop_visit`).
+The pending subtrees and connectives are held on lists; compiled at `Id` and `EIO`, where
+each step's continuation is a tail call, it runs at constant native stack. -/
+@[specialize] def nestedValLoop {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget) :
     List NestTask → List (Formula × Bool) → m (ElimResult (Formula × Bool))
   | [], r :: _ => pure (.success r)
   | .visit n (.body φ) :: todo, rs =>
@@ -1811,23 +1813,137 @@ theorem nestedValLoop_eq {m : Type → Type} [Monad m] [LawfulMonad m] (tick : m
   refine bind_congr fun r => ?_
   cases r <;> simp [nestedValLoop]
 
-/-- `Kernel.nested` at constant native stack (`Kernel.nested_eq_nestedImpl`). -/
+/-- `Kernel.nested`, recursing natively to depth `k` and eliminating the subtrees below it
+with `nestedLoop` (`nestedCut_eq`). -/
+def nestedCut (budget : Budget) (k : UInt8) (n : Nat) (t : @& Kernel.Tree) : ElimResult Formula :=
+  if k = 0 then Id.run (nestedLoop (pure ()) budget [.visit n t] []) else
+  match t with
+  | .body φ => if φ.Valid n then .success φ else .declined .malformed
+  | .not t =>
+    match nestedCut budget (k - 1) n t with
+    | .success ψ => .success (mkNot ψ)
+    | .declined r => .declined r
+  | .and s t =>
+    match nestedCut budget (k - 1) n s with
+    | .success ψ =>
+      match nestedCut budget (k - 1) n t with
+      | .success χ => .success (mkAnd ψ χ)
+      | .declined r => .declined r
+    | .declined r => .declined r
+  | .or s t =>
+    match nestedCut budget (k - 1) n s with
+    | .success ψ =>
+      match nestedCut budget (k - 1) n t with
+      | .success χ => .success (mkOr ψ χ)
+      | .declined r => .declined r
+    | .declined r => .declined r
+  | .iff s t =>
+    match nestedCut budget (k - 1) n s with
+    | .success ψ =>
+      match nestedCut budget (k - 1) n t with
+      | .success χ => .success (mkAnd (mkOr (mkNot ψ) χ) (mkOr (mkNot χ) ψ))
+      | .declined r => .declined r
+    | .declined r => .declined r
+  | .quant q t =>
+    match nestedCut budget (k - 1) (n + 1) t with
+    | .success ψ => Kernel.elimQuant q n ψ budget
+    | .declined r => .declined r
+termination_by structural t
+
+theorem nestedCut_eq (budget : Budget) (t : Kernel.Tree) :
+    ∀ (k : UInt8) (n : Nat), nestedCut budget k n t = Kernel.nested n t budget := by
+  induction t with
+  | body φ => intro k n; unfold nestedCut; split
+              · rw [nestedLoop_eq, nestedM_id]
+              · rfl
+  | not t ih =>
+    intro k n; unfold nestedCut; split
+    · rw [nestedLoop_eq, nestedM_id]
+    · simp only [ih, Kernel.nested]
+  | and s t ihs iht | or s t ihs iht | iff s t ihs iht =>
+    intro k n; unfold nestedCut; split
+    · rw [nestedLoop_eq, nestedM_id]
+    · simp only [ihs, iht, Kernel.nested]
+  | quant q t ih =>
+    intro k n; unfold nestedCut; split
+    · rw [nestedLoop_eq, nestedM_id]
+    · simp only [ih, Kernel.nested]
+
+/-- `Kernel.nested` at bounded native stack (`Kernel.nested_eq_nestedImpl`). -/
 @[inline] def nestedImpl (n : Nat) (t : Kernel.Tree) (budget : Budget := {}) :
     ElimResult Formula :=
-  Id.run (nestedLoop (pure ()) budget [.visit n t] [])
+  nestedCut budget 64 n t
 
 @[csimp] theorem Kernel.nested_eq_nestedImpl : @Kernel.nested = @nestedImpl := by
   funext n t budget
-  rw [nestedImpl, nestedLoop_eq, nestedM_id]
+  exact (nestedCut_eq budget t 64 n).symm
 
-/-- `Kernel.nestedVal` at constant native stack (`Kernel.nestedVal_eq_nestedValImpl`). -/
+/-- `Kernel.nestedVal`, recursing natively to depth `k` and eliminating the subtrees below it
+with `nestedValLoop` (`nestedValCut_eq`). -/
+def nestedValCut (budget : Budget) (k : UInt8) (n : Nat) (t : @& Kernel.Tree) :
+    ElimResult (Formula × Bool) :=
+  if k = 0 then Id.run (nestedValLoop (pure ()) budget [.visit n t] []) else
+  match t with
+  | .body φ => if φ.Valid n then .success (φ, Kernel.evalClosed φ) else .declined .malformed
+  | .not t =>
+    match nestedValCut budget (k - 1) n t with
+    | .success (ψ, v) => .success (mkNot ψ, !v)
+    | .declined r => .declined r
+  | .and s t =>
+    match nestedValCut budget (k - 1) n s with
+    | .success (ψ, v) =>
+      match nestedValCut budget (k - 1) n t with
+      | .success (χ, w) => .success (mkAnd ψ χ, v && w)
+      | .declined r => .declined r
+    | .declined r => .declined r
+  | .or s t =>
+    match nestedValCut budget (k - 1) n s with
+    | .success (ψ, v) =>
+      match nestedValCut budget (k - 1) n t with
+      | .success (χ, w) => .success (mkOr ψ χ, v || w)
+      | .declined r => .declined r
+    | .declined r => .declined r
+  | .iff s t =>
+    match nestedValCut budget (k - 1) n s with
+    | .success (ψ, v) =>
+      match nestedValCut budget (k - 1) n t with
+      | .success (χ, w) =>
+        .success (mkAnd (mkOr (mkNot ψ) χ) (mkOr (mkNot χ) ψ), (!v || w) && (!w || v))
+      | .declined r => .declined r
+    | .declined r => .declined r
+  | .quant q t =>
+    match nestedValCut budget (k - 1) (n + 1) t with
+    | .success (ψ, _) => Kernel.withVal (Kernel.elimQuant q n ψ budget)
+    | .declined r => .declined r
+termination_by structural t
+
+theorem nestedValCut_eq (budget : Budget) (t : Kernel.Tree) :
+    ∀ (k : UInt8) (n : Nat), nestedValCut budget k n t = Kernel.nestedVal n t budget := by
+  induction t with
+  | body φ => intro k n; unfold nestedValCut; split
+              · rw [nestedValLoop_eq, nestedValM_id]
+              · rfl
+  | not t ih =>
+    intro k n; unfold nestedValCut; split
+    · rw [nestedValLoop_eq, nestedValM_id]
+    · simp only [ih, Kernel.nestedVal]
+  | and s t ihs iht | or s t ihs iht | iff s t ihs iht =>
+    intro k n; unfold nestedValCut; split
+    · rw [nestedValLoop_eq, nestedValM_id]
+    · simp only [ihs, iht, Kernel.nestedVal]
+  | quant q t ih =>
+    intro k n; unfold nestedValCut; split
+    · rw [nestedValLoop_eq, nestedValM_id]
+    · simp only [ih, Kernel.nestedVal]
+
+/-- `Kernel.nestedVal` at bounded native stack (`Kernel.nestedVal_eq_nestedValImpl`). -/
 @[inline] def nestedValImpl (n : Nat) (t : Kernel.Tree) (budget : Budget := {}) :
     ElimResult (Formula × Bool) :=
-  Id.run (nestedValLoop (pure ()) budget [.visit n t] [])
+  nestedValCut budget 64 n t
 
 @[csimp] theorem Kernel.nestedVal_eq_nestedValImpl : @Kernel.nestedVal = @nestedValImpl := by
   funext n t budget
-  rw [nestedValImpl, nestedValLoop_eq, nestedValM_id]
+  exact (nestedValCut_eq budget t 64 n).symm
 
 /-- `decideTree` by `nestedVal`. -/
 def Kernel.decideTreeImpl (t : Kernel.Tree) (budget : Budget := {}) : Option Bool :=

@@ -87,6 +87,27 @@ def slot (p : ListPoly) : List ListPoly → Option Nat
   | [] => none
   | q :: qs => if q == p then some 0 else (slot p qs).map (· + 1)
 
+/-- `slot p` counted from `i`, tail-recursively (`slotGo_eq`). -/
+def slotGo (p : ListPoly) : List ListPoly → Nat → Option Nat
+  | [], _ => none
+  | q :: qs, i => if q == p then some i else slotGo p qs (i + 1)
+
+theorem slotGo_eq (p : ListPoly) :
+    ∀ (ps : List ListPoly) (i : Nat), slotGo p ps i = (slot p ps).map (· + i)
+  | [], _ => rfl
+  | q :: qs, i => by
+    simp only [slotGo, slot]
+    split
+    · simp
+    · rw [slotGo_eq p qs (i + 1), Option.map_map]
+      congr 1; funext j; simp only [Function.comp_apply]; omega
+
+/-- `slot` by the tail-recursive `slotGo` (`slot_eq_slotImpl`). -/
+@[inline] def slotImpl (p : ListPoly) (ps : List ListPoly) : Option Nat := slotGo p ps 0
+
+@[csimp] theorem slot_eq_slotImpl : @slot = @slotImpl := by
+  funext p ps; simp [slotImpl, slotGo_eq]
+
 theorem signOf_eq (p : ListPoly) : ∀ (ps : List ListPoly) (v : List Int),
     signOf ps v p = match slot p ps with
       | some i => v.getD i 0
@@ -233,29 +254,43 @@ theorem evalGo_inl (a : Array Int) :
     cases eval a φ <;> simp [evalGo_inl a ψ]
 
 /-- `eval a`, recursing natively to depth `k` and evaluating the subformulas below it with
-`evalGo` (`evalCut_eq`). -/
-def evalCut (a : @& Array Int) : Nat → @& Indexed → Bool
-  | 0, φ => evalGo a (.inl φ) []
-  | _ + 1, .atom (some i) c => evalCmp c (a.getD i 0)
-  | _ + 1, .atom none c => evalCmp c 0
-  | _ + 1, .tt => true
-  | _ + 1, .ff => false
-  | k + 1, .not φ => !evalCut a k φ
-  | k + 1, .and φ ψ => evalCut a k φ && evalCut a (k + 1) ψ
-  | k + 1, .or φ ψ => evalCut a k φ || evalCut a (k + 1) ψ
+`evalGo` (`evalCut_eq`). The depth is a `UInt8`, so the shallow path keeps the cost of `eval`. -/
+def evalCut (a : @& Array Int) (k : UInt8) (φ : @& Indexed) : Bool :=
+  if k = 0 then evalGo a (.inl φ) [] else
+  match φ with
+  | .atom (some i) c => evalCmp c (a.getD i 0)
+  | .atom none c => evalCmp c 0
+  | .tt => true
+  | .ff => false
+  | .not φ => !evalCut a (k - 1) φ
+  | .and φ ψ => evalCut a (k - 1) φ && evalCut a k ψ
+  | .or φ ψ => evalCut a (k - 1) φ || evalCut a k ψ
+termination_by structural φ
 
-theorem evalCut_eq (a : Array Int) : ∀ (k : Nat) (φ : Indexed), evalCut a k φ = eval a φ
-  | 0, φ => by rw [evalCut, evalGo_inl, evalGo]
-  | _ + 1, .atom (some _) _ | _ + 1, .atom none _ | _ + 1, .tt | _ + 1, .ff => rfl
-  | k + 1, .not φ => by simp only [evalCut, eval, evalCut_eq a k φ]
-  | k + 1, .and φ ψ | k + 1, .or φ ψ => by
-    simp only [evalCut, eval, evalCut_eq a k φ, evalCut_eq a (k + 1) ψ]
+theorem evalCut_eq (a : Array Int) (φ : Indexed) : ∀ k : UInt8, evalCut a k φ = eval a φ := by
+  induction φ with
+  | atom i c =>
+    intro k; unfold evalCut; split
+    · rw [evalGo_inl, evalGo]
+    · cases i <;> rfl
+  | tt | ff =>
+    intro k; unfold evalCut; split
+    · rw [evalGo_inl, evalGo]
+    · rfl
+  | not φ ih =>
+    intro k; unfold evalCut; split
+    · rw [evalGo_inl, evalGo]
+    · simp only [eval, ih]
+  | and φ ψ ihφ ihψ | or φ ψ ihφ ihψ =>
+    intro k; unfold evalCut; split
+    · rw [evalGo_inl, evalGo]
+    · simp only [eval, ihφ, ihψ]
 
 /-- `eval` at bounded native stack (`eval_eq_evalImpl`). -/
 @[inline] def evalImpl (a : Array Int) (φ : Indexed) : Bool := evalCut a 64 φ
 
 @[csimp] theorem eval_eq_evalImpl : @eval = @evalImpl := by
-  funext a φ; exact (evalCut_eq a 64 φ).symm
+  funext a φ; exact (evalCut_eq a φ 64).symm
 
 end Indexed
 

@@ -1601,7 +1601,8 @@ noncomputable def Build.cost : Build → Nat
   | _ => 1
 
 /-- `rebuild` run over the pending work `todo` onto the results `rs`, at constant native
-stack (`rebuildGo_visit`). `d` is returned if the results run out, which they do not. -/
+stack (`rebuildGo_visit`). `d` is returned if the results run out, which they do not for
+work that starts as a single `.visit`. -/
 def rebuildGo {β : Type} (g : ListPoly → Cmp → Option Nat → β) (t f : β) (onNot : β → β)
     (onAnd onOr : β → β → β) (d : β) : List Build → List β → β
   | [], [] => d
@@ -1802,14 +1803,53 @@ theorem eqGo_eq : ∀ (l : List (Bool × Marked)) (i : Nat),
 termination_by l => (l.map fun x => sizeOf x.2).sum
 decreasing_by all_goals (simp_wf; (try simp only [List.map_cons, List.sum_cons]); try omega)
 
-/-- `eqAt` by the tail-recursive `eqGo` (`eqAt_eq_eqAtImpl`). -/
-@[inline] def eqAtImpl (b : Bool) (φ : Marked) (i : Nat) : Nat ⊕ ListPoly := eqGo [(b, φ)] i
+/-- `eqAt`, recursing natively to depth `k` and searching the subformulas below it with
+`eqGo` (`eqAtCut_eq`). -/
+def eqAtCut (k : UInt8) (b : Bool) (φ : @& Marked) (i : Nat) : Nat ⊕ ListPoly :=
+  if k = 0 then eqGo [(b, φ)] i else
+  match b, φ with
+  | false, .atom p .eq _ => if i = 0 then .inr p else .inl (i - 1)
+  | true, .atom p .ne _ => if i = 0 then .inr p else .inl (i - 1)
+  | b, .not φ => eqAtCut k (!b) φ i
+  | false, .and φ ψ =>
+    match eqAtCut (k - 1) false φ i with
+    | .inr p => .inr p
+    | .inl j => eqAtCut k false ψ j
+  | true, .or φ ψ =>
+    match eqAtCut (k - 1) true φ i with
+    | .inr p => .inr p
+    | .inl j => eqAtCut k true ψ j
+  | _, _ => .inl i
+termination_by structural φ
+
+theorem eqAtCut_eq (φ : Marked) :
+    ∀ (k : UInt8) (b : Bool) (i : Nat), eqAtCut k b φ i = eqAt b φ i := by
+  induction φ with
+  | atom p c d =>
+    intro k b i; unfold eqAtCut; split
+    · simp [eqGo_eq, eqAt_eq]
+    · cases b <;> cases c <;> rfl
+  | tt | ff =>
+    intro k b i; unfold eqAtCut; split
+    · simp [eqGo_eq, eqAt_eq]
+    · cases b <;> rfl
+  | not φ ih =>
+    intro k b i; unfold eqAtCut; split
+    · simp [eqGo_eq, eqAt_eq]
+    · cases b <;> simp only [eqAt, ih]
+  | and φ ψ ihφ ihψ | or φ ψ ihφ ihψ =>
+    intro k b i; unfold eqAtCut; split
+    · simp [eqGo_eq, eqAt_eq]
+    · cases b <;> simp only [eqAt, ihφ, ihψ]
+
+/-- `eqAt` at bounded native stack (`eqAt_eq_eqAtImpl`). -/
+@[inline] def eqAtImpl (b : Bool) (φ : Marked) (i : Nat) : Nat ⊕ ListPoly := eqAtCut 64 b φ i
 
 @[csimp] theorem eqAt_eq_eqAtImpl : @eqAt = @eqAtImpl := by
-  funext b φ i; simp [eqAtImpl, eqGo_eq, eqAt_eq]
+  funext b φ i; exact (eqAtCut_eq φ 64 b i).symm
 
 /-- The atom case of `step`. -/
-def stepAtom (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (k : Nat) (p : ListPoly)
+@[inline] def stepAtom (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (k : Nat) (p : ListPoly)
     (c : Cmp) : Option Nat → Marked
   | some d =>
     if d ≤ n then .atom p c (some d)
