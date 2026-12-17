@@ -285,9 +285,11 @@ and the kernel reduces `Expr.toPolyC` (and core's `Expr.toPolyC_k`) poorly on
 large coefficients. Measured as one kernel check of the conversion of
 `x ^ 2 + 3 ^ k` over `ℝ`: `Expr.toPolyC` takes about 100 ms at `k = 500` and
 exceeds the kernel's recursion limit at `k = 2000` (3170 bits), while
-`Expr.toPoly` takes about 3 ms at every `k` up to 41348. As in characteristic
-`p`, a power of a numeral, `Int` cast or `Nat` cast literal is then one native
-call, charged to the coefficient-bits guard. A conversion's key therefore records the characteristic and its
+`Expr.toPoly` takes about 3 ms at every `k` up to 41348. The two modes treat
+literal powers differently: both evaluate a power of a numeral as one native
+call charged to the coefficient-bits guard, and `Expr.toPoly` does the same for
+a power of an `Int` or `Nat` cast literal, which `Expr.toPolyC` computes through
+the polled product loop. A conversion's key therefore records the characteristic and its
 evidence only when the characteristic is positive (`Conversion.char?` is
 `none` over `Int`, `Rat` or `Real`, and `some p` over a ring of characteristic
 `p`); the classification's `Ring.charInst?`, and the reified view's copy of
@@ -325,9 +327,9 @@ The conversion consumes the reflected value directly. It never denotes a
 
 For a sealed environment of size `n`, the initial conversion path is:
 
-1. normalize `RingExpr` as `Expr.toPolyC c` when characteristic evidence is
-   available, and as `Expr.toPoly` otherwise, computed by `normalizeM` (see
-   "Budgets and declines");
+1. normalize `RingExpr` as `Expr.toPolyC c` when evidence of a positive
+   characteristic `c` is available, and as `Expr.toPoly` otherwise, computed
+   by `normalizeM` (see "Budgets and declines");
 2. traverse the resulting `Lean.Grind.CommRing.Poly`;
 3. translate each ordered `Nat` variable and exponent to a `Hex.Mono n`;
 4. map each integer coefficient through the selected coefficient provider;

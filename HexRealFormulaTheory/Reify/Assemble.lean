@@ -113,10 +113,13 @@ structure ScopedResult where
   proof : Expr
   qf? : Option Expr
 
-/-- A proof of `stated ↔ source` when the two comparisons differ only in
-their order instance, by congruence from the equality of the instances: the
-kernel then compares the instances, not the comparisons, which could unfold
-`Real.lt` and then the operands. `none` when there is nothing to bridge. -/
+/-- A proof of `stated' ↔ source`, where `stated'` is `stated` over the source's
+carrier, when the two comparisons have the same operands and differ only in
+their carrier or order instance. It is congruence from the equality of the
+instances: the kernel then compares the instances, not the comparisons, which
+could unfold `Real.lt` and then the operands, and `stated'` differs from
+`stated` only in a carrier that the kernel compares as an argument. `none`
+when there is nothing to bridge. -/
 private def instanceBridge (stated source : Expr) : ReifyM (Option Expr) := do
   let f := stated.getAppFn
   unless stated != source && f.isConst && source.getAppFn == f &&
@@ -124,13 +127,18 @@ private def instanceBridge (stated source : Expr) : ReifyM (Option Expr) := do
     return none
   let xs := stated.getAppArgs
   let ys := source.getAppArgs
-  unless xs[0]! == ys[0]! && xs[2]! == ys[2]! && xs[3]! == ys[3]! do return none
-  let (i₀, i) := (xs[1]!, ys[1]!)
+  unless xs[2]! == ys[2]! && xs[3]! == ys[3]! do return none
+  let (α, i₀, i) := (ys[0]!, xs[1]!, ys[1]!)
+  unless ← isDefEq xs[0]! α do return none
+  let instTy ← inferType i
+  unless ← isDefEq (← inferType i₀) instTy do return none
   unless ← isDefEq i₀ i do return none
-  let hInst ← mkExpectedTypeHint (← mkEqRefl i₀) (← mkEq i₀ i)
-  let motive ← withLocalDeclD `inst (← inferType i₀) fun x =>
-    mkLambdaFVars #[x] (mkAppN f #[xs[0]!, x, xs[2]!, xs[3]!])
-  let h ← mkExpectedTypeHint (← mkCongrArg motive hInst) (← mkEq stated source)
+  let u ← getLevel instTy
+  let hInst ← mkExpectedTypeHint (← mkEqRefl i₀) (mkApp3 (mkConst ``Eq [u]) instTy i₀ i)
+  let motive ← withLocalDeclD `inst instTy fun x =>
+    mkLambdaFVars #[x] (mkAppN f #[α, x, xs[2]!, xs[3]!])
+  let h ← mkExpectedTypeHint (← mkCongrArg motive hInst)
+    (← mkEq (mkAppN f #[α, i₀, xs[2]!, xs[3]!]) source)
   return some (← mkAppM ``Iff.of_eq #[h])
 
 private def atom (batch : Reflect.RingBatch) (source : Expr) (scope : Array Expr)

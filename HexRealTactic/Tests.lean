@@ -64,6 +64,13 @@ relates the two instances, not the two comparisons. -/
 set_option maxHeartbeats 1000 in
 example : ∀ x : ℝ, @LT.lt ℝ etaLT 0 (x ^ 2 + (3 : ℝ) ^ (8202 : ℕ)) := by rcf
 
+/-- The real line under another name. -/
+abbrev Line := ℝ
+
+set_option maxHeartbeats 1000 in
+example : ∀ x : ℝ, @LT.lt Line etaLT (0 : ℝ) (x ^ 2 + (3 : ℝ) ^ (8202 : ℕ)) := by
+  rcf (method := .virtualSubst)
+
 /-! ## Coverings -/
 
 public theorem two_circles :
