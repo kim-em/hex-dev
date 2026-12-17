@@ -2094,6 +2094,7 @@ lean_lib HexConformance where
       `HexRealClosure.TowerYunTests, `HexRealClosure.TrivialChecks, `HexRealClosure.TrivialTests,
       `HexRealClosure.TrivialTowerTests, `HexRealClosure.ValueSignsTests, `HexRealClosure.IsolationTests,
       `HexRealClosureTheory.CoefficientSignsConformance,
+      `HexRealClosureTheory.ConstantConformance,
       `HexRealClosureTheory.PackingConformance,
       `HexRealClosureTheory.ContextOperationsConformance,
       `HexRealClosureTheory.ContextOperationsPublic,

@@ -24,11 +24,16 @@ and the factorizations of the committed polynomials.
 - **Covered operations:**
   - `Context.adjoin` on validated descriptors for `X² - 2` on `(1, 2)` and on
     `(-2, -1)` and for `2X - 3` on `(1, 2)`, with `Extension.pack`,
-    `Extension.embed` and `Extension.generator`; `Root.ofSelection`; and
-    adjoining through `Context.roots` over an algebraic context
+    `Extension.embed` and `Extension.generator`; `Root.ofSelection` on selected and
+    point roots; and adjoining through `Context.roots` over an algebraic context
   - `Algebraic.Context.adjoin` with three reduction policies (clean monic,
     unclean, nonmonic), `Algebraic.Element.ofPoly`, structural `=`,
     `Element.equal` and `Element.inv?`
+  - the evidence-lookup operations `Algebraic.Element.replayPack`,
+    `Algebraic.Element.replaySign` and `Algebraic.Element.replayInverse` (compiled), with
+    the record producers `Packing.build?`, `ValueSign.build?` and `Packing.Inverse.build?`
+  - `Algebraic.Context.childPackets` on a sign packet from `Context.buildSignPacket`
+    over a two-level algebraic tower
   - `BaseContext.Context.infinitesimal`, `Element.infinitesimal` and
     `Element.embed`, at one, two and three levels
   - element `+`, unary and binary `-`, `*`, `⁻¹`, `/`, `Context.sign`,
@@ -68,11 +73,19 @@ and the factorizations of the committed polynomials.
   - every enlargement target has exactly one more infinitesimal than its source and
     as many algebraic roots
   - every sample lies in its cell; sector signs of `X² - 2` alternate `+, -, +`
-  - transport maps every value and polynomial coefficient to its image, and each
-    revalidated descriptor still selects its root; `Context.transport?` and
-    `Context.enlargeFrame?` agree, and the empty frame transports to the empty frame
+  - transport moves every value and polynomial and every descriptor: each moved value
+    is positive and equals the image of the original, each moved polynomial has the
+    image coefficients, and each moved descriptor's generator `g` gives `g² - c`,
+    `g - 1` and `g - 2` the signs `0, 1, -1`; `Context.transport?` and
+    `Context.enlargeFrame?` give the same projected rows, and the empty frame moves to
+    the empty frame
   - packing reduces by a monic head: `X³` and `3X² + 2X - 6` have the same stored
     form modulo `(X² - 2)(X - 3)`
+  - each evidence-lookup operation returns the native result with a matching record,
+    with a non-matching record and with no records
+  - every child key decodes with the strict stored-value reader to a nonzero element
+    and re-encodes to itself; child keys are distinct and include the head's nonzero
+    coefficients
 - **Covered edge cases:**
   - every reader reads back the zero value and the zero polynomial, and rejects
     truncated input and data printed in a different context
@@ -88,19 +101,29 @@ and the factorizations of the committed polynomials.
   - reversed and non-adjacent sector requests are rejected; accepted ones lie
     strictly between the requested bounds
   - a root-free input has one sector and no sections
+  - a point root equal to a selected root compares equal to it
+  - lookup records are keyed by the exact request: a packing record for `X³` does not
+    cover `3X² + 2X - 6`, and sign and inverse records for a value do not cover the
+    equal value with a different stored key; zero is not covered by another value's
+    sign record, has its own, and inverts to zero without an inverse record; a packing
+    record with a sign fact for a different key and an inverse record for a zero or
+    mismatched operand are rejected
+  - `childPackets` rejects malformed input and a packet read at the owner selecting a
+    different root
+  - `Family.sector?` is `none` for an out-of-range index, including on a root-free input
 
-Covered by sibling modules in this directory rather than here: lexical limits,
-noncanonical vectors and context reconstruction in `BytesConformance.lean`, and the
-finite live-request API (`Request.gather?`, `Collection.enlarge?`) in
-`LiveRequestTests.lean`.
+Covered by sibling modules rather than here: lexical limits,
+noncanonical vectors and context reconstruction in `BytesConformance.lean` (checked by
+its executable in the oracle step); `Sample.sector` in `LocalSampleTests.lean`;
+`Algebraic.Element.compare` in `AlgebraicTests.lean`; and the finite live-request API
+(`Request.gather?`, `Collection.enlarge?`) in `LiveRequestTests.lean`, all in this directory.
+`RealContext.constant` takes search-progress proofs for a registered provider, which are
+proved with the theory library, so it is checked on a validated Liouville provider in
+`conformance/HexRealClosureTheory/ConstantConformance.lean`.
 
 Not covered here:
-- `certify` and `Replay.check` have no declaration yet; they are tracked on the
-  HexRealClosure implementation issue.
-- `RealContext.constant` takes search-progress proofs for a registered provider.
-  Those propositions are stated in the Mathlib-free API, but proving them for a
-  concrete provider uses the theory library. The constructor is executed on a
-  validated Liouville provider in `HexRealClosureTheory/BaseTests.lean`.
+- `certify` and `Replay.check` have no declaration yet; they are listed in
+  `reports/deferrals/HexRealClosure.md`.
 
 Sizes follow the `core` profile: root isolation and Yun reach degree 10, and towers
 reach two algebraic and three infinitesimal levels. The module elaborates in a few
@@ -155,6 +178,16 @@ private def exactMultiplicities {parent : Context registry} (p : parent.Poly)
     signs.dropLast.all (· == 0) && signs.getLast? != some 0
   | .all => false
 
+/-- At each root `r`, the sign of every probe `p` from `Root.signAt` is the sign of `p(r)`
+computed by Horner's rule in the root's context through `Root.embed`. -/
+private def probesAgree {parent : Context registry} (roots : Tower.RootSet parent)
+    (probes : List parent.Poly) : Bool :=
+  match roots with
+  | .finite entries => entries.all fun e => probes.all fun p =>
+    e.root.signAt p ==
+      e.root.context.sign (p.toArray.foldr (fun c acc => acc * e.root.value + e.root.embed c) 0)
+  | .all => false
+
 /-- Consecutive roots are strictly increasing under `Root.compare`. -/
 private def increasing {parent : Context registry} (roots : Tower.RootSet parent) : Bool :=
   match roots with
@@ -167,8 +200,10 @@ private def increasing {parent : Context registry} (roots : Tower.RootSet parent
 private def quadratic : base.Poly := x * x - DensePoly.C two
 
 /-- `-√2 < √2`, each simple; probes `X`, `X - 1`, `X - 2` and the input. -/
+private def quadraticProbes : List base.Poly := [x, x - one, x - DensePoly.C two, quadratic]
+
 private def quadraticTable :=
-  table (base.roots quadratic) [x, x - one, x - DensePoly.C two, quadratic]
+  table (base.roots quadratic) quadraticProbes
 
 /-- info: some [(1, [-1, -1, -1, 0]), (1, [1, 1, -1, 0])] -/
 #guard_msgs in #eval quadraticTable
@@ -177,7 +212,9 @@ private def powers : base.Poly := x * x * (x - one) * (x - one) * (x - one)
 
 /-- `X²(X - 1)³`: `0` with multiplicity 2 and `1` with multiplicity 3; probes `X`,
 `X - 1` and the input. -/
-private def powersTable := table (base.roots powers) [x, x - one, powers]
+private def powersProbes : List base.Poly := [x, x - one, powers]
+
+private def powersTable := table (base.roots powers) powersProbes
 
 /-- info: some [(2, [0, -1, 0]), (3, [1, 0, 0])] -/
 #guard_msgs in #eval powersTable
@@ -185,7 +222,9 @@ private def powersTable := table (base.roots powers) [x, x - one, powers]
 private def mixed : base.Poly := (x - one) * (x - one) * (x + one)
 
 /-- `(X - 1)²(X + 1)`: `-1` simple and `1` double; probes `X + 1`, `X - 1` and the input. -/
-private def mixedTable := table (base.roots mixed) [x + one, x - one, mixed]
+private def mixedProbes : List base.Poly := [x + one, x - one, mixed]
+
+private def mixedTable := table (base.roots mixed) mixedProbes
 
 /-- info: some [(1, [0, -1, 0]), (2, [1, 0, 0])] -/
 #guard_msgs in #eval mixedTable
@@ -206,7 +245,9 @@ private def tenth : base.Poly := tenthOf x one (DensePoly.C two) (DensePoly.C (r
 
 /-- `-√3 < -√2 < -1 < 0 < 1 < √2 < √3` with multiplicities `1, 1, 2, 1, 3, 1, 1`;
 probes `X`, `X² - 2` and the input. -/
-private def tenthTable := table (base.roots tenth) [x, quadratic, tenth]
+private def tenthProbes : List base.Poly := [x, quadratic, tenth]
+
+private def tenthTable := table (base.roots tenth) tenthProbes
 
 /-- info: some [(1, [-1, 1, 0]), (1, [-1, 0, 0]), (2, [-1, -1, 0]), (1, [0, -1, 0]),
   (3, [1, -1, 0]), (1, [1, 0, 0]), (1, [1, 1, 0])] -/
@@ -234,7 +275,10 @@ private def baseRootProperties :=
     increasing (base.roots tenth) && exactMultiplicities quadratic (base.roots quadratic) &&
     exactMultiplicities powers (base.roots powers) &&
     exactMultiplicities mixed (base.roots mixed) &&
-    exactMultiplicities tenth (base.roots tenth)
+    exactMultiplicities tenth (base.roots tenth) &&
+    probesAgree (base.roots quadratic) quadraticProbes &&
+    probesAgree (base.roots powers) powersProbes && probesAgree (base.roots mixed) mixedProbes &&
+    probesAgree (base.roots tenth) tenthProbes
 
 #guard baseRootProperties
 
@@ -342,6 +386,29 @@ private def selectionInvariants := (selections.zip selectionTable).all fun
 
 #guard selectionInvariants
 
+/-- Point roots from `Root.ofSelection` on `.point`: the point `3/2` compares equal to the
+selected root `3/2` of `2X - 3`, in both orders, and above the selected `√2`; the points
+`0 < 3/2` compare in order and each equals itself. At `3/2` the signs of `X - 3/2`,
+`X² - 2` and `X` are `0, 1, 1`; at `0` they are `-1, -1, 0`. -/
+private def pointChecks : Option (List Ordering × List Int) :=
+  let pointHalf := Root.ofSelection base (.point (rat 3 2))
+  let pointZero := Root.ofSelection base (.point 0)
+  let probes := [x - DensePoly.C (rat 3 2), quadratic, x]
+  match descriptor linear 1 two, descriptor quadratic 1 two with
+  | some h, some r =>
+    let selectedHalf := Root.ofSelection base (.selected h)
+    let selectedSqrt := Root.ofSelection base (.selected r)
+    some ([pointHalf.compare selectedHalf, selectedHalf.compare pointHalf,
+        pointHalf.compare selectedSqrt, pointZero.compare pointHalf,
+        pointHalf.compare pointZero, pointHalf.compare pointHalf, pointZero.compare pointZero],
+      probes.map pointHalf.signAt ++ probes.map pointZero.signAt)
+  | _, _ => none
+
+/-- info: some ([Ordering.eq, Ordering.eq, Ordering.gt, Ordering.lt, Ordering.gt, Ordering.eq,
+   Ordering.eq],
+  [0, 1, 1, -1, -1, 0]) -/
+#guard_msgs (whitespace := lax) in #eval pointChecks
+
 /-- The first selection, `√2`, adjoined to `ℚ`. -/
 private def sqrt2? : Option (Tower.Root base) :=
   match selections with
@@ -437,9 +504,11 @@ private def fourthHead (r : Tower.Root base) : r.context.Poly :=
 
 /-- Over `ℚ(√2)`, the roots of `Z² - √2` are `-t < t`, each simple; probes `Z`,
 `Z - √2` and the input. -/
+private def fourthProbes (r : Tower.Root base) : List r.context.Poly :=
+  [zOf r.context, zOf r.context - DensePoly.C r.value, fourthHead r]
+
 private def fourthRootTable (r : Tower.Root base) :=
-  let z := zOf r.context
-  table (r.context.roots (fourthHead r)) [z, z - DensePoly.C r.value, fourthHead r]
+  table (r.context.roots (fourthHead r)) (fourthProbes r)
 
 private def fourthRootTableAt := sqrt2?.map fourthRootTable
 
@@ -448,7 +517,8 @@ private def fourthRootTableAt := sqrt2?.map fourthRootTable
 
 private def fourthRootProperties := sqrt2?.map fun r =>
   vanishes (fourthRootTable r) 2 && increasing (r.context.roots (fourthHead r)) &&
-    exactMultiplicities (fourthHead r) (r.context.roots (fourthHead r))
+    exactMultiplicities (fourthHead r) (r.context.roots (fourthHead r)) &&
+    probesAgree (r.context.roots (fourthHead r)) (fourthProbes r)
 
 #guard fourthRootProperties == some true
 
@@ -521,6 +591,219 @@ private def policyTable := policies.map policyRow
 
 #guard policyTable ==
   [some [true, true, true, true], some [true, false, true, true], some [true, false, true, true]]
+
+/-! ## Evidence-lookup operations
+
+`Element.replayPack`, `Element.replaySign` and `Element.replayInverse` read supplied
+records keyed by the exact original request, and fall back to the native result when
+no record matches. The separate `find` calls establish which requests hit and miss a
+record; the compiled replay calls establish that each result agrees with the native
+operation. Together they do not distinguish a replay that always calls the native
+operation; the opaque missing-record branch is a kernel-evaluation boundary not
+exercised here. In the clean monic context
+above, `X³` and `3X² + 2X - 6` have the
+same reduced key but are different requests; `X` and `X + (X² - 2)` are equal values
+with different stored keys. -/
+
+private abbrev Clean := Algebraic.Context Rat Nat Sturm.orderSign 7
+
+/-- The native sign fact for the reduced key of `p`. -/
+private def factFor {context : Clean} (p : DensePoly Rat) : Algebraic.SignFact context :=
+  ⟨context.reduce p, context.signPoly (context.reduce p), rfl⟩
+
+/-- The checked packing record for the original request `p`. -/
+private def packingFor {context : Clean} (p : DensePoly Rat) :
+    Option (Algebraic.Packing context) :=
+  Algebraic.Packing.build? context.reduce rfl [factFor p] p
+
+/-- A record for `X³` is found for `X³` and not for `3X² + 2X - 6`; `replayPack` returns
+the native packing with the record, without a matching record, and with no records. -/
+private def packChecks (context : Clean) : Option (List Bool) :=
+  let e (p : DensePoly Rat) := Algebraic.Element.ofPoly (context := context) p
+  let cube := a * a * a
+  let reduced := DensePoly.C 3 * a * a + DensePoly.C 2 * a - DensePoly.C 6
+  (packingFor (context := context) cube).map fun entry =>
+    [(Algebraic.Packing.find [entry] cube).isSome,
+      (Algebraic.Packing.find [entry] reduced).isNone,
+      decide (Algebraic.Element.replayPack [entry] cube = e cube),
+      decide (Algebraic.Element.replayPack [entry] reduced = e reduced),
+      decide (Algebraic.Element.replayPack [] cube = e cube)]
+
+#guard algebraic?.bind packChecks == some [true, true, true, true, true]
+
+/-- `Packing.build?` records `X³` with cached sign `1` and `X² - 2` with cached sign `0`
+(it packs to the canonical zero), and rejects `X³` when the supplied sign fact is for a
+different key. -/
+private def packingBuilds (context : Clean) : List (Option Int) :=
+  let cube := a * a * a
+  [(packingFor (context := context) cube).map (·.sign),
+    (packingFor (context := context) (a * a - DensePoly.C 2)).map (·.sign),
+    (Algebraic.Packing.build? context.reduce rfl [factFor (context := context) a] cube).map
+      (·.sign)]
+
+private def packingBuildsAt := algebraic?.map packingBuilds
+
+/-- info: some [some 1, some 0, none] -/
+#guard_msgs in #eval packingBuildsAt
+
+/-- A sign record for `√2` gives `sign √2 = 1` and is found only for that stored key:
+not for the equal value `X + (X² - 2)`, not for `√2 - 3` and not for zero. Without a
+matching record, `replaySign` returns the native sign: `1` for `X + (X² - 2)`, `-1` for
+`√2 - 3` and `0` for zero. -/
+private def signChecks (context : Clean) : Option (List Bool × List Int) :=
+  let e (p : DensePoly Rat) := Algebraic.Element.ofPoly (context := context) p
+  let root := e a
+  let shifted := e (a + (a * a - DensePoly.C 2))
+  let below := e (a - DensePoly.C 3)
+  match Algebraic.ValueSign.build? root with
+  | .error _ => none
+  | .ok record =>
+    some ([(Algebraic.ValueSign.find [record] root).isSome,
+        (Algebraic.ValueSign.find [record] shifted).isNone,
+        (Algebraic.ValueSign.find [record] below).isNone,
+        (Algebraic.ValueSign.find [record] (0 : Algebraic.Element context)).isNone],
+      [Algebraic.Element.replaySign [record] root, Algebraic.Element.replaySign [record] shifted,
+        Algebraic.Element.replaySign [record] below,
+        Algebraic.Element.replaySign [] (0 : Algebraic.Element context)])
+
+private def signChecksAt := algebraic?.bind signChecks
+
+#guard signChecksAt.map (·.1) == some [true, true, true, true]
+
+/-- `replaySign` agrees with the native `Element.sign` on the record hit, the misses and
+the empty record list. -/
+private def signAgreement (context : Clean) : Bool :=
+  let e (p : DensePoly Rat) := Algebraic.Element.ofPoly (context := context) p
+  let values := [e a, e (a + (a * a - DensePoly.C 2)), e (a - DensePoly.C 3), 0]
+  match Algebraic.ValueSign.build? (e a) with
+  | .ok record => values.all fun v =>
+    Algebraic.Element.replaySign [record] v == v.sign && Algebraic.Element.replaySign [] v == v.sign
+  | .error _ => false
+
+#guard algebraic?.map signAgreement == some true
+
+/-- info: some [1, 1, -1, 0] -/
+#guard_msgs in #eval signChecksAt.map (·.2)
+
+/-- `ValueSign.build?` records `√2`, `√2 - 3` and zero with signs `1`, `-1` and `0`; the
+record for zero is found for zero. -/
+private def signBuilds (context : Clean) : List (Option Int) × Bool :=
+  let e (p : DensePoly Rat) := Algebraic.Element.ofPoly (context := context) p
+  let zero : Algebraic.Element context := 0
+  ([e a, e (a - DensePoly.C 3), zero].map fun v =>
+      (Algebraic.ValueSign.build? v).toOption.map (·.value.sign),
+    match Algebraic.ValueSign.build? zero with
+    | .ok record => (Algebraic.ValueSign.find [record] zero).isSome
+    | .error _ => false)
+
+private def signBuildsAt := algebraic?.map signBuilds
+
+/-- info: some ([some 1, some (-1), some 0], true) -/
+#guard_msgs in #eval signBuildsAt
+
+/-- An inverse record for `b = √2 - 3`: `replayInverse` returns `b⁻¹`, with
+`b · b⁻¹ = 1`; it is found for `b` and not for the equal value `b + (X² - 2)`, which
+still inverts natively; zero inverts to zero; and with no records the result is native. -/
+private def inverseChecks (context : Clean) : Option (List Bool) :=
+  let e (p : DensePoly Rat) := Algebraic.Element.ofPoly (context := context) p
+  let b := e (a - DensePoly.C 3)
+  let shifted := e (a - DensePoly.C 3 + (a * a - DensePoly.C 2))
+  (packingFor (context := context) b.inverseCandidate).bind fun entry =>
+    match Algebraic.Packing.Inverse.build? b entry with
+    | .error _ => none
+    | .ok inverse =>
+      let fact : Algebraic.InverseFact context := ⟨entry, inverse⟩
+      let replay := Algebraic.Element.replayInverse [fact]
+      some [decide (replay.inv b = b⁻¹), (replay.inv b * b).equal 1,
+        (Algebraic.InverseFact.find [fact] b).isSome,
+        (Algebraic.InverseFact.find [fact] shifted).isNone,
+        decide (replay.inv shifted = shifted⁻¹),
+        decide (replay.inv (0 : Algebraic.Element context) = 0),
+        decide ((Algebraic.Element.replayInverse []).inv b = b⁻¹)]
+
+#guard algebraic?.bind inverseChecks == some [true, true, true, true, true, true, true]
+
+/-- `Packing.Inverse.build?` accepts `√2 - 3` and `√2` with the packing of their own
+inverse candidates, and rejects `√2` and zero with the packing of the inverse candidate
+of `√2 - 3`. -/
+private def inverseBuilds (context : Clean) : Option (List Bool) :=
+  let e (p : DensePoly Rat) := Algebraic.Element.ofPoly (context := context) p
+  let b := e (a - DensePoly.C 3)
+  let root := e a
+  let ok {entry : Algebraic.Packing context} (argument : Algebraic.Element context) :=
+    (Algebraic.Packing.Inverse.build? argument entry).toOption.isSome
+  match packingFor (context := context) b.inverseCandidate,
+      packingFor (context := context) root.inverseCandidate with
+  | some forB, some forRoot =>
+    some [ok (entry := forB) b, ok (entry := forRoot) root, ok (entry := forB) root,
+      ok (entry := forB) 0]
+  | _, _ => none
+
+#guard algebraic?.bind inverseBuilds == some [true, true, false, false]
+
+/-! ## Child coefficient keys
+
+Over the clean context for `√2`, `Z² - √2` on `(1, 2)` selects `t = 2^(1/4)` and on
+`(-2, -1)` selects `-t`. `Context.childPackets` reads the sign packet for `Z - 1` at `t`.
+The checks below require its keys to be distinct, nonzero and to round-trip through the
+strict stored-value codec `[polynomial, sign]`, and to include the head keys `-√2` and
+`1`; the full key set is not asserted. -/
+
+/-- `Z² - √2` over the clean `√2` context, selecting the root in `(lower, upper)`. -/
+private def fourthOwner (context : Clean) (lower upper : Rat) :
+    Option (Algebraic.Context (Algebraic.Element context) Nat Algebraic.Element.sign 8) :=
+  let z : DensePoly (Algebraic.Element context) := DensePoly.ofCoeffs #[0, 1]
+  let head := z * z - DensePoly.C (Algebraic.Element.ofPoly a)
+  (SignDet.Descriptor.validate Algebraic.Element.sign 8
+    { context := 8, head := head, lower := .finite (Algebraic.Element.ofPoly (DensePoly.C lower)),
+      upper := .finite (Algebraic.Element.ofPoly (DensePoly.C upper)),
+      indices := [], signs := [] }).map fun root => Algebraic.Context.adjoin root fun _ => false
+
+/-- Each child decodes with the strict stored-value reader to a nonzero element and
+re-encodes to itself, the children are distinct, and they include both nonzero
+coefficients of the head, `-√2` and `1`. The full key set depends on the evidence graph
+and is not asserted. -/
+private def childrenValid (context : Clean) (children : SignDet.Codec.Json) : Bool :=
+  match children.getArr? with
+  | .ok items =>
+    let reader := Algebraic.Element.codec (context := context) SignDet.ValueCodec.rat
+    items.contains (reader.encode (Algebraic.Element.ofPoly (-a))) &&
+      items.contains (reader.encode 1) &&
+      items.toList.eraseDups.length == items.size &&
+      items.all fun item => match reader.decode item with
+        | .ok value => value.sign != 0 && reader.encode value == item
+        | .error _ => false
+  | .error _ => false
+
+/-- `Context.buildSignPacket` claims the signs `1`, `-1` and `0` for `Z - 1`, `Z - 2` and
+`Z² - √2` at `t`. Children of the packet for `Z - 1`: valid at `t`; rejected for
+malformed input and for the packet read at the owner selecting `-t`. -/
+private def childChecks (context : Clean) : Option (List Int × List Bool) := do
+  let owner ← fourthOwner context 1 2
+  let other ← fourthOwner context (-2) (-1)
+  let z : DensePoly (Algebraic.Element context) := DensePoly.ofCoeffs #[0, 1]
+  let build (q : DensePoly (Algebraic.Element context)) :=
+    owner.buildSignPacket (Algebraic.Element.codec SignDet.ValueCodec.rat)
+      SignDet.ValueCodec.nat q
+  let .ok (first, packet) := build (z - DensePoly.C 1) | none
+  let others := [z - DensePoly.C 2, z * z - DensePoly.C (Algebraic.Element.ofPoly a)].filterMap
+    fun q => (build q).toOption.map (·.1)
+  let claimed := first :: others
+  let read (o : Algebraic.Context (Algebraic.Element context) Nat Algebraic.Element.sign 8)
+      (j : SignDet.Codec.Json) :=
+    Algebraic.Context.childPackets o SignDet.ValueCodec.rat SignDet.ValueCodec.nat j
+  some (claimed, [match read owner packet with
+      | .ok children => childrenValid context children
+      | .error _ => false,
+    (read owner (SignDet.Codec.Json.arr #[])).toOption.isNone,
+    (read other packet).toOption.isNone])
+
+private def childChecksAt := algebraic?.bind childChecks
+
+/-- info: some [1, -1, 0] -/
+#guard_msgs in #eval childChecksAt.map (·.1)
+
+#guard childChecksAt.map (·.2) == some [true, true, true]
 
 /-! ## Infinitesimal bases -/
 
@@ -615,14 +898,17 @@ private def etaBounds :=
 input. -/
 private def close : small.Poly := (zOf small - DensePoly.C ε) * (zOf small - DensePoly.C (ε + ε))
 
-private def closeTable :=
-  table (small.roots close) [zOf small - DensePoly.C ε, zOf small - DensePoly.C (ε + ε), close]
+private def closeProbes : List small.Poly :=
+  [zOf small - DensePoly.C ε, zOf small - DensePoly.C (ε + ε), close]
+
+private def closeTable := table (small.roots close) closeProbes
 
 /-- info: some [(1, [0, -1, 0]), (1, [1, 0, 0])] -/
 #guard_msgs in #eval closeTable
 
 private def closeProperties := vanishes closeTable 2 && increasing (small.roots close) &&
-  exactMultiplicities close (small.roots close)
+  exactMultiplicities close (small.roots close) &&
+  probesAgree (small.roots close) closeProbes
 
 #guard closeProperties
 
@@ -810,8 +1096,9 @@ private def faithful : Option (List Int × List Bool × List (List Int)) → Boo
       descriptors.all (· == [0, 1, -1])
   | none => false
 
-/-- Every transport is faithful and moves the whole frame, and `Context.transport?`
-and `Context.enlargeFrame?` agree on every frame. -/
+/-- Every transport is faithful and moves the whole frame, the empty frame moves to the
+empty frame, and `Context.transport?` and `Context.enlargeFrame?` give the same projected
+rows on every frame. -/
 private def transportProperties :=
   (sqrt2?.map fun r =>
     let (moved, framed) := sqrtTransport r
@@ -820,6 +1107,7 @@ private def transportProperties :=
     match baseTransport with
     | [e₁, e₂, f₁, f₂] =>
       faithful e₁ && faithful f₁ && e₁ == e₂ && f₁ == f₂ &&
+        (e₁.map fun (v, p, d) => (v.length, p.length, d.length)) == some (0, 0, 0) &&
         (f₁.map fun (v, p, d) => (v.length, p.length, d.length)) == some (2, 1, 1)
     | _ => false
 
@@ -926,18 +1214,19 @@ private def familyCounts := (family.sections.length, family.sectors.length)
 /-- info: (2, 3) -/
 #guard_msgs in #eval familyCounts
 
-private def familySigns := (family.sections.map (·.signs [quadratic]),
-  family.sectors.map (·.signs [quadratic]))
-
-/-- info: ([[0], [0]], [[1], [-1], [1]]) -/
-#guard_msgs in #eval familySigns
-
-/-- Section signs of `X² - 2` are zero, and sector signs are nonzero and alternate. -/
+/-- Section signs of `X² - 2` are zero; there is one more sector than sections; sector
+signs are nonzero and alternate; and the last sector has the sign of the leading
+coefficient and the first that sign times `(-1)^2`, so the sequence is `+, -, +`. -/
 private def familyAlternates :=
   let sectors := family.sectors.map (·.signs [quadratic])
+  let degree := quadratic.size - 1
+  let leading := base.sign (quadratic.coeff degree)
   family.sections.all (·.signs [quadratic] == [0]) &&
+    sectors.length == family.sections.length + 1 &&
     sectors.all (fun signs => signs == [1] || signs == [-1]) &&
-    (sectors.zip sectors.tail).all fun pair => pair.1 != pair.2
+    (sectors.zip sectors.tail).all (fun pair => pair.1 != pair.2) &&
+    sectors.getLast? == some [leading] &&
+    sectors.head? == some [if degree % 2 == 0 then leading else -leading]
 
 #guard familyAlternates
 
