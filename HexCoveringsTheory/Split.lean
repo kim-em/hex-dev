@@ -162,7 +162,7 @@ theorem getD_foldr (f : KPoly) {n : ℕ} (hf : ∀ t ∈ f, t.1.getD k 0 < n) (d
 
 theorem getD_buckets (f : KPoly) (d : ℕ) :
     (Hex.CAD.Cert.buckets k f).getD d [] = Hex.CAD.Cert.bucket k d f :=
-  (getD_foldr f (fun _ ht => Nat.lt_succ_of_le (le_degIn ht)) d).1
+  Hex.CAD.Cert.getD_buckets k f d
 
 theorem mem_buckets {f : KPoly} {x : KPoly} (hx : x ∈ Hex.CAD.Cert.buckets k f) :
     ∃ d, x = Hex.CAD.Cert.bucket k d f := by

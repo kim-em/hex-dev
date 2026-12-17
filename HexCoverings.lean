@@ -16,6 +16,7 @@ public import HexCoverings.McCallum
 public import HexCoverings.Search
 public import HexCoverings.Enclose
 public import HexCoverings.Sample
+public import HexCoverings.DegreeSort
 public import HexCoverings.Model
 public import HexCoverings.RootCount
 public import HexCoverings.Refute
