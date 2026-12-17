@@ -240,7 +240,10 @@ and re-merges components across the whole search. -/
       refineFastLoop p target strategy fuel <|
         IsolationLoop.nextLocal p target tried
 
-/-- Precision lost per refinement round under `strategy`. A Newton-Kantorovich
+/-- Precision lost per refinement round under `strategy`, in a model that
+assumes every Newton jump is accepted at the doubling target and omits the
+coefficient-dependent loss of `TaylorShift.contraction`; the fast pass can take
+more rounds than the model predicts. In the model a Newton-Kantorovich
 atom certified on a component of precision `c` has precision `2c - 3`, and each
 later round maps `a` to `2a - 5`. The Pellet form doubles the enclosing square
 once more, giving `2c - 4` and `a ↦ 2a - 6`. With loss `l`, the first atom is

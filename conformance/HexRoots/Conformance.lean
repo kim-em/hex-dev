@@ -487,9 +487,13 @@ private def fastReaches (p : ZPoly) (start target : Int) (fuel : Nat) : Bool :=
   fastReaches sqrt2Small (iso.square.prec - 1) (iso.square.prec + 200) 4
 #guard (rightAtom onePlusSmall).any fun iso =>
   fastReaches onePlusSmall (iso.square.prec - 1) (iso.square.prec + 200) 4
--- From precision 201, where `log₂ |c₂/c₁| ≥ prec − 2`, the step only requests
--- `prec + 2`; the certifying test and subdivision still reach precision 600.
-#guard fastReaches sqrt2Tiny 201 600 64
+-- At precision 199 near the positive root of `2^{400}X² − 2` the bound
+-- `L − 2 = contraction − 2` reaches `prec − 2`, so the atom step requests only the
+-- clamp `prec + 2`. From there the certifying test and subdivision still reach
+-- precision 600.
+#guard (rightAtom sqrt2Tiny).any fun iso =>
+  (newtonSquare sqrt2Tiny { iso.square with prec := 199 } 1).prec == 201
+#guard fastReaches sqrt2Tiny 199 600 64
 #guard
   (match rightAtom sqrt2Tiny with
     | some iso => match iso.refineTo? (iso.square.prec + 1000) with
