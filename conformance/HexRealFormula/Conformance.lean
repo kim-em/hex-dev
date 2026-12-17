@@ -7,35 +7,47 @@ Authors: Kim Morrison
 import HexRealFormula
 
 /-!
-Oracle: none for core. For the emitted CI fixtures, an independent Python oracle
-normalizes terms, evaluates with `Fraction`, decodes DAGs, and checks prenex
-decoding and adjacent swaps.
-Mode: core and the emitted oracle are always enabled.
+**Oracle:** none for core. For the emitted CI fixtures, an independent Python
+oracle normalizes terms, evaluates with `Fraction`, decodes DAGs, and checks
+prenex decoding and adjacent swaps.
 
-Covered operations: structural equality, node counts, term counts, polynomial
-map and collection, support, degree and absence, rename/lift/drop/drop?,
-selected-coordinate permutation (`moveLast`, `moveLast?`), comparison
-evaluation and complement, NNF, implication/biconditional expansion, exact
-rational evaluation, kernel encoding, list-form validation, validated equality
-and evaluation, checked kernel and DAG decoding, and prenex views, encoding,
-decoding and adjacent quantifier swaps.
+**Mode:** core and the emitted oracle are always enabled (`always`).
 
-Covered properties: canonical polynomial normalization, the wire record's
-strictly descending exponent lists, preservation under renaming and NNF,
-complement as negation at every sign, the written-out results of `moveLast`
-and of single adjacent swaps, implication and biconditional truth tables, evaluation under
-the exchanged valuation for `moveLast`, absence iff zero degree, validated
-evaluation agreeing with decoded evaluation, serialization round trips, safe
-unused-coordinate removal, and restriction of prefix swaps to adjacent equal
-quantifiers.
+**Covered operations:**
+- structural equality, node counts and term counts;
+- polynomial map and collection, support, degree and absence;
+- `rename`, `lift`, `drop` and `drop?`;
+- selected-coordinate permutation (`moveLast`, `moveLast?`);
+- comparison evaluation and complement, NNF, implication/biconditional
+  expansion, and exact rational evaluation;
+- kernel encoding, list-form validation, validated equality and evaluation,
+  kernel-form decidable equality, and checked kernel and DAG decoding;
+- prenex views, encoding, decoding and adjacent quantifier swaps.
 
-Covered edge cases: zero arity and polynomials, negated Boolean constants,
-unused variables, colliding
-coordinates, cancellation, nonadjacent renaming, negative denominators,
-strict/non-strict boundaries, malformed zero terms and unused branches,
-DAG leaves written inline, self-referencing DAGs, invalid input identifiers, alternating prefixes, raw
-lists with unsorted, duplicate and zero terms, a coordinate already last, and
-an eight-coordinate degree-ten formula.
+**Covered properties:**
+- canonical polynomial normalization;
+- the wire record's strictly descending exponent lists;
+- preservation under renaming and NNF;
+- complement as negation at every sign;
+- the written-out results of `rename`, `moveLast` and single adjacent swaps;
+- implication and biconditional truth tables;
+- evaluation under the exchanged valuation for `moveLast`;
+- absence iff zero degree;
+- validated evaluation agreeing with decoded evaluation;
+- serialization round trips;
+- safe unused-coordinate removal;
+- restriction of prefix swaps to adjacent equal quantifiers.
+
+**Covered edge cases:**
+- zero arity and zero polynomials, negated Boolean constants;
+- unused variables, colliding coordinates, cancellation, nonadjacent renaming;
+- negative denominators, strict/non-strict boundaries;
+- malformed zero terms and unused branches;
+- DAG leaves written inline, self-referencing DAGs, invalid input identifiers;
+- alternating prefixes;
+- raw lists with unsorted, duplicate and zero terms;
+- kernel records differing only in arity or version;
+- a coordinate already last, and an eight-coordinate degree-ten formula.
 -/
 
 namespace Hex.RealFormula.Conformance
@@ -84,6 +96,9 @@ private def sample (i : Fin 3) : Rat := (#[1 / 2, 1, -1] : Array Rat)[i.val]!
 #guard (f.rename id) == f
 #guard (f.rename (fun i => (#[2, 0, 1] : Array (Fin 3))[i.val]!)).evalRat
   (fun i => (#[1, -1, 1/2] : Array Rat)[i.val]!) == f.evalRat sample
+-- The written-out renaming under `0 ↦ 2, 1 ↦ 0, 2 ↦ 1`.
+#guard (f.rename (fun i => (#[2, 0, 1] : Array (Fin 3))[i.val]!)) ==
+  .and (.atom ⟨z * z + x - MvPoly.C 2, .le⟩) (.not (.atom ⟨y - z, .gt⟩))
 #guard (cancel.rename (fun _ => (0 : Fin 1))) == .atom ⟨0, .eq⟩
 #guard (f.moveLast 0).moveLast 0 == f
 #guard f.moveLast? 2 == some f
@@ -280,6 +295,9 @@ private def same : Prenex 1 := .quant .existsReal (.quant .existsReal (.matrix f
 #guard !decide (quantified.toKernel = same.toKernel) && !(quantified.toKernel == same.toKernel)
 #guard !decide (same.toKernel = (Prenex.quant .existsReal (.quant .existsReal (.matrix a))).toKernel)
 #guard decide (f.toKernel = fKernel) && !decide (f.toKernel = a.toKernel) && !(f.toKernel == a.toKernel)
+-- Records with the same body differ when the arity or the version differs.
+#guard !decide (fKernel = { fKernel with arity := 4 }) && !(fKernel == { fKernel with arity := 4 })
+#guard !decide (fKernel = { fKernel with version := 2 }) && !(fKernel == { fKernel with version := 2 })
 #guard quantified.nodeCount == 6
 #guard quantified.swap? 0 == none
 #guard same.swap? 2 == none
