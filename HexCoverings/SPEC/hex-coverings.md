@@ -481,6 +481,22 @@ in median paired ratio (individual pairs 0.54 to 1.12; corpus median 1.006); at 
 so they do not exercise the long-span painting that the change removes, and
 the timings attribute no cost to coverage.
 
+Every exporter (both refutation formats and HexCAD's) isolates the roots of
+each family member once per covering, over the covering's prefix
+(`rootsOverM`), and passes them in each request (`Cert.Request`) to every fact
+for that member: at the covering's chain points and children and, for members
+that bound a path cell, at every point of the coverings below it. `factOf`
+takes the roots and does not isolate. A covering with `p` points therefore
+runs one isolation per family member, not one per point and request.
+In paired AB/BA runs on one leased CPU (data in
+`reports/data/hexcoverings-shared-roots`), the export alone takes 0.57 times
+the time of per-fact isolation on `atoms 128` (one level, about 256 cells),
+0.70 on `shift 32`, and 0.24 on `surd 32`, where the path cell is the section
+`x = √2` and every point below it brackets its facts over that irrational
+prefix; the median over the corpus exports taking at least 5 ms is 0.60 (0.49
+to 0.79), and HexCAD's `certify` takes 0.69 to 0.90 (median 0.76). Every
+exported certificate is unchanged.
+
 The search and the export run in a caller's monad and call the caller's
 `tick` before each sample, root isolation, sign, factorization, Brown step of
 `pscsM`, resultant evaluated through `Poly.pscM` (none inside Brown's sequence;
