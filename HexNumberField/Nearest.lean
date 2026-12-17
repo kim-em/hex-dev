@@ -15,7 +15,7 @@ public section
 /-!
 Exact primitives on canonical algebraic numbers: the imaginary unit, real
 comparison, distances, and nearest-root selection. Real comparison first uses
-stored isolations, then bounded geometric refinement up to a precision derived
+stored isolations, then bounded refinement up to a precision derived
 from the product polynomial's separation bound. Inconclusive refinement uses
 the exact comparison at fixed separation precision; no API refines without bound.
 -/
@@ -52,7 +52,7 @@ def realCompareExact (a b : AlgebraicNumber) : Ordering :=
     let prec := separationPrec (a.p * b.p)
     if (a.approx prec).re < (b.approx prec).re then .lt else .gt
 
-/-- Exact real order with stored-interval rejection and bounded geometric refinement.
+/-- Exact real order with stored-interval rejection and bounded refinement.
 The product polynomial is constructed only when stored intervals overlap. -/
 @[expose] def realCompare (a b : AlgebraicNumber) : Ordering :=
   if a == b then .eq else
@@ -61,8 +61,8 @@ The product polynomial is constructed only when stored intervals overlap. -/
   | none =>
     let cap := separationPrec (a.p * b.p) + 1
     let start := max 1 (min a.rep.1.square.prec b.rep.1.square.prec)
-    let schedule := Interval.targets cap ((cap - start).toNat + 1) start
-    match Interval.search Interval.realOrder? schedule a.rep b.rep with
+    match Interval.searchTo Interval.realOrder? cap ((cap - start).toNat + 1)
+        (min cap (max (start + 1) (2 * start))) a.rep b.rep with
     | some result => result
     | none => realCompareExact a b
 

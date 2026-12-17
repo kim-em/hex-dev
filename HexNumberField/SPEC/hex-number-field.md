@@ -638,9 +638,12 @@ for the retained search-strategy benchmark arm.
 
 `realCompare a b`, for real `a` and `b`, is `.eq` when `a == b` and otherwise
 first compares the stored real-coordinate intervals. Only overlap triggers
-computation of the product-polynomial separation bound and geometric refinement,
-threading the refined representatives. Targets double from the smaller stored
-precision (clamped to one), capped at `separationPrec (a.p * b.p) + 1`.
+computation of the product-polynomial separation bound and refinement,
+threading the refined representatives. The first target doubles the smaller
+stored precision (clamped to one); each later target is `nextTarget`, the
+modelled precision one refinement round reaches from the coarser refined
+square, `2·prec - 5`, at least one more than the previous target while that is
+below the cap. Targets are capped at `separationPrec (a.p * b.p) + 1`.
 Structural fuel bounds the search; failure or inconclusive final intervals use
 the reference centre comparison at `separationPrec (a.p * b.p)`.
 The companion proves every successful interval decision and the complete

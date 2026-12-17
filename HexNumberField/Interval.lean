@@ -51,6 +51,37 @@ namespace Hex.Interval
     let next := min cap (max (start + 1) (2 * start))
     (next, next) :: if next < cap then targets cap fuel next else []
 
+/-- The target after the threaded refinements for target `t` produced the
+refined squares `a` and `b`: the modelled precision one Newton–Kantorovich
+refinement round reaches from the coarser of the two, `2·prec - 5`
+(`chainLoss .nkThenPellet = 5`), at most `cap` and, when `t < cap`, at least
+`t + 1`. The actual refinement certifies each step and may subdivide or fall
+back, so the value only steers refinement. An uncapped doubling schedule asks
+for `2t`, which from a refined square of precision `t > 0` needs at least two
+modelled rounds. -/
+@[expose] def nextTarget (cap t : Int) (a b : DyadicSquare) : Int :=
+  min cap (max (t + 1) (2 * min a.prec b.prec - 5))
+
+/-- Like `search`, with each target chosen from the precisions the previous
+refinements reached (`nextTarget`), up to `cap`. `fuel` bounds the number of
+rounds, each a pair of refinement calls that may themselves run several Newton
+or subdivision steps. When the initial `t` is at most `cap`, every requested
+target is at most `cap`: `nextTarget` keeps `t` at most `cap` and increases it
+while `t < cap`. `none` means inconclusive or failed refinement. -/
+@[expose] def searchTo {α : Type} {p q : ZPoly}
+    (probe : DyadicSquare → DyadicSquare → Option α) (cap : Int) :
+    Nat → Int → RefinedIsolation p → RefinedIsolation q → Option α
+  | fuel, t, a, b =>
+    match probe a.1.square b.1.square with
+    | some result => some result
+    | none => match fuel with
+      | 0 => none
+      | fuel + 1 => do
+        let a' ← a.refineTo? t
+        let b' ← b.refineTo? t
+        if cap ≤ t then probe a'.1.1.square b'.1.1.square
+        else searchTo probe cap fuel (nextTarget cap t a'.1.1.square b'.1.1.square) a'.1 b'.1
+
 /-- Two modest extra-precision rounds for an otherwise exact fallback. -/
 @[expose] def extra (a b : DyadicSquare) : List (Int × Int) :=
   [(a.prec + 16, b.prec + 16), (a.prec + 64, b.prec + 64)]

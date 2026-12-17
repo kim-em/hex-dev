@@ -109,4 +109,39 @@ theorem search_sound {α : Type} (probe : DyadicSquare → DyadicSquare → Opti
       have hrb : br.1.root = b.root := RefinedIsolation.refineTo_root b t.2 .nkThenPellet hbr
       rwa [hra, hrb] at hout
 
+/-- `searchTo` preserves any sound coordinate probe. -/
+theorem searchTo_sound {α : Type} (probe : DyadicSquare → DyadicSquare → Option α)
+    (R : ℂ → ℂ → α → Prop)
+    (sound : ∀ {p q : ZPoly} (a : RefinedIsolation p) (b : RefinedIsolation q) v,
+      probe a.1.square b.1.square = some v → R a.root b.root v)
+    {p q : ZPoly} (cap : Int) (fuel : Nat) (t : Int) (a : RefinedIsolation p)
+    (b : RefinedIsolation q) {v : α} (h : searchTo probe cap fuel t a b = some v) :
+    R a.root b.root v := by
+  induction fuel generalizing t a b with
+  | zero =>
+    rw [searchTo] at h
+    cases hp : probe a.1.square b.1.square with
+    | none => simp [hp] at h
+    | some w =>
+      have hw : w = v := by simpa [hp] using h
+      subst w
+      exact sound a b v hp
+  | succ fuel ih =>
+    rw [searchTo] at h
+    cases hp : probe a.1.square b.1.square with
+    | some w =>
+      have hw : w = v := by simpa [hp] using h
+      subst w
+      exact sound a b v hp
+    | none =>
+      simp only [hp] at h
+      obtain ⟨ar, har, h⟩ := Option.bind_eq_some_iff.mp h
+      obtain ⟨br, hbr, h⟩ := Option.bind_eq_some_iff.mp h
+      have hra : ar.1.root = a.root := RefinedIsolation.refineTo_root a t .nkThenPellet har
+      have hrb : br.1.root = b.root := RefinedIsolation.refineTo_root b t .nkThenPellet hbr
+      rw [← hra, ← hrb]
+      split at h
+      · exact sound ar.1 br.1 v h
+      · exact ih _ ar.1 br.1 h
+
 end Hex.Interval
