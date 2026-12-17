@@ -59,8 +59,9 @@ candidate/baseline:
 
 A registration's verdict is the first that applies of: `invalid`, when an
 arm exits nonzero, has a failed or budget-truncated row, fails its declared
-expected hash, lacks the registration, or has no row for a parameter its
-declared schedule lists; `regression`, when any compared parameter regresses;
+expected hash, lacks the registration, has no row for a parameter its
+declared schedule lists, or (for a fixed-input registration) reports repeat
+runs whose result hashes disagree; `regression`, when any compared parameter regresses;
 `incomplete`, when a parameter lacks a pair in either block or no parameter is
 compared; `inconclusive`, when any compared parameter is inconclusive; and
 `pass`. Parameters measured but excluded from lean-bench's verdict in
@@ -71,8 +72,8 @@ An inconclusive registration gets one unchanged rerun, a fresh two-block
 collection of that registration alone. Its final disposition is the rerun's
 verdict when the rerun passes or regresses; a registration inconclusive in both
 collections is reported as inconclusive and attributed like a regression. Both
-collections are retained and reported. Result-hash differences are reported
-per parameter and each is explained; they do not change the timing verdict.
+collections are retained and reported. Result-hash differences between the two arms are
+reported per parameter and each is explained; they do not change the timing verdict.
 Root-isolation registrations are expected to differ in result hash after
 #11353, which changes isolating squares. Every regression is attributed before
 Phase 6 is claimed.
@@ -92,7 +93,6 @@ costs of root isolation, recorded with their benefit in
 
 A regression in an approximation registration attributed to these changes is
 reported as an accepted cost, not as a new regression.
-
 
 ## Results
 
@@ -156,8 +156,9 @@ pass otherwise. Per-block ratios (AB, BA, AB, BA), worst parameter:
 | runFloor64 | 0.91 1.03 0.85 0.87 | 1.03 1.03 0.85 1.01 | 0.92 1.00 0.99 0.90 | 1.08 0.98 1.33 0.87 |
 | runFloor256 | 1.35 1.07 1.36 1.10 | 1.24 0.87 1.24 0.98 | 1.00 1.00 1.00 1.08 | 1.29 1.09 0.85 1.01 |
 
-The step after #11353 was split further for the six registrations that still
-regress ([attribution/after-11353](attribution/after-11353/),
+The step after #11353, where `runCloseCompare`, `runSign` and `runCompare256`
+regress, was split further for those three and for `runCompare64`,
+`runRounding` and `runApprox`, which pass there ([attribution/after-11353](attribution/after-11353/),
 [attribution/after-11544](attribution/after-11544/)):
 
 | registration | #11408 | #11428 | #11515 | #11531 | #11546 | #11558 |
@@ -203,9 +204,9 @@ above); the same change improves `runCompare64` (0.80–0.89), `runRounding`
 since #11558, `refineTo?` lands at about its target precision instead of past
 it, and `realCompare` (`HexNumberField/Nearest.lean`) refines both atoms along
 a doubling schedule of targets, so a comparison whose inputs used to overshoot
-into a deciding precision now takes further schedule steps, each a Newton
-round or more. The step counts are not part of this record; the change to
-`realCompare`'s schedule that addresses this is measured on its own.
+into a deciding precision can now need further schedule steps, each a Newton
+round or more. The step counts are not part of this record; a change to
+`realCompare`'s schedule that addresses this needs its own measurement.
 
 ### #11327
 
@@ -271,8 +272,8 @@ selection in [scripts/sweep-names.txt](scripts/sweep-names.txt)).
 - #11353: its per-operation costs on already-built atoms (tens of
   microseconds) are accepted together with #11327's `approx` cost. On the
   workloads that build atoms, CAD QE is 2.3–2.8× faster and the RealClosure
-  towers and transport 2.6–3.6× faster; the other RealClosure registrations
-  and RealTactic elaboration are neutral, and the nra sweep is mixed.
+  towers and transport 2.6–3.6× faster; the nine other passing RealClosure
+  registrations and RealTactic elaboration are neutral, and the nra sweep is mixed.
 - #11558: the cost in `realCompare` is open until the schedule change in
   `realCompare` is measured.
 - `runCeil16`, `runFloor16`, `runFloor64` and `runFloor256`: not attributed.

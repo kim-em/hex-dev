@@ -50,8 +50,9 @@ candidate/baseline:
 
 A registration's verdict is the first that applies of: `invalid`, when an
 arm exits nonzero, has a failed or budget-truncated row, fails its declared
-expected hash, lacks the registration, or has no row for a parameter its
-declared schedule lists; `regression`, when any compared parameter regresses;
+expected hash, lacks the registration, has no row for a parameter its
+declared schedule lists, or (for a fixed-input registration) reports repeat
+runs whose result hashes disagree; `regression`, when any compared parameter regresses;
 `incomplete`, when a parameter lacks a pair in either block or no parameter is
 compared; `inconclusive`, when any compared parameter is inconclusive; and
 `pass`. Parameters measured but excluded from lean-bench's verdict in
@@ -62,6 +63,6 @@ An inconclusive registration gets one unchanged rerun, a fresh two-block
 collection of that registration alone. Its final disposition is the rerun's
 verdict when the rerun passes or regresses; a registration inconclusive in both
 collections is reported as inconclusive and attributed like a regression. Both
-collections are retained and reported. Result-hash differences
-are reported per parameter and each is explained; they do not change the
+collections are retained and reported. Result-hash differences between
+the two arms are reported per parameter and each is explained; they do not change the
 timing verdict. Every regression is attributed before Phase 6 is claimed.
