@@ -20,6 +20,9 @@ premises of a refutation's inequality sum, guards of a guarded rewrite, pivots
 rejected by Gauss elimination's work estimate, the two numeric helpers of
 that estimate (`Gauss.words`, `Gauss.capPow`), and atoms sharing a power of the
 pivot's root in Gauss substitution.
+Two chains grow by one literal per level, exposed only by simplification, a
+third alternates connectives, the output of the affine elimination is simplified,
+and an `↔` chain is decided closed.
 Result checksums traverse the whole output.
 -/
 
@@ -39,6 +42,15 @@ private def hashBody : Formula → UInt64
 instance : Hashable Formula where hash := hashBody
 instance : Hashable (ElimResult Formula) where
   hash | .success ψ => hashBody ψ | .declined _ => 0
+private def hashTree : Kernel.Tree → UInt64
+  | .body φ => mixHash 21 (hashBody φ)
+  | .not t => mixHash 22 (hashTree t)
+  | .and s t => mixHash 23 (mixHash (hashTree s) (hashTree t))
+  | .or s t => mixHash 24 (mixHash (hashTree s) (hashTree t))
+  | .iff s t => mixHash 25 (mixHash (hashTree s) (hashTree t))
+  | .quant _ t => mixHash 26 (hashTree t)
+
+instance : Hashable Kernel.Tree where hash := hashTree
 instance : Hashable ListPoly.Quadratic where
   hash q := mixHash (hash q.a) (mixHash (hash q.b) (hash q.c))
 
@@ -127,6 +139,30 @@ def batch (φ : Formula) :=
 def substitute (φ : Formula) := Gauss.substFormula 1 1 [([1], 1), ([0], 1)] φ
 def words (v : Nat) := Gauss.words v
 def powers (p : Nat × Nat) := Gauss.capPow p.1 2 p.2
+/-- `cₖ` for `c₀ = x > 0`, `cᵢ₊₁ = (cᵢ ∧ ⊤) ∨ xⁱ⁺² > 0`: each level's chain is
+exposed only by simplifying the conjunction below it. -/
+def prepGrowing (k : Nat) : Formula :=
+  (List.range k).foldl (fun c (i : Nat) => .or (.and c .tt) (.atom [([i + 2], 1)] .gt))
+    (.atom [([1], 1)] .gt)
+
+/-- `prepGrowing` with each new literal before the chain, `xⁱ⁺² > 0 ∨ (cᵢ ∧ ⊤)`. -/
+def prepGrowingLeft (k : Nat) : Formula :=
+  (List.range k).foldl (fun c (i : Nat) => .or (.atom [([i + 2], 1)] .gt) (.and c .tt))
+    (.atom [([1], 1)] .gt)
+
+/-- `cₖ` for `c₀ = x > 0`, `cᵢ₊₁ = cᵢ ∧ xⁱ⁺² > 0` for even `i` and `cᵢ ∨ xⁱ⁺² > 0` for
+odd `i`: every level is a chain of the other connective with two children. -/
+def prepAlternating (k : Nat) : Formula :=
+  (List.range k).foldl (fun c (i : Nat) =>
+      if i % 2 = 0 then .and c (.atom [([i + 2], 1)] .gt) else .or c (.atom [([i + 2], 1)] .gt))
+    (.atom [([1], 1)] .gt)
+
+/-- The closed tree `tₖ` for `t₀ = 1 > 0`, `tᵢ₊₁ = tᵢ ↔ ±1 > 0`, whose
+`↔`-free expansion has `Θ(2ᵏ)` nodes. -/
+def prepIffs (k : Nat) : Kernel.Tree :=
+  (List.range k).foldl (fun t (i : Nat) => .iff t (.body (.atom [([], if i % 2 = 0 then -1 else 1)] .gt)))
+    (.body (.atom [([], 1)] .gt))
+
 def equations (φ : Formula) := (Gauss.equations false φ).length
 def rows (p : List Formula × List (Nat × Nat)) := inequalitySum p.1 p.2
 def guards (p : List (ListPoly × ListPoly) × Formula) :=
@@ -138,6 +174,13 @@ def points (φ : Formula) := (testPoints 1 φ).length
 def coefficients (p : ListPoly) := ListPoly.quadratic 1 p
 def literals (φ : Formula) := Formula.simplify φ
 def distinct (ps : List ListPoly) := (ListPoly.distinct ps).length
+def growing (φ : Formula) := Formula.simplify φ
+def growingLeft (φ : Formula) := Formula.simplify φ
+def alternating (φ : Formula) := Formula.simplify φ
+def prepElimOut (k : Nat) : Formula :=
+  match Kernel.elimCore 1 (Formula.normalizeAtoms (prepAffine k)) {} with | .success ψ => ψ | _ => .tt
+def elimOut (φ : Formula) := Formula.simplify φ
+def iffs (t : Kernel.Tree) := Kernel.decideTree t
 
 /- Cost model: `k` affine atoms give `2k + 1` test points (`−∞`, and a root
 and its right interval per atom), and each point substitutes into all `k` atoms
@@ -317,6 +360,65 @@ atom then multiplies one monomial by it and merges two rows: `Θ(k)`. -/
 setup_benchmark substitute k => k with prep := prepSubstitute
   where {
     paramSchedule := .custom #[256, 512, 1024, 2048, 4096]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/- Cost model: simplifying each level returns its chain pending, and the parent
+merges the new literal into it (`goImpl`): one expected-constant index update and
+one `O(log k)` ordered insertion per level, `Θ(k log k)`. -/
+setup_benchmark growing k => k * Nat.log2 (k + 1) with prep := prepGrowing
+  where {
+    paramSchedule := .custom #[256, 512, 1024, 2048, 4096]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/- Cost model: `growing` with each literal inserted at the front of the pending
+chain: `Θ(k log k)`. -/
+setup_benchmark growingLeft k => k * Nat.log2 (k + 1) with prep := prepGrowingLeft
+  where {
+    paramSchedule := .custom #[256, 512, 1024, 2048, 4096]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/- Cost model: each level writes out the chain below it as one child, its hash computed
+from those of its two children, and adds it with one expected-constant hash lookup:
+expected `Θ(k)`. -/
+setup_benchmark alternating k => k with prep := prepAlternating
+  where {
+    paramSchedule := .custom #[256, 512, 1024, 2048, 4096]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/- Cost model: one visit per tree node, each node's formula built once and shared
+by both uses under `↔`, its closed value computed from its children's
+(`decideTreeImpl`): `Θ(k)`. -/
+setup_benchmark iffs k => k with prep := prepIffs
+  where {
+    paramSchedule := .custom #[256, 512, 1024, 2048, 4096]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/- Cost model: `elim`'s output on the `elim` input, a chain of the `k` substituted atoms
+for each of the `k` right-interval test points (the others fold to `false`): `Θ(k²)`
+nodes, each child visited a bounded number of times: `Θ(k²)`. -/
+setup_benchmark elimOut k => k * k with prep := prepElimOut
+  where {
+    paramSchedule := .custom #[4, 8, 16, 32]
     targetInnerNanos := 100000000
     signalFloorMultiplier := 1.0
     outerTrials := 3

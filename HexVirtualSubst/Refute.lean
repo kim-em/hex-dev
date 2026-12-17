@@ -662,6 +662,11 @@ elimination would then run in the interpreter. -/
     (budget : Budget := {}) : EIO ε (ElimResult Formula) :=
   nestedM tick n t budget
 
+/-- `nestedValM` in `EIO ε`. -/
+@[noinline] def nestedValEIO {ε : Type} (tick : EIO ε Unit) (n : Nat) (t : Kernel.Tree)
+    (budget : Budget := {}) : EIO ε (ElimResult (Formula × Bool)) :=
+  nestedValM tick n t budget
+
 /-- `produceM` in `EIO ε`. -/
 @[noinline] def produceEIO {ε : Type} (tick : EIO ε Unit) (n : Nat) (qs : List Quantifier)
     (φ : Formula) (budget : Budget := {}) (maxRows : Nat := 100000) :
