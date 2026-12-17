@@ -364,9 +364,14 @@ line in the error reads
 reached`, and dispatch goes on to the next method. A goal that defeats
 every method can so take one budget per method tried before `rcf` reports.
 Pinning the method avoids spending the others' budgets, and
-`set_option maxHeartbeats N in` raises the limit for one declaration
-(`0` removes it). A single call between two checks can still run past the
-limit: one root isolation, or `cad`'s collection of the free cells.
+`set_option maxHeartbeats N in` raises the limit for one declaration.
+Under `maxHeartbeats 0` only the final attempt runs without a limit: the
+last applicable allowed method on the goal as stated, or, when none
+applies, the last on the purified goal. The shape scans and the
+purification that attempt depends on also run without a limit; every other
+attempt gets the default budget of 200000. A single call between two
+checks can still run past the limit: one root isolation, or `cad`'s
+collection of the free cells.
 
 A few limits remain, and a method that reaches one names it and its value:
 the samples per level (`samplesPerLevel`) and the factor degree (`degree`)
@@ -395,7 +400,38 @@ on to the next method:
   (`dense residual coefficients`);
 * for a closed coefficient (`HexRealCoefficients`), a natural-power exponent
   or root degree above 64, and a coefficient tree of more than 100000 nodes,
-  since each power, root or product of its value is one compiled step.
+  since each power, root or product of its value is one compiled step;
+* rational arithmetic that the reader evaluates, such as the argument of a
+  square root in a closed coefficient, a divisor such as the `3 ^ 200000`
+  in `x / 3 ^ 200000`, or a cast of a rational, when a bound computed
+  before evaluation on the size of its result exceeds 2^18 bits; and, for
+  a closed coefficient computed in an algebraic number field, a value whose
+  coordinates' numerators and denominators exceed 2^18 bits in total
+  (`coefficient bits`);
+* for a closed coefficient computed in an algebraic number field, a single
+  product or inverse whose worst-case size exceeds 2^23 bits
+  (`field operation bits`), checked before the operation runs;
+* when a goal's closed coefficients include a registered constant such as
+  `π`, which is handled through rational interval enclosures, an endpoint
+  above 2^24 numerator and denominator bits, or an interval product or
+  quotient whose operands' endpoints total more (`coefficient bits`).
+
+Elsewhere, the reader of `psatz`, virtual substitution, `nra` and `cad`
+computes powers of numerals, such as the `3 ^ 200000` in
+`x * 3 ^ 200000`, step by step like other products, so they stop at
+`maxHeartbeats` rather than at a size limit.
+
+```lean
+/--
+error: rcf: coefficient bits
+  (uninterruptible-evaluation guard) exceeded:
+  limit 262144, requested 262145
+-/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ, x ^ 2 + Real.pi + Real.sqrt
+    ((((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (64 : ℕ)) > 0 := by
+  rcf (method := .rcf)
+```
 
 ```lean
 /--
