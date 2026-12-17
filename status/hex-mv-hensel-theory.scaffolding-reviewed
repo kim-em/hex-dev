@@ -1,0 +1,11 @@
+HexMvHenselTheory Phase 2 scaffolding reviewed.
+Reviewed against HexMvHensel/SPEC/hex-mv-hensel.md, "Headline correctness
+theorem" and "The theory layer". The box-ideal wording, the narrower premises,
+the solver and seed correspondences, the Kronecker exponent and the helper
+reuse items are addressed in the PR that commits this token.
+Deferred to Phase 6:
+- `view` as the AlgEquiv
+  `(renameEquiv ℤ (finSuccEquiv' i)).trans (optionEquivLeft ℤ (Fin n))`
+  rather than a bare AlgHom;
+- `solveUni_spec` and `solveUni_eq` take the bundled `UniValid`, including
+  a witness-degree field neither proof uses.

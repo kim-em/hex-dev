@@ -389,7 +389,7 @@ libraries:
   HexMvHenselTheory:
     deps: [HexMvHensel, HexMvPolyTheory, HexPolyTheory, HexPolyZTheory]
     mathlib: true
-    done_through: 1
+    done_through: 2
     status: active
   HexMvFactorTheory:
     deps: [HexMvFactor, HexMvHenselTheory, HexMvPolyTheory, HexBerlekampZassenhausTheory, HexPolyZTheory, HexReflect]
