@@ -34,6 +34,73 @@ def equationsOnto : Bool → Formula → List ListPoly → List ListPoly
   | true, .or p q, acc => equationsOnto true p (equationsOnto true q acc)
   | _, _, acc => acc
 
+/-- `equationsOnto` over the pending subformulas `todo`, last pushed first, at constant
+native stack (`equationsGo_cons`). -/
+def equationsGo : List (Bool × Formula) → List ListPoly → List ListPoly
+  | [], acc => acc
+  | (false, .atom p .eq) :: todo, acc => equationsGo todo (p :: acc)
+  | (true, .atom p .ne) :: todo, acc => equationsGo todo (p :: acc)
+  | (b, .not φ) :: todo, acc => equationsGo ((!b, φ) :: todo) acc
+  | (false, .and p q) :: todo, acc => equationsGo ((false, q) :: (false, p) :: todo) acc
+  | (true, .or p q) :: todo, acc => equationsGo ((true, q) :: (true, p) :: todo) acc
+  | _ :: todo, acc => equationsGo todo acc
+termination_by todo => (todo.map fun e => sizeOf e.2).sum
+decreasing_by
+  all_goals (simp_wf; (try simp only [List.map_cons, List.sum_cons]); try omega)
+  exact Nat.lt_add_of_pos_left (Formula.sizeOf_pos _)
+
+theorem equationsGo_cons :
+    ∀ (b : Bool) (φ : Formula) (todo : List (Bool × Formula)) (acc : List ListPoly),
+      equationsGo ((b, φ) :: todo) acc = equationsGo todo (equationsOnto b φ acc)
+  | b, .atom p c, todo, acc => by cases b <;> cases c <;> simp [equationsGo, equationsOnto]
+  | b, .tt, todo, acc => by cases b <;> simp [equationsGo, equationsOnto]
+  | b, .ff, todo, acc => by cases b <;> simp [equationsGo, equationsOnto]
+  | b, .not φ, todo, acc => by
+    rw [equationsGo, equationsGo_cons (!b) φ]; cases b <;> rfl
+  | false, .and p q, todo, acc => by
+    rw [equationsGo, equationsGo_cons false q, equationsGo_cons false p]; rfl
+  | true, .and p q, todo, acc => by simp [equationsGo, equationsOnto]
+  | false, .or p q, todo, acc => by simp [equationsGo, equationsOnto]
+  | true, .or p q, todo, acc => by
+    rw [equationsGo, equationsGo_cons true q, equationsGo_cons true p]; rfl
+
+/-- `equationsOnto`, recursing natively through at most `k` pending right operands and
+running `equationsGo` below them (`equationsCut_eq`); left operands and negations are tail
+calls and keep `k`. -/
+def equationsCut : Nat → Bool → @& Formula → List ListPoly → List ListPoly
+  | 0, b, φ, acc => equationsGo [(b, φ)] acc
+  | _ + 1, false, .atom p .eq, acc => p :: acc
+  | _ + 1, true, .atom p .ne, acc => p :: acc
+  | k + 1, b, .not φ, acc => equationsCut (k + 1) (!b) φ acc
+  | k + 1, false, .and p q, acc => equationsCut (k + 1) false p (equationsCut k false q acc)
+  | k + 1, true, .or p q, acc => equationsCut (k + 1) true p (equationsCut k true q acc)
+  | _ + 1, _, _, acc => acc
+
+theorem equationsCut_eq :
+    ∀ (k : Nat) (b : Bool) (φ : Formula) (acc : List ListPoly),
+      equationsCut k b φ acc = equationsOnto b φ acc
+  | 0, b, φ, acc => by rw [equationsCut, equationsGo_cons, equationsGo]
+  | k + 1, false, .atom p c, acc => by cases c <;> rfl
+  | k + 1, true, .atom p c, acc => by cases c <;> rfl
+  | k + 1, b, .tt, acc => by cases b <;> rfl
+  | k + 1, b, .ff, acc => by cases b <;> rfl
+  | k + 1, b, .not φ, acc => by
+    rw [equationsCut, equationsCut_eq (k + 1) (!b) φ]; cases b <;> rfl
+  | k + 1, false, .and p q, acc => by
+    rw [equationsCut, equationsCut_eq k false q, equationsCut_eq (k + 1) false p]; rfl
+  | k + 1, true, .and p q, acc => rfl
+  | k + 1, false, .or p q, acc => rfl
+  | k + 1, true, .or p q, acc => by
+    rw [equationsCut, equationsCut_eq k true q, equationsCut_eq (k + 1) true p]; rfl
+
+/-- `equationsOnto` at bounded native stack (`equationsOnto_eq_equationsOntoImpl`). -/
+@[inline] def equationsOntoImpl (b : Bool) (φ : Formula) (acc : List ListPoly) :
+    List ListPoly :=
+  equationsCut 64 b φ acc
+
+@[csimp] theorem equationsOnto_eq_equationsOntoImpl : @equationsOnto = @equationsOntoImpl := by
+  funext b φ acc; exact (equationsCut_eq 64 b φ acc).symm
+
 /-- The polynomials `p` with `p = 0` a top-level conjunct of `φ`, or of `¬ φ`
 when `b` holds, in time linear in the formula. Its equations by constructor
 are `equations_atom`, `equations_not`, `equations_and`, `equations_or` and the
