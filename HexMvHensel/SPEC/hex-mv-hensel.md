@@ -758,8 +758,11 @@ which is defined because V5 makes `lc F_j` a unit modulo `q`.
 theorem solveUni_spec (h : valid inp = true)
     (hc : (reduceMod q c).degree < d₁) :
     Σ_j (solveUni q images witness c)[j] * b_j ≡ c  (mod q)
+theorem solveUni_length (h : witness.length = images.length) :
+    (solveUni q images witness c).length = images.length
 theorem solveUni_degree : ((solveUni q images witness c)[j]).degree < (F j).degree
-theorem solveUni_symCanonical : UniSymCanonical q ((solveUni q images witness c)[j])
+theorem solveUni_symCanonical (hq : 0 < q) :
+    UniSymCanonical q ((solveUni q images witness c)[j])
 theorem solveUni_unique (h : valid inp = true)
     (hτ : ∀ j, (τ j).degree < (F j).degree)
     (hsum : Σ_j τ j * b_j ≡ c (mod q)) :
@@ -1694,9 +1697,11 @@ polynomial ring, so "lift along `I`" means what it appears to mean. It is
 the first isomorphism theorem for `imageMap`, whose kernel is the evaluation
 ideal.
 
-`boundsFactors_coeffBound` needs `valid inp`: when an image or prescribed
-leading coefficient is zero, `[0, g]` lifts the zero target for every `g`,
-while `coeffBound` of the zero target is zero. Validity is used only to make
+`boundsFactors_coeffBound` needs `valid inp`, because a zero target admits
+lifts with unbounded coefficients. Take main variable `x`, one remaining
+variable `y` evaluated at `0`, target `0`, images `[0, x]` and prescribed
+leading coefficients `[0, 1]`. Then `[0, x + N*y]` is a lift for every integer
+`N`, while `coeffBound` of the zero target is zero. Validity is used only to make
 the target nonzero, and `boundsFactors_coeffBound_of_ne_zero` states the
 bound under that hypothesis alone. Likewise `irreducible_of_image_irreducible'`
 uses validity only for V2, and `irreducible_of_image` takes that degree
@@ -1722,8 +1727,8 @@ boundary. Whichever route is taken, the statement is about `shift i a g`
 rather than `g`, for the reason under "Reconstruction and the modulus".
 
 Following the project split, no other mathematical theorem about
-`MvPoly` belongs in the companion, plus one correspondence lemma per
-public semantic operation: `shift`, `imageAt`, `lcIn`, `truncate`,
+`MvPoly` belongs in the companion, plus at least one correspondence lemma
+per public semantic operation: `shift`, `imageAt`, `lcIn`, `truncate`,
 `seed`, `setLc`, `solveUni`, `diophantine`, and `lift`.
 
 ## Future extension: sparse Hensel lifting

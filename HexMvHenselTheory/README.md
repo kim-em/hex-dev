@@ -43,10 +43,12 @@ example {n : Nat} {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
 - `IsLift`, the Mathlib lift predicate, with `isLiftOf_iff`, `lift_unique'`,
   `lift_isLift`, `lift_eq`, `irreducible_of_image`, and
   `irreducible_of_image_irreducible'`.
-- One correspondence lemma per public operation: `shift_eq`, `imageAt_eq`,
-  `lcIn_eq`, `coeff_truncate`, `view_setLc`, `view_seed`, `solveUni_spec'`,
-  `diophantine_spec'`, and `lift_isLift`. The solver contract also has
-  `solveUni_degree'`, `solveUni_symCanonical'`, and `solveUni_unique'`.
+- At least one correspondence lemma per public operation: `shift_eq`,
+  `imageAt_eq`, `lcIn_eq`, `coeff_truncate`, `view_setLc`, `view_seed`,
+  `view_seed_zero`, `solveUni_spec'`, `diophantine_spec'`, and
+  `lift_isLift`. The solver contract also has `solveUni_degree'`,
+  `solveUni_symCanonical'`, and `solveUni_unique'`, and the Mathlib-free
+  `MvHensel.solveUni_length` gives one component per image.
 - `boundsFactors_coeffBound`: `coeffBound` is a valid coefficient bound for
   every lift of a valid input, through the Kronecker substitution and the
   Mignotte bound. `boundsFactors_coeffBound_of_ne_zero` needs only a nonzero

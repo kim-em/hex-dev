@@ -51,20 +51,6 @@ private theorem foldTerms_eq {α : Type} (f : α → Mono k → Int → α) (ini
   obtain ⟨m, c⟩ := t
   rw [MvPoly.coeff_eq_of_mem_terms p ht]
 
-/-- A max fold from `c` bounds `c` and every value `g m` for `m` in the list. -/
-private theorem le_foldl_max {β : Type} (L : List β) (g : β → ℕ) (c : ℕ) :
-    c ≤ L.foldl (fun acc m => max acc (g m)) c ∧
-      ∀ m ∈ L, g m ≤ L.foldl (fun acc m => max acc (g m)) c := by
-  induction L generalizing c with
-  | nil => simp
-  | cons x L ih =>
-      obtain ⟨h1, h2⟩ := ih (max c (g x))
-      refine ⟨(le_max_left _ _).trans h1, ?_⟩
-      intro m hm
-      rcases List.mem_cons.mp hm with rfl | hm
-      · exact (le_max_right _ _).trans h1
-      · exact h2 m hm
-
 end Fold
 
 /-- The squared executable coefficient norm is the sum of squared Mathlib
@@ -314,8 +300,8 @@ theorem boundsFactors_coeffBound_of_ne_zero {inp : MvHensel.Input n cmp cmp'}
         max acc (MvHensel.kroneckerExponentWith i (MvHensel.kroneckerWeights md sd) m)) 0 := by
       simp only [D, MvHensel.kroneckerDegreeWith, foldTerms_eq]
     rw [hD]
-    refine (le_foldl_max _
-      (fun m => MvHensel.kroneckerExponentWith i (MvHensel.kroneckerWeights md sd) m) 0).2 w ?_
+    refine List.le_foldl_max_of_mem _
+      (fun m => MvHensel.kroneckerExponentWith i (MvHensel.kroneckerWeights md sd) m) ?_
     rw [MvPoly.mem_monomials_iff]
     simpa [S, HexMvPolyTheory.equiv_apply] using ht
   set K := kronecker i md sd

@@ -344,7 +344,8 @@ theorem boxCongr_of_lifts {q : Nat} {i : Fin (n + 1)} {d : Fin n → Nat}
           have h3 := Int.dvd_sub h2 h1
           rw [Int.sub_sub_self] at h3
           exact Int.emod_eq_zero_of_dvd h3
-        have hu' := solveUni_unique huni htlen hdeg hsum j hj' (Mono.degreeOf i u)
+        have hu' := solveUni_unique huni.modulus huni.lengths huni.positiveDegree
+          huni.unitLeading huni.identity htlen hdeg hsum j hj' (Mono.degreeOf i u)
         have hzero : (solveUni q images witness 0).getD j 0 = 0 := by
           unfold solveUni
           rw [List.getD_eq_getElem?_getD]
