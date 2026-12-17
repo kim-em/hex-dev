@@ -1996,9 +1996,9 @@ It is the end-to-end post-condition of the gcd API. `gcd f h` is a greatest
 common divisor in `MvPolynomial (Fin n) ℤ`, so by `gcd_associated` it is
 associated to every other one. It is the canonical associate for `cmp`
 (`polyNormalize` fixes it), which pins down the sign. The cofactors
-reconstruct both inputs and are coprime. The proof composes `gcd_dvd_left`,
-`gcd_dvd_right`, `dvd_gcd`, `gcd_normalized`, `cofactors_spec` and
-`cofactors_coprime`.
+reconstruct both inputs and are relatively prime. The proof composes
+`gcd_dvd_left`, `gcd_dvd_right`, `dvd_gcd`, `gcd_normalized`, `cofactors_spec`
+and `cofactors_relPrime`.
 
 ## The theory layer
 

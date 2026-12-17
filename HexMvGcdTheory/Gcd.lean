@@ -105,7 +105,7 @@ theorem cofactors_spec (f h : MvPoly n Int cmp) :
 
 /-- The transported cofactors are relatively prime: every common Mathlib
 divisor is a unit. -/
-theorem cofactors_coprime (f h : MvPoly n Int cmp) :
+theorem cofactors_relPrime (f h : MvPoly n Int cmp) :
     IsRelPrime (e (cofactors f h).1) (e (cofactors f h).2) := by
   intro d hl hr
   have hd : e ((e).symm d) = d := RingEquiv.apply_symm_apply _ d
@@ -125,7 +125,7 @@ theorem gcd_spec (f h : MvPoly n Int cmp) :
       e h = e (gcd f h) * e (cofactors f h).2 ∧
       ∀ d, d ∣ e (cofactors f h).1 → d ∣ e (cofactors f h).2 → IsUnit d :=
   ⟨gcd_dvd_left f h, gcd_dvd_right f h, dvd_gcd f h, MvPoly.gcd_normalized f h,
-    (cofactors_spec f h).1, (cofactors_spec f h).2, cofactors_coprime f h⟩
+    (cofactors_spec f h).1, (cofactors_spec f h).2, cofactors_relPrime f h⟩
 
 /-- Checked exact division succeeds with quotient `q` exactly when
 `e f = e q * e g`, for a nonzero divisor. -/

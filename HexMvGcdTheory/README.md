@@ -33,7 +33,8 @@ example (f h : MvPoly 2 Int Mono.lex) :
 # Functionality
 
 - Divisibility, maximality, and the `Associated` characterization of the
-  transported checked gcd; the cofactor identities and their coprimality.
+  transported checked gcd; the cofactor identities and their relative
+  primality.
 - Named-variable content as a greatest common divisor of the recursive-view
   coefficients, the content-times-primitive-part identity, and primitivity
   of the named-variable primitive part.

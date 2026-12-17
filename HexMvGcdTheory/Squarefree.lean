@@ -44,8 +44,9 @@ variable {n : Nat} {R : Type u} {cmp : Mono n → Mono n → Ordering}
   [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
   [CommRing R] [IsDomain R] [DecidableEq R] [BEq R] [LawfulBEq R]
 
+omit [IsDomain R] in
 /-- A polynomial whose image is a unit is constant. -/
-theorem isConst_of_isUnit {d : MvPoly n R cmp}
+theorem isConst_of_isUnit [IsReduced R] {d : MvPoly n R cmp}
     (h : IsUnit (HexMvPolyTheory.equiv d)) : MvPoly.IsConst d := by
   rw [isConst_iff]
   obtain ⟨r, -, hr⟩ := isUnit_iff_eq_C_of_isReduced.mp h
@@ -54,9 +55,8 @@ theorem isConst_of_isUnit {d : MvPoly n R cmp}
 omit [IsDomain R] [DecidableEq R] [BEq R] [LawfulBEq R] in
 /-- A constant is a unit exactly when its coefficient is. -/
 theorem isUnit_C_iff {σ : Type*} {r : R} :
-    IsUnit (MvPolynomial.C r : MvPolynomial σ R) ↔ IsUnit r := by
-  refine ⟨fun h => ?_, fun h => h.map MvPolynomial.C⟩
-  simpa only [constantCoeff_C] using h.map (constantCoeff (σ := σ) (R := R))
+    IsUnit (MvPolynomial.C r : MvPolynomial σ R) ↔ IsUnit r :=
+  isUnit_map_iff MvPolynomial.C r
 
 /-- Mathlib squarefreeness of the image implies the relative predicate. -/
 theorem squarefree_of_squarefree {p : MvPoly n R cmp}
@@ -461,7 +461,7 @@ theorem sqfDecomp_squarefree (p : MvPoly n Int cmp) :
 
 /-- Factors of the squarefree decomposition with different multiplicities are
 relatively prime. -/
-theorem sqfDecomp_coprime (p : MvPoly n Int cmp) :
+theorem sqfDecomp_relPrime (p : MvPoly n Int cmp) :
     ∀ x ∈ (sqfDecomp p).factors, ∀ y ∈ (sqfDecomp p).factors,
       x.multiplicity ≠ y.multiplicity → IsRelPrime (e x.factor) (e y.factor) := by
   intro x hx y hy hxy d hdx hdy
@@ -523,7 +523,7 @@ theorem sqfDecomp_unique {p : MvPoly n Int cmp} (hp : p ≠ 0) {c : ℤ}
       RelPrime := by
     rw [List.pairwise_map]
     exact (MvPoly.sqfDecomp_multiplicity_sorted p).imp_of_mem fun ha hb hab =>
-      sqfDecomp_coprime p _ ha _ hb hab.ne
+      sqfDecomp_relPrime p _ ha _ hb hab.ne
   have hMm : ((sqfDecomp p).factors.map fun y => (e y.factor, y.multiplicity)).Pairwise
       (·.2 ≠ ·.2) := by
     rw [List.pairwise_map]
