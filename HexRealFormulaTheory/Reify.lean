@@ -199,6 +199,7 @@ elaborated, are not hypotheses. -/
 def contextHyps (params : Array Expr) (skip : Array FVarId := #[]) :
     MetaM (Array Expr × Array Dropped) := do
   let mut used := #[]
+  let skip : FVarIdSet := skip.foldl (·.insert ·) {}
   let mut dropped := #[]
   for d in ← getLCtx do
     if d.isAuxDecl || skip.contains d.fvarId || !(← isProp d.type) then continue
@@ -218,6 +219,7 @@ def contextHyps (params : Array Expr) (skip : Array FVarId := #[]) :
 /-- Every propositional hypothesis of the local context other than `skip`, local definitions and
 implementation details included, dropped for `reason`. -/
 def dropAll (reason : MessageData) (skip : Array FVarId := #[]) : MetaM (Array Dropped) := do
+  let skip : FVarIdSet := skip.foldl (·.insert ·) {}
   let mut dropped := #[]
   for d in ← getLCtx do
     if d.isAuxDecl || skip.contains d.fvarId || !(← isProp d.type) then continue

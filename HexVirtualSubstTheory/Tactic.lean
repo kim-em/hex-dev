@@ -136,15 +136,26 @@ structure Report where
 /-- Real local constants occurring in the given expressions, in context order.
 Local definitions are expected to have been unfolded. -/
 def realParameters (es : Array Expr) : MetaM (Array Expr) := do
+  let fvars := (es.foldl collectFVars {}).fvarSet
   let mut out := #[]
   for d in ← getLCtx do
     if d.isImplementationDetail || d.isLet then continue
     -- A hypothesis is never real, and unifying its type with `ℝ` can unfold it at length.
     if ← isProp d.type then continue
+    -- Unify before the occurrence test: unifying an unused local's type can assign
+    -- metavariables that a later local's type needs.
     unless ← isDefEq d.type (mkConst ``Real) do continue
-    let x := d.toExpr
-    if es.any (fun e => e.containsFVar d.fvarId) then out := out.push x
+    if fvars.contains d.fvarId then out := out.push d.toExpr
   return out
+
+/-- The locals of the context occurring in `e`, as `x : type`, in context order. -/
+def localsIn (e : Expr) : MetaM (Array MessageData) := do
+  let fvars := (collectFVars {} e).fvarSet
+  let mut locals := #[]
+  for d in ← getLCtx do
+    if !d.isImplementationDetail && fvars.contains d.fvarId then
+      locals := locals.push m!"{d.toExpr} : {d.type}"
+  return locals
 
 /-- The dense coefficients the translation of a residual to RCF's polynomials
 allocates: one per power up to each term's exponent, for every term. -/
@@ -179,10 +190,7 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
   let body ← hypTypes.foldrM (fun t b => mkArrow t b) target
   let source ← mkForallFVars params body
   if source.hasFVar then
-    let mut locals := #[]
-    for d in ← getLCtx do
-      if !d.isImplementationDetail && source.containsFVar d.fvarId then
-        locals := locals.push m!"{d.toExpr} : {d.type}"
+    let locals ← localsIn source
     throwError "virtual_subst: the goal depends on a local that is neither real nor a selected \
       hypothesis: {MessageData.joinSep locals.toList ", "}"
   let r ← Reify.reify! source (config := { reference := stx })
@@ -199,15 +207,19 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
   let falseVerdict : MetaM (Expr × Report) := do
     let unselected := m!"it is not selected: `virtual_subst [h₁, …]` uses only the listed \
       hypotheses"
-    -- A hypothesis counts as selected when a selected proof has its type, as for `h` selected
-    -- through a term `id h`.
-    let mut selected := #[]
-    for d in ← getLCtx do
-      if hyps.contains d.toExpr || hypTypes.contains (← zetaReduce (← instantiateMVars d.type)) then
-        selected := selected.push d.fvarId
     let dropped ← match dropped? with
       | some ds => pure ds
-      | none => Hex.RealFormula.Reify.dropAll unselected (skip := selected)
+      | none => do
+        -- A hypothesis counts as selected when a selected proof has its type, as for `h`
+        -- selected through a term `id h`.
+        let hypSet : Std.HashSet Expr := hyps.foldl (·.insert ·) {}
+        let typeSet : Std.HashSet Expr := hypTypes.foldl (·.insert ·) {}
+        let mut selected := #[]
+        for d in ← getLCtx do
+          if hypSet.contains d.toExpr ||
+              typeSet.contains (← zetaReduce (← instantiateMVars d.type)) then
+            selected := selected.push d.fvarId
+        Hex.RealFormula.Reify.dropAll unselected (skip := selected)
     if let some msg ← Hex.RealFormula.Reify.undecided? "virtual_subst"
         m!"the closed computation is false" dropped then
       throwError msg
@@ -354,10 +366,7 @@ def provePsatz (stx : Syntax) (target : Expr) (hyps : Array Expr)
   let body ← hypTypes.foldrM (fun t b => mkArrow t b) target
   let source ← mkForallFVars params body
   if source.hasFVar then
-    let mut locals := #[]
-    for d in ← getLCtx do
-      if !d.isImplementationDetail && source.containsFVar d.fvarId then
-        locals := locals.push m!"{d.toExpr} : {d.type}"
+    let locals ← localsIn source
     throwError "psatz: the goal depends on a local that is neither real nor a selected \
       hypothesis: {MessageData.joinSep locals.toList ", "}"
   let r ← Reify.reify! source (config := { reference := stx })
