@@ -157,7 +157,8 @@ def closeDeriv (k : Nat) (levels : Array (List (Poly N))) : Array (List (Poly N)
 (`Poly.pscM` at the views' degrees, `df` and `dg` by `Poly.natDegree_toDense` and `df - 1`
 for the derivative by `Poly.natDegree_toDense_derivIn`: a Sylvester matrix of at most `2 × 2`
 expanded directly, a nonzero constant input (`Poly.topPsc`) or a zero input in closed form, all
-with no further tick; otherwise Brown's sequence after one more tick, none inside it). Unlike
+with no further tick; otherwise Brown's sequence after one more tick, ticking inside it
+before each step, coefficient product and exact division other than sign changes). Unlike
 `discResM` it does not check that the factors are primitive: it is the projection of a
 squarefree basis only for factors whose primitivity is established separately, as `buildM`'s
 certified levels do with `primCertM`. -/

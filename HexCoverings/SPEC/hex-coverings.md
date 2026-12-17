@@ -520,8 +520,8 @@ member, not one per point and request. Paired timings are in
 
 The search and the export run in a caller's monad and call the caller's
 `tick` before each sample, root isolation, sign, factorization, Brown step of
-`pscsM`, resultant evaluated through `Poly.pscM` (none inside Brown's sequence;
-see the checkpoints of the projection below), exported point, root-count fact, child, atom and required
+`pscsM`, resultant evaluated through `Poly.pscM` (and inside its Brown's sequence
+before each step, coefficient product and exact division other than sign changes; see the checkpoints of the projection below), exported point, root-count fact, child, atom and required
 family (and, in a required family's resultant certificates, before each step, coefficient product
 and exact division of Brown's sequence other than sign changes, `Chain.produceM`), before the model export, before each atom's sign witness in it
 (`modelCertM`), and before the model check's sample check and each of its atom
@@ -798,7 +798,8 @@ the Laplace determinant, which the repository does not have. The proofs `pscsM_i
 unchanged; kernel replay still expands the Laplace determinants (below).
 `pscsM` runs `tick` before each Brown step, so one pseudo-division runs
 between two of its checkpoints (a zero input returns its closed form without
-one); `Poly.pscM` ticks once before its whole Brown resultant sequence, before
+one); `Poly.pscM` ticks before its Brown resultant sequence and inside it
+before each step, coefficient product and exact division other than sign changes (`Poly.resultantM`), before
 each step of a run stopped at `j`, and not at all for a matrix it expands
 directly, a closed form, or an index above the smaller degree. The
 closed-form self pairs of a Collins projection (`DensePoly.selfPscs`) run neither

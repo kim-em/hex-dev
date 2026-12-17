@@ -31,21 +31,24 @@ products of projection factors; when they are not, export fails and the goal is 
 
 Elimination runs as compiled code (`Hex.CAD.Cert.proveEIO` under `Hex.CAD.Cert.certOptions`),
 with `Core.checkSystem` before every projection level, factorization, principal subresultant
-coefficient evaluated through `Hex.Coverings.Poly.pscM` and inside it as `pscM` does (none inside
-Brown's sequence for a resultant; Collins self pairs are in closed form and run none), stack member and lifted cell, so `maxHeartbeats` and cancellation interrupt it; no budget bounds its
-size. The projection operator is Lazard's by default (`cad (operator := .mcCallum)` or `.collins`
-chooses another); a level that is not a certified squarefree basis, or a certificate that fails to
-export or check, falls back to Collins'. Its free cells decide whether the stated answer is right,
-so a goal that is false somewhere is reported, never proved; the report waits until the compiled
-checker accepts a certificate of the run's own answer, which differs from the stated one at a free
-sample. Export checks the system before every sample point, root-count fact, stack root isolation,
-projection member, resultant certificate (and before each step, coefficient product and exact
-division of its Brown sequence other than sign changes, `Hex.Coverings.Chain.produceM`) and cell, and its error names an export limit that
-was hit. The exported certificate is vetted by the compiled checker (`Hex.CAD.Cert.checkQEM`,
-which checks the system at every cover, node and resultant), quoted as a literal, the kernel
-evaluates `Hex.CAD.Cert.checkQE` under the certificate's operator, and
-`HexCADTheory.checkQE_sound_prenex` concludes. The reifier of `nra` supplies the
-formulas and their equivalence with the goal; the certificate syntax shares `nra`'s quoting.
+coefficient evaluated through `Hex.Coverings.Poly.pscM` and inside it as `pscM` does (for a
+resultant, inside Brown's sequence before each step, coefficient product and exact division
+other than sign changes; Collins self pairs are in closed form and run none), stack member and
+lifted cell, so `maxHeartbeats` and cancellation interrupt it; no budget bounds its size. The
+projection operator is Lazard's by default (`cad (operator := .mcCallum)` or `.collins` chooses
+another); a level that is not a certified squarefree basis, or a certificate that fails to
+export or check, falls back to Collins'. Its free cells decide whether the stated answer is
+right, so a goal that is false somewhere is reported, never proved; the report waits until the
+compiled checker accepts a certificate of the run's own answer, which differs from the stated
+one at a free sample. Export checks the system before every sample point, root-count fact, stack
+root isolation, projection member, resultant certificate (and before each step, coefficient
+product and exact division of its Brown sequence other than sign changes,
+`Hex.Coverings.Chain.produceM`) and cell, and its error names an export limit that was hit. The
+exported certificate is vetted by the compiled checker (`Hex.CAD.Cert.checkQEM`, which checks
+the system at every cover, node and resultant), quoted as a literal, the kernel evaluates
+`Hex.CAD.Cert.checkQE` under the certificate's operator, and `HexCADTheory.checkQE_sound_prenex`
+concludes. The reifier of `nra` supplies the formulas and their equivalence with the goal; the
+certificate syntax shares `nra`'s quoting.
 -/
 
 public meta section

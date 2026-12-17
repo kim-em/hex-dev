@@ -370,12 +370,31 @@ def resultant (f g : DensePoly (Poly n)) : Poly n :=
   if g.size ≤ f.size then DensePoly.resultantOrdered f g
   else SubresultantMinor.sign (f.natDegree * g.natDegree) * DensePoly.resultantOrdered g f
 
+/-- `resultant` in a monad, by `DensePoly.resultantOrderedM`, which runs `tick` before each Brown
+step and each coefficient product and exact division other than sign changes. With
+`tick = pure ()` in `Id` it is `resultant` (`resultantM_pure`). -/
+def resultantM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly n)) :
+    m (Poly n) :=
+  if g.size ≤ f.size then DensePoly.resultantOrderedM tick f g
+  else do
+    let r ← DensePoly.resultantOrderedM tick g f
+    tick
+    pure (SubresultantMinor.sign (f.natDegree * g.natDegree) * r)
+
+theorem resultantM_pure (f g : DensePoly (Poly n)) :
+    Id.run (resultantM (pure ()) f g) = resultant f g := by
+  unfold resultantM resultant
+  split
+  · exact DensePoly.resultantOrderedM_pure f g
+  · simp [DensePoly.resultantOrderedM_pure]
+
 /-- `psc f g (deg f) (deg g) j` of the dense views `f` and `g` at their degrees (`pscM_id`), in
 a monad: the compiled principal subresultant coefficient. A matrix of at most `2 × 2` is
 expanded directly (no checkpoint), in a bounded number of coefficient operations. Otherwise, for
 nonzero inputs, the coefficient at `j = min (deg f) (deg g)` is the closed form `topPsc` (no
 checkpoint) and the resultant (`j = 0`) is computed by Brown's subresultant sequence
-(`resultant`) after one `tick`, with no checkpoint inside it. At any other
+(`resultantM`) after one `tick`, ticking inside it before each step and each coefficient
+product and exact division other than sign changes. At any other
 `j ≤ min (deg f) (deg g)` a matrix of at most `3 × 3` with `0 < j` is expanded directly (no
 checkpoint); otherwise the coefficient is read off a Brown run from the top down to the first
 polynomial of degree at most `j` (`DensePoly.pscAtM`, ticking before every step; a zero input
@@ -395,7 +414,7 @@ def pscM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly n)
     pure (topPsc f g)
   else if j = 0 ∧ f ≠ 0 ∧ g ≠ 0 then do
     tick
-    pure (resultant f g)
+    resultantM tick f g
   else if j ≤ min f.natDegree g.natDegree then
     if 0 < j ∧ (f.natDegree - j) + (g.natDegree - j) ≤ 3 then
       pure (SubresultantMinor.det
@@ -435,7 +454,7 @@ theorem pscM_id (f g : DensePoly (Poly n)) (j : Nat) :
     · split
       · rename_i h
         obtain ⟨rfl, hf, hg⟩ := h
-        exact resultant_eq f g hf hg
+        exact (resultantM_pure f g).trans (resultant_eq f g hf hg)
       · split
         · rename_i hj
           split

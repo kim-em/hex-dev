@@ -24,7 +24,7 @@ Covered operations:
   `Poly.pscAt`, the kernel specification `Poly.psc`, `collinsRaw`, `project` (reusing
   `HexResultant.Collins`).
 - Resultant certificates: `Chain.produce`, `Chain.check`, `Chain.Kron.check`, `Chain.certify`,
-  the tick of `Chain.certifyM` through Brown's sequence,
+  the tick of `Chain.certifyM` and of its fallback `Chain.laplaceM` through Brown's sequence,
   `Chain.resultant`, `Chain.checkFor`, `Chain.linearRes`, `Chain.subst`.
 - Lifting: `specialize`, `rootsOver`, `nullified`, `ratBetween`, `simplestBetween`.
 - Search: `search`, `holdsAt`, the covering tree and its cell data, and the tick of `searchWithStatsM`.
@@ -477,6 +477,31 @@ private def countTick : StateM Nat Unit := modify (· + 1)
       (Chain.coeffLists brownG)).run 0).2
     w.point.isSome && 0 < p && p + k + 2 ≤ n
   | none => false
+
+/-! The fallback `Chain.laplaceM`, which `certifyM` runs when it rejects its certificate, computes
+the same resultant by `Poly.pscM`'s Brown's sequence. It ticks once before the sequence, so a
+second tick is one inside it. -/
+
+/--
+info: (deterministic) timeout at `«resultant fallback»`, maximum number of heartbeats (1000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+---
+info: ticked inside Brown's sequence: true
+-/
+#guard_msgs in
+run_meta do
+  let ticks ← IO.mkRef (0 : Nat)
+  let init ← IO.getNumHeartbeats
+  Lean.tryCatchRuntimeEx (do
+    let _ ← withTheReader Lean.Core.Context
+        (fun c => { c with maxHeartbeats := 1000 * 1000, initHeartbeats := init }) <|
+      Chain.laplaceM (do ticks.modify (· + 1); Lean.Core.checkSystem "resultant fallback")
+        brownF brownG
+    Lean.logInfo "completed") fun e => do Lean.logInfo e.toMessageData
+  Lean.logInfo m!"ticked inside Brown's sequence: {decide (1 < (← ticks.get))}"
 
 -- The kernel reduces the substitution: `Res(x³ + 2, 2b·x + 1) = 1 - 16b³`, on coefficient lists
 -- and from the dense inputs.
