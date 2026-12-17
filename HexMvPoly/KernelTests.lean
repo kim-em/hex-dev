@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexMvPoly
+meta import HexMvPoly.Kernel
 
 public section
 
@@ -445,5 +446,28 @@ example : Kernel.beq (Kernel.mul listP listP) (Kernel.mul listP listP) = true :=
 /-- info: 'Hex.MvPoly.partialEval_eq_subst' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms Hex.MvPoly.partialEval_eq_subst
+
+/-! `Kernel.normalize` on either side of the compiled form's short-input cutoff
+(16 terms): an ascending stream in which every exponent occurs twice and the
+pairs at even `j` cancel. The kernel checks the reference insertion fold; the
+compiled evaluations check `normalizeImpl`. -/
+
+@[expose] def collidingStream (k : Nat) : Kernel.PolyList Int :=
+  (List.range k).map fun i => ([i / 2, 1], if i % 4 = 1 then -1 else 1)
+
+@[expose] def collidingNormal16 : Kernel.PolyList Int :=
+  [([7, 1], 2), ([5, 1], 2), ([3, 1], 2), ([1, 1], 2)]
+
+@[expose] def collidingNormal17 : Kernel.PolyList Int :=
+  ([8, 1], 1) :: collidingNormal16
+
+example : Kernel.normalize (collidingStream 16) = collidingNormal16 := by
+  decide +kernel
+
+example : Kernel.normalize (collidingStream 17) = collidingNormal17 := by
+  decide +kernel
+
+#guard Kernel.normalize (collidingStream 16) == collidingNormal16
+#guard Kernel.normalize (collidingStream 17) == collidingNormal17
 
 end Hex.MvPoly.KernelTests
