@@ -11,15 +11,17 @@ public import HexPolyTheory.Interpret
 public section
 
 /-!
-# Interpretation of once-inverted long division
+# Interpretation of `Scaled` long division
 
 Each `Scaled` operation is the shared `DensePoly` operation for the coefficient
 division `a / b := a * b⁻¹`, whose interpretation in a field is ordinary
-division. So a coefficient interpretation preserving subtraction,
-multiplication and inversion carries `Scaled.divMod` and `Scaled.gcd` to the
-shared field operations (`Scaled.map_divMod`, `Scaled.map_gcd`), the gcd to an
-associate of Mathlib's gcd (`Scaled.interpret_gcd`), and the one-sided extended
-gcd to an interpreted Bézout identity (`Scaled.interpret_bezout`).
+division. So a coefficient interpretation that reflects zero and preserves
+subtraction, multiplication and inversion carries `Scaled.divMod` and
+`Scaled.gcd` to the shared field operations (`Scaled.map_divMod`,
+`Scaled.map_gcd`) and the gcd to an associate of Mathlib's gcd
+(`Scaled.interpret_gcd`). If it also preserves one and addition, it carries the
+one-sided extended gcd to an interpreted Bézout identity
+(`Scaled.interpret_bezout`).
 -/
 
 namespace Hex.RealClosure.Scaled

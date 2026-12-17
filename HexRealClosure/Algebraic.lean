@@ -32,7 +32,8 @@ runs an extended gcd against the defining polynomial and, only when that gcd is 
 constant, divides out the gcd of the operand and the defining polynomial
 (`Element.inverseFactors`) and runs an extended gcd against the resulting cofactor
 (`Element.inversePolynomial`), using the
-once-inverted division of `Scaled`. Interpretation
+division of `Scaled`, which reuses the inverse of the divisor's leading
+coefficient. Interpretation
 and field/order laws are proved in the companion theory.
 -/
 

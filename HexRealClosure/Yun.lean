@@ -17,8 +17,8 @@ public section
 /-!
 # Yun decomposition
 
-The executable recurrence uses the once-inverted gcd and exact divisions of
-`Scaled`, which invert each divisor's leading coefficient once per division;
+The executable recurrence uses the gcd and exact divisions of `Scaled`, which
+invert each divisor's leading coefficient once per division;
 monic normalization and the derivative are the shared dense-polynomial
 operations. Wherever coefficient division agrees with `a * b⁻¹`, as over
 `Rat`, `RationalFn Rat` and tower elements, the output is unchanged from the

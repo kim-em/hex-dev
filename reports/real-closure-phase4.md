@@ -864,13 +864,14 @@ Two executable changes in `HexRealClosure/Algebraic.lean` target the
   quotient step is itself an inversion one level down. `Scaled.divMod`,
   `Scaled.gcd` and `Scaled.xgcdLeft` invert the divisor's leading coefficient
   once per division; Yun's decomposition uses the same gcd and exact
-  divisions. Each is literally the shared `DensePoly` operation for
-  the coefficient division `a / b := a * b⁻¹` (`Scaled.divMod_eq`,
+  divisions. Each returns the same result as the shared `DensePoly` operation
+  for the coefficient division `a / b := a * b⁻¹` (`Scaled.divMod_eq`,
   `Scaled.gcd_eq`, `Scaled.xgcdLeft_eq`), so HexPoly is unchanged. The
   companion transports interpretation through that division
   (`Scaled.map_divMod`, `Scaled.map_gcd`, `Scaled.interpret_gcd`,
   `Scaled.interpret_bezout`); `cofactor_spec`, `cofactor_constant`,
-  `candidate_spec` and `denote_inv` keep their statements.
+  `candidate_spec` and `denote_inv` keep their conclusions and no longer take the
+  coefficient division hypothesis.
 - **Crossing linear signs.** A linear query whose finite endpoint signs are
   strict and opposite has its root `c` inside the interval. If that interval
   holds exactly one root of the squarefree defining polynomial `h`,

@@ -20,7 +20,7 @@ by that inverse, instead of dividing once per quotient term. Over a tower each
 coefficient inverse is itself an extended gcd one level down, so this matters
 for inversion and Yun's decomposition.
 
-Each operation is literally the shared `DensePoly` operation for the coefficient
+Each operation returns the same result as the shared `DensePoly` operation for the coefficient
 division `a / b := a * b⁻¹` (`Scaled.mulInv`; `Scaled.divMod_eq` and the
 theorems after it), so the shared interpretation theorems apply unchanged.
 Wherever coefficient division agrees with `a * b⁻¹`, as over `Rat`,
@@ -134,7 +134,7 @@ theorem xgcdLeft_gcd (p q : DensePoly E) : (xgcdLeft p q).gcd = gcd p q := by
   exact (DensePoly.xgcdLeft_gcd_eq_xgcd p q).trans (DensePoly.xgcd_gcd_eq_gcd p q)
 
 omit [Zero E] [DecidableEq E] [One E] [Add E] [Sub E] in
-/-- A coefficient division that is literally `a * b⁻¹` is `Scaled.mulInv`. -/
+/-- A coefficient division given by `a * b⁻¹` is `Scaled.mulInv`. -/
 private theorem mulInv_of_div [inst : Div E] (h : ∀ a b : E, a / b = a * b⁻¹) :
     mulInv E = inst := by
   obtain ⟨d⟩ := inst
