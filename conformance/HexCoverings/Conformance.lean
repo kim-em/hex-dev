@@ -264,6 +264,88 @@ private def kronAt2 (pt : Chain.Kron.Point → Chain.Kron.Point) : Option KPoly 
 #guard (kronAt2 fun pt => { pt with
   vars := pt.vars.map fun vb => if vb.1 = 1 then (1, vb.2 / 2) else vb }).isNone
 
+-- `Kron.check` accepts other points within `Kron.maxBits`, so the tactics decline a certificate
+-- whose witness has another point than `pointFor`'s (`Chain.Witness.canonical` is their test)
+-- before building the proof term. `certify`'s point is `pointFor`'s; a wider or permuted one is declined, and a
+-- packed witness has no point to compare.
+#guard match (Chain.certify cubic qb).1, (Chain.certify v2 w2).1 with
+  | some w, some w2' => w.point.isSome && w.canonical 1 && w2'.canonical 2 &&
+    !({ w with point := w.point.map fun pt => { pt with W := pt.W + 1 } } :
+      Chain.Witness).canonical 1 &&
+    !({ w with point := w.point.map fun pt =>
+      { pt with vars := pt.vars.map fun vb => (vb.1, 2 * vb.2) } } : Chain.Witness).canonical 1 &&
+    !({ w2' with point := w2'.point.map fun pt =>
+      { pt with vars := pt.vars.reverse } } : Chain.Witness).canonical 2 &&
+    ({ w with point := none } : Chain.Witness).canonical 1
+  | _, _ => false
+
+/-- The points of the resultant witnesses of a covering and the coverings below it. -/
+private partial def points : Covering.Cover → Nat
+  | .mk _ _ _ children _ certs =>
+    (certs.map fun rc => (rc.args.filter fun w => w.any (·.point.isSome)).length +
+        (rc.prim.flatten.flatten.filter fun w => w.any (·.point.isSome)).length).sum +
+      (children.map fun
+        | .conflict .. => 0
+        | .split _ _ _ c => points c).sum
+
+/-- The McCallum certificates exported for the named and fallback cases. -/
+private def mcCorpus : List Covering.Cover :=
+  (Corpus.named ++ Corpus.fallback).filterMap fun case =>
+    match search case.formula with
+    | .unsat cover => (Covering.refutation case.formula cover {} .mcCallum).toOption
+    | _ => none
+
+/-- Every point of a covering's witnesses widened to about `2^30` bits. -/
+private partial def widen : Covering.Cover → Covering.Cover
+  | .mk fam req chain children assign certs =>
+    let w (x : Option Chain.Witness) := x.map fun w => { w with point := w.point.map fun pt =>
+      { pt with W := 2 ^ 30 / (pt.vars.map Prod.snd).foldl (· * ·) 1 } }
+    .mk fam req chain (children.map fun
+        | .split c m p sub => .split c m p (widen sub)
+        | n => n) assign
+      (certs.map fun rc => { args := rc.args.map w, prim := rc.prim.map (·.map (·.map w)) })
+
+-- Every point of every McCallum certificate exported for the named and fallback cases is
+-- `pointFor`'s (the certificates of the kernel modules `KernelRefutations`), and they have some.
+-- With every point widened to `2^30` bits `Cover.canonical`, the tactics' pre-check, rejects
+-- them by comparing the points alone, without evaluating them; a check at such a point can take minutes (97 s for
+-- `Res(x¹⁶ + y·x + z, (y + z + 1)·x² + x + 1)`).
+#guard mcCorpus.all (·.canonical 0) && 0 < (mcCorpus.map points).sum &&
+  (mcCorpus.filter (0 < points ·)).all fun c => !(widen c).canonical 0
+
+/-- The coefficient lists and certificate of `Res(x¹⁶ + y·x + z, (y + z + 1)·x² + x + 1)`, with a
+point of about `2^24` bits. -/
+private def wideInputs : List KPoly × List KPoly × Chain.Cert × Chain.Kron.Point :=
+  let y : RealFormula.Poly 2 := MvPoly.X 0
+  let z : RealFormula.Poly 2 := MvPoly.X 1
+  let f : DensePoly (RealFormula.Poly 2) := DensePoly.ofList ([z, y] ++ List.replicate 14 0 ++ [1])
+  let g : DensePoly (RealFormula.Poly 2) := DensePoly.ofList [1, 1, y + z + 1]
+  let cf := Chain.coeffLists f
+  let cg := Chain.coeffLists g
+  let c := Chain.produce f g
+  let pt := Chain.Kron.pointFor 2 cf cg c
+  (cf, cg, c, { pt with W := 2 ^ 24 / (pt.vars.map Prod.snd).foldl (· * ·) 1 })
+
+/-- The check at the wide point (`point = true`) or packed, with a tick that counts its calls and
+throws at the `j`-th (never, for `j = 0`): the verdict or the error, and the number of calls. -/
+private def ticked (point : Bool) (j : Nat) : Except String (Option KPoly) × Nat :=
+  let (cf, cg, c, pt) := wideInputs
+  let tick : ExceptT String (StateM Nat) Unit := do
+    modify (· + 1)
+    if j == (← get) then throw "stop"
+  Id.run (ExceptT.run (if point then Chain.Kron.checkM tick 2 pt cf cg c
+    else Chain.checkM tick 2 cf cg c) |>.run 0)
+
+-- Both checks accept after more than 100 ticks, and a tick that throws at its `j`-th call stops
+-- the check there, for `j` near the start, in the middle and at the last call.
+#guard [true, false].all fun point =>
+  match ticked point 0 with
+  | (.ok (some _), n) =>
+    100 < n && [2, n / 2, n].all fun j => match ticked point j with
+      | (.error "stop", used) => used == j
+      | _ => false
+  | _ => false
+
 /-- `Chain.resultant` on the coefficient lists of dense inputs in one base variable. -/
 private def resL (w : Option Chain.Witness) (v u : DensePoly (RealFormula.Poly 1)) : KPoly :=
   Chain.resultant 1 w (Chain.coeffLists v) (Chain.coeffLists u)

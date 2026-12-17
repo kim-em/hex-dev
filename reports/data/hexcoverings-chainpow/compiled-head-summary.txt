@@ -1,0 +1,13 @@
+lin	certify_ns	medianA=17.649ms	medianB=18.021ms	B/A=1.021	runs={'A1': 18.093, 'A4': 17.514, 'B2': 19.178, 'B3': 17.789}
+lin	chain_check_ns	medianA=15.220ms	medianB=15.167ms	B/A=0.997	runs={'A1': 15.519, 'A4': 14.941, 'B2': 15.957, 'B3': 14.916}
+lin	checkFor_packed_ns	medianA=14.928ms	medianB=15.160ms	B/A=1.016	runs={'A1': 15.42, 'A4': 14.792, 'B2': 15.944, 'B3': 14.854}
+lin	checkFor_point_ns	medianA=1.461ms	medianB=1.447ms	B/A=0.990	runs={'A1': 1.498, 'A4': 1.425, 'B2': 1.531, 'B3': 1.387}
+lin	kron_check_ns	medianA=1.423ms	medianB=1.423ms	B/A=1.000	runs={'A1': 1.458, 'A4': 1.412, 'B2': 1.513, 'B3': 1.398}
+packed3	certify_ns	medianA=38.816ms	medianB=37.973ms	B/A=0.978	runs={'A1': 39.68, 'A4': 38.474, 'B2': 38.123, 'B3': 37.853}
+packed3	chain_check_ns	medianA=29.237ms	medianB=28.965ms	B/A=0.991	runs={'A1': 29.686, 'A4': 28.997, 'B2': 29.104, 'B3': 28.849}
+packed3	checkFor_packed_ns	medianA=29.278ms	medianB=29.020ms	B/A=0.991	runs={'A1': 29.814, 'A4': 29.012, 'B2': 29.056, 'B3': 28.921}
+quad	certify_ns	medianA=270.897ms	medianB=273.062ms	B/A=1.008	runs={'A1': 272.511, 'A4': 269.16, 'B2': 272.102, 'B3': 273.601}
+quad	chain_check_ns	medianA=539.454ms	medianB=491.548ms	B/A=0.911	runs={'A1': 556.901, 'A4': 514.484, 'B2': 537.148, 'B3': 470.079}
+quad	checkFor_packed_ns	medianA=532.664ms	medianB=478.199ms	B/A=0.898	runs={'A1': 544.558, 'A4': 500.754, 'B2': 525.317, 'B3': 463.174}
+quad	checkFor_point_ns	medianA=16.574ms	medianB=15.690ms	B/A=0.947	runs={'A1': 16.315, 'A4': 17.232, 'B2': 16.242, 'B3': 15.312}
+quad	kron_check_ns	medianA=16.304ms	medianB=15.772ms	B/A=0.967	runs={'A1': 16.209, 'A4': 16.304, 'B2': 15.976, 'B3': 15.772}

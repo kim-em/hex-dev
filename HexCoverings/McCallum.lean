@@ -37,6 +37,24 @@ structure ResCerts where
   prim : List (List (List (Option Hex.Coverings.Chain.Witness))) := []
   deriving Inhabited
 
+/-- Every point of `rc`, the certificates of a projection of a family in `k + 1` variables, is
+`Kron.pointFor`'s (`Hex.Coverings.Chain.Witness.canonical`): the resultant arguments are read in
+`k` variables and the primitivity pairs in `k - 1`. -/
+def ResCerts.canonical (k : Nat) (rc : ResCerts) : Bool :=
+  rc.args.all (·.all (Hex.Coverings.Chain.Witness.canonical k)) &&
+    rc.prim.all (·.all (·.all (·.all (Hex.Coverings.Chain.Witness.canonical (k - 1)))))
+
+/-- The name reported when a certificate is declined because a resultant witness's point is not
+`Kron.pointFor`'s (`ResCerts.canonical`). The kernel's `Kron.check` accepts other points within
+`Kron.maxBits`, and a wider point widens the integers it multiplies, each product a single GMP
+call that neither heartbeats nor cancellation stops: on one CPU, compiled `Kron.check` of
+`Res(x¹⁶ + y·x + z, (y + z + 1)·x² + x + 1)` takes 1.4 ms at `pointFor`'s point (63580 bits)
+and 487 s at `2^32` bits. -/
+def canonicalPointName : String := "resultant witness point (uninterruptible-evaluation guard)"
+
+/-- The decline for a certificate with a resultant witness whose point is not `Kron.pointFor`'s. -/
+def nonCanonical : String := s!"{canonicalPointName}: a point is not `Kron.pointFor`'s"
+
 /-- Largest Sylvester matrix that the primitivity check `primIn` expands. A coefficient whose
 degree in a base variable is above half this size is refused before it is read in that variable,
 so a McCallum or Lazard cover with such a member is not accepted, and a run that needs one falls

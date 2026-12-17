@@ -201,3 +201,52 @@ run_meta do
   let tick ← Hex.RealFormula.Reify.tickEIO "nra"
   let _ ← (Hex.Coverings.solveEIO tick
     (.atom ⟨x * x + Hex.MvPoly.C 1, .gt⟩ : Hex.RealFormula.QF 1) : EIO Lean.Exception _)
+
+-- The compiled resultant checks tick `Core.checkSystem` too: at a point of `2^28` bits, where
+-- compiled `Kron.check` of `Res(x¹⁶ + y·x + z, (y + z + 1)·x² + x + 1)` takes about 19 s, the
+-- ticked check stops at the heartbeat limit, as does the packed check.
+/--
+error: (deterministic) timeout at `nra`, maximum number of heartbeats (100000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs in
+set_option maxHeartbeats 100000 in
+run_meta do
+  IO.addHeartbeats 1000000000000
+  let y : Hex.RealFormula.Poly 2 := Hex.MvPoly.X 0
+  let z : Hex.RealFormula.Poly 2 := Hex.MvPoly.X 1
+  let f : Hex.DensePoly (Hex.RealFormula.Poly 2) :=
+    Hex.DensePoly.ofList ([z, y] ++ List.replicate 14 0 ++ [1])
+  let g : Hex.DensePoly (Hex.RealFormula.Poly 2) := Hex.DensePoly.ofList [1, 1, y + z + 1]
+  let cf := Hex.Coverings.Chain.coeffLists f
+  let cg := Hex.Coverings.Chain.coeffLists g
+  let c := Hex.Coverings.Chain.produce f g
+  let pt := Hex.Coverings.Chain.Kron.pointFor 2 cf cg c
+  let pt := { pt with W := 2 ^ 28 / (pt.vars.map Prod.snd).foldl (· * ·) 1 }
+  let tick ← Hex.RealFormula.Reify.tickEIO "nra"
+  let _ ← (Hex.Coverings.Chain.Kron.checkM tick 2 pt cf cg c : EIO Lean.Exception _)
+
+/--
+error: (deterministic) timeout at `nra`, maximum number of heartbeats (100000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs in
+set_option maxHeartbeats 100000 in
+run_meta do
+  IO.addHeartbeats 1000000000000
+  let y : Hex.RealFormula.Poly 2 := Hex.MvPoly.X 0
+  let z : Hex.RealFormula.Poly 2 := Hex.MvPoly.X 1
+  let f : Hex.DensePoly (Hex.RealFormula.Poly 2) :=
+    Hex.DensePoly.ofList ([z, y] ++ List.replicate 14 0 ++ [1])
+  let g : Hex.DensePoly (Hex.RealFormula.Poly 2) := Hex.DensePoly.ofList [1, 1, y + z + 1]
+  let cf := Hex.Coverings.Chain.coeffLists f
+  let cg := Hex.Coverings.Chain.coeffLists g
+  let c := Hex.Coverings.Chain.produce f g
+  let tick ← Hex.RealFormula.Reify.tickEIO "nra"
+  let _ ← (Hex.Coverings.Chain.checkM tick 2 cf cg c : EIO Lean.Exception _)

@@ -87,6 +87,17 @@ def Witness.run (k : Nat) (w : Witness) (a b : List KPoly) : Option KPoly :=
   | some pt => Kron.check k pt a b w.cert
   | none => check k a b w.cert
 
+/-- The point of `w`, if any, is `Kron.pointFor`'s for its certificate, with the inputs in the
+order `checkFor` reads them. `Kron.check` accepts other points, which only make its integers
+wider; the tactics decline a certificate with any other point before building the proof term
+(`Hex.CAD.Cert.ResCerts.canonical`), so that the kernel never checks one. -/
+def Witness.canonical (k : Nat) (w : Witness) : Bool :=
+  match w.point with
+  | none => true
+  | some pt =>
+    let (a, b) := if w.g.length ≤ w.f.length then (w.f, w.g) else (w.g, w.f)
+    decide (pt = Kron.pointFor k a b w.cert)
+
 /-- `Res(f, g)` from the witness `w`, its certificate read for the inputs in order of decreasing
 degree, or `none` when the lists are not the inputs or the certificate is rejected.
 Reading it for `(g, f)` contributes the sign `(-1)^(deg f · deg g)`. -/
@@ -95,6 +106,37 @@ def checkFor (k : Nat) (w : Witness) (f g : List KPoly) : Option KPoly :=
   else if w.g.length ≤ w.f.length then w.run k w.f w.g
   else (w.run k w.g w.f).map fun r =>
     if (w.f.length - 1) * (w.g.length - 1) % 2 == 0 then r else MvPoly.Kernel.neg r
+
+/-- `Witness.run`, by the ticked checks (`Kron.checkM`, `checkM`). -/
+def Witness.runM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (w : Witness)
+    (a b : List KPoly) : m (Option KPoly) :=
+  match w.point with
+  | some pt => Kron.checkM tick k pt a b w.cert
+  | none => checkM tick k a b w.cert
+
+/-- `checkFor`, by `Witness.runM`, running `tick` first. -/
+def checkForM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (w : Witness)
+    (f g : List KPoly) : m (Option KPoly) := do
+  tick
+  if !(eqLists f w.f && eqLists g w.g) then return none
+  if w.g.length ≤ w.f.length then w.runM tick k w.f w.g
+  else return (← w.runM tick k w.g w.f).map fun r =>
+    if (w.f.length - 1) * (w.g.length - 1) % 2 == 0 then r else MvPoly.Kernel.neg r
+
+theorem Witness.runM_id (k : Nat) (w : Witness) (a b : List KPoly) :
+    Id.run (w.runM (pure ()) k a b) = w.run k a b := by
+  unfold Witness.runM Witness.run
+  split
+  · exact Kron.checkM_id ..
+  · exact checkM_id ..
+
+theorem checkForM_id (k : Nat) (w : Witness) (f g : List KPoly) :
+    Id.run (checkForM (pure ()) k w f g) = checkFor k w f g := by
+  unfold checkForM checkFor
+  simp only [Id.run_bind, Id.run_pure]
+  split
+  · rfl
+  · split <;> simp only [Id.run_bind, Id.run_pure, Witness.runM_id]
 
 /-- `p · x`, without evaluating `p` when `x` is zero. -/
 def mulTo (p x : KPoly) : KPoly :=
@@ -156,8 +198,9 @@ def resultant (k : Nat) (w : Option Witness) (f g : List KPoly) : KPoly :=
       | some r => r
       | none => laplace (Fp (k := k) f) (Fp g)
 
-/-- `resultant` in a monad, running `tick` before the resultant and as `laplaceM` in its
-fallback (one tick before Brown's sequence when it runs, none inside it). Native only: it is not proved equal to `resultant`, and serves the
+/-- `resultant` in a monad, running `tick` before the resultant, through the witness's check
+(`checkForM`) and as `laplaceM` in its fallback (one tick before Brown's sequence when it runs,
+none inside it). Native only: it is not proved equal to `resultant`, and serves the
 native pre-checks (`Hex.CAD.Cert.mcProjectionM`), whose verdicts only decide early rejection
 before the kernel evaluates `resultant` itself. -/
 def resultantM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (w : Option Witness)
@@ -166,7 +209,10 @@ def resultantM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (w : Opti
   match linearRes k f g with
   | some r => pure r
   | none =>
-    match w.bind fun w => checkFor k w f g with
+    let r ← match w with
+      | none => pure none
+      | some w => checkForM tick k w f g
+    match r with
     | some r => pure r
     | none => laplaceM tick (Fp (k := k) f) (Fp g)
 
@@ -187,8 +233,9 @@ def preferPoint (pt : Kron.Point) (squares : Nat) : Bool :=
 the substitution when an input is linear (`linearRes`), and `none` with the Laplace resultant
 when `produce`'s certificate is rejected (a constant input, or exponents beyond the packing
 bounds). The certificate is checked at its point when `preferPoint` says so, and in packed
-monomials otherwise or if the point rejects it. Runs `tick` first, before each check and as
-`laplaceM` in the fallback (one tick before Brown's sequence when it runs, none inside it). -/
+monomials otherwise or if the point rejects it. Runs `tick` first, before and through each
+check (`checkForM`) and as `laplaceM` in the fallback (one tick before Brown's sequence when it
+runs, none inside it). -/
 def certifyM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly k)) :
     m (Option Witness × KPoly) := do
   tick
@@ -204,13 +251,13 @@ def certifyM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Pol
     let pt := Kron.pointFor k a b cert
     let viaPacked := fun (_ : Unit) => do
       tick
-      match checkFor k packed cf cg with
+      match ← checkForM tick k packed cf cg with
       | some r => return (some packed, r)
       | none => return (none, ← laplaceM tick f g)
     if preferPoint pt (squares a b cert) then
       tick
       let w : Witness := { packed with point := some pt }
-      match checkFor k w cf cg with
+      match ← checkForM tick k w cf cg with
       | some r => return (some w, r)
       | none => viaPacked ()
     else viaPacked ()

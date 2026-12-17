@@ -159,9 +159,12 @@ def quoteOperator : Hex.CAD.Operator → Expr
   | .lazard => mkConst ``Hex.CAD.Operator.lazard
 
 /-- The kernel-checked equivalence `∀ ρ, φ.toProp ρ ↔ ψ.toProp ρ` of the quoted prenex formula
-`φ` and quantifier-free formula `ψ` of arity `n`, from a certificate under `op`. -/
+`φ` and quantifier-free formula `ψ` of arity `n`, from a certificate under `op`. A certificate
+with a resultant witness whose point is not `Kron.pointFor`'s is declined before it is quoted
+(`Hex.CAD.Cert.Cover.canonical`). -/
 def soundness (n : Nat) (φ ψ : Expr) (op : Hex.CAD.Operator) (cert : Hex.CAD.Cert.QECert) :
     MetaM Expr := do
+  unless cert.canonical 0 do throwError "cad: {Hex.CAD.Cert.nonCanonical}"
   let certE := Quote.cover (← Hex.Coverings.Tactic.Quote.make) cert
   let nE := toExpr n
   let opE := quoteOperator op
