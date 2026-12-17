@@ -160,7 +160,8 @@ private def learnRound (context : Context) (limits : Limits) (checkpoint : F4.Ch
   spend limits (matrix.reducers.size+rows.targets.size+new.size+1)
   let round : Round := ⟨matrix.columns,matrix.reducers.map row,rows.targets.map row,
     new.map (·.polynomial.support),new.map (·.sugar)⟩
-  return (← F4.commit context limits checkpoint queue pairs matrix.cache matrix.choices new,some round)
+  return (← F4.commit context limits checkpoint { queue with density := some matrix.density } pairs
+    matrix.cache matrix.choices new,some round)
 
 private def learnRun (context : Context) (limits : Limits) (raw : Array RawPolynomial) :
     Computation (Array BasisElement × Array ByteArray × Array BasisElement × Array Round × Bool) := do

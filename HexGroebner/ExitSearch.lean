@@ -48,7 +48,7 @@ def searchLimits (limits : Limits) : Limits :=
   { limits with work := 1 <<< 60, packedBytes := 1 <<< 40, monomials := 1 <<< 31,
                 pairs := 1 <<< 40, rounds := 1 <<< 40, matrixEntries := 1 <<< 50,
                 matrixRows := 1 <<< 40, basis := 1 <<< 31, variables := 1 <<< 31,
-                batchSize := 1024, threads := 1, batchProbe := 500 }
+                batchSize := 1024, threads := 1, batchProbe := 500, sparseTerms := 256 }
 
 /-- Exponent vectors of the leading monomials. -/
 def leadExponents (table : MonomialTable) (basis : Array BasisElement) : Array (Array Nat) :=

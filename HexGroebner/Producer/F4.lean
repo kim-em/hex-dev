@@ -93,7 +93,7 @@ def round (context : Context) (limits : Limits) (nodeLimit : Nat)
   if let some g ← unit limits new then
     if limits.basis == 0 then throw (.exhausted .basis)
     return { basis := #[g],phase := .complete }
-  let mut queue := queue
+  let mut queue := { queue with density := some matrix.density }
   for pair in pairs do queue ← lift (queue.resolve limits pair.left pair.right)
   queue ← install context limits basis queue checkpoint.basis.size
   let priority := pairs[0]!.priority

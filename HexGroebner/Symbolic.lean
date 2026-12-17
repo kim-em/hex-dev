@@ -37,6 +37,12 @@ structure SymbolicMatrix where
 
 namespace SymbolicMatrix
 
+/-- The mean number of terms per row, rounded down; `Limits.sparseTerms`
+compares it to decide the next priority class's first batch. -/
+def density (matrix : SymbolicMatrix) : Nat :=
+  (matrix.reducers.foldl (· + ·.polynomial.size) 0 + matrix.targets.foldl (· + ·.polynomial.size) 0) /
+    max 1 (matrix.reducers.size + matrix.targets.size)
+
 /-- Run `attempt` on the current workspace. -/
 @[inline] private def attemptRun (context : Context) (limits : Limits) (index : ReducerIndex)
     (basis : Array BasisElement) (choices : Std.HashMap Nat Nat) (seeded : Bool)
