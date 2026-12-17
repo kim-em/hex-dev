@@ -147,9 +147,10 @@ def runSquarefree3m1to5 (_ : Unit) : IO UInt64 := budgeted 8_000_000_000 do
 /- Arity, degree, and support each change both image construction and the
 univariate image-gcd operands, so the SPEC's `≤ n` probe count does not derive a
 tight wall model.  The old `2..8` arity grid was also invalid: `(f, f + 1)`
-fired the one-step-remainder prepass before route 1.  No cited bound covers
-image production plus certificate replay. The fixed registrations pin genuine route-1 dense
-and sparse arity-8 inputs. Their 100 ms ceilings are 6.4× and 11× the paired
+fired the one-step-remainder prepass before route 1.  The source operation
+bound is the probe route 1 runs, timed by the `…Ref` arms below; the proposal
+and the check each cost about one of it. The fixed registrations pin genuine
+route-1 dense and sparse arity-8 inputs. Their 100 ms ceilings are 6.4× and 11× the paired
 medians of the per-variable probe certificate, 15.6 ms and 9.0 ms. -/
 setup_fixed_benchmark runDenseCoprime8 where
   mode3Config 0x9389fe94a31dd629 4.0
@@ -417,7 +418,10 @@ setup_fixed_benchmark runSquarefree3m1to5 where
 /-! # Second sizes
 
 Each fixed-budget family above has a second canonical size, so the record
-holds time and memory at two points of its range. -/
+holds time and memory at two points of its range. The performance report
+compares the growth between them with the family's source operation bound:
+the SPEC's probe count times the cost of one image evaluation and one image
+gcd. -/
 
 initialize denseGcd4d5B : IO.Ref (Option (P 4 Int × P 4 Int)) ← IO.mkRef none
 initialize sparseStress5d64 : IO.Ref (Option (P 5 Int × P 5 Int)) ← IO.mkRef none

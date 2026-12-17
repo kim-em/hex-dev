@@ -50,6 +50,16 @@ ceiling violation; expected hashes independently enforce the result.
 | `Matrix.runRationalGcd5d5` | rational lift, arity 5 / degree 5 | 10 s |
 | `Matrix.runSquarefree3m1to5` | Yun levels 1 through 5 in arity 3 | 8 s |
 
+Each family above also has a second canonical size, registered with an
+expected hash and only the child-process safety cap: the public operations
+and `runSwell3` on `prepPublic 6` and degree 3, `Matrix.runDenseGcd4d5`,
+`Matrix.runSparseStress5d64`, `Matrix.runRationalGcd4d5` and
+`Matrix.runSquarefree3m1to3`. Route 1 has genuine route-1 pairs at arities 2,
+4 and 6, dense and sparse degree 128 (`Matrix.runRoute{Dense,Sparse}{2,4,6}`),
+and a sparse arity-8 pair at degree 32 (`Matrix.runRouteSparse8d32`). Every
+route-1 pair has a `…Ref` arm timing its operation bound (see
+[Representative observations](#representative-observations)).
+
 The ordered-rule attempts rule out stronger modes operation by operation:
 
 - The SPEC gives `contentIn`, the dispatcher, Brown, rational lifting, Yun,
@@ -176,6 +186,118 @@ and all 19 expected hashes matched.
 The table reports lean-bench's whole-runner medians. Input preparation occurs
 before the internal body stopwatch, so these values conservatively include
 small runner overhead while the named ceiling applies only to the operation.
+
+## Representative observations
+
+No independently derived wall model or cited upper bound covers these
+operations (see [Bench Targets](#bench-targets)), so each mode-3 family is
+recorded at two sizes against the source operation bound, per
+SPEC/benchmarking.md. The SPEC's complexity table gives probe counts and omits
+per-probe cost; the bounds below multiply each count by the cost of one probe
+from the source: evaluating a `t`-term input to a univariate image is
+`O(n · t)` coefficient operations, and a univariate image gcd at degree `d` is
+`O(d²)`. These bounds establish no scaling law; growth beyond them would be a
+finding.
+
+The record is [`hex-mv-gcd-527671c27/mode3`](bench-results/hex-mv-gcd-527671c27/mode3/run.sh):
+every fixed-budget registration of `hexmvgcd_bench` in one run on one leased
+CPU of `hex-build` (load average 63 to 84), built from `527671c27` with this
+change's route-1 and second-size bench sources uncommitted (`git_dirty`).
+`mode3.json` has SHA-256
+`7389e1fed073a037f200f7639460e885f7720b7332371303b1276bf4ec815f60`. All 58
+registrations completed with agreeing repeat hashes, and all 50 expected
+hashes matched (the eight `Eval`, `Prepass`, `Proposal` and `Check` arms pin
+none). Peak RSS is the largest over the repeats; the process baseline of the
+runner is about 70 MB.
+
+### Route 1
+
+Route 1's operation bound is the probe it runs: for each of the `n`
+variables, one univariate image of each input and the gcd of the two images,
+the `n` input evaluations plus the `n` image gcds at degree `d`. The `…Ref`
+arms run exactly that, `probeVars` at the first word prime from seed `0`. The
+proposal and the check each perform this work once, so a route-1 `gcd` is
+bounded by about twice the arm plus the structural reduction, the declined
+one-step-remainder prepass and the scalar Bézout weights.
+
+| pair | `gcd` | operation bound | `gcd` / bound |
+|---|---:|---:|---:|
+| dense, arity 2 | 27.09 µs | 5.229 µs | 5.2× |
+| dense, arity 4 | 129.4 µs | 33.72 µs | 3.8× |
+| dense, arity 6 | 746.9 µs | 205.8 µs | 3.6× |
+| dense, arity 8 | 4.364 ms | 1.280 ms | 3.4× |
+| sparse degree 128, arity 2 | 121.9 µs | 49.07 µs | 2.5× |
+| sparse degree 128, arity 4 | 231.1 µs | 98.56 µs | 2.3× |
+| sparse degree 128, arity 6 | 361.6 µs | 160.2 µs | 2.3× |
+| sparse degree 128, arity 8 | 542.9 µs | 254.7 µs | 2.1× |
+| sparse degree 32, arity 8 | 326.6 µs | 154.4 µs | 2.1× |
+
+The sparse pairs sit at about twice the bound at every arity and both
+degrees: the proposal (327.5 µs at arity 8) and the check (205.8 µs) each
+cost about one bound. The dense pairs add the prepass (598.8 µs at arity 8)
+and the structural reduction over many terms, 3.4× to 3.8× from arity 4 up.
+At arity 2 the whole call is 27 µs and fixed per-call work dominates. No
+interpolation runs in any of them. Peak RSS stays at the 70 MB baseline.
+
+The bound has two limits. It assumes the first point of every probe is
+lucky; an unlucky point costs another probe of the same size, up to eight per
+variable. And it counts the probe at one prime, as route 1 does at word-sized
+primes; below `2^16` a missed attempt falls back to the content-fold
+certificate, which the bound does not cover.
+
+### Other families
+
+| family | sizes | time | peak RSS | time ratio | bound ratio |
+|---|---|---:|---:|---:|---:|
+| `contentIn` | `prepPublic 2` → `6` | 1.021 → 3.371 ms | 70.3 → 70.3 MB | 3.3× | 13× |
+| `primPartIn` | `prepPublic 2` → `6` | 1.052 → 3.502 ms | 70.3 → 70.1 MB | 3.3× | 13× |
+| `gcd` | `prepPublic 2` → `6` | 0.519 → 2.141 ms | 70.3 → 70.1 MB | 4.1× | 22× |
+| `cofactors` | `prepPublic 2` → `6` | 0.520 → 2.127 ms | 70.1 → 70.2 MB | 4.1× | 22× |
+| `isCoprime` | `prepPublic 2` → `6` | 0.518 → 2.128 ms | 70.1 → 70.3 MB | 4.1× | 22× |
+| `gcdList` | `prepPublic 2` → `6` | 0.800 → 3.545 ms | 70.1 → 70.1 MB | 4.4× | 22× |
+| `lcm` | `prepPublic 2` → `6` | 0.531 → 2.185 ms | 70.0 → 70.1 MB | 4.1× | 22× |
+| `sqfDecomp` | `prepPublic 2` → `6` | 6.201 → 54.53 ms | 70.1 → 72.5 MB | 8.8× | 26× |
+| `radical` | `prepPublic 2` → `6` | 4.236 → 47.25 ms | 70.1 → 72.6 MB | 11× | 26× |
+| `isSquarefree` | `prepPublic 2` → `6` | 4.016 → 41.45 ms | 70.2 → 70.4 MB | 10× | 26× |
+| Brown dense gcd | arity 4 → 5, degree 5 | 133.0 → 1395 ms | 74.3 → 87.3 MB | 10× | 61× |
+| sparse stress | arity 5, degree 16 → 64 | 7.988 → 37.96 ms | 70.2 → 70.3 MB | 4.8× | 64× |
+| rational gcd | arity 4 → 5, degree 5 | 55.78 → 410.3 ms | 74.4 → 107.3 MB | 7.4× | 61× |
+| squarefree | arity 3, `1..3` → `1..5` | 5.422 → 247.6 ms | 70.3 → 72.9 MB | 46× | 160× |
+| swell | degree 3 → 5 | 0.362 → 0.539 ms | 70.2 → 70.2 MB | 1.5× | none |
+
+The sparse-stress family also has arities 8 and 12 at degree 16 (41.92 ms and
+242.5 ms, 70.2 and 70.3 MB). The bound ratios come from the operand
+inventory of each family and the source bound of the route that settles it:
+
+- `prepPublic k` multiplies the common factor `x + y + 1` by two bivariate
+  cofactors of degree `k` in each variable, so the inputs have degree
+  `d = k + 1` and dense size `D = (d + 1)²`: `d = 3`, `D = 16` at `k = 2` and
+  `d = 7`, `D = 64` at `k = 6`. `contentIn` takes `d` recursive gcds on
+  univariate coefficients, `O(d · d²)`. The dispatcher's gcd is bounded by
+  route 3, `O(D)` image gcds of degree at most `d`, `O(D · d²)`. The
+  squarefree operations act on `common³ · left² · right`, of degree
+  `3k + 3` in each variable, and take `O(n · M)` such gcds.
+- `denseGcd n 5` multiplies a degree-5 box in every variable by a linear
+  common factor: degree 6 and `D = 7ⁿ`, with `t ≤ D` terms. Brown takes
+  `O(D)` images, each an `O(n · t)` evaluation and an `O(d²)` gcd, so the
+  bound grows as `D² · n`: `7² · 5/4 ≈ 61` from arity 4 to 5. The rational
+  family is the same shape over `ℚ`, plus a linear denominator scan.
+- `sparseGapGcd 5 d` has a fixed number of terms and degree `d` in each
+  variable. Zippel takes `O(n · d · T)` image gcds, each `O(d²)`, so the
+  bound grows as `d³`, 64× from degree 16 to 64.
+- `squarefreeShape 3 [1, …, M]` is a product of linear factors of total
+  degree `M(M + 1)/2`, 6 and 15. Yun takes `O(n · M)` gcds, each bounded by
+  route 3 at dense size `∝ deg³` and image degree `deg`, about
+  `5/3 · 2.5³ · 2.5² ≈ 160`.
+
+Every observed ratio is below its bound ratio, and memory stays within 37 MB
+of the process baseline at both sizes. The limits: the dispatcher may settle
+a pair by route 2 or route 4 instead of route 3, and the bound covers the
+route-3 cost only; route 4, the extended subresultant chain, has no useful
+bound (SPEC complexity table), so the swell family's growth is recorded but
+cannot be judged against one; and the bounds count probes at the first prime,
+not the additional primes Brown and Zippel take when coefficients outgrow
+one word.
 
 ## Route-1 probe certificate
 
@@ -324,27 +446,12 @@ all six groups agreeing):
 | `4e2m21` | 17.21 ms | 8.261 ms | 2.08× | 2.09× |
 
 The SPEC sets two targets on the coprime family: the time should be a small
-multiple of evaluating the inputs once per variable, and the ratio to the
-comparators should be a small constant, since every side should discharge
-the inputs without interpolation. The route-1 rows meet the second: 2.29×
-(dense) and 4.70× (sparse) FLINT and 1.72× and 4.19× Singular, adjusted. For
-the first, the paired run of the Regression check section times the same
-inputs' evaluation arm and the two halves of route 1 (B medians):
-
-| pair | `gcd` | evaluation | proposal | check | `gcd` / evaluation |
-|---|---:|---:|---:|---:|---:|
-| dense 8 | 4.321 ms | 1.191 ms | 2.491 ms | 1.371 ms | 3.6× |
-| sparse 8 | 0.548 ms | 0.0516 ms | 0.329 ms | 0.204 ms | 10.6× |
-
-No interpolation runs in either: the proposal evaluates once per variable,
-takes one univariate image gcd per variable and a scalar Bézout identity,
-and the check replays the images and their gcds. What the evaluation arm
-omits is the image gcds. On the sparse pair, eight variables of degree 128
-with few terms, evaluation is `O(t · n)` and cheap, while each of the eight
-image gcds is a degree-128 univariate gcd, `O(d²)`, done once by the proposal
-and once by the check; that accounts for the larger multiple. On the dense
-pair the inputs have many terms, evaluation dominates, and the multiple is
-3.6×. Neither multiple indicates an interpolation running when it should not.
+multiple of route 1's operation bound, and the ratio to the comparators should
+be a small constant, since every side should discharge the inputs without
+interpolation. The route-1 rows meet the second: 2.29× (dense) and 4.70×
+(sparse) FLINT and 1.72× and 4.19× Singular, adjusted. The first is assessed
+in [Representative observations](#route-1): 2.1× to 2.5× the bound on the
+sparse pairs and 3.4× to 3.8× on the dense pairs from arity 4 up.
 
 The coprime-pairs endpoints take Hex's one-step-remainder prepass on
 `(f, f + 1)` and do not measure the modular route; the route-1 rows do. The
