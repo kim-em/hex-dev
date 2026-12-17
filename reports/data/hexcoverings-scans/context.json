@@ -9,7 +9,8 @@
     "prod-lookup.csv": "hexcoverings_prod_lookup on arm B: per Covering refutation, the kernel time of every projection product check (Prod.check) and of its factor reads alone",
     "pairs-checkDegreeDrop, pairs-checkAtoms": "reports/data/hexcoverings-replay-lookups/run_pairs.sh <A> <B> <dir> 4 <bench> (hexcoverings_bench, compiled checker), summarized with that directory's analyze.py",
     "fixture-diff.txt": "search.jsonl lines that changed and the cert-norm comparison",
-    "cert-norm-A.csv, cert-norm-B.csv": "hexcoverings_cert_norm on each arm: hash of each exported certificate literal (raw); hash of the certificate with members sorted (repeats kept) and, for Covering, each product paired with the projection member it factors and each chain certificate with its required family, the pairs sorted (norm); and the number of children with repeated members (repeats)"
+    "cert-norm-A.csv, cert-norm-B.csv": "hexcoverings_cert_norm on each arm: hash of each exported certificate literal (raw); hash of the certificate with members sorted (repeats kept) and, for Covering, each product paired with the projection member it factors and each chain certificate with its required family, the pairs sorted (norm); and the number of children with repeated members (repeats)",
+    "kenc": "kenc/run.sh <out> from a checkout root, on one leased core: kenc/gen.py writes one Lean file per family size (64, 256, 1024; 4096 without the baseline rows), and `lake env lean` reports each encoding's median, minimum and five raw kernel check times (kenc/raw.txt)"
   },
   "schedule": "trial-major, AB on even trials and BA on odd, adjacent arms, one leased core (hexr -c 1). Every completed run is retained; no reruns.",
   "environment": {
@@ -23,7 +24,8 @@
   "runs": {
     "pairs-replay.csv, pairs-corpus.csv, pairs-profile.csv": "run_pairs.sh <A> <B> pairs 4 imo1964p2.prop, core 96",
     "pairs-checkDegreeDrop, pairs-checkAtoms": "4 trials each, core 122",
-    "prod-lookup.csv": "one run on arm B, core 122"
+    "prod-lookup.csv": "one run on arm B, core 122",
+    "kenc/raw.txt": "one run of kenc/run.sh at the final source (the benchmark does not import the library)"
   },
   "summary": "summary.txt (summ.py over pairs-*.csv, then the bench and profile summaries)"
 }

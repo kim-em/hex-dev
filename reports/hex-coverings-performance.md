@@ -312,23 +312,24 @@ membership form. `fam.length` is hoisted in `checkNode` (`reports/data/hexcoveri
 | `countOf` in `Cell.mem`, `aboveLo`, `isRootOf` | one call (family indexing and a `lookup`) per existing bound per cell membership test, repeated for each ancestor by `memPath` | unchanged; not per member |
 | `Prod.check` factor reads | `O(j + m + k)` per factor | unchanged; about 0.4% of the corpus kernel time (below) |
 
-A scratch kernel micro-benchmark compared encodings of the family-index access alone, with a
-trivial predicate on each member read and no point facts (`/var/tmp/w22e-kenc/gen.py`, not
-committed; raw timings not retained). Each entry is the median in ms of 5 declaration checks in
-one process, for a family of the size in the header. The index list is half that size: sorted
-distinct indices for the sorted rows, and random indices with replacement for the unsorted rows.
-A dash marks a case that was not run. The merge walk is the prototype of the encoding used.
+A kernel micro-benchmark compared encodings of the family-index access alone, with a
+trivial predicate on each member read and no point facts (`reports/data/hexcoverings-scans/kenc/gen.py`, run by `kenc/run.sh`
+on one leased core; every raw time is in `kenc/raw.txt`). Each entry is the median in ms of 5
+declaration checks in one process, for a family of the size in the header. The index list is half
+that size: sorted distinct indices for the sorted rows, and random indices with replacement for
+the unsorted rows. A dash marks a case that was not run. The merge walk is the prototype of the
+encoding used.
 
 | encoding | 64 | 256 | 1024 | 4096 |
 |---|---|---|---|---|
-| sorted: base | 17.6 | 424 | 9250 | - |
-| sorted: trie | 16.1 | 113 | 930 | 5570 |
-| sorted: merge | 3.8 | 16.3 | 86.6 | 512 |
-| sorted: zip | 8.8 | 42.8 | 263 | 1449 |
-| sorted: sort+merge | 17.5 | 112 | 792 | 4177 |
-| unsorted: base | 16.0 | 341 | 6869 | - |
-| unsorted: trie | 14.6 | 96 | 845 | 4862 |
-| unsorted: sort+merge | 16.6 | 107 | 767 | 4100 |
+| sorted: base | 16.6 | 400 | 8020 | - |
+| sorted: trie | 15.0 | 103 | 871 | 5438 |
+| sorted: merge | 3.7 | 15.4 | 84.4 | 458 |
+| sorted: zip | 8.5 | 37.1 | 245 | 1290 |
+| sorted: sort+merge | 16.3 | 103 | 743 | 4090 |
+| unsorted: base | 15.7 | 316 | 6690 | - |
+| unsorted: trie | 14.2 | 89.9 | 796 | 4751 |
+| unsorted: sort+merge | 16.2 | 102 | 741 | 4043 |
 
 The corpus certificates have small sector subfamilies: 501 sector children carry 615 members
 in all, some none. Every one is in order, and no read falls back (`scan-count.csv`). Four paired AB/BA trials
@@ -346,7 +347,8 @@ checks its own export, and the exports differ in member order (three corpus cert
 corpus, normalizing member order and keying each product and chain certificate by what it
 certifies, keeping multiplicities, gives matching normalized hashes for all 80 exports, with no
 repeated members (`fixture-diff.txt`). The normalizer pairs lists with `zip` and relies on the
-exporter's shapes for successful exports; `imo1964p2` has only a whole-expression hash and no
+exporter's shapes for successful exports: if two lists it pairs had different lengths, `zip`
+would drop the excess silently, so the comparison is only as strong as that shape assumption; `imo1964p2` has only a whole-expression hash and no
 normalized comparison. The quadratic term the walk removes appears only with large sector subfamilies,
 which these certificates do not have.
 
