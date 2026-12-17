@@ -10,7 +10,9 @@ zip archives, for:
 
 * an internal desktop hostname (`dev-dsk-...`);
 * an EC2-style internal hostname (`ip-N-N-N-N`, optionally with a domain such as
-  `.<region>.compute.internal`; the pattern is `neutral.EC2_HOST`);
+  `.<region>.compute.internal`), wherever it starts at a word boundary, so
+  also inside a hyphenated name such as `node-ip-...`; the pattern is
+  `neutral.EC2_HOST`;
 * a path under `/local/home/`;
 * a path under `/home/<user>/`, except the users in `PUBLIC_HOMES`;
 * a tar member whose owner or group is not root: its user and group names
@@ -55,10 +57,24 @@ NEUTRAL_OWNERS = ("", "root", "0")
 ARCHIVE = re.compile(r"\.(tar|tgz|tar\.(gz|xz|bz2)|gz|xz|bz2|zip)$")
 
 
+EC2 = re.compile(EC2_HOST.encode())
+EC2_LABEL = re.compile(EC2_HOST)
+
+
+def redact(label: str) -> str:
+    """`label` with any EC2-style hostname (as in an archive member name) hidden."""
+    return EC2_LABEL.sub("ip-...", label)
+
+
 def findings(name: str, data: bytes) -> list[str]:
     match = PATTERN.search(data)
-    # Print only a prefix, so a failing public CI log does not repeat the leak.
-    return [f"{name}: {match.group()[:16].decode(errors='replace')}..."] if match else []
+    if not match:
+        return []
+    # Print only a category or a prefix, so a failing public CI log does not
+    # repeat the leak: a 16-byte prefix already spells out a short EC2 name.
+    if EC2.fullmatch(match.group()):
+        return [f"{redact(name)}: EC2-style hostname ip-..."]
+    return [f"{redact(name)}: {match.group()[:16].decode(errors='replace')}..."]
 
 
 def owner_findings(label: str, member: tarfile.TarInfo) -> list[str]:
@@ -68,7 +84,7 @@ def owner_findings(label: str, member: tarfile.TarInfo) -> list[str]:
     ids = [member.uid, member.gid, pax.get("uid", "0"), pax.get("gid", "0")]
     neutral = all(n in NEUTRAL_OWNERS for n in names) and all(str(i) == "0" for i in ids)
     # Do not print the owner: a failing public CI log would repeat the leak.
-    return [] if neutral else [f"{label}: owner is not root (repack with --owner=0 --group=0 --numeric-owner)"]
+    return [] if neutral else [f"{redact(label)}: owner is not root (repack with --owner=0 --group=0 --numeric-owner)"]
 
 
 def scan_archive(path: Path, data: bytes) -> list[str]:
@@ -101,7 +117,7 @@ def scan(name: str, root: Path = ROOT) -> list[str]:
         try:
             return scan_archive(Path(name), data)
         except (tarfile.TarError, zipfile.BadZipFile, OSError, EOFError, lzma.LZMAError) as error:
-            return [f"{name}: unreadable archive ({error})"]
+            return [f"{redact(name)}: unreadable archive ({redact(str(error))})"]
     return findings(name, data)
 
 

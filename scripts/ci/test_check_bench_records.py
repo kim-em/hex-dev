@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import io
 import os
-import re
 import sys
 import tarfile
 import unittest
@@ -43,14 +42,26 @@ class PatternTest(unittest.TestCase):
 
     def test_ec2_hostnames(self):
         for text in [b"ip-10-0-0-1.us-west-2.compute.internal", b'"host": "ip-10-0-0-1"',
-                     b"ssh ip-172-31-5-9.ec2.internal"]:
+                     b"ssh ip-172-31-5-9.ec2.internal", b"node-ip-10-0-0-1"]:
             self.assertTrue(check.findings("f", text), text)
         for text in [b'{"host": "dev-desktop", "note": "skip-1-2-3-4 zip-10-0-0-1"}',
                      b"ip-10-0-1", b"chip-10-0-0-1"]:
             self.assertFalse(check.findings("f", text), text)
-        self.assertEqual(re.sub(neutral.EC2_HOST, "dev-desktop",
-                                "on ip-10-0-0-1.us-west-2.compute.internal:"),
-                         "on dev-desktop:")
+
+    def test_ec2_hostname_not_printed(self):
+        hits = check.findings("f", b"on ip-10-0-0-1.us-west-2.compute.internal")
+        self.assertEqual(len(hits), 1)
+        self.assertNotIn("10-0-0-1", hits[0])
+        data = tar({"logs/ip-10-0-0-1.us-west-2.compute.internal.txt": b"{}"}, uname="someone")
+        hits = check.scan_archive(Path("capsule.tar.gz"), data)
+        self.assertTrue(hits)
+        for hit in hits:
+            self.assertNotIn("10-0-0-1", hit)
+
+    def test_scrub_text_replaces_ec2_hostnames(self):
+        from scripts.bench import phase6_compare
+        text = phase6_compare.scrub_text("on ip-10-0-0-1.us-west-2.compute.internal:")
+        self.assertEqual(text, f"on {neutral.host()}:")
 
     def test_archive_members(self):
         data = tar({"ok.json": b"{}", "run/metadata.json": b'{"host": "dev-dsk-x"}'})
