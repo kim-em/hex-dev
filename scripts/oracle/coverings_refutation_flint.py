@@ -45,10 +45,10 @@ literal data, and never runs Lean code. With exact real algebraic numbers
   strictly above the previous one's root, that every child point lies in its
   cell, that no member of a sector's subfamily nonzero over it has a root
   inside it (by the counts at the bounding chain points, or at the child's own
-  point when the sector is unbounded on both sides), that every member of
-  a child specializes to a nonzero polynomial in the last coordinate over the
-  child's point (McCallum's operator), and that the assignment covers every
-  chain cell by a child containing it;
+  point when the sector is unbounded on both sides), under McCallum's operator
+  that every member of a child specializes to a nonzero polynomial in the last
+  coordinate over the child's point (Collins' imposes no such condition), and
+  that the assignment covers every chain cell by a child containing it;
 * at each conflict, evaluates exactly at the point every atom that has
   evidence and requires the stated sign, requires each stated factorization
   `c · f = d · ∏ gᵢ^{eᵢ}` of a nonzero atom over subfamily members of the path
@@ -58,7 +58,9 @@ literal data, and never runs Lean code. With exact real algebraic numbers
 With `fmpz_mpoly` it recomputes the required families of each covering by the
 SPEC's rule, in the order in which `Covering.required` enumerates them
 (singletons of child members, then of defining polynomials, then the pairs at
-bounds and of consecutive chain points), and McCallum's projection of each:
+bounds and of consecutive chain points), and the projection of each under the
+record's operator; under Collins' operator it skips both over `ℝ⁰`, where Lean
+checks no projection. Under McCallum's operator it computes McCallum's projection:
 the members must have positive degree in the main variable and pass the
 replay's basis check one base coordinate `x_j` at a time (every nonzero
 coefficient of degree at most 4 in `x_j`, and some coefficient free of `x_j`
@@ -74,6 +76,24 @@ Sylvester matrix). Above `x₀` the covering's product identities must match
 those members one to one and in order, each `c · q = d · ∏ gᵢ^{eᵢ}` holding
 exactly, signs included, over subfamily members of the path.
 
+Under Collins' operator the projection of a singleton `{f}` is Collins': with `T`
+the distinct reducta of `f` in its main variable (truncations below
+`0, 1, …, deg f + 1`), the coefficients `r_0, …, r_{deg r}` of each `r ∈ T`, the
+principal subresultant coefficients of each `r` with its derivative, and those
+of `T[i]` and `T[j]` for `i ≤ j`, in that order; that of a pair `{q, d}`, `q`
+before `d`, is the principal subresultant coefficients of every reductum of `q`
+with every reductum of `d`. Each family contributes its distinct nonzero members
+in that order, and the projection is the distinct ones over all families. A
+principal subresultant coefficient of index `j` of `f, g` of degrees `m, n` is the
+determinant of the `(m + n - 2j)`-square matrix of the coefficients of
+`x^{n-j-1} f, …, f, x^{m-j-1} g, …, g` at the degrees `m + n - j - 1, …, j`,
+computed by fraction-free elimination over `ℤ[x₀, …]`, the empty matrix giving
+`1`; four hand-worked lists of them, one with FLINT's resultant, three of
+reductum pairs, and a pair-only member from two proper reducta in a required
+projection must agree (`psc_cases`). Above `x₀` the product identities must match these members one
+to one and in order, as for McCallum's; over `ℝ⁰` none are checked, and Collins'
+projection refuses no family.
+
 Every `unsat` record of the search stream (`search.jsonl`, `--search`) must have
 a refutation record with the same case, arity, formula and operator, and every
 refutation record an `unsat` search record, and no case may repeat in either
@@ -84,16 +104,31 @@ each be detected (`matcher_cases`).
 
 The internal witnesses of Lean's checker (remainder sequences, Tarski
 certificates and subresultant-chain certificates) are not emitted; the oracle
-recomputes the facts they establish. Coverage is scoped to McCallum
-certificates: the emitter calls `Covering.refutationAuto`, which falls back to
-Collins' projection whenever the McCallum export fails or its replay rejects
-the exported certificate (for example when McCallum's projection refuses a
-required family, a product does not factor over the path, a resultant larger
-than `replayDetSize` has no accepted chain certificate, or a member is
-nullified over a child's point); no corpus case falls back, and a Collins
-record is reported as a failure, not skipped. The
-Collins fallback itself is checked only by Lean (`autoOp nullified` in
-`CoveringConformance.lean`) and has no independent oracle here. One
+recomputes the facts they establish. The emitter calls
+`Covering.refutationAuto`, which falls back to Collins' projection whenever the
+McCallum export fails or its replay rejects the exported certificate (for
+example when McCallum's projection refuses a required family, a product does
+not factor over the path, a resultant larger than `replayDetSize` has no
+accepted chain certificate, or a member is nullified over a child's point).
+In the committed fixtures every unsatisfiable case of `Corpus.all` exports
+McCallum's. The cases of `Corpus.fallback` fall back: `nullified-plane`
+(`a c + b > 0 ∧ a = 0 ∧ b = 0 ∧ c < 1`, whose `a c + b` vanishes identically
+over `a = b = 0`, so McCallum's certificate is rejected), and `quintic-line`
+(`y = x⁵ ∧ y > x + 1 ∧ 0 < x < 1`) and `quintic-squares`
+(`y² = x⁵ + 1 ∧ y² > x⁵ + 2`), whose constant coefficient in `y`, of degree 5 in
+`x`, makes McCallum's projection refuse the member. These three must carry Collins' operator and the
+other cases in `REQUIRED` McCallum's, so neither operator's required coverage
+is lost unnoticed; other cases may carry either. `nullified-plane` must have a
+child sector unbounded on both sides, and `quintic-line` a projection member
+that only a required pair contributes (the resultant of `y - x⁵` and
+`y - x - 1`). Each of the three Collins certificates is mutated in the
+projection identities of its last covering above `x₀` that has at least two
+(the first one's scale doubled, the last two exchanged, the last dropped), for
+`quintic-line` in the identity of its first pair-only member (its scale
+doubled), for `nullified-plane` by removing the count of a member at the point
+of its unbounded sector, and relabelled McCallum's, and each must reject with
+the message of the check it targets, the relabelled one with McCallum's
+nullification or degree-bound check (`collins_mutations`). One
 small certificate is also mutated (an atom sign, a root index, the scales of
 every product identity, the sign of one, a dropped product identity, an
 assignment, a chain point moved off its root, a chain point without its
@@ -136,11 +171,24 @@ REQUIRED = {"circle-parabola", "two-circles", "kahan-specialization", "tower8", 
 # The mutated certificate, required above, so the mutations always run.
 MUTATED = "sum-squares-negative"
 MUTATIONS = 14
+# The refutations that fall back to Collins' projection (`Corpus.fallback`), each required to
+# carry Collins' operator, with the rejection McCallum's checks give it when it is relabelled
+# McCallum's (a member nullified over a child's point, or a coefficient above the replay's
+# degree bound), whether it must have a projection member that only a required pair
+# contributes, and whether it must have a child sector unbounded on both sides.
+COLLINS = {"nullified-plane": ("vanishes at a child point", False, True),
+           "quintic-line": ("of degree 5 in x0", True, False),
+           "quintic-squares": ("of degree 5 in x0", False, False)}
+# Four per case, the pair-only one of `quintic-line` and the unbounded-sector one of
+# `nullified-plane`; a literal, so dropping a flag above fails the count.
+COLLINS_MUTATIONS = 14
+REQUIRED |= set(COLLINS)
 # Lean's replay refuses a coefficient whose degree `d` in a base coordinate has `2 d` above
 # `replayDetSize = 8` (`HexCoverings/McCallum.lean`, `primIn`).
 REPLAY_DEGREE = 4
 BASIS_CASES = 2
 MATCHER_CASES = 5
+PSC_CASES = 8
 
 
 def require(condition, message):
@@ -234,6 +282,47 @@ def kleene(body, signs):
         return False if left is False and right is False else None
 
     return go(body)
+
+
+def trim(cs):
+    """A coefficient list without trailing zeros."""
+    cs = list(cs)
+    while cs and cs[-1].is_zero():
+        cs.pop()
+    return cs
+
+
+def degree(p):
+    """The degree of a coefficient list, `0` for the zero polynomial."""
+    return max(len(p) - 1, 0)
+
+
+def reducta(p):
+    """The distinct truncations of a coefficient list below `0, 1, …, deg p + 1`, in that
+    order: the zero polynomial first and `p` last."""
+    return distinct([trim(p[:i]) for i in range(degree(p) + 2)])
+
+
+def bareiss(rows, one):
+    """The determinant of a square matrix over `ℤ[x₀, …]` by fraction-free (Bareiss)
+    elimination with row exchanges, every division exact; `one` for the empty matrix."""
+    a = [list(r) for r in rows]
+    n = len(a)
+    sign, prev = 1, one
+    for i in range(n):
+        pivot = next((r for r in range(i, n) if not a[r][i].is_zero()), None)
+        if pivot is None:
+            return 0 * one
+        if pivot != i:
+            a[i], a[pivot] = a[pivot], a[i]
+            sign = -sign
+        for r in range(i + 1, n):
+            for c in range(i + 1, n):
+                q, rem = divmod(a[r][c] * a[i][i] - a[r][i] * a[i][c], prev)
+                require(rem.is_zero(), "an inexact Bareiss division")
+                a[r][c] = q
+        prev = a[i][i]
+    return sign * (a[n - 1][n - 1] if n else one)
 
 
 def primitive(k, f, nonzero):
@@ -423,7 +512,11 @@ class Checker:
         self.n = n
         self.body = body
         self.atoms = [canonical(terms_of(a, n, "atom"), "atom") for a in atoms(body)]
-        require(operator == "mcCallum", f"operator {operator} is not covered by this oracle")
+        require(operator in ("mcCallum", "collins"), f"unknown operator {operator}")
+        self.operator = operator
+        # Collins' projection members that only a required pair contributes, as (the child
+        # indices down to the covering, the member's position).
+        self.pair_only = []
 
     # Cells over root indices of a level's family, at a point.
 
@@ -490,6 +583,75 @@ class Checker:
             resultants.append(self.o.drop_last(r, k))
         return distinct(coefficients + resultants)
 
+    # Collins' projection of a required family.
+
+    def univariate(self, f, k):
+        """`f ∈ ℤ[x₀, …, x_k]` as its coefficient list in `x_k`, constant first, without
+        trailing zeros (the zero polynomial is `[]`)."""
+        return trim(self.o.coefficients(f, k))
+
+    def psc(self, k, f, g, j):
+        """The principal subresultant coefficient of index `j` of `f, g` at their degrees
+        `m, n` (`0` for the zero polynomial), `j ≤ min(m, n)`: the determinant of the
+        `(m + n - 2j)`-square matrix whose rows are the coefficients of
+        `x^{n-j-1} f, …, f, x^{m-j-1} g, …, g` at the degrees `m + n - j - 1, …, j`, read
+        from coefficient lists, so an index below zero or above the degree reads zero.
+        The empty matrix (`j = m = n`) has determinant `1`."""
+        m, n = degree(f), degree(g)
+        zero = self.o.ctx(k).from_dict({})
+        at = lambda p, i: p[i] if 0 <= i < len(p) else zero
+        top = m + n - j - 1
+        rows = [[at(f, top - c - (n - j - 1 - a)) for c in range(m + n - 2 * j)]
+                for a in range(n - j)]
+        rows += [[at(g, top - c - (m - j - 1 - b)) for c in range(m + n - 2 * j)]
+                 for b in range(m - j)]
+        return bareiss(rows, self.o.ctx(k).from_dict({(0,) * k: 1}))
+
+    def pscs(self, k, f, g):
+        """The principal subresultant coefficients of `f, g` at every index from `0` through
+        the smaller degree."""
+        return [self.psc(k, f, g, j) for j in range(min(degree(f), degree(g)) + 1)]
+
+    def collins_projection(self, k, f):
+        """Collins' projection of `{f}`, `f ∈ ℤ[x₀, …, x_k]`, in `k` variables, before zero
+        members are dropped: with `T` the distinct reducta of `f` in `x_k` (its truncations
+        below `0, 1, …, deg f + 1`), the coefficients `r_0, …, r_{deg r}` of every `r ∈ T`,
+        then the principal subresultant coefficients of every `r` with `∂r/∂x_k`, then those
+        of `T[i], T[j]` for every `i ≤ j`, in that order."""
+        T = reducta(self.univariate(f, k))
+        out = []
+        zero = self.o.ctx(k).from_dict({})
+        for r in T:
+            out += [r[i] if i < len(r) else zero for i in range(degree(r) + 1)]
+        for r in T:
+            out += self.pscs(k, r, trim([i * c for i, c in enumerate(r)][1:]))
+        for i, r in enumerate(T):
+            for s in T[i:]:
+                out += self.pscs(k, r, s)
+        return out
+
+    def cross(self, k, f, g):
+        """The principal subresultant coefficients of every reductum of `f` with every
+        reductum of `g`, `f` first, in `k` variables, before zero members are dropped."""
+        tf, tg = reducta(self.univariate(f, k)), reducta(self.univariate(g, k))
+        return [p for r in tf for s in tg for p in self.pscs(k, r, s)]
+
+    def collins_required(self, k, polys, fams):
+        """The distinct nonzero members of the Collins projections of the required families:
+        Collins' projection of each singleton and the reductum pairs (`cross`) of each pair,
+        the distinct nonzero members of each family in its order, then the distinct ones over
+        all families in order. Also the positions of the members no singleton contributes."""
+        out, singles = [], []
+        for F in fams:
+            ps = (self.collins_projection(k, polys[F[0]]) if len(F) == 1
+                  else self.cross(k, polys[F[0]], polys[F[1]]))
+            ps = distinct([p for p in ps if not p.is_zero()])
+            out += ps
+            if len(F) == 1:
+                singles += ps
+        out = distinct(out)
+        return out, [i for i, r in enumerate(out) if r not in singles]
+
     # The covering.
 
     def required(self, k, fam, chain, children):
@@ -522,7 +684,7 @@ class Checker:
         chained = [tuple(sorted((a, b))) for a, b in zip(defs, defs[1:]) if a != b]
         return [(q,) for q in singles] + distinct(within + chained)
 
-    def cover(self, path, k, cov):
+    def cover(self, path, k, cov, where=()):
         require(len(path) == k, "path length")
         o = self.o
         raw = cov["family"]
@@ -543,7 +705,7 @@ class Checker:
                     "chain points out of order")
         # Children: resolved cells, points in their cells, empty sectors.
         resolved = []
-        for c in children:
+        for ci, c in enumerate(children):
             cell, members, p = c["cell"], c["members"], c["point"]
             require(all(type(g) is int and 0 <= g < len(fam) for g in members),
                     "subfamily member outside the family")
@@ -565,14 +727,16 @@ class Checker:
             require(self.in_path(p, path), "a child point outside the base cell")
             require(self.mem(p, k + 1, level), "a child point outside its cell")
             for g in members:
-                zero, total, below, is_root = o.count(p, k + 1, fam[g])
-                require(not zero, f"member {g} vanishes at a child point (McCallum)")
+                if self.operator == "mcCallum":
+                    require(not o.count(p, k + 1, fam[g])[0],
+                            f"member {g} vanishes at a child point (McCallum)")
                 if "section" in cell:
                     continue
                 lo, hi = cell["lo"], cell["hi"]
                 cnt = lambda x: o.count(chain[x]["point"], k + 1, fam[g])
                 if lo is None and hi is None:
-                    empty = total == 0
+                    zero, total, _, _ = o.count(p, k + 1, fam[g])
+                    empty = zero or total == 0
                 elif lo is None:
                     h = cnt(hi)
                     empty = h[0] or h[2] == 0
@@ -586,7 +750,7 @@ class Checker:
             path2 = path + [level]
             if "cover" in c:
                 require(k + 2 <= self.n, "a covering above the formula's arity")
-                self.cover(path2, k + 1, c["cover"])
+                self.cover(path2, k + 1, c["cover"], where + (ci,))
             else:
                 self.conflict(path2, k + 1, p, c["atoms"])
         # The assignment covers every chain cell.
@@ -600,17 +764,26 @@ class Checker:
                 ok = ((cell["lo"] is None or 2 * cell["lo"] + 1 < i) and
                       (cell["hi"] is None or i < 2 * cell["hi"] + 1))
             require(ok, f"chain cell {i} is not in its assigned child")
-        # McCallum's projection of the required families, with product identities above x₀,
-        # one to one and in order.
-        members = distinct([r for F in self.required(k, fam, chain, children)
-                            for r in self.mc_projection(k, [polys[i] for i in F])])
+        # The operator's projection of the required families, with product identities above
+        # x₀, one to one and in order. McCallum's must accept every required family at every
+        # level; Collins' is unchecked over ℝ⁰ and refuses none.
+        if self.operator == "mcCallum":
+            members = distinct([r for F in self.required(k, fam, chain, children)
+                                for r in self.mc_projection(k, [polys[i] for i in F])])
+            what = "McCallum"
+        elif k > 0:
+            members, pair_only = self.collins_required(k, polys,
+                                                       self.required(k, fam, chain, children))
+            self.pair_only += [(where, i) for i in pair_only]
+            what = "Collins"
         if k > 0:
             req = cov["req"]
             require(len(req) == len(members),
-                    f"{len(req)} product identities for {len(members)} projection members")
+                    f"{len(req)} product identities for {len(members)} {what} projection members")
             for r, pr in zip(members, req):
                 c, P = self.product(path, k, pr)
-                require(c * r == P, f"projection member {r} does not satisfy its product identity")
+                require(c * r == P,
+                        f"{what} projection member {r} does not satisfy its product identity")
 
     def conflict(self, path, v, p, known):
         require(isinstance(known, list) and len(known) == len(self.atoms),
@@ -642,6 +815,7 @@ def check_record(flint, QQBar, record):
             require(kleene(record["body"], signs) is False, "a closed formula that holds")
         else:
             checker.cover([], 0, record["cover"])
+        return checker.pair_only
 
 
 def mutations(record):
@@ -709,6 +883,61 @@ def mutations(record):
     return out
 
 
+def collins_mutations(record, relabelled, pair_only, line):
+    """Corruptions of the projection identities of a Collins certificate, at its last
+    covering above `x₀` with at least two, each with the message of the check it must fail:
+    the first identity's scale doubled, the last two exchanged and the last dropped, and the
+    operator relabelled McCallum's, which must fail with `relabelled`. With `pair_only` (the
+    members only a required pair contributes, `Checker.pair_only`), also the first such
+    member's identity scale doubled. With `line`, also the count of a member at the point of
+    a child sector unbounded on both sides removed, which Collins' sector check reads."""
+    def covers(cov, k):
+        yield k, cov
+        for c in cov["children"]:
+            if "cover" in c:
+                yield from covers(c["cover"], k + 1)
+
+    def target(rec):
+        return [cov for k, cov in covers(rec["cover"], 0) if k > 0 and len(cov["req"]) >= 2][-1]
+
+    identity = "does not satisfy its product identity"
+    out = []
+    r = copy.deepcopy(record)
+    target(r)["req"][0]["c"] *= 2
+    out.append(("doubled Collins identity scale", r, identity))
+    r = copy.deepcopy(record)
+    req = target(r)["req"]
+    req[-2], req[-1] = req[-1], req[-2]
+    out.append(("exchanged Collins identities", r, identity))
+    r = copy.deepcopy(record)
+    target(r)["req"].pop()
+    out.append(("dropped Collins identity", r, "product identities for"))
+    if pair_only:
+        r = copy.deepcopy(record)
+        where, i = pair_only[0]
+        cov = r["cover"]
+        for ci in where:
+            cov = cov["children"][ci]["cover"]
+        cov["req"][i]["c"] *= 2
+        out.append(("doubled scale of a pair-only Collins identity", r, identity))
+    if line:
+        r = copy.deepcopy(record)
+        k, cov, c = next((k, cov, c) for k, cov in covers(r["cover"], 0) for c in cov["children"]
+                         if "lo" in c["cell"] and c["cell"]["lo"] is None and
+                         c["cell"]["hi"] is None and c["members"])
+        poly = cov["family"][c["members"][0]]
+        counts = c["point"]["counts"]
+        kept = [e for e in counts if not (e["level"] == k + 1 and e["poly"] == poly)]
+        require(len(kept) < len(counts), "no count to remove at an unbounded sector")
+        c["point"]["counts"] = kept
+        out.append(("member count removed at an unbounded sector", r,
+                    f"no root-count evidence for a level-{k + 1} polynomial"))
+    r = copy.deepcopy(record)
+    r["operator"] = "mcCallum"
+    out.append(("Collins certificate relabelled McCallum's", r, relabelled))
+    return out
+
+
 def match_streams(search, exported):
     """The disagreements between the `unsat` records of the search stream and the exported
     refutations, keyed by case: a duplicate case, a case in one stream only, or a different
@@ -760,6 +989,44 @@ def basis_cases(flint):
     return rejected
 
 
+def psc_cases(flint, QQBar):
+    """Principal subresultant coefficients over `x₀` of `f = x₁² + x₀ x₁ + x₀ - 1`, worked by
+    hand: with `∂f = 2 x₁ + x₀`, index `0` is `Res(f, ∂f) = -x₀² + 4 x₀ - 4` and index `1` the
+    leading coefficient `2` of `∂f`; with `x₁ - x₀`, index `0` is `Res = 2 x₀² + x₀ - 1`, also
+    FLINT's resultant; `f` with itself has `0, 0, 1`. The reductum pairs (`cross`), distinct
+    and nonzero, in order: of `x₁ - x₀` and `x₁ + x₀` (reducta `0, ∓x₀, x₁ ∓ x₀`), the empty
+    determinant `1`, `-x₀` and `x₀` from a constant reductum with a linear one, and the
+    resultant `2 x₀` (a zero reductum with a linear one gives `0`); of `x₀` and `x₁² - x₀`,
+    `1` and the determinant `x₀²` of `x₀` with `x₁² - x₀`; of `x₁² - x₀` with itself, `1` and
+    `x₀²` from its constant reductum `-x₀` with it, its equal reducta vanishing below the
+    degree. The required projection of `{f}, {g}, {f, g}` for `f = x₁² + x₁ + x₀` and
+    `g = x₁² - x₁ + x₀ + 1` has the pair-only member `2 x₀ + 1`, the resultant of the linear
+    reducta `x₁ + x₀` and `-x₁ + x₀ + 1` (the determinant of `[[1, x₀], [-1, x₀ + 1]]`), which
+    no singleton contributes. Returns how many agree."""
+    with QQBar() as q:
+        checker = Checker(Oracle(flint, q), 2, {"op": "true"}, "collins")
+        o = checker.o
+        x0, x1 = o.ctx(2).gens()
+        f, g = x1 ** 2 + x0 * x1 + x0 - 1, x1 - x0
+        y = o.ctx(1).gens()[0]
+        uf, ug = checker.univariate(f, 1), checker.univariate(g, 1)
+        ud = trim([i * c for i, c in enumerate(uf)][1:])
+        cases = [(checker.pscs(1, uf, ud), [-y ** 2 + 4 * y - 4, 2 + 0 * y]),
+                 (checker.pscs(1, uf, ug), [2 * y ** 2 + y - 1, 1 + 0 * y]),
+                 ([checker.psc(1, uf, ug, 0)], [o.drop_last(f.resultant(g, 1), 1)]),
+                 (checker.pscs(1, uf, uf), [0 * y, 0 * y, 1 + 0 * y])]
+        p = x1 ** 2 - x0
+        for f, g, expected in [(x1 - x0, x1 + x0, [1 + 0 * y, -y, y, 2 * y]),
+                               (x0 + 0 * x1, p, [1 + 0 * y, y ** 2]),
+                               (p, p, [1 + 0 * y, y ** 2])]:
+            cases.append((distinct([r for r in checker.cross(1, f, g) if not r.is_zero()]),
+                          expected))
+        members, pair_only = checker.collins_required(
+            1, [x1 ** 2 + x1 + x0, x1 ** 2 - x1 + x0 + 1], [(0,), (1,), (0, 1)])
+        cases.append(([members[i] for i in pair_only if members[i] == 2 * y + 1], [2 * y + 1]))
+        return sum(1 for ours, expected in cases if ours == expected)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", nargs="?")
@@ -785,7 +1052,7 @@ def main():
         return 1
     source = args.source or (DEFAULT if args.check else None)
     stream = Path(source).open() if source else sys.stdin
-    seen, checked, failures, mutated = set(), set(), 0, 0
+    seen, checked, failures, mutated, collins_mutated = set(), set(), 0, 0, 0
     exported = {}
     errors = (OracleMismatch, KeyError, TypeError, ValueError, IndexError, ArithmeticError,
               StopIteration)
@@ -797,20 +1064,35 @@ def main():
                 require(isinstance(case, str) and case not in seen, "duplicate or missing case")
                 seen.add(case)
                 exported[case] = (record.get("arity"), record.get("body"), record.get("operator"))
-                check_record(flint, QQBar, record)
+                pair_only = check_record(flint, QQBar, record)
+                # The fallback cases must export Collins' projection and the other required
+                # cases McCallum's; any other case may export either.
+                if case in REQUIRED:
+                    require(record["operator"] == ("collins" if case in COLLINS else "mcCallum"),
+                            f"{case} exports operator {record['operator']}")
+                if case in COLLINS and COLLINS[case][1]:
+                    require(pair_only, f"{case} has no projection member that only a pair "
+                            "contributes")
                 checked.add(case)
-                if case == MUTATED:
-                    for what, bad, expect in mutations(record):
-                        try:
-                            check_record(flint, QQBar, bad)
-                        except errors as exc:
-                            if expect is not None and expect not in str(exc):
-                                raise OracleMismatch(
-                                    f"a certificate with a {what} is rejected for another "
-                                    f"reason: {exc}") from exc
+                cases = (mutations(record) if case == MUTATED else
+                         collins_mutations(record, COLLINS[case][0],
+                                           pair_only if COLLINS[case][1] else [],
+                                           COLLINS[case][2])
+                         if case in COLLINS else [])
+                for what, bad, expect in cases:
+                    try:
+                        check_record(flint, QQBar, bad)
+                    except errors as exc:
+                        if expect is not None and expect not in str(exc):
+                            raise OracleMismatch(
+                                f"a certificate with a {what} is rejected for another "
+                                f"reason: {exc}") from exc
+                        if case == MUTATED:
                             mutated += 1
-                            continue
-                        raise OracleMismatch(f"the oracle accepts a certificate with a {what}")
+                        else:
+                            collins_mutated += 1
+                        continue
+                    raise OracleMismatch(f"the oracle accepts a certificate with a {what}")
             except Unavailable:
                 raise
             except errors as exc:
@@ -839,6 +1121,11 @@ def main():
     if matcher != MATCHER_CASES:
         failures += 1
         print(f"FAIL {matcher} of {MATCHER_CASES} stream mismatches detected", file=sys.stderr)
+    psc = psc_cases(flint, QQBar)
+    if psc != PSC_CASES:
+        failures += 1
+        print(f"FAIL {psc} of {PSC_CASES} hand-worked subresultant coefficients agree",
+              file=sys.stderr)
     basis = basis_cases(flint)
     if basis != BASIS_CASES:
         failures += 1
@@ -850,8 +1137,14 @@ def main():
     if mutated != MUTATIONS:
         failures += 1
         print(f"FAIL {mutated} of {MUTATIONS} mutations rejected", file=sys.stderr)
-    print(f"HexCoverings: {len(seen)} refutations, {len(checked)} checked, {mutated} mutations "
-          f"and {basis} basis cases rejected, {failures} failures ({VERSION})")
+    if collins_mutated != COLLINS_MUTATIONS:
+        failures += 1
+        print(f"FAIL {collins_mutated} of {COLLINS_MUTATIONS} Collins mutations rejected",
+              file=sys.stderr)
+    collins = sum(1 for case in checked if exported[case][2] == "collins")
+    print(f"HexCoverings: {len(seen)} refutations, {len(checked)} checked ({collins} Collins), "
+          f"{mutated} mutations, {collins_mutated} Collins mutations and {basis} basis cases "
+          f"rejected, {failures} failures ({VERSION})")
     return int(failures != 0)
 
 

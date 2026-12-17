@@ -215,7 +215,24 @@ def random : List Case := Id.run do
     out := ⟨s!"random3-{i}", none, 3, φ⟩ :: out
   return out.reverse
 
-/-- Every committed case. -/
+/-- The named and random cases, which the coverings fixtures and the coverage and
+rational-sample timing reports (`CoverTime.lean`, `RatTime.lean`) iterate. -/
 def all : List Case := named ++ random
+
+/-- Unsatisfiable cases for which `Covering.refutationAuto` falls back to Collins'
+projection. Over `a = b = 0`, `a c + b` vanishes identically in `c`, so the McCallum
+certificate is rejected. In `quintic-line` and `quintic-squares` the constant coefficient in
+`y` has degree 5 in `x`, above the replay's degree bound, so McCallum's projection refuses the
+member; in `quintic-line`, `x⁵ < 1 < x + 1` on `(0, 1)`. Kept out of `all`, so the timing
+reports that iterate it are unchanged, and skipped by the determinant benchmark
+(`DetBench.lean`); the coverings fixtures emit them after it, and the coverings sweep, which
+reads `search.jsonl`, includes them. -/
+def fallback : List Case :=
+  let x5 := x * x * x * x * x
+  [⟨"nullified-plane", some false, 3,
+    conj [at3 (a * c + b) .gt, at3 a .eq, at3 b .eq, at3 (c - 1) .lt]⟩,
+  ⟨"quintic-line", some false, 2,
+    conj [at2 (y - x5) .eq, at2 (y - x - 1) .gt, at2 x .gt, at2 (x - 1) .lt]⟩,
+  ⟨"quintic-squares", some false, 2, conj [at2 (y * y - x5 - 1) .eq, at2 (y * y - x5 - 2) .gt]⟩]
 
 end Hex.Coverings.Corpus
