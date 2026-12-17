@@ -279,7 +279,7 @@ certificate, which the bound does not cover.
 | rational gcd | arity 4 → 5, degree 5 | 58.72 → 393.6 ms | 74.6 → 107.5 MB | 6.7× | 61× |
 | rational gcd | arity 3, degree 5 → 10 → 20 | 8.185 → 47.56 → 343.6 ms | 70.7 → 74.6 → 88.9 MB | 5.8×, 42× | 22×, 790× |
 | squarefree | arity 3, `1..3` → `1..5` | 5.317 → 248.1 ms | 70.5 → 73.3 MB | 47× | 230× |
-| swell | degree 3 → 5 | 0.358 → 0.528 ms | 70.4 → 70.4 MB | 1.5× | 10.5× |
+| swell | degree 3 → 5 | 0.358 → 0.528 ms | 70.4 → 70.4 MB | 1.5× | 3.6× |
 
 The arity-3 degree rows are the endpoint record
 [`hex-mv-gcd-e6ab80c1e/endpoints`](bench-results/hex-mv-gcd-e6ab80c1e/endpoints/run.sh)
@@ -336,13 +336,16 @@ each family and the source bound of the route that settles it:
   degree `M(M + 1)/2`, 6 and 15. Yun takes `O(n · M)` gcds, each bounded by
   route 3 at dense size `(deg + 1)³` and image degree `deg`,
   `O(D · (n · D + deg²))`: `5/3 · 51,253,248 / 365,295 ≈ 230`.
-- `swellGcd d` is bivariate, with degree `N = d + 2`, 5 and 7, in the main
-  variable `x₀` of the extended subresultant chain (route 4) and degree 2 in
-  `x₁`. The chain takes at most `N` steps (its fuel). Each step is a
-  pseudo-division and two cofactor updates, `O(N²)` products of coefficients
-  in `ℤ[x₁]`; by the subresultant degree and size bounds those coefficients
-  have `O(N)` terms with `O(N)`-digit integers, so a schoolbook product costs
-  `O(N²) · O(N²)`. The proxy grows as `N⁷`, `(7/5)⁷ ≈ 10.5`.
+- `swellGcd d` is bivariate, of degree `d + 1` and `d + 2` in `x₀`, the
+  variable route 4's subresultant chain runs in, over `ℤ[x₁]`. `prsCert`
+  runs that chain on the pair and a second one on the cofactor pair for the
+  coprimality certificate. The operand inventory
+  ([`hex-mv-gcd-swell-inventory/prs.py`](bench-results/hex-mv-gcd-swell-inventory/prs.py),
+  output in `prs.txt`) computes both chains: four polynomials each, the first
+  remainder already of `x₀`-degree 2 (1 for the cofactors), and the last
+  remainder of `x₁`-degree 5 → 7 with 9 → 13 digits (4 → 6 and 7 → 10 for the
+  cofactors). Charging every coefficient product and exact division in
+  `ℤ[x₁]` at terms × terms × digits × digits gives 17,137 → 62,212, 3.6×.
 
 Every bound ratio above is a probe-count proxy: the source's probe count times
 the cost of one image evaluation and one image gcd, omitting the work each
@@ -350,9 +353,9 @@ item names. Every family with such a proxy has an observed ratio below it, and
 memory stays within 38 MB of the process baseline at both sizes. The
 limits: the dispatcher may settle a pair by route 2 or route 4 instead of
 route 3, and the bound covers the route-3 cost only. The swell proxy counts
-the chain but not the content and primitive-part work around it or the
-certificate's exact divisions, and its schoolbook product overstates GMP's
-cost on large integers. And the bounds count probes at the first prime, not
+the two chains' pseudo-remainders and exact divisions, not the Bézout
+cofactor updates that use the same quotients, the contents and primitive
+parts around the chains, or the certificate's exact divisions. And the bounds count probes at the first prime, not
 the additional primes Brown and Zippel take when coefficients outgrow one
 word.
 

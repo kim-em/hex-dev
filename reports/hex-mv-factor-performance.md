@@ -92,10 +92,11 @@ The operand inventories follow from the constructors in
 the one the SPEC names: the product of the eight quadratics
 `x² + (j+1)·x·y + y² + (j+1)`, grouped into `r` consecutive blocks (`4+4`,
 `2+2+2+2`, `2+2+1+1+1+1`, singletons), with one exponent for all four. The
-target is the same, `d₁ = d_y = 16`, 32 steps over a box of `17²`, so the
-SPEC's per-factor count gives `r`'s ratio, 4×, in both terms; summing the
-actual divisor degrees, which total 16 in every grouping, the solve term does
-not depend on `r` at all. Its rows are the record
+target is the same, `d₁ = d_y = 16`, at most 16 corrections in the one side
+variable over a box of `17²`, so the SPEC's per-factor count gives `r`'s
+ratio, 4×, in both terms. The individual factors' degrees change with the
+grouping, and each factor has its own product and remainder, so this is a
+coarse proxy. Its rows are the record
 [`hex-mv-hensel-9165349a6/grouped`](bench-results/hex-mv-hensel-9165349a6/grouped/run.sh)
 (`grouped.json`, SHA-256
 `487ec9d676cdddf22ff222c1847d9ff9782430635a64eebca6a8ba9c6584f574`, one leased
