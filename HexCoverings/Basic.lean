@@ -98,11 +98,17 @@ def normalize (p : Poly n) : Poly n :=
     MvPoly.ofTerms (p.termsList.map fun (m, c) => (m, c / s))
 
 /-- Nonconstant factors of `p`, normalized and without multiplicity, with
-`tick` reaching every loop of the factorization (`MvFactor.factorM`), so a
-caller in `CoreM` can raise the heartbeat error inside it. Uses the checked
-bounded factorizer and falls back to its checked coarse answer. Only the
-products of the factors are checked, so they need not be irreducible. -/
-def factorsM {m : Type → Type} [Monad m] (tick : m Unit) (p : Poly n) :
+`tick` reaching the loops of the factorization (`MvFactor.factorM`), so a
+caller in `CoreM` can raise the heartbeat error inside it; the final check of
+the decomposition is a pure fold and does not poll. Uses the checked bounded
+factorizer and falls back to its checked coarse answer. Only the products of
+the factors are checked, so they need not be irreducible.
+
+Not specialized: `Poly.factorsM` is compiled once, for integer polynomials in
+lexicographic order, and takes the caller's `Monad` instance and `tick` as
+arguments, rather than being copied with the whole factorization into each
+concrete-monad specialization of each caller. -/
+@[nospecialize] def factorsM {m : Type → Type} [Monad m] (tick : m Unit) (p : Poly n) :
     m (List (Poly n)) :=
   if p = 0 || isConst p then pure [] else do
   let raw : List (Poly n) := match ← MvFactor.factorM tick p with
