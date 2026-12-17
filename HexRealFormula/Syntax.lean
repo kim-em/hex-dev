@@ -558,10 +558,10 @@ def termCount : QF n → Nat
 /-- Compiled `rename`: when the formula has at least two terms, the coordinate
 map is tabulated once, on the first coordinate lookup; the coordinate range is
 shared by every term, so each term costs one scatter. A formula with at most one
-term calls the map directly, since a table would cost as much as the scatter it
-serves. -/
+term renames through `MvPoly.rename` with the map itself, since a table would
+cost as much as the scatter it serves. -/
 def renameFast (σ : Fin n → Fin m) (p : QF n) : QF m :=
-  if p.termCount ≤ 1 then renameWith σ (List.finRange n) p else
+  if p.termCount ≤ 1 then p.map (MvPoly.rename Mono.lex σ) else
   let t : Thunk (IndexMap n m) := Thunk.mk fun _ => IndexMap.ofFn σ
   renameWith (fun i => t.get.get i) (List.finRange n) p
 where
@@ -586,7 +586,7 @@ theorem renameFast.renameWith_eq (σ : Fin n → Fin m) (p : QF n) :
     funext (IndexMap.get_ofFn_apply σ)
   unfold renameFast
   split
-  · exact (renameFast.renameWith_eq σ p).symm
+  · rfl
   · simp only [hg]
     exact (renameFast.renameWith_eq σ p).symm
 
