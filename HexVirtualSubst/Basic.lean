@@ -231,11 +231,15 @@ theorem nodeCountCut_eq : ∀ (k : Nat) (φ : Formula), nodeCountCut k φ = node
   | k + 1, .and p q | k + 1, .or p q => by
     simp only [nodeCountCut, nodeCount, nodeCountCut_eq k p, nodeCountCut_eq k q]
 
-/-- `nodeCount` at bounded native stack (`nodeCount_eq_nodeCountImpl`). -/
-@[inline] def nodeCountImpl (φ : Formula) : Nat := nodeCountCut 64 φ
+/-- `nodeCount` at bounded native stack (`nodeCount_eq_nodeCountImpl`), answering a leaf
+without the depth counter. -/
+@[inline] def nodeCountImpl (φ : Formula) : Nat :=
+  match φ with
+  | .atom _ _ | .tt | .ff => 1
+  | φ => nodeCountCut 64 φ
 
 @[csimp] theorem nodeCount_eq_nodeCountImpl : @nodeCount = @nodeCountImpl := by
-  funext φ; exact (nodeCountCut_eq 64 φ).symm
+  funext φ; cases φ <;> first | rfl | exact (nodeCountCut_eq 64 _).symm
 
 /-- Total number of polynomial terms over all atom occurrences. -/
 def termCount : Formula → Nat
@@ -268,11 +272,16 @@ theorem termCountCut_eq : ∀ (k : Nat) (φ : Formula), termCountCut k φ = term
   | k + 1, .and p q | k + 1, .or p q => by
     simp only [termCountCut, termCount, termCountCut_eq k p, termCountCut_eq k q]
 
-/-- `termCount` at bounded native stack (`termCount_eq_termCountImpl`). -/
-@[inline] def termCountImpl (φ : Formula) : Nat := termCountCut 64 φ
+/-- `termCount` at bounded native stack (`termCount_eq_termCountImpl`), answering a leaf
+without the depth counter. -/
+@[inline] def termCountImpl (φ : Formula) : Nat :=
+  match φ with
+  | .atom p _ => p.length
+  | .tt | .ff => 0
+  | φ => termCountCut 64 φ
 
 @[csimp] theorem termCount_eq_termCountImpl : @termCount = @termCountImpl := by
-  funext φ; exact (termCountCut_eq 64 φ).symm
+  funext φ; cases φ <;> first | rfl | exact (termCountCut_eq 64 _).symm
 
 /-- Atom polynomials in left-to-right order, with repetitions, prepended to `acc`. -/
 def polysOnto : Formula → List ListPoly → List ListPoly
