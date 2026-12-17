@@ -40,6 +40,7 @@ section Fold
 
 variable {k : Nat} {ord : Mono k → Mono k → Ordering} [IsMonomialOrder ord]
 
+/-- Left folds agree when their step functions agree on the elements of the list. -/
 private theorem foldl_congr {α β : Type} (f g : α → β → α) (init : α) (L : List β)
     (h : ∀ acc b, b ∈ L → f acc b = g acc b) : L.foldl f init = L.foldl g init := by
   induction L generalizing init with
@@ -48,6 +49,7 @@ private theorem foldl_congr {α β : Type} (f g : α → β → α) (init : α) 
       rw [List.foldl_cons, List.foldl_cons, h init b (by simp)]
       exact ih _ fun acc c hc => h acc c (by simp [hc])
 
+/-- `foldTerms` is the left fold over the monomials of `p` with their coefficients. -/
 private theorem foldTerms_eq {α : Type} (f : α → Mono k → Int → α) (init : α)
     (p : MvPoly k Int ord) :
     p.foldTerms f init = p.monomials.foldl (fun acc m => f acc m (MvPoly.coeff m p)) init := by
@@ -58,6 +60,7 @@ private theorem foldTerms_eq {α : Type} (f : α → Mono k → Int → α) (ini
   obtain ⟨m, c⟩ := t
   rw [MvPoly.coeff_eq_of_mem_terms p ht]
 
+/-- A natural-number sum fold from `c` is `c` plus the sum of the mapped list. -/
 private theorem foldl_add {β : Type} (L : List β) (g : β → ℕ) (c : ℕ) :
     L.foldl (fun acc m => acc + g m) c = c + (L.map g).sum := by
   induction L generalizing c with
@@ -66,6 +69,7 @@ private theorem foldl_add {β : Type} (L : List β) (g : β → ℕ) (c : ℕ) :
       rw [List.foldl_cons, ih, List.map_cons, List.sum_cons]
       omega
 
+/-- A max fold from `c` bounds `c` and every value `g m` for `m` in the list. -/
 private theorem le_foldl_max {β : Type} (L : List β) (g : β → ℕ) (c : ℕ) :
     c ≤ L.foldl (fun acc m => max acc (g m)) c ∧
       ∀ m ∈ L, g m ≤ L.foldl (fun acc m => max acc (g m)) c := by
@@ -95,11 +99,14 @@ theorem mvCoeffNormSq_eq {cmp : Mono (n + 1) → Mono (n + 1) → Ordering} [IsM
 
 /-! # Kronecker weights -/
 
+/-- `weightScan` produces one weight per degree bound. -/
 private theorem length_weightScan :
     ∀ (L : List ℕ) (c : ℕ), (MvHensel.weightScan L c).length = L.length
   | [], _ => rfl
   | b :: L, c => by simp [MvHensel.weightScan, length_weightScan L]
 
+/-- For a weight list of length `k`, the mixed-radix value `weightedSum W` of the digits `g j`
+is `∑ j, g j * W[j]`. -/
 private theorem weightedSum_finRange :
     ∀ {k : Nat} (W : List ℕ) (g : Fin k → ℕ), W.length = k →
       MvHensel.weightedSum W ((List.finRange k).map g) = ∑ j, g j * W.getD j 1
@@ -159,6 +166,7 @@ def kronecker (i : Fin (n + 1)) (md : ℕ) (sd : Fin n → ℕ) :
 
 variable {i : Fin (n + 1)} {md : ℕ} {sd : Fin n → ℕ}
 
+/-- The Kronecker substitution sends the monomial `c * x ^ s` to `C c * X ^ kroneckerExp s`. -/
 theorem kronecker_monomial (s : Fin (n + 1) →₀ ℕ) (c : ℤ) :
     kronecker i md sd (monomial s c) = Polynomial.C c * Polynomial.X ^ kroneckerExp i md sd s := by
   rw [kronecker, aeval_monomial, Finsupp.prod_fintype _ _ (fun _ => pow_zero _),
@@ -167,6 +175,8 @@ theorem kronecker_monomial (s : Fin (n + 1) →₀ ℕ) (c : ℤ) :
   refine Finset.prod_congr rfl fun v _ => ?_
   rw [← _root_.pow_mul, mul_comm]
 
+/-- The `k`-th coefficient of the Kronecker substitution of `P` is the sum of the coefficients
+of `P` at the exponents `t` with `kroneckerExp t = k`. -/
 theorem coeff_kronecker (P : MvPolynomial (Fin (n + 1)) ℤ) (k : ℕ) :
     (kronecker i md sd P).coeff k =
       ∑ t ∈ P.support, if k = kroneckerExp i md sd t then P.coeff t else 0 := by
@@ -189,6 +199,8 @@ theorem coeff_kronecker_of_box {P : MvPolynomial (Fin (n + 1)) ℤ}
     rw [kroneckerExp_inj hs (hP t ht) h]
     exact ht
 
+/-- Every exponent in the support of the Kronecker substitution of `P` is the Kronecker
+exponent of a monomial in the support of `P`. -/
 private theorem support_kronecker_subset (P : MvPolynomial (Fin (n + 1)) ℤ) :
     (kronecker i md sd P).support ⊆ P.support.image (kroneckerExp i md sd) := by
   intro k hk
@@ -212,6 +224,8 @@ theorem l2norm_kronecker {P : MvPolynomial (Fin (n + 1)) ℤ}
   refine Finset.sum_congr rfl fun t ht => ?_
   rw [coeff_kronecker_of_box hP (hP t ht)]
 
+/-- If every monomial of `P` has Kronecker exponent at most `D`, then the Kronecker
+substitution of `P` has degree at most `D`. -/
 theorem natDegree_kronecker_le {P : MvPolynomial (Fin (n + 1)) ℤ} {D : ℕ}
     (h : ∀ t ∈ P.support, kroneckerExp i md sd t ≤ D) :
     (kronecker i md sd P).natDegree ≤ D := by
@@ -220,6 +234,8 @@ theorem natDegree_kronecker_le {P : MvPolynomial (Fin (n + 1)) ℤ} {D : ℕ}
   rw [kronecker_monomial]
   exact (Polynomial.natDegree_C_mul_X_pow_le _ _).trans (h t ht)
 
+/-- The Kronecker substitution of a nonzero polynomial supported in the degree box is
+nonzero. -/
 theorem kronecker_ne_zero {P : MvPolynomial (Fin (n + 1)) ℤ}
     (hP : ∀ t ∈ P.support, InBox i md sd t) (h : P ≠ 0) :
     kronecker i md sd P ≠ 0 := by
@@ -236,6 +252,7 @@ variable {cmp : Mono (n + 1) → Mono (n + 1) → Ordering} [IsMonomialOrder cmp
 
 local notation "e" => HexMvPolyTheory.equiv (R := Int) (cmp := cmp)
 
+/-- `MvPoly.degreeOf` corresponds to `MvPolynomial.degreeOf` under the Mathlib equivalence. -/
 private theorem degreeOf_eq (v : Fin (n + 1)) (p : MvPoly (n + 1) Int cmp) :
     MvPoly.degreeOf v p = (e p).degreeOf v := by
   rw [HexMvPolyTheory.degreeOf_toMvPolynomial, HexMvPolyTheory.equiv_apply]

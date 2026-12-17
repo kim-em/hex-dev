@@ -744,9 +744,9 @@ error the stopping test reads.
 At the base of the recursion the equation is over `ℤ/q`:
 
 ```lean
-/-- Given `Σ_j σ_j b_j ≡ 1 (mod q)` with unit leading coefficients,
-return the unique `(τ_1, …, τ_r)` with `deg τ_j < deg F_j` and
-`Σ_j τ_j b_j ≡ c (mod q)`. -/
+/-- Given `Σ_j σ_j b_j ≡ 1 (mod q)` with unit leading coefficients and
+`deg (c mod q) < deg ∏_j F_j`, return the unique `(τ_1, …, τ_r)` with
+`deg τ_j < deg F_j` and `Σ_j τ_j b_j ≡ c (mod q)`. -/
 def solveUni (q : Nat) (images witness : List ZPoly) (c : ZPoly) :
     List ZPoly
 ```
@@ -759,7 +759,7 @@ theorem solveUni_spec (h : valid inp = true)
     (hc : (reduceMod q c).degree < d₁) :
     Σ_j (solveUni q images witness c)[j] * b_j ≡ c  (mod q)
 theorem solveUni_degree : ((solveUni q images witness c)[j]).degree < (F j).degree
-theorem solveUni_symCanonical : SymCanonical q ((solveUni q images witness c)[j])
+theorem solveUni_symCanonical : UniSymCanonical q ((solveUni q images witness c)[j])
 theorem solveUni_unique (h : valid inp = true)
     (hτ : ∀ j, (τ j).degree < (F j).degree)
     (hsum : Σ_j τ j * b_j ≡ c (mod q)) :
@@ -778,8 +778,8 @@ tuple of integer polynomials. At `q = 5`, `F_1 = x`, `F_2 = x + 1`,
 satisfies both degree bounds and `5(x+1) - 5x = 5 ≡ 0`. An equality
 conclusion would be false on that input. `solveUni` returns the
 symmetric-canonical representative, so the equality *does* hold under the
-extra hypothesis `∀ j, SymCanonical q (τ j)`, and that is the form the
-lift uses.
+extra hypothesis `∀ j, UniSymCanonical q (τ j)`. The lift itself uses the
+congruence form, `solveUni_unique`, to obtain coefficientwise divisibility.
 
 The degree hypothesis is stated on `reduceMod q c` rather than on `c`
 itself for the same reason: `q · x^(d₁)` has `ZPoly` degree `d₁` and
@@ -988,7 +988,7 @@ is the part the lift actually reconstructs.
 
 Two derivations are available and they differ enormously in quality.
 
-The one this project can already discharge is **Kronecker substitution
+The one proved here is **Kronecker substitution
 plus the univariate Mignotte bound**. With `D = d₁` and `e_t` the degree
 of the shifted target in `y_t`, substitute
 
@@ -1004,7 +1004,7 @@ most `e_t` in each variable and at most `D` in `x_i`, on the monomials of
 every divisor as well. So a factorization maps to a factorization of a
 univariate integer polynomial with the same coefficients, and
 hex-poly-z's Mignotte bound applies. It is valid and it is very weak: the
-image has degree `(D + 1) · ∏_t (e_t + 1) - 1`, so the binomial factor in
+image has degree up to `(D + 1) · ∏_t (e_t + 1) - 1`, so the binomial factor in
 Mignotte's bound is astronomically large as soon as there are several
 variables.
 
@@ -1267,11 +1267,10 @@ through V6 along this chain:
 7. V5 and V6 together give coprimality over `ℚ`, which is what makes
    `lift_unique` unconditional.
 
-Two conclusions the chain does **not** support, and which earlier drafts
-of this design get wrong. Uniqueness at the base is uniqueness of residue
+Two conclusions the chain does **not** support. Uniqueness at the base is uniqueness of residue
 classes, so `solveUni_unique` concludes congruence modulo `q` and only
 becomes an equality of `ZPoly` values under the extra
-`SymCanonical q` hypothesis. And `lift_complete` needs a bound on the
+`UniSymCanonical q` hypothesis. And `lift_complete` needs a bound on the
 *shifted* factors, not on the factors themselves, because shifting
 amplifies coefficients by a factor depending on the point.
 

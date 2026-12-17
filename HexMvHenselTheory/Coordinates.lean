@@ -79,6 +79,8 @@ private theorem prod_X_pow (t : Fin n → ℕ) (c : ℤ) :
   rw [monomial_eq, Finsupp.prod_fintype _ _ (fun _ => pow_zero _)]
   rfl
 
+/-- The univariate view in `x_i` of the monomial `c x^s` is the constant monomial in the remaining
+variables times `X ^ s i`. -/
 private theorem view_monomial (i : Fin (n + 1)) (s : Fin (n + 1) →₀ ℕ) (c : ℤ) :
     view i (monomial s c) =
       Polynomial.C (monomial
@@ -287,6 +289,7 @@ theorem shift_eq (i : Fin (n + 1)) (a : Fin n → ℤ) (p : MvPoly (n + 1) Int c
   · simp
   · simp [Fin.succAbove_ne, remainingIndex_succAbove]
 
+/-- Translations compose additively: `shiftMap i a ∘ shiftMap i b = shiftMap i (a + b)`. -/
 private theorem shiftMap_shiftMap (i : Fin (n + 1)) (a b : Fin n → ℤ)
     (P : MvPolynomial (Fin (n + 1)) ℤ) :
     shiftMap i a (shiftMap i b P) = shiftMap i (a + b) P := by

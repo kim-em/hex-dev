@@ -1312,7 +1312,7 @@ back into a polynomial with the main variable first.
   Rational gcds reach this route through their primitive integer models. The main variable is the one of smallest larger degree
   among those of positive degree in both inputs at which at least one
   of the two leading coefficients is a single term. With no such
-  variable the route makes the monic attempt below.
+  variable the route makes the constant-leading-coefficient attempt below.
 - *Normalisation.* `γ` is that single term, or the monomial gcd times
   the integer gcd when both leading coefficients are single terms. Then
   `lc(gcd)` divides `γ`, so `γ · gcd / lc(gcd)` differs from the gcd by
@@ -1335,27 +1335,31 @@ back into a polynomial with the main variable first.
   prime, and it finally declines to Brown. Each interpolation attempt
   draws from a generator seeded by a fresh word, so a failed attempt
   never passes its draws on.
-- *The monic attempt.* With no single-term leading coefficient, the route
+- *The constant-leading-coefficient attempt.* With no single-term leading coefficient, the route
   tries the constant `γ` that is the integer gcd of the contents of the two
   leading coefficients. When the gcd's leading coefficient in the main
   variable is a constant, that constant divides `γ`, so the images scaled
   to leading coefficient `γ` are the images of one integer multiple of the
   gcd. The candidate main variables are those of positive degree in both
   inputs whose bounds, and whose own larger degree, fit the budget above,
-  ordered as above. The first
-  three whose monic image at one random point modulo the first word prime
-  has positive degree are tried, since a gcd of degree zero in the main
-  variable has a constant image at almost every point. Each is tried on one
-  prime, so the multiple of the gcd lifts only while its coefficients stay
-  below half the prime, and a variable is abandoned at its first
+  ordered as above. Up to three of them, the first whose monic image at
+  one random point modulo the first word prime has positive degree, are
+  tried in order, stopping at the first accepted certificate, since a gcd
+  of degree zero in the main variable has a constant image at almost every
+  point. Each is tried on at most one prime (none when every supply prime
+  is filtered out), so the multiple of the gcd lifts only while its
+  coefficients stay below half the prime, and a variable is abandoned at its first
   inconsistent image or rejected candidate. The attempt is opportunistic
   and changes no result: only the candidate check below decides. The
   general case, a gcd whose leading coefficient in every variable has
   several terms, needs leading-coefficient reconstruction (LINZIP) and is
   not specified.
-- *Acceptance.* The candidate goes through `intCheckedCandidate?` on the
-  original inputs: exact division by the candidate, a coprimality
-  certificate for the two cofactors, and `checkGcd`. This route adds no
+- *Acceptance.* The candidate goes through `intCheckedCandidateM` (the
+  entry point without ticks, `intZippelCert?`, runs the same code in `Id`) on the route-0-reduced
+  pair in its original variable order: exact division by the candidate, a
+  coprimality certificate for the two cofactors, and `checkGcd`. The
+  dispatcher then checks the restored certificate against the unreduced
+  inputs. This route adds no
   certificate constructor and no proof obligation; like Brown it is an
   unverified producer.
 

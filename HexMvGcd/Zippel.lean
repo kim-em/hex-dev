@@ -399,8 +399,9 @@ def zippelCandidate {n : Nat} {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
 /-- Integer Zippel loop over word primes with variable zero as the main
 variable.  A candidate is offered to `accept` once the accumulated CRT
 lifts of two successive primes agree on the same support; a rejected
-candidate lets the loop go on to the next prime.  When the primes run out
-the last accumulated lift is offered once more, unstabilized.  `tick` runs
+candidate lets the loop go on to the next prime.  When the primes run out,
+an accumulated lift that has not stabilized is offered; with no accumulated lift there is no
+offer.  `tick` runs
 before each prime, so a caller in `CoreM` can raise the heartbeat error
 between them. -/
 def intZippelLoopM {m : Type → Type v} [Monad m] (tick : m PUnit)
@@ -467,15 +468,16 @@ def denseCount {n : Nat} {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder
 /-- Word primes tried by the integer Zippel route. -/
 def zippelPrimeFuel : Nat := 8
 
-/-- Main variables tried by the monic attempt of `intZippelCertM`. -/
-def zippelMonicTries : Nat := 3
+/-- Main variables tried by the constant-leading-coefficient attempt of
+`intZippelCertM`. -/
+def zippelConstLeadTries : Nat := 3
 
-/-- The candidate main variables of the monic attempt: those of positive
-degree in both inputs whose degree bounds under a constant `γ`, and whose own
-larger degree, fit the sparse budget of `intZippelAtMainM`, lowest larger
-degree first. The second condition bounds the dense images the probes
+/-- The candidate main variables of the constant-leading-coefficient attempt:
+those of positive degree in both inputs whose degree bounds under a constant
+`γ`, and whose own larger degree, fit the sparse budget of `intZippelAtMainM`,
+lowest larger degree first. The second condition bounds the dense images the probes
 build. -/
-def zippelMonicMains {n : Nat} {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
+def zippelConstLeadMains {n : Nat} {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [IsMonomialOrder cmp] (f h : MvPoly (n + 1) Int cmp) : List (Fin (n + 1)) :=
   let small := fun (i : Fin (n + 1)) => min (degreeOf i f) (degreeOf i h)
   let total := (List.finRange (n + 1)).foldl (fun s i => s + small i) 0
@@ -539,22 +541,25 @@ def intZippelAtMainM {m : Type → Type v} [Monad m] (tick : m PUnit)
         intCheckedCandidateM tick f h (rename cmp swap candidate)
       intZippelLoopM tick accept fC hC gamma bounds primes none r
 
-/-- The constant multiple of the gcd's leading coefficient used by the monic
-attempt: the integer gcd of the contents of the two leading coefficients.
-When the gcd's leading coefficient is a constant it divides both contents,
-hence this. -/
+/-- The constant multiple of the gcd's leading coefficient used by the
+constant-leading-coefficient attempt: the integer gcd of the contents of the two
+leading coefficients. When the gcd's leading coefficient is a constant it divides
+both contents, hence this. -/
 def zippelConstGamma? {n : Nat} (f h : Coeffs n) : Option (List (Mono n × Int)) :=
   let content := fun (c : List (Mono n × Int)) => c.foldl (fun g t => Int.gcd g t.2) 0
   some [(Mono.zero, Int.ofNat (Nat.gcd (content (f.back?.getD []))
     (content (h.back?.getD []))))]
 
-/-- The monic attempt: Zippel with the constant `γ` of `zippelConstGamma?`
-at each of `mains` in turn, on one prime each. Its images are the univariate
-gcds scaled to leading coefficient `γ`, which interpolate a multiple of the
-gcd exactly when its leading coefficient in the main variable is a constant.
-Otherwise an image is inconsistent, or the candidate fails the check, and
-the next main variable is tried. -/
-def intZippelMonicLoopM {m : Type → Type v} [Monad m] (tick : m PUnit)
+/-- The constant-leading-coefficient attempt: Zippel with the constant `γ` of
+`zippelConstGamma?` at each of `mains` in turn, on at most one prime each, returning the
+first certificate found. A variable gets no prime when its degree bounds exceed the sparse
+budget, or when every word prime in the supply divides `γ` or a leading scalar. Its images
+are the univariate gcds scaled to leading coefficient `γ`. When the gcd's leading
+coefficient in the main variable is a constant, this normalization is valid at good images;
+unlucky images and reconstruction from a single prime can still make the attempt at that
+variable decline. A candidate is accepted only if it passes the checker
+`intCheckedCandidateM`; otherwise the next main variable is tried. -/
+def intZippelConstLeadLoopM {m : Type → Type v} [Monad m] (tick : m PUnit)
     {k : Nat} {cmp : Mono (k + 1) → Mono (k + 1) → Ordering} [IsMonomialOrder cmp]
     (f h : MvPoly (k + 1) Int cmp) :
     List (Fin (k + 1)) → Rand → m (Option (GcdCert (k + 1) Int cmp) × Rand)
@@ -563,11 +568,11 @@ def intZippelMonicLoopM {m : Type → Type v} [Monad m] (tick : m PUnit)
       let run ← intZippelAtMainM tick f h main zippelConstGamma? 1 r
       match run.1 with
       | some cert => pure (some cert, run.2)
-      | none => intZippelMonicLoopM tick f h rest run.2
+      | none => intZippelConstLeadLoopM tick f h rest run.2
 
-/-- The first `count` of `mains` passing `zippelMonicProbe` at `a`, with
-`tick` before each probe. -/
-def zippelMonicSelectM {m : Type → Type v} [Monad m] (tick : m PUnit)
+/-- Up to `count` of `mains`, in order: the first ones passing `zippelMonicProbe` at `a`, with
+`tick` before each probe. Fewer are returned when fewer pass. -/
+def zippelConstLeadSelectM {m : Type → Type v} [Monad m] (tick : m PUnit)
     {k : Nat} {cmp : Mono (k + 1) → Mono (k + 1) → Ordering} [IsMonomialOrder cmp]
     {q : Nat} [ZMod64.Bounds q] (a : Array (ZMod64 q)) (f h : MvPoly (k + 1) Int cmp) :
     Nat → List (Fin (k + 1)) → m (List (Fin (k + 1)))
@@ -576,15 +581,16 @@ def zippelMonicSelectM {m : Type → Type v} [Monad m] (tick : m PUnit)
   | count + 1, main :: rest => do
       tick
       if zippelMonicProbe a f h main then
-        return main :: (← zippelMonicSelectM tick a f h count rest)
-      else zippelMonicSelectM tick a f h (count + 1) rest
+        return main :: (← zippelConstLeadSelectM tick a f h count rest)
+      else zippelConstLeadSelectM tick a f h (count + 1) rest
 
-/-- The monic attempt over at most `zippelMonicTries` main variables: the
-first of `zippelMonicMains` whose monic image at one random point has
-positive degree. It is opportunistic: a probe can veto a usable variable at
-an unlucky point, or pass one whose gcd has degree zero in it. `tick` runs
-before each probe, prime and image. -/
-def intZippelMonicM {m : Type → Type v} [Monad m] (tick : m PUnit)
+/-- The constant-leading-coefficient attempt over at most
+`zippelConstLeadTries` main variables: the first ones of `zippelConstLeadMains`
+whose monic image at one random point has positive degree, tried in order. It is
+opportunistic: a probe can veto a usable variable at an unlucky point, or pass
+one whose gcd has degree zero in it. `tick` runs before each probe, prime and
+image. -/
+def intZippelConstLeadM {m : Type → Type v} [Monad m] (tick : m PUnit)
     {k : Nat} {cmp : Mono (k + 1) → Mono (k + 1) → Ordering} [IsMonomialOrder cmp]
     (f h : MvPoly (k + 1) Int cmp) (r : Rand) :
     m (Option (GcdCert (k + 1) Int cmp) × Rand) :=
@@ -595,16 +601,17 @@ def intZippelMonicM {m : Type → Type v} [Monad m] (tick : m PUnit)
       match nonzeroSample (p := P.m) k r with
       | none => pure (none, r)
       | some (a, r') => do
-          let mains ← zippelMonicSelectM tick a f h zippelMonicTries (zippelMonicMains f h)
-          intZippelMonicLoopM tick f h mains r'
+          let mains ←
+            zippelConstLeadSelectM tick a f h zippelConstLeadTries (zippelConstLeadMains f h)
+          intZippelConstLeadLoopM tick f h mains r'
 
 /-- Zippel's sparse modular gcd for route-0-reduced integer inputs.  It
 declines on dense inputs, which stay with Brown.  When some leading
 coefficient in a variable is a single term, that term is a known multiple of
 the gcd's leading coefficient and normalizes the images.  Otherwise the
-monic attempt (`intZippelMonicM`) tries a constant `γ`, which can find the
-gcd when its leading coefficient in one of the tried main variables is a
-constant. The candidate is accepted only through `intCheckedCandidateM`, and
+constant-leading-coefficient attempt (`intZippelConstLeadM`) tries a constant
+`γ`, which can find the gcd when its leading coefficient in one of the tried
+main variables is a constant. The candidate is accepted only through `intCheckedCandidateM`, and
 `tick` runs before each prime and image. -/
 def intZippelCertM {m : Type → Type v} [Monad m] (tick : m PUnit)
     {n : Nat} (cmp : Mono n → Mono n → Ordering)
@@ -619,7 +626,7 @@ def intZippelCertM {m : Type → Type v} [Monad m] (tick : m PUnit)
       if !(sparse f && sparse h) then pure (none, r)
       else
         match zippelMain? f h with
-        | none => intZippelMonicM tick f h r
+        | none => intZippelConstLeadM tick f h r
         | some main => intZippelAtMainM tick f h main zippelGamma? primeFuel r
 
 /-- Zippel's sparse route: `intZippelCertM` with no tick. -/

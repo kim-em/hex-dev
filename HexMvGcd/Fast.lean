@@ -96,6 +96,8 @@ class GcdProducer (R : Type u) [Lean.Grind.CommRing R] where
 @[instance_reducible] def noFastProducer {R : Type u} [Lean.Grind.CommRing R] : GcdProducer R where
   propose := fun _ _ cfg _ _ => ⟨none, cfg.rand⟩
 
+/-- Low-priority default `GcdProducer` for every commutative ring: `noFastProducer`, which
+proposes nothing, so the dispatcher falls through to the checked PRS route. -/
 instance (priority := 10) instNoFastProducer {R : Type u} [Lean.Grind.CommRing R] :
     GcdProducer R := noFastProducer
 
@@ -161,11 +163,15 @@ def restoreStructural? {n : Nat} {R : Type u}
     cert.cofL cert.cofR cert.coprime
   if checkGcd f h restored then some restored else none
 
-/-- Complete checked dispatch. Route 0 is computed once before coefficient
-dispatch. Proposals affect performance and random state, but rejection always
-falls through to route 4 on the reduced problem and is reconstructed through
-the same checker gate.  This plumbing lives below the concrete producers so
-one coefficient backend can invoke another without creating an import cycle. -/
+/-- Complete checked dispatch. Route 0, the structural certificate, is tried first and kept only
+if `checkGcd` accepts it; otherwise, or when no structural reduction applies, the result is
+`prsCert f h`. On a structurally reduced problem the coefficient ring's `GcdProducer` may
+propose a certificate, which is restored and accepted only if `checkGcd` accepts it; a missing
+or rejected proposal falls back to route 4 (`prsCert`) on the reduced problem, restored through
+the same check, and to `prsCert f h` if that restoration fails. Proposals affect performance,
+the random state, and which coprimality witness the returned certificate carries. This
+plumbing lives below the concrete producers so one coefficient backend can invoke another
+without creating an import cycle. -/
 def gcdCertWith (cfg : GcdConfig)
     {n : Nat} {R : Type u} {cmp : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp]
@@ -296,6 +302,7 @@ def checkedCandidate? {n : Nat} {R : Type u}
         if checkGcd f h cert then some cert else none
     | _, _ => none
 
+/-- A certificate returned by the `checkGcd` gate passes `checkGcd`. -/
 private theorem checkGcd_of_gate {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp]
@@ -842,8 +849,12 @@ def intCheckedCandidate? {n : Nat} {cmp : Mono n → Mono n → Ordering}
               fun _ => gateCert f h normalized cofL cofR (prsCert cofL cofR).coprime
     | _, _ => none
 
-/-- Ticked twin of `intCheckedCandidate?`: the cofactors' route-4 coprimality
-witness comes from `prsCertM`, and `checkGcd` remains the acceptance gate. -/
+/-- Ticked twin of `intCheckedCandidate?`. It normalizes the nonzero candidate, divides it
+out of both inputs, and builds a `GcdCert` from the cofactors. If a unit-difference or
+unit-remainder coprimality witness exists, that certificate alone is offered through `gateCert`
+and the search ends, accepted or not. Otherwise a word-prime image witness is tried, and if it
+is missing or `gateCert` rejects it, the route-4 witness of `prsCertM` is offered. `checkGcd`
+decides acceptance; a zero candidate or an inexact division gives `none`. -/
 def intCheckedCandidateM {m : Type → Type v} [Monad m] (tick : m PUnit)
     {n : Nat} {cmp : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp] (f h candidate : MvPoly n Int cmp) :

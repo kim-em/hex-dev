@@ -111,20 +111,24 @@ private def powProd (L : List (α × ℕ)) : α := (L.map fun x => x.1 ^ x.2).pr
 /-- Distinct multiplicities and relatively prime factors. -/
 private abbrev Apart (x y : α × ℕ) : Prop := x.2 ≠ y.2 ∧ IsRelPrime x.1 y.1
 
+/-- `powProd` of a cons is the head power times the product of the tail. -/
 private theorem powProd_cons (x : α × ℕ) (L : List (α × ℕ)) :
     powProd (x :: L) = x.1 ^ x.2 * powProd L := by
   simp [powProd]
 
+/-- A prime dividing `powProd L` divides the base of some entry of `L`. -/
 private theorem prime_dvd {π : α} (hπ : Prime π) {L : List (α × ℕ)}
     (h : π ∣ powProd L) : ∃ y ∈ L, π ∣ y.1 := by
   obtain ⟨a, ha, hd⟩ := (hπ.dvd_prod_iff).mp h
   obtain ⟨y, hy, rfl⟩ := List.mem_map.mp ha
   exact ⟨y, hy, hπ.dvd_of_dvd_pow hd⟩
 
+/-- Each prescribed power divides `powProd L`. -/
 private theorem pow_dvd_powProd {L : List (α × ℕ)} {x : α × ℕ} (hx : x ∈ L) :
     x.1 ^ x.2 ∣ powProd L :=
   List.dvd_prod (List.mem_map.mpr ⟨x, hx, rfl⟩)
 
+/-- In a list of pairwise `Apart` entries, two entries with the same multiplicity are equal. -/
 private theorem eq_of_snd :
     ∀ {L : List (α × ℕ)}, L.Pairwise Apart →
       ∀ {y y' : α × ℕ}, y ∈ L → y' ∈ L → y.2 = y'.2 → y = y'
@@ -143,6 +147,7 @@ private abbrev Sqf (u v : α) (L : List (α × ℕ)) : Prop :=
   ∀ x ∈ L, _root_.Squarefree x.1 ∧ ¬ IsUnit x.1 ∧ 0 < x.2 ∧
     ∀ π, Prime π → π ∣ x.1 → ¬ π ∣ u ∧ ¬ π ∣ v
 
+/-- `Sqf u v L` is symmetric in the scalars `u` and `v`. -/
 private theorem Sqf.swap {u v : α} {L : List (α × ℕ)} (h : Sqf u v L) : Sqf v u L :=
   fun x hx => ⟨(h x hx).1, (h x hx).2.1, (h x hx).2.2.1,
     fun π hπ hd => ((h x hx).2.2.2 π hπ hd).symm⟩
@@ -217,6 +222,7 @@ private theorem exists_match {u v : α} {L M : List (α × ℕ)}
   rw [← heq] at h
   exact (pow_dvd_iff hπ hLp hx hsq hd hu _).mp h
 
+/-- An element relatively prime to every base of `L` is relatively prime to `powProd L`. -/
 private theorem isRelPrime_powProd {a : α} :
     ∀ {L : List (α × ℕ)}, (∀ y ∈ L, IsRelPrime a y.1) → IsRelPrime a (powProd L)
   | [], _ => by simpa [powProd] using isRelPrime_one_right
@@ -225,6 +231,8 @@ private theorem isRelPrime_powProd {a : α} :
       exact (h y List.mem_cons_self).pow_right.mul_right
         (isRelPrime_powProd fun z hz => h z (List.mem_cons_of_mem _ hz))
 
+/-- For pairwise `Apart` entries, `powProd L` divides every element that each prescribed power
+divides. -/
 private theorem powProd_dvd :
     ∀ {L : List (α × ℕ)}, L.Pairwise Apart → ∀ {r : α},
       (∀ x ∈ L, x.1 ^ x.2 ∣ r) → powProd L ∣ r
@@ -252,6 +260,9 @@ private theorem dvd_of_primes (a : α) {b : α} (hsq : _root_.Squarefree a)
       · exact absurd (hsq q (mul_dvd_mul h' hqa)) hq.not_isUnit
       · exact h'
 
+/-- Uniqueness of squarefree decompositions, one factor at a time: if `u · powProd L` equals
+`v · powProd M` for two pairwise `Apart` lists satisfying `Sqf u v`, then each entry of `L` has
+an entry of `M` with the same multiplicity and an associated base. -/
 private theorem exists_assoc {u v : α} {L M : List (α × ℕ)}
     (heq : u * powProd L = v * powProd M) (hLp : L.Pairwise Apart)
     (hMp : M.Pairwise Apart) (hL : Sqf u v L) (hM : Sqf u v M) {x : α × ℕ}
@@ -272,6 +283,7 @@ private theorem exists_assoc {u v : α} {L M : List (α × ℕ)}
       hy hsq' hpos' hρ hρy (hfree' ρ hρ hρy).2 (hfree' ρ hρ hρy).1
     rwa [eq_of_snd hLp hx hx' (hxy.trans hyx')]
 
+/-- The product of a squarefree decomposition is nonzero. -/
 private theorem powProd_ne_zero {u v : α} {L : List (α × ℕ)} (hL : Sqf u v L) :
     powProd L ≠ 0 := by
   intro h
@@ -452,6 +464,7 @@ private theorem not_dvd_C {q : MvPolynomial (Fin n) ℤ} (hq : 0 < q.totalDegree
   rw [totalDegree_C, totalDegree_mul_of_isDomain hq0 hr0] at this
   omega
 
+/-- Constants associated as integer polynomials are associated integers. -/
 private theorem associated_of_C {c c' : ℤ}
     (h : Associated (MvPolynomial.C c : MvPolynomial (Fin n) ℤ) (MvPolynomial.C c')) :
     Associated c c' := by

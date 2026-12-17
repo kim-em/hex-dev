@@ -153,6 +153,7 @@ def intHeuristicCert? {n : Nat}
     Option (GcdCert n Int cmp) :=
   Id.run (intHeuristicCertM (pure PUnit.unit) cfg f h)
 
+/-- The gcd producer over `FpPoly p` coefficients: route 1 through `fpFastProposal`. -/
 instance fpPolyProducer {p : Nat} [hp : ZMod64.Bounds p]
     [ZMod64.PrimeModulus p] : GcdProducer (@FpPoly p hp) where
   propose := fun cmp _ cfg f h => fpFastProposal cmp cfg f h

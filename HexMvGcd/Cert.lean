@@ -244,6 +244,8 @@ two equal. -/
 private def skipVar {n : Nat} (i : Fin (n + 1)) (j : Fin n) : Fin (n + 1) :=
   if j.val < i.val then ⟨j.val, by omega⟩ else ⟨j.val + 1, by omega⟩
 
+/-- The variables of `Fin (n + 1)` are, up to permutation, `i` followed by the images under
+`skipVar i` of the variables of `Fin n`. -/
 private theorem finRange_perm_skipVar {n : Nat} (i : Fin (n + 1)) :
     (List.finRange (n + 1)).Perm (i :: (List.finRange n).map (skipVar i)) := by
   have hinj : ∀ j k : Fin n, skipVar i j = skipVar i k → j = k := by
@@ -281,6 +283,7 @@ private theorem finRange_perm_skipVar {n : Nat} (i : Fin (n + 1)) :
         simp only
         omega
 
+/-- A left fold of products starting at `z` is `z` times the same fold starting at `1`. -/
 private theorem foldl_mul_start {α : Type v} {S : Type u} [Lean.Grind.CommSemiring S]
     (xs : List α) (f : α → S) (z : S) :
     xs.foldl (fun acc x => acc * f x) z = z * xs.foldl (fun acc x => acc * f x) 1 := by
@@ -316,6 +319,8 @@ def insertPoint {n : Nat} {S : Type u} [One S] (a : Fin n → S) (i : Fin (n + 1
   else if h' : j.val = i.val then 1
   else a ⟨j.val - 1, by omega⟩
 
+/-- Evaluating a monomial at `insertPoint a i` ignores its exponent of `x_i`: it equals the
+evaluation at `a` of the monomial with `x_i` removed. -/
 private theorem prod_insertPoint {n : Nat} {S : Type u} [Lean.Grind.CommSemiring S]
     (a : Fin n → S) (i : Fin (n + 1)) (m : Mono (n + 1)) :
     Mono.prod (insertPoint a i) m = Mono.prod a (removeVar i m) := by
@@ -331,6 +336,8 @@ private theorem prod_insertPoint {n : Nat} {S : Type u} [Lean.Grind.CommSemiring
       simp [hj, h1, h2]
   rw [hi, ha, Lean.Grind.Semiring.one_pow, Lean.Grind.Semiring.one_mul]
 
+/-- Evaluating a monomial splits off the factor of variable `0`: `x 0 ^ m₀` times the
+evaluation of the remaining exponents at the remaining coordinates. -/
 private theorem prod_succ {n : Nat} {S : Type u} [Lean.Grind.CommSemiring S]
     (x : Fin (n + 1) → S) (m : Mono (n + 1)) :
     Mono.prod x m = x 0 ^ m[(0 : Fin (n + 1))] *
@@ -375,6 +382,7 @@ private theorem toUnivariate_monomial {n : Nat} {R : Type u}
     rw [ite_eq_right hne]
     exact (coeff_zero m').symm
 
+/-- A zero-preserving coefficient map sends the dense monomial `b X^e` to `(f b) X^e`. -/
 private theorem denseMapCoeffs_monomial {S : Type u} {T : Type v}
     [Zero S] [DecidableEq S] [Zero T] [DecidableEq T]
     (f : S → T) (hzero : f 0 = 0) (e : Nat) (b : S) :
@@ -387,6 +395,7 @@ private theorem denseMapCoeffs_monomial {S : Type u} {T : Type v}
   · rw [ite_eq_right hk, ite_eq_right hk]
     exact hzero
 
+/-- A zero-preserving coefficient map sends the monomial `c m` to `(φ c) m`. -/
 private theorem mapCoeffs_monomial {n : Nat} {R : Type u} {S : Type v}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -555,6 +564,8 @@ private theorem imageAt_eq_sum {n : Nat} {R : Type u}
   rw [← sum_terms f, imageAt_zero] at h
   exact h
 
+/-- For an in-range exponent `e`, `addCoeffAt coeffs e v` adds `v` to the coefficient at `e`
+and leaves every other coefficient unchanged. -/
 private theorem getD_addCoeffAt {S : Type u} [Zero S] [Add S]
     (coeffs : Array S) (e k : Nat) (v : S) (he : e < coeffs.size) :
     (addCoeffAt coeffs e v).getD k 0 =
@@ -718,11 +729,14 @@ def intModelToRat {n : Nat} {cmp : Mono n → Mono n → Ordering}
 with Lean's rational numbers. -/
 private instance : Hex.Fraction.NonzeroOne Int := ⟨by decide⟩
 
+/-- The canonical map from the fraction field of `Int` to `Rat`, sending `num / den` to
+`Rat.divInt num den`. -/
 private def fractionIntToRat : Hex.Fraction Int → Rat :=
   Quotient.lift (fun r : Hex.Fraction.Rep Int => Rat.divInt r.num r.den) (by
     intro a b hab
     exact (Rat.divInt_eq_divInt_iff a.den_ne b.den_ne).mpr hab)
 
+/-- The canonical map from the fraction field of `Int` to `Rat` is injective. -/
 private theorem fractionIntToRat_injective :
     Function.Injective fractionIntToRat := by
   intro x y h
@@ -733,18 +747,22 @@ private theorem fractionIntToRat_injective :
       apply Quotient.sound
       exact (Rat.divInt_eq_divInt_iff a.den_ne b.den_ne).mp h
 
+/-- `fractionIntToRat` sends the class of a representative `num / den` to `Rat.divInt num den`. -/
 private theorem fractionIntToRat_ofRep (r : Hex.Fraction.Rep Int) :
     fractionIntToRat (Hex.Fraction.ofRep r) = Rat.divInt r.num r.den := by
   rfl
 
+/-- `fractionIntToRat` sends `0` to `0`. -/
 private theorem fractionIntToRat_zero : fractionIntToRat 0 = 0 := by
   change Rat.divInt 0 1 = 0
   exact Rat.zero_divInt 1
 
+/-- `fractionIntToRat` sends `1` to `1`. -/
 private theorem fractionIntToRat_one : fractionIntToRat 1 = 1 := by
   change Rat.divInt 1 1 = 1
   exact Rat.divInt_self' (by decide)
 
+/-- `fractionIntToRat` sends the embedded integer `z` to `(z : Rat)`. -/
 private theorem fractionIntToRat_ofCoeff (z : Int) :
     fractionIntToRat (Hex.Fraction.ofCoeff z) = (z : Rat) := by
   change Rat.divInt z 1 = (z : Rat)
@@ -752,6 +770,7 @@ private theorem fractionIntToRat_ofCoeff (z : Int) :
     Rat.divInt z 1 = mkRat z 1 := Rat.divInt_ofNat z 1
     _ = (z : Rat) := by simpa using Rat.mkRat_self (z : Rat)
 
+/-- `fractionIntToRat` is additive. -/
 private theorem fractionIntToRat_add (x y : Hex.Fraction Int) :
     fractionIntToRat (x + y) = fractionIntToRat x + fractionIntToRat y := by
   induction x, y using Quotient.inductionOn₂ with
@@ -769,6 +788,7 @@ private theorem fractionIntToRat_add (x y : Hex.Fraction Int) :
       Rat.divInt a.num a.den + Rat.divInt b.num b.den
     exact (Rat.divInt_add_divInt a.num b.num a.den_ne b.den_ne).symm
 
+/-- `fractionIntToRat` is multiplicative. -/
 private theorem fractionIntToRat_mul (x y : Hex.Fraction Int) :
     fractionIntToRat (x * y) = fractionIntToRat x * fractionIntToRat y := by
   induction x, y using Quotient.inductionOn₂ with
@@ -784,54 +804,65 @@ private theorem fractionIntToRat_mul (x y : Hex.Fraction Int) :
       Rat.divInt a.num a.den * Rat.divInt b.num b.den
     exact (Rat.divInt_mul_divInt a.num b.num).symm
 
+/-- The inverse of `fractionIntToRat`: a rational number as the fraction of its reduced
+numerator and denominator. -/
 private def ratToFraction (q : Rat) : Hex.Fraction Int :=
   Hex.Fraction.ofRep
     ⟨q.num, (q.den : Int), by simpa using q.den_nz⟩
 
+/-- `ratToFraction` is a right inverse of `fractionIntToRat`. -/
 private theorem fractionIntToRat_ratToFraction (q : Rat) :
     fractionIntToRat (ratToFraction q) = q := by
   change Rat.divInt q.num (q.den : Int) = q
   exact Rat.num_divInt_den q
 
+/-- `ratToFraction` sends `0` to `0`. -/
 private theorem ratToFraction_zero : ratToFraction 0 = 0 := by
   apply fractionIntToRat_injective
   rw [fractionIntToRat_ratToFraction, fractionIntToRat_zero]
 
+/-- `ratToFraction` is additive. -/
 private theorem ratToFraction_add (x y : Rat) :
     ratToFraction (x + y) = ratToFraction x + ratToFraction y := by
   apply fractionIntToRat_injective
   rw [fractionIntToRat_ratToFraction, fractionIntToRat_add,
     fractionIntToRat_ratToFraction, fractionIntToRat_ratToFraction]
 
+/-- `ratToFraction` is multiplicative. -/
 private theorem ratToFraction_mul (x y : Rat) :
     ratToFraction (x * y) = ratToFraction x * ratToFraction y := by
   apply fractionIntToRat_injective
   rw [fractionIntToRat_ratToFraction, fractionIntToRat_mul,
     fractionIntToRat_ratToFraction, fractionIntToRat_ratToFraction]
 
+/-- `ratToFraction` sends `(z : Rat)` to the embedded integer `z`. -/
 private theorem ratToFraction_intCast (z : Int) :
     ratToFraction (z : Rat) = Hex.Fraction.ofCoeff z := by
   apply fractionIntToRat_injective
   rw [fractionIntToRat_ratToFraction, fractionIntToRat_ofCoeff]
 
+/-- Coefficientwise image of a polynomial over the fraction field of `Int` in `Rat`. -/
 private def fractionPolyToRat {n : Nat}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     (p : MvPoly n (Hex.Fraction Int) cmp) : MvPoly n Rat cmp :=
   mapCoeffs fractionIntToRat p
 
+/-- Coefficientwise image of a rational polynomial in the fraction field of `Int`. -/
 private def ratPolyToFraction {n : Nat}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     (p : MvPoly n Rat cmp) : MvPoly n (Hex.Fraction Int) cmp :=
   mapCoeffs ratToFraction p
 
+/-- `fractionPolyToRat` sends `1` to `1`. -/
 private theorem fractionPolyToRat_one {n : Nat}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] :
     fractionPolyToRat (1 : MvPoly n (Hex.Fraction Int) cmp) = 1 :=
   mapCoeffs_one fractionIntToRat_zero fractionIntToRat_one
 
+/-- `fractionPolyToRat` is multiplicative. -/
 private theorem fractionPolyToRat_mul {n : Nat}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -841,6 +872,7 @@ private theorem fractionPolyToRat_mul {n : Nat}
   mapCoeffs_mul fractionIntToRat_zero fractionIntToRat_add
     fractionIntToRat_mul p q
 
+/-- `ratPolyToFraction` is multiplicative. -/
 private theorem ratPolyToFraction_mul {n : Nat}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -850,6 +882,8 @@ private theorem ratPolyToFraction_mul {n : Nat}
   mapCoeffs_mul ratToFraction_zero ratToFraction_add
     ratToFraction_mul p q
 
+/-- `ratPolyToFraction` is a right inverse of `fractionPolyToRat`: mapping a rational
+polynomial into the fraction field of `Int` and back returns it. -/
 private theorem fractionPolyToRat_ratPolyToFraction {n : Nat}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -862,6 +896,8 @@ private theorem fractionPolyToRat_ratPolyToFraction {n : Nat}
     coeff_mapCoeffs ratToFraction_zero,
     fractionIntToRat_ratToFraction]
 
+/-- Casting an integer polynomial to `Rat` and then into the fraction field of `Int` agrees with
+the direct embedding `fractionMap`. -/
 private theorem ratPolyToFraction_intModelToRat {n : Nat}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -1077,6 +1113,8 @@ theorem checkOps_eq {R : Type u}
   | succ n ih =>
       simp only [checkOps, Cert.checkOps, ih]
 
+/-- The leaf checker for certificates with no optional leaves; it is never called, since
+`Cert.NoLeaves` is empty. -/
 @[reducible] private def checkNoLeaf (n : Nat)
     (cmp : Mono n → Mono n → Ordering) [IsMonomialOrder cmp]
     (_ _ : MvPoly n Int cmp) (data : Cert.NoLeaves n cmp) : Bool :=
@@ -1160,6 +1198,7 @@ def CoprimeCofactors {n : Nat} {R : Type u}
     (f h : MvPoly n R cmp) : Prop :=
   ∀ d, d ∣ f → d ∣ h → ∃ u, d * u = 1
 
+/-- If `f` is a unit polynomial, then `f` and `h` are coprime cofactors. -/
 private theorem coprime_of_unit_left {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -1176,6 +1215,7 @@ private theorem coprime_of_unit_left {n : Nat} {R : Type u}
     _ = f * v := by rw [← hq]
     _ = 1 := hv
 
+/-- If `h` is a unit polynomial, then `f` and `h` are coprime cofactors. -/
 private theorem coprime_of_unit_right {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -1192,6 +1232,8 @@ private theorem coprime_of_unit_right {n : Nat} {R : Type u}
     _ = h * v := by rw [← hq]
     _ = 1 := hv
 
+/-- A polynomial Bezout identity `u * f + v * h = 1` makes every common divisor of `f` and `h` a
+unit. -/
 private theorem coprime_of_bezout {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -1207,6 +1249,7 @@ private theorem coprime_of_bezout {n : Nat} {R : Type u}
     _ = u * f + v * h := by rw [← ha, ← hb]
     _ = 1 := hbez
 
+/-- A polynomial in zero variables is the constant given by its coefficient at the zero monomial. -/
 private theorem zero_arity_eq_C {R : Type u}
     {cmp : Mono 0 → Mono 0 → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -1217,6 +1260,8 @@ private theorem zero_arity_eq_C {R : Type u}
   | nil => rfl
   | cons i is => exact Fin.elim0 i
 
+/-- In zero variables, a Bézout identity `u f + v h = 1` between the constant coefficients
+makes `f` and `h` coprime cofactors. -/
 private theorem coprime_of_base {R : Type u}
     {cmp : Mono 0 → Mono 0 → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -1281,6 +1326,8 @@ structure Cert.SoundOpsAt (R : Type u) [Lean.Grind.CommRing R]
         (∀ q ∈ coeffs, cert.value ∣ q) ∧
           ∀ d, (∀ q ∈ coeffs, d ∣ q) → d ∣ cert.value
 
+/-- Maximality of a checked gcd: if `f = g * cofL` and `h = g * cofR` with coprime cofactors,
+then every common divisor of `f` and `h` divides `g`. -/
 private theorem checkedGcd_greatest {n : Nat} {R : Type u}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -1296,6 +1343,10 @@ private theorem checkedGcd_greatest {n : Nat} {R : Type u}
   rw [hh] at hdh
   exact CoprimeCancelLaws.cancel_coprime g cofL cofR d hcop hdf hdh
 
+/-- Soundness of gcd replay: if `checkGcdUsing check` accepts, that is, both product identities
+`cert.gcd * cert.cofL = f` and `cert.gcd * cert.cofR = h` and the normalization
+`polyNormalize cert.gcd = cert.gcd` replay and the cofactors pass the sound coprimality
+checker `check`, then the certificate is a gcd result for `f` and `h`, including maximality. -/
 private theorem checkGcdUsing_sound {n : Nat} {R : Type u}
     {E : Cert.Leaves.{v}} {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -1312,6 +1363,8 @@ private theorem checkGcdUsing_sound {n : Nat} {R : Type u}
     ⟨hc.1.1.1.symm, hc.1.1.2.symm, hc.1.2, sound hc.2⟩
   exact ⟨payload, checkedGcd_greatest payload⟩
 
+/-- Soundness of content replay with a running gcd: `value` divides `acc` and every coefficient,
+and every common divisor of `acc` and the coefficients divides `value`. -/
 private theorem checkContentSteps_sound {n : Nat} {R : Type u}
     {E : Cert.Leaves.{v}} {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -1359,6 +1412,7 @@ private theorem checkContentSteps_sound {n : Nat} {R : Type u}
             · intro x hx
               exact hdcoeff x (List.mem_cons_of_mem q hx)
 
+/-- Soundness of content replay: the certified value is a gcd of the listed coefficients. -/
 private theorem checkContentUsing_sound {n : Nat} {R : Type u}
     {E : Cert.Leaves.{v}} {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
@@ -1380,6 +1434,7 @@ private theorem checkContentUsing_sound {n : Nat} {R : Type u}
     exact ⟨0, (MvPoly.mul_zero d).symm⟩
   · exact hd
 
+/-- A factor of a nonzero polynomial constant in `x_i` is itself constant in `x_i`. -/
 private theorem eq_constIn_of_mul_eq_constIn {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     {cmp' : Mono n → Mono n → Ordering}
@@ -1442,6 +1497,8 @@ private theorem eq_constIn_of_mul_eq_constIn {n : Nat} {R : Type u}
     _ = ofUnivariate (cmp := cmp) i cmp' (DensePoly.C c) := by rw [hdense]
     _ = constIn i cmp' c := rfl
 
+/-- If a polynomial `c` constant in `x_i` divides `f`, then `c` divides every coefficient of `f`
+viewed as a polynomial in `x_i`. -/
 private theorem coeff_dvd_of_constIn_dvd {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     {cmp' : Mono n → Mono n → Ordering}
@@ -1462,6 +1519,8 @@ private theorem coeff_dvd_of_constIn_dvd {n : Nat} {R : Type u}
     _ = c * (toUnivariate i cmp' q).coeff k := coeff_constIn_mul i c q k
     _ = (toUnivariate i cmp' q).coeff k * c := MvPoly.mul_comm _ _
 
+/-- Modular degree argument: if `f = q * d`, the image of `f` at a point modulo `p` is nonzero
+and keeps its degree in `x_i`, and the image of `d` is a unit, then `d` is constant in `x_i`. -/
 private theorem constIn_of_image_unit {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     {cmp' : Mono n → Mono n → Ordering}
@@ -1561,6 +1620,8 @@ private theorem constIn_of_image_unit {n : Nat} {R : Type u}
     _ = ofUnivariate (cmp := cmp) i cmp' (DensePoly.C c) := by rw [hdense]
     _ = constIn i cmp' c := rfl
 
+/-- A common divisor of `f` and `h` that is constant in `x_i` divides both `x_i`-contents, so it
+is a unit when those contents are coprime. -/
 private theorem unit_of_constIn_common {n : Nat} {R : Type u}
     {E : Cert.Leaves.{v}}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
@@ -1605,6 +1666,9 @@ private theorem unit_of_constIn_common {n : Nat} {R : Type u}
   refine ⟨constIn i cmp' w, ?_⟩
   rw [hd, ← constIn_mul, hw, constIn_one]
 
+/-- Coprimality from one modular probe: if the images of `f` and `h` at a point modulo `p` keep
+their degrees in `x_i` and satisfy a Bezout identity, and the `x_i`-contents of `f` and `h` are
+coprime, then `f` and `h` are coprime. -/
 private theorem coprime_of_split {n : Nat} {R : Type u}
     {E : Cert.Leaves.{v}}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
@@ -1746,6 +1810,8 @@ theorem coprime_of_primitive_image {n : Nat} {R : Type u}
   refine ⟨constIn i cmp' w, ?_⟩
   rw [hd, ← constIn_mul, hw, constIn_one]
 
+/-- Coprimality from a Bezout identity `u * f + v * h = r` with `r` nonzero and constant in
+`x_i`, together with coprime `x_i`-contents of `f` and `h`. -/
 private theorem coprime_of_splitBezout {n : Nat} {R : Type u}
     {E : Cert.Leaves.{v}}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
@@ -2002,6 +2068,9 @@ private theorem unit_of_coeffSum {n : Nat} {R : Type u}
   · rw [ite_eq_right hm, ite_eq_right hm]
     grind
 
+/-- Coprimality from modular probes and a scalar Bezout identity: if the probes show every
+common divisor of `f` and `h` is constant in each variable, and a weighted sum of their
+coefficients equals `1`, then `f` and `h` are coprime. -/
 private theorem coprime_of_probes {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     {cmp' : Mono n → Mono n → Ordering}
@@ -2054,6 +2123,7 @@ private theorem coprime_of_probes {n : Nat} {R : Type u}
           (degree_eq_of_size P φ a i cmp' hhSize) hgcd
   exact unit_of_coeffSum (eq_C_of_constIn hconst) hqf hqh hsum
 
+/-- Soundness of arity-zero coprimality replay, given a sound leaf checker. -/
 private theorem baseCheck_sound {R : Type u} {E : Cert.Leaves.{v}}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [GcdOps R] [LawfulGcdOps R]
@@ -2079,6 +2149,8 @@ private theorem baseCheck_sound {R : Type u} {E : Cert.Leaves.{v}}
   | leaf data =>
       exact leafSound hc
 
+/-- Soundness of coprimality replay at arity `n + 1`, given sound replay at arity `n` and a
+sound leaf checker. -/
 private theorem succCheck_sound {n : Nat} {R : Type u} {E : Cert.Leaves.{v}}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [GcdOps R] [LawfulGcdOps R]
@@ -2141,6 +2213,7 @@ private theorem succCheck_sound {n : Nat} {R : Type u} {E : Cert.Leaves.{v}}
       simp only [Bool.and_eq_true, beq_iff_eq] at hc
       exact coprime_of_probes P φ hc.1 hc.2
 
+/-- The replay operations built from a sound leaf checker are sound at every arity. -/
 private theorem certCheckOps_sound {R : Type u} {E : Cert.Leaves.{v}}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [GcdOps R] [LawfulGcdOps R]
@@ -2188,6 +2261,8 @@ private theorem certCheckOps_sound {R : Type u} {E : Cert.Leaves.{v}}
               (leafSound (n + 1) cmp) hc) hc)
           hc
 
+/-- Soundness of the leaf-free integer coprimality replay: an accepted `Cert.NoLeaves`
+coprimality certificate shows that `f` and `h` are coprime. -/
 private theorem checkNoLeaves_sound {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
     {f h : MvPoly n Int cmp} {cert : Cert.Coprime Int Cert.NoLeaves n cmp}
@@ -2197,6 +2272,8 @@ private theorem checkNoLeaves_sound {n : Nat}
     (fun _ _ _ _ _ data _ => nomatch data) n
   exact hs.coprime cmp hc
 
+/-- Coprimality of integer polynomials is preserved by the coefficientwise cast to rational
+polynomials. -/
 private theorem coprime_intModelToRat {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
     {f h : MvPoly n Int cmp} (hc : CoprimeCofactors f h) :
@@ -2233,6 +2310,7 @@ private theorem coprime_intModelToRat {n : Nat}
     _ = fractionPolyToRat 1 := by rw [hu]
     _ = 1 := fractionPolyToRat_one
 
+/-- Constants multiply as their rational coefficients: `C a * C b = C (a * b)`. -/
 private theorem rat_C_mul_C {n : Nat}
     {cmp : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] (a b : Rat) :
@@ -2240,6 +2318,8 @@ private theorem rat_C_mul_C {n : Nat}
   change monomial Mono.zero a * monomial Mono.zero b = monomial Mono.zero (a * b)
   rw [monomial_mul_monomial, Mono.zero_mul]
 
+/-- Divisibility is unaffected by a nonzero rational scalar: if `f = C s * p` with `s ≠ 0`
+and `d ∣ f`, then `d ∣ p`. -/
 private theorem dvd_of_rat_scale_dvd {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
     {s : Rat} (hs : s ≠ 0) {p f d : MvPoly n Rat cmp}
@@ -2282,30 +2362,35 @@ theorem checkRatLift_sound {n : Nat}
   · exact dvd_of_rat_scale_dvd hscaleL hf hdf
   · exact dvd_of_rat_scale_dvd hscaleR hh hdh
 
+/-- The `fromRat` map of a rational model sends `0` to `0`. -/
 private theorem RatModel.from_zero {R : Type u} [Lean.Grind.CommRing R]
     (model : RatModel R) : model.fromRat 0 = 0 := by
   have h := model.left_inv (0 : R)
   rw [model.map_zero] at h
   exact h
 
+/-- The `fromRat` map of a rational model sends `1` to `1`. -/
 private theorem RatModel.from_one {R : Type u} [Lean.Grind.CommRing R]
     (model : RatModel R) : model.fromRat 1 = 1 := by
   have h := model.left_inv (1 : R)
   rw [model.map_one] at h
   exact h
 
+/-- The `fromRat` map of a rational model is additive. -/
 private theorem RatModel.from_add {R : Type u} [Lean.Grind.CommRing R]
     (model : RatModel R) (x y : Rat) :
     model.fromRat (x + y) = model.fromRat x + model.fromRat y := by
   apply model.injective
   rw [model.right_inv, model.map_add, model.right_inv, model.right_inv]
 
+/-- The `fromRat` map of a rational model is multiplicative. -/
 private theorem RatModel.from_mul {R : Type u} [Lean.Grind.CommRing R]
     (model : RatModel R) (x y : Rat) :
     model.fromRat (x * y) = model.fromRat x * model.fromRat y := by
   apply model.injective
   rw [model.right_inv, model.map_mul, model.right_inv, model.right_inv]
 
+/-- Mapping a polynomial's coefficients to `Rat` by `toRat` and back by `fromRat` returns it. -/
 private theorem RatModel.poly_left_inv {n : Nat} {R : Type u}
     [Lean.Grind.CommRing R] [BEq R] [LawfulBEq R]
     {cmp : Mono n → Mono n → Ordering}
@@ -2317,6 +2402,8 @@ private theorem RatModel.poly_left_inv {n : Nat} {R : Type u}
   rw [coeff_mapCoeffs model.from_zero,
     coeff_mapCoeffs model.map_zero, model.left_inv]
 
+/-- Soundness of a rational leaf: if its replay over `Rat` succeeds, then `f` and `h` are
+coprime. -/
 private theorem checkRatLeaf_sound {n : Nat} {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
@@ -2357,6 +2444,7 @@ private theorem checkRatLeaf_sound {n : Nat} {R : Type u}
     leaf.model.poly_left_inv] at hback
   exact hback
 
+/-- Rational leaf replay is sound at every arity and monomial order. -/
 private theorem ratLeaves_sound {R : Type u}
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     :

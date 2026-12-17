@@ -929,9 +929,13 @@ def primeConcreteProposal {n p : Nat} [hp : ZMod64.Bounds p]
   | some _ => earlier
   | none => ⟨primeFieldBrownCert? cfg f h, earlier.rand⟩
 
+/-- The rational gcd producer: the integer-model lift through `ratIntegerLiftCert?`, falling
+back to the rational Brown route `ratBrownCert?` (`ratConcreteProposal`). -/
 instance ratProducer : GcdProducer Rat where
   propose := fun cmp _ cfg f h => ratConcreteProposal cmp cfg f h
 
+/-- The gcd producer over a prime field `ZMod64 p`: route 1, falling back to the dense Brown
+route (`primeConcreteProposal`). -/
 instance primeProducer {p : Nat} [hp : ZMod64.Bounds p]
     [ZMod64.PrimeModulus p] : GcdProducer (@ZMod64 p hp) where
   propose := fun cmp _ cfg f h => primeConcreteProposal cmp cfg f h

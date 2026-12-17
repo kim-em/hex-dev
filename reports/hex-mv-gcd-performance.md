@@ -636,16 +636,36 @@ No benchmark baseline has been tagged, so the regression check runs against
 the most recent committed baseline: the whole-suite paired run in
 `hex-mv-poly-heap-division/abba`, whose B arm measured `420e084ba`. The
 paired run in
-[`hex-mv-gcd-hensel-regression-420e084ba`](bench-results/hex-mv-gcd-hensel-regression-420e084ba/run.sh)
-compares A = `420e084ba`, that baseline revision rebuilt, with B = `86f2c4c87`,
+[`hex-mv-gcd-hensel-regression-e50a00a05`](bench-results/hex-mv-gcd-hensel-regression-e50a00a05/run.sh)
+compares A = `420e084ba`, that baseline revision rebuilt, with B = `e50a00a05`,
 every registration of `hexmvgcd_bench` and `hexmvhensel_bench`, adjacent arms
-in `ABBA` order on one leased CPU (load average 33 to 129). `table.md` lists
-the 123 registrations with timing summaries; the seven `Profile` handles have
-a constant model, so lean-bench reports no verdict-eligible rows for them and
-exits `2` on every GCD arm, and their per-point medians are 0.90× to 0.97×.
-Every result hash agrees between the arms. The geometric mean of B/A is 0.98.
-No GCD registration is slower than 1.04×; the faster rows (`runDenseGcd5d5`
-0.76×, the sparse-stress rows 0.87× to 0.92×) come from changes merged
-between the two revisions. An earlier run against the merge commit
-`cc57ccd61` ([`hex-mv-gcd-hensel-regression-6a4ccdccc`](bench-results/hex-mv-gcd-hensel-regression-6a4ccdccc/run.sh))
-gave a geometric mean of 1.000.
+in `ABBA` order on one leased CPU (load average 53 to 127). `table.md` lists
+the 123 registrations present in both revisions; the registrations added since
+(the Phase 4 families) have their own committed records. The seven `Profile`
+handles have a constant model, so lean-bench reports no verdict-eligible rows
+for them and exits `2` on every GCD arm. Every result hash agrees between the
+arms. The geometric mean of B/A is 0.996 over the 106 GCD registrations and
+0.972 over the 17 Hensel registrations (0.80× to 1.09×). Four rows were above
+1.04×: `runCoefficientSize` 1.09× (its A arms differ by 1.04×),
+`runFlintRepeatedGcd4e2m21` 1.07×, `runFlintCofactor64` 1.05× and
+`runFlintDense4d5` 1.05×. The one unchanged rerun of those four
+([`rerun/`](bench-results/hex-mv-gcd-hensel-regression-e50a00a05/rerun.sh), with B
+at `f9800b995`, which differs from `e50a00a05` only in docstrings and names)
+gives 0.95×, 0.98×, 1.00× and 1.00×, every result hash agreeing. Later
+revisions of this branch change only docstrings, names and SPEC text.
+
+The ratios therefore include every change merged between the two revisions,
+not only this branch's. The baseline `420e084ba` does not contain #11650 (its
+merge commit `301280baa` is not an ancestor of `420e084ba`), and `e50a00a05`
+does. #11650 changes `intContentIn`, the integer content fold in the
+squarefree decomposition step `intSqfStep`, so it is on the benchmarked path
+of the squarefree-decomposition registrations (`runSquarefreeFixed`,
+`runSqfDecompFixed`, `Matrix.runSquarefree3m1to5` and the Lean
+`ComparatorCases` squarefree rows), whose B/A is 0.98× to 1.01×. Also between
+the revisions are #11569, #11580, #11624, #11665 and #11686.
+
+Earlier runs of the same script are retained:
+[`hex-mv-gcd-hensel-regression-420e084ba`](bench-results/hex-mv-gcd-hensel-regression-420e084ba/run.sh)
+(B = `86f2c4c87`, geometric mean 0.98) and
+[`hex-mv-gcd-hensel-regression-6a4ccdccc`](bench-results/hex-mv-gcd-hensel-regression-6a4ccdccc/run.sh)
+(against the merge commit `cc57ccd61`, geometric mean 1.000).

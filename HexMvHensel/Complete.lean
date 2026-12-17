@@ -608,6 +608,7 @@ theorem irred_of_image (i : Fin (n + 1))
 
 /-! # Extracting the input contract -/
 
+/-- A left fold of products starting at `c` is `c` times the same fold starting at `1`. -/
 private theorem foldl_mul_init {k : Nat} {ord : Mono k → Mono k → Ordering}
     [IsMonomialOrder ord] (l : List (MvPoly k Int ord)) (c : MvPoly k Int ord) :
     l.foldl (· * ·) c = c * l.foldl (· * ·) 1 := by
@@ -617,6 +618,7 @@ private theorem foldl_mul_init {k : Nat} {ord : Mono k → Mono k → Ordering}
       simp only [List.foldl_cons]
       rw [ih (c * x), ih (1 * x), MvPoly.one_mul, MvPoly.mul_assoc]
 
+/-- `mvProduct` of a cons is the head times the product of the tail. -/
 private theorem mvProd_cons {k : Nat} {ord : Mono k → Mono k → Ordering}
     [IsMonomialOrder ord] (x : MvPoly k Int ord) (xs : List (MvPoly k Int ord)) :
     mvProduct (x :: xs) = x * mvProduct xs := by
@@ -636,6 +638,7 @@ theorem dvd_mvProduct {k : Nat} {ord : Mono k → Mono k → Ordering}
       rw [mvProd_cons, hr, List.getD_cons_succ, ← MvPoly.mul_assoc,
         MvPoly.mul_comm x, MvPoly.mul_assoc]
 
+/-- If `imagesPositive` accepts the images, every image has positive degree. -/
 private theorem imagesPositive_spec : ∀ {Fs : List ZPoly},
     imagesPositive Fs = true →
       ∀ j, j < Fs.length → 0 < (Fs.getD j 0).natDegree
@@ -654,6 +657,8 @@ private theorem imagesPositive_spec : ∀ {Fs : List ZPoly},
           rw [List.getD_cons_succ]
           exact imagesPositive_spec h.2 j (by simpa using hj)
 
+/-- If `firstLeadingImage?` finds no mismatch, each leading-coefficient polynomial evaluates at
+the point to the leading coefficient of the corresponding image. -/
 private theorem firstLeadingImage_spec (point : Fin n → Int) :
     ∀ (j : Nat) (Fs : List ZPoly) (Ls : List (MvPoly n Int cmp')),
       firstLeadingImage? point j Fs Ls = none →

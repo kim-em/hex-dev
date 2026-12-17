@@ -1347,6 +1347,8 @@ theorem liftStage_spec {inp : Input n cmp cmp'} (h : valid inp = true)
         hlead j hj])
     hD hT0lc hstage
 
+/-- Folding `liftStage` over the variables `count, count + 1, ...` from a stage at `count`
+succeeds and yields a stage at `count + ys.length`. -/
 private theorem liftStages_list {inp : Input n cmp cmp'} (h : valid inp = true)
     (ys : List (Fin n)) (count : Nat)
     (hys : ys.map Fin.val = List.range' count ys.length)
@@ -1748,7 +1750,7 @@ def liftWith (cfg : Config) (inp : Input n cmp cmp') :
     Except Failure (Cert n cmp) :=
   liftWithAux cfg.doublings inp
 
-/-! # Phase-1 correctness API -/
+/-! # Correctness of `lift` -/
 
 /-- Every certificate returned by `lift` passes the independent checker. -/
 theorem lift_checks {inp : Input n cmp cmp'} {cert : Cert n cmp}

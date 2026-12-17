@@ -1,0 +1,11 @@
+Hex.MvGcdBench.ComparatorCases.runFlintDense4d5    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f9800b9-dirty, 2026-12-17T04:57:37Z, host=hex-build
+  repeat 0  12.598 ms  (×2^4, total 201.560 ms)
+  repeat 1  12.704 ms  (×2^5, total 406.535 ms)
+  repeat 2  12.642 ms  (×2^4, total 202.274 ms)
+  median: 12.642 ms    min: 12.598 ms    max: 12.704 ms
+  hash: all repeats agree
+  observed hash: 0x194ca12395aa1c60
+  expected hash: matches
+  peak RSS: 78_048 kB..78_444 kB (across 3 ok repeat(s))
+exported to OUT/runFlintDense4d5-3-B.json

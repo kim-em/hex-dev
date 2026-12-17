@@ -238,6 +238,7 @@ theorem derivative_mul (i : Fin n) (p q : MvPoly n R cmp) :
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- The derivative of `0` is `0`. -/
 @[simp] private theorem mvDerivative_zero (i : Fin n) :
     derivative i (0 : MvPoly n R cmp) = 0 := by
   apply MvPoly.ext
@@ -481,6 +482,7 @@ theorem dvd_add_poly {a b d : MvPoly n R cmp}
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- A common divisor of `a` and `b` divides `a - b`. -/
 private theorem dvd_sub_poly {a b d : MvPoly n R cmp}
     (ha : d ∣ a) (hb : d ∣ b) : d ∣ a - b := by
   rcases ha with ⟨x, hx⟩
@@ -509,6 +511,7 @@ theorem dvd_mul_left_poly {a d : MvPoly n R cmp}
 
 omit [Dvd R] [BezoutOps R] [LawfulGcdOps R] [LawfulBezoutOps R]
     [GcdProducer R] in
+/-- If `d` divides `a · ∂ᵢ d`, then every power `d ^ (k + 1)` divides `a · ∂ᵢ (d ^ (k + 1))`. -/
 private theorem pow_succ_dvd_mul_derivative (i : Fin n)
     {d a : MvPoly n R cmp} (h : d ∣ a * derivative i d) :
     ∀ k : Nat, d ^ (k + 1) ∣
@@ -539,6 +542,8 @@ private theorem pow_succ_dvd_mul_derivative (i : Fin n)
           _ = x * (d ^ (k + 1) * d) := by grind
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- In characteristic zero, the derivative in `x_i` of a polynomial in which `x_i` occurs is
+nonzero. -/
 private theorem derivative_ne_zero_of_mem_vars [NatNoZero R]
     {m : Nat} {order : Mono (m + 1) → Mono (m + 1) → Ordering}
     [Std.TransCmp order] [Std.LawfulEqCmp order]
@@ -743,6 +748,8 @@ private theorem natCast_choose_prime_eq_zero {S : Type u}
     Lean.Grind.Semiring.zero_mul] at hcast
   exact hcast
 
+/-- In a nontrivial ring where the prime `prime` is zero, a natural number that is zero in the
+ring is divisible by `prime`. -/
 private theorem prime_dvd_of_natCast_eq_zero {S : Type u}
     [Lean.Grind.CommRing S] {prime value : Nat}
     (hprime : Hex.Nat.Prime prime) (hchar : (prime : S) = 0)
@@ -765,27 +772,34 @@ private theorem prime_dvd_of_natCast_eq_zero {S : Type u}
     (1 : S) = ((1 : Nat) : S) := Lean.Grind.Semiring.natCast_one.symm
     _ = 0 := hcast.symm
 
+/-- The power `a ^ k`, computed by repeated multiplication on the right. -/
 private def sqfPow {S : Type u} [One S] [Mul S] (a : S) : Nat → S
   | 0 => 1
   | k + 1 => sqfPow a k * a
 
+/-- `sqfPow` peels a factor on the left: `a ^ (k + 1) = a * a ^ k`. -/
 private theorem sqfPow_succ_left {S : Type u} [Lean.Grind.CommRing S]
     (a : S) (k : Nat) : sqfPow a (k + 1) = a * sqfPow a k := by
   rw [sqfPow, Lean.Grind.CommSemiring.mul_comm]
 
+/-- `sqfPow a 0 = 1`. -/
 private theorem sqfPow_zero {S : Type u} [Lean.Grind.CommRing S]
     (a : S) : sqfPow a 0 = 1 := rfl
 
+/-- The binomial term `choose degree k * a ^ (degree - k) * b ^ k`. -/
 private def sqfBinomTerm {S : Type u} [Lean.Grind.CommRing S]
     (a b : S) (degree k : Nat) : S :=
   (Hex.Nat.choose degree k : S) *
     (sqfPow a (degree - k) * sqfPow b k)
 
+/-- The partial binomial sum of the terms `sqfBinomTerm a b degree j` for `j < k`. -/
 private def sqfBinomSum {S : Type u} [Lean.Grind.CommRing S]
     (a b : S) (degree : Nat) : Nat → S
   | 0 => 0
   | k + 1 => sqfBinomSum a b degree k + sqfBinomTerm a b degree k
 
+/-- The `0`-th binomial term of degree `degree + 1` is `a` times the `0`-th term of degree
+`degree`. -/
 private theorem sqfBinomTerm_succ_zero {S : Type u}
     [Lean.Grind.CommRing S] (a b : S) (degree : Nat) :
     sqfBinomTerm a b (degree + 1) 0 = a * sqfBinomTerm a b degree 0 := by
@@ -794,6 +808,9 @@ private theorem sqfBinomTerm_succ_zero {S : Type u}
     Nat.sub_zero, sqfPow_zero, Lean.Grind.Semiring.mul_one,
     Lean.Grind.Semiring.one_mul, sqfPow_succ_left]
 
+/-- Pascal's rule for binomial terms: for `k ≤ degree`, the `(k + 1)`-th term of degree
+`degree + 1` is `a` times the `(k + 1)`-th term plus `b` times the `k`-th term of degree
+`degree`. -/
 private theorem sqfBinomTerm_succ_succ {S : Type u}
     [Lean.Grind.CommRing S] (a b : S) {degree k : Nat} (hk : k ≤ degree) :
     sqfBinomTerm a b (degree + 1) (k + 1) =
@@ -819,6 +836,9 @@ private theorem sqfBinomTerm_succ_succ {S : Type u}
     rw [hsub1, hsub2, sqfPow_succ_left, sqfPow_succ_left]
     grind
 
+/-- Pascal's rule for partial binomial sums: for `count ≤ degree + 1`, the sum of the first
+`count + 1` terms of degree `degree + 1` is `a` times the corresponding sum of degree
+`degree` plus `b` times the sum of its first `count` terms. -/
 private theorem sqfBinomSum_succ_row {S : Type u}
     [Lean.Grind.CommRing S] (a b : S) (degree count : Nat)
     (hcount : count ≤ degree + 1) :
@@ -839,6 +859,7 @@ private theorem sqfBinomSum_succ_row {S : Type u}
       rw [hsum]
       grind
 
+/-- The binomial sum of degree `degree` gains nothing past its last term `degree`. -/
 private theorem sqfBinomSum_top_succ {S : Type u}
     [Lean.Grind.CommRing S] (a b : S) (degree : Nat) :
     sqfBinomSum a b degree (degree + 1 + 1) =
@@ -851,6 +872,8 @@ private theorem sqfBinomSum_top_succ {S : Type u}
   rw [htop]
   exact Lean.Grind.AddCommMonoid.add_zero _
 
+/-- The binomial theorem for `sqfPow`: `(a + b) ^ degree` is the sum of the terms
+`choose degree k * a ^ (degree - k) * b ^ k` for `k ≤ degree`. -/
 private theorem sqfPow_add_binom {S : Type u} [Lean.Grind.CommRing S]
     (a b : S) (degree : Nat) :
     sqfPow (a + b) degree = sqfBinomSum a b degree (degree + 1) := by
@@ -866,6 +889,7 @@ private theorem sqfPow_add_binom {S : Type u} [Lean.Grind.CommRing S]
         sqfBinomSum_top_succ a b degree]
       grind
 
+/-- The `0`-th binomial term of degree `prime` is `a ^ prime`. -/
 private theorem sqfBinomTerm_prime_zero {S : Type u}
     [Lean.Grind.CommRing S] (a b : S) (prime : Nat) :
     sqfBinomTerm a b prime 0 = sqfPow a prime := by
@@ -874,6 +898,7 @@ private theorem sqfBinomTerm_prime_zero {S : Type u}
     Nat.sub_zero, sqfPow_zero]
   grind
 
+/-- The last binomial term of degree `prime` is `b ^ prime`. -/
 private theorem sqfBinomTerm_prime_top {S : Type u}
     [Lean.Grind.CommRing S] (a b : S) (prime : Nat) :
     sqfBinomTerm a b prime prime = sqfPow b prime := by
@@ -882,6 +907,8 @@ private theorem sqfBinomTerm_prime_top {S : Type u}
     Nat.sub_self, sqfPow_zero]
   grind
 
+/-- In characteristic `prime`, every binomial term of degree `prime` strictly between the first
+and the last vanishes, since `prime` divides the binomial coefficient. -/
 private theorem sqfBinomTerm_prime_middle {S : Type u}
     [Lean.Grind.CommRing S] {prime : Nat} (hprime : Hex.Nat.Prime prime)
     (hchar : (prime : S) = 0) (a b : S) {k : Nat}
@@ -891,6 +918,8 @@ private theorem sqfBinomTerm_prime_middle {S : Type u}
   rw [natCast_choose_prime_eq_zero hprime hchar hk0 hkp]
   exact Lean.Grind.Semiring.zero_mul _
 
+/-- In characteristic `prime`, any partial binomial sum of degree `prime` that stops before the
+last term is `a ^ prime`. -/
 private theorem sqfBinomSum_prime_middle {S : Type u}
     [Lean.Grind.CommRing S] {prime : Nat} (hprime : Hex.Nat.Prime prime)
     (hchar : (prime : S) = 0) (a b : S) {count : Nat}
@@ -907,6 +936,7 @@ private theorem sqfBinomSum_prime_middle {S : Type u}
           (by omega : 0 < count + 1) (by omega)]
       grind
 
+/-- The Frobenius identity `(a + b) ^ p = a ^ p + b ^ p` in characteristic `p`, for `sqfPow`. -/
 private theorem sqfPow_add_prime {S : Type u} [Lean.Grind.CommRing S]
     {prime : Nat} (hprime : Hex.Nat.Prime prime)
     (hchar : (prime : S) = 0) (a b : S) :
@@ -919,6 +949,7 @@ private theorem sqfPow_add_prime {S : Type u} [Lean.Grind.CommRing S]
     simpa [Nat.sub_add_cancel hprimePos] using h
   rw [hmiddle, sqfBinomTerm_prime_top]
 
+/-- `sqfPow` agrees with the ring power. -/
 private theorem sqfPow_eq_pow {S : Type u} [Lean.Grind.CommRing S]
     (a : S) (k : Nat) : sqfPow a k = a ^ k := by
   induction k with
@@ -926,6 +957,7 @@ private theorem sqfPow_eq_pow {S : Type u} [Lean.Grind.CommRing S]
   | succ k ih =>
       rw [sqfPow, ih, Lean.Grind.Semiring.pow_succ]
 
+/-- The Frobenius identity `(a + b) ^ p = a ^ p + b ^ p` in characteristic `p`. -/
 private theorem pow_add_prime {S : Type u} [Lean.Grind.CommRing S]
     {prime : Nat} (hprime : Hex.Nat.Prime prime)
     (hchar : (prime : S) = 0) (a b : S) :
@@ -933,6 +965,7 @@ private theorem pow_add_prime {S : Type u} [Lean.Grind.CommRing S]
   rw [← sqfPow_eq_pow, ← sqfPow_eq_pow, ← sqfPow_eq_pow]
   exact sqfPow_add_prime hprime hchar a b
 
+/-- The `k`-th power of the term `c · m` is `c ^ k · m ^ k`. -/
 private theorem mvMonomial_pow {S : Type u} [Lean.Grind.CommRing S]
     [DecidableEq S] [BEq S] [LawfulBEq S]
     (m : Mono n) (c : S) (k : Nat) :
@@ -953,9 +986,11 @@ private theorem mvMonomial_pow {S : Type u} [Lean.Grind.CommRing S]
           rw [Mono.one_scale]
         _ = Mono.scale (k + 1) m := (Mono.add_scale k 1 m).symm
 
+/-- The monomial whose exponents are those of `m` divided by `prime`, rounding down. -/
 private def monoDiv (prime : Nat) (m : Mono n) : Mono n :=
   Hex.Vector.ofFn' fun i => m[i] / prime
 
+/-- Each exponent of `monoDiv prime m` is the corresponding exponent of `m` divided by `prime`. -/
 private theorem get_monoDiv (prime : Nat) (m : Mono n)
     (i : Fin n) : (monoDiv prime m)[i] = m[i] / prime := by
   unfold monoDiv
@@ -963,6 +998,8 @@ private theorem get_monoDiv (prime : Nat) (m : Mono n)
     m[i] / prime
   rw [Hex.Vector.getElem_ofFn' _ i.val i.isLt]
 
+/-- If `prime` divides every exponent of `m`, then `m` is the `prime`-th power of
+`monoDiv prime m`. -/
 private theorem scale_monoDiv {prime : Nat}
     (m : Mono n) (hdiv : ∀ i : Fin n, prime ∣ m[i]) :
     Mono.scale prime (monoDiv prime m) = m := by
@@ -975,6 +1012,7 @@ private theorem scale_monoDiv {prime : Nat}
     exact Nat.div_mul_cancel (hdiv j)
   exact hgoal
 
+/-- The polynomial `Σ c * x^m` over a list of `(m, c)` terms. -/
 private def termSum {S : Type u} [Lean.Grind.CommRing S]
     [DecidableEq S] [BEq S] [LawfulBEq S]
     (terms : List (Mono n × S)) : MvPoly n S cmp :=
@@ -982,6 +1020,7 @@ private def termSum {S : Type u} [Lean.Grind.CommRing S]
   | [] => 0
   | term :: rest => monomial term.1 term.2 + termSum rest
 
+/-- Folding `addMonomial` over `terms` from `acc` gives `acc` plus the sum of the terms. -/
 private theorem foldTerms_eq_add_sum {S : Type u} [Lean.Grind.CommRing S]
     [DecidableEq S] [BEq S] [LawfulBEq S]
     (terms : List (Mono n × S)) (acc : MvPoly n S cmp) :
@@ -992,6 +1031,7 @@ private theorem foldTerms_eq_add_sum {S : Type u} [Lean.Grind.CommRing S]
   | cons term rest ih =>
       rw [List.foldl_cons, ih, addMonomial_eq, termSum, add_assoc]
 
+/-- A polynomial is the sum of its own terms. -/
 private theorem termSum_termsList {S : Type u} [Lean.Grind.CommRing S]
     [DecidableEq S] [BEq S] [LawfulBEq S]
     (p : MvPoly n S cmp) : termSum p.termsList = p := by
@@ -1004,6 +1044,8 @@ private theorem termSum_termsList {S : Type u} [Lean.Grind.CommRing S]
       intro m
       rw [coeff_ofTerms, coeff_terms]
 
+/-- Frobenius on a sum of terms: in characteristic `prime`, the `prime`-th power of
+`Σ c · m` is `Σ c ^ prime · m ^ prime`. -/
 private theorem termSum_map_add_prime {S : Type u}
     [Lean.Grind.CommRing S] [DecidableEq S] [BEq S] [LawfulBEq S]
     {prime : Nat} (hprime : Hex.Nat.Prime prime)
@@ -1033,17 +1075,21 @@ private theorem termSum_map_add_prime {S : Type u}
             (Mono.scale prime term.1, term.2 ^ prime))
       rw [pow_add_prime hprime hcharPoly, mvMonomial_pow, ih]
 
+/-- A chosen `prime`-th root of `a` in a ring where every element has a `prime`-th root. -/
 private noncomputable def perfectCoeffRoot {S : Type u}
     [Lean.Grind.CommRing S] {prime : Nat}
     (hperfect : ∀ a : S, ∃ b : S, b ^ prime = a) (a : S) : S :=
   Classical.choose (hperfect a)
 
+/-- The chosen root `perfectCoeffRoot hperfect a` is a `prime`-th root of `a`. -/
 private theorem perfectCoeffRoot_pow {S : Type u}
     [Lean.Grind.CommRing S] {prime : Nat}
     (hperfect : ∀ a : S, ∃ b : S, b ^ prime = a) (a : S) :
     (perfectCoeffRoot hperfect a) ^ prime = a :=
   Classical.choose_spec (hperfect a)
 
+/-- The term-by-term `prime`-th root of `p` over the fraction field: each term `c * x^m` becomes
+a chosen `prime`-th root of `c` times `x^(m / prime)`. -/
 private noncomputable def perfectPolyRoot
     [Div R] [ExactDivLaws R] [Hex.Fraction.NonzeroOne R]
     {prime : Nat}
@@ -1055,6 +1101,8 @@ private noncomputable def perfectPolyRoot
       perfectCoeffRoot hperfect (Hex.Fraction.ofCoeff term.2)))
 
 omit [LawfulBezoutOps R] [GcdProducer R] [LawfulGcdOps R] [Dvd R] [BezoutOps R] in
+/-- The embedding into the fraction field sends the term `c · m` to the term `c · m` with `c`
+embedded. -/
 private theorem fractionMap_monomial
     [Div R] [ExactDivLaws R] [Hex.Fraction.NonzeroOne R]
     (m : Mono n) (c : R) :
@@ -1071,6 +1119,7 @@ private theorem fractionMap_monomial
     exact (Hex.Fraction.ofCoeff_eq_zero_iff _).mpr rfl
 
 omit [LawfulBezoutOps R] [GcdProducer R] [LawfulGcdOps R] [Dvd R] [BezoutOps R] in
+/-- The embedding into the fraction field commutes with sums of terms. -/
 private theorem fractionMap_termSum
     [Div R] [ExactDivLaws R] [Hex.Fraction.NonzeroOne R]
     (terms : List (Mono n × R)) :
@@ -1091,6 +1140,8 @@ private theorem fractionMap_termSum
       rw [fractionMap_add, fractionMap_monomial, ih]
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- When `prime` is a prime that vanishes in the fraction field and every partial derivative of
+`p` is zero, every exponent of every term of `p` is divisible by `prime`. -/
 private theorem exponent_dvd_of_derivatives_zero
     [Div R] [ExactDivLaws R] [Hex.Fraction.NonzeroOne R]
     {prime : Nat} (hprime : Hex.Nat.Prime prime)
@@ -1128,6 +1179,9 @@ private theorem exponent_dvd_of_derivatives_zero
     (fun h => Lean.Grind.Field.zero_ne_one h.symm) hcastF
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- If `prime` is a prime vanishing in the fraction field, every element of the fraction field
+has a `prime`-th root, and every partial derivative of `p` is zero, then
+`perfectPolyRoot hperfect p` is a `prime`-th root of `fractionMap p`. -/
 private theorem perfectPolyRoot_pow
     [Div R] [ExactDivLaws R] [Hex.Fraction.NonzeroOne R]
     {prime : Nat} (hprime : Hex.Nat.Prime prime)
@@ -1363,6 +1417,7 @@ theorem mv_one_pow :
   | succ k ih => rw [MvPoly.pow_succ, ih, MvPoly.one_mul]
 
 omit [LawfulBezoutOps R] [GcdProducer R] in
+/-- The square of a primitive polynomial is primitive. -/
 private theorem primitive_mul_self
     {p : MvPoly n R cmp} (hprimitive : Primitive p) :
     Primitive (p * p) := by
@@ -1382,6 +1437,7 @@ theorem primitive_mul
     content_eq_one_of_primitive hq, Lean.Grind.Semiring.one_mul]
 
 omit [LawfulBezoutOps R] [GcdProducer R] [LawfulGcdOps R] [Dvd R] [BezoutOps R] in
+/-- A polynomial that becomes a unit over the fraction field is a constant. -/
 private theorem isConst_of_fractionMap_unit
     [Div R] [ExactDivLaws R] [Hex.Fraction.NonzeroOne R]
     (p : MvPoly n R cmp)

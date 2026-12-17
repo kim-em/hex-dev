@@ -22,13 +22,20 @@ namespace Hex.MvPoly.KernelTests
 open Hex
 open scoped Hex
 
+/-- The bivariate integer polynomial ring used by these tests. -/
 abbrev P := MvPoly 2 Int Mono.lex
+/-- The univariate integer polynomial ring used by these tests. -/
 abbrev P1 := MvPoly 1 Int Mono.lex
 
+/-- The variable `x = x_0`. -/
 @[expose] def x : P := X 0
+/-- The variable `y = x_1`. -/
 @[expose] def y : P := X 1
+/-- The polynomial `x + y`. -/
 @[expose] def left : P := x + y
+/-- The polynomial `x - y`. -/
 @[expose] def right : P := x - y
+/-- The product `(x + y) * (x - y)`. -/
 @[expose] def product : P := left * right
 
 #guard divExact? product left == some right
@@ -43,6 +50,7 @@ example : divMod product 0 = (0, product) := by
 
 #guard divMod product left == (right, 0)
 
+/-- The univariate polynomial `x + 2`, embedded as a constant in `x_0` below. -/
 @[expose] def lower : P1 := X 0 + C 2
 
 #guard toUnivariate 0 Mono.lex

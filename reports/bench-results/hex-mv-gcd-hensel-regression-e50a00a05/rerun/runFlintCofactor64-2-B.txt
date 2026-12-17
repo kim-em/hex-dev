@@ -1,0 +1,11 @@
+Hex.MvGcdBench.ComparatorCases.runFlintCofactor64    [fixed] repeats=3
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f9800b9-dirty, 2026-12-17T04:57:23Z, host=hex-build
+  repeat 0  13.913 ms  (×2^4, total 222.606 ms)
+  repeat 1  13.707 ms  (×2^4, total 219.315 ms)
+  repeat 2  13.678 ms  (×2^4, total 218.845 ms)
+  median: 13.707 ms    min: 13.678 ms    max: 13.913 ms
+  hash: all repeats agree
+  observed hash: 0xb1205f7d916b1032
+  expected hash: matches
+  peak RSS: 78_156 kB..78_620 kB (across 3 ok repeat(s))
+exported to OUT/runFlintCofactor64-2-B.json

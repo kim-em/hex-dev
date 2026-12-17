@@ -38,6 +38,8 @@ variable {n : Nat}
 
 /-! # A unit leading coefficient blocks inverses modulo a prime -/
 
+/-- Reading an entry of a mapped array, with default `0`, applies a zero-preserving map to the
+entry read from the original array. -/
 private theorem arrayMap_getD' {R S : Type} [Zero R] [Zero S]
     (f : R → S) (hzero : f 0 = 0) (a : Array R) (k : Nat) :
     (a.map f).getD k 0 = f (a.getD k 0) := by
@@ -57,6 +59,8 @@ theorem int_prime_dvd_mul {p : Nat} (hp : Hex.Nat.Prime p) {a b : Int}
 private def residues (p : Nat) (f : ZPoly) : ZPoly :=
   DensePoly.ofCoeffs (f.toArray.map fun c => c % (p : Int))
 
+/-- Each coefficient of `residues p f` is the corresponding coefficient of `f` reduced modulo
+`p`. -/
 private theorem residues_coeff (p : Nat) (f : ZPoly) (t : Nat) :
     (residues p f).coeff t = f.coeff t % (p : Int) := by
   unfold residues
@@ -130,17 +134,21 @@ theorem no_inverse_mod_prime {p : Nat} (hp : Hex.Nat.Prime p) {G H : ZPoly}
 
 /-! # Common divisors of the complementary products -/
 
+/-- The executable addition `zAdd` is ring addition. -/
 private theorem zAdd_eq (f g : ZPoly) : zAdd f g = f + g :=
   (DensePoly.add_eq_addImpl f g).symm
 
+/-- The executable subtraction `zSub` is ring subtraction. -/
 private theorem zSub_eq (f g : ZPoly) : zSub f g = f - g :=
   (DensePoly.sub_eq_subImpl f g).symm
 
+/-- A divisor of `a` divides `a * b`. -/
 private theorem dvd_mul_of_left {d a : ZPoly} (b : ZPoly) (h : d ∣ a) :
     d ∣ a * b := by
   rw [DensePoly.mul_comm_poly]
   exact DensePoly.dvd_mul_left_poly b h
 
+/-- A polynomial dividing the start or some element of `l` divides the left fold of `zMul`. -/
 private theorem dvd_foldl_mul {d : ZPoly} :
     ∀ (l : List ZPoly) (init : ZPoly), (d ∣ init ∨ ∃ x ∈ l, d ∣ x) →
       d ∣ l.foldl zMul init
@@ -157,6 +165,8 @@ private theorem dvd_foldl_mul {d : ZPoly} :
         · exact Or.inl (by rw [zMul_eq]; exact DensePoly.dvd_mul_left_poly init hdx)
         · exact Or.inr ⟨x, hx, hdx⟩
 
+/-- A polynomial dividing the start or some element of `l` divides the left fold that multiplies
+each element on the left. -/
 private theorem dvd_foldl_mul_rev {d : ZPoly} :
     ∀ (l : List ZPoly) (init : ZPoly), (d ∣ init ∨ ∃ x ∈ l, d ∣ x) →
       d ∣ l.foldl (fun s x => zMul x s) init
@@ -217,6 +227,7 @@ theorem dvd_complements {d : ZPoly} {xs : List ZPoly} {j k : Nat}
     rw [← hget]
     exact List.getElem_mem hidx
 
+/-- A common divisor of all bases divides every partial-fraction combination of them. -/
 private theorem dvd_uniCombination {d : ZPoly} (coeffs bases : List ZPoly)
     (h : ∀ b ∈ bases, d ∣ b) : d ∣ uniCombination coeffs bases := by
   unfold uniCombination
@@ -332,10 +343,12 @@ theorem coeffsDivisible_coeff {q : Nat} {f : ZPoly}
 
 /-! # Gauss descent and rational coprimality -/
 
+/-- The rational image of a nonzero integer polynomial is nonzero. -/
 private theorem toRatPoly_ne_zero {F : ZPoly} (hF : F ≠ 0) :
     ZPoly.toRatPoly F ≠ 0 :=
   ZPoly.toRatPoly_ne_zero_of_ne_zero F hF
 
+/-- The content of a nonzero integer polynomial is nonzero. -/
 private theorem content_ne_zero {G : ZPoly} (hG : G ≠ 0) :
     ZPoly.content G ≠ 0 := by
   intro h0
@@ -392,6 +405,8 @@ theorem primitive_of_rat_dvd {d : DensePoly Rat} (hd : d ≠ 0)
   refine ⟨G, ?_, hdvd F₁ h₁, hdvd F₂ h₂⟩
   rw [hu, ZPoly.rat_size_scale hu0, ZPoly.size_toRatPoly]
 
+/-- A nonzero constant rational polynomial scaled by the inverse of its leading coefficient is
+`1`. -/
 private theorem scale_inv_const {g : DensePoly Rat} (hg : g.size = 1) :
     DensePoly.scale g.leadingCoeff⁻¹ g = 1 := by
   have hlc : g.leadingCoeff = g.coeff 0 := by
@@ -499,6 +514,8 @@ def Vanish (i : Fin (n + 1)) (K : Nat) (p : MvPoly (n + 1) Int cmp) : Prop :=
 def Within (i : Fin (n + 1)) (K : Nat) (p : MvPoly (n + 1) Int cmp) : Prop :=
   ∀ u, MvPoly.coeff u p ≠ 0 → nonMainDegree i u ≤ K
 
+/-- A sum fold of `f + g` from `a + b` is the sum of the folds of `f` from `a` and of `g` from
+`b`. -/
 private theorem foldl_add_split {α : Type} (f g : α → Nat) :
     ∀ (l : List α) (a b : Nat),
       l.foldl (fun s j => s + (f j + g j)) (a + b) =
@@ -522,6 +539,7 @@ theorem nonMainDegree_mul (i : Fin (n + 1)) (a b : Mono (n + 1)) :
   unfold Mono.degreeOf
   exact Mono.getElem_mul a b _
 
+/-- A left fold adding `f ab` over a list on which `f` vanishes returns its starting value. -/
 private theorem foldl_coeff_zero {l : List (Mono (n + 1) × Mono (n + 1))}
     {f : Mono (n + 1) × Mono (n + 1) → Int} (h : ∀ ab ∈ l, f ab = 0) :
     ∀ acc, l.foldl (fun acc ab => acc + f ab) acc = acc := by
@@ -701,9 +719,11 @@ def emb (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
   MvPoly.ofUnivariate (cmp := cmp) i cmp'
     (denseMapCoeffs (fun c : Int => (MvPoly.C c : MvPoly n Int cmp')) F)
 
+/-- The constant `0` is the zero polynomial. -/
 private theorem C_zero' : (MvPoly.C (0 : Int) : MvPoly n Int cmp') = 0 :=
   MvPoly.C_zero
 
+/-- The constant embedding is additive. -/
 private theorem C_add' (a b : Int) :
     (MvPoly.C (a + b) : MvPoly n Int cmp') = MvPoly.C a + MvPoly.C b := by
   apply MvPoly.ext
@@ -711,6 +731,7 @@ private theorem C_add' (a b : Int) :
   rw [MvPoly.coeff_add, MvPoly.coeff_C, MvPoly.coeff_C, MvPoly.coeff_C]
   split <;> simp
 
+/-- The constant embedding is multiplicative. -/
 private theorem C_mul' (a b : Int) :
     (MvPoly.C (a * b) : MvPoly n Int cmp') = MvPoly.C a * MvPoly.C b := by
   apply MvPoly.ext
@@ -765,6 +786,8 @@ theorem coeff_emb (F : ZPoly) (u : Mono (n + 1)) :
   unfold emb
   rw [h, coeff_denseMapCoeffs _ C_zero', MvPoly.coeff_C]
 
+/-- The `j`-th exponent of a monomial with `x_i` removed is the exponent of the `j`-th remaining
+variable. -/
 private theorem removeVar_getElem (i : Fin (n + 1)) (u : Mono (n + 1))
     (j : Fin n) : (MvPoly.removeVar i u)[j] = u[remainingVar i j] := by
   unfold MvPoly.removeVar remainingVar
@@ -772,6 +795,7 @@ private theorem removeVar_getElem (i : Fin (n + 1)) (u : Mono (n + 1))
   · simp [hlt, Hex.Vector.ofFn']
   · simp [hlt, Hex.Vector.ofFn']
 
+/-- A natural-number sum fold vanishes only if its start and every summand vanish. -/
 private theorem foldl_sum_eq_zero {α : Type} (f : α → Nat) :
     ∀ (l : List α) (a : Nat), l.foldl (fun s j => s + f j) a = 0 →
       a = 0 ∧ ∀ j ∈ l, f j = 0
@@ -785,6 +809,7 @@ private theorem foldl_sum_eq_zero {α : Type} (f : α → Nat) :
       · omega
       · exact h2 j hj
 
+/-- A natural-number sum fold from `0` of vanishing summands is `0`. -/
 private theorem foldl_sum_zero {α : Type} (f : α → Nat) :
     ∀ (l : List α), (∀ j ∈ l, f j = 0) → l.foldl (fun s j => s + f j) 0 = 0
   | [], _ => rfl
@@ -823,6 +848,7 @@ theorem within_emb (F : ZPoly) : Within i 0 (emb (cmp := cmp) i cmp' F) := by
 
 /-! # Images at the origin -/
 
+/-- A nonconstant monomial evaluates to `0` at the origin. -/
 private theorem prod_origin_of_ne {m : Mono n} (hm : m ≠ Mono.zero) :
     Mono.prod (fun _ => (0 : Int)) m = 0 := by
   have hj : ∃ j : Fin n, m[j] ≠ 0 := by
@@ -843,6 +869,8 @@ private theorem prod_origin_of_ne {m : Mono n} (hm : m ≠ Mono.zero) :
   obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero hj
   rw [hk, Lean.Grind.Semiring.pow_succ, Int.mul_zero]
 
+/-- Evaluating at the origin a term list with no constant term adds nothing to the starting
+value: each term `c * x ^ m` with `m ≠ 0` evaluates to `0`. -/
 private theorem foldl_origin_off {L : List (Mono n × Int)}
     (h : ∀ t ∈ L, t.1 ≠ Mono.zero) :
     ∀ acc : Int, L.foldl
@@ -856,6 +884,8 @@ private theorem foldl_origin_off {L : List (Mono n × Int)}
         Int.add_zero]
       exact ih (fun x hx => h x (List.mem_cons_of_mem t hx)) acc
 
+/-- Evaluating at the origin a term list with distinct monomials adds exactly the coefficient of
+its constant term `t₀` to the starting value. -/
 private theorem foldl_origin_on {L : List (Mono n × Int)}
     (hnd : (L.map Prod.fst).Nodup) {t₀ : Mono n × Int} (ht₀ : t₀ ∈ L)
     (hzero : t₀.1 = Mono.zero) :
@@ -957,6 +987,8 @@ theorem coeff_eq_of_top {P Q : MvPoly (n + 1) Int cmp} {d : Nat}
 
 /-! # Main-degree cancellation -/
 
+/-- A dense polynomial with a nonzero coefficient at `s` and only zero coefficients above `s` has
+size `s + 1`. -/
 private theorem size_eq_succ {S : Type} [Zero S] [DecidableEq S]
     {p : DensePoly S} {s : Nat} (hs : p.coeff s ≠ 0)
     (habove : ∀ k, s < k → p.coeff k = 0) : p.size = s + 1 := by
@@ -968,6 +1000,7 @@ private theorem size_eq_succ {S : Type} [Zero S] [DecidableEq S]
       (habove (p.size - 1) (by omega))
   · exact absurd (DensePoly.coeff_eq_zero_of_size_le p hle) hs
 
+/-- The constant of a nonzero integer is nonzero. -/
 private theorem C_ne_zero {c : Int} (hc : c ≠ 0) :
     (MvPoly.C c : MvPoly n Int cmp') ≠ 0 := by
   intro h
@@ -975,6 +1008,7 @@ private theorem C_ne_zero {c : Int} (hc : c ≠ 0) :
   rw [MvPoly.coeff_C, MvPoly.coeff_zero] at this
   exact hc (by simpa using this)
 
+/-- A nonzero polynomial has a nonzero coefficient. -/
 private theorem exists_coeff_ne {c : MvPoly n Int cmp'} (hc : c ≠ 0) :
     ∃ m, MvPoly.coeff m c ≠ 0 := by
   apply Classical.byContradiction
@@ -1039,6 +1073,7 @@ theorem eq_zero_of_top {F : ZPoly} (hF : 0 < F.size) {Y : MvPoly (n + 1) Int cmp
   · exact hlc h1
   · exact hm h1
 
+/-- Removing a variable from the zero monomial gives the zero monomial. -/
 private theorem removeVar_zero (i : Fin (n + 1)) :
     MvPoly.removeVar i (Mono.zero : Mono (n + 1)) = Mono.zero := by
   apply Vector.ext
@@ -1047,6 +1082,7 @@ private theorem removeVar_zero (i : Fin (n + 1)) :
     (Mono.zero : Mono n)[(⟨j, hj⟩ : Fin n)]
   rw [removeVar_getElem, Mono.getElem_zero, Mono.getElem_zero]
 
+/-- Every exponent of the zero monomial is `0`. -/
 private theorem degreeOf_mono_zero (i : Fin (n + 1)) :
     Mono.degreeOf i (Mono.zero : Mono (n + 1)) = 0 := by
   unfold Mono.degreeOf
@@ -1076,6 +1112,7 @@ theorem emb_C (N : Int) :
 
 /-! # Integer Bezout relations between images -/
 
+/-- The rational image of integer polynomials is additive. -/
 private theorem toRatPoly_add (F G : ZPoly) :
     ZPoly.toRatPoly (F + G) = ZPoly.toRatPoly F + ZPoly.toRatPoly G := by
   apply DensePoly.ext_coeff
@@ -1084,6 +1121,7 @@ private theorem toRatPoly_add (F G : ZPoly) :
     DensePoly.coeff_add_semiring, ZPoly.coeff_toRatPoly, ZPoly.coeff_toRatPoly]
   simp
 
+/-- The rational image of integer polynomials is injective. -/
 private theorem toRatPoly_inj {F G : ZPoly}
     (h : ZPoly.toRatPoly F = ZPoly.toRatPoly G) : F = G := by
   apply DensePoly.ext_coeff
@@ -1121,6 +1159,7 @@ theorem int_bezout {F G : ZPoly}
         (u * ZPoly.toRatPoly F + v * ZPoly.toRatPoly G) := by grind
     _ = _ := by rw [huv]; grind
 
+/-- The constant `1` is the polynomial `1`. -/
 private theorem C_one' : (MvPoly.C (1 : Int) : MvPoly n Int cmp') = 1 := by
   apply MvPoly.ext
   intro m
@@ -1172,6 +1211,9 @@ theorem within_add {i : Fin (n + 1)} {K : Nat}
   · exact hB u (by omega)
   · exact hA u ha
 
+/-- The identity behind one level of the uniqueness induction: with the scalar Bezout relation
+`U * E + V * Cj = N` and `Q * RQ = P * RP`, `N * (Q - P) + E * (V * (RQ - RP) - U * (Q - P))`
+equals `-(V * ((Q - P) * (RQ - Cj) + (P - E) * (RQ - RP)))`. -/
 private theorem step_identity {Q P RQ RP Cj E U V : MvPoly (n + 1) Int cmp}
     {N : Int} (hB : U * E + V * Cj = MvPoly.C N) (h0 : Q * RQ = P * RP) :
     MvPoly.C N * (Q - P) + E * (V * (RQ - RP) - U * (Q - P)) =
@@ -1253,6 +1295,8 @@ private theorem step {K : Nat} {Q P RQ RP Cj U V : MvPoly (n + 1) Int cmp}
   rw [hcT, ite_eq_left (by omega)] at this
   exact hu this
 
+/-- A relation holding between corresponding entries of two lists still holds between the
+corresponding entries after erasing the same index from both. -/
 private theorem eraseIdx_pair {α : Type} {Q P : List α} (j : Nat)
     (R : α → α → Prop)
     (h : ∀ m (hq : m < Q.length) (hp : m < P.length), R Q[m] P[m]) :
@@ -1325,6 +1369,7 @@ theorem eq_of_lifts {Fs : List ZPoly} {P Q : List (MvPoly (n + 1) Int cmp)}
 
 /-! # The lift input pins down the tuple -/
 
+/-- An in-range `getD` is indexing. -/
 private theorem getD_eq {α : Type} {l : List α} {m : Nat} (d : α) (hm : m < l.length) :
     l.getD m d = l[m] := by
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hm]
@@ -1350,6 +1395,7 @@ theorem firstLeadingImage_none {a : Fin n → Int} :
       | succ m =>
           exact firstLeadingImage_none h m (by simpa using hF) (by simpa using hL)
 
+/-- Horner evaluation of `0` is `0`. -/
 private theorem evalHorner_zero' (a : Fin n → Int) :
     MvPoly.evalHorner a (0 : MvPoly n Int cmp') = 0 := by
   rw [MvPoly.evalHorner_eq, MvPoly.eval_eq]

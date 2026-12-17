@@ -127,6 +127,7 @@ def prefixNonMain (i : Fin (n + 1)) (count : Nat)
     decide (∀ j : Fin n, count ≤ j.val →
       Mono.degreeOf (remainingVar i j) m = 0)
 
+/-- Evaluating the zero monomial gives `1`. -/
 private theorem prod_zero (a : Fin n → Int) :
     Mono.prod a (Mono.zero : Mono n) = 1 := by
   unfold Mono.prod
@@ -355,7 +356,7 @@ def seedTuple? (i : Fin (n + 1))
       some (seed i cmp' (prefixVars 0 L) F :: tail)
   | _, _ => none
 
-/-! The elementary seed laws are Phase-1 proof obligations. -/
+/-! Elementary laws of seeding. -/
 
 /-- If `L` evaluates to the leading coefficient of `F` at `a`, the univariate image
 at `a` of the seed of `F` with leading coefficient `L` is `F`, so seeding

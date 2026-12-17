@@ -69,9 +69,6 @@ theorem C_zero : DensePoly.C (0 : S) = 0 := by
   rw [DensePoly.coeff_C, DensePoly.coeff_zero]
   by_cases hk : k = 0 <;> simp [hk] <;> rfl
 
-/-- The dense constant embedding sends `1` to the unit polynomial. -/
-theorem C_one : DensePoly.C (1 : S) = 1 := rfl
-
 /-- The dense variable `X`. -/
 abbrev dX : DensePoly S := DensePoly.monomial 1 1
 
@@ -866,6 +863,7 @@ theorem MvC_add {k : Nat} {ord : Mono k → Mono k → Ordering}
 
 /-! # Extension of ring homomorphisms -/
 
+/-- An additive map to a ring sends `0` to `0`, given `0 + 0 = 0` in the source. -/
 private theorem hom_zero {A T : Type} [Add A] [Zero A] [Lean.Grind.CommRing T]
     (f : A → T) (hadd : ∀ p q, f (p + q) = f p + f q) (h00 : (0 : A) + 0 = 0) :
     f 0 = 0 := by
@@ -873,6 +871,8 @@ private theorem hom_zero {A T : Type} [Add A] [Zero A] [Lean.Grind.CommRing T]
   rw [h00] at h
   grind
 
+/-- Two additive and multiplicative maps from integer multivariate polynomials to a commutative
+ring that agree on constants and variables agree everywhere. -/
 private theorem hom_ext_aux {T : Type} [Lean.Grind.CommRing T] (n : Nat) :
     ∀ {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
       (φ ψ : MvPoly n Int cmp → T),

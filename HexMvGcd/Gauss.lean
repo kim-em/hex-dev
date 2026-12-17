@@ -340,6 +340,7 @@ variable {R : Type u} [Lean.Grind.CommRing R] [DecidableEq R] [Dvd R]
   [GcdDomainLaws R]
 
 omit [DecidableEq R] in
+/-- A common divisor of `a` and `b` divides `a + b`. -/
 private theorem dvdAdd {d a b : R} (ha : d ∣ a) (hb : d ∣ b) : d ∣ a + b := by
   rcases (GcdDomainLaws.dvd_iff d a).mp ha with ⟨x, hx⟩
   rcases (GcdDomainLaws.dvd_iff d b).mp hb with ⟨y, hy⟩
@@ -349,6 +350,7 @@ private theorem dvdAdd {d a b : R} (ha : d ∣ a) (hb : d ∣ b) : d ∣ a + b :
   grind
 
 omit [DecidableEq R] in
+/-- A common divisor of `a` and `b` divides `a - b`. -/
 private theorem dvdSub {d a b : R} (ha : d ∣ a) (hb : d ∣ b) : d ∣ a - b := by
   rcases (GcdDomainLaws.dvd_iff d a).mp ha with ⟨x, hx⟩
   rcases (GcdDomainLaws.dvd_iff d b).mp hb with ⟨y, hy⟩
@@ -362,14 +364,17 @@ private noncomputable def pairGcd (a b : R) : R :=
   chooseCoeffGcd [a, b]
 
 omit [DecidableEq R] in
+/-- `pairGcd a b` divides `a`. -/
 private theorem pairGcd_left (a b : R) : pairGcd a b ∣ a := by
   exact chooseCoeffGcd_divides [a, b] (by simp)
 
 omit [DecidableEq R] in
+/-- `pairGcd a b` divides `b`. -/
 private theorem pairGcd_right (a b : R) : pairGcd a b ∣ b := by
   exact chooseCoeffGcd_divides [a, b] (by simp)
 
 omit [DecidableEq R] in
+/-- Every common divisor of `a` and `b` divides `pairGcd a b`. -/
 private theorem dvd_pairGcd {a b d : R} (ha : d ∣ a) (hb : d ∣ b) :
     d ∣ pairGcd a b := by
   apply dvd_chooseCoeffGcd
@@ -382,6 +387,7 @@ private theorem dvd_pairGcd {a b d : R} (ha : d ∣ a) (hb : d ∣ b) :
     · contradiction
 
 omit [DecidableEq R] in
+/-- `pairGcd a b` and `pairGcd b a` are associates: each divides the other. -/
 private theorem pairGcd_comm_assoc (a b : R) :
     pairGcd a b ∣ pairGcd b a ∧ pairGcd b a ∣ pairGcd a b := by
   constructor
@@ -389,6 +395,7 @@ private theorem pairGcd_comm_assoc (a b : R) :
   · exact dvd_pairGcd (pairGcd_right b a) (pairGcd_left b a)
 
 omit [DecidableEq R] in
+/-- Replacing the second argument by an associate gives an associate `pairGcd`. -/
 private theorem pairGcd_assoc_right {a b c : R}
     (hbc : b ∣ c) (hcb : c ∣ b) :
     pairGcd a b ∣ pairGcd a c ∧ pairGcd a c ∣ pairGcd a b := by
@@ -403,6 +410,7 @@ private def denseEraseLead (p : DensePoly R) : DensePoly R :=
   p - DensePoly.monomial p.natDegree p.leadingCoeff
 
 omit [Dvd R] [GcdDomainLaws R] in
+/-- A dense polynomial whose coefficients vanish from index `N` on has size at most `N`. -/
 private theorem denseSizeLeOfCoeffZero (p : DensePoly R) (N : Nat)
     (h : ∀ i, N ≤ i → p.coeff i = 0) : p.size ≤ N := by
   by_cases hle : p.size ≤ N
@@ -413,6 +421,7 @@ private theorem denseSizeLeOfCoeffZero (p : DensePoly R) (N : Nat)
       (DensePoly.coeff_last_ne_zero_of_pos_size p (by omega) hzero)
 
 omit [Dvd R] [GcdDomainLaws R] in
+/-- Erasing the leading term of a nonzero dense polynomial strictly lowers its size. -/
 private theorem denseEraseLead_size_lt {p : DensePoly R} (hp : p ≠ 0) :
     (denseEraseLead p).size < p.size := by
   have hpos : 0 < p.size := by
@@ -435,6 +444,8 @@ private theorem denseEraseLead_size_lt {p : DensePoly R} (hp : p ≠ 0) :
       grind
   omega
 
+/-- For nonzero `p` and `q`, erasing the leading term of `p * q` and subtracting
+`denseEraseLead p * q` leaves the leading term of `p` times `denseEraseLead q`. -/
 private theorem denseEraseLead_mul_identity {p q : DensePoly R}
     (hp : p ≠ 0) (hq : q ≠ 0) :
     denseEraseLead (p * q) - denseEraseLead p * q =
@@ -464,6 +475,8 @@ private theorem denseEraseLead_mul_identity {p q : DensePoly R}
     ← DensePoly.monomial_mul_monomial]
   grind
 
+/-- Leading-term erasure of a product, expanded on the right factor: for nonzero `p` and `q`,
+`eraseLead (p q) - p · eraseLead q = eraseLead p · lc(q) X^deg q`. -/
 private theorem denseEraseLead_mul_identity_right {p q : DensePoly R}
     (hp : p ≠ 0) (hq : q ≠ 0) :
     denseEraseLead (p * q) - p * denseEraseLead q =
@@ -493,6 +506,7 @@ private theorem denseEraseLead_mul_identity_right {p q : DensePoly R}
     ← DensePoly.monomial_mul_monomial]
   grind
 
+/-- Every coefficient of `a X^d · p` is divisible by `a`. -/
 private theorem monomial_mul_coeff_dvd (a : R) (degree : Nat)
     (p : DensePoly R) (k : Nat) :
     a ∣ (DensePoly.monomial degree a * p).coeff k := by
@@ -512,6 +526,7 @@ private theorem monomial_mul_coeff_dvd (a : R) (degree : Nat)
     ⟨(DensePoly.monomial degree 1 * p).coeff k, ?_⟩
   rfl
 
+/-- Every coefficient of `p · a X^d` is divisible by `a`. -/
 private theorem mul_monomial_coeff_dvd (a : R) (degree : Nat)
     (p : DensePoly R) (k : Nat) :
     a ∣ (p * DensePoly.monomial degree a).coeff k := by
@@ -557,6 +572,8 @@ theorem dvd_denseContent (p : DensePoly R) (d : R)
   rcases List.mem_map.mp hx with ⟨k, _, rfl⟩
   exact hd k
 
+/-- The list from which `densePrimitivePart` is built has, at index `k`, the `k`-th coefficient
+of `p` divided by the content of `p`. -/
 private theorem getD_map_divideDvd (p : DensePoly R) (k : Nat) :
     (p.toList.map fun a => divideDvd a (denseContent p)).getD k
         (Zero.zero : R) = divideDvd (p.coeff k) (denseContent p) := by
@@ -599,6 +616,7 @@ theorem denseContent_mul_primitivePart (p : DensePoly R) :
     rw [divideDvd, ite_eq_left rfl]
     exact Lean.Grind.Semiring.mul_zero (denseContent p)
 
+/-- The content of a nonzero dense polynomial is nonzero. -/
 private theorem denseContent_ne_zero {p : DensePoly R} (hp : p ≠ 0) :
     denseContent p ≠ 0 := by
   intro hc
@@ -606,6 +624,7 @@ private theorem denseContent_ne_zero {p : DensePoly R} (hp : p ≠ 0) :
   rw [← denseContent_mul_primitivePart p, hc,
     DensePoly.scale_zero_left_semiring]
 
+/-- The primitive part of a nonzero dense polynomial is primitive. -/
 private theorem densePrimitivePart_primitive {p : DensePoly R} (hp : p ≠ 0) :
     DensePrimitive (densePrimitivePart p) := by
   intro d hd
@@ -636,6 +655,7 @@ private theorem densePrimitivePart_primitive {p : DensePoly R} (hp : p ≠ 0) :
   · exact False.elim (hc hzero)
   · grind
 
+/-- Every coefficient of the monomial `a X^d` is divisible by `a`. -/
 private theorem dvd_monomial_coeff (a : R) (degree k : Nat) :
     a ∣ (DensePoly.monomial degree a).coeff k := by
   rw [DensePoly.coeff_monomial]
@@ -693,6 +713,7 @@ private theorem denseContent_lead (p : DensePoly R) :
   exact ⟨hleft, hright⟩
 
 omit [DecidableEq R] in
+/-- A divisor of a unit is a unit. -/
 private theorem unit_of_dvd_unit {a b : R} (hab : a ∣ b)
     (hb : ∃ u, b * u = 1) : ∃ u, a * u = 1 := by
   rcases (GcdDomainLaws.dvd_iff a b).mp hab with ⟨q, hq⟩
@@ -703,6 +724,7 @@ private theorem unit_of_dvd_unit {a b : R} (hab : a ∣ b)
     a * (q * u) = (a * q) * u := (Lean.Grind.Semiring.mul_assoc a q u).symm
     _ = 1 := hu
 
+/-- The content of a primitive dense polynomial is a unit. -/
 private theorem densePrimitive_content_unit {p : DensePoly R}
     (hp : DensePrimitive p) : ∃ u, denseContent p * u = 1 := by
   exact hp (denseContent p) (denseContent_dvd_coeff p)
@@ -799,6 +821,7 @@ private theorem denseContent_scale_assoc (c : R) (p : DensePoly R) :
       grind
   exact ⟨hleft, hright⟩
 
+/-- Scaling a dense polynomial by a nonzero scalar preserves its size. -/
 private theorem denseSize_scale {c : R} (hc : c ≠ 0) (p : DensePoly R) :
     (DensePoly.scale c p).size = p.size := by
   have hle : (DensePoly.scale c p).size ≤ p.size := by
@@ -821,6 +844,7 @@ private theorem denseSize_scale {c : R} (hc : c ≠ 0) (p : DensePoly R) :
         (htop (DensePoly.coeff_eq_zero_of_size_le _ h))
   omega
 
+/-- The content of the zero dense polynomial is `0`. -/
 private theorem denseContent_zero : denseContent (0 : DensePoly R) = 0 := by
   have hzeroDvd : (0 : R) ∣ denseContent (0 : DensePoly R) := by
     apply dvd_denseContent
@@ -1019,6 +1043,7 @@ theorem denseContent_mul_assoc (p q : DensePoly R) :
       rw [← hprod]
       exact ⟨dvdTrans hscale.2 hscaledToS, dvdTrans hsToScaled hscale.1⟩
 
+/-- Scaling by a nonzero scalar is injective on dense polynomials. -/
 private theorem denseScale_cancel {c : R} (hc : c ≠ 0)
     {p q : DensePoly R} (h : DensePoly.scale c p = DensePoly.scale c q) :
     p = q := by
@@ -1033,6 +1058,7 @@ private theorem denseScale_cancel {c : R} (hc : c ≠ 0)
   · grind
 
 omit [Dvd R] [GcdDomainLaws R] in
+/-- Scaling a dense polynomial by `c` is multiplication by the constant `C c`. -/
 private theorem denseScale_eq_C_mul (c : R) (p : DensePoly R) :
     DensePoly.scale c p = DensePoly.C c * p := by
   have hC : DensePoly.scale c (1 : DensePoly R) = DensePoly.C c := by
@@ -1072,6 +1098,8 @@ def Primitive [Lean.Grind.CommRing R] [Dvd R]
     (p : MvPoly n R cmp) : Prop :=
   ∀ d, (∀ c, c ∈ coefficientList p → d ∣ c) → ∃ u, d * u = 1
 
+/-- A scalar dividing every entry of the coefficient list of `p` divides every coefficient of
+`p`, including the zero coefficients of absent monomials. -/
 private theorem commonCoeff [Lean.Grind.CommRing R]
     [Dvd R] [GcdDomainLaws R]
     {p : MvPoly n R cmp} {d : R}
@@ -1111,6 +1139,7 @@ private def primitivePart [Lean.Grind.CommRing R] [DecidableEq R]
   let c := scalarContent p
   if c = 0 then 0 else mapCoeffs (fun a => GcdOps.exactDiv a c) p
 
+/-- A polynomial is its scalar content times its primitive part. -/
 private theorem scalarContent_mul_primitivePart
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [GcdOps R] [LawfulGcdOps R] (p : MvPoly n R cmp) :
@@ -1141,6 +1170,7 @@ private theorem scalarContent_mul_primitivePart
       LawfulGcdOps.exactDiv_cancel q (scalarContent p) hc,
       Lean.Grind.CommSemiring.mul_comm]
 
+/-- The primitive part of a nonzero polynomial has scalar content `1`. -/
 private theorem scalarContent_primitivePart
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [GcdOps R] [LawfulGcdOps R]
@@ -1188,6 +1218,7 @@ private theorem scalarContent_primitivePart
     _ = normalize d := hnorm.symm
     _ = 1 := LawfulGcdOps.normalize_unit d hisUnit
 
+/-- The primitive part of a nonzero polynomial is primitive. -/
 private theorem primitivePart_primitive
     [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
     [Dvd R] [GcdOps R] [LawfulGcdOps R]
@@ -1257,12 +1288,15 @@ theorem fractionMap_injective :
 
 omit [DecidableEq R] [BEq R] [LawfulBEq R] [Dvd R]
     [Hex.Fraction.NonzeroOne R] in
+/-- Every element of the fraction field is the class of some representative. -/
 private theorem fraction_exists_rep (x : Hex.Fraction R) :
     ∃ r : Hex.Fraction.Rep R, Hex.Fraction.ofRep r = x := by
   induction x using Quotient.inductionOn with
   | _ r => exact ⟨r, rfl⟩
 
 omit [BEq R] [LawfulBEq R] [Dvd R] in
+/-- Common denominator: for every list of fractions there is a nonzero `d` such that `d` times
+each entry is the image of an element of `R`. -/
 private theorem clearFractions (xs : List (Hex.Fraction R)) :
     ∃ d : R, d ≠ 0 ∧ ∃ ys : List R, ys.length = xs.length ∧
       ∀ k, Hex.Fraction.ofCoeff (ys.getD k (Zero.zero : R)) =
@@ -1581,6 +1615,8 @@ structure FractionPolyGcd
   greatest : ∀ d, d ∣ f → d ∣ g → d ∣ value
 
 omit [BEq R] [LawfulBEq R] [Dvd R] in
+/-- Over the fraction field, dividing by the nonzero leading coefficient of `q` and multiplying
+back cancels exactly. -/
 private theorem fractionDivCancel
     (q : DensePoly (Hex.Fraction R)) (hq : 0 < q.size) :
     ∀ a, a - (a / q.leadingCoeff) * q.leadingCoeff = 0 := by
@@ -1590,6 +1626,8 @@ private theorem fractionDivCancel
   grind
 
 omit [BEq R] [LawfulBEq R] [Dvd R] in
+/-- Over the fraction field, the Euclidean remainder of `p` by nonzero `q` has smaller size than
+`q`. -/
 private theorem fractionRemSizeLt
     (p q : DensePoly (Hex.Fraction R)) (hq : q ≠ 0) :
     (DensePoly.divMod p q).2.size < q.size := by
@@ -1665,6 +1703,7 @@ theorem fractionPolyGcd_nonempty
       rwa [hr] at hdr
 
 omit [BEq R] [LawfulBEq R] in
+/-- Divisibility of dense polynomials is transitive. -/
 private theorem denseDvdTrans {S : Type u} [Lean.Grind.CommRing S]
     [DecidableEq S] {a b c : DensePoly S} (hab : a ∣ b) (hbc : b ∣ c) :
     a ∣ c := by
@@ -1677,6 +1716,7 @@ private theorem denseDvdTrans {S : Type u} [Lean.Grind.CommRing S]
     _ = a * (x * y) := DensePoly.mul_assoc_poly a x y
 
 omit [BEq R] [LawfulBEq R] [Dvd R] in
+/-- Divisibility of dense polynomials is preserved by the embedding into the fraction field. -/
 private theorem fractionMap_dvd {a b : DensePoly R} (h : a ∣ b) :
     DensePoly.Fraction.map a ∣ DensePoly.Fraction.map b := by
   rcases h with ⟨q, hq⟩
@@ -1684,6 +1724,7 @@ private theorem fractionMap_dvd {a b : DensePoly R} (h : a ∣ b) :
   rw [hq, DensePoly.Fraction.map_mul]
 
 omit [BEq R] [LawfulBEq R] in
+/-- A divisor of a nonzero polynomial over the fraction field also divides its primitive part. -/
 private theorem fractionGcd_dvd_primitivePart [GcdDomainLaws R]
     {H : DensePoly (Hex.Fraction R)}
     {p : DensePoly R} (hp : p ≠ 0)
@@ -1726,6 +1767,7 @@ private theorem fractionGcd_dvd_primitivePart [GcdDomainLaws R]
 
 omit [BEq R] [LawfulBEq R] [Div R] [ExactDivLaws R]
     [Hex.Fraction.NonzeroOne R] in
+/-- The content of a polynomial divides the content of each of its multiples. -/
 private theorem denseContent_dvd_of_dvd [GcdDomainLaws R]
     {a b : DensePoly R} (h : a ∣ b) :
     denseContent a ∣ denseContent b := by
@@ -1739,6 +1781,7 @@ private theorem denseContent_dvd_of_dvd [GcdDomainLaws R]
 
 omit [BEq R] [LawfulBEq R] [Div R] [ExactDivLaws R]
     [Hex.Fraction.NonzeroOne R] in
+/-- The primitive part of a dense polynomial divides it. -/
 private theorem densePrimitivePart_dvd [GcdDomainLaws R] (p : DensePoly R) :
     densePrimitivePart p ∣ p := by
   refine ⟨DensePoly.C (denseContent p), ?_⟩
@@ -2043,6 +2086,7 @@ variable [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
 
 omit [DecidableEq R] [BEq R] [LawfulBEq R] [Dvd R]
     [GcdDomainLaws R] in
+/-- A polynomial in zero variables has no variables. -/
 private theorem vars_eq_nil_zero
     {cmp0 : Mono 0 → Mono 0 → Ordering}
     [Std.TransCmp cmp0] [Std.LawfulEqCmp cmp0]
@@ -2106,6 +2150,7 @@ theorem gcdExists_zero
       (Lean.Grind.CommSemiring.mul_comm (coeff Mono.zero d) q)
 
 omit [Dvd R] [GcdDomainLaws R] in
+/-- Reassembling from a univariate polynomial in `x_0` is multiplicative. -/
 private theorem ofUnivariate_mul_zero
     {m : Nat} {sourceCmp : Mono (m + 1) → Mono (m + 1) → Ordering}
     {cmp' : Mono m → Mono m → Ordering}
@@ -2130,6 +2175,7 @@ private theorem ofUnivariate_mul_zero
     toUnivariate_ofUnivariate, toUnivariate_ofUnivariate]
 
 omit [Dvd R] [GcdDomainLaws R] in
+/-- Reassembling from a univariate polynomial in `x_0` preserves divisibility. -/
 private theorem ofUnivariate_dvd_zero
     {m : Nat} {sourceCmp : Mono (m + 1) → Mono (m + 1) → Ordering}
     {cmp' : Mono m → Mono m → Ordering}
@@ -2150,6 +2196,7 @@ private theorem ofUnivariate_dvd_zero
         ofUnivariate (cmp := sourceCmp) 0 cmp' p := MvPoly.mul_comm _ _
 
 omit [Dvd R] [GcdDomainLaws R] in
+/-- Viewing polynomials as univariate in `x_0` preserves divisibility. -/
 private theorem toUnivariate_dvd_zero
     {m : Nat} {sourceCmp : Mono (m + 1) → Mono (m + 1) → Ordering}
     {cmp' : Mono m → Mono m → Ordering}
@@ -2286,6 +2333,7 @@ variable [Lean.Grind.CommRing R] [DecidableEq R] [BEq R] [LawfulBEq R]
 
 omit [Dvd R] [GcdOps R] [LawfulGcdOps R] [Div R] [ExactDivLaws R]
     [Hex.Fraction.NonzeroOne R] in
+/-- Constants multiply as their coefficients: `C a * C b = C (a * b)`. -/
 private theorem C_mul_C (a b : R) :
     (C a : MvPoly n R cmp) * C b = C (a * b) := by
   change monomial Mono.zero a * monomial Mono.zero b = monomial Mono.zero (a * b)

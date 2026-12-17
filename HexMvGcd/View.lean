@@ -123,6 +123,7 @@ theorem coeff_constIn (i : Fin (n + 1))
     change coeff (removeVar i m) (0 : MvPoly n R cmp') = coeff m 1
     rw [coeff_zero, coeff_one, ite_eq_right hm]
 
+/-- The exponent of `x_i` in a product of monomials is the sum of the exponents. -/
 private theorem degreeOf_mul (i : Fin (n + 1))
     (a b : Mono (n + 1)) :
     Mono.degreeOf i (Mono.mul a b) =
@@ -130,6 +131,8 @@ private theorem degreeOf_mul (i : Fin (n + 1))
   unfold Mono.degreeOf
   exact Mono.getElem_mul a b i
 
+/-- Inserting an exponent of `x_i` is multiplicative: inserting `ea + eb` into `a b` gives the
+product of inserting `ea` into `a` and `eb` into `b`. -/
 private theorem insertVar_mul (i : Fin (n + 1)) (ea eb : Nat)
     (a b : Mono n) :
     insertVar i (ea + eb) (Mono.mul a b) =
@@ -141,6 +144,7 @@ private theorem insertVar_mul (i : Fin (n + 1)) (ea eb : Nat)
   · by_cases hlt : j < i.val <;>
       simp [insertVar, Mono.mul, heq, hlt]
 
+/-- Removing `x_i` from monomials is multiplicative. -/
 private theorem removeVar_mul (i : Fin (n + 1)) (a b : Mono (n + 1)) :
     removeVar i (Mono.mul a b) =
       Mono.mul (removeVar i a) (removeVar i b) := by
@@ -148,6 +152,9 @@ private theorem removeVar_mul (i : Fin (n + 1)) (a b : Mono (n + 1)) :
   intro j hj
   by_cases hlt : j < i.val <;> simp [removeVar, Mono.mul, hlt]
 
+/-- The factorizations of `x_i ^ e · m` into ordered pairs of monomials are, up to permutation,
+the factorizations of `m` with the exponent `e` distributed as `d` and `e - d` over the two
+factors, for `d ≤ e`. -/
 private theorem splits_insertVar_perm (i : Fin (n + 1)) (e : Nat)
     (m : Mono n) :
     ((List.range (e + 1)).flatMap fun d =>
@@ -209,6 +216,8 @@ private theorem splits_insertVar_perm (i : Fin (n + 1)) (e : Nat)
         exact insertVar_removeVar i z.2
 
 
+/-- The factorizations of `m` with exponent zero of `x_i` inserted in both factors are, up to
+permutation, the factorizations of `m` with `x_i ^ 0` inserted. -/
 private theorem splits_insertVar_zero_perm (i : Fin (n + 1)) (m : Mono n) :
     ((Mono.splits m).map fun ab =>
       (insertVar i 0 ab.1, insertVar i 0 ab.2)).Perm
@@ -245,6 +254,8 @@ theorem coeff_constIn_term (i : Fin (n + 1))
         change coeff (removeVar i m) (0 : MvPoly n R cmp') = 0
         rw [coeff_zero]
 
+/-- The factorizations of `x_i ^ e · m` whose first factor is free of `x_i` are, up to
+permutation, the factorizations of `m` with `x_i ^ e` inserted in the second factor. -/
 private theorem splits_const_perm (i : Fin (n + 1)) (e : Nat)
     (m : Mono n) :
     ((Mono.splits m).map fun ab =>
@@ -456,6 +467,7 @@ theorem constIn_mul (i : Fin (n + 1)) (a b : MvPoly n R cmp') :
         exact coeff_zero _
       rw [hz, Lean.Grind.Semiring.mul_zero]
 
+/-- The coefficient at `m` of a sum built by a left fold is the left fold of the coefficients. -/
 private theorem coeff_foldl_add_term
     {cmp0 : Mono n → Mono n → Ordering}
     [Std.TransCmp cmp0] [Std.LawfulEqCmp cmp0]

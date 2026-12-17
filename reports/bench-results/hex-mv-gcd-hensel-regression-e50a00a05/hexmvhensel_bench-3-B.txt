@@ -1,0 +1,272 @@
+Hex.MvHenselBench.runCoefficientSize    expected complexity: (n + 1) * (n + 1)    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f9800b9-dirty, 2026-12-17T04:53:38Z, host=hex-build
+  param  per-call   repeats  C
+      7   1.124 ms  ×2^8     C=17569.438 †
+     15   1.839 ms  ×2^8     C= 7183.758
+     31   2.590 ms  ×2^7     C= 2529.667
+     63   4.322 ms  ×2^6     C= 1055.087
+    127   9.738 ms  ×2^5     C=  594.338
+    255  23.476 ms  ×2^4     C=  358.223
+  verdict: inconclusive (cMin=358.223, cMax=7183.758, β=-1.053, looks faster than declared by ~n^1.053)
+  per-spawn floor (harness self-measurement): 42.303 ms
+  peak RSS: 66_244 kB..67_052 kB (across 6 ok row(s))
+
+Hex.MvHenselBench.runMainDegree    expected complexity: n * n    [warm cache]
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f9800b9-dirty, 2026-12-17T04:53:41Z, host=hex-build
+  param  per-call    repeats  C
+      5  215.721 µs  ×2^11    C=8628.856 †
+     10  424.061 µs  ×2^10    C=4240.617
+     20  821.565 µs  ×2^9     C=2053.914
+     40    1.841 ms  ×2^8     C=1150.714
+     80    4.676 ms  ×2^6     C= 730.557
+  verdict: inconclusive (cMin=730.557, cMax=4240.617, β=-0.845, looks faster than declared by ~n^0.845)
+  per-spawn floor (harness self-measurement): 36.085 ms
+  peak RSS: 66_296 kB..66_712 kB (across 5 ok row(s))
+
+Hex.MvHenselBench.runVariableCount5    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f9800b9-dirty, 2026-12-17T04:53:44Z, host=hex-build
+  repeat 0  990.159 µs  (×2^8, total 253.481 ms)
+  repeat 1  996.799 µs  (×2^8, total 255.181 ms)
+  repeat 2  978.605 µs  (×2^8, total 250.523 ms)
+  repeat 3  987.891 µs  (×2^8, total 252.900 ms)
+  repeat 4  990.766 µs  (×2^8, total 253.636 ms)
+  median: 990.159 µs    min: 978.605 µs    max: 996.799 µs
+  hash: all repeats agree
+  observed hash: 0x1b962cad59ec3cd
+  expected hash: matches
+  peak RSS: 66_160 kB..66_732 kB (across 5 ok repeat(s))
+
+Hex.MvHenselBench.runGrouped6    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f9800b9-dirty, 2026-12-17T04:53:47Z, host=hex-build
+  repeat 0  1.193 ms  (×2^8, total 305.495 ms)
+  repeat 1  1.194 ms  (×2^8, total 305.699 ms)
+  repeat 2  1.196 ms  (×2^8, total 306.084 ms)
+  repeat 3  1.190 ms  (×2^8, total 304.530 ms)
+  repeat 4  1.196 ms  (×2^8, total 306.190 ms)
+  median: 1.194 ms    min: 1.190 ms    max: 1.196 ms
+  hash: all repeats agree
+  observed hash: 0x7a7fa43a194487c2
+  expected hash: matches
+  peak RSS: 66_308 kB..66_748 kB (across 5 ok repeat(s))
+
+Hex.MvHenselBench.runVariableCount6    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f9800b9-dirty, 2026-12-17T04:53:51Z, host=hex-build
+  repeat 0  2.808 ms  (×2^7, total 359.370 ms)
+  repeat 1  2.759 ms  (×2^7, total 353.194 ms)
+  repeat 2  2.805 ms  (×2^7, total 359.081 ms)
+  repeat 3  2.834 ms  (×2^7, total 362.802 ms)
+  repeat 4  2.786 ms  (×2^7, total 356.654 ms)
+  median: 2.805 ms    min: 2.759 ms    max: 2.834 ms
+  hash: all repeats agree
+  observed hash: 0xdd6234d1b950ee06
+  expected hash: matches
+  peak RSS: 66_164 kB..66_876 kB (across 5 ok repeat(s))
+
+Hex.MvHenselBench.runFactorCount6    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f9800b9-dirty, 2026-12-17T04:53:56Z, host=hex-build
+  repeat 0  444.746 µs  (×2^9, total 227.710 ms)
+  repeat 1  445.890 µs  (×2^9, total 228.296 ms)
+  repeat 2  439.675 µs  (×2^9, total 225.114 ms)
+  repeat 3  458.504 µs  (×2^9, total 234.754 ms)
+  repeat 4  451.062 µs  (×2^9, total 230.944 ms)
+  median: 445.890 µs    min: 439.675 µs    max: 458.504 µs
+  hash: all repeats agree
+  observed hash: 0x75c8ed59bbcb0fb2
+  expected hash: matches
+  peak RSS: 66_200 kB..67_036 kB (across 5 ok repeat(s))
+
+Hex.MvHenselBench.runGrouped4    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f9800b9-dirty, 2026-12-17T04:53:59Z, host=hex-build
+  repeat 0  930.978 µs  (×2^8, total 238.331 ms)
+  repeat 1  931.498 µs  (×2^8, total 238.464 ms)
+  repeat 2  925.986 µs  (×2^8, total 237.052 ms)
+  repeat 3  943.159 µs  (×2^8, total 241.449 ms)
+  repeat 4  940.339 µs  (×2^8, total 240.727 ms)
+  median: 931.498 µs    min: 925.986 µs    max: 943.159 µs
+  hash: all repeats agree
+  observed hash: 0x38e6a93ca8cef7f3
+  expected hash: matches
+  peak RSS: 66_316 kB..66_776 kB (across 5 ok repeat(s))
+
+Hex.MvHenselBench.runGrouped2    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f9800b9-dirty, 2026-12-17T04:54:03Z, host=hex-build
+  repeat 0  891.194 µs  (×2^8, total 228.146 ms)
+  repeat 1  903.535 µs  (×2^8, total 231.305 ms)
+  repeat 2  891.721 µs  (×2^8, total 228.281 ms)
+  repeat 3  897.284 µs  (×2^8, total 229.705 ms)
+  repeat 4  884.327 µs  (×2^8, total 226.388 ms)
+  median: 891.721 µs    min: 884.327 µs    max: 903.535 µs
+  hash: all repeats agree
+  observed hash: 0x6835abb2327727ba
+  expected hash: matches
+  peak RSS: 66_720 kB..67_044 kB (across 5 ok repeat(s))
+
+Hex.MvHenselBench.runLeading2    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f9800b9-dirty, 2026-12-17T04:54:06Z, host=hex-build
+  repeat 0  280.415 µs  (×2^10, total 287.145 ms)
+  repeat 1  285.503 µs  (×2^10, total 292.356 ms)
+  repeat 2  275.883 µs  (×2^10, total 282.505 ms)
+  repeat 3  276.171 µs  (×2^10, total 282.800 ms)
+  repeat 4  276.792 µs  (×2^10, total 283.435 ms)
+  median: 276.792 µs    min: 275.883 µs    max: 285.503 µs
+  hash: all repeats agree
+  observed hash: 0x5db11a2f7b0799df
+  expected hash: matches
+  peak RSS: 66_300 kB..67_028 kB (across 5 ok repeat(s))
+
+Hex.MvHenselBench.runSparse4    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f9800b9-dirty, 2026-12-17T04:54:10Z, host=hex-build
+  repeat 0  424.068 µs  (×2^9, total 217.123 ms)
+  repeat 1  421.350 µs  (×2^9, total 215.731 ms)
+  repeat 2  415.606 µs  (×2^9, total 212.790 ms)
+  repeat 3  429.533 µs  (×2^9, total 219.921 ms)
+  repeat 4  423.464 µs  (×2^9, total 216.814 ms)
+  median: 423.464 µs    min: 415.606 µs    max: 429.533 µs
+  hash: all repeats agree
+  observed hash: 0xdbe25f126c3969fb
+  expected hash: matches
+  peak RSS: 66_296 kB..67_044 kB (across 5 ok repeat(s))
+
+Hex.MvHenselBench.runLeading6    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f9800b9-dirty, 2026-12-17T04:54:14Z, host=hex-build
+  repeat 0  1.026 ms  (×2^8, total 262.697 ms)
+  repeat 1  1.007 ms  (×2^8, total 257.852 ms)
+  repeat 2  1.023 ms  (×2^8, total 261.773 ms)
+  repeat 3  1.025 ms  (×2^8, total 262.438 ms)
+  repeat 4  1.050 ms  (×2^8, total 268.806 ms)
+  median: 1.025 ms    min: 1.007 ms    max: 1.050 ms
+  hash: all repeats agree
+  observed hash: 0x80956fdd25dbac7c
+  expected hash: matches
+  peak RSS: 66_292 kB..66_916 kB (across 5 ok repeat(s))
+
+Hex.MvHenselBench.runMainDegree5    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f9800b9-dirty, 2026-12-17T04:54:18Z, host=hex-build
+  repeat 0  223.183 µs  (×2^10, total 228.539 ms)
+  repeat 1  220.081 µs  (×2^10, total 225.363 ms)
+  repeat 2  221.107 µs  (×2^10, total 226.414 ms)
+  repeat 3  221.830 µs  (×2^10, total 227.155 ms)
+  repeat 4  215.095 µs  (×2^10, total 220.258 ms)
+  median: 221.107 µs    min: 215.095 µs    max: 223.183 µs
+  hash: all repeats agree
+  observed hash: 0x7efa8723b562bdfe
+  expected hash: matches
+  peak RSS: 60_256 kB..67_056 kB (across 5 ok repeat(s))
+
+Hex.MvHenselBench.runVariableCount4    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f9800b9-dirty, 2026-12-17T04:54:21Z, host=hex-build
+  repeat 0  341.919 µs  (×2^10, total 350.126 ms)
+  repeat 1  353.576 µs  (×2^10, total 362.062 ms)
+  repeat 2  335.904 µs  (×2^10, total 343.966 ms)
+  repeat 3  340.252 µs  (×2^10, total 348.419 ms)
+  repeat 4  343.249 µs  (×2^10, total 351.488 ms)
+  median: 341.919 µs    min: 335.904 µs    max: 353.576 µs
+  hash: all repeats agree
+  observed hash: 0x23d4b04e624cea27
+  expected hash: matches
+  peak RSS: 64_188 kB..67_072 kB (across 5 ok repeat(s))
+
+Hex.MvHenselBench.runCoefficient7    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f9800b9-dirty, 2026-12-17T04:54:27Z, host=hex-build
+  repeat 0  1.143 ms  (×2^8, total 292.536 ms)
+  repeat 1  1.130 ms  (×2^8, total 289.218 ms)
+  repeat 2  1.131 ms  (×2^8, total 289.658 ms)
+  repeat 3  1.146 ms  (×2^8, total 293.475 ms)
+  repeat 4  1.123 ms  (×2^8, total 287.599 ms)
+  median: 1.131 ms    min: 1.123 ms    max: 1.146 ms
+  hash: all repeats agree
+  observed hash: 0x51b557fa5b7e8dc6
+  expected hash: matches
+  peak RSS: 66_328 kB..67_036 kB (across 5 ok repeat(s))
+
+Hex.MvHenselBench.runFactorCount8    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f9800b9-dirty, 2026-12-17T04:54:31Z, host=hex-build
+  repeat 0  815.672 µs  (×2^8, total 208.812 ms)
+  repeat 1  816.544 µs  (×2^8, total 209.035 ms)
+  repeat 2  820.847 µs  (×2^8, total 210.137 ms)
+  repeat 3  814.535 µs  (×2^8, total 208.521 ms)
+  repeat 4  818.647 µs  (×2^8, total 209.574 ms)
+  median: 816.544 µs    min: 814.535 µs    max: 820.847 µs
+  hash: all repeats agree
+  observed hash: 0x76502bc9119123fa
+  expected hash: matches
+  peak RSS: 66_300 kB..66_912 kB (across 5 ok repeat(s))
+
+Hex.MvHenselBench.runFactorCount2    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f9800b9-dirty, 2026-12-17T04:54:34Z, host=hex-build
+  repeat 0  68.475 µs  (×2^12, total 280.475 ms)
+  repeat 1  72.999 µs  (×2^12, total 299.007 ms)
+  repeat 2  69.989 µs  (×2^12, total 286.676 ms)
+  repeat 3  72.485 µs  (×2^12, total 296.900 ms)
+  repeat 4  72.100 µs  (×2^12, total 295.325 ms)
+  median: 72.100 µs    min: 68.475 µs    max: 72.999 µs
+  hash: all repeats agree
+  observed hash: 0x20f57ab3d84676d9
+  expected hash: matches
+  peak RSS: 66_304 kB..66_908 kB (across 5 ok repeat(s))
+
+Hex.MvHenselBench.runGrouped8    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f9800b9-dirty, 2026-12-17T04:54:38Z, host=hex-build
+  repeat 0  880.795 µs  (×2^8, total 225.484 ms)
+  repeat 1  867.591 µs  (×2^8, total 222.103 ms)
+  repeat 2  883.970 µs  (×2^8, total 226.296 ms)
+  repeat 3  860.404 µs  (×2^8, total 220.264 ms)
+  repeat 4  862.110 µs  (×2^8, total 220.700 ms)
+  median: 867.591 µs    min: 860.404 µs    max: 883.970 µs
+  hash: all repeats agree
+  observed hash: 0x76502bc9119123fa
+  expected hash: matches
+  peak RSS: 66_564 kB..67_032 kB (across 5 ok repeat(s))
+
+Hex.MvHenselBench.runFactorCount4    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f9800b9-dirty, 2026-12-17T04:54:41Z, host=hex-build
+  repeat 0  215.096 µs  (×2^10, total 220.259 ms)
+  repeat 1  216.134 µs  (×2^10, total 221.321 ms)
+  repeat 2  213.092 µs  (×2^10, total 218.207 ms)
+  repeat 3  212.196 µs  (×2^10, total 217.289 ms)
+  repeat 4  217.360 µs  (×2^10, total 222.577 ms)
+  median: 215.096 µs    min: 212.196 µs    max: 217.360 µs
+  hash: all repeats agree
+  observed hash: 0xd62d93eb57e0945a
+  expected hash: matches
+  peak RSS: 66_324 kB..67_028 kB (across 5 ok repeat(s))
+
+Hex.MvHenselBench.runVariableCount3    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f9800b9-dirty, 2026-12-17T04:54:44Z, host=hex-build
+  repeat 0  127.243 µs  (×2^11, total 260.594 ms)
+  repeat 1  123.653 µs  (×2^11, total 253.242 ms)
+  repeat 2  132.874 µs  (×2^11, total 272.126 ms)
+  repeat 3  123.939 µs  (×2^11, total 253.828 ms)
+  repeat 4  128.507 µs  (×2^11, total 263.184 ms)
+  median: 127.243 µs    min: 123.653 µs    max: 132.874 µs
+  hash: all repeats agree
+  observed hash: 0xb005f31bda7bad04
+  expected hash: matches
+  peak RSS: 66_300 kB..67_040 kB (across 5 ok repeat(s))
+
+Hex.MvHenselBench.runSparse8    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f9800b9-dirty, 2026-12-17T04:54:48Z, host=hex-build
+  repeat 0  1.533 ms  (×2^8, total 392.360 ms)
+  repeat 1  1.548 ms  (×2^8, total 396.341 ms)
+  repeat 2  1.509 ms  (×2^8, total 386.306 ms)
+  repeat 3  1.495 ms  (×2^8, total 382.617 ms)
+  repeat 4  1.503 ms  (×2^8, total 384.725 ms)
+  median: 1.509 ms    min: 1.495 ms    max: 1.548 ms
+  hash: all repeats agree
+  observed hash: 0x4ecfb26b7bae1cf5
+  expected hash: matches
+  peak RSS: 66_548 kB..66_912 kB (across 5 ok repeat(s))
+
+Hex.MvHenselBench.runVariableCount2    [fixed] repeats=5
+  env: lean=4.37.0-rc2, os=linux, arch=x86_64, commit=f9800b9-dirty, 2026-12-17T04:54:53Z, host=hex-build
+  repeat 0  43.711 µs  (×2^13, total 358.083 ms)
+  repeat 1  44.690 µs  (×2^13, total 366.108 ms)
+  repeat 2  44.842 µs  (×2^13, total 367.347 ms)
+  repeat 3  43.998 µs  (×2^13, total 360.437 ms)
+  repeat 4  45.074 µs  (×2^13, total 369.250 ms)
+  median: 44.690 µs    min: 43.711 µs    max: 45.074 µs
+  hash: all repeats agree
+  observed hash: 0xe0d01782db275d69
+  expected hash: matches
+  peak RSS: 66_164 kB..66_732 kB (across 5 ok repeat(s))
+exported to OUT/hexmvhensel_bench-3-B.json

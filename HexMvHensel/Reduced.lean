@@ -92,10 +92,6 @@ theorem diophantinePrefix_bounded {q : Nat} {i : Fin (n + 1)} {d : Fin n → Nat
         decide_eq_true_eq] at hb
       exact ⟨hb.1.symm, hb.2⟩
 
-/-- The zero coefficient is always a `Residue`. -/
-theorem residue_zero (q : Nat) (i : Fin (n + 1)) (d : Fin n → Nat) (N : Nat)
-    (u : Mono (n + 1)) : Residue q i d N u 0 := Or.inl rfl
-
 /-- One EEZ stage keeps every coefficient off the axis and the top row a
 symmetric residue in the box. -/
 theorem stage_reduced {q : Nat} {i : Fin (n + 1)} {d : Fin n → Nat}
@@ -234,6 +230,8 @@ theorem reduced_of_free {q : Nat} {i : Fin (n + 1)} {d : Fin n → Nat}
   intro z
   rw [degreeOf_removeVar, hfree z (Nat.zero_le _), Frame.degreeOf_zero]
 
+/-- Folding `liftStage` over consecutive variables from a `Reduced` stage succeeds, and the
+resulting stage is again `Reduced`. -/
 private theorem stages_reduced {inp : Input n cmp cmp'} (h : valid inp = true)
     (ys : List (Fin n)) (count : Nat)
     (hys : ys.map Fin.val = List.range' count ys.length)
