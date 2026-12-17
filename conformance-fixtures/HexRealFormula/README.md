@@ -1,4 +1,4 @@
-The schema `hex-real-formula`, version `1`, records exact data in JSONL.
+The schema `hex-real-formula`, version `2`, records exact data in JSONL.
 Regenerate with `lake exe hexrealformula_emit_fixtures`; validate with
 `python3 scripts/oracle/real_formula.py < formula.jsonl`.
 

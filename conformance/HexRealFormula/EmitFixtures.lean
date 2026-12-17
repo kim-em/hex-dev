@@ -33,7 +33,7 @@ private def body : Kernel.Body → Json
 
 private def names (n : Nat) : Json := toJson ((List.range n).map fun i => s!"a{i}")
 private def emit (id kind : String) (fields : List (String × Json)) : IO Unit :=
-  IO.println (obj ([("schema", toJson "hex-real-formula"), ("version", toJson (1 : Nat)),
+  IO.println (obj ([("schema", toJson "hex-real-formula"), ("version", toJson (2 : Nat)),
     ("library", toJson "HexRealFormula"), ("profile", toJson "ci"),
     ("seed", toJson (0 : Nat)), ("case", toJson id), ("kind", toJson kind)] ++ fields)).compress
 
@@ -122,7 +122,7 @@ private def ciBody : Kernel.Body :=
 private def run : IO Unit := do
   -- CI-size cases, toward the `ci` profile's degree and coefficient ranges; see
   -- the fixture README for the chosen sizes.
-  emitQF "ci-size-degree-29" ⟨1, 4, ciBody⟩
+  emitQF "ci-size-qf" ⟨1, 4, ciBody⟩
     [[3/2, -5/7, 2, 1/3], [-1, 1, -1, 1], [0, 0, 0, 0], [7/5, 2/9, -3, 5]]
   match (QF.ofKernel? ⟨1, 4, ciBody⟩ : Option (QF 4)) with
   | some p => emitRename "ci-size-rename" p (fun i => (#[2, 0, 2, 1] : Array (Fin 3))[i.val]!)

@@ -204,7 +204,7 @@ def decode_dag(case: dict) -> dict:
 
 
 def validate(case: dict) -> None:
-    assert case["schema"] == "hex-real-formula" and case["version"] == 1
+    assert case["schema"] == "hex-real-formula" and case["version"] == 2
     assert case["library"] == "HexRealFormula" and natural(case["arity"])
     assert len(case["freeOrder"]) == case["arity"]
     assert len(set(case["freeOrder"])) == case["arity"]

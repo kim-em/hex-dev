@@ -198,6 +198,7 @@ private def swap12 (ρ : Fin 3 → Rat) : Fin 3 → Rat :=
 #guard (QF.atom ⟨x + y, .lt⟩ : QF 3) == .atom ⟨y + x, .lt⟩
 #guard !((QF.atom ⟨x + y, .lt⟩ : QF 3) == .atom ⟨x + y, .le⟩)
 #guard !(QF.and a b == QF.and b a)
+#guard !((QF.atom ⟨x + y, .lt⟩ : QF 3) == .atom ⟨x - y, .lt⟩)
 #guard (QF.atom ⟨x * y - y * x, .eq⟩ : QF 3) == .atom ⟨0, .eq⟩
 #guard zero == zero && !(zero == .atom ⟨0, .ne⟩)
 
@@ -207,6 +208,7 @@ count sums the stored terms of every atom occurrence. -/
 #guard (List.finRange 4).all fun i => f.lift.absent i == (f.lift.degree i == 0)
 #guard (QF.tt : QF 3).absent 0 && (QF.atom ⟨x^12 - x^12 + z^9, .ne⟩).absent 0
 #guard f.termCount == 5 && zero.termCount == 0 && (QF.or f f).termCount == 10
+#guard (QF.or f a).termCount == 8 && (QF.and a f).termCount == 8
 #guard cancel.termCount == 2 && (QF.not (.not a)).termCount == a.termCount
 
 /-! Validation checks every exponent length, including zero terms and unused
