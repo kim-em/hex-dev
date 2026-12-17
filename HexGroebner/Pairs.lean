@@ -29,11 +29,22 @@ structure CriticalPair where
   priority : Nat := sugar
   deriving Inhabited
 
+/-- A queued critical pair: its stable basis indices, sugar degree and scheduling
+key. Its LCM is interned only when the pair leaves the queue (`select`). -/
+structure QueuedPair where
+  left : Nat
+  right : Nat
+  sugar : Nat
+  /-- Cached scheduling key, distinct from the propagated sugar label. Queue
+  installation supplies it explicitly; manually constructed pairs default to sugar. -/
+  priority : Nat := sugar
+  deriving Inhabited
+
 /-- Persistent leftist heap. Cached rank bounds the right spine; cached count
 makes queue bounds constant-time. Checkpoints share untouched subtrees. -/
 inductive PairHeap where
   | empty
-  | node (rank count : Nat) (pair : CriticalPair) (left right : PairHeap)
+  | node (rank count : Nat) (pair : QueuedPair) (left right : PairHeap)
   deriving Inhabited
 
 namespace PairHeap
@@ -49,7 +60,7 @@ def isEmpty : PairHeap → Bool
   | .node .. => false
 
 /-- Least pair, when present. -/
-def first? : PairHeap → Option CriticalPair
+def first? : PairHeap → Option QueuedPair
   | .empty => none
   | .node _ _ pair _ _ => some pair
 
@@ -57,12 +68,12 @@ private def rank : PairHeap → Nat
   | .empty => 0
   | .node rank _ _ _ _ => rank
 
-private def branch (pair : CriticalPair) (a b : PairHeap) : PairHeap :=
+private def branch (pair : QueuedPair) (a b : PairHeap) : PairHeap :=
   let count := a.size + b.size + 1
   if rank a ≥ rank b then .node (rank b + 1) count pair a b
   else .node (rank a + 1) count pair b a
 
-private def before (a b : CriticalPair) : Bool :=
+private def before (a b : QueuedPair) : Bool :=
   a.priority < b.priority || (a.priority == b.priority &&
     (a.left < b.left || (a.left == b.left && a.right < b.right)))
 
@@ -162,12 +173,12 @@ def resolve (limits : Limits) (queue : PairQueue) (i j : Nat) : Computation Pair
   return { queue with resolved := queue.resolved.insert (key i j) }
 
 /-- Persistent heap insertion is logarithmic in the outstanding pair count. -/
-def push (limits : Limits) (queue : PairQueue) (pair : CriticalPair) : Computation PairQueue := do
+def push (limits : Limits) (queue : PairQueue) (pair : QueuedPair) : Computation PairQueue := do
   spend limits (queue.heap.size.log2 + 2)
   return { queue with heap := queue.heap.meld (.node 1 1 pair .empty .empty) }
 
 /-- Remove the least priority pair, sharing all untouched checkpoint subtrees. -/
-def pop (limits : Limits) (queue : PairQueue) : Computation (Option CriticalPair × PairQueue) := do
+def pop (limits : Limits) (queue : PairQueue) : Computation (Option QueuedPair × PairQueue) := do
   match queue.heap with
   | .empty => return (none, queue)
   | .node _ count pair left right =>
@@ -199,6 +210,11 @@ private def coprime (table : MonomialTable) (a b : Nat) : Bool := Id.run do
     if table.exponent a i != 0 && table.exponent b i != 0 then return false
   return true
 
+/-- The total degree of the LCM of `a` and `b`, without interning it. -/
+def lcmDegree (table : MonomialTable) (a b : Nat) : Nat :=
+  (List.range table.arity).foldl
+    (fun d i => d + max (table.exponent a i).toNat (table.exponent b i).toNat) 0
+
 private def installBuchberger (context : Context) (limits : Limits) (queue : PairQueue)
     (basis : Array BasisElement) (new : Nat) : Computation PairQueue := do
   let mut queue := queue
@@ -213,14 +229,14 @@ private def installBuchberger (context : Context) (limits : Limits) (queue : Pai
       queue ← queue.resolve limits i new
       modify fun s => { s with statistics.productPairs := s.statistics.productPairs + 1 }
     else
-      let lcm ← combine limits .lcm a b
       let table := (← get).table
-      let sugar := max (basis[i]!.sugar + table.degree lcm - table.degree a)
-        (basis[new]!.sugar + table.degree lcm - table.degree b)
+      let degree := lcmDegree table a b
+      let sugar := max (basis[i]!.sugar + degree - table.degree a)
+        (basis[new]!.sugar + degree - table.degree b)
       let priority := match limits.scheduling with
-        | .degree => table.degree lcm
+        | .degree => degree
         | .sugar => sugar
-      queue ← queue.push limits ⟨i, new, lcm, sugar, priority⟩
+      queue ← queue.push limits ⟨i, new, sugar, priority⟩
   return queue
 
 /-- Charge the plan's considered pairs in order, as one sequential loop: the
@@ -303,15 +319,16 @@ its divisor; it retires nothing.
 
 LCMs are compared as transient exponent vectors (`Native.Install.plan`, or the
 portable `Native.Install.planWith` for block orders); a product pair is found
-from the cached support masks and forms no LCM, and only a queued pair interns
-its LCM in the shared monomial table. All product pairs of `new` lie in row
+from the cached support masks and forms no LCM. Installation interns no LCM: a
+queued pair carries only its LCM degree, which the plan reports, and selection
+interns the LCM when it pops the pair. All product pairs of `new` lie in row
 `new` of `resolved`, which the plan builds as one bit row. Charges follow the
 plan in phases: per considered pair `2 * (variables + 1)` units (bookkeeping,
 then the transient LCM and its grouping probe) and the pair allowance, with the
 retirement charge at the first retiring position; then one charge for the
 product row, of its length plus a logarithmic set charge; the sort reservation;
 and, per distinct non-product LCM in increasing order, its divisor tests
-followed by any queued pair's LCM interning and insertion. -/
+followed by any queued pair's insertion. -/
 def install (context : Context) (limits : Limits) (queue : PairQueue)
     (basis : Array BasisElement) (new : Nat) : Computation PairQueue := do
   if !limits.gebauerMoller then return ← installBuchberger context limits queue basis new
@@ -365,14 +382,13 @@ def install (context : Context) (limits : Limits) (queue : PairQueue)
       continue
     let i := active[position]!
     let a := leads[position]!
-    let lcm ← combine limits .lcm a b
-    let table := (← get).table
-    let degree := table.degree lcm
+    let degree := (Packed.read .u32 plan.degrees (2*g)).toNat +
+      4294967296 * (Packed.read .u32 plan.degrees (2*g+1)).toNat
     let sugar := max (basis[i]!.sugar + degree - table.degree a) (sugarB + degree - degreeB)
     let priority := match limits.scheduling with
       | .degree => degree
       | .sugar => sugar
-    queue ← queue.push limits ⟨i, new, lcm, sugar, priority⟩
+    queue ← queue.push limits ⟨i, new, sugar, priority⟩
   -- A new element whose leading monomial an eligible one divides stays out of
   -- eligibility and retires nothing; otherwise it retires those it divides.
   let redundant := plan.redundant < n
@@ -440,9 +456,12 @@ def select (context : Context) (limits : Limits) (queue : PairQueue)
               queue.density.any (· ≤ limits.sparseTerms))))) then break
     if let some d := priority then
       if queue.heap.first?.any (fun pair => pair.priority != d) then break
-    let (pair, next) ← queue.pop limits
+    let (queued, next) ← queue.pop limits
     queue := next
-    if let some pair := pair then
+    if let some q := queued then
+      let lcm ← combine limits .lcm (basis[q.left]!.polynomial.monomial 0)
+        (basis[q.right]!.polynomial.monomial 0)
+      let pair : CriticalPair := ⟨q.left, q.right, lcm, q.sugar, q.priority⟩
       match ← queue.chain context limits index basis pair with
       | .resolved =>
         queue ← queue.resolve limits pair.left pair.right

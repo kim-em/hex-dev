@@ -138,7 +138,6 @@ structure Carry (context : Context) (T₀ : MonomialTable) (B : Array BasisEleme
   extend : Extends T₀ w.table
   support : w.support = s.support
   queue : ∃ lev, Coverage.Inv (order context) (lm context T₀ B) lev size Q
-  lcm : ∀ p ∈ PairHeap.toMultiset Q.heap, LcmAt context T₀ w.table B p
   resolved : ∀ k ∈ Q.resolved, Resolved context T₀ B k
   /-- The cached leads are the leading monomials of the active indices. -/
   leads : Q.leads = Q.active.map (Index.lead B)
@@ -199,13 +198,7 @@ theorem install_step {limits : Limits} {T₀ : MonomialTable} {B : Array BasisEl
             Extends (st k).table (st (k + 1)).table := by
           cases ho : out k with
           | none => rw [ho] at hs; rw [hs.2]; exact ⟨hv, Extends.refl _⟩
-          | some p =>
-            rw [ho] at hs
-            obtain ⟨-, v, v', lcm, hvt, hc, hut, -⟩ := hs
-            have := Table.run_combine (hvt ▸ hv) limits .lcm (lead B k) (lead B new)
-            rw [hc] at this
-            rw [hut]
-            exact ⟨this.1, hvt ▸ this.2.1⟩
+          | some p => rw [ho] at hs; rw [hs.2.1]; exact ⟨hv, Extends.refl _⟩
         refine ⟨step.1, fun j hj => ?_⟩
         rcases Nat.lt_or_eq_of_le hj with hj | rfl
         · exact (hx j (by omega)).trans step.2
@@ -214,29 +207,7 @@ theorem install_step {limits : Limits} {T₀ : MonomialTable} {B : Array BasisEl
       h.extend.trans (h0 ▸ (hval j hj).2 0 (Nat.zero_le _))
     subst hfin
     refine ⟨(hval new le_rfl).1, hx0 new le_rfl, bi.support.trans h.support, ⟨lev', hQ'⟩,
-      ?_, ?_, hL'⟩
-    · intro p hp
-      rw [hheap] at hp
-      rcases Multiset.mem_add.1 hp with hp | hp
-      · exact (h.lcm p hp).extend h.table.arity (h0 ▸ (hval new le_rfl).2 0 (Nat.zero_le _))
-      · obtain ⟨j, hj, hjp⟩ := List.mem_filterMap.1 (Multiset.mem_coe.1 hp)
-        have hj := List.mem_range.1 hj
-        have hs := hsteps j hj
-        rw [hjp] at hs
-        obtain ⟨-, v, v', lcm, hvt, hc, hut, rfl⟩ := hs
-        have hcv := Table.run_combine (hvt ▸ (hval j (by omega)).1) limits .lcm (lead B j) (lead B new)
-        rw [hc] at hcv
-        obtain ⟨-, -, -, -, hid⟩ := hcv
-        obtain ⟨-, -, hlt, hvec, -⟩ := hid _ rfl
-        dsimp only at hlt hvec
-        refine LcmAt.extend (T := (st (j + 1)).table) ⟨by rw [hut]; exact hlt, ?_⟩
-          (hval (j + 1) (by omega)).1.arity ((hval new le_rfl).2 (j + 1) (by omega))
-        simp only [Buchberger.pair]
-        rw [hut, mono_lcm hvec, hvt]
-        unfold lm
-        simp only [lead_eq]
-        rw [Normalize.mono_extend context hA (hx0 j (by omega)) (lead_lt hB (by omega)),
-          Normalize.mono_extend context hA (hx0 j (by omega)) (lead_lt hB hnew)]
+      ?_, hL'⟩
     · intro k hk
       rcases (hres k).1 hk with hk | ⟨j, hj, ho, rfl⟩
       · exact h.resolved k hk
@@ -254,17 +225,7 @@ theorem install_step {limits : Limits} {T₀ : MonomialTable} {B : Array BasisEl
     simp only [not_or, Bool.not_eq_false, Nat.not_lt] at hroute
     have gi := Coverage.install_gm hroute.1 hroute.2 h.leads hsize hrun
     obtain ⟨hv', hx'⟩ := Combines.valid gi.table h.table
-    refine ⟨hv', h.extend.trans hx', gi.support.trans h.support, ⟨lev', hQ'⟩, ?_, ?_, hL'⟩
-    · obtain ⟨pushed, hheap, hpushed, -⟩ := gi.heap
-      intro p hp
-      have hb := hheap' p hp
-      rw [hheap] at hp
-      rcases Multiset.mem_add.1 hp with hp | hp
-      · exact (h.lcm p hp).extend h.table.arity hx'
-      · obtain ⟨-, -, -, -, hright, v, v', h1, hc, h2⟩ := hpushed p (Multiset.mem_coe.1 hp)
-        rw [← hright] at hc
-        obtain ⟨hv1, hx1⟩ := Combines.valid h1 h.table
-        exact lcm_of_combine hB hT₀ (by omega) (by omega) hv1 (h.extend.trans hx1) hc h2
+    refine ⟨hv', h.extend.trans hx', gi.support.trans h.support, ⟨lev', hQ'⟩, ?_, hL'⟩
     · intro k hk
       rcases (gi.resolved k).1 hk with hk | ⟨p, hp, hprod, rfl⟩
       · exact h.resolved k hk

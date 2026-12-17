@@ -61,13 +61,11 @@ private theorem buchberger_stable (context : Context) (n : Nat) (queue : PairQue
     refine Stable.bind (Q := fun _ s => TableValid s.table n) (Stable.untracked _
       (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
       (fun _ => rfl) (fun _ => rfl) fun _ h => h) fun _ => Stable.pure _ fun _ h => h
-  · refine Stable.bind (Q := fun _ s => TableValid s.table n)
-      ((combine_valid n _ _ _).weaken (fun _ h => h.1) fun _ _ h => h) fun lcm => ?_
-    refine Stable.get_bind (fun L s s' _ _ _ hv => ?_) fun s₁ _ => ?_
+  · refine Stable.get_bind (fun L s s' _ _ _ hv => ?_) fun s₁ _ => ?_
     · rw [table_of_values hv]
-      simp only [degree_work]
+      simp only [degree_work, lcmDegree_work]
     refine Stable.bind (Q := fun _ s => TableValid s.table n)
-      ((push_stable (fun T _ => TableValid T n) acc _).weaken (fun _ h => h.1)
+      ((push_stable (fun T _ => TableValid T n) acc _).weaken (fun _ h => h.1.1)
         fun _ _ h => h.2) fun _ => Stable.pure _ fun _ h => h
 
 /-- The scan charge of Gebauer–Möller installation takes its bulk branch under
@@ -163,12 +161,8 @@ private theorem install_frame (context : Context) (n : Nat) (queue : PairQueue)
     · refine Stable.bind (Q := fun _ s => TableValid s.table n) (Stable.untracked _
         (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
         (fun _ => rfl) (fun _ => rfl) fun _ h => h) fun _ => Stable.pure _ fun _ h => h
-    refine Stable.bind (Q := fun _ s => TableValid s.table n) (combine_valid n _ _ _) fun lcm => ?_
-    refine Stable.get_bind (fun L s s' _ _ _ hv => ?_) fun s₁ _ => ?_
-    · rw [table_of_values hv]
-      simp only [degree_work]
     refine Stable.bind (Q := fun _ s => TableValid s.table n)
-      ((push_stable (fun T _ => TableValid T n) acc _).weaken (fun _ h => h.1)
+      ((push_stable (fun T _ => TableValid T n) acc _).weaken (fun _ h => h)
         fun _ _ h => h.2) fun _ => Stable.pure _ fun _ h => h
   refine Stable.bind (Q := fun _ s => TableValid s.table n) (Stable.spend _ fun _ h => h)
     fun _ => ?_

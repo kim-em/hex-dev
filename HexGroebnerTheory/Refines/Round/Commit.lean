@@ -59,7 +59,6 @@ structure Batch (context : Context) (F : List (Poly context)) (s : Workspace) (c
   ideal : Ideal.span {x | x ∈ denotes context s.table cp.basis} = Ideal.span {f | f ∈ F}
   mem : ∀ g ∈ N, denotePoly context s.table g.polynomial ∈
     Ideal.span {x | x ∈ denotes context s.table cp.basis}
-  lcm : ∀ p ∈ PairHeap.toMultiset Q.heap, LcmAt context s.table s.table (cp.basis ++ N) p
   resolved : ∀ k ∈ Q.resolved, Resolved context s.table (cp.basis ++ N) k
   selected : ∀ p ∈ pairs, p.left < p.right ∧ Resolved context s.table (cp.basis ++ N) (p.left, p.right)
   queue : ∀ Q'' : PairQueue, Q''.heap = Q.heap → Q''.active = Q.active → Q''.frontier = Q.frontier →
@@ -74,9 +73,8 @@ theorem Batch.frame {F : List (Poly context)} {s s' : Workspace} {cp : F4.Checkp
     {pairs : Array CriticalPair} {cache : ReducerCache} {N : Array BasisElement}
     (h : Batch context F s cp Q pairs cache N) (ht : s'.table = s.table) (hs : s'.support = s.support) :
     Batch context F s' cp Q pairs cache N := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := h
-  exact ⟨ht ▸ h1, hs ▸ h2, ht ▸ h3, ht ▸ h4, ht ▸ h5, ht ▸ h6, ht ▸ h7, ht ▸ h8, ht ▸ h9, ht ▸ h10,
-    h11⟩
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := h
+  exact ⟨ht ▸ h1, hs ▸ h2, ht ▸ h3, ht ▸ h4, ht ▸ h5, ht ▸ h6, ht ▸ h7, ht ▸ h8, ht ▸ h9, h10⟩
 
 private theorem key_lt' {i j : ℕ} (h : i < j) : key i j = (i, j) := by
   simp [key, Nat.min_eq_left h.le, Nat.max_eq_right h.le]
@@ -151,7 +149,7 @@ private theorem commit_spec {limits : Limits} {s s' : Workspace} {cp cp' : F4.Ch
     have hT₂ : w₂.table = s.table := hf₂.1
     obtain ⟨lev, hcov⟩ := h.queue q₁ hh ha hfr hres
     have hc := install_spec (s := w₂) h.table hBN (by omega) ⟨hT₂ ▸ h.table, hT₂ ▸ Extends.refl _, rfl,
-      ⟨lev, hcov⟩, fun p hp => hT₂ ▸ h.lcm p (hh ▸ hp), fun k hk => ?_,
+      ⟨lev, hcov⟩, fun k hk => ?_,
       by rw [hl, ha]; exact h.leads⟩ hi
     · left
       refine ⟨rfl, ?_⟩
@@ -160,10 +158,7 @@ private theorem commit_spec {limits : Limits} {s s' : Workspace} {cp cp' : F4.Ch
       have hlm : ∀ i < (cp.basis ++ N).size, lm context w₃.table (cp.basis ++ N) i =
           lm context s.table (cp.basis ++ N) i := fun i hi => lm_extend hBN hA hx hi
       refine ⟨hc.table, hc.support ▸ hf₂.2 ▸ h.support, h.cache.extend hA hx, hBN.extend hA hx,
-        fun p hp => ?_, ?_, fun k hk => ?_, ⟨lev', hcov'.congr hlm⟩, hc.leads⟩
-      · obtain ⟨hl, hr⟩ := hcov'.heap p hp
-        obtain ⟨h1, h2⟩ := hc.lcm p hp
-        exact ⟨h1, by rw [hlm _ (by omega), hlm _ hr]; exact h2⟩
+        ?_, fun k hk => ?_, ⟨lev', hcov'.congr hlm⟩, hc.leads⟩
       · simp only []
         rw [denotes_extend hA hx hBN.canonical, denotes_append, ← h.ideal]
         apply le_antisymm

@@ -218,16 +218,6 @@ private theorem chargeScan_ok {limits : Limits} {plan : Native.Install.Plan} {n 
           simp only
           refine ⟨by omega, by rw [Nat.add_mul]; omega, fun _ => ⟨by omega, by omega⟩, ht, hs⟩
 
-
-theorem combine_support {limits : Limits} {operation : MonomialTable.Operation}
-    {a b lcm : Nat} {v v' : Workspace}
-    (h : (Computation.combine limits operation a b).run.run v = (.ok lcm, v')) :
-    v'.support = v.support := by
-  simp only [Computation.combine, Computation.tableResult] at h
-  obtain rfl := congrArg Prod.snd h
-  simp only [ExceptT.run, ExceptT.mk, StateT.run]
-  split <;> rfl
-
 end Run
 
 /-- The strict order the installation plan uses for a term order: the native
@@ -270,24 +260,6 @@ def input (T : MonomialTable) (basis : Array BasisElement) (Q : PairQueue) (new 
   leads := (considered Q new).map (lead basis)
   ids := considered Q new
 
-/-- Tables related by a sequence of successful LCM interning steps. -/
-inductive Combines (limits : Limits) : MonomialTable → MonomialTable → Prop
-  | refl (T : MonomialTable) : Combines limits T T
-  | step {T T' : MonomialTable} {v v' : Workspace} {a b l : Nat} : v.table = T →
-      (Computation.combine limits .lcm a b).run.run v = (.ok l, v') →
-      Combines limits v'.table T' → Combines limits T T'
-
-theorem Combines.trans {limits : Limits} {T T' T'' : MonomialTable}
-    (h : Combines limits T T') (h' : Combines limits T' T'') : Combines limits T T'' := by
-  induction h with
-  | refl => exact h'
-  | step hv hc _ ih => exact .step hv hc (ih h')
-
-theorem Combines.single {limits : Limits} {v v' : Workspace} {a b l : Nat}
-    (hc : (Computation.combine limits .lcm a b).run.run v = (.ok l, v')) :
-    Combines limits v.table v'.table :=
-  .step rfl hc (.refl _)
-
 open Install.Input in
 /-- The contract of a successful Gebauer–Möller installation of `new` from
 `(Q, s)` to `(Q', s')`, for the considered indices `act := considered Q new`,
@@ -318,15 +290,12 @@ structure Installation (context : Context) (limits : Limits) (basis : Array Basi
   resolved : ∀ k, k ∈ Q'.resolved ↔ k ∈ Q.resolved ∨
     ∃ p < (considered Q new).size, (input s.table basis Q new).product p = true ∧
       k = ((considered Q new)[p]!, new)
-  heap : ∃ pushed : List CriticalPair,
-    toMultiset Q'.heap = toMultiset Q.heap + (pushed : Multiset CriticalPair) ∧
+  heap : ∃ pushed : List QueuedPair,
+    toMultiset Q'.heap = toMultiset Q.heap + (pushed : Multiset QueuedPair) ∧
     (∀ x ∈ pushed, ∃ j < (input s.table basis Q new).firsts.length,
       (input s.table basis Q new).groupFlags (orderLess context.order) j = 0 ∧
       x.left = (considered Q new)[(input s.table basis Q new).rep (orderLess context.order) j]! ∧
-      x.right = new ∧
-      ∃ v v', Combines limits s.table v.table ∧
-        (Computation.combine limits .lcm (lead basis x.left) (lead basis new)).run.run v =
-          (.ok x.lcm, v') ∧ Combines limits v'.table s'.table) ∧
+      x.right = new) ∧
     ∀ j < (input s.table basis Q new).firsts.length,
       (input s.table basis Q new).groupFlags (orderLess context.order) j = 0 →
       ∃ x ∈ pushed,
@@ -443,16 +412,12 @@ theorem install_gm {context : Context} {limits : Limits} {Q Q' : PairQueue}
     have igrp := forIn_inv (fun pref (qu : PairQueue) t => qu.resolved = q₁.resolved ∧
         (WF Q.heap → WF qu.heap) ∧ (Ordered Q.heap → Ordered qu.heap) ∧
         Combines limits s.table t.table ∧ t.support = s.support ∧
-        ∃ pushed : List CriticalPair,
-          toMultiset qu.heap = toMultiset Q.heap + (pushed : Multiset CriticalPair) ∧
+        ∃ pushed : List QueuedPair,
+          toMultiset qu.heap = toMultiset Q.heap + (pushed : Multiset QueuedPair) ∧
           (∀ x ∈ pushed, ∃ g < pref.length,
             ¬ ((Packed.read .u32 plan.groups (3 * g + 2)).toNat / 2 % 2 == 1) = true ∧
             x.left = (considered Q new)[(Packed.read .u32 plan.groups (3 * g)).toNat]! ∧
-            x.right = new ∧
-            ∃ v v', Combines limits s.table v.table ∧
-              (Computation.combine limits .lcm
-                ((considered Q new).map (lead basis))[(Packed.read .u32 plan.groups (3 * g)).toNat]!
-                (lead basis new)).run.run v = (.ok x.lcm, v') ∧ Combines limits v'.table t.table) ∧
+            x.right = new) ∧
           (∀ g < pref.length,
             ¬ ((Packed.read .u32 plan.groups (3 * g + 2)).toNat / 2 % 2 == 1) = true →
             ∃ x ∈ pushed, x.left = (considered Q new)[(Packed.read .u32 plan.groups (3 * g)).toNat]! ∧
@@ -471,35 +436,31 @@ theorem install_gm {context : Context} {limits : Limits} {Q Q' : PairQueue}
         refine ⟨hres, hwf, hord, by simp only; rw [hw₁.table]; exact hcomb,
           by simp only; rw [hw₁.support]; exact hsup, pushed, hheap, ?_, ?_⟩
         · intro y hy
-          obtain ⟨g, hg, h2, h3, h4, v, v', hv1, hv2, hv3⟩ := hpu y hy
-          exact ⟨g, by omega, h2, h3, h4, v, v', hv1, hv2, by simp only; rw [hw₁.table]; exact hv3⟩
+          obtain ⟨g, hg, h2, h3, h4⟩ := hpu y hy
+          exact ⟨g, by omega, h2, h3, h4⟩
         · intro g hg h2
           by_cases hgl : g < pref.length
           · exact hcov g hgl h2
           · have : g = pref.length := by omega
             subst this; exact absurd hdomg h2
       · rename_i hdomg
-        simp only [bind_ok, get_ok, pure_ok] at hb
-        obtain ⟨lcm, t₂, hc, _, _, ⟨rfl, rfl⟩, q', t₃, hpush, rfl, rfl⟩ := hb
-        obtain ⟨y, hyl, hyr, hylcm, hpush⟩ : ∃ y : CriticalPair,
+        simp only [bind_ok, pure_ok] at hb
+        obtain ⟨q', t₃, hpush, rfl, rfl⟩ := hb
+        obtain ⟨y, hyl, hyr, hpush⟩ : ∃ y : QueuedPair,
             y.left = (considered Q new)[(Packed.read .u32 plan.groups (3 * pref.length)).toNat]! ∧
-            y.right = new ∧ y.lcm = lcm ∧ (push limits qu y).run.run t₂ = (.ok q', t₃) :=
-          ⟨_, rfl, rfl, rfl, hpush⟩
+            y.right = new ∧ (push limits qu y).run.run t₁ = (.ok q', t₃) :=
+          ⟨_, rfl, rfl, hpush⟩
         obtain ⟨hpm, hpo, hpw⟩ := push_heap hpush
         obtain ⟨hq', hw₃, -⟩ := push_ok hpush
-        have hc₂ : Combines limits t.table t₂.table := by
-          rw [← hw₁.table]; exact Combines.single hc
         refine ⟨by rw [hq']; exact hres, fun w => hpw (hwf w), fun o => hpo (hord o),
-          by rw [hw₃.table]; exact hcomb.trans hc₂,
-          by rw [hw₃.support, Run.combine_support hc, hw₁.support]; exact hsup, y :: pushed, ?_, ?_, ?_⟩
+          by rw [hw₃.table, hw₁.table]; exact hcomb,
+          by rw [hw₃.support, hw₁.support]; exact hsup, y :: pushed, ?_, ?_, ?_⟩
         · rw [hpm, hheap, ← Multiset.cons_coe, Multiset.add_cons]
         · intro z hz
           rcases List.mem_cons.1 hz with rfl | hz
-          · exact ⟨pref.length, by omega, hdomg, hyl, hyr, t₁, t₂,
-              by rw [hw₁.table]; exact hcomb, by rw [hylcm]; exact hc, by rw [hw₃.table]; exact .refl _⟩
-          · obtain ⟨g, hg, h2, h3, h4, v, v', hv1, hv2, hv3⟩ := hpu z hz
-            exact ⟨g, by omega, h2, h3, h4, v, v', hv1, hv2,
-              by rw [hw₃.table]; exact hv3.trans hc₂⟩
+          · exact ⟨pref.length, by omega, hdomg, hyl, hyr⟩
+          · obtain ⟨g, hg, h2, h3, h4⟩ := hpu z hz
+            exact ⟨g, by omega, h2, h3, h4⟩
         · intro g hg h2
           by_cases hgl : g < pref.length
           · obtain ⟨y, hy, hy'⟩ := hcov g hgl h2
@@ -609,19 +570,10 @@ theorem install_gm {context : Context} {limits : Limits} {Q Q' : PairQueue}
       · intro k; rw [hres, hq₂r]; exact hq₁r k
       · refine ⟨pushed, by rw [hh]; exact hq₂h, ?_, ?_⟩
         · intro x hx
-          obtain ⟨g, hg, h2, h3, h4, v, v', hv1, hv2, hv3⟩ := hpu x hx
+          obtain ⟨g, hg, h2, h3, h4⟩ := hpu x hx
           rw [hgl] at hg
-          rw [(hgread g hg).1] at h3 hv2
-          refine ⟨g, hg, (hflag g hg).1 h2, h3, h4, v, v', hv1, ?_, ?_⟩
-          · rw [h3]
-            have hm : ∀ r < (considered Q new).size,
-                ((considered Q new).map (lead basis))[r]! = lead basis (considered Q new)[r]! := by
-              intro r hr
-              rw [getElem!_pos _ _ (by simpa using hr), Array.getElem_map,
-                getElem!_pos (considered Q new) _ hr]
-            rw [hm _ (hrepl g hg)] at hv2
-            exact hv2
-          · rw [hs₈.table]; exact hv3
+          rw [(hgread g hg).1] at h3
+          exact ⟨g, hg, (hflag g hg).1 h2, h3, h4⟩
         · intro j hj hj0
           obtain ⟨x, hx, hl, hr⟩ := hcov j (by rw [hgl]; exact hj) ((hflag j hj).2 hj0)
           exact ⟨x, hx, by rw [hl, (hgread j hj).1], hr⟩

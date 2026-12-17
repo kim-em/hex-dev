@@ -121,7 +121,12 @@ theorem plan_eq_scan (hv : F.Valid) :
         groups := (((List.range F.scan.reps.size).mergeSort fun g h =>
             !less F.scan.vectors[h]! F.scan.vectors[g]!).foldl
           (fun t g => groupStep F.scan.vectors F.scan.reps g t) (#[], ByteArray.empty)).2,
-        row := F.scan.row, products := F.scan.products, duplicates := F.scan.duplicates,
+        row := F.scan.row,
+        degrees := ((List.range F.scan.reps.size).mergeSort fun g h =>
+            !less F.scan.vectors[h]! F.scan.vectors[g]!).foldl (fun d g =>
+          let e := F.scan.vectors[g]!.foldl (·+·) 0
+          push32 (push32 d (e % 4294967296)) (e / 4294967296)) ByteArray.empty,
+        products := F.scan.products, duplicates := F.scan.duplicates,
         retire := F.scan.retire, redundant := F.scan.redundant } := by
   unfold Valid at hv
   unfold plan planWith

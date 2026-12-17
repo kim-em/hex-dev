@@ -78,17 +78,27 @@ private def Selected (context : Context) : F4.Checkpoint ⊕ F4.Batch → Worksp
   | .inl _, _ => True
   | .inr b, s => TableValid s.table context.variables ∧ Solve.Valid context s.table b.matrix
 
-/-- The arena and scratch part of the round invariant together with the reducer index. -/
+/-- The arena and scratch part of the round invariant together with the reducer
+index, built over an arena that the current one extends. -/
 private def Indexed (context : Context) (F : List (Solve.Poly context)) (cp : F4.Checkpoint)
     (index : ReducerIndex) (T : MonomialTable) (U : SupportWorkspace) : Prop :=
   Round.Inv context F { table := T, support := U } cp ∧
-    Index.Indexes index T context.variables cp.basis
+    ∃ T₀, Extends T₀ T ∧ Coherent T₀ context.variables ∧
+      Index.Indexes index T₀ context.variables cp.basis ∧
+      ∀ g ∈ cp.basis, Canonical context T₀ g.polynomial
+
+private theorem Indexed.extend {F : List (Solve.Poly context)} {cp : F4.Checkpoint}
+    {index : ReducerIndex} {T T' : MonomialTable} {U : SupportWorkspace}
+    (h : Indexed context F cp index T U) (hT : TableValid T' context.variables) (hx : Extends T T') :
+    Indexed context F cp index T' U := by
+  obtain ⟨hI, T₀, hx₀, hrest⟩ := h
+  exact ⟨hI.extend (s' := { table := T', support := U }) hT hx rfl, T₀, hx₀.trans hx, hrest⟩
 
 private theorem pairsIn {F : List (Solve.Poly context)} {cp : F4.Checkpoint} {s : Workspace}
     {pairs : Array CriticalPair} (h : Round.Inv context F s cp)
-    (hp : ∀ p ∈ pairs, p ∈ PairHeap.toMultiset cp.queue.heap) : PairsIn cp.basis pairs := by
+    (hp : ∀ p ∈ pairs, p.left < p.right ∧ p.right < cp.basis.size) : PairsIn cp.basis pairs := by
   intro p hmem
-  obtain ⟨hlr, hr, -⟩ := Round.heap_bounds h p (hp p hmem)
+  obtain ⟨hlr, hr⟩ := hp p hmem
   have hl : p.left < cp.basis.size := by omega
   refine ⟨hl, hr, ?_, ?_⟩
   · rw [getElem!_pos cp.basis p.left hl]
@@ -114,25 +124,31 @@ private theorem selectRest_stable (F : List (Solve.Poly context)) (cp : F4.Check
   unfold selectRest
   refine Stable.bind (Q := fun sub s => sub = Round.restricted context cp.queue cp.basis ∧
     Round.Inv context F s cp) (restrict_stable F cp) fun sub => ?_
-  refine Stable.bind (Q := fun index s => Indexed context F cp index s.table s.support)
+  refine Stable.bind (Q := fun index s => Index.Indexes index s.table context.variables cp.basis ∧
+      Indexed context F cp index s.table s.support)
     ((build_stable (P := fun s => sub = Round.restricted context cp.queue cp.basis ∧
       Round.Inv context F s cp)
       context sub).weaken (fun _ h => h) fun index s' ⟨s, ⟨hsub, hs⟩, hidx, hch⟩ => ?_) fun index => ?_
   · subst hsub
     rw [hch.table, hch.support]
-    exact ⟨hs.frame rfl rfl, hidx.restrict hs.restricts⟩
+    have hI := hs.frame (s' := { table := s.table, support := s.support }) rfl rfl
+    exact ⟨hidx.restrict hs.restricts, hI, s.table, Extends.refl _, hs.table.coherent,
+      hidx.restrict hs.restricts, hs.basis.canonical⟩
   refine Stable.bind (Q := fun r s => Indexed context F cp index s.table s.support ∧
-      ∀ p ∈ r.1, p ∈ PairHeap.toMultiset cp.queue.heap)
-    ((select_stable (P := fun _ => True) (Indexed context F cp index) context cp.queue index
-      cp.basis (some cp.priority)).weaken (fun _ h => ⟨trivial, h⟩) fun r s' ⟨hR, s, L, ⟨_, hs⟩, _, hrun⟩ => ?_)
+      ∀ p ∈ r.1, p.left < p.right ∧ p.right < cp.basis.size)
+    ((select_stable (P := fun s => Index.Indexes index s.table context.variables cp.basis)
+      (Indexed context F cp index) context.variables (fun h => h.1.table) (fun h hT hx => h.extend hT hx)
+      context cp.queue index cp.basis (some cp.priority)).weaken (fun _ h => h)
+      fun r s' ⟨hR, s, L, ⟨hidx, hs⟩, _, hrun⟩ => ?_)
     fun r => ?_
-  · refine ⟨hR, ?_⟩
+  · refine ⟨hR, fun p hp => ?_⟩
     obtain ⟨pairs, Q'⟩ := r
-    exact (Round.select_facts (hs.1.frame (s' := s) rfl rfl) rfl hs.2 hrun).2.2.2.1
+    obtain ⟨h1, h2, -⟩ := (Round.select_facts (hs.1.frame (s' := s) rfl rfl) rfl hidx hrun).2.2.1 p hp
+    exact ⟨h1, h2⟩
   obtain ⟨pairs, Q'⟩ := r
   dsimp only
   refine Stable.bind (Q := fun _ s => Indexed context F cp index s.table s.support ∧
-      ∀ p ∈ pairs, p ∈ PairHeap.toMultiset cp.queue.heap)
+      ∀ p ∈ pairs, p.left < p.right ∧ p.right < cp.basis.size)
     (Stable.untracked _ (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
       (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) fun _ h => h) fun _ => ?_
   refine Stable.ite (fun _ => Stable.pure _ fun _ _ => trivial) fun _ => ?_
@@ -141,7 +157,9 @@ private theorem selectRest_stable (F : List (Solve.Poly context)) (cp : F4.Check
   · exact Stable.of_false.weaken (fun s h => hpi (pairsIn (h.1.1.frame rfl rfl) h.2))
       fun _ _ h => h
   let P₁ : Workspace → Prop := fun s => Round.Inv context F s cp ∧
-    Index.Indexes index s.table context.variables cp.basis
+    ∃ T₀, Extends T₀ s.table ∧ Coherent T₀ context.variables ∧
+      Index.Indexes index T₀ context.variables cp.basis ∧
+      ∀ g ∈ cp.basis, Canonical context T₀ g.polynomial
   refine Stable.bind (Q := fun rows s' => ∃ s, P₁ s ∧
       Refines.PairRows.Prepared context s s' cp.basis pairs rows)
     ((prepare_stable (P := P₁) context cp.basis pairs
@@ -153,7 +171,7 @@ private theorem selectRest_stable (F : List (Solve.Poly context)) (cp : F4.Check
     (Stable.spend _ fun _ ⟨s, hs, hp⟩ => ⟨s, hs, { hp with }⟩) fun _ => ?_
   refine Stable.bind (Q := fun M s => TableValid s.table context.variables ∧
       Solve.Valid context s.table M)
-    ((Close.prepareWith_stable _ fun s' ⟨s, ⟨hI, hidx⟩, hR⟩ => ?_).weaken (fun _ h => h)
+    ((Close.prepareWith_stable _ fun s' ⟨s, ⟨hI, T₀, hx₀, hco, hidx, hcan⟩, hR⟩ => ?_).weaken (fun _ h => h)
       fun _ _ ⟨_, _, hM⟩ => ⟨hM.table, hM.valid⟩) fun M => Stable.pure _ fun _ h => h
   have hA := hI.table.arity
   have hBc : ∀ g ∈ cp.basis, Canonical context s'.table g.polynomial :=
@@ -161,7 +179,7 @@ private theorem selectRest_stable (F : List (Solve.Poly context)) (cp : F4.Check
   exact { table := hR.table
           support := by rw [hR.support]; exact hI.support
           cached := hR.cache
-          base := ⟨s.table, hI.table.coherent, hR.extend, hidx, hI.basis.canonical⟩
+          base := ⟨T₀, hco, hx₀.trans hR.extend, hidx, hcan⟩
           multiples := hR.reducer
           target := fun t ht => by
             obtain ⟨r, hr, rfl⟩ := Array.mem_map.mp ht

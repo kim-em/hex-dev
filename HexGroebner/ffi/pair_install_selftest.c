@@ -159,6 +159,10 @@ static void check(uint8_t order,unsigned width,uint64_t arity,uint64_t count,uin
         if(!dominated) minimal[kept++]=g;
         require(plan.groups[3*k]==rep[g] && plan.groups[3*k+1]==tested &&
             plan.groups[3*k+2]==(uint32_t)(dominated?2:0),"group record");
+        uint64_t degree=0;
+        for(uint64_t i=0;i<arity;++i) degree+=v[(size_t)g*arity+i];
+        require(plan.degrees[2*k]==(uint32_t)degree && plan.degrees[2*k+1]==(uint32_t)(degree>>32),
+            "group degree");
     }
     free(minimal);free(v);free(rep);free(sorted);free(flags);free(row);
     install_release(&plan);free(out_flags);free(out_row);

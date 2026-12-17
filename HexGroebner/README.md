@@ -1266,11 +1266,15 @@ product pair: it forms no LCM group and does no LCM work, and all product pairs
 of the new element are resolved at once as one bit row of the resolved set
 (`PairSet.insertRow`). A new element whose leading monomial an eligible one
 divides receives its pairs but does not become eligible and retires nothing.
-The queue caches the leading monomials of the eligible indices. Only a queued
-pair interns its LCM, so omitted and product pairs add no stable monomials.
+The queue caches the leading monomials of the eligible indices. Installation
+interns no LCM: a queued pair carries its two indices, sugar and priority, and
+its LCM degree comes from the plan. Selection interns the LCM of each pair it
+pops, before the chain criteria, so pairs left in the queue when the run
+stops add no monomials.
 Each considered pair charges `2 * (variables + 1)` work units; the product row
-charges its length plus a logarithmic set charge, and the sort reservation,
-divisor tests and queued-pair interning keep their earlier charges. The native
+charges its length plus a logarithmic set charge, and the sort reservation and
+divisor tests keep their earlier charges; LCM interning is charged at
+selection. The native
 frame admits at most 2^20 pairs and 2^26 pair-exponents; larger or
 `nativeMonomials := false` installations use the reference plan, with identical
 results and charges ([matched measurements](../reports/bench-results/hexgroebner-install-lcm.md)).
@@ -1280,7 +1284,7 @@ The frame takes a lex, grlex or grevlex order code. Block orders use
 comparison; their charges and GM decisions follow the same definition.
 Planning covers only the pairs the remaining pair and work allowances can
 reach, so an exhausted installation does not first plan the whole frame.
-The interned LCMs of queued pairs still count against
+The interned LCMs of popped pairs still count against
 `monomials` and `packedBytes`; a GM run can exhaust an allowance that suffices
 for the reference route. Native execution, pair criteria, final reduction and batch-cap controls
 may change on resume; allowances remain absolute cumulative bounds. Scheduling

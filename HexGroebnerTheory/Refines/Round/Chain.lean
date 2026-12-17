@@ -51,40 +51,44 @@ theorem resolved_key {T : MonomialTable} {B : Array BasisElement} {i j : ℕ}
 
 /-- **Resolved chains.** After a successful selection, every resolved pair of the
 new queue has a standard representation strictly below its LCM, given that the
-old resolved pairs do, that heap endpoints lie in the basis with LCM identifiers
-denoting the LCM, and that the reducer index indexes the basis over the arena. -/
+old resolved pairs do, that heap endpoints lie in the basis, and that the
+reducer index indexes the basis over the arena. -/
 theorem chain_resolved {limits : Limits} {s s' : Workspace} {B : Array BasisElement}
     {Q Q' : PairQueue} {index : ReducerIndex} {selected : Array CriticalPair}
     {pruned : List (CriticalPair × PairCriterion)}
     (hT : TableValid s.table context.variables) (hB : Basis context s.table B)
     (hidx : Index.Indexes index s.table context.variables B)
-    (hheap : ∀ p ∈ PairHeap.toMultiset Q.heap, p.left < B.size ∧ p.right < B.size ∧
-      LcmAt context s.table s.table B p)
+    (hheap : ∀ p ∈ PairHeap.toMultiset Q.heap, p.left < B.size ∧ p.right < B.size)
     (hres : ∀ k ∈ Q.resolved, Resolved context s.table B k)
     (sel : Selection context limits index B Q s selected pruned Q' s') :
     ∀ k ∈ Q'.resolved, Resolved context s.table B k := by
   have hA := hT.arity
   obtain ⟨pre, parent, hs, -⟩ := hidx
   have hL : Index.Leads s.table B := fun r hr => lead_lt hB hr.1
-  have hpr : ∀ x ∈ pruned, x.1 ∈ PairHeap.toMultiset Q.heap := by
+  have hpr : ∀ x ∈ pruned, queued x.1 ∈ PairHeap.toMultiset Q.heap := by
     intro x hx
     rw [sel.split]
-    exact Multiset.mem_add.2 (.inl (Multiset.mem_add.2 (.inr (by
-      simpa using List.mem_map_of_mem (f := Prod.fst) hx))))
+    exact Multiset.mem_add.2 (.inl (Multiset.mem_add.2 (.inr (Multiset.mem_coe.2
+      (List.mem_map_of_mem (f := queued ∘ Prod.fst) hx)))))
   have P : ∀ j (hj : j < pruned.length), pruned[j].2 = .resolved →
       Rep context s.table B pruned[j].1.left pruned[j].1.right := by
     intro j
     induction j using Nat.strong_induction_on with
     | _ j ih =>
       intro hj hr
-      obtain ⟨-, q, t, t', ht, hgrow, hchain⟩ := sel.tested j hj
+      obtain ⟨-, q, v, v', t', hv, hcomb, hgrow, hchain, -⟩ := sel.tested j hj
       rw [hr] at hchain
       obtain ⟨-, ks, s₁, hd, hres', -⟩ := chain_ok hchain
       obtain ⟨k, hk, -, -, h1, h2⟩ := hres' rfl
-      have hE := Index.divisors_answer hs rfl hT.coherent (ht ▸ Extends.refl _) hL hd
-      rw [ht] at hE
+      obtain ⟨hvv, hxv⟩ := Combines.valid hv hT
+      have hxv' : Extends s.table v'.table :=
+        (Combines.valid (hv.trans (Coverage.Combines.single hcomb)) hT).2
+      have hE := Index.divisors_answer hs rfl hT.coherent hxv' hL hd
       obtain ⟨⟨hkB, -⟩, hkd⟩ := hE.1 k hk
-      obtain ⟨hl, hr', -, hlcm⟩ := hheap _ (hpr _ (List.getElem_mem hj))
+      obtain ⟨hl, hr'⟩ : pruned[j].1.left < B.size ∧ pruned[j].1.right < B.size :=
+        hheap _ (hpr _ (List.getElem_mem hj))
+      have hlcm := (lcm_of_combine hB hT hl hr' hvv hxv hcomb (.refl _)).2
+      rw [hlcm, Normalize.mono_extend context hA hxv' (lead_lt hB hkB)] at hkd
       have memb : ∀ a b, key a b ∈ q.resolved → Rep context s.table B a b := by
         intro a b hab
         rcases (hgrow _).1 hab with h | ⟨x, hx, hx2, hxk⟩
@@ -96,7 +100,7 @@ theorem chain_resolved {limits : Limits} {s s' : Workspace} {B : Array BasisElem
           rw [e] at hx2 hxk
           exact rep_of_key (hxk ▸ resolved_key (ih j' hj'' (by omega) hx2))
       refine RepBelow.chain (order context) (hB.ne_zero hA hkB) ?_ (memb _ _ h1) (memb _ _ h2)
-      rw [hB.degree hA hkB, hB.degree hA hl, hB.degree hA hr', ← hlcm]
+      rw [hB.degree hA hkB, hB.degree hA hl, hB.degree hA hr']
       exact hkd
   intro k hk
   rcases (sel.resolved k).1 hk with h | ⟨x, hx, hx2, rfl⟩

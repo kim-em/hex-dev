@@ -104,7 +104,7 @@ private theorem commit_shape {limits : Limits} {s s' : Workspace} {cp cp' : F4.C
     have hT₂ : w₂.table = s.table := hf₂.1
     obtain ⟨lev, hcov⟩ := h.queue q₁ hh ha hfr hres
     have hc := install_spec (s := w₂) h.table hBN (by simp) ⟨hT₂ ▸ h.table, hT₂ ▸ Extends.refl _, rfl,
-      ⟨lev, hcov⟩, fun p hp => hT₂ ▸ h.lcm p (hh ▸ hp), fun k hk => ?_,
+      ⟨lev, hcov⟩, fun k hk => ?_,
       by rw [hl, ha]; exact h.leads⟩ hi
     · intro _
       refine ⟨rfl, hc.extend, fun hN => ?_⟩

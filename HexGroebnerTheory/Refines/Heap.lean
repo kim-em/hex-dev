@@ -24,26 +24,26 @@ and the pair count, with the leftist rank condition.
 The main results: `meld` denotes the multiset sum and preserves both
 invariants, `size` is the cardinality, `isEmpty` decides emptiness, and
 `first?` of an ordered heap is a key-least pair. Distinct pairs may share a key
-(same priority and indices, different LCM or sugar), so least elements are
+(same priority and indices, different sugar), so least elements are
 stated by key and removal as a multiset decomposition. -/
 
 namespace HexGroebnerTheory.Refines
 open Hex.Groebner Hex.Groebner.PairHeap
 
-/-- The scheduling key of a critical pair: priority, then left index, then right
+/-- The scheduling key of a queued pair: priority, then left index, then right
 index, compared lexicographically. -/
-def sortKey (p : CriticalPair) : ℕ ×ₗ ℕ ×ₗ ℕ :=
+def sortKey (p : QueuedPair) : ℕ ×ₗ ℕ ×ₗ ℕ :=
   toLex (p.priority, toLex (p.left, p.right))
 
 /-- The executable pair comparison is strict comparison of scheduling keys. -/
-private theorem before_iff (a b : CriticalPair) :
+private theorem before_iff (a b : QueuedPair) :
     before a b = true ↔ sortKey a < sortKey b := by
   simp [before, sortKey, Prod.Lex.toLex_lt_toLex]
 
 namespace PairHeap
 
 /-- The multiset of pairs stored in a heap. -/
-def toMultiset : PairHeap → Multiset CriticalPair
+def toMultiset : PairHeap → Multiset QueuedPair
   | .empty => 0
   | .node _ _ pair left right => pair ::ₘ (toMultiset left + toMultiset right)
 
@@ -69,21 +69,21 @@ def WF : PairHeap → Prop
 
 @[simp] theorem toMultiset_empty : toMultiset .empty = 0 := rfl
 
-@[simp] theorem toMultiset_node (r count : Nat) (pair : CriticalPair) (left right : PairHeap) :
+@[simp] theorem toMultiset_node (r count : Nat) (pair : QueuedPair) (left right : PairHeap) :
     toMultiset (.node r count pair left right) =
       pair ::ₘ (toMultiset left + toMultiset right) := rfl
 
 private theorem rank_eq (h : PairHeap) : rank h = cachedRank h := by
   cases h <;> rfl
 
-private theorem toMultiset_branch (pair : CriticalPair) (a b : PairHeap) :
+private theorem toMultiset_branch (pair : QueuedPair) (a b : PairHeap) :
     toMultiset (branch pair a b) = pair ::ₘ (toMultiset a + toMultiset b) := by
   unfold branch
   split
   · rfl
   · simp [add_comm]
 
-private theorem ordered_branch {pair : CriticalPair} {a b : PairHeap}
+private theorem ordered_branch {pair : QueuedPair} {a b : PairHeap}
     (h : ∀ q ∈ toMultiset a + toMultiset b, sortKey pair ≤ sortKey q)
     (ha : Ordered a) (hb : Ordered b) :
     Ordered (branch pair a b) := by
@@ -93,7 +93,7 @@ private theorem ordered_branch {pair : CriticalPair} {a b : PairHeap}
   · refine ⟨fun q hq => h q ?_, hb, ha⟩
     rw [add_comm]; exact hq
 
-private theorem wf_branch {pair : CriticalPair} {a b : PairHeap} (ha : WF a) (hb : WF b) :
+private theorem wf_branch {pair : QueuedPair} {a b : PairHeap} (ha : WF a) (hb : WF b) :
     WF (branch pair a b) := by
   unfold branch
   simp only [rank_eq]
@@ -117,7 +117,7 @@ theorem toMultiset_meld (a b : PairHeap) :
     ac_rfl
 
 /-- The root of an ordered nonempty heap bounds every stored key. -/
-theorem Ordered.root {r count : Nat} {pair : CriticalPair} {left right : PairHeap}
+theorem Ordered.root {r count : Nat} {pair : QueuedPair} {left right : PairHeap}
     (h : Ordered (.node r count pair left right)) :
     ∀ q ∈ toMultiset (.node r count pair left right), sortKey pair ≤ sortKey q := by
   intro q hq
@@ -180,7 +180,7 @@ theorem first?_eq_none (h : PairHeap) : h.first? = none ↔ toMultiset h = 0 := 
   cases h <;> simp [first?]
 
 /-- On an ordered heap, `first?` returns a stored pair of least key. -/
-theorem Ordered.first? {h : PairHeap} {p : CriticalPair} (ord : Ordered h)
+theorem Ordered.first? {h : PairHeap} {p : QueuedPair} (ord : Ordered h)
     (hp : h.first? = some p) :
     p ∈ toMultiset h ∧ ∀ q ∈ toMultiset h, sortKey p ≤ sortKey q := by
   cases h with
@@ -191,10 +191,10 @@ theorem Ordered.first? {h : PairHeap} {p : CriticalPair} (ord : Ordered h)
     exact ⟨Multiset.mem_cons_self _ _, ord.root⟩
 
 /-- A single-pair heap is ordered and well formed. -/
-theorem ordered_single (p : CriticalPair) : Ordered (.node 1 1 p .empty .empty) :=
+theorem ordered_single (p : QueuedPair) : Ordered (.node 1 1 p .empty .empty) :=
   ⟨by simp, trivial, trivial⟩
 
-theorem wf_single (p : CriticalPair) : WF (.node 1 1 p .empty .empty) :=
+theorem wf_single (p : QueuedPair) : WF (.node 1 1 p .empty .empty) :=
   ⟨rfl, rfl, le_rfl, trivial, trivial⟩
 
 end PairHeap

@@ -76,9 +76,6 @@ structure Inv (F : List (Poly context)) (s : Workspace) (cp : F4.Checkpoint) : P
   support : Support.SupportValid s.support
   cache : Cache.Valid s.table context.variables cp.cache
   basis : Basis context s.table cp.basis
-  /-- Every heap pair's LCM identifier denotes the LCM of its endpoints' leading monomials. -/
-  lcm : ∀ p ∈ PairHeap.toMultiset cp.queue.heap, p.lcm < s.table.count ∧
-    mono s.table context.variables p.lcm = lm context s.table cp.basis p.left ⊔ lm context s.table cp.basis p.right
   /-- Ideal preservation. -/
   ideal : Ideal.span {x | x ∈ denotes context s.table cp.basis} = Ideal.span {f | f ∈ F}
   /-- Every resolved pair has a standard representation strictly below its LCM. -/

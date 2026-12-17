@@ -117,24 +117,27 @@ private theorem round_next {limits : Limits} {s s' : Workspace} {cp cp' : F4.Che
   obtain ⟨pairs, Q'⟩ := x
   have hlt : Q'.heap.size < cp.queue.heap.size :=
     Growth.select_size hq₀.wf (by simpa using hne) hsel
-  obtain ⟨ht₃, hs₃, hsub, hpairs, hres, hlds, hbelow, hcov⟩ :=
+  obtain ⟨hc₃, hs₃, hpairs, hres, hlds, hbelow, hcov⟩ :=
     Refines.Round.select_facts h hch.table hidx hsel
+  obtain ⟨hT₃, hx₃⟩ := Refines.Round.Combines.valid hc₃ h.table
   simp only []
   rw [holds_bind]
   refine Refines.Round.holds_modify (fun _ => ⟨rfl, rfl⟩) fun s₄ hf₄ => ?_
-  have ht₄ : s₄.table = s.table := hf₄.1.trans ht₃
+  have hT₄ : TableValid s₄.table context.variables := hf₄.1 ▸ hT₃
+  have hx₄ : Extends s.table s₄.table := hf₄.1 ▸ hx₃
+  have hB₄ := hB.extend hA hx₄
   have hs₄ : s₄.support = s.support := hf₄.2.trans (hs₃.trans hch.support)
   rw [Solve.holds_ite]
   split
   · simp only [holds_pure]
     intro _
-    exact .inr ⟨by simp only [state, ht₄], hlt⟩
+    exact .inr ⟨by simp only [state, leads_extend hB hA hx₄], hlt⟩
   rename_i hpe
   refine Refines.Round.holds_bind_ok fun rows s₅ hrows => ?_
-  have hR := PairRows.prepare_spec (ht₄ ▸ h.table) (ht₄ ▸ h.cache) (ht₄ ▸ hB.canonical) hrows
+  have hR := PairRows.prepare_spec hT₄ (h.cache.extend hA hx₄) hB₄.canonical hrows
   refine holds_spend_bind _ _ _ _ (fun s₆ hf₆ => ?_) (fun _ _ => trivial)
   refine Refines.Round.holds_bind_ok fun M s₇ hpw => ?_
-  have hx₅ : Extends s.table s₅.table := ht₄ ▸ hR.extend
+  have hx₅ : Extends s.table s₅.table := hx₄.trans hR.extend
   have hBc5 : ∀ g ∈ cp.basis, Canonical context s₅.table g.polynomial :=
     fun g hg => (hB.canonical g hg).extend hA hx₅
   have hM := Preprocess.prepareWith_spec (hf₆.1 ▸ hR.table) (by rw [hf₆.2, hR.support, hs₄]; exact h.support)
@@ -157,34 +160,33 @@ private theorem round_next {limits : Limits} {s s' : Workspace} {cp cp' : F4.Che
   have hBatch : Refines.Round.Batch context F s₈ cp { Q' with density := some M.density } pairs M.cache N := by
     refine Refines.Round.Batch.frame ?_ hf₈.1 hf₈.2
     refine ⟨hM.table, hM.support, hM.cache, hBN7, ?_, fun g hg => ?_,
-      fun p hp => ?_, fun k hk => ?_, fun p hp => ?_, fun Q'' hh ha hf hr => ?_,
+      fun k hk => ?_, fun p hp => ?_, fun Q'' hh ha hf hr => ?_,
       Refines.Round.leads_append hlds hbelow⟩
     · rw [Refines.Round.denotes_extend hA hx7 hB.canonical]; exact h.ideal
     · refine Preprocess.span_ideal hR hM (hf₆.1 ▸ Extends.refl _) (hE.mem _ ?_)
       exact List.mem_map_of_mem (f := fun x : BasisElement => denotePoly context s₇.table x.polynomial)
         (Array.mem_toList_iff.mpr hg)
-    · obtain ⟨hlr, hr, hL⟩ := Refines.Round.heap_bounds h p (hsub p hp)
-      have hl : p.left < cp.basis.size := by omega
-      refine ⟨Nat.lt_of_lt_of_le hL.1 hx7.count, ?_⟩
-      rw [Refines.Round.lm_append hl, Refines.Round.lm_append hr, Refines.Round.lm_extend hB hA hx7 hl,
-        Refines.Round.lm_extend hB hA hx7 hr, Normalize.mono_extend context hA hx7 hL.1]
-      exact hL.2
     · obtain ⟨hk, h1, h2⟩ := hres k hk
       exact (Refines.Round.Resolved.extend hA hx7 hB.canonical (by omega) h2 hk).append (by omega) h2
-    · obtain ⟨hlr, hr, hL⟩ := Refines.Round.heap_bounds h p (hpairs p hp)
+    · obtain ⟨hlr, hr, hL⟩ := hpairs p hp
       have hl : p.left < cp.basis.size := by omega
       refine ⟨hlr, ?_⟩
+      have hB₃ := hB.extend hA hx₃
       have hlcm : mono s₄.table context.variables p.lcm =
           (order context).degree (denotePoly context s₄.table cp.basis[p.left]!.polynomial) ⊔
             (order context).degree (denotePoly context s₄.table cp.basis[p.right]!.polynomial) := by
-        rw [ht₄]
-        change _ = (order context).degree (Refines.Round.den context s.table cp.basis p.left) ⊔
-          (order context).degree (Refines.Round.den context s.table cp.basis p.right)
-        rw [hB.degree hA hl, hB.degree hA hr]
+        rw [hf₄.1]
+        change _ = (order context).degree (Refines.Round.den context s₃.table cp.basis p.left) ⊔
+          (order context).degree (Refines.Round.den context s₃.table cp.basis p.right)
+        rw [hB₃.degree hT₃.arity hl, hB₃.degree hT₃.arity hr, Refines.Round.lm_extend hB hA hx₃ hl,
+          Refines.Round.lm_extend hB hA hx₃ hr]
         exact hL.2
-      have hsp := Preprocess.spoly_mem hR hM (hf₆.1 ▸ Extends.refl _) (ht₄ ▸ hA) (ht₄ ▸ hB.canonical) hp
-        (ht₄ ▸ hL.1) hlcm
-      rw [ht₄] at hsp
+      have hsp := Preprocess.spoly_mem hR hM (hf₆.1 ▸ Extends.refl _) hT₄.arity hB₄.canonical hp
+        (hf₄.1 ▸ hL.1) hlcm
+      have e : ∀ i < cp.basis.size,
+          denotePoly context s₄.table cp.basis[i]!.polynomial = Refines.Round.den context s.table cp.basis i :=
+        fun i hi => Refines.Round.den_extend hA hx₄ hB.canonical hi
+      rw [e _ hl, e _ hr] at hsp
       have hrep := hE.repBelow (G := denotes context s₇.table cp.basis) hM.multiples hsp
         (d := lcmSyn (order context) (Refines.Round.den context s.table cp.basis p.left)
           (Refines.Round.den context s.table cp.basis p.right))

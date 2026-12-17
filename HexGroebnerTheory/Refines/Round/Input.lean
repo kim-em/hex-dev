@@ -233,17 +233,14 @@ theorem restart_spec {limits : Limits} {F : List (Poly context)} {basis : Array 
     · trivial
     have hT₂ : s₂.table = s.table := hf₂.1
     have hc := install_spec (s := s₂) hT hB (Nat.zero_le _) ⟨hT₂ ▸ hT, hT₂ ▸ Extends.refl _, rfl,
-      ⟨fun _ _ => 0, Coverage.inv_empty _ _ _⟩, by simp [PairHeap.toMultiset], by simp, by simp⟩ hi
+      ⟨fun _ _ => 0, Coverage.inv_empty _ _ _⟩, by simp, by simp⟩ hi
     refine ⟨rfl, .inl ⟨rfl, ?_⟩⟩
     obtain ⟨lev', hcov'⟩ := hc.queue
     have hx := hc.extend
     have hlm : ∀ i < basis.size, lm context s₃.table basis i = lm context s.table basis i :=
       fun i hi => lm_extend hB hA hx hi
     refine ⟨hc.table, hc.support ▸ hf₂.2 ▸ hS, Cache.Valid.empty _ _, hB.extend hA hx,
-      fun p hp => ?_, ?_, fun k hk => ?_, ⟨lev', hcov'.congr hlm⟩, hc.leads⟩
-    · obtain ⟨hl, hr⟩ := hcov'.heap p hp
-      obtain ⟨h1, h2⟩ := hc.lcm p hp
-      exact ⟨h1, by rw [hlm _ (by omega), hlm _ hr]; exact h2⟩
+      ?_, fun k hk => ?_, ⟨lev', hcov'.congr hlm⟩, hc.leads⟩
     · simp only []
       rw [denotes_extend hA hx hB.canonical, hI]
     · obtain ⟨h1, h2⟩ := hcov'.resolved k hk
