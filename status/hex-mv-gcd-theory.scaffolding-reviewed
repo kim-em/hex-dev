@@ -1,0 +1,8 @@
+HexMvGcdTheory Phase 2 scaffolding reviewed.
+Reviewed against HexMvGcd/SPEC/hex-mv-gcd.md, "Headline correctness theorem"
+and "The theory layer". The noncomputable decision instances, the primPartIn
+and radical correspondences, and the Mathlib reuse items are addressed in the
+PR that commits this token. The duplication with HexMvFactorTheory is #11765.
+Deferred to Phase 6: weaker typeclass assumptions on the private
+squarefree-uniqueness helpers, and one core lemma for the radical's
+divisibility that both `radical_dvd` and `radical_dvd_split` use.
