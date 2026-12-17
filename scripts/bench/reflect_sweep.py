@@ -28,6 +28,8 @@ TARGETS = [
     "Hex.ReflectBench.runConvert",
     "Hex.ReflectBench.runConvertChar3",
     "Hex.ReflectBench.runQuoteTerms",
+    "Hex.ReflectBench.runQuoteAtoms",
+    "Hex.ReflectBench.runDedupConditions",
 ]
 
 

@@ -67,9 +67,9 @@ model. Spread is `(max − min) / median` over the four trials.
 | `runConvertChar3` | 4–12 | 312.6 ms | — | 0.92 1.02 1.04 1.04 | 0.5–1.8% | consistent |
 | `runQuoteTerms` | 16–4096 | 2.274 ms | +0.025 | 1.02 1.00 1.06 1.01 | 1.6–7.5% | consistent |
 
-All four are `consistent_with_declared_complexity`, each with its smallest rung
-dropped by the harness as below the signal floor, and lean-bench reports no
-advisories. `runSession` at `n = 4096` costs about 0.31 ms per input, through
+All four are `consistent_with_declared_complexity`, and lean-bench reports no
+advisories. Each verdict omits the smallest rung, lean-bench's verdict warm-up
+(`verdict_warmup_fraction` 0.2); no point is below the signal floor. `runSession` at `n = 4096` costs about 0.31 ms per input, through
 the whole session including proof reconstruction; the indexed caches keep it
 linear (before the cache index in #11568 the same batch grew quadratically).
 Characteristic-3 reduction costs nothing measurable over the integer

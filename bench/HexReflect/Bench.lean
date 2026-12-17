@@ -10,8 +10,9 @@ import LeanBench
 /-!
 Benchmark registrations for `hex-reflect`.
 
-The registrations cover the three SPEC families. The normalization and
-quotation families take pure inputs; the batch-sharing family imports the
+The registrations cover the SPEC's batch, normalization, quotation and
+condition-deduplication costs. All but the batch-sharing family take pure
+inputs; the batch-sharing family imports the
 `HexReflect` environment once per process, outside the timed region, and runs
 the session in `MetaM`:
 
@@ -24,7 +25,10 @@ the session in `MetaM`:
   exponent `n`;
 * proof reconstruction: quoting the converted term list of a dense
   two-variable polynomial with `n` terms as the `Lean.Expr` literal used by
-  the interpretation proof, `O(n)` syntax nodes.
+  the interpretation proof, `O(n)` syntax nodes, and a 64-term list over `n`
+  atoms, `O(n)` syntax nodes;
+* condition deduplication: `2n` conditions on `n` distinct propositions,
+  expected `O(n)`.
 
 Input construction is hoisted through `prep`. Timed targets return structural
 hashes of their outputs so result traversal stays within the declared cost.
@@ -165,6 +169,48 @@ reconstruction, returning its hash. -/
 def runQuoteTerms (input : TermsInput) : UInt64 :=
   hash (quoteTerms 2 input.terms)
 
+/-- A converted term list of 64 terms over `n` atoms. -/
+structure AtomTermsInput where
+  n : Nat
+  terms : List (Mono n × Int)
+
+instance : Hashable AtomTermsInput where
+  hash input := mixHash (hash input.n) (termsHash input.terms)
+
+/-- 64 distinct terms over `n` atoms: term `i` is `(i + 1) * x_(i % n)^(i + 1)`,
+a dense exponent vector of length `n`. -/
+def prepAtomTerms (n : Nat) : AtomTermsInput :=
+  { n
+    terms := (List.range 64).map fun i =>
+      (Vector.ofFn fun j : Fin n => if j.val = i % n then i + 1 else 0, Int.ofNat (i + 1)) }
+
+/-- Quote the 64-term list over `n` atoms, returning its hash. -/
+def runQuoteAtoms (input : AtomTermsInput) : UInt64 :=
+  hash (quoteTerms input.n input.terms)
+
+/-! # Condition deduplication -/
+
+/-- `2n` conditions on `n` distinct propositions. -/
+structure ConditionsInput where
+  n : Nat
+  conditions : Array Condition
+
+instance : Hashable ConditionsInput where
+  hash input := mixHash (hash input.n) (hash input.conditions.size)
+
+/-- `2n` conditions on `n` distinct propositions, each occurring twice, the
+second occurrences after all first ones. -/
+def prepConditions (n : Nat) : ConditionsInput :=
+  let one (i : Nat) : Condition :=
+    let p := Lean.mkConst (Lean.Name.mkNum `p i)
+    { proposition := p, provider := `bench, source := p, operation := "pivot",
+      reason := "nonzero" }
+  { n, conditions := (Array.range (2 * n)).map fun i => one (i % n) }
+
+/-- Deduplicate the conditions, returning the count kept. -/
+def runDedupConditions (input : ConditionsInput) : UInt64 :=
+  (dedupConditions input.conditions).size.toUInt64
+
 /- Cost model: each of the `n` inputs has constant size over four shared
 atoms. Reification, cache lookup (indexed by canonical source), conversion and
 proof reconstruction cost a constant per input, the sealed context has four
@@ -215,6 +261,34 @@ setup_benchmark runQuoteTerms n => n
     paramFloor := 16
     paramCeiling := 4096
     paramSchedule := .custom #[16, 64, 256, 1024, 4096]
+    maxSecondsPerCall := 6.0
+    targetInnerNanos := 200000000
+    signalFloorMultiplier := 1.0
+  }
+
+/- Cost model: each of the 64 terms quotes its exponent vector of length `n`
+as `n` literals, so the literal has `O(64 n)` nodes: the `O(terms · atoms)`
+quotation cost of the SPEC at a fixed term count. -/
+setup_benchmark runQuoteAtoms n => n
+  with prep := prepAtomTerms
+  where {
+    paramFloor := 16
+    paramCeiling := 4096
+    paramSchedule := .custom #[16, 64, 256, 1024, 4096]
+    maxSecondsPerCall := 6.0
+    targetInnerNanos := 200000000
+    signalFloorMultiplier := 1.0
+  }
+
+/- Cost model: each of the `2n` insertions is one expected constant-time hash
+membership test on the condition's identity fields, and at most one push, so
+deduplication is expected `O(n)`. -/
+setup_benchmark runDedupConditions n => n
+  with prep := prepConditions
+  where {
+    paramFloor := 64
+    paramCeiling := 65536
+    paramSchedule := .custom #[64, 256, 1024, 4096, 16384, 65536]
     maxSecondsPerCall := 6.0
     targetInnerNanos := 200000000
     signalFloorMultiplier := 1.0
