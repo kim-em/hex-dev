@@ -7,6 +7,7 @@ module
 
 public meta import HexRCF.Tactic
 public meta import HexRealCoefficients.FieldRuntime
+public meta import HexRealCoefficients.FieldCompile
 public meta import HexRealCoefficients.SquareTwo
 public meta import HexRealCoefficients.CubeTwo
 
@@ -94,8 +95,21 @@ private meta def proveSelected (source : Reify.Source) (args : Array Expr)
   let rootExpr ← mkAppM ``SimpleRoot.ofSquare #[pExpr, sExpr, hwExpr, hpExpr]
   if hw : atomWitness p s then
     if hp : (mahlerPrec p : Int) ≤ s.prec then
+      let irreducible := ZPoly.isIrreducible p
       let f ← match fieldValue? with
-        | some v => FieldRuntime.evalRatPoly (← mkAppM ``PolyQuot.coeffs #[v])
+        | some v => do
+          let leaf e := do FieldRuntime.evalRatPoly (← mkAppM ``PolyQuot.coeffs #[e])
+          -- A `QAdjoin` payload has an irreducible presentation; any other
+          -- presentation is rejected below.
+          if hi : irreducible = true then
+            if hd : 0 < p.natDegree then
+              let value ← letI : p.CheckedIrreducible := ⟨hi, hd⟩
+                FieldCompile.payload (p := p) (root := SimpleRoot.ofSquare p s hw hp)
+                  (← mkAppM ``RealAlgebraicNumber.toAlgebraic
+                    #[← mkAppM ``Selected.real args]) leaf v
+              pure value.coeffs
+            else leaf v
+          else leaf v
         | none => pure (DensePoly.ofList [0, 1])
       let value : PolyQuot p (SimpleRoot.ofSquare p s hw hp) :=
         PolyQuot.ofSquare p s f hw hp
@@ -105,7 +119,7 @@ private meta def proveSelected (source : Reify.Source) (args : Array Expr)
       let qfExpr := matrixExpr.getAppArgs.back!
       let checkedIrred := args[7]!
       let instType ← mkAppM ``ZPoly.CheckedIrreducible #[pExpr]
-      let proof ← if hi : ZPoly.isIrreducible p = true then
+      let proof ← if hi : irreducible = true then
           if hd : 0 < p.natDegree then
             letI : p.CheckedIrreducible := ⟨hi, hd⟩
             withLocalDecl `inst .instImplicit instType fun inst => do

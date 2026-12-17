@@ -10,13 +10,32 @@ public meta import HexRealFormulaTheory.Reify.Arithmetic
 /-!
 # Uninterruptible-evaluation guards
 
-A closed real coefficient is evaluated as a `RealAlgebraicNumber` by compiled code
-(`FieldRuntime.evalReal`). A single `natPow`, root or `mul` there is the uninterruptible
-unit: once it starts, neither `maxHeartbeats` nor cancellation stops it, so polling between
-operations cannot bound it. These guards bound each unit before the value is built, and
-decline by name. A declined coefficient falls through to the next path, as
-`(2 : ℝ) ^ (1 / 1000000 : ℝ)` does: its root degree is declined here, and another
-method proves the goal without evaluating that root.
+Closed real coefficients are evaluated by compiled code: `RealAlgebraicNumber` values
+(`FieldRuntime.evalReal`), fixed-field coordinates (`FieldCompile`) and rational enclosure
+endpoints (`Finite`). A single `natPow`, root, product or inverse there is one uninterruptible
+step: once it starts, neither `maxHeartbeats` nor cancellation stops it, so polling between
+steps cannot bound it. These guards bound the steps named below before they run, and
+decline by name; caller-supplied definitions evaluated as written are not bounded. A
+declined coefficient falls through to the next path, as `(2 : ℝ) ^ (1 / 1000000 : ℝ)` does:
+its root degree is declined here, and another method proves the goal without evaluating
+that root.
+
+- `exponent`: a natural-power exponent or root degree above `maxExponent` (64).
+- `nodes`: a coefficient tree of more than `maxNodes` (100000) nodes, counted with
+  multiplicity, here and before a recognized root's arguments are evaluated
+  (`CommonTactic`).
+- `bits`: a computed value above `maxBits` (262144) numerator and denominator bits. Fixed-field
+  compilation bounds every operand and result (`FieldCompile`), and so does the evaluation of
+  a `QAdjoin` payload of `Coefficients.ofField` or `Selected.field` (`FieldCompile.payload`),
+  whose subterms other than field arithmetic are evaluated as written and bounded once
+  computed. Finite enclosures bound every endpoint and the operands of every interval product
+  by the larger `maxEndpointBits` (2^24) (`Finite`). Closed rational
+  arithmetic is bounded before it is evaluated, by the shared reifier's literal-power guard
+  and coefficient-bit budget (`Hex.RealFormula.Reify.arithmetic`,
+  `Coefficients.boundNumerator`).
+- Field operation bits (`FieldCompile.fieldWorkLimit`, 2^23): a worst-case bound on a single
+  fixed-field product or inverse, from its operands and the defining polynomial, checked
+  before it runs.
 
 They are this adapter's own limits, not `Hex.Reflect` budget dimensions. Interruptible
 `RealAlgebraicNumber` arithmetic, which would let them go, is issue #11407.
@@ -49,6 +68,24 @@ def exponent (n : Nat) : ReifyM Unit := do
 /-- Decline `requested` more nodes once `consumed` are in use, above `maxNodes`. -/
 def nodes (consumed requested : Nat) : ReifyM Unit := do
   if consumed + requested > maxNodes then abort (.exceeded nodesName maxNodes consumed requested)
+
+/-- The largest computed value, in numerator and denominator bits: the shared reifier's
+default `coefficientBits` budget. -/
+def maxBits : Nat := ({} : Config).ring.budget.coefficientBits
+
+/-- The largest enclosure endpoint, in numerator and denominator bits. Exact interval powers
+of a transcendental constant's enclosure prove goals with endpoints of several times
+`maxBits`, so endpoints get a larger limit than field coordinates. -/
+def maxEndpointBits : Nat := 2 ^ 24
+
+/-- Poll for heartbeats and cancellation, then decline `requested` bits above `limit`.
+Callers bound each operand before the native operation that uses it. -/
+def bits (requested : Nat) (limit : Nat := maxBits) : Lean.Meta.MetaM Unit := do
+  Lean.Core.checkSystem "rcf coefficient evaluation"
+  if requested > limit then
+    let exhausted : Hex.Reflect.BudgetExhausted :=
+      { dimension := .coefficientBits, limit, consumed := 0, requested }
+    Lean.throwError m!"rcf: {exhausted.toMessageData}"
 
 end Hex.RCF.RealCoefficients.EvalGuard
 

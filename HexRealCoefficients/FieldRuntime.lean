@@ -9,6 +9,8 @@ public meta import HexRealCoefficients.FieldLiteral
 public meta import HexRealCoefficients.Reify
 public meta import HexRealCoefficients.Interpret
 public meta import HexRCF.Reify
+public meta import HexRealCoefficients.Selected
+public meta import HexRealCoefficients.FieldCompile
 
 public meta section
 
@@ -81,6 +83,65 @@ meta def nonnegative (source : Expr) : MetaM (Option Expr) := do
       | _ => saved.restore
   return result
 
+/-- Unfold `e` at default transparency, at most eight times, until `predicate` holds. -/
+meta def unfoldHead? (e : Expr) (predicate : Expr → Bool) : MetaM (Option Expr) := do
+  let mut current := e
+  for _ in [:8] do
+    if predicate current then return some current
+    let some next ← withTransparency .default (unfoldDefinition? current) |
+      return none
+    current := next
+  return none
+
+/-- The selected-field flag, generator and `QAdjoin` payload of a `Selected.field`,
+`Coefficients.ofField` or converted `RealAlgebraicNumber.ofAlgebraic` value. -/
+meta def fieldArgs? (e : Expr) : MetaM (Option (Bool × Expr × Expr)) := do
+  let some field ← unfoldHead? e (fun x =>
+      x.isAppOfArity ``Selected.field 11 ||
+        x.isAppOfArity ``Coefficients.ofField 2 ||
+        x.isAppOfArity ``RealAlgebraicNumber.ofAlgebraic 2) | return none
+  if field.isAppOfArity ``Selected.field 11 then
+    let args := field.getAppArgs
+    let generator ← mkAppM ``Selected.real (args.extract 0 10)
+    return some (true, generator, args[10]!)
+  let args := field.getAppArgs
+  if field.isAppOfArity ``Coefficients.ofField 2 then
+    return some (false, args[0]!, args[1]!)
+  let some converted ← unfoldHead? args[0]!
+      (·.isAppOfArity ``QAdjoin.toAlgebraicNumber 2) | return none
+  let convertedArgs := converted.getAppArgs
+  let some generator ← unfoldHead? convertedArgs[0]!
+      (·.isAppOfArity ``RealAlgebraicNumber.toAlgebraic 1) | return none
+  -- Proof irrelevance identifies the caller's reality proof with `ofField`'s
+  -- proof, while its algebraic value and selected generator remain unchanged.
+  return some (false, generator.appArg!, convertedArgs[1]!)
+
+/-- Bound every fixed-field payload of an interpreted value with `FieldCompile.payload`
+before the value is evaluated natively. Generators are bounded first. Proofs and types
+are erased by evaluation, so they are not visited. -/
+meta partial def boundPayloads (value : Expr) : MetaM Unit := do
+  let visited ← IO.mkRef ({} : ExprSet)
+  let rec go (e : Expr) : MetaM Unit := do
+    if (← visited.get).contains e then return
+    visited.modify (·.insert e)
+    match e with
+    | .letE _ _ bound body _ => go (body.instantiate1 bound)
+    | .mdata _ b => go b
+    | .app .. =>
+      if e.getAppFn.isConst then
+        if let some (_, generator, payload) ← fieldArgs? e then
+          go generator
+          let g := (← evalReal generator).toAlgebraic
+          let leaf e := do evalRatPoly (← mkAppM ``PolyQuot.coeffs #[e])
+          let _ ← FieldCompile.payload (p := g.p) (root := g.x)
+            (← mkAppM ``RealAlgebraicNumber.toAlgebraic #[generator]) leaf payload
+          return
+      for arg in e.getAppArgs do
+        let erased ← try pure ((← isProof arg) || (← isType arg)) catch _ => pure true
+        unless erased do go arg
+    | _ => pure ()
+  go value
+
 /-- Interpret one source scalar through the existing algebraic-number API,
 then run only that executable construction during certificate search. -/
 meta def coefficient (source : Expr) : MetaM (Expr × Expr × RealAlgebraicNumber) := do
@@ -93,6 +154,7 @@ meta def coefficient (source : Expr) : MetaM (Expr × Expr × RealAlgebraicNumbe
     | .error error =>
         throwError "rcf: {Hex.RealFormula.Reify.Error.toMessageData error}"
     | .ok _ => unreachable!
+  boundPayloads prepared.value
   return (prepared.value, prepared.proof, ← evalReal prepared.value)
 
 end Hex.RCF.RealCoefficients.FieldRuntime

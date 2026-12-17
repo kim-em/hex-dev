@@ -48,21 +48,10 @@ def fieldWorkName : String := "field operation bits (uninterruptible-evaluation 
 /-- The largest worst-case bound on the numbers one native field operation builds. -/
 def fieldWorkLimit : Nat := 2 ^ 23
 
-/-- Poll for heartbeats and cancellation, then decline `requested` coordinate bits
-above the default coefficient-bit limit. Each native field operation is one call
-that neither stops, so every operand is bounded before the next operation uses it. -/
-private meta def guardRequested (requested : Nat) : MetaM Unit := do
-  checkSystem "rcf fixed-field compilation"
-  let limit := ({} : Hex.RealFormula.Reify.Config).ring.budget.coefficientBits
-  if requested > limit then
-    let exhausted : Hex.Reflect.BudgetExhausted :=
-      { dimension := .coefficientBits, limit, consumed := 0, requested }
-    throwError "rcf: {exhausted.toMessageData}"
-
-/-- Bound the coordinates of a value with `guardRequested`. -/
+/-- Bound the coordinates of a value with `EvalGuard.bits`. -/
 private meta def guardBits {p : ZPoly} {root : SimpleRoot p}
     (value : PolyQuot p root) : MetaM Unit :=
-  guardRequested (coordinateBits value)
+  EvalGuard.bits (coordinateBits value)
 
 /-- Decline a native field operation whose worst-case bound exceeds `fieldWorkLimit`.
 The bound is checked before the operation runs, and its computed result is then
@@ -136,6 +125,90 @@ private meta def checked {p : ZPoly} {root : SimpleRoot p}
   unless ← isDefEq (← inferType result.proof) goal do
     throwError "rcf: fixed-field arithmetic proof has the wrong source"
   return result
+
+/-- A standard arithmetic operation of a fixed-field payload of type `QAdjoin a`: its
+operands, and how to combine their values. The canonical forms carry this library's
+`QAdjoin` instances, so an operation with any other instance is not recognized. -/
+private meta def payloadOp? {p : ZPoly} {root : SimpleRoot p}
+    [ZPoly.CheckedIrreducible p] (a : Q(AlgebraicNumber)) (e : Expr) :
+    MetaM (Option (Array Expr × (Array (PolyQuot p root) → MetaM (PolyQuot p root)))) := do
+  let args := e.getAppArgs
+  let some op := e.getAppFn.constName? | return none
+  let standard (canonical : Expr) : MetaM Bool := do
+    try isDefEq e canonical catch _ => pure false
+  if op == ``AlgebraicNumber.toQAdjoin && args.size == 1 then
+    unless ← standard q(AlgebraicNumber.toQAdjoin $a) do return none
+    return some (#[], fun _ => pure (PolyQuot.reduce p root (DensePoly.ofList [0, 1])))
+  if [``HAdd.hAdd, ``HSub.hSub, ``HMul.hMul, ``HDiv.hDiv].contains op && args.size == 6 then
+    let x : Q(QAdjoin $a) := args[4]!
+    let y : Q(QAdjoin $a) := args[5]!
+    let canonical := if op == ``HAdd.hAdd then q($x + $y)
+      else if op == ``HSub.hSub then q($x - $y)
+      else if op == ``HMul.hMul then q($x * $y) else q($x / $y)
+    unless ← standard canonical do return none
+    return some (#[x, y], fun v =>
+      if op == ``HAdd.hAdd then pure ((v.getD 0 0) + (v.getD 1 0))
+      else if op == ``HSub.hSub then pure ((v.getD 0 0) - (v.getD 1 0))
+      else if op == ``HMul.hMul then guardedMul (v.getD 0 0) (v.getD 1 0)
+      else guardedDiv (v.getD 0 0) (v.getD 1 0))
+  if [``Neg.neg, ``Inv.inv].contains op && args.size == 3 then
+    let x : Q(QAdjoin $a) := args[2]!
+    unless ← standard (if op == ``Neg.neg then q(-$x) else q($x⁻¹)) do return none
+    return some (#[x], fun v =>
+      if op == ``Neg.neg then pure (-(v.getD 0 0)) else guardedDiv 1 (v.getD 0 0))
+  if op == ``HPow.hPow && args.size == 6 then
+    let x : Q(QAdjoin $a) := args[4]!
+    let n : Q(ℕ) := args[5]!
+    unless ← isNatExponent n do return none
+    let some k ← natExponent? n | return none
+    unless ← standard q($x ^ $n) do return none
+    return some (#[x], fun v => guardedPow (v.getD 0 0) k)
+  return none
+
+/-- Evaluate a closed payload of type `QAdjoin a`, cached by structural equality. -/
+private meta partial def payloadGo {p : ZPoly} {root : SimpleRoot p}
+    [ZPoly.CheckedIrreducible p] (a : Q(AlgebraicNumber))
+    (leaf : Expr → MetaM (DensePoly Rat)) (source : Expr) :
+    StateRefT (Std.HashMap Expr (PolyQuot p root)) MetaM (PolyQuot p root) := do
+  if let some v := (← get)[source]? then return v
+  let mut current := source.consumeMData
+  let mut result := none
+  for _ in [:9] do
+    if let .letE _ _ bound body _ := current then
+      result := some (← payloadGo a leaf (body.instantiate1 bound))
+      break
+    if let some (operands, combine) ← payloadOp? (root := root) a current then
+      let mut values := #[]
+      for operand in operands do
+        values := values.push (← payloadGo a leaf operand)
+      result := some (← combine values)
+      break
+    let some c := current.getAppFn.constName? | break
+    if (← getProjectionFnInfo? c).isSome || (← isInstance c) ||
+        c == ``QAdjoin.ofCoeffs then break
+    let some next ← withTransparency .default (unfoldDefinition? current) | break
+    current := next.consumeMData
+  let value ← match result with
+    | some value => pure value
+    | none => do
+      let coeffs ← leaf source
+      EvalGuard.bits (coeffs.coeffs.foldl
+        (fun bits q => bits + Nat.log2 q.num.natAbs + 1 + Nat.log2 q.den + 1) 0)
+      pure (PolyQuot.reduce p root coeffs)
+  guardBits value
+  modify (·.insert source value)
+  return value
+
+/-- Evaluate a closed fixed-field payload of type `QAdjoin a`, where `a` is the quoted
+generator and `p` and `root` present its runtime value. Ring and field operations with standard instances,
+natural-literal powers, `let` and definitions unfolding to them run through
+`guardedMul`, `guardedDiv` and `guardedPow`. Any other subterm is evaluated by `leaf`
+as written, so its own cost is not bounded; its value, like every intermediate value,
+is bounded by `guardBits` before it is used. -/
+meta def payload {p : ZPoly} {root : SimpleRoot p} [ZPoly.CheckedIrreducible p]
+    (a : Q(AlgebraicNumber)) (leaf : Expr → MetaM (DensePoly Rat)) (source : Expr) :
+    MetaM (PolyQuot p root) :=
+  (payloadGo a leaf source).run' {}
 
 /-- Share checked nonvanishing proofs within one fixed interpretation.
 Native coordinate equality only selects a candidate: different quoted forms
