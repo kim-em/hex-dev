@@ -86,7 +86,7 @@ namespace TaylorShift
   -- target is the heuristic `prec' = max (prec+2) (2·prec − max 0 (L − 2))`,
   -- with `L = contraction cs`: when `|c₂/c₁|` is large and the centre error is
   -- near the square's half-width, a doubling request asks for about
-  -- `log₂ |c₂/c₁|` bits more than the step reaches and does not certify. The
+  -- `log₂ |c₂/c₁|` bits more than the step reaches and can fail to certify. The
   -- `− 2` is heuristic slack for the rounding of `L`, so the target is
   -- `max (prec+2) (2·prec)` whenever `L ≤ 2`. The clamp `prec + 2` is a minimum
   -- requested gain of two bits, giving a square at most a quarter of the

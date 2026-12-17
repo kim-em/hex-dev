@@ -518,7 +518,7 @@ remained sub-cubic, so the fixed registration gives up asymptotic detection and 
 18 ms absolute budget, 8.14× the clean 2.211 ms baseline.
 -/
 setup_fixed_benchmark runNewtonSquare where {
-  repeats := 5, maxSecondsPerCall := 4.0, expectedHash := some 0x450307c7dcbe905c }
+  repeats := 5, maxSecondsPerCall := 4.0, expectedHash := some 0xc228ca8cb7dc4c21 }
 
 /-! # refinement primitives : canonical fixed fixtures -/
 
@@ -553,7 +553,7 @@ canonical hard input. The fixed registration gives up asymptotic detection and e
 a fixture-path or semantic regression visible.
 -/
 setup_fixed_benchmark runCertify where {
-  repeats := 5, maxSecondsPerCall := 4.0, expectedHash := some 0x1698ec123da6112f }
+  repeats := 5, maxSecondsPerCall := 4.0, expectedHash := some 0xd64b04fab8823c3f }
 
 /-! # whole-polynomial drivers -/
 

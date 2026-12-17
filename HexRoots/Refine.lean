@@ -451,7 +451,8 @@ end IsolationLoop
           IsolationLoop.next p target tried
 
 /-- Refine to `target` precision. A bounded pass along the atom's own lineage
-keeps the usual Newton path, which roughly doubles the correct bits per step.
+keeps the usual Newton path, which in the quadratic regime roughly doubles the
+correct bits per step.
 If that pass does not produce exactly one atom at the target precision,
 refinement starts again from the input under the full driver, which re-splits
 and re-merges components across the whole search. -/
