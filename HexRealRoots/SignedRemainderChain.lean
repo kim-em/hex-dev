@@ -244,5 +244,84 @@ recurrences and the terminal zero identity. No gcd or chain producer runs. -/
           subIsZero (DensePoly.scale factor (cert.chain.getD (n - 2) 0))
             (quotient * cert.chain.getD (n - 1) 0)
 
+/-- `check` with each chain walk as one list traversal: adjacent entries are
+paired by zipping the chain with its tail, so kernel reduction is linear in the
+chain length. Compiled code runs `check`. -/
+@[expose] noncomputable def checkList [NatCast D] (sign : D → Int) (p f : DensePoly D)
+    (cert : SignedRemainderChain D) : Bool :=
+  let n := cert.chain.size
+  let cl := cert.chain.toList
+  !p.isZero && decide (0 < n) && decide (n ≤ p.size) &&
+    decide (cl.head? = some p) &&
+    decide (cert.degrees = Hex.Array.map' DensePoly.natDegree cert.chain) &&
+    cl.all (fun r => !r.isZero) &&
+    (cl.zip cl.tail).all (fun q => decide (q.2.size < q.1.size)) &&
+    decide (sign cert.initial.leftScale = 1) && decide (sign cert.initial.rightScale = 1) &&
+    subIsZero (DensePoly.scale cert.initial.leftScale (f * p.derivative))
+      (cert.initial.quotient * p + DensePoly.scale cert.initial.rightScale (cl.getD 1 0)) &&
+    if n = 1 then cert.steps.isEmpty && cert.terminal.isNone
+    else
+      (decide (cert.steps.size + 2 = n) &&
+        ((cl.zip cl.tail).zip ((cl.drop 2).zip cert.steps.toList)).all
+          (fun q => checkStep sign q.1.1 q.1.2 q.2.1 q.2.2)) &&
+      match cert.terminal with
+      | none => false
+      | some (factor, quotient) =>
+        decide (sign factor = 1) &&
+          subIsZero (DensePoly.scale factor (cl.getD (n - 2) 0))
+            (quotient * cl.getD (n - 1) 0)
+
+private theorem getD_toList {α : Type u} (a : Array α) (i : Nat) (d : α) :
+    a.toList.getD i d = a.getD i d := by
+  simp only [List.getD_eq_getElem?_getD, Array.getElem?_toList, Array.getD_eq_getD_getElem?]
+
+private theorem all_zip_tail {α : Type u} (d : α) (g : α × α → Bool) :
+    ∀ l : List α, (l.zip l.tail).all g =
+      (List.range (l.length - 1)).all (fun i => g (l.getD i d, l.getD (i + 1) d))
+  | [] => rfl
+  | [_] => rfl
+  | a :: b :: l => by
+    have ih := all_zip_tail d g (b :: l)
+    simp only [List.tail_cons, List.length_cons, Nat.add_sub_cancel] at ih ⊢
+    rw [List.zip_cons_cons, List.all_cons, ih, List.range_succ_eq_map, List.all_cons,
+      List.all_map]
+    rfl
+
+private theorem all_zip_steps {α : Type u} {β : Type v} (d : α) (e : β)
+    (g : (α × α) × (α × β) → Bool) :
+    ∀ (s : List β) (l : List α), s.length + 2 = l.length →
+      ((l.zip l.tail).zip ((l.drop 2).zip s)).all g =
+        (List.range s.length).all
+          (fun i => g ((l.getD i d, l.getD (i + 1) d), (l.getD (i + 2) d, s.getD i e)))
+  | [], _, _ => by simp
+  | t :: s, a :: b :: c :: l, h => by
+    have ih := all_zip_steps d e g s (b :: c :: l) (by simp at h ⊢; omega)
+    simp only [List.tail_cons, List.drop_succ_cons, List.drop_zero] at ih ⊢
+    rw [show ((a :: b :: c :: l).zip (b :: c :: l)).zip ((c :: l).zip (t :: s)) =
+        ((a, b), (c, t)) :: ((b :: c :: l).zip (c :: l)).zip (l.zip s) from rfl,
+      List.all_cons, ih, List.length_cons, List.range_succ_eq_map, List.all_cons, List.all_map]
+    rfl
+  | _ :: _, [], h | _ :: _, [_], h | _ :: _, [_, _], h => by simp at h
+
+omit [One D] in
+/-- The list traversal accepts exactly the certificates `check` accepts. -/
+theorem checkList_eq_check [NatCast D] (sign : D → Int) (p f : DensePoly D)
+    (cert : SignedRemainderChain D) : checkList sign p f cert = check sign p f cert := by
+  simp only [checkList, check, getD_toList, List.head?_eq_getElem?, Array.getElem?_toList,
+    all_zip_tail (0 : DensePoly D), Array.length_toList]
+  split
+  · rfl
+  · congr 1
+    cases hs : decide (cert.steps.size + 2 = cert.chain.size)
+    · simp
+    · rw [Bool.true_and, Bool.true_and, all_zip_steps (0 : DensePoly D) (⟨0, 0, 0⟩ : RemainderStep D)
+        _ _ _ (by simpa using hs)]
+      simp only [Array.length_toList, getD_toList]
+
+/-- Compiled code runs `check`, which agrees with `checkList`. -/
+@[csimp] theorem checkList_eq : @checkList = @check := by
+  repeat' funext _
+  exact checkList_eq_check _ _ _ _
+
 end SignedRemainderChain
 end Hex

@@ -180,7 +180,8 @@ theorem check_sign_congr (sign sign' : E → Int) (context : Ctx)
     (fun x hx => h x (by simp [signOperands, hx]))
   have hlb := signs_congr sign sign' cert.remainders.chain b
     (fun x hx => h x (by simp [signOperands, hx]))
-  simp only [check, checkDomain, checkQuery, checkEndpoints, hsf, hrem, ho, ha, hb, hla, hlb]
+  simp only [check, checkDomain, checkQuery, checkEndpoints, SignedRemainderChain.checkList_eq_check,
+    hsf, hrem, ho, ha, hb, hla, hlb]
 
 end TarskiCertificate
 end Hex
