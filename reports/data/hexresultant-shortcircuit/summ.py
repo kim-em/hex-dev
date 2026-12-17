@@ -6,7 +6,7 @@
 # shows as `failed` (as does a trial with a missing arm or an unparsable harness line), and a
 # case with no successful pair shows `n/a` timings.
 import csv,statistics as st,collections,re,sys
-rows=[r for r in csv.reader(open(sys.argv[1])) if r[0] != "trial"]
+rows=[r for r in csv.reader(open(sys.argv[1])) if r and r[0] != "trial" and len(r) == 6]
 d=collections.defaultdict(dict); cases=[]
 for t,o,a,c,ns,res in rows:
     d[(c,t)][a]=(int(ns),res)
@@ -20,13 +20,15 @@ for c in cases:
         if bad(A) or bad(B):
             same=False; per.append('failed'); continue
         if c.startswith('res:'):
-            pa=re.search(r'resultant_ms_([\d.]+)_.*_terms_(\d+)_eq_(true|false)$',A[1])
-            pb=re.search(r'resultant_ms_([\d.]+)_.*_terms_(\d+)_eq_(true|false)$',B[1])
-            if not (pa and pb):
+            line=r'^pair_(\d+)_resultant_ms_(\d+(?:\.\d+)?)_pscs_ms_(\d+(?:\.\d+)?)_terms_(\d+)_eq_(true|false)$'
+            pa=re.match(line,A[1]); pb=re.match(line,B[1])
+            if not (pa and pb) or float(pa.group(2))==0 or pa.group(1)!=c[4:] or pb.group(1)!=c[4:]:
                 same=False; per.append('failed'); continue
-            ma=float(pa.group(1)); mb=float(pb.group(1))
-            same&=pa.group(3)=='true' and pb.group(3)=='true' and pa.group(2)==pb.group(2)
+            ma=float(pa.group(2)); mb=float(pb.group(2))
+            same&=pa.group(5)=='true' and pb.group(5)=='true' and pa.group(4)==pb.group(4)
         else:
+            if A[0]==0:
+                same=False; per.append('failed'); continue
             ma,mb=A[0]/1e6,B[0]/1e6; same&=A[1]==B[1]
         inA.append(ma); inB.append(mb); ra.append(mb/ma); per.append(f'{mb/ma:.3f}')
     m=lambda xs, p: (p % st.median(xs)) if xs else 'n/a'

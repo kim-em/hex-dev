@@ -20,7 +20,7 @@ runarm() { # trial order arm dir case
   t0=$(date +%s%N)
   case $5 in
     res:*) (cd "$4" && timeout "$TO" taskset -c "$CPU" .lake/build/bin/hexresultant_pair_time w12bnd-8-42.txt "${5#res:}") > "$TMP"; st=$?
-      if [ "$st" = 0 ]; then out=$(tr ' ' '_' < "$TMP") || st=transform; fi;;
+      if [ "$st" = 0 ]; then out=$(set -o pipefail; head -c 4096 "$TMP" | tr -d '\n' | tr ' ,' '__') || st=transform; fi;;
     emit:*) (cd "$4" && timeout "$TO" taskset -c "$CPU" ".lake/build/bin/${5#emit:}") > "$TMP"; st=$?
       if [ "$st" = 0 ] && [ ! -s "$TMP" ]; then out=empty
       elif [ "$st" = 0 ]; then out=$(set -o pipefail; sha256sum < "$TMP" | cut -c1-16) || st=transform; fi;;

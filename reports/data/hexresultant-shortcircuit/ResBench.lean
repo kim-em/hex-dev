@@ -33,6 +33,7 @@ public def main (args : List String) : IO Unit := do
   let views := (fam.map Poly.normalize).eraseDups.map (Poly.toDense 8)
   let pairs := pairsOf views
   for i in which do
+    if i == 0 then throw <| IO.userError "pairs are numbered from 1"
     let some (f, g) := pairs[i - 1]? | throw <| IO.userError s!"no pair {i}: {pairs.length} pairs"
     let (f, g) := if g.size ≤ f.size then (f, g) else (g, f)
     let t0 ← IO.monoNanosNow
