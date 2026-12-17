@@ -102,8 +102,8 @@ run_meta do
 
 -- A divisor built from a parameter `z` that is not a coordinate, `z * z`
 -- iterated 60 times with shared operands: the coordinate check visits each
--- distinct subterm once, and the scalar walk then declines `z` as
--- non-literal syntax, rather than the divisor being walked as a tree before
+-- distinct subterm once, and the divisor walk then declines `z` as an
+-- undeclared parameter, rather than the divisor being walked as a tree before
 -- any heartbeat check.
 /-- info: declined -/
 #guard_msgs in
@@ -118,7 +118,7 @@ run_meta do
         { config, budget := .ofBudget config.ring.budget }).run
     match r with
     | .error (.unsupported s reason) =>
-      unless s == z && reason == "expected rational literal arithmetic" do
+      unless s == z && reason == "undeclared real parameter" do
         throwError "unexpected decline: {reason}"
       logInfo "declined"
     | .error _ => throwError "unexpected decline"

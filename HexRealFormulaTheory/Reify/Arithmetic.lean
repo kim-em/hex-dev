@@ -228,12 +228,6 @@ private def lcmProof (rule : Name) (ha hb : Expr) (u v l : Nat) : ReifyM Expr :=
   let hv ← mkExpectedTypeHint refl (← mkEq (mkNatMul e vQ) lQ)
   return mkAppN (mkConst rule) #[a, b, p, q, d, e, lQ, uQ, vQ, ha, hb, hu, hv]
 
-/-- Whether a closed divisor contains a division. `norm_num` evaluates a real
-division by zero to zero, so such a divisor is first checked node by node. One
-`Expr.find?` call visits each distinct subterm once. -/
-private def hasDivision (e : Expr) : Bool :=
-  (e.find? fun s => s.isAppOfArity ``HDiv.hDiv 6).isSome
-
 /-- Whether `e` mentions one of the coordinates, in one `Expr.find?` call, which
 visits each distinct subterm once. -/
 private def mentionsCoordinate (coords : Array Expr) (e : Expr) : Bool :=
@@ -310,16 +304,13 @@ partial def arithmeticStep (coords : Array Expr) (source : Expr) : ReifyM Arithm
     let a ← arithmetic coords args[4]!
     if mentionsCoordinate coords args[5]! then
       abort (.unsupported source "division by a non-constant expression is unsupported")
-    -- `scalar` validates the divisor against the closed rational grammar, so a
-    -- closed non-polynomial expression is not accepted merely because a
-    -- simplifier knows its value, and evaluates it. A valid divisor that itself
-    -- contains a division is then walked by `arithmetic`, which declines an
-    -- inner real division by zero that `norm_num` evaluated to zero. A division
-    -- under a scalar cast is read by `scalar` in both walks, as it was when the
-    -- divisor was always walked.
+    -- Validate the divisor's syntax too: a closed non-polynomial expression
+    -- is not accepted merely because a simplifier knows its value. This walk
+    -- also declines an inner real division by zero at its first node, which
+    -- `norm_num` would evaluate to zero. It is cached by source pointer, so a
+    -- divisor shared across divisions is walked once.
+    let _ ← arithmetic #[] args[5]!
     let (value, b) ← scalar args[5]!
-    if hasDivision args[5]! then
-      let _ ← arithmetic #[] args[5]!
     if value == 0 then abort (.unsupported source "division by zero is unsupported")
     let k := value.num.natAbs
     charge .coefficientBits (a.denominator.log2 + k.log2 + 2)
