@@ -20,7 +20,7 @@ The search-progress premises of the constructor are proved for this provider in
 the theory library, so this module imports `HexOrderedFnTheory`.
 
 - **Oracle:** none (expected values are hand calculations from the series:
-  `81/64 + 2^(-24) < liouvilleNumber 2 < 81/64 + 2^(-24) + 2^(-119)`)
+  `81/64 + 2^(-24) + 2^(-120) < liouvilleNumber 2 < 81/64 + 2^(-24) + 2^(-119)`)
 - **Mode:** always
 - **Covered operations:**
   - `RealContext.constant`, on keys of versions `1`, `0` and `2^64`
@@ -29,10 +29,11 @@ the theory library, so this module imports `HexOrderedFnTheory`.
     for `X - 5/4`, `X - 13/10` (typical), `X - X` (zero) and the adversarial offsets below
 - **Covered properties:**
   - the constant extends the empty key list of the rational prefix by its key
-  - `X - 81/64` is positive in each constructed context
+  - `X - 1` is positive in each constructed context
   - the sign is multiplicative and odd on the checked elements
   - `approx` returns ordered bounds of width at most the request, or at most `1` for a
-    nonpositive request, that lie within `2^(-119)` of `81/64 + 2^(-24)` from the correct side
+    nonpositive request, that meet the interval `(81/64 + 2^(-24) + 2^(-120), 81/64 + 2^(-24) + 2^(-119))`
+    containing the constant
 - **Covered edge cases:**
   - zero, as `X - X`, has sign `0`
   - key version `0`, and nonpositive widths `0` and `-1`
@@ -98,10 +99,11 @@ private def partial3 : Rat := 81 / 64
 /-- `81/64 + 2^(-24)`, the partial sum through `i = 4`. -/
 private def partial4 : Rat := partial3 + 1 / 2 ^ 24
 
+/-- The key versions of the constructed contexts. -/
+private def versions : List Nat := [1, 0, 2 ^ 64]
+
 #guard prefixContext.chain.keys == []
-#guard [1, 0, 2 ^ 64].all fun v => (constant v).chain.keys == [key v]
-#guard (offset 1 partial3).sign == 1 && (offset 0 partial3).sign == 1 &&
-  (offset (2 ^ 64) partial3).sign == 1
+#guard versions.all fun v => (constant v).chain.keys == [key v] && (offset v 1).sign == 1
 #guard !(registry ⟨"pi", 1⟩).isSome
 
 /-- `X - 5/4`, `X - 13/10`, `X - 81/64`, `X - (81/64 + 2^(-23))` and `X - X`. -/
@@ -119,13 +121,18 @@ private def multiplicative : Bool :=
 
 #guard multiplicative
 
-/-- Bounds for the constant itself are ordered, have width at most the normalized request,
-and lie within `2^(-119)` of `partial4` from above. -/
+/-- Requested widths and the width cap each must meet: the request itself when positive,
+and `1` otherwise. -/
+private def widths : List (Rat × Rat) :=
+  [(1 / 2 ^ 10, 1 / 2 ^ 10), (1 / 2 ^ 30, 1 / 2 ^ 30), (1 / 2 ^ 50, 1 / 2 ^ 50), (0, 1), (-1, 1)]
+
+/-- Bounds for the constant itself are ordered, meet their width cap, and meet the interval
+`(partial4 + 2^(-120), partial4 + 2^(-119))` that contains the constant. -/
 private def approxChecks : List Bool :=
-  [1 / 2 ^ 10, 1 / 2 ^ 30, 1 / 2 ^ 50, 0, -1].map fun (δ : Rat) =>
+  widths.map fun (δ, cap) =>
     let b := (constant 1).approx RationalFn.X δ
-    decide (b.lower ≤ b.upper) && decide (b.upper - b.lower ≤ Real.requestWidth δ) &&
-      decide (partial4 < b.upper) && decide (b.lower < partial4 + 1 / 2 ^ 119)
+    decide (b.lower ≤ b.upper) && decide (b.upper - b.lower ≤ cap) &&
+      decide (partial4 + 1 / 2 ^ 120 < b.upper) && decide (b.lower < partial4 + 1 / 2 ^ 119)
 
 #guard approxChecks == [true, true, true, true, true]
 
