@@ -1104,9 +1104,12 @@ def IsLiftOf (inp : Input n cmp cmp') (fs : List (MvPoly (n+1) Int cmp)) : Prop 
 
 theorem check_sound : check inp c = true → IsLiftOf inp c.factors
 theorem lift_checks : lift inp = .ok c → check inp c = true
+theorem lift_valid : lift inp = .ok c → valid inp = true
 ```
 
 `check_sound` is immediate: the checked conditions are the definition.
+`lift_valid` holds because `lift` rejects every input that fails
+validation before it starts.
 The content of this library is in the theorems that follow.
 
 **Progress.** Under V1 to V6 the lift never stalls: every diophantine
@@ -1693,13 +1696,18 @@ ideal.
 
 `boundsFactors_coeffBound` needs `valid inp`: when an image or prescribed
 leading coefficient is zero, `[0, g]` lifts the zero target for every `g`,
-while `coeffBound` of the zero target is zero.
+while `coeffBound` of the zero target is zero. Validity is used only to make
+the target nonzero, and `boundsFactors_coeffBound_of_ne_zero` states the
+bound under that hypothesis alone. Likewise `irreducible_of_image_irreducible'`
+uses validity only for V2, and `irreducible_of_image` takes that degree
+condition directly in place of `valid`.
 
 `boxIdeal` is the second ideal the design needs, and naming it here is
 what stops the two being confused. The truncation bounds each variable
-separately, so it is not a power of the evaluation ideal; the containment
-runs one way only, which is `evalIdeal_pow_le_boxIdeal` and the
-Mathlib-side form of `boxCongr_of_congrAt`.
+separately, so it need not be a power of the evaluation ideal. It is one
+when a single variable remains or when every `d j` is zero, but in general
+the containment runs one way only, which is `evalIdeal_pow_le_boxIdeal`
+and the Mathlib-side form of `boxCongr_of_congrAt`.
 
 `boundsFactors_coeffBound` is the one theorem here that is not transport.
 It needs a factor-coefficient inequality, which is analysis, so it is on

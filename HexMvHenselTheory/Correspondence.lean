@@ -129,6 +129,58 @@ theorem primIn_iff (i : Fin (n + 1)) (p : MvPoly (n + 1) Int cmp) :
     rw [isUnit_iff_dvd_one, ← map_one e'] at this
     exact (dvd_iff d 1).mpr this
 
+/-- Under the Mathlib equivalence, the degree of a product of integer polynomials is at most
+the sum of the degrees. -/
+private theorem natDegree_mul_le (F G : ZPoly) : (F * G).natDegree ≤ F.natDegree + G.natDegree := by
+  have := Polynomial.natDegree_mul_le (p := HexPolyZTheory.equiv F) (q := HexPolyZTheory.equiv G)
+  rw [← map_mul] at this
+  simpa only [HexPolyZTheory.equiv_apply, HexPolyTheory.natDegree_toPolynomial] using this
+
+/-- If the target is primitive in the main variable and keeps its main-variable degree under
+evaluation at the point, and the integer images are irreducible, then every factor in a
+checked lift is irreducible in `MvPolynomial (Fin (n + 1)) ℤ`. -/
+theorem irreducible_of_image {inp : MvHensel.Input n cmp cmp'} {cert : MvHensel.Cert n cmp}
+    (h : MvHensel.check inp cert = true)
+    (hdeg : (imageMap inp.setup.main inp.setup.point (e inp.target)).natDegree =
+      (e inp.target).degreeOf inp.setup.main)
+    (hprim : (view inp.setup.main (e inp.target)).IsPrimitive)
+    (hirr : ∀ j, j < inp.images.length →
+      Irreducible (HexPolyZTheory.equiv (inp.images.getD j 0))) :
+    ∀ j, j < cert.factors.length → Irreducible (e (cert.factors.getD j 0)) := by
+  obtain ⟨hlen, hprod, himage, -⟩ := MvHensel.check_sound h
+  have hdeg' : (MvHensel.imageAt inp.setup.main cmp' inp.setup.point inp.target).natDegree =
+      MvPoly.degreeOf inp.setup.main inp.target := by
+    rw [← imageAt_eq (cmp' := cmp'), HexPolyZTheory.equiv_apply,
+      HexPolyTheory.natDegree_toPolynomial, HexMvPolyTheory.equiv_apply,
+      ← HexMvPolyTheory.degreeOf_toMvPolynomial] at hdeg
+    exact hdeg
+  have hT : e inp.target ≠ 0 := fun h0 => hprim.ne_zero (by rw [h0, map_zero])
+  intro j hj
+  have hj' : j < inp.images.length := hlen ▸ hj
+  obtain ⟨r, hr⟩ := MvHensel.dvd_mvProduct cert.factors j hj
+  have ht : inp.target = cert.factors.getD j 0 * r := by rw [← hprod]; exact hr
+  have hTe : e inp.target = e (cert.factors.getD j 0) * e r := by rw [ht, map_mul]
+  have hf : cert.factors.getD j 0 ≠ 0 := by
+    intro h0
+    rw [h0, map_zero, zero_mul] at hTe
+    exact hT hTe
+  have hr0 : r ≠ 0 := by
+    intro h0
+    rw [h0, map_zero, mul_zero] at hTe
+    exact hT hTe
+  have hsum := MvHensel.degreeOf_mul inp.setup.main hf hr0
+  rw [← ht] at hsum
+  have himg := natDegree_mul_le (MvHensel.imageAt inp.setup.main cmp' inp.setup.point
+    (cert.factors.getD j 0)) (MvHensel.imageAt inp.setup.main cmp' inp.setup.point r)
+  rw [← MvHensel.imageAt_mul, ← ht] at himg
+  have hf_le := MvHensel.natDegree_imageAt_le inp.setup.main cmp' inp.setup.point
+    (cert.factors.getD j 0)
+  have hr_le := MvHensel.natDegree_imageAt_le inp.setup.main cmp' inp.setup.point r
+  rw [← irred_iff]
+  exact MvHensel.irred_of_image inp.setup.main cmp' inp.setup.point
+    ((primIn_iff _ _).mpr hprim) ht (by omega)
+    (himage j hj' ▸ (irred_iff_zpoly _).mpr (hirr j hj'))
+
 /-- With a valid input whose target is primitive in the main variable and
 irreducible integer images, every factor in a checked lift is irreducible in
 `MvPolynomial (Fin (n + 1)) ℤ`. -/
@@ -139,35 +191,22 @@ theorem irreducible_of_image_irreducible' {inp : MvHensel.Input n cmp cmp'}
     (hirr : ∀ j, j < inp.images.length →
       Irreducible (HexPolyZTheory.equiv (inp.images.getD j 0))) :
     ∀ j, j < cert.factors.length → Irreducible (e (cert.factors.getD j 0)) := by
-  obtain ⟨hlen, hprod, himage, hlead⟩ := MvHensel.check_sound h
-  have hV := MvHensel.valid_spec hv
-  intro j hj
-  have hj' : j < inp.images.length := hlen ▸ hj
-  obtain ⟨r, hr⟩ := MvHensel.dvd_mvProduct cert.factors j hj
-  have hF := himage j hj'
-  rw [← irred_iff]
-  apply MvHensel.irred_of_image inp.setup.main cmp' inp.setup.point
-    ((primIn_iff _ _).mpr hprim) (r := r) (by rw [← hprod]; exact hr) ?_
-    (hF ▸ (irred_iff_zpoly _).mpr (hirr j hj'))
-  apply Nat.le_antisymm (MvHensel.natDegree_imageAt_le _ _ _ _)
-  apply MvHensel.le_natDegree_of_coeff_ne
-  rw [MvHensel.imageAt_coeff_degreeOf, hlead j hj',
-    MvHensel.leadImage_spec _ 0 _ _ hV.leadImage j hj']
-  exact DensePoly.leadingCoeff_ne_zero_of_pos_size _
-    (Nat.pos_of_ne_zero (MvHensel.positive_spec _ hV.positive j hj').2)
+  refine irreducible_of_image h ?_ hprim hirr
+  rw [← imageAt_eq (cmp' := cmp'), HexPolyZTheory.equiv_apply,
+    HexPolyTheory.natDegree_toPolynomial, HexMvPolyTheory.equiv_apply,
+    ← HexMvPolyTheory.degreeOf_toMvPolynomial]
+  exact (MvHensel.valid_spec hv).degree
 
 /-- Every certificate returned by `lift` is a Mathlib lift. -/
 theorem lift_isLift {inp : MvHensel.Input n cmp cmp'} {cert : MvHensel.Cert n cmp}
     (h : MvHensel.lift inp = .ok cert) : IsLift inp (cert.factors.map e) :=
   (isLiftOf_iff inp _).mp (MvHensel.check_sound (MvHensel.lift_checks h))
 
-/-- On a valid input, a certificate returned by `lift` is the unique Mathlib
-lift. -/
+/-- A certificate returned by `lift` is the unique Mathlib lift. -/
 theorem lift_eq {inp : MvHensel.Input n cmp cmp'} {cert : MvHensel.Cert n cmp}
     {Fs : List (MvPolynomial (Fin (n + 1)) ℤ)}
-    (hv : MvHensel.valid inp = true) (h : MvHensel.lift inp = .ok cert)
-    (hF : IsLift inp Fs) : cert.factors.map e = Fs :=
-  lift_unique' hv (lift_isLift h) hF
+    (h : MvHensel.lift inp = .ok cert) (hF : IsLift inp Fs) : cert.factors.map e = Fs :=
+  lift_unique' (MvHensel.lift_valid h) (lift_isLift h) hF
 
 /-! # The coefficient operations -/
 
@@ -232,6 +271,12 @@ theorem view_seed (i : Fin (n + 1)) (L : MvPoly n Int cmp') (F : ZPoly) (hF : F.
     show MvPoly.coeff m (0 : MvPoly n Int cmp') = (C (0 : ℤ)).coeff _
     simp
 
+/-- Seeding the zero image gives zero, whatever the leading coefficient. -/
+theorem view_seed_zero (i : Fin (n + 1)) (L : MvPoly n Int cmp') :
+    view i (e (MvHensel.seed i cmp' L (0 : ZPoly))) = 0 := by
+  unfold MvHensel.seed
+  rw [ite_eq_left DensePoly.size_zero, map_zero, map_zero]
+
 /-! # The solvers -/
 
 local notation "eZ" => HexPolyZTheory.equiv
@@ -280,6 +325,42 @@ theorem solveUni_spec' {q : ℕ} {images witness : List ZPoly} {c : ZPoly}
   rw [← uniCombination_eq, ← uniCongr_iff]
   exact MvHensel.solveUni_spec h hc
 
+/-- Each component returned by `solveUni` has degree below its image. -/
+theorem solveUni_degree' {q : ℕ} {images witness : List ZPoly} {c : ZPoly}
+    (h : MvHensel.UniValid q images witness) (j : ℕ) (hj : j < images.length) :
+    (eZ ((MvHensel.solveUni q images witness c).getD j 0)).natDegree <
+      (eZ (images.getD j 0)).natDegree := by
+  simp only [HexPolyZTheory.equiv_apply, HexPolyTheory.natDegree_toPolynomial]
+  exact MvHensel.solveUni_degree h j hj
+
+/-- Each component returned by `solveUni` has its coefficients in the symmetric interval
+`(-q/2, q/2]`. -/
+theorem solveUni_symCanonical' {q : ℕ} {images witness : List ZPoly} {c : ZPoly}
+    (h : MvHensel.UniValid q images witness) (j : ℕ) (hj : j < images.length) (k : ℕ) :
+    -(q : ℤ) < 2 * (eZ ((MvHensel.solveUni q images witness c).getD j 0)).coeff k ∧
+      2 * (eZ ((MvHensel.solveUni q images witness c).getD j 0)).coeff k ≤ q := by
+  rw [HexPolyZTheory.equiv_apply, HexPolyTheory.coeff_toPolynomial]
+  exact MvHensel.solveUni_symCanonical h j hj k
+
+/-- A degree-bounded solution of the univariate partial-fraction equation modulo `q` agrees
+with `solveUni` componentwise modulo `q`. -/
+theorem solveUni_unique' {q : ℕ} {images witness tau : List ZPoly} {c : ZPoly}
+    (h : MvHensel.UniValid q images witness) (hlen : tau.length = images.length)
+    (hdegree : ∀ j, j < images.length →
+      (eZ (tau.getD j 0)).natDegree < (eZ (images.getD j 0)).natDegree)
+    (hsum : ((tau.zip (MvHensel.complements images)).map fun x => eZ x.1 * eZ x.2).sum -
+      eZ c ∈ Ideal.span {(q : Polynomial ℤ)}) :
+    ∀ j, j < images.length →
+      eZ (tau.getD j 0) - eZ ((MvHensel.solveUni q images witness c).getD j 0) ∈
+        Ideal.span {(q : Polynomial ℤ)} := by
+  intro j hj
+  rw [← uniCongr_iff]
+  refine MvHensel.solveUni_unique h hlen (fun j hj => ?_) ?_ j hj
+  · simpa only [HexPolyZTheory.equiv_apply, HexPolyTheory.natDegree_toPolynomial] using
+      hdegree j hj
+  · rw [uniCongr_iff, uniCombination_eq]
+    exact hsum
+
 /-- When `mvCombination?` succeeds, its sum corresponds under the Mathlib equivalence to
 `∑ e a_j * e b_j` over the zipped lists. -/
 private theorem mvCombination_eq :
@@ -315,7 +396,8 @@ private theorem shift_zero (i : Fin (n + 1)) (p : MvPoly (n + 1) Int cmp) :
 
 /-- Under the hypotheses of `diophantine_spec`, the recursive solve succeeds
 and solves the multivariate partial-fraction equation modulo the box ideal at
-the origin and `q`, with the degree bound in the main variable. -/
+the origin and `q`, with one component per image and the degree bound in the
+main variable. -/
 theorem diophantine_spec' {q : ℕ} {i : Fin (n + 1)}
     {d : Fin n → ℕ} {bs : List (MvPoly (n + 1) Int cmp)}
     {images witness : List ZPoly} {c : MvPoly (n + 1) Int cmp}
@@ -329,13 +411,14 @@ theorem diophantine_spec' {q : ℕ} {i : Fin (n + 1)}
       MvPoly.degreeOf i (bs.getD j 0) + (images.getD j 0).natDegree ≤
         (MvHensel.uniProduct images).natDegree) :
     ∃ answer, MvHensel.diophantine q i cmp' d bs images witness c = some answer ∧
+      answer.length = images.length ∧
       ((answer.zip bs).map fun x => e x.1 * e x.2).sum - e c ∈
         boxIdeal i 0 d ⊔ Ideal.span {(q : MvPolynomial (Fin (n + 1)) ℤ)} ∧
       ∀ j, j < images.length →
         (e (answer.getD j 0)).degreeOf i < (images.getD j 0).natDegree := by
   obtain ⟨answer, sum, hsolve, hsum, hbox, hdeg⟩ :=
     MvHensel.diophantine_spec (cmp' := cmp') (d := d) huni hbs hc hb hbdeg
-  refine ⟨answer, hsolve, ?_, fun j hj => ?_⟩
+  refine ⟨answer, hsolve, (MvHensel.Frame.mvCombination_length hsum).trans hbs, ?_, fun j hj => ?_⟩
   · rw [← mvCombination_eq answer bs sum hsum, ← boxCongr_iff i 0, shift_zero, shift_zero]
     exact hbox
   · rw [HexMvPolyTheory.equiv_apply, ← HexMvPolyTheory.degreeOf_toMvPolynomial]

@@ -40,34 +40,16 @@ section Fold
 
 variable {k : Nat} {ord : Mono k → Mono k → Ordering} [IsMonomialOrder ord]
 
-/-- Left folds agree when their step functions agree on the elements of the list. -/
-private theorem foldl_congr {α β : Type} (f g : α → β → α) (init : α) (L : List β)
-    (h : ∀ acc b, b ∈ L → f acc b = g acc b) : L.foldl f init = L.foldl g init := by
-  induction L generalizing init with
-  | nil => rfl
-  | cons b L ih =>
-      rw [List.foldl_cons, List.foldl_cons, h init b (by simp)]
-      exact ih _ fun acc c hc => h acc c (by simp [hc])
-
 /-- `foldTerms` is the left fold over the monomials of `p` with their coefficients. -/
 private theorem foldTerms_eq {α : Type} (f : α → Mono k → Int → α) (init : α)
     (p : MvPoly k Int ord) :
     p.foldTerms f init = p.monomials.foldl (fun acc m => f acc m (MvPoly.coeff m p)) init := by
   rw [MvPoly.foldTerms_eq_foldl_termsList]
   rw [MvPoly.monomials, List.foldl_map]
-  apply foldl_congr
+  apply List.foldl_congr
   intro acc t ht
   obtain ⟨m, c⟩ := t
   rw [MvPoly.coeff_eq_of_mem_terms p ht]
-
-/-- A natural-number sum fold from `c` is `c` plus the sum of the mapped list. -/
-private theorem foldl_add {β : Type} (L : List β) (g : β → ℕ) (c : ℕ) :
-    L.foldl (fun acc m => acc + g m) c = c + (L.map g).sum := by
-  induction L generalizing c with
-  | nil => simp
-  | cons x L ih =>
-      rw [List.foldl_cons, ih, List.map_cons, List.sum_cons]
-      omega
 
 /-- A max fold from `c` bounds `c` and every value `g m` for `m` in the list. -/
 private theorem le_foldl_max {β : Type} (L : List β) (g : β → ℕ) (c : ℕ) :
@@ -92,7 +74,9 @@ theorem mvCoeffNormSq_eq {cmp : Mono (n + 1) → Mono (n + 1) → Ordering} [IsM
     MvHensel.mvCoeffNormSq p =
       ∑ t ∈ (HexMvPolyTheory.equiv p).support,
         ((HexMvPolyTheory.equiv p).coeff t).natAbs ^ 2 := by
-  rw [MvHensel.mvCoeffNormSq, foldTerms_eq, foldl_add, zero_add, HexMvPolyTheory.equiv_apply,
+  rw [MvHensel.mvCoeffNormSq, foldTerms_eq,
+    ← List.foldl_map (f := fun m => (MvPoly.coeff m p).natAbs ^ 2) (g := (· + ·)),
+    ← List.sum_eq_foldl, HexMvPolyTheory.equiv_apply,
     HexMvPolyTheory.support_toMvPolynomial, Finset.sum_map,
     List.sum_toFinset _ (MvPoly.monomials_nodup p)]
   simp
@@ -119,11 +103,12 @@ private theorem weightedSum_finRange :
 
 /-- The Kronecker weight of a variable: one for the main variable and the
 mixed-radix weight for a remaining variable. -/
-def kroneckerWt (i : Fin (n + 1)) (md : ℕ) (sd : Fin n → ℕ) (v : Fin (n + 1)) : ℕ :=
+noncomputable def kroneckerWt (i : Fin (n + 1)) (md : ℕ) (sd : Fin n → ℕ) (v : Fin (n + 1)) : ℕ :=
   Fin.insertNth (α := fun _ => ℕ) i 1 (MvHensel.kroneckerWeight md sd) v
 
 /-- The Kronecker exponent of an exponent vector. -/
-def kroneckerExp (i : Fin (n + 1)) (md : ℕ) (sd : Fin n → ℕ) (s : Fin (n + 1) →₀ ℕ) : ℕ :=
+noncomputable def kroneckerExp (i : Fin (n + 1)) (md : ℕ) (sd : Fin n → ℕ)
+    (s : Fin (n + 1) →₀ ℕ) : ℕ :=
   ∑ v, s v * kroneckerWt i md sd v
 
 /-- The executable Kronecker exponent is `kroneckerExp`. -/
@@ -252,14 +237,9 @@ variable {cmp : Mono (n + 1) → Mono (n + 1) → Ordering} [IsMonomialOrder cmp
 
 local notation "e" => HexMvPolyTheory.equiv (R := Int) (cmp := cmp)
 
-/-- `MvPoly.degreeOf` corresponds to `MvPolynomial.degreeOf` under the Mathlib equivalence. -/
-private theorem degreeOf_eq (v : Fin (n + 1)) (p : MvPoly (n + 1) Int cmp) :
-    MvPoly.degreeOf v p = (e p).degreeOf v := by
-  rw [HexMvPolyTheory.degreeOf_toMvPolynomial, HexMvPolyTheory.equiv_apply]
-
-/-- `coeffBound` bounds every shifted factor of a valid input. -/
-theorem boundsFactors_coeffBound {inp : MvHensel.Input n cmp cmp'}
-    (h : MvHensel.valid inp = true) :
+/-- `coeffBound` bounds every shifted factor of a lift of a nonzero target. -/
+theorem boundsFactors_coeffBound_of_ne_zero {inp : MvHensel.Input n cmp cmp'}
+    (h : inp.target ≠ 0) :
     MvHensel.BoundsFactors inp (MvHensel.coeffBound inp) := by
   intro fs hfs g hg u
   unfold MvHensel.coeffBound
@@ -276,10 +256,8 @@ theorem boundsFactors_coeffBound {inp : MvHensel.Input n cmp cmp'}
     simp [G, HexMvPolyTheory.equiv_apply]
   rw [hcoeff]
   -- the shifted target is nonzero
-  have hT : e inp.target ≠ 0 := by
-    intro h0
-    apply (MvHensel.valid_spec h).mainDeg
-    rw [degreeOf_eq, h0, MvPolynomial.degreeOf_zero]
+  have hT : e inp.target ≠ 0 :=
+    (map_ne_zero_iff _ (HexMvPolyTheory.equiv (R := Int) (cmp := cmp)).injective).mpr h
   have hS : S ≠ 0 := by
     simp only [S, ← hshifted, shift_eq, ne_eq]
     rw [← shiftEquiv_apply, map_eq_zero_iff _ (shiftEquiv i a).injective]
@@ -299,13 +277,16 @@ theorem boundsFactors_coeffBound {inp : MvHensel.Input n cmp cmp'}
     rintro rfl
     exact hS (by rw [hH, mul_zero])
   -- the degree boxes
+  have hdeg : ∀ v, MvPoly.degreeOf v shifted = S.degreeOf v := fun v =>
+    (HexMvPolyTheory.degreeOf_toMvPolynomial v shifted).trans
+      (congrArg _ (HexMvPolyTheory.equiv_apply shifted).symm)
   have hSbox : ∀ t ∈ S.support, InBox i md sd t := by
     intro t ht
     refine ⟨?_, fun j => ?_⟩
-    · rw [show md = S.degreeOf i from degreeOf_eq i shifted]
+    · rw [show md = S.degreeOf i from hdeg i]
       exact monomial_le_degreeOf i ht
     · rw [show sd j = S.degreeOf (i.succAbove j) by
-        simp only [sd, remainingVar_eq]; exact degreeOf_eq _ shifted]
+        simp only [sd, remainingVar_eq]; exact hdeg _]
       exact monomial_le_degreeOf _ ht
   have hGle : ∀ v, G.degreeOf v ≤ S.degreeOf v := by
     intro v
@@ -314,10 +295,10 @@ theorem boundsFactors_coeffBound {inp : MvHensel.Input n cmp cmp'}
   have hGbox : ∀ t ∈ G.support, InBox i md sd t := by
     intro t ht
     refine ⟨?_, fun j => ?_⟩
-    · rw [show md = S.degreeOf i from degreeOf_eq i shifted]
+    · rw [show md = S.degreeOf i from hdeg i]
       exact (monomial_le_degreeOf i ht).trans (hGle i)
     · rw [show sd j = S.degreeOf (i.succAbove j) by
-        simp only [sd, remainingVar_eq]; exact degreeOf_eq _ shifted]
+        simp only [sd, remainingVar_eq]; exact hdeg _]
       exact (monomial_le_degreeOf _ ht).trans (hGle _)
   set s := HexMvPolyTheory.monoEquiv u
   by_cases hs : s ∈ G.support
@@ -365,6 +346,13 @@ theorem boundsFactors_coeffBound {inp : MvHensel.Input n cmp cmp'}
   rw [HexPolyZTheory.binom_eq_choose]
   exact_mod_cast hfinal
 
+/-- `coeffBound` bounds every shifted factor of a valid input. -/
+theorem boundsFactors_coeffBound {inp : MvHensel.Input n cmp cmp'}
+    (h : MvHensel.valid inp = true) :
+    MvHensel.BoundsFactors inp (MvHensel.coeffBound inp) := by
+  refine boundsFactors_coeffBound_of_ne_zero fun h0 => (MvHensel.valid_spec h).mainDeg ?_
+  rw [h0, HexMvPolyTheory.degreeOf_toMvPolynomial, ← HexMvPolyTheory.equiv_apply, map_zero,
+    MvPolynomial.degreeOf_zero]
 
 /-- The multivariate Hensel lift, in Mathlib's terms, for a valid input.
 
@@ -386,13 +374,13 @@ theorem lift_spec {inp : MvHensel.Input n cmp cmp'} (hv : MvHensel.valid inp = t
   have hB := boundsFactors_coeffBound hv
   refine ⟨fun cert hc => ?_, fun hq Fs hF => ?_⟩
   · have hlift := lift_isLift hc
-    exact ⟨hlift, fun Fs hF => lift_eq hv hc hF,
+    exact ⟨hlift, fun Fs hF => lift_eq hc hF,
       hB cert.factors ((isLiftOf_iff inp _).mpr hlift)⟩
   · have hex : ∃ fs, MvHensel.IsLiftOf inp fs :=
       ⟨Fs.map (HexMvPolyTheory.equiv (R := Int) (cmp := cmp)).symm, (isLiftOf_iff inp _).mpr (by
         simpa [List.map_map, Function.comp_def] using hF)⟩
     obtain ⟨cert, hc⟩ := MvHensel.lift_complete hv hB hq hex
-    exact ⟨cert, hc, lift_eq hv hc hF⟩
+    exact ⟨cert, hc, lift_eq hc hF⟩
 
 end
 

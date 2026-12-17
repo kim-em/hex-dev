@@ -6,9 +6,10 @@ with spec-driven development.
 
 `hex-mv-hensel-theory` states the multivariate Hensel lift from
 [`hex-mv-hensel`](https://github.com/leanprover/hex-mv-hensel) in terms of
-Mathlib's `MvPolynomial (Fin (n + 1)) ℤ`. It depends on `hex-mv-hensel`,
-`hex-mv-poly-theory`, and `hex-poly-z-theory`. All executable computation
-stays in the Mathlib-free package.
+Mathlib's `MvPolynomial (Fin (n + 1)) ℤ`. It depends on
+`hex-mv-hensel`, `hex-mv-poly-theory`, `hex-poly-theory`, and
+`hex-poly-z-theory`. All executable computation stays in the Mathlib-free
+package.
 
 # Quickstart
 
@@ -40,21 +41,37 @@ example {n : Nat} {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
 - `congrAt_iff` and `boxCongr_iff`: the executable congruences in shifted
   coordinates are membership in an ideal plus the modulus.
 - `IsLift`, the Mathlib lift predicate, with `isLiftOf_iff`, `lift_unique'`,
-  `lift_isLift`, and `irreducible_of_image_irreducible'`.
+  `lift_isLift`, `lift_eq`, `irreducible_of_image`, and
+  `irreducible_of_image_irreducible'`.
 - One correspondence lemma per public operation: `shift_eq`, `imageAt_eq`,
   `lcIn_eq`, `coeff_truncate`, `view_setLc`, `view_seed`, `solveUni_spec'`,
-  `diophantine_spec'`, and `lift_isLift`.
+  `diophantine_spec'`, and `lift_isLift`. The solver contract also has
+  `solveUni_degree'`, `solveUni_symCanonical'`, and `solveUni_unique'`.
 - `boundsFactors_coeffBound`: `coeffBound` is a valid coefficient bound for
   every lift of a valid input, through the Kronecker substitution and the
-  Mignotte bound.
+  Mignotte bound. `boundsFactors_coeffBound_of_ne_zero` needs only a nonzero
+  target.
 
 # Verification
 
 This package contains correspondence proofs and the one analytic estimate the
 completeness theorem needs. Its statements transport the Mathlib-free results
-through `HexMvPolyTheory.equiv` and `HexPolyZTheory.equiv`.
+through `HexMvPolyTheory.equiv` and `HexPolyZTheory.equiv`. The headline
+theorem says that on a valid input every certificate `lift` returns is the
+unique lift with bounded shifted coefficients, and that `lift` finds every
+lift once the modulus exceeds twice `coeffBound`.
 
 ```lean
+theorem lift_spec {inp : MvHensel.Input n cmp cmp'} (hv : MvHensel.valid inp = true) :
+    (∀ cert, MvHensel.lift inp = .ok cert →
+      IsLift inp (cert.factors.map e) ∧
+      (∀ Fs, IsLift inp Fs → cert.factors.map e = Fs) ∧
+      ∀ g ∈ cert.factors, ∀ u,
+        (MvPoly.coeff u (MvHensel.shift inp.setup.main inp.setup.point g)).natAbs ≤
+          MvHensel.coeffBound inp) ∧
+    (2 * MvHensel.coeffBound inp < inp.setup.modulus →
+      ∀ Fs, IsLift inp Fs → ∃ cert, MvHensel.lift inp = .ok cert ∧ cert.factors.map e = Fs)
+
 theorem boundsFactors_coeffBound {inp : MvHensel.Input n cmp cmp'}
     (h : MvHensel.valid inp = true) :
     MvHensel.BoundsFactors inp (MvHensel.coeffBound inp)

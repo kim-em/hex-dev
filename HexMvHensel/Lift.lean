@@ -1766,6 +1766,14 @@ theorem lift_checks {inp : Input n cmp cmp'} {cert : Cert n cmp}
         assumption
       · contradiction
 
+/-- `lift` succeeds only on a valid input. -/
+theorem lift_valid {inp : Input n cmp cmp'} {cert : Cert n cmp}
+    (h : lift inp = .ok cert) : valid inp = true := by
+  unfold lift at h
+  cases hfailure : failure? inp with
+  | some failure => simp [hfailure] at h
+  | none => simp [valid, hfailure]
+
 /-- Once V1--V6 hold, reconstruction is the only possible failure. -/
 theorem lift_progress {inp : Input n cmp cmp'} (h : valid inp = true) :
     (∃ cert, lift inp = .ok cert) ∨
