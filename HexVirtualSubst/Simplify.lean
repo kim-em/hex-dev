@@ -150,16 +150,14 @@ prepended to `acc`: the pending formulas are held on a list, so compiled code ru
 native stack (`chainGo_cons`). -/
 def chainGo (conj : Bool) : List (Bool × Formula) → List (Bool × Formula) → List (Bool × Formula)
   | [], acc => acc
-  | (pos, .and p q) :: todo, acc =>
+  | (pos, φ@(.and p q)) :: todo, acc =>
     if pos == conj then chainGo conj ((pos, q) :: (pos, p) :: todo) acc
-    else chainGo conj todo ((pos, .and p q) :: acc)
-  | (pos, .or p q) :: todo, acc =>
+    else chainGo conj todo ((pos, φ) :: acc)
+  | (pos, φ@(.or p q)) :: todo, acc =>
     if pos != conj then chainGo conj ((pos, q) :: (pos, p) :: todo) acc
-    else chainGo conj todo ((pos, .or p q) :: acc)
+    else chainGo conj todo ((pos, φ) :: acc)
   | (pos, .not p) :: todo, acc => chainGo conj ((!pos, p) :: todo) acc
-  | (pos, .atom p c) :: todo, acc => chainGo conj todo ((pos, .atom p c) :: acc)
-  | (pos, .tt) :: todo, acc => chainGo conj todo ((pos, .tt) :: acc)
-  | (pos, .ff) :: todo, acc => chainGo conj todo ((pos, .ff) :: acc)
+  | x :: todo, acc => chainGo conj todo (x :: acc)
 termination_by todo => (todo.map fun x => sizeOf x.2).sum
 decreasing_by
   all_goals simp_wf
@@ -178,22 +176,20 @@ theorem chainGo_cons (conj : Bool) :
     · rw [chainGo_cons conj q, chainGo_cons conj p]
     · rfl
   | .not p, pos, todo, acc => by rw [chainGo, chainGo_cons conj p, chain]
-  | .atom _ _, _, _, _ | .tt, _, _, _ | .ff, _, _, _ => by rw [chainGo]; rfl
+  | .atom _ _, _, _, _ | .tt, _, _, _ | .ff, _, _, _ => by simp [chainGo, chain]
 
 /-- `chain`, recursing natively to depth `k` and handing the subformulas below it to
 `chainGo` (`chainCut_eq`). -/
 def chainCut (conj : Bool) : Nat → Bool → @& Formula → List (Bool × Formula) → List (Bool × Formula)
   | 0, pos, φ, acc => chainGo conj [(pos, φ)] acc
-  | k + 1, pos, .and p q, acc =>
+  | k + 1, pos, φ@(.and p q), acc =>
     if pos == conj then chainCut conj (k + 1) pos p (chainCut conj k pos q acc)
-    else (pos, .and p q) :: acc
-  | k + 1, pos, .or p q, acc =>
+    else (pos, φ) :: acc
+  | k + 1, pos, φ@(.or p q), acc =>
     if pos != conj then chainCut conj (k + 1) pos p (chainCut conj k pos q acc)
-    else (pos, .or p q) :: acc
+    else (pos, φ) :: acc
   | k + 1, pos, .not p, acc => chainCut conj (k + 1) (!pos) p acc
-  | _ + 1, pos, .atom p c, acc => (pos, .atom p c) :: acc
-  | _ + 1, pos, .tt, acc => (pos, .tt) :: acc
-  | _ + 1, pos, .ff, acc => (pos, .ff) :: acc
+  | _ + 1, pos, φ, acc => (pos, φ) :: acc
 
 theorem chainCut_eq (conj : Bool) :
     ∀ (k : Nat) (pos : Bool) (φ : Formula) (acc : List (Bool × Formula)),
@@ -222,14 +218,11 @@ def parts (conj : Bool) : Formula → List Formula → List Formula
 at constant native stack (`partsGo_cons`). -/
 def partsGo (conj : Bool) : List Formula → List Formula → List Formula
   | [], acc => acc
-  | .and p q :: todo, acc =>
-    if conj then partsGo conj (q :: p :: todo) acc else partsGo conj todo (.and p q :: acc)
-  | .or p q :: todo, acc =>
-    if !conj then partsGo conj (q :: p :: todo) acc else partsGo conj todo (.or p q :: acc)
-  | .atom p c :: todo, acc => partsGo conj todo (.atom p c :: acc)
-  | .tt :: todo, acc => partsGo conj todo (.tt :: acc)
-  | .ff :: todo, acc => partsGo conj todo (.ff :: acc)
-  | .not p :: todo, acc => partsGo conj todo (.not p :: acc)
+  | φ@(.and p q) :: todo, acc =>
+    if conj then partsGo conj (q :: p :: todo) acc else partsGo conj todo (φ :: acc)
+  | φ@(.or p q) :: todo, acc =>
+    if !conj then partsGo conj (q :: p :: todo) acc else partsGo conj todo (φ :: acc)
+  | φ :: todo, acc => partsGo conj todo (φ :: acc)
 termination_by todo => (todo.map sizeOf).sum
 decreasing_by
   all_goals simp_wf
@@ -246,26 +239,25 @@ theorem partsGo_cons (conj : Bool) : ∀ (φ : Formula) (todo acc : List Formula
     rw [partsGo, parts]; split
     · rw [partsGo_cons conj q, partsGo_cons conj p]
     · rfl
-  | .atom _ _, _, _ | .tt, _, _ | .ff, _, _ | .not _, _, _ => by rw [partsGo]; rfl
+  | .atom _ _, _, _ | .tt, _, _ | .ff, _, _ | .not _, _, _ => by simp [partsGo, parts]
 
 /-- `parts`, recursing natively to depth `k` and handing the subformulas below it to
 `partsGo` (`partsCut_eq`). -/
 def partsCut (conj : Bool) : Nat → @& Formula → List Formula → List Formula
   | 0, φ, acc => partsGo conj [φ] acc
-  | k + 1, .and p q, acc =>
-    if conj then partsCut conj k p (partsCut conj k q acc) else .and p q :: acc
-  | k + 1, .or p q, acc =>
-    if !conj then partsCut conj k p (partsCut conj k q acc) else .or p q :: acc
-  | _ + 1, .atom p c, acc => .atom p c :: acc
-  | _ + 1, .tt, acc => .tt :: acc
-  | _ + 1, .ff, acc => .ff :: acc
-  | _ + 1, .not p, acc => .not p :: acc
+  | k + 1, φ@(.and p q), acc =>
+    if conj then partsCut conj (k + 1) p (partsCut conj k q acc) else φ :: acc
+  | k + 1, φ@(.or p q), acc =>
+    if !conj then partsCut conj (k + 1) p (partsCut conj k q acc) else φ :: acc
+  | _ + 1, φ, acc => φ :: acc
 
-theorem partsCut_eq (conj : Bool) (k : Nat) :
-    ∀ (φ : Formula) (acc : List Formula), partsCut conj k φ acc = parts conj φ acc := by
-  induction k with
-  | zero => intro φ acc; rw [partsCut, partsGo_cons, partsGo]
-  | succ k ih => intro φ acc; cases φ <;> simp [partsCut, parts, ih]
+theorem partsCut_eq (conj : Bool) :
+    ∀ (k : Nat) (φ : Formula) (acc : List Formula), partsCut conj k φ acc = parts conj φ acc
+  | 0, φ, acc => by rw [partsCut, partsGo_cons, partsGo]
+  | _ + 1, .atom _ _, _ | _ + 1, .tt, _ | _ + 1, .ff, _ | _ + 1, .not _, _ => by
+    simp [partsCut, parts]
+  | k + 1, .and p q, acc | k + 1, .or p q, acc => by
+    simp only [partsCut, parts, partsCut_eq conj k q, partsCut_eq conj (k + 1) p]
 
 /-- `parts` at bounded native stack (`parts_eq_partsImpl`). -/
 @[inline] def partsImpl (conj : Bool) (φ : Formula) (acc : List Formula) : List Formula :=
