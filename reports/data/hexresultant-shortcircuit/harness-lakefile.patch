@@ -1,0 +1,13 @@
+diff --git a/lakefile.lean b/lakefile.lean
+index 2cfaaf6324..a33d47dfd9 100644
+--- a/lakefile.lean
++++ b/lakefile.lean
+@@ -3664,3 +3664,9 @@ lean_exe hexcad_bench where
+ lean_exe hexcoverings_bench where
+   srcDir := "bench"
+   root := `HexCoverings.Bench
++
++-- Paired timing harness for compiled resultants (measurement only; HexCoverings/ResBench.lean).
++-- ci: none
++lean_exe hexresultant_pair_time where
++  root := `HexCoverings.ResBench

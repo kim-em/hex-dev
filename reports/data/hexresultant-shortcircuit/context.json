@@ -1,0 +1,20 @@
+{
+  "purpose": "Paired AB/BA timing of compiled Brown resultants before and after subresultantAux, subresultantAuxExt and subresultantAuxExtM stop at a constant last remainder instead of pseudo-dividing by it.",
+  "arm_A": "8fa0ec9912 (main) plus harness-lakefile.patch and ResBench.lean (as HexCoverings/ResBench.lean)",
+  "arm_B": "14e2a190cd (the branch's source commit) plus the same harness",
+  "harness": "hexresultant_pair_time <file> <pair> (ResBench.lean): the pairs are numbered 1-based over all unordered pairs of the distinct normalized members of w12bnd-8-42.txt (42 Poly 10 inputs of a level-7 Collins projection, one per line, main variable x8), ordered by decreasing degree; it times DensePoly.resultant, then DensePoly.pscs at j = 0, and checks they agree. emit:<exe> is the end-to-end run of a fixture emitter, result = sha256 prefix of its output. bench:<exe> is `<exe> verify`, result = exit status.",
+  "schedule": "run_pairs.sh <A> <B> pairs.csv 4 600 <cases>: trial-major, AB on even trials and BA on odd, both arms adjacent, pinned with taskset to the one core leased for the job. Every completed run is retained; no reruns.",
+  "runs": {
+    "pairs.csv": "4 trials; pairs 306, 318, 320, 470, 465, 469, 688; four fixture emitters; verify of five benches"
+  },
+  "outputs_identical": "result column equal across arms for every case (summary.txt); every res: case also agrees with pscs j = 0",
+  "summary": "summary.txt (summ.py pairs.csv)",
+  "environment": {
+    "host": "shared remote build host (192 cores, 2 NUMA nodes)",
+    "cpu_model": "AMD EPYC 9R14",
+    "cpu": "one core leased per job; other jobs ran on the remaining cores",
+    "toolchain": "leanprover/lean4:v4.37.0-rc2",
+    "build": "lake build of each arm on the same host (release executables)",
+    "load": "not recorded (shared host)"
+  }
+}
