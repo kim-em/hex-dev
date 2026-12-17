@@ -702,6 +702,10 @@ theorem sign_eq_zero (a : Element context) : a.sign = 0 ↔ a = 0 := by
     simp [sign, stored_zero]
 
 @[expose] def add (a b : Element context) : Element context := ofPoly (a.polynomial + b.polynomial)
+/-- Negation packs `0 - a.polynomial`, so it calls `Context.signPoly` on the
+representative returned by `Context.reduce`: `coeffSign` has no required compatibility
+with subtraction, so the cached sign of `a` determines neither the sign nor the
+zero status of the negated representative. -/
 @[expose] def neg (a : Element context) : Element context := ofPoly (0 - a.polynomial)
 @[expose] def sub (a b : Element context) : Element context := ofPoly (a.polynomial - b.polynomial)
 @[expose] def mul (a b : Element context) : Element context := ofPoly (a.polynomial * b.polynomial)

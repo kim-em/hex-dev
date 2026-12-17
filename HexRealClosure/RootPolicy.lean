@@ -15,10 +15,11 @@ public section
 /-!
 # Complete real roots under an isolation policy
 
-`Roots.Policy.assemble` and `Roots.Policy.factorEntries` follow `Roots.assemble` (removal of the
-power of `X`, Yun's square-free decomposition, completion of each factor) but complete each factor
-with the given `Isolation.Policy`. `Roots.Policy.roots?` sorts the resulting entries with
-`Isolation.Root.sortBy`, and `Roots.Policy.roots` is the total form, using `Roots.roots` directly
+`Roots.Policy.assemble` follows `Roots.assemble` (removal of the power of `X`, Yun's square-free
+decomposition, completion of each factor) but completes each factor with the given
+`Isolation.Policy`; `Roots.Policy.factorEntries` completes and flattens a given factor list. `Roots.Policy.roots?` merges the finite assembled runs (one per factor,
+plus a singleton run for zero when a positive power of `X` was extracted) with
+`Isolation.Root.mergeBy`, and `Roots.Policy.roots` is the total form, using `Roots.roots` directly
 for the standard policy. The `_standard` theorems show the standard policy agrees with the
 default pipeline, and `roots_of_success`, `roots?_finite` and `roots?_all` describe the results.
 -/

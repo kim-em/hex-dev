@@ -256,7 +256,11 @@ determination. `Element.ofPoly` packs the representative, computes its
 `Context.signPoly` and stores canonical zero as `none` and every other value
 together with that checked sign. `equal` and `compare` pack the difference and
 read its cached sign, so no algebraic zero test runs a separate zero-only
-query. `Context.signPoly` keeps constants (predecessor sign) and queries
+query. Negation packs `0 - a.polynomial` and so calls `Context.signPoly` on
+the representative returned by `Context.reduce`: the executable layer has no coefficient laws, and
+`coeffSign` has no required compatibility with subtraction, so the cached sign
+of `a` determines neither the sign nor the zero status of the negated
+representative. `Context.signPoly` keeps constants (predecessor sign) and queries
 already of lower degree, and otherwise takes the signed pseudo-remainder by the
 defining polynomial. It then tries endpoint signs for a linear query, one
 prepared Sturm query in a count-one interval, and finally the shared BKR

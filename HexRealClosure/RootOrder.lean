@@ -16,13 +16,16 @@ public section
 # Ordering isolated roots
 
 An `Isolation.Root` is either a coefficient point or a root selected by a sign-determination
-descriptor. `Root.compare` orders two such roots: points by the sign of their difference, a point
-against a selected root by the sign of `pointQuery` at the root, and two selected roots by their
-constant terms when both heads are monic linear, otherwise by the Thom-encoding comparison
-`fullOrder`, disjoint isolating intervals (`Root.intervalOrder?`, `endpointsLE`), or the general
-`buildComparison`. `Root.insertBy`, `Root.sortBy`, `Root.insert`, `Root.sort` and
-`Completion.sort` sort roots with this comparison, reporting equal roots as an error; the `_perm`
-theorems show a successful sort permutes its input.
+descriptor. `Root.compare` orders two such roots: points by the sign of their difference; a point
+against a selected root by a separating descriptor endpoint (`Root.pointOrder?`) when one exists,
+otherwise by the sign of `pointQuery` at the root; two selected roots by their constant terms when
+both heads are monic linear, as a point against the other root when exactly one head is monic
+linear (`linearPoint?`), and otherwise by the Thom-encoding comparison `fullOrder`, disjoint
+isolating intervals (`Root.intervalOrder?`, `endpointsLE`), or the general `buildComparison`. `Root.sortBy`, `Root.sort` and `Completion.sort` sort roots with this
+comparison, and `Root.mergeBy` merges runs that are each strictly increasing; a single input run
+is returned as supplied, without comparisons. Equal roots met by a comparison are reported as an error. The `_perm`
+theorems show that a successful sort permutes its input and a successful merge permutes the
+concatenated runs.
 -/
 
 namespace Hex.RealClosure.Isolation
