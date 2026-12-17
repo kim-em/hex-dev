@@ -1255,6 +1255,19 @@
       "capsule": "raw/f4-cactus-b9316ff47-7d12c1260aa6.tar.xz",
       "capsule_sha256": "588f600a4b9696ca4b8137b6c486ffa89a3a60d670fbb9757dcb07ec370896f4",
       "note": "Like for like on frame 72's 114 paired inputs: headline 1.070 (frame 72: 1.073), msolve >= 1 s 0.937 (0.937). On that set msolve's own median CPU is 1.019x frame 72's (1.029x on inputs >= 1 s); this frame's Hex arm runs 0.998x and its previous arm (frame 73's Hex) 1.021x frame 72's Hex arm on inputs >= 1 s, so the host was back to about frame 72's speed."
+    },
+    {
+      "campaign": "msolve",
+      "harness": "47407d3073757ac14d4d84d68f328413009c5fbf",
+      "commit": "18a41b1bfe752036be2d8a21f3af5babc97d6dd2",
+      "pr": 11772,
+      "pr_commit": "18a41b1bfe752036be2d8a21f3af5babc97d6dd2",
+      "subject": "perf(groebner): cheap finite-staircase test and bucketed staircase divisors in the exit search (#11772)",
+      "date": "2026-12-18",
+      "order": 5984,
+      "capsule": "raw/f4-cactus-18a41b1bf-d075744dd7ba.tar.xz",
+      "capsule_sha256": "8497845339fa58be03beccffd79aa95a2ab5aff139eb8585b88890ff4c802c21",
+      "note": "Host change: from this frame on, frames run on the shared 192-core dev desktop, 8 input campaigns at a time on one automatically selected CPU each (the dedicated m7a.48xlarge host is retired). The 1-minute load average was about 50-120 during the frame. The previous arm is b9316ff47 (frame 74) rebuilt here, since frame 74's executable is gone; Hex/previous pairs adjacent arms on this host, and the chained ratio restarts from this frame. This frame covers #11778, #11788 and #11772. Like for like on frame 74's 114 paired inputs: headline 0.987 (frame 74: 1.074), msolve >= 1 s 0.824 (0.951). On that set msolve's own median CPU is 0.975x frame 74's (0.953x on inputs >= 1 s), and the rebuilt previous arm runs 0.911x frame 74's Hex arm on inputs >= 1 s: this host runs every arm about 5-9% faster, so roughly half of the headline step is host and the rest is Hex/previous 0.940."
     }
   ],
   "comparators": {
