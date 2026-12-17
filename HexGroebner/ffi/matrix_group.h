@@ -613,11 +613,6 @@ static void group_xor_pivot_avx512(uint64_t *bits,const delayed_pivot *pv,const 
 #endif
 
 #if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
-/* A merged masked update stored back whole. Hiding the value from the
-   optimizer keeps it from turning the store into a masked store: on AMD Zen 4
-   the next head's load of the same lanes cannot be forwarded from a masked
-   store and stalls until it retires. */
-#define GROUP_OPAQUE(x) __asm__("" : "+v"(x))
 /* Per-lane accounting of one applied pivot, eight lanes per masked update:
    every lane set in m counts one reduction and the pivot's size, and takes
    the maxima of its final column and sugar. The arrays hold 64*words lanes,
@@ -633,13 +628,10 @@ static void group_account_avx512(uint64_t *red,uint64_t *upd,uint64_t *last,uint
             __mmask8 k=(__mmask8)(x>>(8*g));
             x&=~(UINT64_C(0xFF)<<(8*g));
             size_t i=64*(size_t)w+8*g;
-            __m512i a=_mm512_load_si512(red+i),b=_mm512_load_si512(upd+i),
-                e=_mm512_load_si512(last+i),s=_mm512_load_si512(sug+i);
-            a=_mm512_mask_add_epi64(a,k,a,one);b=_mm512_mask_add_epi64(b,k,b,size);
-            e=_mm512_mask_max_epu64(e,k,e,end);s=_mm512_mask_max_epu64(s,k,s,sugar);
-            GROUP_OPAQUE(a);GROUP_OPAQUE(b);GROUP_OPAQUE(e);GROUP_OPAQUE(s);
-            _mm512_store_si512(red+i,a);_mm512_store_si512(upd+i,b);
-            _mm512_store_si512(last+i,e);_mm512_store_si512(sug+i,s);
+            _mm512_store_si512(red+i,_mm512_mask_add_epi64(_mm512_load_si512(red+i),k,_mm512_load_si512(red+i),one));
+            _mm512_store_si512(upd+i,_mm512_mask_add_epi64(_mm512_load_si512(upd+i),k,_mm512_load_si512(upd+i),size));
+            _mm512_store_si512(last+i,_mm512_mask_max_epu64(_mm512_load_si512(last+i),k,_mm512_load_si512(last+i),end));
+            _mm512_store_si512(sug+i,_mm512_mask_max_epu64(_mm512_load_si512(sug+i),k,_mm512_load_si512(sug+i),sugar));
         }
 }
 
@@ -660,15 +652,11 @@ static inline void group_account32_body(uint32_t *red,uint32_t *upd,uint32_t *la
             __mmask16 k=(__mmask16)(x>>(16*g));
             if(!k) continue;
             size_t i=64*(size_t)w+16*g;
-            __m512i a=_mm512_load_si512(red+i),b=_mm512_load_si512(upd+i);
-            a=_mm512_mask_add_epi32(a,k,a,one);b=_mm512_mask_add_epi32(b,k,b,size);
-            GROUP_OPAQUE(a);GROUP_OPAQUE(b);
-            _mm512_store_si512(red+i,a);_mm512_store_si512(upd+i,b);
+            __m512i a=_mm512_load_si512(red+i);_mm512_store_si512(red+i,_mm512_mask_add_epi32(a,k,a,one));
+            a=_mm512_load_si512(upd+i);_mm512_store_si512(upd+i,_mm512_mask_add_epi32(a,k,a,size));
             if(counts) continue;
-            __m512i e=_mm512_load_si512(last+i),s=_mm512_load_si512(sug+i);
-            e=_mm512_mask_max_epu32(e,k,e,end);s=_mm512_mask_max_epu32(s,k,s,sugar);
-            GROUP_OPAQUE(e);GROUP_OPAQUE(s);
-            _mm512_store_si512(last+i,e);_mm512_store_si512(sug+i,s);
+            a=_mm512_load_si512(last+i);_mm512_store_si512(last+i,_mm512_mask_max_epu32(a,k,a,end));
+            a=_mm512_load_si512(sug+i);_mm512_store_si512(sug+i,_mm512_mask_max_epu32(a,k,a,sugar));
         }
     }
 }
