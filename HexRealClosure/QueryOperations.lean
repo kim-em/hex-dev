@@ -100,8 +100,10 @@ theorem Packing.Inverse.queriesOperations_eq (argument : Element context)
     cases ho; cases ha; cases hg; cases hs; cases hm; cases hi; cases hd; cases hn
     rfl
 
-/-- Compute the actual splitting inverse candidate with equal coefficient
-operations, without packing or replacing the original operand. -/
+/-- Compute the native inverse candidate (`Element.invert`: pseudo-division by a
+linear remainder when the pseudo-remainder is a nonzero constant, otherwise the
+splitting gcd/Bézout inversion) with equal coefficient operations, without
+packing or replacing the original operand. -/
 @[expose] def Element.inverseOperations (argument : Element context) : DensePoly E :=
   let head := context.root.raw.head
   let polynomial := argument.polynomial
@@ -115,7 +117,7 @@ operations, without packing or replacing the original operand. -/
     letI := inv
     letI := div
     letI := natCast
-    Element.inversePolynomial head polynomial
+    Element.invert head polynomial
 
 theorem Element.inverseOperations_eq (argument : Element context) :
     argument.inverseOperations operations = argument.inverseCandidate := by

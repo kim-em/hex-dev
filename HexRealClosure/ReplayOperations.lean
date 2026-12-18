@@ -15,9 +15,10 @@ public section
 `Element.replayAdd`, `replaySub`, `replayMul`, `replayNeg`, `replayOne`, `replayNatCast`,
 `replayInv` and `replayDiv` implement the field operations of an algebraic extension with
 supplied predecessor operations, packing each result through `Element.replayPack` from a list of
-`Packing` records rather than by native packing. `replayInv` uses the same gcd/Bézout inversion
-as native inversion. Each `_eq` theorem shows the operation equals the ordinary instance when the
-supplied predecessor operations equal the ordinary ones.
+`Packing` records rather than by native packing. `replayInv` uses the same inversion as native
+inversion (`Element.invert`): pseudo-division by a linear remainder when the pseudo-remainder is a
+nonzero constant, and otherwise gcd/Bézout inversion. Each `_eq` theorem shows the operation
+equals the ordinary instance when the supplied predecessor operations equal the ordinary ones.
 -/
 
 namespace Hex.RealClosure.Algebraic
@@ -146,8 +147,10 @@ theorem Element.replayNatCast_eq (predecessor : NatCast E) (equal : predecessor 
   simp only [Element.replayNatCast, Element.replayPack_eq]
   rfl
 
-/-- Invert using equal predecessor arithmetic and the same gcd/Bézout
-algorithm as native inversion, then pack from complete packing records. -/
+/-- Invert using equal predecessor arithmetic and the same algorithm as native
+inversion (`Element.invert`): pseudo-division of the defining polynomial by a
+linear remainder of the operand when the pseudo-remainder is a nonzero constant,
+and otherwise gcd/Bézout inversion. Then pack from complete packing records. -/
 @[expose, instance_reducible] def Element.replayInv
     (predecessorOne : One E) (predecessorAdd : Add E)
     (predecessorSub : Sub E) (predecessorMul : Mul E)
@@ -176,7 +179,7 @@ algorithm as native inversion, then pack from complete packing records. -/
   letI := predecessorDiv
   ⟨fun a => match stored a with
     | none => empty
-    | some _ => pack (Element.inversePolynomial head (polynomial a))⟩
+    | some _ => pack (Element.invert head (polynomial a))⟩
 
 theorem Element.replayInv_eq
     (predecessorOne : One E) (predecessorAdd : Add E)

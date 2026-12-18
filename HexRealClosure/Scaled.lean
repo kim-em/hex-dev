@@ -17,8 +17,9 @@ public section
 shared `DensePoly` long division, gcd and one-sided extended gcd, but invert the
 divisor's leading coefficient once per division and multiply each quotient term
 by that inverse, instead of dividing once per quotient term. Over a tower each
-coefficient inverse is itself an extended gcd one level down, so this matters
-for inversion and Yun's decomposition.
+coefficient inverse is itself an inversion one level down (an extended gcd, or a
+pseudo-division by a linear remainder, `Algebraic.Element.invert`), so this
+matters for inversion and Yun's decomposition.
 
 Each operation returns the same result as the shared `DensePoly` operation for the coefficient
 division `a / b := a * b⁻¹` (`Scaled.mulInv`; `Scaled.divMod_eq` and the

@@ -195,8 +195,10 @@ theorem Element.factNatCast_eq (predecessor : NatCast E) (equal : predecessor = 
   cases equal
   exact Element.cachedNatCast_eq reduce hr facts
 
-/-- Invert using equal predecessor arithmetic and the same gcd/Bézout
-algorithm as native inversion, then pack from supplied scalar facts. -/
+/-- Invert using equal predecessor arithmetic and the same algorithm as native
+inversion (`Element.invert`): pseudo-division of the defining polynomial by a
+linear remainder of the operand when the pseudo-remainder is a nonzero constant,
+and otherwise gcd/Bézout inversion. Then pack from supplied scalar facts. -/
 @[expose, instance_reducible] def Element.factInv
     (predecessorOne : One E) (predecessorAdd : Add E)
     (predecessorSub : Sub E) (predecessorMul : Mul E)
@@ -226,7 +228,7 @@ algorithm as native inversion, then pack from supplied scalar facts. -/
   letI := predecessorDiv
   ⟨fun a => match stored a with
     | none => empty
-    | some _ => pack (Element.inversePolynomial head (polynomial a))⟩
+    | some _ => pack (Element.invert head (polynomial a))⟩
 
 theorem Element.factInv_eq
     (predecessorOne : One E) (predecessorAdd : Add E)

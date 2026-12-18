@@ -1473,9 +1473,14 @@ Automatic intermediate arithmetic evidence, context reconstruction, strict
 compiled replay and complete cost reporting remain required.
 
 Ordinary addition, subtraction, negation, multiplication, inversion and
-division operate on these values. Inversion computes the defining polynomial's
-local gcd with the operand, takes the complementary factor, and scales the
-actual one-sided Bézout coefficient. `ofCoeff` explicitly includes a predecessor
+division operate on these values. When the operand's remainder modulo the
+defining polynomial is linear, inversion pseudo-divides the defining polynomial by
+that remainder and scales the negated quotient by the inverse of the constant
+pseudo-remainder, a Bézout identity up to that constant, when that
+pseudo-remainder is a nonzero constant. Otherwise inversion continues the
+extended gcd with the defining polynomial; when that gcd is not a nonzero
+constant it takes the complementary factor and scales the actual one-sided
+Bézout coefficient against it. `ofCoeff` explicitly includes a predecessor
 value. `equal` and `compare` use the selected value; structural equality compares
 stored forms. `inv?` rejects canonical zero.
 
@@ -3311,7 +3316,7 @@ this boundary is not a strict checker for untrusted compiled replay.
 `ReplayOperations` supplies addition, subtraction, multiplication, negation,
 one, natural casts, inversion and division with complete packing records and
 equal predecessor operations. Their equality laws preserve the original
-context's native operations and local gcd/Bézout inversion. Collection resolves
+context's native operations and native inversion. Collection resolves
 packings inside a polynomial key before requesting the outer packing. This
 retains the packing record for division's inverse key before the packing
 record for its product key. Native
@@ -3328,7 +3333,7 @@ finite premises recursively through all interleaved stages belongs to the
 accepted tower-replay exporter.
 
 `Algebraic.Packing.Inverse` additionally retains the original nonzero operand,
-the literal native gcd/Bézout candidate and a joint selected-sign replay of
+the literal native inverse candidate and a joint selected-sign replay of
 `[operand.polynomial, operand.polynomial * output.polynomial - 1]` with signs
 `[operand.sign, 0]`. A same-value polynomial cannot replace the native inverse
 candidate. Its strict reader binds the actual root domain, query slice, signs

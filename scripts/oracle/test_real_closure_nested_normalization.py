@@ -98,6 +98,20 @@ class ExactTests(unittest.TestCase):
         nested['callback_counts']['1:inverse_direct'] = inversions
         nested['operation_counts']['poly_xgcd_left'] += inversions
         validate_trace(row, nested)
+        linear = copy.deepcopy(nested)
+        linear['callback_counts']['1:inverse_linear'] = 1
+        linear['operation_counts']['poly_xgcd_left'] -= 1
+        validate_trace(row, linear)
+        for change in ['uncounted', 'top', 'excess']:
+            bad = copy.deepcopy(linear)
+            if change == 'uncounted': bad['operation_counts']['poly_xgcd_left'] += 1
+            elif change == 'top':
+                bad['callback_counts']['2:inverse_linear'] = 1
+                bad['operation_counts']['poly_xgcd_left'] -= 1
+            else:
+                bad['callback_counts']['1:inverse_linear'] = inversions + 1
+                bad['operation_counts']['poly_xgcd_left'] -= inversions
+            with self.assertRaises(ValueError): validate_trace(row, bad)
         for change in ['zero', 'twice', 'nested', 'uncounted']:
             bad = copy.deepcopy(nested)
             if change == 'zero':
