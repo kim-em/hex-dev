@@ -496,22 +496,17 @@ degenerate pivots, right-hand sides perturbed to break the degeneracy of the
 zero rows) finds a basis; the basis columns are solved exactly over `ℚ` and
 scaled to integers, and when that fails a small program is solved again by the
 exact simplex. The leaf is accepted only if `Leaf.check` accepts it, so
-rounding can make the producer decline but not produce a wrong leaf. One work
-budget bounds the whole search: each tableau entry allocated or updated by a
-pivot costs one unit (32 in the exact simplex and in exact reconstruction,
-which counts only the rows it updates), and each refutation node one; building
-a linear program's columns and rows and checking a reconstructed leaf are not
-charged, and are bounded by the column cap. A rung whose equality multiples,
-counted without enumerating them, or whose products exceed the column cap is
-skipped as soon as they do. A program the floating-point simplex finds
-infeasible is not solved again exactly: the low rungs are mostly infeasible,
-and exact solves of them spend the work that the rung with the certificate
-needs.
+rounding can make the producer decline but not produce a wrong leaf. A search
+ends when the ladder is exhausted or at one of the guards below, or earlier at
+a heartbeat check or on cancellation. A rung whose equality multiples, counted
+without enumerating them, or whose products exceed the column cap is skipped
+as soon as they do. A program the floating-point simplex finds infeasible is
+not solved again exactly: the low rungs are mostly infeasible, and exact solves
+of them would spend the time that the rung with the certificate needs.
 
-When that search fails and some conjunct has a non-strict linear atom (also
-under a disjunction), a second search, with its own work budget and at most
-eight splits, makes degeneracy case splits. A certificate may need a
-non-strict factor to be strict, as the bilinear interpolation
+When the search fails and some conjunct has a non-strict linear atom (also
+under a disjunction), a second search, with at most eight splits, makes
+degeneracy case splits. A certificate may need a non-strict factor to be strict, as the bilinear interpolation
 `(b-a)(d-c)(x-uv) + …` bounding `uv` on a box needs `a < b` and `c < d`. In
 this search, every non-strict linear factor counts as strict in the
 normalization row. A certificate that needs such an assumption, and that no
@@ -520,17 +515,67 @@ conjunct `p ≥ 0` into `p > 0` and `p = 0`, and each case is searched afresh:
 in `p > 0` the certificate needs one assumption fewer (it may still need the
 others, which are split in turn), and in `p = 0` the factor becomes an
 equality multiplier. Each split removes a non-strict conjunct, so every path
-ends. Restricting the assumptions to linear factors matters: assuming every
+ends.
+
+When the second search is to follow, the first one runs as a phase of
+`Psatz.firstWork` = 40,000,000 work units, a strategy constant and not an
+option: each tableau entry allocated or updated by a pivot costs one unit (32
+in the exact simplex and in exact reconstruction, which counts only the rows it
+updates), and each refutation node one; an exact retry that does not fit in
+the units left is skipped. When the units run out, including at a tableau
+they cannot pay for that is also above `maxTableau`, the search hands over to
+the second one. At the root of the second search the first one stands in for
+the check against ordinary programs up to the same rung, also where
+`firstWork` cut it short. The search that runs last, the second one or the first when no
+second follows, has no work bound. Without the phase bound the first search on
+the box goal of the `psatz` tests runs every rung before the splits are tried,
+and the goal no longer closes at the default `maxHeartbeats`.
+
+Restricting the assumptions to linear factors matters: assuming every
 non-strict factor strict proposes splits of product hypotheses such as `bc - x
 ≥ 0`, and on the box goal grows the tree from four leaves to about eighty.
 
 The search is `Psatz.produceM`, generic in a `tick` action that runs at every
 refutation node, before every linear program and at every simplex and
-elimination pivot; `Psatz.produce` is it with no action. The tactic calls the
-`EIO` entry point `Psatz.produceEIO` with `Core.checkSystem`, so
-`maxHeartbeats` and cancellation stop the search, and the work budgets bound
-it when the heartbeat limit is lifted (see `SPEC/benchmarking.md`, "Compiled
-solvers called from tactics").
+elimination pivot; `Psatz.produce` is it with no action. Every such check goes
+through `Psatz.charge`, with the step's work units, the one place where a
+weight for the size of a step (for instance its big-integer entries) would be
+added; today each check is a plain tick, and the units count only against
+`firstWork` (`Psatz.capped`). The tactic calls the `EIO` entry point
+`Psatz.produceEIO` with `Core.checkSystem`, so `maxHeartbeats` and cancellation stop the search (see
+`SPEC/benchmarking.md`, "Compiled solvers called from tactics"). Neither
+simplex has a pivot bound: the exact one cannot cycle under Bland's rule, and
+a floating-point cycle would run until a heartbeat check stops it.
+
+When the search finds no certificate, `produceM` returns the structural guard
+at which it stopped, with the guard's value (`Psatz.Decline`), and the error of
+`rcf (method := .psatz)` states both, for example `psatz: ladder exhausted at
+(k, D) = (4, 4); no Positivstellensatz certificate`. The guards are the fields
+of `Psatz.Options`, with these defaults:
+
+- `ladder`, top `(4, 4)`: every rung was tried.
+- `maxColumns = 3000`: the last rung has more columns, or a square family
+  alone has more squares.
+- `maxTableau = 40,000,000`: the last rung's dense tableau has more entries. It
+  is allocated in one step that no heartbeat check interrupts, so this is an
+  uninterruptible-evaluation guard.
+- `centered = 4`: the conjuncts have more variables, so the centered squares
+  are left out.
+- `exactSize = 60000`: the last rung's floating-point vertex did not
+  reconstruct, and its tableau has more entries, so it is not solved again
+  exactly.
+- `splits = 8`: a branch with a non-strict linear conjunct ran its whole ladder
+  when the degeneracy splits had run out.
+
+The guard reported is that of the first branch without a certificate in the
+last search run: the guard that cut its last rung or square family short;
+else the split count, if it had run out on a non-strict linear conjunct; else
+the ladder, by its last rung (`ladder = []` for an empty one). A family that does not apply (fewer than two or three
+variables) is not a guard. The `≠` split rule (at most three such conjuncts)
+is not a guard either: an unsplit `p ≠ 0` stays in the pool as the factor
+`p·p > 0`. In dispatch a psatz decline moves on to the next method, as any
+failed method does. The list of guards is tracked in
+[#11905](https://github.com/kim-em/hex-dev/issues/11905).
 
 Dolzmann–Sturm equivalence-based simplification guides the **untrusted
 search only**. There is no trusted call to that simplifier. Even a
