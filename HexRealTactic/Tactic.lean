@@ -333,7 +333,7 @@ def usedAliases (target : Expr) : MetaM (Array FVarId) := withNewMCtxDepth do
 as the methods do. -/
 def shape (target : Expr) : MetaM Shape := do
   traceLimit "shape scan"
-  let target ← Purify.unfoldLets (← instantiateMVars target)
+  let target ← Hex.RealFormula.Reify.unfoldLets (← instantiateMVars target)
   let (((), s), cache) ← ((scanBlock target).run {}).run {}
   let mut aliased := false
   let mut params := 0
@@ -395,8 +395,8 @@ def runVirtualSubst (stx : Syntax) (hyps : Array Expr)
   goal.withContext do
     let target ← instantiateMVars (← goal.getType)
     let (proof, _) ← Hex.VirtualSubst.Tactic.prove {} stx target hyps dropped?
-    unless ← isDefEq (← inferType proof) target do
-      throwError "virtual_subst: assembled proof has the wrong type (implementation failure)"
+    let some proof ← Hex.RealFormula.Reify.statedAs? proof target
+      | throwError "virtual_subst: assembled proof has the wrong type (implementation failure)"
     goal.assign proof
   replaceMainGoal []
 
@@ -436,8 +436,8 @@ def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
         let target ← instantiateMVars (← goal.getType)
         let hyps ← match hints with | some hs => pure hs | none => pure (← contextHyps).1
         let proof ← Hex.VirtualSubst.Tactic.provePsatz stx target hyps
-        unless ← isDefEq (← inferType proof) target do
-          throwError "psatz: assembled proof has the wrong type (implementation failure)"
+        let some proof ← Hex.RealFormula.Reify.statedAs? proof target
+          | throwError "psatz: assembled proof has the wrong type (implementation failure)"
         goal.assign proof
       replaceMainGoal []
   | .rcf =>
@@ -445,7 +445,7 @@ def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
       goal.withContext do
         -- The goal's own `let`s are unfolded; local definitions of the context are kept, so that
         -- the method's coefficient aliases still see them.
-        let target := Purify.elimLets (← instantiateMVars (← goal.getType))
+        let target := Hex.RealFormula.Reify.elimLets (← instantiateMVars (← goal.getType))
         -- A false verdict without the hypotheses is final only if there were none. A coefficient
         -- alias of a variable of the goal is not reported unused, since the method may read it.
         let falsity (msg : String) (e : Exception) (aliases := true) : MetaM Expr := do

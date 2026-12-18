@@ -175,8 +175,7 @@ def analyze (i : Nat) (strategy : Name) (stx : Syntax) : TermElabM Json := do
   Term.synthesizeSyntheticMVarsNoPostponing
   let e ← instantiateMVars e
   let r ← Reify.reify! e
-  let parts ← mkAppM ``kernelParts #[r.formula]
-  let (qs, φ) ← Meta.evalParts parts
+  let (qs, φ) := kernelParts r.formulaValue
   let fields ← match strategy with
     | `base => pure [("vars", toJson qs.length),
         ("quantifiers", toJson (qs.map fun | .existsReal => "∃" | .forallReal => "∀")),

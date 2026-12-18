@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public meta import Mathlib.Tactic.NormNum
 public meta import Mathlib.Tactic.Positivity.Core
 public meta import Qq
+public meta import HexRealFormulaTheory.Reify
 
 /-!
 # Purification of non-polynomial terms
@@ -962,100 +963,6 @@ def generalizeTerms (goal : MVarId) (terms : Array Expr) :
     let map := (reverted.zip hyps).foldl (fun m (a, b) => m.insert a b) {}
     return some (vars, g, map)
 
-/-- `e` with its loose bound variables `0, …, n - 1` replaced by `values` in reverse, as
-`instantiateRev` does, and an application beta-reduced where its function becomes a `fun`. Each
-distinct subterm is visited once per binder depth, and an application is read one argument at a
-time, so a shared application spine is not walked again for each of its applications. A
-beta-reduction instantiates the body of the `fun`, a part of the result. -/
-partial def instantiateBeta (values : Array Expr) (e : Expr) : Expr :=
-  if values.isEmpty then e else (go e 0).run' {}
-where
-  go (e : Expr) (offset : Nat) : StateM (Std.HashMap (Sym.ExprPtr × Nat) Expr) Expr := do
-    if offset ≥ e.looseBVarRange then return e
-    if let some r := (← get)[((⟨e⟩ : Sym.ExprPtr), offset)]? then return r
-    let n := values.size
-    let r ← match e with
-      | .bvar i =>
-          pure <| if i < offset + n then values[n - 1 - (i - offset)]!.liftLooseBVars 0 offset
-            else .bvar (i - n)
-      | .app f a => do
-          let f ← go f offset
-          let a ← go a offset
-          pure <| if let .lam _ _ b _ := f then b.instantiate1 a else mkApp f a
-      | .lam _ d b _ => pure (e.updateLambdaE! (← go d offset) (← go b (offset + 1)))
-      | .forallE _ d b _ => pure (e.updateForallE! (← go d offset) (← go b (offset + 1)))
-      | .letE _ t v b _ =>
-          pure (e.updateLetE! (← go t offset) (← go v offset) (← go b (offset + 1)))
-      | .mdata _ b => pure (e.updateMData! (← go b offset))
-      | .proj _ _ b => pure (e.updateProj! (← go b offset))
-      | _ => pure e
-    modify (·.insert ((⟨e⟩ : Sym.ExprPtr), offset) r)
-    return r
-
-/-- `e` with its `let`s unfolded, each bound variable replaced by its value, and an application
-beta-reduced where its function becomes a `fun`. The unfolding of a subterm does not depend on
-where it occurs, so each subterm in memory is unfolded once; the body of each `let` is then
-instantiated, visiting each of its distinct subterms once per binder depth. -/
-partial def elimLets (e : Expr) : Expr := (go e).run' {}
-where
-  go (e : Expr) : StateM (Std.HashMap Sym.ExprPtr Expr) Expr := do
-    if let some r := (← get)[(⟨e⟩ : Sym.ExprPtr)]? then return r
-    let r ← match e with
-      | .letE _ _ v b _ => do pure (instantiateBeta #[← go v] (← go b))
-      | .app f a => do pure (e.updateApp! (← go f) (← go a))
-      | .lam _ d b _ => do pure (e.updateLambdaE! (← go d) (← go b))
-      | .forallE _ d b _ => do pure (e.updateForallE! (← go d) (← go b))
-      | .mdata _ b => do pure (e.updateMData! (← go b))
-      | .proj _ _ b => do pure (e.updateProj! (← go b))
-      | _ => pure e
-    modify (·.insert ⟨e⟩ r)
-    return r
-
-/-- `e` with each local definition in `ids` replaced by a loose bound variable, as `e.abstract xs`
-does for the `n` definitions `xs` with `ids[xs[i]] = i`. A definition is found by its id, not by a
-scan of `xs`. Each distinct subterm is visited once per binder depth. -/
-partial def abstractIds (ids : Std.HashMap FVarId Nat) (n : Nat) (e : Expr) : Expr :=
-  if ids.isEmpty then e else (go e 0).run' {}
-where
-  go (e : Expr) (offset : Nat) : StateM (Std.HashMap (Sym.ExprPtr × Nat) Expr) Expr := do
-    unless e.hasFVar do return e
-    if let some r := (← get)[((⟨e⟩ : Sym.ExprPtr), offset)]? then return r
-    let r ← match e with
-      | .fvar id => pure (if let some i := ids[id]? then .bvar (offset + n - i - 1) else e)
-      | .app f a => do pure (e.updateApp! (← go f offset) (← go a offset))
-      | .lam _ d b _ => do pure (e.updateLambdaE! (← go d offset) (← go b (offset + 1)))
-      | .forallE _ d b _ => do pure (e.updateForallE! (← go d offset) (← go b (offset + 1)))
-      | .letE _ t v b _ =>
-          do pure (e.updateLetE! (← go t offset) (← go v offset) (← go b (offset + 1)))
-      | .mdata _ b => do pure (e.updateMData! (← go b offset))
-      | .proj _ _ b => do pure (e.updateProj! (← go b offset))
-      | _ => pure e
-    modify (·.insert ((⟨e⟩ : Sym.ExprPtr), offset) r)
-    return r
-
-/-- `e` with its local definitions unfolded, those of the local context and its own `let`s, and
-an unfolded function beta-reduced at its applications. Each local definition's value is read the
-same way, separately, over the definitions before it. Each distinct subterm of the term being read
-is visited once per enclosing `let` and binder depth below it, and a beta-reduction instantiates
-the body of the `fun` once per application and binder depth, in each removal of a `let` and again
-when the definitions are replaced; a goal mentioning no local definition and without
-`let`s is returned after one search. Each definition is found by its id, so the number of
-definitions adds no factor per occurrence of a variable. A term shared by several values is read
-once for each (#11769). -/
-def unfoldLets (e : Expr) : MetaM Expr := do
-  let lets := (← getLCtx).foldl (init := #[]) fun acc d =>
-    if d.value?.isSome then acc.push d else acc
-  let ids : Std.HashSet FVarId := lets.foldl (·.insert ·.fvarId) {}
-  if (e.find? fun t => t.isLet || (t.isFVar && ids.contains t.fvarId!)).isNone then return e
-  let mut index : Std.HashMap FVarId Nat := {}
-  let mut values := #[]
-  for d in lets do
-    let v ← instantiateMVars d.value
-    let n := values.size
-    values := values.push (instantiateBeta values (elimLets (abstractIds index n v)))
-    index := index.insert d.fvarId n
-  return instantiateBeta values (elimLets (abstractIds index values.size e))
-
 /-- Purify `goal`: replace the non-polynomial real terms of its target and hypotheses by fresh
 variables `ρᵢ`, numbered innermost first, each with its defining constraint. Each hint becomes a
 hypothesis first, so that its statement is purified with the rest. Returns `none` when nothing
@@ -1064,7 +971,8 @@ def purify (goal : MVarId) (hints : Option (Array Expr)) : TacticM (Option Resul
   let saved ← saveState
   -- Local definitions are unfolded in the target, as the methods do.
   let mut goal ← goal.withContext do
-    goal.replaceTargetDefEq (← unfoldLets (← instantiateMVars (← goal.getType)))
+    goal.replaceTargetDefEq
+      (← Hex.RealFormula.Reify.unfoldLets (← instantiateMVars (← goal.getType)))
   -- The hint copies, the introduced antecedents and the constraint hypotheses, with `false`
   -- for the constraints.
   let mut tracked : Array (FVarId × Bool) := #[]

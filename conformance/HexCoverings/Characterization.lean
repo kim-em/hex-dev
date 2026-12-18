@@ -50,7 +50,7 @@ unsafe def run (args : List String) : IO UInt32 := do
         let mut hyps := #[]
         for x in fvars do
           if ← isProp (← inferType (.fvar x)) then hyps := hyps.push (.fvar x)
-        let (_, _, φ) ← reifyQF (← instantiateMVars (← g.getType)) params hyps
+        let { value := φ, .. } ← reifyQF (← instantiateMVars (← g.getType)) params hyps
         let budget : Budget := { characterization, countWork := true }
         let t0 ← IO.monoNanosNow
         let (o, st) ← IO.lazyPure fun _ => searchWithStats (QF.not φ) budget

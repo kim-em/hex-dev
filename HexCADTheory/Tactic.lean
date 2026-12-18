@@ -104,17 +104,15 @@ end Quote
 
 /-! ## Running the procedure -/
 
-private unsafe def evalPrenexUnsafe (n : Nat) (e : Expr) : MetaM (Prenex n) :=
-  evalExpr (Prenex n) (mkApp (mkConst ``Prenex) (toExpr n)) e
+/-- The executable prenex formula of a reification over `n` parameters. -/
+private def formulaAt (n : Nat) (r : Reify.Result) : MetaM (Prenex n) :=
+  if h : r.parameters.size = n then pure (h ▸ r.formulaValue)
+  else throwError "cad: internal error: the reification has {r.parameters.size} parameters, not {n}"
 
-@[implemented_by evalPrenexUnsafe]
-private opaque evalPrenex (n : Nat) (e : Expr) : MetaM (Prenex n)
-
-private unsafe def evalQFUnsafe (n : Nat) (e : Expr) : MetaM (QF n) :=
-  evalExpr (QF n) (mkApp (mkConst ``QF) (toExpr n)) e
-
-@[implemented_by evalQFUnsafe]
-private opaque evalQF (n : Nat) (e : Expr) : MetaM (QF n)
+/-- The executable quantifier-free formula of a reification over `n` parameters, if
+it is quantifier-free. -/
+private def qfAt? (n : Nat) (r : Reify.Result) : Option (QF n) :=
+  if h : r.parameters.size = n then (h ▸ r.scopedValue).toQF? else none
 
 initialize registerTraceClass `cad
 
@@ -181,17 +179,18 @@ def soundness (n : Nat) (φ ψ : Expr) (op : Hex.CAD.Operator) (cert : Hex.CAD.C
 
 /-- Prove `P ↔ R` over the real parameters `params`, under the antecedents `hyps`, by
 eliminating `hyps → P` with the answer `ψE`, the quantifier-free reification of `hyps → R`
-with equivalence proof `hψ`. The hypotheses `dropped` are unused. -/
+with value `ψ` and equivalence `hψ` with `hyps → R` at the valuation of the parameters. The
+hypotheses `dropped` are unused. -/
 def proveIff (cfg : Config) (goal : MVarId) (params hyps : Array Expr) (dropped : Array Reify.Dropped)
-    (p : Expr) (ψE hψ : Expr) : MetaM Unit := do
+    (p : Expr) (ψE : Expr) (ψ : QF params.size) (hψ : Expr) : MetaM Unit := do
   let n := params.size
   let rp ← Reify.reify! p params hyps
-  let (S, cert) ← certificate cfg (← evalPrenex n rp.formula) (← evalQF n ψE) false dropped
+  let (S, cert) ← certificate cfg (← formulaAt n rp) ψ false dropped
   let sound ← soundness n rp.formula ψE S.operator cert
-  let ρ ← Reify.valuation params
+  let ρ := rp.valuation
   -- `(H → P) ↔ φ ↔ ψ ↔ (H → R)` at the valuation of the parameters, then discharge `H`
-  let mut proof ← mkAppM ``Iff.trans #[← mkAppM ``Iff.symm #[mkApp rp.proof ρ],
-    ← mkAppM ``Iff.trans #[mkApp sound ρ, mkApp hψ ρ]]
+  let mut proof ← mkAppM ``Iff.trans #[← mkAppM ``Iff.symm #[rp.localProof],
+    ← mkAppM ``Iff.trans #[mkApp sound ρ, hψ]]
   for h in hyps do
     proof ← mkAppM ``HexCADTheory.iff_of_imp_iff #[proof, h]
   let target ← instantiateMVars (← goal.getType)
@@ -206,11 +205,11 @@ def proveTrue (cfg : Config) (goal : MVarId) (params hyps : Array Expr) (dropped
   let n := params.size
   let r ← Reify.reify! target params hyps
   let ψE ← mkAppOptM ``QF.tt #[toExpr n]
-  let (S, cert) ← certificate cfg (← evalPrenex n r.formula) .tt true dropped
+  let (S, cert) ← certificate cfg (← formulaAt n r) .tt true dropped
   let sound ← soundness n r.formula ψE S.operator cert
-  let ρ ← Reify.valuation params
+  let ρ := r.valuation
   let holds ← mkAppM ``Iff.mpr #[mkApp sound ρ, mkConst ``True.intro]
-  let proof := mkAppN (← mkAppM ``Iff.mp #[mkApp r.proof ρ, holds]) hyps
+  let proof := mkAppN (← mkAppM ``Iff.mp #[r.localProof, holds]) hyps
   unless ← isDefEq (← inferType proof) target do
     throwError "cad: internal error: the proof does not match the goal"
   goal.assign proof
@@ -232,12 +231,12 @@ def run (cfg : Config := {}) : TacticM Unit := do
     let qe? ← match target.iff? with
       | some (p, r) => do
         let rr ← Reify.reify! r params hyps
-        pure <| match rr.qf?, rr.qfProof? with
-          | some ψE, some hψ => some (p, ψE, hψ)
-          | _, _ => none
+        pure <| match rr.qf?, qfAt? params.size rr, rr.localQfProof? with
+          | some ψE, some ψ, some hψ => some (p, ψE, ψ, hψ)
+          | _, _, _ => none
       | none => pure none
     match qe? with
-    | some (p, ψE, hψ) => proveIff cfg goal params hyps dropped p ψE hψ
+    | some (p, ψE, ψ, hψ) => proveIff cfg goal params hyps dropped p ψE ψ hψ
     | none => proveTrue cfg goal params hyps dropped target
   replaceMainGoal []
 

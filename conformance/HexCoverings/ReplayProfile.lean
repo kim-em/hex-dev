@@ -304,7 +304,7 @@ unsafe def run (args : List String) : IO UInt32 := do
         let mut hyps := #[]
         for x in fvars do
           if ← isProp (← inferType (.fvar x)) then hyps := hyps.push (.fvar x)
-        let (qf, _, φ) ← reifyQF (← instantiateMVars (← g.getType)) params hyps
+        let { qf, value := φ, .. } ← reifyQF (← instantiateMVars (← g.getType)) params hyps
         let n := params.size
         match solve (QF.not φ) with
         | .unsat op cert =>

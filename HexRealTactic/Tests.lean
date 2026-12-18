@@ -292,8 +292,9 @@ example : ∀ x : ℝ, x = 4 → Real.sqrt x = 2 := by rcf (methods := [.virtual
 example (x : ℝ) : x / |(-2 : ℝ)| = x / 2 := by rcf
 -- Local definitions are unfolded, and `ℝ` is read up to reducible unfolding.
 example (x : ℝ) : let y := Real.sqrt x; 0 ≤ y := by rcf
--- An unfolded local function is beta-reduced at its applications, also where removing a `let`
--- of the goal exposes the application; and `3000` definitions `yᵢ := x` unfold `yₙ = x` to `x = x`.
+-- An unfolded local function is beta-reduced at its applications, also when its value carries
+-- metadata and where removing a `let` of the goal exposes the application; and `3000`
+-- definitions `yᵢ := x` unfold `yₙ = x` to `x = x`.
 open Lean Meta in
 run_meta do
   let real := mkConst ``Real
@@ -301,15 +302,18 @@ run_meta do
     let one ← mkNumeral real 1
     let succ ← withLocalDeclD `t real fun t => do mkLambdaFVars #[t] (← mkAdd t one)
     withLetDecl `f (← mkArrow real real) succ fun f => do
-      let r ← Purify.unfoldLets (← mkEq (mkApp f x) x)
+      let r ← Hex.RealFormula.Reify.unfoldLets (← mkEq (mkApp f x) x)
       unless r == (← mkEq (← mkAdd x one) x) do throwError "not beta-reduced: {r}"
+    withLetDecl `g (← mkArrow real real) (.mdata {} succ) fun g => do
+      let r ← Hex.RealFormula.Reify.unfoldLets (← mkEq (mkApp g x) x)
+      unless r == (← mkEq (← mkAdd x one) x) do throwError "not beta-reduced under metadata: {r}"
     let all ← withLocalDeclD `y real fun y => do mkForallFVars #[y] (← mkEq y y)
     let prop := mkSort .zero
     withLetDecl `d prop all fun d => do
       let apply := .lam `k (← mkArrow prop prop) (mkApp (.bvar 0) d) .default
       let goal := .letE `z (mkConst ``Nat) (mkNatLit 0)
         (mkApp apply (.lam `p prop (.bvar 0) .default)) false
-      let r ← Purify.unfoldLets goal
+      let r ← Hex.RealFormula.Reify.unfoldLets goal
       unless r == all do throwError "not beta-reduced after a let: {r}"
     let n := 3000
     let mut lctx ← getLCtx
@@ -318,7 +322,7 @@ run_meta do
       let id ← mkFreshFVarId
       lctx := lctx.mkLetDecl id (Name.mkSimple s!"y{i}") real x
       last := mkFVar id
-    let r ← withLCtx lctx (← getLocalInstances) do Purify.unfoldLets (← mkEq last x)
+    let r ← withLCtx lctx (← getLocalInstances) do Hex.RealFormula.Reify.unfoldLets (← mkEq last x)
     unless r == (← mkEq x x) do throwError "not unfolded: {r}"
 
 -- A `let` whose value and body are one shared term: `3000` nested `Eᵢ₊₁ := let p := Eᵢ; Eᵢ`
@@ -328,7 +332,7 @@ run_meta do
   let mut e := mkConst ``True
   for _ in [0:3000] do
     e := .letE `p (mkSort .zero) e e false
-  unless Purify.elimLets e == mkConst ``True do throwError "not unfolded"
+  unless Hex.RealFormula.Reify.elimLets e == mkConst ``True do throwError "not unfolded"
 abbrev R := ℝ
 example (x : R) : |x| ≥ 0 := by rcf
 

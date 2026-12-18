@@ -40,7 +40,7 @@ example (p t1 t2 : ℝ) (hp : p < -1) (h : t1 < t2) : (-p) * t1 < (1 - p) * t2 :
 Which stage each method was in when it stopped depends on where it last polled, so the tests
 check the header and the advice. -/
 
-/-- error: rcf: no method proved the goal; 4 attempts ran out of heartbeats. -/
+/-- error: rcf: no method proved the goal; 3 attempts ran out of heartbeats. -/
 #guard_msgs (substring := true) in
 set_option maxHeartbeats 200 in
 example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by rcf
