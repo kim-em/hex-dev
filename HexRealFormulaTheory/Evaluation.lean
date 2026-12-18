@@ -44,6 +44,9 @@ theorem QF.evalRat_correct (p : QF n) (q : Fin n → ℚ) :
   | tt | ff => simp [evalRat, toProp]
   | not p ih => simp [evalRat, toProp, Bool.eq_false_iff, ih]
   | and p q ihp ihq | or p q ihp ihq => simp [evalRat, toProp, ihp, ihq]
+  | iff p q ihp ihq =>
+    simp only [evalRat, toProp, ← ihp, ← ihq]
+    cases p.evalRat _ <;> cases q.evalRat _ <;> decide
 
 /-- Closed quantifier-free truth agrees with exact rational evaluation.
 This theorem makes no assertion about rational quantification. -/
@@ -84,6 +87,7 @@ theorem evalPoly_denote (p : MvPoly.Kernel.PolyList Int) (ρ : List ℝ)
   | .not p => ¬p.toProp ρ
   | .and p q => p.toProp ρ ∧ q.toProp ρ
   | .or p q => p.toProp ρ ∨ q.toProp ρ
+  | .iff p q => (p.toProp ρ ↔ q.toProp ρ)
 
 private theorem pow_real (x : ℝ) (e : Nat) : MvPoly.Kernel.pow x e = x ^ e := by
   induction e with
@@ -119,6 +123,9 @@ theorem Body.evalRat_correct (p : Body) (q : Fin n → ℚ) :
   | tt | ff => simp [evalRat, toProp]
   | not p ih => simp [evalRat, toProp, Bool.eq_false_iff, ih]
   | and p q ihp ihq | or p q ihp ihq => simp [evalRat, toProp, ihp, ihq]
+  | iff p q ihp ihq =>
+    simp only [evalRat, toProp, ← ihp, ← ihq]
+    cases p.evalRat _ <;> cases q.evalRat _ <;> decide
 
 /-- Successful decoding preserves raw list semantics. -/
 theorem Body.decode_correct (p : Body) (φ : RealFormula.QF n) (ρ : Fin n → ℝ)
@@ -147,11 +154,12 @@ theorem Body.decode_correct (p : Body) (φ : RealFormula.QF n) (ρ : Fin n → �
       simp [decode, hd] at h
       subst φ
       exact not_congr (ih _ hd)
-  | and p q ihp ihq | or p q ihp ihq =>
+  | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq =>
     cases hp : p.decode n <;> cases hq : q.decode n <;> simp [decode, hp, hq] at h
     subst φ
     first | exact and_congr (ihp _ hp) (ihq _ hq)
           | exact or_congr (ihp _ hp) (ihq _ hq)
+          | exact iff_congr (ihp _ hp) (ihq _ hq)
 
 /-- The versioned kernel object is interpreted at its declared arity. -/
 @[expose] def QF.toProp (p : QF) (ρ : Fin p.arity → ℝ) : Prop := p.body.toProp ρ

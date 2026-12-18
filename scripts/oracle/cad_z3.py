@@ -113,8 +113,10 @@ def formula(z3, body, xs):
         return z3.BoolVal(False)
     if op == "not":
         return z3.Not(formula(z3, body["arg"], xs))
-    if op in ("and", "or"):
+    if op in ("and", "or", "iff"):
         a, b = formula(z3, body["left"], xs), formula(z3, body["right"], xs)
+        if op == "iff":
+            return a == b
         return z3.And(a, b) if op == "and" else z3.Or(a, b)
     raise OracleMismatch(f"unknown connective {op}")
 

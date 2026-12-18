@@ -192,6 +192,10 @@ def prepareM {m : Type → Type} [Monad m] (tick : m Unit) : QF n → m (Prepare
   | .not p => do return .not (← prepareM tick p)
   | .and p q => do return .and (← prepareM tick p) (← prepareM tick q)
   | .or p q => do return .or (← prepareM tick p) (← prepareM tick q)
+  | .iff p q => do
+    let a ← prepareM tick p
+    let b ← prepareM tick q
+    return .and (.or (.not a) b) (.or (.not b) a)
 
 /-- Precompute levels and factors of every atom. -/
 def prepare (φ : QF n) : Prepared n := Id.run (prepareM (pure ()) φ)
@@ -237,6 +241,10 @@ def holdsAt (t : Array RAN) : QF n → Bool
   | .not p => !holdsAt t p
   | .and p q => holdsAt t p && holdsAt t q
   | .or p q => holdsAt t p || holdsAt t q
+  | .iff p q =>
+    let a := holdsAt t p
+    let b := holdsAt t q
+    (!a || b) && (!b || a)
 
 /-- A top-level conjunct atom with its precomputed level and factors. -/
 structure Conjunct (n : Nat) where

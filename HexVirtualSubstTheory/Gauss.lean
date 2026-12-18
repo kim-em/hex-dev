@@ -149,6 +149,7 @@ theorem holds_substFormula (ρ : List ℝ) {b : Int} (hb : b ≠ 0) (c : ListPol
   | not p ih => simp [substFormula, holds, ih]
   | and p q ihp ihq => simp [substFormula, holds, ihp, ihq]
   | or p q ihp ihq => simp [substFormula, holds, ihp, ihq]
+  | iff p q ihp ihq => simp [substFormula, holds, ihp, ihq]
 
 theorem evalMono_take : ∀ (ρ : List ℝ) (e : List Nat), evalMono ρ (e.take ρ.length) = evalMono ρ e
   | [], e => by cases e <;> rfl
@@ -168,6 +169,7 @@ theorem holds_truncate (ρ : List ℝ) (φ : Formula) : holds ρ (truncate ρ.le
   | not p ih => simp [truncate, holds, ih]
   | and p q ihp ihq => simp [truncate, holds, ihp, ihq]
   | or p q ihp ihq => simp [truncate, holds, ihp, ihq]
+  | iff p q ihp ihq => simp [truncate, holds, ihp, ihq]
 
 theorem holds_substKeep (ρ : List ℝ) (b : Int) (c : ListPoly) (φ : Formula) :
     holds ρ (substKeep ρ.length b c φ) ↔ holds ρ (substFormula ρ.length b c φ) := by
@@ -181,6 +183,7 @@ theorem holds_substKeep (ρ : List ℝ) (b : Int) (c : ListPoly) (φ : Formula) 
   | not p ih => simp [substKeep, substFormula, ih]
   | and p q ihp ihq => simp [substKeep, substFormula, ihp, ihq]
   | or p q ihp ihq => simp [substKeep, substFormula, ihp, ihq]
+  | iff p q ihp ihq => simp [substKeep, substFormula, ihp, ihq]
 
 /-- A top-level equation vanishes wherever its formula holds (or, for
 `neg`, fails). -/

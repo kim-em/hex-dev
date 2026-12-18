@@ -171,7 +171,7 @@ def denseCount : Hex.VirtualSubst.Formula → Nat
   | .atom p _ => p.foldl (fun n t => n + t.1.foldl max 0 + 1) 0
   | .tt | .ff => 0
   | .not p => denseCount p
-  | .and p q | .or p q => denseCount p + denseCount q
+  | .and p q | .or p q | .iff p q => denseCount p + denseCount q
 
 /-- The dense coefficients of one atom polynomial, as `denseCount` counts them. -/
 def atomDense (p : ListPoly) : Nat := p.foldl (fun n t => n + t.1.foldl max 0 + 1) 0
@@ -193,14 +193,14 @@ def denseCut : Nat → @& Hex.VirtualSubst.Formula → Nat
   | _ + 1, .atom p _ => atomDense p
   | _ + 1, .tt | _ + 1, .ff => 0
   | k + 1, .not p => denseCut (k + 1) p
-  | k + 1, .and p q | k + 1, .or p q => denseCut k p + denseCut k q
+  | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q => denseCut k p + denseCut k q
 
 theorem denseCut_eq : ∀ (k : Nat) (φ : Hex.VirtualSubst.Formula), denseCut k φ = denseCount φ
   | 0, φ => by
     rw [denseCut, Hex.VirtualSubst.Formula.walk_single, fold_denseCount, Nat.zero_add]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
   | k + 1, .not p => by rw [denseCut, denseCut_eq (k + 1) p, denseCount]
-  | k + 1, .and p q | k + 1, .or p q => by
+  | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q => by
     rw [denseCut, denseCut_eq k p, denseCut_eq k q, denseCount]
 
 /-- `denseCount` at bounded native stack (`denseCount_eq_denseCountImpl`). -/

@@ -22,21 +22,21 @@ open Lean Meta Qq
 /-- The reifier's limits: the ring budgets and the formula-node guard. -/
 structure Config where
   ring : Reflect.Config := {}
-  /-- The *uninterruptible-evaluation guard* on the size of the collected formula after
-  biconditional expansion (`Tree.nodeCount`). See `formulaNodesName`. -/
+  /-- The *uninterruptible-evaluation guard* on the size of the collected formula, each
+  biconditional counted as its expansion (`Tree.nodeCount`). See `formulaNodesName`. -/
   formulaNodes : Nat := 20000
   reference : Syntax := .missing
 
 /-- The name reported when `Config.formulaNodes` declines.
 
 The collection walk polls `Core.checkSystem` at every node it visits, so `maxHeartbeats`
-bounds the collected tree. A biconditional is a single node of that tree, but each of its
-consumers expands it, copying both sides: `Tree.prefix`, `Scoped.toPrenex` and the
-compiled passes over the evaluated `QF` (`QF.nnf`, `QF.kernelBody`, the atom and sign
-lists of the search and its certificates) take time at least linear in `Tree.nodeCount`,
-which doubles with each nested biconditional while the walk grows by a constant. Those passes
-are pure compiled code that neither heartbeats nor cancellation can stop, so the expanded
-size is guarded before any of them runs. -/
+bounds the collected tree. A biconditional is a single node of that tree and of the
+evaluated `QF`, but `Tree.prefix` and `Scoped.toPrenex` expand one with a quantified
+operand, copying both sides, and a consumer may expand biconditionals in its own compiled
+passes, so their time can be linear in `Tree.nodeCount`, which doubles with each nested
+biconditional while the walk grows by a constant. Those passes are pure compiled code that
+neither heartbeats nor cancellation can stop, so the expanded size is guarded before any of
+them runs. -/
 def formulaNodesName : String := "formula nodes after biconditional expansion \
   (uninterruptible-evaluation guard)"
 

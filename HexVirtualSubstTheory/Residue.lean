@@ -123,6 +123,7 @@ theorem toCmp_correct (c : Hex.RealFormula.Cmp) (x : ℝ) :
   | .not p => .not (toFormula p)
   | .and p q => .and (toFormula p) (toFormula q)
   | .or p q => .or (toFormula p) (toFormula q)
+  | .iff p q => Formula.expandIff .not .and .or (toFormula p) (toFormula q)
 
 theorem toFormula_correct (p : QF 1) (x : ℝ) :
     (toFormula p).toProp x ↔ p.toProp (fun _ => x) := by
@@ -135,6 +136,11 @@ theorem toFormula_correct (p : QF 1) (x : ℝ) :
   | not p ih => exact not_congr ih
   | and p q ihp ihq => exact and_congr ihp ihq
   | or p q ihp ihq => exact or_congr ihp ihq
+  | iff p q ihp ihq =>
+    exact (and_congr (or_congr (not_congr ihp) ihq) (or_congr (not_congr ihq) ihp)).trans
+      (show ((¬ p.toProp (fun _ => x) ∨ q.toProp (fun _ => x)) ∧
+          (¬ q.toProp (fun _ => x) ∨ p.toProp (fun _ => x))) ↔
+          (p.toProp (fun _ => x) ↔ q.toProp (fun _ => x)) by tauto)
 
 /-- Pending work of `toFormulaGo`: a subformula to convert, or a connective to apply to the
 formulas on top of the result list. -/
@@ -143,6 +149,7 @@ inductive FormulaTask where
   | not
   | and
   | or
+  | iff
 
 /-- A bound on the steps `toFormulaGo` takes for one pending item. -/
 noncomputable def FormulaTask.cost : FormulaTask → Nat
@@ -160,6 +167,7 @@ def toFormulaGo : List FormulaTask → List Hex.RCF.Formula → Hex.RCF.Formula
   | .visit (.not p) :: todo, rs => toFormulaGo (.visit p :: .not :: todo) rs
   | .visit (.and p q) :: todo, rs => toFormulaGo (.visit p :: .visit q :: .and :: todo) rs
   | .visit (.or p q) :: todo, rs => toFormulaGo (.visit p :: .visit q :: .or :: todo) rs
+  | .visit (.iff p q) :: todo, rs => toFormulaGo (.visit p :: .visit q :: .iff :: todo) rs
   | .not :: todo, [] => toFormulaGo todo []
   | .not :: todo, r :: rs => toFormulaGo todo (.not r :: rs)
   | .and :: todo, [] => toFormulaGo todo []
@@ -168,6 +176,9 @@ def toFormulaGo : List FormulaTask → List Hex.RCF.Formula → Hex.RCF.Formula
   | .or :: todo, [] => toFormulaGo todo []
   | .or :: todo, [r] => toFormulaGo todo [r]
   | .or :: todo, r :: s :: rs => toFormulaGo todo (.or s r :: rs)
+  | .iff :: todo, [] => toFormulaGo todo []
+  | .iff :: todo, [r] => toFormulaGo todo [r]
+  | .iff :: todo, r :: s :: rs => toFormulaGo todo (Formula.expandIff .not .and .or s r :: rs)
 termination_by todo => (todo.map FormulaTask.cost).sum
 decreasing_by
   all_goals simp_wf
@@ -181,7 +192,8 @@ theorem toFormulaGo_visit (p : QF 1) :
   | atom a => intro todo rs; simp only [toFormulaGo, toFormula]
   | tt | ff => intro todo rs; simp only [toFormulaGo, toFormula]
   | not p ih => intro todo rs; simp only [toFormulaGo, ih, toFormula]
-  | and p q ihp ihq | or p q ihp ihq => intro todo rs; simp only [toFormulaGo, ihp, ihq, toFormula]
+  | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq =>
+    intro todo rs; simp only [toFormulaGo, ihp, ihq, toFormula]
 
 /-- `toFormula`, recursing natively to depth `k` and converting the subformulas below it with
 `toFormulaGo` (`toFormulaCut_eq`). -/
@@ -193,6 +205,7 @@ def toFormulaCut : Nat → @& QF 1 → Hex.RCF.Formula
   | k + 1, .not p => .not (toFormulaCut k p)
   | k + 1, .and p q => .and (toFormulaCut k p) (toFormulaCut k q)
   | k + 1, .or p q => .or (toFormulaCut k p) (toFormulaCut k q)
+  | k + 1, .iff p q => Formula.expandIff .not .and .or (toFormulaCut k p) (toFormulaCut k q)
 
 theorem toFormulaCut_eq : ∀ (k : Nat) (p : QF 1), toFormulaCut k p = toFormula p
   | 0, p => by rw [toFormulaCut, toFormulaGo_visit, toFormulaGo]
@@ -200,6 +213,7 @@ theorem toFormulaCut_eq : ∀ (k : Nat) (p : QF 1), toFormulaCut k p = toFormula
   | k + 1, .not p => by rw [toFormulaCut, toFormulaCut_eq k p, toFormula]
   | k + 1, .and p q => by rw [toFormulaCut, toFormulaCut_eq k p, toFormulaCut_eq k q, toFormula]
   | k + 1, .or p q => by rw [toFormulaCut, toFormulaCut_eq k p, toFormulaCut_eq k q, toFormula]
+  | k + 1, .iff p q => by rw [toFormulaCut, toFormulaCut_eq k p, toFormulaCut_eq k q, toFormula]
 
 /-- `toFormula` at bounded native stack (`toFormula_eq_toFormulaImpl`). -/
 @[inline] def toFormulaImpl (p : QF 1) : Hex.RCF.Formula := toFormulaCut 64 p
@@ -238,10 +252,10 @@ private theorem toProp_congr (p : QF n) (ρ ρ' : Fin n → ℝ)
     rw [eval_congr a.p ρ ρ' h]
   | tt | ff => rfl
   | not p ih => exact not_congr (ih h)
-  | and p q ihp ihq | or p q ihp ihq =>
+  | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq =>
     have hp := ihp fun i hi => h i fun h0 => hi (Nat.eq_zero_of_le_zero ((Nat.le_max_left ..).trans_eq h0))
     have hq := ihq fun i hi => h i fun h0 => hi (Nat.eq_zero_of_le_zero ((Nat.le_max_right ..).trans_eq h0))
-    first | exact and_congr hp hq | exact or_congr hp hq
+    first | exact and_congr hp hq | exact or_congr hp hq | exact iff_congr hp hq
 
 /-- The formula in its last coordinate alone, when every other coordinate (each a parameter) is
 absent: one degree query per parameter, then one projection onto the last coordinate. -/
@@ -327,7 +341,7 @@ theorem sentence_correct (q : Quantifier) (p : QF 1) (ρ : Fin 0 → ℝ) :
   | .atom p _ => p.foldl (fun m t => max m (t.1.foldl max 0)) 0
   | .tt | .ff => 0
   | .not p => maxExponent p
-  | .and p q | .or p q => max (maxExponent p) (maxExponent q)
+  | .and p q | .or p q | .iff p q => max (maxExponent p) (maxExponent q)
 
 /-- The largest exponent of one atom polynomial, as `maxExponent` reads it. -/
 def atomMax (p : ListPoly) : Nat := p.foldl (fun m t => max m (t.1.foldl max 0)) 0
@@ -349,7 +363,8 @@ def maxExponentCut : Nat → @& Hex.VirtualSubst.Formula → Nat
   | _ + 1, .atom p _ => atomMax p
   | _ + 1, .tt | _ + 1, .ff => 0
   | k + 1, .not p => maxExponentCut (k + 1) p
-  | k + 1, .and p q | k + 1, .or p q => max (maxExponentCut k p) (maxExponentCut k q)
+  | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q =>
+    max (maxExponentCut k p) (maxExponentCut k q)
 
 theorem maxExponentCut_eq :
     ∀ (k : Nat) (φ : Hex.VirtualSubst.Formula), maxExponentCut k φ = maxExponent φ
@@ -357,7 +372,7 @@ theorem maxExponentCut_eq :
     rw [maxExponentCut, Hex.VirtualSubst.Formula.walk_single, fold_maxExponent, Nat.zero_max]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
   | k + 1, .not p => by rw [maxExponentCut, maxExponentCut_eq (k + 1) p, maxExponent]
-  | k + 1, .and p q | k + 1, .or p q => by
+  | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q => by
     rw [maxExponentCut, maxExponentCut_eq k p, maxExponentCut_eq k q, maxExponent]
 
 /-- `maxExponent` at bounded native stack (`maxExponent_eq_maxExponentImpl`). -/

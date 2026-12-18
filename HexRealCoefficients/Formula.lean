@@ -32,7 +32,7 @@ theorem evalSigns_congr {formula : Hex.RealFormula.QF n}
   | not p ih =>
     have same := ih (fun q hq => agree q (by simpa using hq))
     simp only [evalSigns, same]
-  | and p q ihp ihq | or p q ihp ihq =>
+  | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq =>
     have sameLeft := ihp (fun r hr => agree r (by simp [hr]))
     have sameRight := ihq (fun r hr => agree r (by simp [hr]))
     simp only [evalSigns, sameLeft, sameRight]
@@ -79,6 +79,15 @@ theorem evalSigns_spec {formula : Hex.RealFormula.QF n}
         intro r hr
         exact hlookup r (by simp [hr]))
       refine ⟨v || w, by simp [evalSigns, hv, hw], ?_⟩
+      cases v <;> cases w <;> simp_all [Hex.RealFormula.QF.toProp]
+  | iff p q ihp ihq =>
+      obtain ⟨v, hv, hp⟩ := ihp (by
+        intro r hr
+        exact hlookup r (by simp [hr]))
+      obtain ⟨w, hw, hq⟩ := ihq (by
+        intro r hr
+        exact hlookup r (by simp [hr]))
+      refine ⟨(!v || w) && (!w || v), by simp [evalSigns, hv, hw], ?_⟩
       cases v <;> cases w <;> simp_all [Hex.RealFormula.QF.toProp]
 
 /-- A successful true evaluation is equivalent to the original formula. -/

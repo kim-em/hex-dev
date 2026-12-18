@@ -21,8 +21,10 @@ Covered operations:
 
 Covered properties:
 - negated quantifiers dualize (`¬∃` becomes `∀¬`), and double negation is the identity;
-- the `Scoped.iff` constructor normalizes exactly as its implication expansion, in
-  both polarities, and its prefix duplicates each operand's binders;
+- a `Scoped.iff` with a quantified operand normalizes exactly as its implication
+  expansion, in both polarities, and its prefix duplicates each operand's binders;
+- a `Scoped.iff` of quantifier-free operands stays one `QF.iff` matrix node, its
+  negation complementing only the right operand;
 - `Scoped.toPrenex_correct` holds at an arbitrary free valuation;
 - binder order is semantic: `∀x ∃y, x = y` holds and `∃x ∀y, x = y` does not.
 
@@ -49,6 +51,10 @@ private def negated : Scoped 1 := .not (.quant .existsReal (.matrix bound))
   ((nested.imp negated).and (negated.imp nested)).toPrenex
 #guard (Scoped.not (nested.iff negated)).toPrenex ==
   (Scoped.not ((nested.imp negated).and (negated.imp nested))).toPrenex
+-- A quantifier-free biconditional is one matrix node in either polarity.
+#guard (Scoped.iff (.matrix free) (.matrix free)).toPrenex == .matrix (.iff free free)
+#guard (Scoped.not (.iff (.matrix free) (.matrix free))).toPrenex ==
+  .matrix (.iff free (.atom ⟨MvPoly.X 0, .ge⟩))
 #guard ((Scoped.matrix free).imp (.quant .forallReal (.matrix bound))).toPrenex ==
   .quant .forallReal (.matrix (.or (.atom ⟨MvPoly.X 0, .ge⟩) bound))
 

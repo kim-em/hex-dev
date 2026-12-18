@@ -176,6 +176,7 @@ theorem valid_substitute {t : Point} (ht : t.Canon n) {φ : Formula}
   | not p ih => exact valid_mkNot (ih hφ)
   | and p q ihp ihq => exact valid_mkAnd (ihp hφ.1) (ihq hφ.2)
   | or p q ihp ihq => exact valid_mkOr (ihp hφ.1) (ihq hφ.2)
+  | iff p q ihp ihq => exact valid_mkIff (ihp hφ.1) (ihq hφ.2)
 
 /-! # Test points -/
 
@@ -212,7 +213,7 @@ theorem lengths_of_mem_polys {φ : Formula} (hφ : φ.Valid m) {p : ListPoly}
     subst hp; exact hφ
   | tt | ff => simp at hp
   | not q ih => exact ih hφ hp
-  | and q r ihq ihr | or q r ihq ihr =>
+  | and q r ihq ihr | or q r ihq ihr | iff q r ihq ihr =>
     rcases List.mem_append.mp (by simpa using hp) with h | h
     · exact ihq hφ.1 h
     · exact ihr hφ.2 h
@@ -240,7 +241,7 @@ theorem valid_normalizeAtoms {φ : Formula} (hφ : φ.Valid m) :
   | atom p c => exact (normalize_canonical hφ).1
   | tt | ff => trivial
   | not p ih => exact ih hφ
-  | and p q ihp ihq | or p q ihp ihq => exact ⟨ihp hφ.1, ihq hφ.2⟩
+  | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq => exact ⟨ihp hφ.1, ihq hφ.2⟩
 
 theorem canon_mono {e : List Nat} (he : e.length = n) (a : Int) : Canon n (Gauss.mono e a) := by
   unfold Gauss.mono
@@ -287,6 +288,7 @@ theorem valid_substFormula {φ : Formula} (hφ : φ.Valid (n + 1)) {c : ListPoly
   | not p ih => exact valid_mkNot (ih hφ)
   | and p q ihp ihq => exact valid_mkAnd (ihp hφ.1) (ihq hφ.2)
   | or p q ihp ihq => exact valid_mkOr (ihp hφ.1) (ihq hφ.2)
+  | iff p q ihp ihq => exact valid_expandIff (ihp hφ.1) (ihq hφ.2)
 
 theorem Kernel.elimCore_valid {φ ψ : Formula} {budget : Budget} {neg : Bool}
     (h : Kernel.elimCore n φ budget neg = .success ψ) : ψ.Valid n := by
@@ -333,6 +335,10 @@ theorem decode_isSome {φ : Formula} (hφ : φ.Valid n) : ∃ χ, φ.decode n = 
     obtain ⟨χ, h⟩ := ihp hφ.1
     obtain ⟨χ', h'⟩ := ihq hφ.2
     exact ⟨.or χ χ', by simp [Kernel.Body.decode, h, h']⟩
+  | iff p q ihp ihq =>
+    obtain ⟨χ, h⟩ := ihp hφ.1
+    obtain ⟨χ', h'⟩ := ihq hφ.2
+    exact ⟨.iff χ χ', by simp [Kernel.Body.decode, h, h']⟩
 
 theorem Kernel.disjuncts_ne_malformed {φ : Formula} {budget : Budget} :
     ∀ {pts : List TestPoint} {nodes terms : Nat},

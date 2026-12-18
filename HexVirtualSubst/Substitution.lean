@@ -145,6 +145,7 @@ noncomputable def substitute (n : Nat) (t : Point) : Formula → Formula
   | .not p => mkNot (substitute n t p)
   | .and p q => mkAnd (substitute n t p) (substitute n t q)
   | .or p q => mkOr (substitute n t p) (substitute n t q)
+  | .iff p q => mkIff (substitute n t p) (substitute n t q)
 
 /-- Both a finite root and the interval immediately to its right. -/
 def TestPoint.pair (g : Formula) (r : Root) : List TestPoint :=
@@ -196,6 +197,7 @@ inductive Slotted where
   | not (φ : Slotted)
   | and (φ ψ : Slotted)
   | or (φ ψ : Slotted)
+  | iff (φ ψ : Slotted)
 
 /-- The formula without its slots. -/
 def Slotted.erase : Slotted → Formula
@@ -205,6 +207,7 @@ def Slotted.erase : Slotted → Formula
   | .not φ => .not φ.erase
   | .and φ ψ => .and φ.erase ψ.erase
   | .or φ ψ => .or φ.erase ψ.erase
+  | .iff φ ψ => .iff φ.erase ψ.erase
 
 /-- Tag the atoms of `φ`, `m` holding the slots given so far. -/
 def slotted : Formula → Std.HashMap ListPoly Nat → Slotted × Std.HashMap ListPoly Nat
@@ -217,18 +220,20 @@ def slotted : Formula → Std.HashMap ListPoly Nat → Slotted × Std.HashMap Li
   | .not φ, m => let (φ, m) := slotted φ m; (.not φ, m)
   | .and φ ψ, m => let (φ, m) := slotted φ m; let (ψ, m) := slotted ψ m; (.and φ ψ, m)
   | .or φ ψ, m => let (φ, m) := slotted φ m; let (ψ, m) := slotted ψ m; (.or φ ψ, m)
+  | .iff φ ψ, m => let (φ, m) := slotted φ m; let (ψ, m) := slotted ψ m; (.iff φ ψ, m)
 
 theorem erase_slotted : ∀ (φ : Formula) (m : Std.HashMap ListPoly Nat),
     (slotted φ m).1.erase = φ
   | .atom p c, m => by simp only [slotted]; split <;> rfl
   | .tt, _ | .ff, _ => rfl
   | .not φ, m => by simp only [slotted, Slotted.erase, erase_slotted φ m]
-  | .and φ ψ, m | .or φ ψ, m => by
+  | .and φ ψ, m | .or φ ψ, m | .iff φ ψ, m => by
     simp only [slotted, Slotted.erase, erase_slotted φ m, erase_slotted ψ _]
 
 theorem Slotted.sizeOf_pos (φ : Slotted) : 0 < sizeOf φ := by
   cases φ <;> simp only [Slotted.atom.sizeOf_spec, Slotted.tt.sizeOf_spec, Slotted.ff.sizeOf_spec,
-    Slotted.not.sizeOf_spec, Slotted.and.sizeOf_spec, Slotted.or.sizeOf_spec] <;> omega
+    Slotted.not.sizeOf_spec, Slotted.and.sizeOf_spec, Slotted.or.sizeOf_spec,
+    Slotted.iff.sizeOf_spec] <;> omega
 
 /-- `slotted` over the pending work `todo` onto the results `rs`, threading the slot map, at
 constant native stack (`slottedGo_visit`). -/
@@ -245,12 +250,15 @@ def slottedGo : List Formula.Build → List Slotted → Std.HashMap ListPoly Nat
   | .visit (.not φ) :: todo, rs, m => slottedGo (.visit φ :: .not :: todo) rs m
   | .visit (.and φ ψ) :: todo, rs, m => slottedGo (.visit φ :: .visit ψ :: .and :: todo) rs m
   | .visit (.or φ ψ) :: todo, rs, m => slottedGo (.visit φ :: .visit ψ :: .or :: todo) rs m
+  | .visit (.iff φ ψ) :: todo, rs, m => slottedGo (.visit φ :: .visit ψ :: .iff :: todo) rs m
   | .not :: todo, [], m => slottedGo todo [] m
   | .not :: todo, r :: rs, m => slottedGo todo (.not r :: rs) m
-  | .and :: todo, [], m | .and :: todo, [_], m | .or :: todo, [], m | .or :: todo, [_], m =>
+  | .and :: todo, [], m | .and :: todo, [_], m | .or :: todo, [], m | .or :: todo, [_], m
+  | .iff :: todo, [], m | .iff :: todo, [_], m =>
     slottedGo todo [] m
   | .and :: todo, r :: s :: rs, m => slottedGo todo (.and s r :: rs) m
   | .or :: todo, r :: s :: rs, m => slottedGo todo (.or s r :: rs) m
+  | .iff :: todo, r :: s :: rs, m => slottedGo todo (.iff s r :: rs) m
 termination_by todo => (todo.map Formula.Build.cost).sum
 decreasing_by
   all_goals simp_wf
@@ -263,7 +271,7 @@ theorem slottedGo_visit : ∀ (φ : Formula) (todo : List Formula.Build) (rs : L
   | .atom p c, todo, rs, m => by rw [slottedGo]; simp only [slotted]; split <;> rfl
   | .tt, _, _, _ | .ff, _, _, _ => by rw [slottedGo]; rfl
   | .not φ, todo, rs, m => by rw [slottedGo, slottedGo_visit φ, slottedGo]; rfl
-  | .and φ ψ, todo, rs, m | .or φ ψ, todo, rs, m => by
+  | .and φ ψ, todo, rs, m | .or φ ψ, todo, rs, m | .iff φ ψ, todo, rs, m => by
     rw [slottedGo, slottedGo_visit φ, slottedGo_visit ψ, slottedGo]; rfl
 
 /-- `slotted`, recursing natively to depth `k` and handing the subformulas below it to
@@ -281,13 +289,15 @@ def slottedCut : Nat → @& Formula → Std.HashMap ListPoly Nat → Slotted × 
     let (φ, m) := slottedCut k φ m; let (ψ, m) := slottedCut k ψ m; (.and φ ψ, m)
   | k + 1, .or φ ψ, m =>
     let (φ, m) := slottedCut k φ m; let (ψ, m) := slottedCut k ψ m; (.or φ ψ, m)
+  | k + 1, .iff φ ψ, m =>
+    let (φ, m) := slottedCut k φ m; let (ψ, m) := slottedCut k ψ m; (.iff φ ψ, m)
 
 theorem slottedCut_eq : ∀ (k : Nat) (φ : Formula) (m : Std.HashMap ListPoly Nat),
     slottedCut k φ m = slotted φ m
   | 0, φ, m => by rw [slottedCut, slottedGo_visit, slottedGo]
   | _ + 1, .atom _ _, _ | _ + 1, .tt, _ | _ + 1, .ff, _ => by simp only [slottedCut, slotted]
   | k + 1, .not φ, m => by simp only [slottedCut, slotted, slottedCut_eq k φ]
-  | k + 1, .and φ ψ, m | k + 1, .or φ ψ, m => by
+  | k + 1, .and φ ψ, m | k + 1, .or φ ψ, m | k + 1, .iff φ ψ, m => by
     simp only [slottedCut, slotted, slottedCut_eq k φ, slottedCut_eq k ψ]
 
 /-- `slotted` at bounded native stack (`slotted_eq_slottedImpl`). -/
@@ -311,6 +321,7 @@ inductive Slotted.Task where
   | not
   | and
   | or
+  | iff
 
 /-- A bound on the steps a rebuild takes for one pending item. -/
 noncomputable def Slotted.Task.cost : Slotted.Task → Nat
@@ -568,7 +579,8 @@ def atomsUpTo2 : Formula → Nat → Nat
   | .atom .., k => k + 1
   | .tt, k | .ff, k => k
   | .not φ, k => atomsUpTo2 φ k
-  | .and φ ψ, k | .or φ ψ, k => let k := atomsUpTo2 φ k; if 2 ≤ k then k else atomsUpTo2 ψ k
+  | .and φ ψ, k | .or φ ψ, k | .iff φ ψ, k =>
+    let k := atomsUpTo2 φ k; if 2 ≤ k then k else atomsUpTo2 ψ k
 
 /-- `atomsUpTo2` over the formulas `todo` in order, stopping once the count reaches two after a
 leaf, at constant native stack (`atomsUpTo2Go_cons`). -/
@@ -577,7 +589,8 @@ def atomsUpTo2Go : List Formula → Nat → Nat
   | .atom _ _ :: todo, a => let a := a + 1; if 2 ≤ a then a else atomsUpTo2Go todo a
   | .tt :: todo, a | .ff :: todo, a => if 2 ≤ a then a else atomsUpTo2Go todo a
   | .not p :: todo, a => atomsUpTo2Go (p :: todo) a
-  | .and p q :: todo, a | .or p q :: todo, a => atomsUpTo2Go (p :: q :: todo) a
+  | .and p q :: todo, a | .or p q :: todo, a | .iff p q :: todo, a =>
+    atomsUpTo2Go (p :: q :: todo) a
 termination_by todo => (todo.map sizeOf).sum
 decreasing_by
   all_goals simp_wf
@@ -589,7 +602,7 @@ theorem atomsUpTo2Go_cons : ∀ (φ : Formula) (todo : List Formula) (a : Nat),
       if 2 ≤ atomsUpTo2 φ a then atomsUpTo2 φ a else atomsUpTo2Go todo (atomsUpTo2 φ a)
   | .atom _ _, _, _ | .tt, _, _ | .ff, _, _ => by rw [atomsUpTo2Go]; rfl
   | .not p, todo, a => by rw [atomsUpTo2Go, atomsUpTo2Go_cons p]; rfl
-  | .and p q, todo, a | .or p q, todo, a => by
+  | .and p q, todo, a | .or p q, todo, a | .iff p q, todo, a => by
     rw [atomsUpTo2Go, atomsUpTo2Go_cons p, atomsUpTo2Go_cons q]
     simp only [atomsUpTo2]
     split <;> simp [*]
@@ -601,7 +614,7 @@ def atomsUpTo2Cut : Nat → @& Formula → Nat → Nat
   | _ + 1, .atom _ _, a => a + 1
   | _ + 1, .tt, a | _ + 1, .ff, a => a
   | k + 1, .not p, a => atomsUpTo2Cut (k + 1) p a
-  | k + 1, .and p q, a | k + 1, .or p q, a =>
+  | k + 1, .and p q, a | k + 1, .or p q, a | k + 1, .iff p q, a =>
     let a := atomsUpTo2Cut k p a; if 2 ≤ a then a else atomsUpTo2Cut (k + 1) q a
 
 theorem atomsUpTo2Cut_eq : ∀ (k : Nat) (φ : Formula) (a : Nat),
@@ -610,7 +623,7 @@ theorem atomsUpTo2Cut_eq : ∀ (k : Nat) (φ : Formula) (a : Nat),
   | _ + 1, .atom _ _, _ | _ + 1, .tt, _ | _ + 1, .ff, _ => by
     simp only [atomsUpTo2Cut, atomsUpTo2]
   | k + 1, .not p, a => by rw [atomsUpTo2Cut, atomsUpTo2Cut_eq (k + 1) p, atomsUpTo2]
-  | k + 1, .and p q, a | k + 1, .or p q, a => by
+  | k + 1, .and p q, a | k + 1, .or p q, a | k + 1, .iff p q, a => by
     simp only [atomsUpTo2Cut, atomsUpTo2, atomsUpTo2Cut_eq k p, atomsUpTo2Cut_eq (k + 1) q]
 
 /-- `atomsUpTo2` at bounded native stack (`atomsUpTo2_eq_atomsUpTo2Impl`). -/
@@ -645,6 +658,10 @@ def substituteAll (n : Nat) (t : Point) (sh : Shared) :
     let (f, qs, ss) := substituteAll n t sh φ qs ss
     let (g, qs, ss) := substituteAll n t sh ψ qs ss
     (mkOr f g, qs, ss)
+  | .iff φ ψ, qs, ss =>
+    let (f, qs, ss) := substituteAll n t sh φ qs ss
+    let (g, qs, ss) := substituteAll n t sh ψ qs ss
+    (mkIff f g, qs, ss)
 
 theorem substituteAll_spec (n : Nat) (t : Point) (sh : Shared) (hc : SharedGood n t sh) :
     ∀ (φ : Slotted) (qs : Array (Option (ListPoly × ListPoly.Quadratic)))
@@ -662,7 +679,7 @@ theorem substituteAll_spec (n : Nat) (t : Point) (sh : Shared) (hc : SharedGood 
     rw [hr] at e g
     simp only [substituteAll, Slotted.erase, substitute, hr]
     exact ⟨by rw [← e], g⟩
-  | .and φ ψ, qs, ss, h | .or φ ψ, qs, ss, h => by
+  | .and φ ψ, qs, ss, h | .or φ ψ, qs, ss, h | .iff φ ψ, qs, ss, h => by
     obtain ⟨e, g⟩ := substituteAll_spec n t sh hc φ qs ss h
     rcases hr : substituteAll n t sh φ qs ss with ⟨f, qs', ss'⟩
     rw [hr] at e g
@@ -688,12 +705,17 @@ def substituteAllGo (n : Nat) (t : Point) (sh : Shared) :
     substituteAllGo n t sh (.visit φ :: .visit ψ :: .and :: todo) rs qs ss
   | .visit (.or φ ψ) :: todo, rs, qs, ss =>
     substituteAllGo n t sh (.visit φ :: .visit ψ :: .or :: todo) rs qs ss
+  | .visit (.iff φ ψ) :: todo, rs, qs, ss =>
+    substituteAllGo n t sh (.visit φ :: .visit ψ :: .iff :: todo) rs qs ss
   | .not :: todo, [], qs, ss => substituteAllGo n t sh todo [] qs ss
   | .not :: todo, r :: rs, qs, ss => substituteAllGo n t sh todo (mkNot r :: rs) qs ss
   | .and :: todo, [], qs, ss | .and :: todo, [_], qs, ss | .or :: todo, [], qs, ss
-  | .or :: todo, [_], qs, ss => substituteAllGo n t sh todo [] qs ss
+  | .or :: todo, [_], qs, ss | .iff :: todo, [], qs, ss
+  | .iff :: todo, [_], qs, ss => substituteAllGo n t sh todo [] qs ss
   | .and :: todo, r :: s :: rs, qs, ss => substituteAllGo n t sh todo (mkAnd s r :: rs) qs ss
   | .or :: todo, r :: s :: rs, qs, ss => substituteAllGo n t sh todo (mkOr s r :: rs) qs ss
+  | .iff :: todo, r :: s :: rs, qs, ss =>
+    substituteAllGo n t sh todo (mkIff s r :: rs) qs ss
 termination_by todo => (todo.map Slotted.Task.cost).sum
 decreasing_by
   all_goals simp_wf
@@ -708,7 +730,7 @@ theorem substituteAllGo_visit (n : Nat) (t : Point) (sh : Shared) :
   | .atom _ _ _, _, _, _, _ | .tt, _, _, _, _ | .ff, _, _, _, _ => by rw [substituteAllGo]; rfl
   | .not φ, todo, rs, qs, ss => by
     rw [substituteAllGo, substituteAllGo_visit n t sh φ, substituteAllGo]; rfl
-  | .and φ ψ, todo, rs, qs, ss | .or φ ψ, todo, rs, qs, ss => by
+  | .and φ ψ, todo, rs, qs, ss | .or φ ψ, todo, rs, qs, ss | .iff φ ψ, todo, rs, qs, ss => by
     rw [substituteAllGo, substituteAllGo_visit n t sh φ, substituteAllGo_visit n t sh ψ,
       substituteAllGo]; rfl
 
@@ -730,6 +752,10 @@ def substituteAllCut (n : Nat) (t : Point) (sh : Shared) :
     let (f, qs, ss) := substituteAllCut n t sh k φ qs ss
     let (g, qs, ss) := substituteAllCut n t sh k ψ qs ss
     (mkOr f g, qs, ss)
+  | k + 1, .iff φ ψ, qs, ss =>
+    let (f, qs, ss) := substituteAllCut n t sh k φ qs ss
+    let (g, qs, ss) := substituteAllCut n t sh k ψ qs ss
+    (mkIff f g, qs, ss)
 
 theorem substituteAllCut_eq (n : Nat) (t : Point) (sh : Shared) :
     ∀ (k : Nat) (φ : Slotted) (qs : Coeffs) (ss : Signs),
@@ -739,7 +765,7 @@ theorem substituteAllCut_eq (n : Nat) (t : Point) (sh : Shared) :
     simp only [substituteAllCut, substituteAll]
   | k + 1, .not φ, qs, ss => by
     simp only [substituteAllCut, substituteAll, substituteAllCut_eq n t sh k φ]
-  | k + 1, .and φ ψ, qs, ss | k + 1, .or φ ψ, qs, ss => by
+  | k + 1, .and φ ψ, qs, ss | k + 1, .or φ ψ, qs, ss | k + 1, .iff φ ψ, qs, ss => by
     simp only [substituteAllCut, substituteAll, substituteAllCut_eq n t sh k φ,
       substituteAllCut_eq n t sh k ψ]
 
@@ -759,29 +785,33 @@ def substitutePlain (n : Nat) (t : Point) : Formula → Formula
   | .not p => mkNot (substitutePlain n t p)
   | .and p q => mkAnd (substitutePlain n t p) (substitutePlain n t q)
   | .or p q => mkOr (substitutePlain n t p) (substitutePlain n t q)
+  | .iff p q => mkIff (substitutePlain n t p) (substitutePlain n t q)
 
 theorem substitutePlain_eq (n : Nat) (t : Point) : ∀ φ, substitutePlain n t φ = substitute n t φ
   | .atom .. | .tt | .ff => rfl
   | .not p => by simp only [substitutePlain, substitute, substitutePlain_eq n t p]
-  | .and p q | .or p q => by
+  | .and p q | .or p q | .iff p q => by
     simp only [substitutePlain, substitute, substitutePlain_eq n t p, substitutePlain_eq n t q]
 
 theorem substitutePlain_eq_rebuild (n : Nat) (t : Point) (φ : Formula) :
     substitutePlain n t φ =
-      Formula.rebuild (fun p c => (t.sign n p).cmp c) .tt .ff mkNot mkAnd mkOr φ := by
+      Formula.rebuild (fun p c => (t.sign n p).cmp c) .tt .ff mkNot mkAnd mkOr
+      mkIff φ := by
   induction φ <;> simp only [substitutePlain, Formula.rebuild, *]
 
 /-- `substitutePlain`, recursing natively to depth `k` and rebuilding the subformulas below it with
 `Formula.rebuildGo` (`substitutePlainCut_eq`). -/
 def substitutePlainCut (n : Nat) (t : Point) : Nat → @& Formula → Formula
   | 0, φ =>
-    Formula.rebuildGo (fun p c => (t.sign n p).cmp c) .tt .ff mkNot mkAnd mkOr .tt [.visit φ] []
+    Formula.rebuildGo (fun p c => (t.sign n p).cmp c) .tt .ff mkNot mkAnd mkOr
+      mkIff .tt [.visit φ] []
   | _ + 1, .atom p c => (t.sign n p).cmp c
   | _ + 1, .tt => .tt
   | _ + 1, .ff => .ff
   | k + 1, .not p => mkNot (substitutePlainCut n t k p)
   | k + 1, .and p q => mkAnd (substitutePlainCut n t k p) (substitutePlainCut n t k q)
   | k + 1, .or p q => mkOr (substitutePlainCut n t k p) (substitutePlainCut n t k q)
+  | k + 1, .iff p q => mkIff (substitutePlainCut n t k p) (substitutePlainCut n t k q)
 
 theorem substitutePlainCut_eq (n : Nat) (t : Point) : ∀ (k : Nat) (φ : Formula),
     substitutePlainCut n t k φ = substitutePlain n t φ
@@ -789,7 +819,7 @@ theorem substitutePlainCut_eq (n : Nat) (t : Point) : ∀ (k : Nat) (φ : Formul
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => by simp only [substitutePlainCut, substitutePlain]
   | k + 1, .not p => by
     simp only [substitutePlainCut, substitutePlain, substitutePlainCut_eq n t k p]
-  | k + 1, .and p q | k + 1, .or p q => by
+  | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q => by
     simp only [substitutePlainCut, substitutePlain, substitutePlainCut_eq n t k p,
       substitutePlainCut_eq n t k q]
 

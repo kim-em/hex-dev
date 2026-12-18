@@ -44,17 +44,18 @@ def swap (j k : Nat) : Formula → Formula
   | .not p => .not (swap j k p)
   | .and p q => .and (swap j k p) (swap j k q)
   | .or p q => .or (swap j k p) (swap j k q)
+  | .iff p q => .iff (swap j k p) (swap j k q)
 
 theorem swap_eq_rebuild (a b : Nat) (φ : Formula) :
     swap a b φ =
-      Formula.rebuild (fun p c => .atom (ListPoly.swap a b p) c) .tt .ff .not .and .or φ := by
+      Formula.rebuild (fun p c => .atom (ListPoly.swap a b p) c) .tt .ff .not .and .or .iff φ := by
   induction φ <;> simp only [swap, Formula.rebuild, *]
 
 /-- `swap`, recursing natively to depth `k` and rebuilding the subformulas below it with
 `Formula.rebuildGo` (`swapCut_eq`). -/
 def swapCut (a b : Nat) : Nat → @& Formula → Formula
   | 0, φ =>
-    Formula.rebuildGo (fun p c => .atom (ListPoly.swap a b p) c) .tt .ff .not .and .or .tt
+    Formula.rebuildGo (fun p c => .atom (ListPoly.swap a b p) c) .tt .ff .not .and .or .iff .tt
       [.visit φ] []
   | _ + 1, .atom p c => .atom (ListPoly.swap a b p) c
   | _ + 1, .tt => .tt
@@ -62,12 +63,13 @@ def swapCut (a b : Nat) : Nat → @& Formula → Formula
   | k + 1, .not p => .not (swapCut a b k p)
   | k + 1, .and p q => .and (swapCut a b k p) (swapCut a b k q)
   | k + 1, .or p q => .or (swapCut a b k p) (swapCut a b k q)
+  | k + 1, .iff p q => .iff (swapCut a b k p) (swapCut a b k q)
 
 theorem swapCut_eq (a b : Nat) : ∀ (k : Nat) (φ : Formula), swapCut a b k φ = swap a b φ
   | 0, φ => by rw [swapCut, Formula.rebuildGo_single, swap_eq_rebuild]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => by simp only [swapCut, swap]
   | k + 1, .not p => by simp only [swapCut, swap, swapCut_eq a b k p]
-  | k + 1, .and p q | k + 1, .or p q => by
+  | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q => by
     simp only [swapCut, swap, swapCut_eq a b k p, swapCut_eq a b k q]
 
 /-- `swap` at bounded native stack (`swap_eq_swapImpl`). -/

@@ -101,6 +101,14 @@ private def sample (i : Fin 3) : Rat := (#[1 / 2, 1, -1] : Array Rat)[i.val]!
 /-- info: false -/
 #guard_msgs in #eval (a.imp b).evalRat sample
 #guard (a.iff a).evalRat sample
+#guard (a.iff b).evalRat sample == ((a.imp b).evalRat sample && (b.imp a).evalRat sample)
+#guard (a.iff b).nodeCount == 3
+-- A negated biconditional complements only its right operand.
+#guard (QF.not (a.iff b)).nnf == .iff a (.atom ⟨z - x, .le⟩)
+#guard (QF.not (a.iff b)).nnf.evalRat sample == !(a.iff b).evalRat sample
+#guard QF.ofKernel? (QF.iff f a).toKernel == some (.iff f a)
+#guard (Kernel.Dag.decode ⟨1, 0, #[.input 0, .not 0, .iff 0 1], 2⟩ #[zero]) ==
+  some (.iff zero (.not zero))
 
 #guard (f.rename id) == f
 #guard (f.rename (fun i => (#[2, 0, 1] : Array (Fin 3))[i.val]!)).evalRat
@@ -194,7 +202,10 @@ private def samples : List (Fin 3 → Rat) :=
 #guard samples.all fun ρ => ((QF.tt : QF 3).iff a).evalRat ρ == a.evalRat ρ
 #guard samples.all fun ρ => !(f.iff (.not f)).evalRat ρ
 #guard a.imp b == .or (.not a) b
-#guard a.iff b == .and (.or (.not a) b) (.or (.not b) a)
+-- `(0, 3, 1)` makes `a` false and `b` true, the case where only the reverse implication fails.
+#guard ((fun i => (#[0, 3, 1] : Array Rat)[i.val]!) :: samples).all fun ρ =>
+  (a.iff b).evalRat ρ == ((a.imp b).and (b.imp a)).evalRat ρ
+#guard let ρ := fun i : Fin 3 => (#[0, 3, 1] : Array Rat)[i.val]!; !a.evalRat ρ && b.evalRat ρ
 
 /-! Comparisons: every sign against every comparison, and complements are the
 logical negation at every sign, the boundary included. -/

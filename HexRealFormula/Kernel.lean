@@ -24,6 +24,7 @@ inductive Body where
   | not (p : Body)
   | and (p q : Body)
   | or (p q : Body)
+  | iff (p q : Body)
   deriving DecidableEq, BEq, ReflBEq, LawfulBEq, Repr
 
 /-- Every exponent vector has the declared length, including zero terms. -/
@@ -31,14 +32,14 @@ def Body.Valid (n : Nat) : Body → Prop
   | .atom p _ => ∀ t ∈ p, t.1.length = n
   | .tt | .ff => True
   | .not p => p.Valid n
-  | .and p q | .or p q => p.Valid n ∧ q.Valid n
+  | .and p q | .or p q | .iff p q => p.Valid n ∧ q.Valid n
 
 instance instDecidableValid (n : Nat) (p : Body) : Decidable (p.Valid n) :=
   match p with
   | .atom ts _ => inferInstanceAs (Decidable (∀ t ∈ ts, t.1.length = n))
   | .tt | .ff => isTrue trivial
   | .not p => instDecidableValid n p
-  | .and p q | .or p q =>
+  | .and p q | .or p q | .iff p q =>
     letI := instDecidableValid n p
     letI := instDecidableValid n q
     inferInstanceAs (Decidable (p.Valid n ∧ q.Valid n))
@@ -77,6 +78,12 @@ def decideValidFast (n : Nat) : (p : Body) → Decidable (p.Valid n)
     | isTrue hp => match decideValidFast n q with
       | isFalse h => isFalse fun hv => h hv.2
       | isTrue hq => isTrue ⟨hp, hq⟩
+  | .iff p q =>
+    match decideValidFast n p with
+    | isFalse h => isFalse fun hv => h hv.1
+    | isTrue hp => match decideValidFast n q with
+      | isFalse h => isFalse fun hv => h hv.2
+      | isTrue hq => isTrue ⟨hp, hq⟩
 
 @[csimp] theorem instDecidableValid_eq_fast : @instDecidableValid = @decideValidFast := by
   funext n p
@@ -93,6 +100,7 @@ def Body.decode (n : Nat) : Body → Option (RealFormula.QF n)
   | .not p => return .not (← p.decode n)
   | .and p q => return .and (← p.decode n) (← q.decode n)
   | .or p q => return .or (← p.decode n) (← q.decode n)
+  | .iff p q => return .iff (← p.decode n) (← q.decode n)
 
 /-- Push the exponents onto `a`, stopping with `none` at the first exponent past
 the arity `n`. -/
@@ -166,6 +174,7 @@ def Body.decodeFast (n : Nat) : Body → Option (RealFormula.QF n)
   | .not p => return .not (← p.decodeFast n)
   | .and p q => return .and (← p.decodeFast n) (← q.decodeFast n)
   | .or p q => return .or (← p.decodeFast n) (← q.decodeFast n)
+  | .iff p q => return .iff (← p.decodeFast n) (← q.decodeFast n)
 
 @[csimp] theorem Body.decode_eq_fast : @Body.decode = @Body.decodeFast := by
   funext n p
@@ -175,7 +184,8 @@ def Body.decodeFast (n : Nat) : Body → Option (RealFormula.QF n)
     split <;> rfl
   | tt | ff => rfl
   | not p ih => simp only [decode, decodeFast, ih]
-  | and p q ihp ihq | or p q ihp ihq => simp only [decode, decodeFast, ihp, ihq]
+  | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq =>
+    simp only [decode, decodeFast, ihp, ihq]
 
 /-- A monomial's value at a list point, by repeated-squaring powers, stopping at
 the shorter list. Powers use `Mono.powBySq`, as the typed evaluator does. -/
@@ -195,6 +205,7 @@ def Body.evalRat (ρ : List Rat) : Body → Bool
   | .not p => !p.evalRat ρ
   | .and p q => p.evalRat ρ && q.evalRat ρ
   | .or p q => p.evalRat ρ || q.evalRat ρ
+  | .iff p q => p.evalRat ρ == q.evalRat ρ
 
 /-- Kernel data has an explicit arity and schema version. -/
 structure QF where
@@ -238,6 +249,7 @@ def Body.evalRatOn (ρ : Thunk (List Rat)) : Body → Bool
   | .not p => !p.evalRatOn ρ
   | .and p q => p.evalRatOn ρ && q.evalRatOn ρ
   | .or p q => p.evalRatOn ρ || q.evalRatOn ρ
+  | .iff p q => p.evalRatOn ρ == q.evalRatOn ρ
 
 theorem Body.evalRatOn_eq (ρ : Thunk (List Rat)) (p : Body) :
     p.evalRatOn ρ = p.evalRat ρ.get := by
@@ -261,6 +273,7 @@ inductive Node where
   | not (p : Nat)
   | and (p q : Nat)
   | or (p q : Nat)
+  | iff (p q : Nat)
   deriving DecidableEq, BEq, Repr
 
 /-- An acyclic, topologically ordered formula certificate. -/
@@ -285,6 +298,7 @@ def Dag.decode (d : Dag) (inputs : Array (RealFormula.QF d.arity)) :
         | .not i => decoded[i]?.map RealFormula.QF.not
         | .and i j => decoded[i]?.bind fun p => decoded[j]?.map (RealFormula.QF.and p)
         | .or i j => decoded[i]?.bind fun p => decoded[j]?.map (RealFormula.QF.or p)
+        | .iff i j => decoded[i]?.bind fun p => decoded[j]?.map (RealFormula.QF.iff p)
       decoded := decoded.push p
     decoded[d.root]?
 
@@ -297,6 +311,7 @@ def QF.kernelBody : QF n → Kernel.Body
   | .not p => .not p.kernelBody
   | .and p q => .and p.kernelBody q.kernelBody
   | .or p q => .or p.kernelBody q.kernelBody
+  | .iff p q => .iff p.kernelBody q.kernelBody
 
 /-- The canonical kernel terms of a fixed-order polynomial: its terms in
 reverse, emitted in one pass. -/
@@ -334,6 +349,7 @@ def QF.kernelBodyFast : QF n → Kernel.Body
   | .not p => .not p.kernelBodyFast
   | .and p q => .and p.kernelBodyFast q.kernelBodyFast
   | .or p q => .or p.kernelBodyFast q.kernelBodyFast
+  | .iff p q => .iff p.kernelBodyFast q.kernelBodyFast
 
 @[csimp] theorem QF.kernelBody_eq_fast : @QF.kernelBody = @QF.kernelBodyFast := by
   funext n p
@@ -341,7 +357,8 @@ def QF.kernelBodyFast : QF n → Kernel.Body
   | atom a => simp only [kernelBody, kernelBodyFast, Poly.kernelTerms_eq]
   | tt | ff => rfl
   | not p ih => simp only [kernelBody, kernelBodyFast, ih]
-  | and p q ihp ihq | or p q ihp ihq => simp only [kernelBody, kernelBodyFast, ihp, ihq]
+  | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq =>
+    simp only [kernelBody, kernelBodyFast, ihp, ihq]
 
 /-- Versioned serialization with explicit arity. -/
 def QF.toKernel (p : QF n) : Kernel.QF := ⟨1, n, p.kernelBody⟩
@@ -356,7 +373,7 @@ theorem QF.kernelBody_valid (p : QF n) : p.kernelBody.Valid n := by
   | atom a => exact (MvPoly.Kernel.toList_canonical a.p).1
   | tt | ff => trivial
   | not p ih => exact ih
-  | and p q ihp ihq | or p q ihp ihq => exact ⟨ihp, ihq⟩
+  | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq => exact ⟨ihp, ihq⟩
 
 /-- Decoding the list encoding recovers the original normalized syntax. -/
 theorem QF.decode_kernelBody (p : QF n) : p.kernelBody.decode n = some p := by
@@ -368,7 +385,7 @@ theorem QF.decode_kernelBody (p : QF n) : p.kernelBody.decode n = some p := by
     exact fun a b hab => h (a, b) hab
   | tt | ff => rfl
   | not p ih => simp [kernelBody, Kernel.Body.decode, ih]
-  | and p q ihp ihq | or p q ihp ihq =>
+  | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq =>
     simp [kernelBody, Kernel.Body.decode, ihp, ihq]
 
 /-- Kernel serialization is a checked round trip. -/

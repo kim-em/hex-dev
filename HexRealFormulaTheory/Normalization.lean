@@ -86,8 +86,10 @@ def Scoped.toProp (p : Scoped n) (ρ : Fin n → ℝ) : Prop :=
   | .quant q p => q.toProp fun x => p.toProp (append ρ x)
 
 /-- Normalize polarity on the scoped tree before moving any quantifier.
-Negated quantifiers are dualized. Implication is already expanded; `p ↔ q` expands
-here to `(¬p ∨ q) ∧ (¬q ∨ p)`. -/
+Negated quantifiers are dualized. Implication is already expanded. A
+biconditional of two quantifier-free operands stays one matrix node, with
+`¬(p ↔ q)` normalized to `p ↔ ¬q`; one with a quantified operand expands to
+`(¬p ∨ q) ∧ (¬q ∨ p)`, since no quantifier moves across `↔`. -/
 def Scoped.toPrenexWith (neg : Bool) (p : Scoped n) : Prenex n :=
   match p with
   | .matrix p => .matrix (p.nnfWith neg)
@@ -97,13 +99,18 @@ def Scoped.toPrenexWith (neg : Bool) (p : Scoped n) : Prenex n :=
   | .or p q => Prenex.join (if neg then .and else .or)
       (p.toPrenexWith neg) (q.toPrenexWith neg)
   | .iff p q =>
-    let p' := p.toPrenexWith neg
+    let pf := p.toPrenexWith false
     let q' := q.toPrenexWith neg
-    let np := p.toPrenexWith (!neg)
-    let nq := q.toPrenexWith (!neg)
-    Prenex.join (if neg then .or else .and)
-      (Prenex.join (if neg then .and else .or) np q')
-      (Prenex.join (if neg then .and else .or) nq p')
+    match pf, q' with
+    | .matrix a, .matrix b => .matrix (.iff a b)
+    | _, _ =>
+      let pt := p.toPrenexWith true
+      let p' := if neg then pt else pf
+      let np := if neg then pf else pt
+      let nq := q.toPrenexWith (!neg)
+      Prenex.join (if neg then .or else .and)
+        (Prenex.join (if neg then .and else .or) np q')
+        (Prenex.join (if neg then .and else .or) nq p')
   | .quant q p => .quant (if neg then q.dual else q) (p.toPrenexWith neg)
 
 def Scoped.toPrenex (p : Scoped n) : Prenex n := p.toPrenexWith false
@@ -205,8 +212,24 @@ theorem Scoped.toPrenexWith_correct (p : Scoped n) (neg : Bool) (ρ : Fin n → 
     cases neg <;> simp [toPrenexWith, Prenex.join_correct, toProp,
       Connective.toProp, ihp, ihq, imp_iff_not_or]
   | iff p q ihp ihq =>
-    cases neg <;> simp only [toPrenexWith, Prenex.join_correct, toProp,
-      Connective.toProp, ihp, ihq] <;> simp <;> tauto
+    simp only [toPrenexWith]
+    split
+    · rename_i a b ha hb
+      have ha' := ihp false ρ
+      have hb' := ihq neg ρ
+      rw [ha] at ha'
+      rw [hb] at hb'
+      change (a.toProp ρ ↔ b.toProp ρ) ↔ _
+      simp only [Prenex.toProp, Bool.false_eq_true, ↓reduceIte] at ha' hb'
+      rw [ha', hb']
+      cases neg
+      · simp only [toProp, Bool.false_eq_true, ↓reduceIte]
+      · simp only [toProp, ↓reduceIte]; tauto
+    · have h1 := ihp true ρ
+      have h2 := ihp false ρ
+      simp only [↓reduceIte, Bool.false_eq_true] at h1 h2
+      cases neg <;> simp only [Prenex.join_correct, toProp, Connective.toProp, ihq] <;>
+        simp <;> tauto
   | quant q p ih =>
     cases neg <;> cases q <;>
       simp [toPrenexWith, toProp, Prenex.toProp, Quantifier.toProp, Quantifier.dual, ih]

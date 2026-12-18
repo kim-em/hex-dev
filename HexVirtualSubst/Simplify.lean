@@ -17,7 +17,8 @@ Simplification of eliminated formulas.
 
 Each elimination step substitutes test points into every atom, so its output
 repeats the same polynomials, up to a constant factor, across many branches.
-`Formula.simplify` rewrites a formula into an equivalent one in negation normal form:
+`Formula.simplify` rewrites a formula into an equivalent one in negation normal form,
+except at a biconditional too large to expand (`Simplify.expandLimit`):
 
 * every atom polynomial is normalized, divided by the gcd of its
   coefficients and given a positive leading coefficient, with the comparison
@@ -28,8 +29,15 @@ repeats the same polynomials, up to a constant factor, across many branches.
   polynomial merge by intersecting (uniting) their sign conditions, constants
   fold, and repeated children are dropped.
 
-The recursion is structural on a fuel argument equal to the node count, so
-the kernel reduces it directly; exhausted fuel returns the formula unchanged.
+A biconditional `p ↔ q` whose expansion `(¬p ∨ q) ∧ (¬q ∨ p)` has at most
+`Simplify.expandLimit` nodes is simplified as that expansion. A larger one has its
+operands simplified first; when the expansion in the simplified operands is small it is
+simplified in turn, at the same polarity, otherwise the biconditional stays one node, or
+folds to the other operand or its simplified negation when an operand is constant.
+
+The recursion is structural on a fuel argument, the node count plus `expandLimit` to
+cover a simplified expansion, so the kernel reduces it directly; exhausted fuel returns
+the formula unchanged.
 -/
 
 namespace Hex.VirtualSubst
@@ -142,7 +150,7 @@ theorem chain_size (conj : Bool) : ∀ (pos : Bool) (φ : Formula) (acc : List (
   | pos, .not p, acc => by
     have := chain_size conj (!pos) p acc
     rw [chain]; simp only [Kernel.Body.not.sizeOf_spec]; omega
-  | _, .atom _ _, _ | _, .tt, _ | _, .ff, _ => by simp [chain]
+  | _, .atom _ _, _ | _, .tt, _ | _, .ff, _ | _, .iff _ _, _ => by simp [chain]
 
 
 /-- The children of the chains of the formulas `todo`, read with polarity, right to left,
@@ -176,7 +184,8 @@ theorem chainGo_cons (conj : Bool) :
     · rw [chainGo_cons conj q, chainGo_cons conj p]
     · rfl
   | .not p, pos, todo, acc => by rw [chainGo, chainGo_cons conj p, chain]
-  | .atom _ _, _, _, _ | .tt, _, _, _ | .ff, _, _, _ => by simp [chainGo, chain]
+  | .atom _ _, _, _, _ | .tt, _, _, _ | .ff, _, _, _ | .iff _ _, _, _, _ => by
+    simp [chainGo, chain]
 
 /-- `chain`, recursing natively with at most `k` calls pending, tail calls not counted, and
 handing the subformulas beyond that to `chainGo` (`chainCut_eq`). -/
@@ -195,7 +204,8 @@ theorem chainCut_eq (conj : Bool) :
     ∀ (k : Nat) (pos : Bool) (φ : Formula) (acc : List (Bool × Formula)),
       chainCut conj k pos φ acc = chain conj pos φ acc
   | 0, pos, φ, acc => by rw [chainCut, chainGo_cons, chainGo]
-  | _ + 1, _, .atom _ _, _ | _ + 1, _, .tt, _ | _ + 1, _, .ff, _ => by simp [chainCut, chain]
+  | _ + 1, _, .atom _ _, _ | _ + 1, _, .tt, _ | _ + 1, _, .ff, _ | _ + 1, _, .iff _ _, _ => by
+    simp [chainCut, chain]
   | k + 1, pos, .not p, acc => by rw [chainCut, chainCut_eq conj (k + 1) (!pos) p, chain]
   | k + 1, pos, .and p q, acc | k + 1, pos, .or p q, acc => by
     simp only [chainCut, chain, chainCut_eq conj k pos q, chainCut_eq conj (k + 1) pos p]
@@ -239,7 +249,8 @@ theorem partsGo_cons (conj : Bool) : ∀ (φ : Formula) (todo acc : List Formula
     rw [partsGo, parts]; split
     · rw [partsGo_cons conj q, partsGo_cons conj p]
     · rfl
-  | .atom _ _, _, _ | .tt, _, _ | .ff, _, _ | .not _, _, _ => by simp [partsGo, parts]
+  | .atom _ _, _, _ | .tt, _, _ | .ff, _, _ | .not _, _, _ | .iff _ _, _, _ => by
+    simp [partsGo, parts]
 
 /-- `parts`, recursing natively with at most `k` calls pending, tail calls not counted, and
 handing the subformulas beyond that to `partsGo` (`partsCut_eq`). -/
@@ -254,7 +265,8 @@ def partsCut (conj : Bool) : Nat → @& Formula → List Formula → List Formul
 theorem partsCut_eq (conj : Bool) :
     ∀ (k : Nat) (φ : Formula) (acc : List Formula), partsCut conj k φ acc = parts conj φ acc
   | 0, φ, acc => by rw [partsCut, partsGo_cons, partsGo]
-  | _ + 1, .atom _ _, _ | _ + 1, .tt, _ | _ + 1, .ff, _ | _ + 1, .not _, _ => by
+  | _ + 1, .atom _ _, _ | _ + 1, .tt, _ | _ + 1, .ff, _ | _ + 1, .not _, _
+  | _ + 1, .iff _ _, _ => by
     simp [partsCut, parts]
   | k + 1, .and p q, acc | k + 1, .or p q, acc => by
     simp only [partsCut, parts, partsCut_eq conj k q, partsCut_eq conj (k + 1) p]
@@ -669,6 +681,7 @@ def hashFormula : Formula → UInt64
   | .not p => mixHash 13 (hashFormula p)
   | .and p q => mixHash 17 (mixHash (hashFormula p) (hashFormula q))
   | .or p q => mixHash 19 (mixHash (hashFormula p) (hashFormula q))
+  | .iff p q => mixHash 23 (mixHash (hashFormula p) (hashFormula q))
 
 /-- The hash of an atom in `hashFormula`. -/
 def hashAtom (p : ListPoly) (c : Cmp) : UInt64 :=
@@ -677,7 +690,8 @@ def hashAtom (p : ListPoly) (c : Cmp) : UInt64 :=
 
 theorem hashFormula_eq_rebuild (φ : Formula) :
     hashFormula φ = Formula.rebuild hashAtom 7 11 (mixHash 13 ·)
-      (fun a b => mixHash 17 (mixHash a b)) (fun a b => mixHash 19 (mixHash a b)) φ := by
+      (fun a b => mixHash 17 (mixHash a b)) (fun a b => mixHash 19 (mixHash a b))
+      (fun a b => mixHash 23 (mixHash a b)) φ := by
   induction φ <;> simp only [hashFormula, Formula.rebuild, hashAtom, *]
 
 /-- `hashFormula`, recursing natively to depth `k` and rebuilding the subformulas below it with
@@ -685,19 +699,20 @@ theorem hashFormula_eq_rebuild (φ : Formula) :
 def hashCut : Nat → @& Formula → UInt64
   | 0, φ =>
     Formula.rebuildGo hashAtom 7 11 (mixHash 13 ·) (fun a b => mixHash 17 (mixHash a b))
-      (fun a b => mixHash 19 (mixHash a b)) 7 [.visit φ] []
+      (fun a b => mixHash 19 (mixHash a b)) (fun a b => mixHash 23 (mixHash a b)) 7 [.visit φ] []
   | _ + 1, .atom p c => hashAtom p c
   | _ + 1, .tt => 7
   | _ + 1, .ff => 11
   | k + 1, .not p => mixHash 13 (hashCut k p)
   | k + 1, .and p q => mixHash 17 (mixHash (hashCut k p) (hashCut k q))
   | k + 1, .or p q => mixHash 19 (mixHash (hashCut k p) (hashCut k q))
+  | k + 1, .iff p q => mixHash 23 (mixHash (hashCut k p) (hashCut k q))
 
 theorem hashCut_eq : ∀ (k : Nat) (φ : Formula), hashCut k φ = hashFormula φ
   | 0, φ => by rw [hashCut, Formula.rebuildGo_single, hashFormula_eq_rebuild]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => by simp only [hashCut, hashFormula, hashAtom]
   | k + 1, .not p => by simp only [hashCut, hashFormula, hashCut_eq k p]
-  | k + 1, .and p q | k + 1, .or p q => by
+  | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q => by
     simp only [hashCut, hashFormula, hashCut_eq k p, hashCut_eq k q]
 
 /-- `hashFormula` at bounded native stack (`hashFormula_eq_hashFormulaImpl`). -/
@@ -736,7 +751,7 @@ theorem collect_eq_collectImpl (conj : Bool) (cs : List Formula) :
       apply ih _ _ _ _ _ _ _ hseen
       · rw [Lits.toList_add _ _ _ _ t hs]; exact Lits.sorted_insertList _ _ _ _ _ hs
       · rw [Lits.toList_add _ _ _ _ t hs, Table.entries_add, h]
-    | tt | ff | not _ | and _ _ | or _ _ =>
+    | tt | ff | not _ | and _ _ | or _ _ | iff _ _ =>
       simp only [collect, collectImpl, hseen]
       split
       · exact ih _ _ _ _ _ hs h hseen
@@ -847,7 +862,7 @@ theorem le_of_mem_atomsOf : ∀ (i : Nat) (cs : List Formula) (e : Entry), e ∈
     · exact Nat.le_refl _
     · have := le_of_mem_atomsOf (i + 1) cs e h; omega
   | i, .tt :: cs, e, h | i, .ff :: cs, e, h | i, .not _ :: cs, e, h | i, .and _ _ :: cs, e, h
-  | i, .or _ _ :: cs, e, h => by
+  | i, .or _ _ :: cs, e, h | i, .iff _ _ :: cs, e, h => by
     have := le_of_mem_atomsOf (i + 1) cs e h; omega
 
 theorem pairwise_atomsOf : ∀ (i : Nat) (cs : List Formula),
@@ -855,8 +870,8 @@ theorem pairwise_atomsOf : ∀ (i : Nat) (cs : List Formula),
   | _, [] => .nil
   | i, .atom _ _ :: cs => List.pairwise_cons.mpr
       ⟨fun e he => le_of_mem_atomsOf (i + 1) cs e he, pairwise_atomsOf (i + 1) cs⟩
-  | i, .tt :: cs | i, .ff :: cs | i, .not _ :: cs | i, .and _ _ :: cs | i, .or _ _ :: cs =>
-    pairwise_atomsOf (i + 1) cs
+  | i, .tt :: cs | i, .ff :: cs | i, .not _ :: cs | i, .and _ _ :: cs | i, .or _ _ :: cs
+  | i, .iff _ _ :: cs => pairwise_atomsOf (i + 1) cs
 
 /-- One literal of the table. -/
 abbrev ins (conj : Bool) (L : List Entry) (e : Entry) : List Entry :=
@@ -875,7 +890,8 @@ theorem collect_eq (conj : Bool) :
     rw [Lits.toList_add conj i p _ t h] at this
     exact this
   | .tt :: cs, i, t, others, h | .ff :: cs, i, t, others, h | .not _ :: cs, i, t, others, h
-  | .and _ _ :: cs, i, t, others, h | .or _ _ :: cs, i, t, others, h => by
+  | .and _ _ :: cs, i, t, others, h | .or _ _ :: cs, i, t, others, h
+  | .iff _ _ :: cs, i, t, others, h => by
     simp only [collect, atomsOf, othersOf]
     exact collect_eq conj cs (i + 1) t _ h
 
@@ -1077,6 +1093,50 @@ def combineImpl (conj : Bool) (cs : List Formula) : Formula :=
   simp only at h₁ h₂ ⊢
   rw [h₁, h₂]
 
+/-- The nodes, each biconditional counted as its expansion, up to which a biconditional
+`p ↔ q` is simplified as its expansion `(¬p ∨ q) ∧ (¬q ∨ p)`, which merges sign
+conditions across its two sides and with the enclosing chain. A larger one is
+simplified by `joinIff` from its simplified operands. -/
+def expandLimit : Nat := 1024
+
+/-- The budget `n` less the nodes of `φ` with each biconditional counted as its
+expansion, or `none` if those exceed `n`, after visiting at most `n` nodes. -/
+def fitsExpanded : Nat → Formula → Option Nat
+  | 0, _ => none
+  | n + 1, .atom _ _ | n + 1, .tt | n + 1, .ff => some n
+  | n + 1, .not p => fitsExpanded n p
+  | n + 1, .and p q | n + 1, .or p q =>
+    match fitsExpanded n p with
+    | some m => fitsExpanded m q
+    | none => none
+  | n + 1, .iff p q =>
+    if n < 4 then none else
+    let m := (n - 4) / 2
+    match fitsExpanded m p with
+    | some r => match fitsExpanded r q with
+      | some s => some (n - 4 - 2 * (m - s))
+      | none => none
+    | none => none
+
+/-- `a ↔ b` with constant folding, `g` negating an operand against `false`. -/
+def foldIff (g : Formula → Formula) : Formula → Formula → Formula
+  | .tt, b => b
+  | .ff, b => g b
+  | a, .tt => a
+  | a, .ff => g a
+  | a, b => .iff a b
+
+/-- The biconditional `a ↔ b` of simplified operands, `a` simplifying `p` and `b`
+simplifying `q` (`pos = true`) or `¬q` (`pos = false`), for `p ↔ q` at polarity `pos`.
+When the expansion of `a ↔ b` has at most `expandLimit` nodes, `f pos` simplifies the
+expansion of `p ↔ q` in `a` and `b`, so that sign conditions merge across the two sides;
+otherwise the result is `a ↔ b`, one node unless an operand is constant, when it is the
+other operand or its negation by `f false`. -/
+@[inline] def joinIff (f : Bool → Formula → Formula) (pos : Bool) (a b : Formula) : Formula :=
+  if (fitsExpanded expandLimit (.iff a b)).isSome then
+    f pos (Formula.expandIff .not .and .or a (if pos then b else .not b))
+  else foldIff (f false) a b
+
 /-- Simplify `φ` (`pos = true`) or its negation (`pos = false`). Compiled code runs
 `goC` (`go_eq_goC`). -/
 noncomputable def go : Nat → Bool → Formula → Formula
@@ -1091,6 +1151,9 @@ noncomputable def go : Nat → Bool → Formula → Formula
   | fuel + 1, pos, .or p q =>
     let cs := chain (!pos) pos (.or p q) []
     combine (!pos) (cs.foldr (fun c acc => parts (!pos) (go fuel c.1 c.2) acc) [])
+  | fuel + 1, pos, .iff p q =>
+    if (fitsExpanded expandLimit (.iff p q)).isSome then go fuel pos (Formula.expandIff .not .and .or p q)
+    else joinIff (fun c φ => go fuel c φ) pos (go fuel true p) (go fuel pos q)
 
 /-! # The compiled simplifier
 
@@ -1259,7 +1322,7 @@ theorem parts_acc (conj : Bool) :
       rw [parts_acc false p, parts_acc false q, parts_acc false p (parts false q []),
         List.append_assoc]
     · rfl
-  | .atom _ _, _ | .tt, _ | .ff, _ | .not _, _ => rfl
+  | .atom _ _, _ | .tt, _ | .ff, _ | .not _, _ | .iff _ _, _ => rfl
 
 theorem isNode_parts (conj : Bool) :
     ∀ (φ : Formula) (acc : List Formula) (ψ : Formula), ψ ∈ parts conj φ acc →
@@ -1282,7 +1345,8 @@ theorem isNode_parts (conj : Bool) :
     · rcases List.mem_cons.mp h with rfl | h
       · exact .inr rfl
       · exact .inl h
-  | .atom _ _, acc, ψ, h | .tt, acc, ψ, h | .ff, acc, ψ, h | .not _, acc, ψ, h => by
+  | .atom _ _, acc, ψ, h | .tt, acc, ψ, h | .ff, acc, ψ, h | .not _, acc, ψ, h
+  | .iff _ _, acc, ψ, h => by
     rcases List.mem_cons.mp h with rfl | h
     · exact .inr (by cases conj <;> rfl)
     · exact .inl h
@@ -1823,10 +1887,16 @@ def goShort : Nat → Bool → Formula → Formula
   | fuel + 1, pos, .or p q =>
     let cs := chain (!pos) pos (.or p q) []
     combine (!pos) (cs.foldr (fun c acc => parts (!pos) (goShort fuel c.1 c.2) acc) [])
+  | fuel + 1, pos, .iff p q =>
+    if (fitsExpanded expandLimit (.iff p q)).isSome then goShort fuel pos (Formula.expandIff .not .and .or p q)
+    else joinIff (fun c φ => goShort fuel c φ) pos (goShort fuel true p) (goShort fuel pos q)
 
 theorem goShort_eq : ∀ (fuel : Nat) (pos : Bool) (φ : Formula), goShort fuel pos φ = go fuel pos φ
   | 0, _, _ | _ + 1, _, .atom _ _ | _ + 1, _, .tt | _ + 1, _, .ff => rfl
   | fuel + 1, pos, .not p => by rw [goShort, go]; exact goShort_eq fuel (!pos) p
+  | fuel + 1, pos, .iff p q => by
+    rw [goShort, go]
+    simp only [goShort_eq fuel]
   | fuel + 1, pos, .and p q | fuel + 1, pos, .or p q => by
     simp only [goShort, go]
     congr 1
@@ -1844,10 +1914,16 @@ def fits : Nat → Formula → Option Nat
   | 0, _ => none
   | n + 1, .atom _ _ | n + 1, .tt | n + 1, .ff => some n
   | n + 1, .not p => fits n p
-  | n + 1, .and p q | n + 1, .or p q =>
+  | n + 1, .and p q | n + 1, .or p q | n + 1, .iff p q =>
     match fits n p with
     | some m => fits m q
     | none => none
+
+/-- `joinIff`, returning a result. -/
+@[inline] def joinIffRes (f : Bool → Formula → Res) (pos : Bool) (a b : Formula) : Res :=
+  if (fitsExpanded expandLimit (.iff a b)).isSome then
+    f pos (Formula.expandIff .not .and .or a (if pos then b else .not b))
+  else .done (key (foldIff (fun φ => (f false φ).toF) a b))
 
 /-- `go`, returning chains that may still grow as collect states. -/
 def goImpl : Nat → Bool → Formula → Res
@@ -1863,17 +1939,22 @@ def goImpl : Nat → Bool → Formula → Res
   | fuel + 1, pos, .or p q =>
     if (fits small (.or p q)).isSome then .done (key (goShort (fuel + 1) pos (.or p q))) else
     chainImpl (!pos) ((chain (!pos) pos (.or p q) []).map fun c => goImpl fuel c.1 c.2)
+  | fuel + 1, pos, .iff p q =>
+    if (fitsExpanded expandLimit (.iff p q)).isSome then goImpl fuel pos (Formula.expandIff .not .and .or p q)
+    else joinIffRes (fun c φ => goImpl fuel c φ) pos (goImpl fuel true p).toF
+      (goImpl fuel pos q).toF
 
 /-- Pending work of `goImplGo`: a formula to simplify with its fuel and polarity, or the
 chain of the `n` simplified children on top of the result list to combine. -/
 inductive Frame where
   | visit (fuel : Nat) (pos : Bool) (φ : Formula)
   | close (conj : Bool) (n : Nat)
+  | iff (fuel : Nat) (pos : Bool)
 
 /-- A bound on the steps `goImplGo` takes for one pending item. -/
 noncomputable def Frame.cost : Frame → Nat
   | .visit _ _ φ => 2 * sizeOf φ
-  | .close _ _ => 1
+  | .close _ _ | .iff _ _ => 1
 
 /-- The frames visiting the children `cs` of a chain with fuel `fuel`. -/
 def visits (fuel : Nat) (cs : List (Bool × Formula)) : List Frame :=
@@ -1940,13 +2021,20 @@ def goImplGo : List Frame → List Res → Res
       let cs := chain (!pos) pos (.or p q) []
       have := chain_or_lt pos p q
       goImplGo (visits fuel cs ++ .close (!pos) cs.length :: todo) rs
+  | .visit (fuel + 1) pos (.iff p q) :: todo, rs =>
+    if (fitsExpanded expandLimit (.iff p q)).isSome then goImplGo todo (goImpl fuel pos (Formula.expandIff .not .and .or p q) :: rs)
+    else goImplGo (.visit fuel true p :: .visit fuel pos q :: .iff fuel pos :: todo) rs
+  | .iff fuel pos :: todo, r :: s :: rs =>
+    goImplGo todo (joinIffRes (fun c φ => goImpl fuel c φ) pos s.toF r.toF :: rs)
+  | .iff _ _ :: todo, rs => goImplGo todo rs
   | .close conj n :: todo, rs =>
     let (cs, rs) := popN n rs []
     goImplGo todo (chainImpl conj cs :: rs)
 termination_by todo => (todo.map Frame.cost).sum
 decreasing_by
   all_goals simp_wf
-  all_goals simp only [visits_cost, Frame.cost, Kernel.Body.not.sizeOf_spec] at *
+  all_goals simp only [visits_cost, Frame.cost, Kernel.Body.not.sizeOf_spec,
+    Kernel.Body.iff.sizeOf_spec] at *
   all_goals first | omega | exact Nat.mul_pos (by decide) (Formula.sizeOf_pos _)
 
 theorem goImplGo_visit : ∀ (fuel : Nat) (pos : Bool) (φ : Formula) (todo : List Frame)
@@ -1955,6 +2043,12 @@ theorem goImplGo_visit : ∀ (fuel : Nat) (pos : Bool) (φ : Formula) (todo : Li
   | _ + 1, _, .atom _ _, _, _ | _ + 1, _, .tt, _, _ | _ + 1, _, .ff, _, _ => by
     rw [goImplGo, goImpl]
   | fuel + 1, pos, .not p, todo, rs => by rw [goImplGo, goImplGo_visit fuel, goImpl]
+  | fuel + 1, pos, .iff p q, todo, rs => by
+    rw [goImplGo, goImpl]
+    by_cases h : (fitsExpanded expandLimit (.iff p q)).isSome
+    · simp only [h, ↓reduceIte]
+    · simp only [h, ↓reduceIte, Bool.false_eq_true]
+      rw [goImplGo_visit fuel, goImplGo_visit fuel, goImplGo]
   | fuel + 1, pos, .and p q, todo, rs => by
     rw [goImplGo, goImpl]; split
     · rfl
@@ -1999,6 +2093,10 @@ def goImplCut : Nat → Nat → Bool → @& Formula → Res
   | k + 1, fuel + 1, pos, .or p q =>
     if (fits small (.or p q)).isSome then .done (key (goShort (fuel + 1) pos (.or p q))) else
     chainImpl (!pos) ((chain (!pos) pos (.or p q) []).map fun c => goImplCut k fuel c.1 c.2)
+  | k + 1, fuel + 1, pos, .iff p q =>
+    if (fitsExpanded expandLimit (.iff p q)).isSome then goImplCut k fuel pos (Formula.expandIff .not .and .or p q)
+    else joinIffRes (fun c φ => goImplCut k fuel c φ) pos (goImplCut k fuel true p).toF
+      (goImplCut k fuel pos q).toF
 
 theorem goImplCut_eq : ∀ (k fuel : Nat) (pos : Bool) (φ : Formula),
     goImplCut k fuel pos φ = goImpl fuel pos φ
@@ -2006,6 +2104,9 @@ theorem goImplCut_eq : ∀ (k fuel : Nat) (pos : Bool) (φ : Formula),
   | _ + 1, 0, _, _ | _ + 1, _ + 1, _, .atom _ _ | _ + 1, _ + 1, _, .tt
   | _ + 1, _ + 1, _, .ff => by rw [goImplCut, goImpl]
   | k + 1, fuel + 1, pos, .not p => by rw [goImplCut, goImpl, goImplCut_eq (k + 1) fuel]
+  | k + 1, fuel + 1, pos, .iff p q => by
+    rw [goImplCut, goImpl]
+    simp only [goImplCut_eq k fuel]
   | k + 1, fuel + 1, pos, .and p q | k + 1, fuel + 1, pos, .or p q => by
     rw [goImplCut, goImpl]
     simp only [goImplCut_eq k fuel]
@@ -2391,6 +2492,16 @@ theorem chainImpl_spec (conj : Bool) (rs : List Res) (h : ∀ r ∈ rs, r.Good) 
     refine ⟨g, ?_⟩
     rw [ht, hc, St.col_empty, foldl_chainParts]
 
+theorem joinIffRes_spec (f : Bool → Formula → Res) (g : Bool → Formula → Formula)
+    (hf : ∀ c φ, (f c φ).Good ∧ (f c φ).toF = g c φ) (pos : Bool) (a b : Formula) :
+    (joinIffRes f pos a b).Good ∧ (joinIffRes f pos a b).toF = joinIff g pos a b := by
+  unfold joinIffRes joinIff
+  by_cases h : (fitsExpanded expandLimit (.iff a b)).isSome
+  · simp only [h, ↓reduceIte]; exact hf _ _
+  · simp only [h, ↓reduceIte, Bool.false_eq_true]
+    have e : (fun φ => (f false φ).toF) = g false := funext fun φ => (hf false φ).2
+    exact ⟨fun _ => rfl, by rw [e]; rfl⟩
+
 theorem goImpl_spec : ∀ (fuel : Nat) (pos : Bool) (φ : Formula),
     (goImpl fuel pos φ).Good ∧ (goImpl fuel pos φ).toF = go fuel pos φ
   | 0, _, _ => ⟨fun _ => rfl, rfl⟩
@@ -2399,6 +2510,13 @@ theorem goImpl_spec : ∀ (fuel : Nat) (pos : Bool) (φ : Formula),
   | fuel + 1, pos, .not p => by
     rw [goImpl, go]
     exact goImpl_spec fuel (!pos) p
+  | fuel + 1, pos, .iff p q => by
+    rw [goImpl, go]
+    by_cases h : (fitsExpanded expandLimit (.iff p q)).isSome
+    · simp only [h, ↓reduceIte]; exact goImpl_spec fuel pos _
+    · simp only [h, ↓reduceIte, Bool.false_eq_true]
+      rw [(goImpl_spec fuel true p).2, (goImpl_spec fuel pos q).2]
+      exact joinIffRes_spec _ _ (goImpl_spec fuel) _ _ _
   | fuel + 1, pos, .and p q => by
     rw [goImpl]
     split
@@ -2440,7 +2558,11 @@ theorem goImpl_spec : ∀ (fuel : Nat) (pos : Bool) (φ : Formula),
 end Simplify
 
 /-- An equivalent formula in negation normal form with primitive atoms and
-merged sign conditions (see the module docstring). -/
-def Formula.simplify (φ : Formula) : Formula := Simplify.go (Formula.nodeCount φ) true φ
+merged sign conditions (see the module docstring). A biconditional is
+simplified as its expansion when that has at most `Simplify.expandLimit` nodes, otherwise
+through its simplified operands (`Simplify.joinIff`): it stays one node, a negation moving
+into its right operand, unless an operand is constant. -/
+def Formula.simplify (φ : Formula) : Formula :=
+  Simplify.go (Formula.nodeCount φ + Simplify.expandLimit) true φ
 
 end Hex.VirtualSubst

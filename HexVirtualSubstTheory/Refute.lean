@@ -31,6 +31,8 @@ theorem holds_nnf (l : List ℝ) (φ : Formula) (pos : Bool) :
     cases pos <;> simp [nnf, holds, ihp, ihq]
     tauto
   | or p q ihp ihq => cases pos <;> simp [nnf, holds, ihp, ihq]
+  | iff p q ihp ihq =>
+    cases pos <;> simp [nnf, holds, ihp, ihq] <;> tauto
 
 theorem holds_expand (l : List ℝ) (cs : List Formula) :
     (∀ c ∈ expand cs, holds l c) ↔ ∀ c ∈ cs, holds l c := by

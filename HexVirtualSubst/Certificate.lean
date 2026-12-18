@@ -149,6 +149,7 @@ def ofFormula (ps : List ListPoly) : Formula → Indexed
   | .not φ => .not (ofFormula ps φ)
   | .and φ ψ => .and (ofFormula ps φ) (ofFormula ps ψ)
   | .or φ ψ => .or (ofFormula ps φ) (ofFormula ps ψ)
+  | .iff φ ψ => Formula.expandIff .not .and .or (ofFormula ps φ) (ofFormula ps ψ)
 
 /-- Truth when the polynomial at position `i` has the sign `a[i]`, and a
 polynomial at no position the sign `0`. -/
@@ -172,29 +173,33 @@ theorem eval_ofFormula (ps : List ListPoly) (v : List Int) (φ : Formula) :
   | tt | ff => rfl
   | not φ ih => simp only [ofFormula, eval, signEval, ih]
   | and φ ψ ihφ ihψ | or φ ψ ihφ ihψ => simp only [ofFormula, eval, signEval, ihφ, ihψ]
+  | iff φ ψ ihφ ihψ => simp only [ofFormula, Formula.expandIff, eval, signEval, ihφ, ihψ]
 
 theorem ofFormula_eq_rebuild (ps : List ListPoly) (φ : Formula) :
-    ofFormula ps φ = Formula.rebuild (fun p c => .atom (slot p ps) c) .tt .ff .not .and .or φ := by
+    ofFormula ps φ = Formula.rebuild (fun p c => .atom (slot p ps) c) .tt .ff .not .and .or
+      (Formula.expandIff .not .and .or) φ := by
   induction φ <;> simp only [ofFormula, Formula.rebuild, *]
 
 /-- `ofFormula ps`, recursing natively to depth `k` and rebuilding the subformulas below it
 with `Formula.rebuildGo` (`ofFormulaCut_eq`). -/
 def ofFormulaCut (ps : List ListPoly) : Nat → @& Formula → Indexed
-  | 0, φ => Formula.rebuildGo (fun p c => .atom (slot p ps) c) .tt .ff .not .and .or .tt
-      [.visit φ] []
+  | 0, φ => Formula.rebuildGo (fun p c => .atom (slot p ps) c) .tt .ff .not .and .or
+      (Formula.expandIff .not .and .or) .tt [.visit φ] []
   | _ + 1, .atom p c => .atom (slot p ps) c
   | _ + 1, .tt => .tt
   | _ + 1, .ff => .ff
   | k + 1, .not φ => .not (ofFormulaCut ps k φ)
   | k + 1, .and φ ψ => .and (ofFormulaCut ps k φ) (ofFormulaCut ps k ψ)
   | k + 1, .or φ ψ => .or (ofFormulaCut ps k φ) (ofFormulaCut ps k ψ)
+  | k + 1, .iff φ ψ =>
+    Formula.expandIff .not .and .or (ofFormulaCut ps k φ) (ofFormulaCut ps k ψ)
 
 theorem ofFormulaCut_eq (ps : List ListPoly) :
     ∀ (k : Nat) (φ : Formula), ofFormulaCut ps k φ = ofFormula ps φ
   | 0, φ => by rw [ofFormulaCut, Formula.rebuildGo_single, ofFormula_eq_rebuild]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
   | k + 1, .not φ => by simp only [ofFormulaCut, ofFormula, ofFormulaCut_eq ps k φ]
-  | k + 1, .and φ ψ | k + 1, .or φ ψ => by
+  | k + 1, .and φ ψ | k + 1, .or φ ψ | k + 1, .iff φ ψ => by
     simp only [ofFormulaCut, ofFormula, ofFormulaCut_eq ps k φ, ofFormulaCut_eq ps k ψ]
 
 /-- `ofFormula` at bounded native stack (`ofFormula_eq_ofFormulaImpl`). -/
@@ -489,14 +494,14 @@ theorem disjunctsOnto_eq : ∀ (φ : Formula) (acc : List Formula),
   | .or p q, acc => by
     simp only [disjunctsOnto, disjuncts, disjunctsOnto_eq p, disjunctsOnto_eq q,
       List.append_assoc]
-  | .atom .., _ | .tt, _ | .ff, _ | .not _, _ | .and .., _ => rfl
+  | .atom .., _ | .tt, _ | .ff, _ | .not _, _ | .and .., _ | .iff .., _ => rfl
 
 theorem conjunctsOnto_eq : ∀ (φ : Formula) (acc : List Formula),
     conjunctsOnto φ acc = conjuncts φ ++ acc
   | .and p q, acc => by
     simp only [conjunctsOnto, conjuncts, conjunctsOnto_eq p, conjunctsOnto_eq q,
       List.append_assoc]
-  | .atom .., _ | .tt, _ | .ff, _ | .not _, _ | .or .., _ => rfl
+  | .atom .., _ | .tt, _ | .ff, _ | .not _, _ | .or .., _ | .iff .., _ => rfl
 
 /-- The disjuncts of the formulas `todo`, right to left, prepended to `acc`: the pending
 formulas are held on a list, so compiled code runs at constant native stack (`orLeaves_cons`). -/
@@ -508,6 +513,7 @@ def orLeaves : List Formula → List Formula → List Formula
   | .ff :: todo, acc => orLeaves todo (.ff :: acc)
   | .not p :: todo, acc => orLeaves todo (.not p :: acc)
   | .and p q :: todo, acc => orLeaves todo (.and p q :: acc)
+  | .iff p q :: todo, acc => orLeaves todo (.iff p q :: acc)
 termination_by todo => (todo.map sizeOf).sum
 decreasing_by all_goals (simp_wf; try omega)
 
@@ -521,18 +527,21 @@ def andLeaves : List Formula → List Formula → List Formula
   | .ff :: todo, acc => andLeaves todo (.ff :: acc)
   | .not p :: todo, acc => andLeaves todo (.not p :: acc)
   | .or p q :: todo, acc => andLeaves todo (.or p q :: acc)
+  | .iff p q :: todo, acc => andLeaves todo (.iff p q :: acc)
 termination_by todo => (todo.map sizeOf).sum
 decreasing_by all_goals (simp_wf; try omega)
 
 theorem orLeaves_cons : ∀ (φ : Formula) (todo acc : List Formula),
     orLeaves (φ :: todo) acc = orLeaves todo (disjunctsOnto φ acc)
   | .or p q, todo, acc => by rw [orLeaves, orLeaves_cons q, orLeaves_cons p]; rfl
-  | .atom .., _, _ | .tt, _, _ | .ff, _, _ | .not _, _, _ | .and .., _, _ => by rw [orLeaves]; rfl
+  | .atom .., _, _ | .tt, _, _ | .ff, _, _ | .not _, _, _ | .and .., _, _ | .iff .., _, _ => by
+    rw [orLeaves]; rfl
 
 theorem andLeaves_cons : ∀ (φ : Formula) (todo acc : List Formula),
     andLeaves (φ :: todo) acc = andLeaves todo (conjunctsOnto φ acc)
   | .and p q, todo, acc => by rw [andLeaves, andLeaves_cons q, andLeaves_cons p]; rfl
-  | .atom .., _, _ | .tt, _, _ | .ff, _, _ | .not _, _, _ | .or .., _, _ => by rw [andLeaves]; rfl
+  | .atom .., _, _ | .tt, _, _ | .ff, _, _ | .not _, _, _ | .or .., _, _ | .iff .., _, _ => by
+    rw [andLeaves]; rfl
 
 /-- `disjunctsOnto`, recursing natively to depth `k` and collecting the disjuncts below it with
 `orLeaves` (`orCut_eq`). -/
@@ -544,6 +553,7 @@ def orCut : Nat → Formula → List Formula → List Formula
   | _ + 1, .ff, acc => .ff :: acc
   | _ + 1, .not p, acc => .not p :: acc
   | _ + 1, .and p q, acc => .and p q :: acc
+  | _ + 1, .iff p q, acc => .iff p q :: acc
 
 /-- `conjunctsOnto`, recursing natively to depth `k` and collecting the conjuncts below it with
 `andLeaves` (`andCut_eq`). -/
@@ -555,18 +565,21 @@ def andCut : Nat → Formula → List Formula → List Formula
   | _ + 1, .ff, acc => .ff :: acc
   | _ + 1, .not p, acc => .not p :: acc
   | _ + 1, .or p q, acc => .or p q :: acc
+  | _ + 1, .iff p q, acc => .iff p q :: acc
 
 theorem orCut_eq : ∀ (k : Nat) (φ : Formula) (acc : List Formula),
     orCut k φ acc = disjunctsOnto φ acc
   | 0, φ, acc => by rw [orCut, orLeaves_cons, orLeaves]
   | k + 1, .or p q, acc => by simp only [orCut, disjunctsOnto, orCut_eq k p, orCut_eq k q]
-  | _ + 1, .atom .., _ | _ + 1, .tt, _ | _ + 1, .ff, _ | _ + 1, .not _, _ | _ + 1, .and .., _ => rfl
+  | _ + 1, .atom .., _ | _ + 1, .tt, _ | _ + 1, .ff, _ | _ + 1, .not _, _ | _ + 1, .and .., _
+  | _ + 1, .iff .., _ => rfl
 
 theorem andCut_eq : ∀ (k : Nat) (φ : Formula) (acc : List Formula),
     andCut k φ acc = conjunctsOnto φ acc
   | 0, φ, acc => by rw [andCut, andLeaves_cons, andLeaves]
   | k + 1, .and p q, acc => by simp only [andCut, conjunctsOnto, andCut_eq k p, andCut_eq k q]
-  | _ + 1, .atom .., _ | _ + 1, .tt, _ | _ + 1, .ff, _ | _ + 1, .not _, _ | _ + 1, .or .., _ => rfl
+  | _ + 1, .atom .., _ | _ + 1, .tt, _ | _ + 1, .ff, _ | _ + 1, .not _, _ | _ + 1, .or .., _
+  | _ + 1, .iff .., _ => rfl
 
 /-- `disjunctsOnto` at bounded native stack (`disjunctsOnto_eq_disjunctsOntoImpl`). -/
 @[inline] def disjunctsOntoImpl (φ : Formula) (acc : List Formula) : List Formula := orCut 64 φ acc
@@ -962,7 +975,7 @@ theorem modifyC_good {f : Formula → Edit} {g : Formula → Option Formula}
       refine ⟨by simp [h1, modifyAt_or₁], ?_, ?_⟩ <;>
         simp only [Formula.nodeCount, Formula.termCount] at * <;> omega
   | 0 :: _, .atom .. | 0 :: _, .tt | 0 :: _, .ff | 1 :: _, .atom .. | 1 :: _, .tt | 1 :: _, .ff
-  | 1 :: _, .not _ => rfl
+  | 1 :: _, .not _ | 0 :: _, .iff .. | 1 :: _, .iff .. => rfl
   | (_ + 2) :: _, φ => by cases φ <;> rfl
 
 /-- `Step.apply`, reporting the counts of the subformula it replaces. -/

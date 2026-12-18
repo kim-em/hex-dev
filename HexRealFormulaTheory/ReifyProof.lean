@@ -752,8 +752,7 @@ theorem Scoped.imp_correct (p q : Scoped n) (ρ : Fin n → ℝ) :
 theorem Scoped.iff_correct (p q : Scoped n) (ρ : Fin n → ℝ) :
     (p.iff q).toProp ρ ↔ (p.toProp ρ ↔ q.toProp ρ) := Iff.rfl
 
-/-- The quantifier-free formula of a scoped formula without binders; `↔`
-becomes `QF.iff`. -/
+/-- The quantifier-free formula of a scoped formula without binders. -/
 def Scoped.toQF? : Scoped n → Option (QF n)
   | .matrix p => some p
   | .not p =>
@@ -770,7 +769,7 @@ def Scoped.toQF? : Scoped n → Option (QF n)
     | _, _ => none
   | .iff p q =>
     match p.toQF?, q.toQF? with
-    | some a, some b => some (a.iff b)
+    | some a, some b => some (.iff a b)
     | _, _ => none
   | .quant _ _ => none
 
@@ -814,7 +813,7 @@ theorem Scoped.toQF?_correct {p : Scoped n} {q : QF n} (h : p.toQF? = some q)
     simp only [toQF?] at h
     split at h <;> cases h
     rename_i hp hr
-    exact (QF.iff_correct _ _ ρ).trans (iff_congr (ihp hp ρ) (ihr hr ρ))
+    exact iff_congr (ihp hp ρ) (ihr hr ρ)
   | quant _ _ => cases h
 
 end Hex.RealFormula

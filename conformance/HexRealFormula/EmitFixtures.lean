@@ -32,6 +32,7 @@ private def body : Kernel.Body → Json
   | .not p => obj [("op", toJson "not"), ("arg", body p)]
   | .and p q => obj [("op", toJson "and"), ("left", body p), ("right", body q)]
   | .or p q => obj [("op", toJson "or"), ("left", body p), ("right", body q)]
+  | .iff p q => obj [("op", toJson "iff"), ("left", body p), ("right", body q)]
 
 private def names (n : Nat) : Json := toJson ((List.range n).map fun i => s!"a{i}")
 private def emit (id kind : String) (fields : List (String × Json)) : IO Unit :=
@@ -77,6 +78,7 @@ private def node : Kernel.Node → Json
   | .not i => obj [("op", toJson "not"), ("arg", toJson i)]
   | .and i j => obj [("op", toJson "and"), ("left", toJson i), ("right", toJson j)]
   | .or i j => obj [("op", toJson "or"), ("left", toJson i), ("right", toJson j)]
+  | .iff i j => obj [("op", toJson "iff"), ("left", toJson i), ("right", toJson j)]
 
 private def emitDag (id : String) (d : Kernel.Dag) (inputs : Array (QF d.arity)) : IO Unit := do
   let decoded := d.decode inputs
@@ -141,6 +143,9 @@ private def run : IO Unit := do
   emitQF "boolean-boundaries" ⟨1, 1, .or (.and (.atom [([1], 1)] .gt)
       (.atom [([1], 2), ([0], -1)] .le)) (.not (.atom [([1], 1)] .ne))⟩
     [[-1/2], [0], [1/4], [1/2], [3/4]]
+  emitQF "biconditional" ⟨1, 1, .not (.iff (.atom [([1], 1)] .gt)
+      (.iff (.atom [([2], 1), ([0], -1)] .lt) (.atom [([1], 1)] .ne)))⟩
+    [[-2], [-1/2], [0], [1/2], [1], [2]]
   emitQF "negative-denominator" ⟨1, 1, .atom [([1], -3), ([0], -2)] .lt⟩ [[1/(-2)], [-1], [0]]
   emitQF "malformed-zero-term" ⟨1, 1, .atom [([0, 0], 0)] .eq⟩ [[0]]
   emitQF "malformed-unused-branch" ⟨1, 1, .or .tt (.atom [([], 0)] .eq)⟩ [[0]]
@@ -154,6 +159,8 @@ private def run : IO Unit := do
     #[.atom ⟨MvPoly.X 0, .lt⟩]
   emitDag "inline-leaves" ⟨1, 1, #[.atom [([0], -1), ([1], 2)] .lt, .tt, .and 0 1, .not 2,
     .or 3 0], 4⟩ #[]
+  emitDag "biconditional-sharing" ⟨1, 1, #[.input 0, .not 0, .iff 0 1, .iff 2 0], 3⟩
+    #[.atom ⟨MvPoly.X 0, .lt⟩]
   emitDag "empty-dag" ⟨1, 0, #[], 0⟩ #[]
   emitDag "self-reference" ⟨1, 0, #[.not 0], 0⟩ #[]
   emitDag "bad-unreachable-input" ⟨1, 0, #[.tt, .input 1], 0⟩ #[.tt]

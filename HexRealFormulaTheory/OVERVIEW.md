@@ -58,16 +58,18 @@ explicit antecedents. Unselected hypotheses are not used as hidden premises.
 `Config.reference` supplies the source syntax for diagnostics. `Config.ring`
 sets expression, exponent, coefficient, term and proof limits, and
 `formulaNodes` is an uninterruptible-evaluation guard on the formula's size
-after biconditional expansion; the collection walk itself polls
+with each biconditional counted as its expansion; the collection walk itself polls
 `Core.checkSystem` at every node and has no budget. Provider conditions and decline
 reasons remain available in the structured error. `reify!` reports the error
 at the supplied syntax location.
 
 `Scoped.toPrenex` first handles Boolean polarity, including quantifier
 dualization under negation. Its correctness theorem holds at every free
-valuation. `Scoped.iff` is a constructor that `Scoped.toPrenex` expands, so an
-elimination tactic can rewrite an innermost subformula without first
-duplicating the quantifiers of either side of an `↔`.
+valuation. `Scoped.iff` is a constructor. `Scoped.toPrenex` keeps a
+biconditional of quantifier-free operands as one `QF.iff` matrix node and
+expands one with a quantified operand, so an elimination tactic can rewrite an
+innermost subformula without first duplicating the quantifiers of either side
+of an `↔`.
 
 ## Elimination consumers
 

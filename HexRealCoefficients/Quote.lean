@@ -29,7 +29,7 @@ partial def formulaEquality (left right : Expr) : MetaM Expr := do
   let constructor := fn.constName?.any fun name =>
     #[``Hex.RealFormula.Prenex.quant, ``Hex.RealFormula.Prenex.matrix,
       ``Hex.RealFormula.QF.atom, ``Hex.RealFormula.QF.and, ``Hex.RealFormula.QF.or,
-      ``Hex.RealFormula.QF.not, ``Hex.RealFormula.QF.tt, ``Hex.RealFormula.QF.ff,
+      ``Hex.RealFormula.QF.iff, ``Hex.RealFormula.QF.not, ``Hex.RealFormula.QF.tt, ``Hex.RealFormula.QF.ff,
       ``Hex.RealFormula.Atom.mk, ``Hex.RealFormula.Quantifier.forallReal,
       ``Hex.RealFormula.Quantifier.existsReal,
       ``Hex.RealFormula.Cmp.eq, ``Hex.RealFormula.Cmp.ne, ``Hex.RealFormula.Cmp.lt,

@@ -66,6 +66,10 @@ theorem QF.drop_correct (i : Fin (n + 1)) (p : QF (n + 1))
     have hp : p.degree i = 0 := Nat.eq_zero_of_le_zero ((Nat.le_max_left ..).trans_eq h)
     have hq : q.degree i = 0 := Nat.eq_zero_of_le_zero ((Nat.le_max_right ..).trans_eq h)
     exact or_congr (ihp hp) (ihq hq)
+  | iff p q ihp ihq =>
+    have hp : p.degree i = 0 := Nat.eq_zero_of_le_zero ((Nat.le_max_left ..).trans_eq h)
+    have hq : q.degree i = 0 := Nat.eq_zero_of_le_zero ((Nat.le_max_right ..).trans_eq h)
+    exact iff_congr (ihp hp) (ihq hq)
 
 /-- Converting another lawful order to the public lexicographic order preserves evaluation. -/
 theorem Poly.reorder_correct {cmp : Mono n → Mono n → Ordering}

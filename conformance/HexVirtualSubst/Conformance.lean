@@ -132,6 +132,54 @@ private def eps : Formula :=
 #guard Kernel.decide? [all, ex] eps == some true
 -- SPEC example 4: `∃ x, x³ = 2` exceeds the quadratic core.
 #guard Kernel.decide? [ex] (.atom [([3], 1), ([0], -2)] .eq) == none
+-- `∀ y, ∃ x, (x = 0 ↔ y³ = 0)`: the constant operands of the substituted biconditionals
+-- fold, so the cubic is never eliminated.
+#guard Kernel.decide? [all, ex] (.iff (.atom [([0, 1], 1)] .eq) (.atom [([3, 0], 1)] .eq)) ==
+  some true
+-- `∀ y, ∃ x, ((x = 0 ∧ y³ = 0) ↔ y³ = 0)`: a small biconditional is simplified through its
+-- expansion, which merges the sign conditions on `y³` across its two sides.
+#guard Kernel.decide? [all, ex]
+    (.iff (.and (.atom [([0, 1], 1)] .eq) (.atom [([3, 0], 1)] .eq)) (.atom [([3, 0], 1)] .eq)) ==
+  some true
+-- The same with `y³ = 0` repeated 258 times on the left: the expansion of the substituted
+-- biconditional is large, but that of its simplified operands is small.
+#guard Kernel.decide? [all, ex]
+    (.iff (.and (.atom [([0, 1], 1)] .eq)
+        ((List.replicate 257 (Kernel.Body.atom [([3, 0], 1)] .eq)).foldr .and
+          (.atom [([3, 0], 1)] .eq)))
+      (.atom [([3, 0], 1)] .eq)) ==
+  some true
+-- `∀ y, ∃ x, ¬y³ = 0 ∧ ¬((y³ = 0 ∧ y + 1 = 0) ↔ y³ = 0)`: a small biconditional is
+-- simplified as its expansion, whose sign conditions merge with the enclosing chain.
+#guard Kernel.decide? [all, ex]
+    (.and (.not (.atom [([3, 0], 1)] .eq))
+      (.not (.iff (.and (.atom [([3, 0], 1)] .eq) (.atom [([0, 0], 1), ([1, 0], 1)] .eq))
+        (.atom [([3, 0], 1)] .eq)))) ==
+  some false
+-- Recorded result of the executable `Kernel.qe` (and `decide?`) on a prenex body with a
+-- native biconditional, `¬A ∧ ((A ∧ B) ↔ ¬A)`: its positive expansion keeps the cubic, so
+-- elimination declines. This input has no counterpart before native biconditionals, when
+-- `Kernel.Body` had no `.iff`. No tactic route is affected: `virtual_subst`, `rcf`,
+-- `rcf (method := .virtualSubst)` and `rcf (method := .cad)` prove the negation, also when
+-- the goal is stated in this prenex form. Native biconditional handling in virtual
+-- substitution may turn this into `some false`; otherwise it stays a recorded limitation.
+#guard Kernel.qe 0 [all, ex]
+    (.and (.atom [([3, 0], 1)] .ne)
+      (.iff (.and (.atom [([3, 0], 1)] .eq) (.atom [([0, 0], 1), ([1, 0], 1)] .eq))
+        (.atom [([3, 0], 1)] .ne))) matches
+  .residual _ _ (.degreeExceeded ..)
+-- The sentence above with `B` repeated 254 times on the left: its expansion exceeds the
+-- limit, the expansion in its simplified operands does not, and keeps the polarity.
+#guard Kernel.decide? [all, ex]
+    (.and (.not (.atom [([3, 0], 1)] .eq))
+      (.not (.iff (.and (.atom [([3, 0], 1)] .eq)
+          ((List.replicate 253 (Kernel.Body.atom [([0, 0], 1), ([1, 0], 1)] .eq)).foldr .and
+            (.atom [([0, 0], 1), ([1, 0], 1)] .eq)))
+        (.atom [([3, 0], 1)] .eq)))) ==
+  some false
+-- A constant biconditional folds within the node budget.
+#guard match Kernel.elim 0 (.iff .tt .tt) { maxNodes := 1 } with
+  | .success .tt => true | _ => false
 
 -- Every comparison at a finite (here irrational) root: `x² - 2`.
 private def two : ListPoly := [([2], 1), ([0], -2)]

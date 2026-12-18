@@ -128,6 +128,15 @@ def mkOr (p q : Formula) : Formula :=
   | p, .ff => p
   | p, q => .or p q
 
+/-- Biconditional with constant folding. -/
+def mkIff (p q : Formula) : Formula :=
+  match p, q with
+  | .tt, q => q
+  | .ff, q => mkNot q
+  | p, .tt => p
+  | p, .ff => mkNot p
+  | p, q => .iff p q
+
 /-- The literal `false`. -/
 def isFalse : Formula → Bool
   | .ff => true
@@ -171,7 +180,7 @@ namespace Formula
 theorem sizeOf_pos (φ : Formula) : 0 < sizeOf φ := by
   cases φ <;> simp only [Kernel.Body.atom.sizeOf_spec, Kernel.Body.tt.sizeOf_spec,
     Kernel.Body.ff.sizeOf_spec, Kernel.Body.not.sizeOf_spec, Kernel.Body.and.sizeOf_spec,
-    Kernel.Body.or.sizeOf_spec] <;> omega
+    Kernel.Body.or.sizeOf_spec, Kernel.Body.iff.sizeOf_spec] <;> omega
 
 /-- `f` folded over the nodes of `todo` in preorder, right child first. The pending
 subformulas are held on a list, so compiled code runs at constant native stack
@@ -184,6 +193,7 @@ subformulas are held on a list, so compiled code runs at constant native stack
   | b, .not p :: todo => walk f (f b (.not p)) (p :: todo)
   | b, .and p q :: todo => walk f (f b (.and p q)) (q :: p :: todo)
   | b, .or p q :: todo => walk f (f b (.or p q)) (q :: p :: todo)
+  | b, .iff p q :: todo => walk f (f b (.iff p q)) (q :: p :: todo)
 termination_by _ todo => (todo.map sizeOf).sum
 decreasing_by all_goals (simp_wf; (try simp only [List.map_cons, List.sum_cons]); try omega)
 
@@ -195,6 +205,7 @@ def fold {β : Type} (f : β → Formula → β) (b : β) : Formula → β
   | .not p => fold f (f b (.not p)) p
   | .and p q => fold f (fold f (f b (.and p q)) q) p
   | .or p q => fold f (fold f (f b (.or p q)) q) p
+  | .iff p q => fold f (fold f (f b (.iff p q)) q) p
 
 theorem walk_cons {β : Type} (f : β → Formula → β) :
     ∀ (φ : Formula) (b : β) (todo : List Formula), walk f b (φ :: todo) = walk f (fold f b φ) todo
@@ -202,6 +213,7 @@ theorem walk_cons {β : Type} (f : β → Formula → β) :
   | .not p, b, todo => by rw [walk, walk_cons f p]; rfl
   | .and p q, b, todo => by rw [walk, walk_cons f q, walk_cons f p]; rfl
   | .or p q, b, todo => by rw [walk, walk_cons f q, walk_cons f p]; rfl
+  | .iff p q, b, todo => by rw [walk, walk_cons f q, walk_cons f p]; rfl
 
 theorem walk_single {β : Type} (f : β → Formula → β) (b : β) (φ : Formula) :
     walk f b [φ] = fold f b φ := by
@@ -211,7 +223,7 @@ theorem walk_single {β : Type} (f : β → Formula → β) (b : β) (φ : Formu
 def nodeCount : Formula → Nat
   | .atom _ _ | .tt | .ff => 1
   | .not p => 1 + nodeCount p
-  | .and p q | .or p q => 1 + nodeCount p + nodeCount q
+  | .and p q | .or p q | .iff p q => 1 + nodeCount p + nodeCount q
 
 theorem fold_nodeCount (φ : Formula) (b : Nat) :
     fold (fun n _ => n + 1) b φ = b + nodeCount φ := by
@@ -223,13 +235,13 @@ def nodeCountCut : Nat → @& Formula → Nat
   | 0, φ => walk (fun n _ => n + 1) 0 [φ]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => 1
   | k + 1, .not p => 1 + nodeCountCut k p
-  | k + 1, .and p q | k + 1, .or p q => 1 + nodeCountCut k p + nodeCountCut k q
+  | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q => 1 + nodeCountCut k p + nodeCountCut k q
 
 theorem nodeCountCut_eq : ∀ (k : Nat) (φ : Formula), nodeCountCut k φ = nodeCount φ
   | 0, φ => by rw [nodeCountCut, walk_single, fold_nodeCount, Nat.zero_add]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
   | k + 1, .not p => by simp only [nodeCountCut, nodeCount, nodeCountCut_eq k p]
-  | k + 1, .and p q | k + 1, .or p q => by
+  | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q => by
     simp only [nodeCountCut, nodeCount, nodeCountCut_eq k p, nodeCountCut_eq k q]
 
 /-- `nodeCount` at bounded native stack (`nodeCount_eq_nodeCountImpl`), answering a leaf
@@ -247,7 +259,7 @@ def termCount : Formula → Nat
   | .atom p _ => p.length
   | .tt | .ff => 0
   | .not p => termCount p
-  | .and p q | .or p q => termCount p + termCount q
+  | .and p q | .or p q | .iff p q => termCount p + termCount q
 
 /-- `n` plus the terms of `φ` if it is an atom. -/
 def addTerms (n : Nat) : Formula → Nat
@@ -264,13 +276,13 @@ def termCountCut : Nat → @& Formula → Nat
   | _ + 1, .atom p _ => p.length
   | _ + 1, .tt | _ + 1, .ff => 0
   | k + 1, .not p => termCountCut k p
-  | k + 1, .and p q | k + 1, .or p q => termCountCut k p + termCountCut k q
+  | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q => termCountCut k p + termCountCut k q
 
 theorem termCountCut_eq : ∀ (k : Nat) (φ : Formula), termCountCut k φ = termCount φ
   | 0, φ => by rw [termCountCut, walk_single, fold_termCount, Nat.zero_add]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
   | k + 1, .not p => by simp only [termCountCut, termCount, termCountCut_eq k p]
-  | k + 1, .and p q | k + 1, .or p q => by
+  | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q => by
     simp only [termCountCut, termCount, termCountCut_eq k p, termCountCut_eq k q]
 
 /-- `termCount` at bounded native stack (`termCount_eq_termCountImpl`), answering a leaf
@@ -289,7 +301,7 @@ def polysOnto : Formula → List ListPoly → List ListPoly
   | .atom p _, acc => p :: acc
   | .tt, acc | .ff, acc => acc
   | .not p, acc => polysOnto p acc
-  | .and p q, acc | .or p q, acc => polysOnto p (polysOnto q acc)
+  | .and p q, acc | .or p q, acc | .iff p q, acc => polysOnto p (polysOnto q acc)
 
 /-- `ps` with the polynomial of `φ` prepended if it is an atom. -/
 def consPoly (ps : List ListPoly) : Formula → List ListPoly
@@ -306,14 +318,15 @@ def polysCut : Nat → @& Formula → List ListPoly → List ListPoly
   | _ + 1, .atom p _, acc => p :: acc
   | _ + 1, .tt, acc | _ + 1, .ff, acc => acc
   | k + 1, .not p, acc => polysCut k p acc
-  | k + 1, .and p q, acc | k + 1, .or p q, acc => polysCut k p (polysCut k q acc)
+  | k + 1, .and p q, acc | k + 1, .or p q, acc | k + 1, .iff p q, acc =>
+    polysCut k p (polysCut k q acc)
 
 theorem polysCut_eq : ∀ (k : Nat) (φ : Formula) (acc : List ListPoly),
     polysCut k φ acc = polysOnto φ acc
   | 0, φ, acc => by rw [polysCut, walk_single, fold_polys]
   | _ + 1, .atom _ _, _ | _ + 1, .tt, _ | _ + 1, .ff, _ => rfl
   | k + 1, .not p, acc => by simp only [polysCut, polysOnto, polysCut_eq k p]
-  | k + 1, .and p q, acc | k + 1, .or p q, acc => by
+  | k + 1, .and p q, acc | k + 1, .or p q, acc | k + 1, .iff p q, acc => by
     simp only [polysCut, polysOnto, polysCut_eq k p, polysCut_eq k q]
 
 /-- `polysOnto` at bounded native stack (`polysOnto_eq_polysOntoImpl`). -/
@@ -331,7 +344,7 @@ theorem polysOnto_eq (φ : Formula) (acc : List ListPoly) : polysOnto φ acc = p
   | atom p c => rfl
   | tt | ff => rfl
   | not p ih => exact ih acc
-  | and p q ihp ihq | or p q ihp ihq =>
+  | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq =>
     show polysOnto p (polysOnto q acc) = polysOnto p (polysOnto q []) ++ acc
     simp only [ihp, ihq, List.append_nil, List.append_assoc]
 
@@ -345,13 +358,16 @@ theorem polysOnto_eq (φ : Formula) (acc : List ListPoly) : polysOnto φ acc = p
 @[simp] theorem polys_or (p q : Formula) : polys (.or p q) = polys p ++ polys q := by
   show polysOnto p (polysOnto q []) = _
   rw [polysOnto_eq, polysOnto_eq, List.append_nil]
+@[simp] theorem polys_iff (p q : Formula) : polys (.iff p q) = polys p ++ polys q := by
+  show polysOnto p (polysOnto q []) = _
+  rw [polysOnto_eq, polysOnto_eq, List.append_nil]
 
 /-- Maximum exponent of coordinate `n` over all atoms. -/
 def lastDegree (n : Nat) : Formula → Nat
   | .atom p _ => ListPoly.lastDegree n p
   | .tt | .ff => 0
   | .not p => lastDegree n p
-  | .and p q | .or p q => max (lastDegree n p) (lastDegree n q)
+  | .and p q | .or p q | .iff p q => max (lastDegree n p) (lastDegree n q)
 
 /-- The larger of `d` and the degree in coordinate `n` of `φ` if it is an atom. -/
 def maxDegree (n d : Nat) : Formula → Nat
@@ -369,14 +385,15 @@ def lastDegreeCut (n : Nat) : Nat → @& Formula → Nat
   | _ + 1, .atom p _ => ListPoly.lastDegree n p
   | _ + 1, .tt | _ + 1, .ff => 0
   | k + 1, .not p => lastDegreeCut n k p
-  | k + 1, .and p q | k + 1, .or p q => max (lastDegreeCut n k p) (lastDegreeCut n k q)
+  | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q =>
+    max (lastDegreeCut n k p) (lastDegreeCut n k q)
 
 theorem lastDegreeCut_eq (n : Nat) :
     ∀ (k : Nat) (φ : Formula), lastDegreeCut n k φ = lastDegree n φ
   | 0, φ => by rw [lastDegreeCut, walk_single, fold_lastDegree, Nat.zero_max]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
   | k + 1, .not p => by simp only [lastDegreeCut, lastDegree, lastDegreeCut_eq n k p]
-  | k + 1, .and p q | k + 1, .or p q => by
+  | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q => by
     simp only [lastDegreeCut, lastDegree, lastDegreeCut_eq n k p, lastDegreeCut_eq n k q]
 
 /-- `lastDegree` at bounded native stack (`lastDegree_eq_lastDegreeImpl`). -/
@@ -394,17 +411,24 @@ def normalizeAtoms : Formula → Formula
   | .not p => .not (normalizeAtoms p)
   | .and p q => .and (normalizeAtoms p) (normalizeAtoms q)
   | .or p q => .or (normalizeAtoms p) (normalizeAtoms q)
+  | .iff p q => .iff (normalizeAtoms p) (normalizeAtoms q)
+
+/-- The biconditional `(¬a ∨ b) ∧ (¬b ∨ a)` built from the given connectives. -/
+@[inline] def expandIff {β : Type} (onNot : β → β) (onAnd onOr : β → β → β) (a b : β) : β :=
+  onAnd (onOr (onNot a) b) (onOr (onNot b) a)
 
 /-- `φ` folded bottom-up into `β`: atoms by `g`, `true` and `false` by `t` and `f`, and the
-connectives by `onNot`, `onAnd` and `onOr`. -/
+connectives by `onNot`, `onAnd`, `onOr` and `onIff`. -/
 def rebuild {β : Type} (g : ListPoly → Cmp → β) (t f : β) (onNot : β → β)
-    (onAnd onOr : β → β → β) : Formula → β
+    (onAnd onOr onIff : β → β → β) : Formula → β
   | .atom p c => g p c
   | .tt => t
   | .ff => f
-  | .not p => onNot (rebuild g t f onNot onAnd onOr p)
-  | .and p q => onAnd (rebuild g t f onNot onAnd onOr p) (rebuild g t f onNot onAnd onOr q)
-  | .or p q => onOr (rebuild g t f onNot onAnd onOr p) (rebuild g t f onNot onAnd onOr q)
+  | .not p => onNot (rebuild g t f onNot onAnd onOr onIff p)
+  | .and p q => onAnd (rebuild g t f onNot onAnd onOr onIff p) (rebuild g t f onNot onAnd onOr onIff q)
+  | .or p q => onOr (rebuild g t f onNot onAnd onOr onIff p) (rebuild g t f onNot onAnd onOr onIff q)
+  | .iff p q =>
+    onIff (rebuild g t f onNot onAnd onOr onIff p) (rebuild g t f onNot onAnd onOr onIff q)
 
 /-- Pending work of `rebuildGo`: a subformula to fold, or a connective to apply to the
 folded children on top of the result list. -/
@@ -413,6 +437,7 @@ inductive Build where
   | not
   | and
   | or
+  | iff
 
 /-- A bound on the steps `rebuildGo` takes for one pending item. -/
 noncomputable def Build.cost : Build → Nat
@@ -422,25 +447,31 @@ noncomputable def Build.cost : Build → Nat
 /-- `rebuild` run over the pending work `todo` onto the results `rs`, at constant native
 stack (`rebuildGo_visit`). `d` is returned if the results run out, which they do not. -/
 def rebuildGo {β : Type} (g : ListPoly → Cmp → β) (t f : β) (onNot : β → β)
-    (onAnd onOr : β → β → β) (d : β) : List Build → List β → β
+    (onAnd onOr onIff : β → β → β) (d : β) : List Build → List β → β
   | [], [] => d
   | [], r :: _ => r
-  | .visit (.atom p c) :: todo, rs => rebuildGo g t f onNot onAnd onOr d todo (g p c :: rs)
-  | .visit .tt :: todo, rs => rebuildGo g t f onNot onAnd onOr d todo (t :: rs)
-  | .visit .ff :: todo, rs => rebuildGo g t f onNot onAnd onOr d todo (f :: rs)
-  | .visit (.not p) :: todo, rs => rebuildGo g t f onNot onAnd onOr d (.visit p :: .not :: todo) rs
+  | .visit (.atom p c) :: todo, rs => rebuildGo g t f onNot onAnd onOr onIff d todo (g p c :: rs)
+  | .visit .tt :: todo, rs => rebuildGo g t f onNot onAnd onOr onIff d todo (t :: rs)
+  | .visit .ff :: todo, rs => rebuildGo g t f onNot onAnd onOr onIff d todo (f :: rs)
+  | .visit (.not p) :: todo, rs => rebuildGo g t f onNot onAnd onOr onIff d (.visit p :: .not :: todo) rs
   | .visit (.and p q) :: todo, rs =>
-    rebuildGo g t f onNot onAnd onOr d (.visit p :: .visit q :: .and :: todo) rs
+    rebuildGo g t f onNot onAnd onOr onIff d (.visit p :: .visit q :: .and :: todo) rs
   | .visit (.or p q) :: todo, rs =>
-    rebuildGo g t f onNot onAnd onOr d (.visit p :: .visit q :: .or :: todo) rs
-  | .not :: todo, [] => rebuildGo g t f onNot onAnd onOr d todo []
-  | .not :: todo, r :: rs => rebuildGo g t f onNot onAnd onOr d todo (onNot r :: rs)
-  | .and :: todo, [] => rebuildGo g t f onNot onAnd onOr d todo []
-  | .and :: todo, [r] => rebuildGo g t f onNot onAnd onOr d todo [r]
-  | .and :: todo, r :: s :: rs => rebuildGo g t f onNot onAnd onOr d todo (onAnd s r :: rs)
-  | .or :: todo, [] => rebuildGo g t f onNot onAnd onOr d todo []
-  | .or :: todo, [r] => rebuildGo g t f onNot onAnd onOr d todo [r]
-  | .or :: todo, r :: s :: rs => rebuildGo g t f onNot onAnd onOr d todo (onOr s r :: rs)
+    rebuildGo g t f onNot onAnd onOr onIff d (.visit p :: .visit q :: .or :: todo) rs
+  | .visit (.iff p q) :: todo, rs =>
+    rebuildGo g t f onNot onAnd onOr onIff d (.visit p :: .visit q :: .iff :: todo) rs
+  | .not :: todo, [] => rebuildGo g t f onNot onAnd onOr onIff d todo []
+  | .not :: todo, r :: rs => rebuildGo g t f onNot onAnd onOr onIff d todo (onNot r :: rs)
+  | .and :: todo, [] => rebuildGo g t f onNot onAnd onOr onIff d todo []
+  | .and :: todo, [r] => rebuildGo g t f onNot onAnd onOr onIff d todo [r]
+  | .and :: todo, r :: s :: rs => rebuildGo g t f onNot onAnd onOr onIff d todo (onAnd s r :: rs)
+  | .or :: todo, [] => rebuildGo g t f onNot onAnd onOr onIff d todo []
+  | .or :: todo, [r] => rebuildGo g t f onNot onAnd onOr onIff d todo [r]
+  | .or :: todo, r :: s :: rs => rebuildGo g t f onNot onAnd onOr onIff d todo (onOr s r :: rs)
+  | .iff :: todo, [] => rebuildGo g t f onNot onAnd onOr onIff d todo []
+  | .iff :: todo, [r] => rebuildGo g t f onNot onAnd onOr onIff d todo [r]
+  | .iff :: todo, r :: s :: rs =>
+    rebuildGo g t f onNot onAnd onOr onIff d todo (onIff s r :: rs)
 termination_by todo => (todo.map Build.cost).sum
 decreasing_by
   all_goals simp_wf
@@ -448,34 +479,37 @@ decreasing_by
   all_goals first | omega | exact sizeOf_pos _
 
 theorem rebuildGo_visit {β : Type} (g : ListPoly → Cmp → β) (t f : β) (onNot : β → β)
-    (onAnd onOr : β → β → β) (d : β) :
+    (onAnd onOr onIff : β → β → β) (d : β) :
     ∀ (φ : Formula) (todo : List Build) (rs : List β),
-      rebuildGo g t f onNot onAnd onOr d (.visit φ :: todo) rs =
-        rebuildGo g t f onNot onAnd onOr d todo (rebuild g t f onNot onAnd onOr φ :: rs)
+      rebuildGo g t f onNot onAnd onOr onIff d (.visit φ :: todo) rs =
+        rebuildGo g t f onNot onAnd onOr onIff d todo (rebuild g t f onNot onAnd onOr onIff φ :: rs)
   | .atom _ _, _, _ | .tt, _, _ | .ff, _, _ => by rw [rebuildGo]; rfl
   | .not p, todo, rs => by
-    rw [rebuildGo, rebuildGo_visit g t f onNot onAnd onOr d p, rebuildGo]; rfl
+    rw [rebuildGo, rebuildGo_visit g t f onNot onAnd onOr onIff d p, rebuildGo]; rfl
   | .and p q, todo, rs => by
-    rw [rebuildGo, rebuildGo_visit g t f onNot onAnd onOr d p,
-      rebuildGo_visit g t f onNot onAnd onOr d q, rebuildGo]; rfl
+    rw [rebuildGo, rebuildGo_visit g t f onNot onAnd onOr onIff d p,
+      rebuildGo_visit g t f onNot onAnd onOr onIff d q, rebuildGo]; rfl
   | .or p q, todo, rs => by
-    rw [rebuildGo, rebuildGo_visit g t f onNot onAnd onOr d p,
-      rebuildGo_visit g t f onNot onAnd onOr d q, rebuildGo]; rfl
+    rw [rebuildGo, rebuildGo_visit g t f onNot onAnd onOr onIff d p,
+      rebuildGo_visit g t f onNot onAnd onOr onIff d q, rebuildGo]; rfl
+  | .iff p q, todo, rs => by
+    rw [rebuildGo, rebuildGo_visit g t f onNot onAnd onOr onIff d p,
+      rebuildGo_visit g t f onNot onAnd onOr onIff d q, rebuildGo]; rfl
 
 theorem rebuildGo_single {β : Type} (g : ListPoly → Cmp → β) (t f : β) (onNot : β → β)
-    (onAnd onOr : β → β → β) (d : β) (φ : Formula) :
-    rebuildGo g t f onNot onAnd onOr d [.visit φ] [] = rebuild g t f onNot onAnd onOr φ := by
+    (onAnd onOr onIff : β → β → β) (d : β) (φ : Formula) :
+    rebuildGo g t f onNot onAnd onOr onIff d [.visit φ] [] = rebuild g t f onNot onAnd onOr onIff φ := by
   rw [rebuildGo_visit, rebuildGo]
 
 theorem normalizeAtoms_eq_rebuild (φ : Formula) :
     normalizeAtoms φ =
-      rebuild (fun p c => .atom (MvPoly.Kernel.normalize p) c) .tt .ff .not .and .or φ := by
+      rebuild (fun p c => .atom (MvPoly.Kernel.normalize p) c) .tt .ff .not .and .or .iff φ := by
   induction φ <;> simp only [normalizeAtoms, rebuild, *]
 
 /-- `normalizeAtoms`, recursing natively to depth `k` and rebuilding the subformulas below it
 with `rebuildGo` (`normalizeCut_eq`). -/
 def normalizeCut : Nat → @& Formula → Formula
-  | 0, φ => rebuildGo (fun p c => .atom (MvPoly.Kernel.normalize p) c) .tt .ff .not .and .or .tt
+  | 0, φ => rebuildGo (fun p c => .atom (MvPoly.Kernel.normalize p) c) .tt .ff .not .and .or .iff .tt
       [.visit φ] []
   | _ + 1, .atom p c => .atom (MvPoly.Kernel.normalize p) c
   | _ + 1, .tt => .tt
@@ -483,12 +517,13 @@ def normalizeCut : Nat → @& Formula → Formula
   | k + 1, .not p => .not (normalizeCut k p)
   | k + 1, .and p q => .and (normalizeCut k p) (normalizeCut k q)
   | k + 1, .or p q => .or (normalizeCut k p) (normalizeCut k q)
+  | k + 1, .iff p q => .iff (normalizeCut k p) (normalizeCut k q)
 
 theorem normalizeCut_eq : ∀ (k : Nat) (φ : Formula), normalizeCut k φ = normalizeAtoms φ
   | 0, φ => by rw [normalizeCut, rebuildGo_single, normalizeAtoms_eq_rebuild]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
   | k + 1, .not p => by simp only [normalizeCut, normalizeAtoms, normalizeCut_eq k p]
-  | k + 1, .and p q | k + 1, .or p q => by
+  | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q => by
     simp only [normalizeCut, normalizeAtoms, normalizeCut_eq k p, normalizeCut_eq k q]
 
 /-- `normalizeAtoms` at bounded native stack (`normalizeAtoms_eq_normalizeAtomsImpl`). -/
@@ -512,21 +547,30 @@ def signEval (σ : ListPoly → Int) : Formula → Bool
   | .not p => !signEval σ p
   | .and p q => signEval σ p && signEval σ q
   | .or p q => signEval σ p || signEval σ q
+  | .iff p q =>
+    let a := signEval σ p
+    let b := signEval σ q
+    (!a || b) && (!b || a)
 
 /-- A connective of `signGo` waiting for the value of its first operand. -/
 inductive SignFrame where
   | not
   | and (q : Formula)
   | or (q : Formula)
+  /-- A biconditional waiting for the value of its first operand. -/
+  | iff (q : Formula)
+  /-- A biconditional whose first operand has the value `v`, waiting for its second. -/
+  | iffRight (v : Bool)
 
 /-- A bound on the steps `signGo` takes for one pending connective. -/
 noncomputable def SignFrame.cost : SignFrame → Nat
-  | .not => 1
-  | .and q | .or q => 3 * sizeOf q + 2
+  | .not | .iffRight _ => 1
+  | .and q | .or q => 4 * sizeOf q + 2
+  | .iff q => 4 * sizeOf q + 3
 
 /-- A bound on the steps `signGo` takes from its current state. -/
 noncomputable def signCost : Formula ⊕ Bool → Nat
-  | .inl φ => 3 * sizeOf φ + 1
+  | .inl φ => 4 * sizeOf φ + 1
   | .inr _ => 0
 
 /-- `signEval σ` with the pending connectives on the list `k`, at constant native stack:
@@ -539,10 +583,13 @@ def signGo (σ : ListPoly → Int) : Formula ⊕ Bool → List SignFrame → Boo
   | .inl (.not p), k => signGo σ (.inl p) (.not :: k)
   | .inl (.and p q), k => signGo σ (.inl p) (.and q :: k)
   | .inl (.or p q), k => signGo σ (.inl p) (.or q :: k)
+  | .inl (.iff p q), k => signGo σ (.inl p) (.iff q :: k)
   | .inr v, [] => v
   | .inr v, .not :: k => signGo σ (.inr !v) k
   | .inr v, .and q :: k => if v then signGo σ (.inl q) k else signGo σ (.inr false) k
   | .inr v, .or q :: k => if v then signGo σ (.inr true) k else signGo σ (.inl q) k
+  | .inr v, .iff q :: k => signGo σ (.inl q) (.iffRight v :: k)
+  | .inr w, .iffRight v :: k => signGo σ (.inr ((!v || w) && (!w || v))) k
 termination_by s k => signCost s + (k.map SignFrame.cost).sum
 decreasing_by
   all_goals simp_wf
@@ -561,6 +608,9 @@ theorem signGo_inl (σ : ListPoly → Int) :
     rw [signGo, signGo_inl σ p, signGo]
     simp only [signEval]
     cases signEval σ p <;> simp [signGo_inl σ q]
+  | .iff p q, k => by
+    rw [signGo, signGo_inl σ p, signGo, signGo_inl σ q, signGo]
+    rfl
 
 /-- `signEval σ`, recursing natively to depth `k` and evaluating the subformulas below it with
 `signGo` (`signCut_eq`). -/
@@ -572,6 +622,10 @@ def signCut (σ : ListPoly → Int) : Nat → @& Formula → Bool
   | k + 1, .not p => !signCut σ k p
   | k + 1, .and p q => signCut σ k p && signCut σ (k + 1) q
   | k + 1, .or p q => signCut σ k p || signCut σ (k + 1) q
+  | k + 1, .iff p q =>
+    let a := signCut σ k p
+    let b := signCut σ k q
+    (!a || b) && (!b || a)
 
 theorem signCut_eq (σ : ListPoly → Int) :
     ∀ (k : Nat) (φ : Formula), signCut σ k φ = signEval σ φ
@@ -580,6 +634,8 @@ theorem signCut_eq (σ : ListPoly → Int) :
   | k + 1, .not p => by simp only [signCut, signEval, signCut_eq σ k p]
   | k + 1, .and p q | k + 1, .or p q => by
     simp only [signCut, signEval, signCut_eq σ k p, signCut_eq σ (k + 1) q]
+  | k + 1, .iff p q => by
+    simp only [signCut, signEval, signCut_eq σ k p, signCut_eq σ k q]
 
 /-- `signEval` at bounded native stack (`signEval_eq_signEvalImpl`). -/
 @[inline] def signEvalImpl (σ : ListPoly → Int) (φ : Formula) : Bool := signCut σ 64 φ
@@ -1414,6 +1470,7 @@ def cmpRank : Cmp → Nat
 /-- The position of a formula's constructor in a fixed order. -/
 def ctorRank : Formula → Nat
   | .atom .. => 0 | .tt => 1 | .ff => 2 | .not _ => 3 | .and .. => 4 | .or .. => 5
+  | .iff .. => 6
 
 /-- A lexicographic total order on formulas: constructors, then their fields. -/
 def cmp : Formula → Formula → Ordering
@@ -1421,6 +1478,7 @@ def cmp : Formula → Formula → Ordering
   | .not p, .not q => cmp p q
   | .and p q, .and r s => (cmp p r).then (cmp q s)
   | .or p q, .or r s => (cmp p r).then (cmp q s)
+  | .iff p q, .iff r s => (cmp p r).then (cmp q s)
   | φ, ψ => compare (ctorRank φ) (ctorRank ψ)
 
 /-- `cmp` on each pair of `l` in turn, stopping at the first that is not `.eq`. The pending
@@ -1432,6 +1490,7 @@ def cmpGo : List (Formula × Formula) → Ordering
   | (.not p, .not q) :: rest => cmpGo ((p, q) :: rest)
   | (.and p q, .and r s) :: rest => cmpGo ((p, r) :: (q, s) :: rest)
   | (.or p q, .or r s) :: rest => cmpGo ((p, r) :: (q, s) :: rest)
+  | (.iff p q, .iff r s) :: rest => cmpGo ((p, r) :: (q, s) :: rest)
   | (φ, ψ) :: rest => (compare (ctorRank φ) (ctorRank ψ)).then (cmpGo rest)
 termination_by l => (l.map fun x => sizeOf x.1).sum
 decreasing_by
@@ -1444,7 +1503,7 @@ theorem cmpGo_cons (φ : Formula) :
   | atom p c => intro ψ rest; cases ψ <;> simp [cmpGo, cmp, Ordering.then_assoc, ctorRank]
   | tt | ff => intro ψ rest; cases ψ <;> simp [cmpGo, cmp, ctorRank]
   | not p ih => intro ψ rest; cases ψ <;> simp [cmpGo, cmp, ih, ctorRank]
-  | and p q ihp ihq | or p q ihp ihq =>
+  | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq =>
     intro ψ rest; cases ψ <;> simp [cmpGo, cmp, ihp, ihq, Ordering.then_assoc, ctorRank]
 
 /-- `cmp`, recursing natively to depth `k` and comparing the subformulas below it with
@@ -1455,6 +1514,7 @@ def cmpCut : Nat → @& Formula → @& Formula → Ordering
   | k + 1, .not p, .not q => cmpCut k p q
   | k + 1, .and p q, .and r s => (cmpCut k p r).then (cmpCut k q s)
   | k + 1, .or p q, .or r s => (cmpCut k p r).then (cmpCut k q s)
+  | k + 1, .iff p q, .iff r s => (cmpCut k p r).then (cmpCut k q s)
   | _ + 1, φ, ψ => compare (ctorRank φ) (ctorRank ψ)
 
 theorem cmpCut_eq (k : Nat) : ∀ (φ ψ : Formula), cmpCut k φ ψ = cmp φ ψ := by

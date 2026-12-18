@@ -107,9 +107,8 @@ private def universalAt (params : Array Expr) (source : Expr) (r : ScopedResult)
   let hn ← mkAppM ``Scoped.toPrenex_correct #[r.expr, ρ]
   let proof ← mkLambdaFVars #[ρ] (← mkAppM ``Iff.trans #[hn, h])
   let qfProof? ← r.qfEq?.mapM fun hqf => do
-    -- `Scoped.iff` is a constructor and `QF.iff` an expansion, so relate the two
-    -- interpretations by `Scoped.toQF?_correct`, from the equation assembly built
-    -- alongside the QF syntax.
+    -- Relate the two interpretations by `Scoped.toQF?_correct`, from the
+    -- equation assembly built alongside the QF syntax.
     let hq ← mkAppM ``Scoped.toQF?_correct #[hqf, ρ]
     mkLambdaFVars #[ρ] (← mkAppM ``Iff.trans #[hq, h])
   return ⟨← mkLambdaFVars #[ρ] sourceAt, proof, qfProof?⟩

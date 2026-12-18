@@ -333,10 +333,10 @@ theorem atomPolys_valid {n : Nat} {φ : Kernel.Body} (h : φ.Valid n) :
   | atom p c => simpa [Kernel.Body.Valid] using h
   | tt | ff => simp
   | not p ih => simpa only [Kernel.atomPolys_not] using ih h
-  | and p q ihp ihq | or p q ihp ihq =>
+  | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq =>
     intro f hf
     have hf : f ∈ Kernel.atomPolys p ++ Kernel.atomPolys q := by
-      simpa only [Kernel.atomPolys_and, Kernel.atomPolys_or] using hf
+      simpa only [Kernel.atomPolys_and, Kernel.atomPolys_or, Kernel.atomPolys_iff] using hf
     rcases List.mem_append.1 hf with hf | hf
     exacts [ihp h.1 f hf, ihq h.2 f hf]
 
@@ -356,16 +356,20 @@ theorem evalSigns_spec {n : Nat} (ρ : Fin n → ℝ) (φ : Kernel.Body) (rest :
     obtain ⟨h1, h2⟩ := ih rest
     simp only [Kernel.atomPolys_not, Kernel.evalSigns, Kernel.Body.toProp] at h1 h2 ⊢
     exact ⟨h1, by rw [Bool.not_eq_true', ← Bool.not_eq_true, h2]⟩
-  | and p q ihp ihq | or p q ihp ihq =>
+  | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq =>
     obtain ⟨hp1, hp2⟩ := ihp ((Kernel.atomPolys q).map
       (fun f ↦ sgn (Kernel.evalPoly (List.ofFn ρ) f)) ++ rest)
     obtain ⟨hq1, hq2⟩ := ihq rest
-    simp only [Kernel.atomPolys_and, Kernel.atomPolys_or, List.map_append, List.append_assoc,
-      Kernel.evalSigns, Kernel.Body.toProp] at hp1 hp2 hq1 hq2 ⊢
+    simp only [Kernel.atomPolys_and, Kernel.atomPolys_or, Kernel.atomPolys_iff, List.map_append,
+      List.append_assoc, Kernel.evalSigns, Kernel.Body.toProp] at hp1 hp2 hq1 hq2 ⊢
     rw [hp1]
     first
     | exact ⟨hq1, by rw [Bool.and_eq_true, hp2, hq2]⟩
     | exact ⟨hq1, by rw [Bool.or_eq_true, hp2, hq2]⟩
+    | exact ⟨hq1, by
+        simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true', ← Bool.not_eq_true,
+          hp2, hq2]
+        tauto⟩
 
 theorem signs_eq {s : LiteralSample} {I : DyadicInterval} (hI : s.interval? = some I) {θ : ℝ}
     (hθ : rootsOf s I = {θ}) (hcs : ∀ c ∈ s.coords, 0 < c.2) :

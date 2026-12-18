@@ -51,6 +51,7 @@ theorem holds_normalizeAtoms (l : List ℝ) (φ : Formula) :
   | not p ih => simp only [Formula.normalizeAtoms, holds, ih]
   | and p q ihp ihq => simp only [Formula.normalizeAtoms, holds, ihp, ihq]
   | or p q ihp ihq => simp only [Formula.normalizeAtoms, holds, ihp, ihq]
+  | iff p q ihp ihq => simp only [Formula.normalizeAtoms, holds, ihp, ihq]
 
 theorem substituteWithin_eq {n : Nat} {t : Point} {cap : Nat} :
     ∀ {φ : Formula} {terms : Nat} {ψ : Formula} {terms' : Nat},
@@ -79,7 +80,7 @@ theorem substituteWithin_eq {n : Nat} {t : Point} {cap : Nat} :
         rw [substituteWithin_eq hp, substituteWithin_eq hq]; rfl
       · cases h
     · cases h
-  | .or p q, terms, ψ, terms', h => by
+  | .or p q, terms, ψ, terms', h | .iff p q, terms, ψ, terms', h => by
     simp only [Kernel.substituteWithin] at h
     split at h
     · rename_i f k hp
@@ -535,6 +536,9 @@ theorem evalClosed_correct (φ : Formula) (ρ : Fin 0 → ℝ) :
   | not p ih => simp [evalClosed, holds, ← ih]
   | and p q ihp ihq => simp [evalClosed, holds, ← ihp, ← ihq]
   | or p q ihp ihq => simp [evalClosed, holds, ← ihp, ← ihq]
+  | iff p q ihp ihq =>
+    simp only [evalClosed, holds, ← ihp, ← ihq]
+    cases evalClosed p <;> cases evalClosed q <;> decide
 
 /-- A closed decision of `true` proves the sentence. -/
 theorem decide_sound {qs : List Quantifier} {φ : Formula} {budget : Budget}
@@ -650,7 +654,8 @@ theorem valid_swap_iff {j k n : Nat} : ∀ {φ : Formula}, (Formula.swap j k φ)
       simpa [swapList] using h t ht
   | .tt | .ff => Iff.rfl
   | .not p => valid_swap_iff (φ := p)
-  | .and p q | .or p q => and_congr (valid_swap_iff (φ := p)) (valid_swap_iff (φ := q))
+  | .and p q | .or p q | .iff p q =>
+    and_congr (valid_swap_iff (φ := p)) (valid_swap_iff (φ := q))
 
 theorem valid_swapTo_iff {j k n : Nat} {φ : Formula} :
     (Formula.swapTo j k φ).Valid n ↔ φ.Valid n := by

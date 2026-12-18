@@ -225,6 +225,10 @@ def Matrix.ofQFM {m : Type → Type} [Monad m] (tick : m Unit) (P : Projection N
   | .not p => return .not (← ofQFM tick P p)
   | .and p q => return .and (← ofQFM tick P p) (← ofQFM tick P q)
   | .or p q => return .or (← ofQFM tick P p) (← ofQFM tick P q)
+  | .iff p q => do
+    let a ← ofQFM tick P p
+    let b ← ofQFM tick P q
+    return .and (.or (.not a) b) (.or (.not b) a)
 
 /-- `Matrix.ofQFM` without a tick. -/
 def Matrix.ofQF? (P : Projection N) (φ : QF N) : Option Matrix :=

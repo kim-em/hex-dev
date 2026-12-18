@@ -248,7 +248,7 @@ def atoms(body):
         return []
     if op == "not":
         return atoms(body["arg"])
-    if op in ("and", "or"):
+    if op in ("and", "or", "iff"):
         return atoms(body["left"]) + atoms(body["right"])
     raise OracleMismatch(f"unknown connective {op}")
 
@@ -273,6 +273,8 @@ def kleene(body, signs):
             v = go(b["arg"])
             return None if v is None else not v
         left, right = go(b["left"]), go(b["right"])
+        if op == "iff":
+            return None if left is None or right is None else left == right
         if op == "and":
             if left is False or right is False:
                 return False

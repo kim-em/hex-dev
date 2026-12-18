@@ -209,5 +209,9 @@ already decided the truth value. Thus a missing sign always fails closed. -/
       let left ← evalSigns signOf p
       let right ← evalSigns signOf q
       pure (left || right)
+  | .iff p q => do
+      let left ← evalSigns signOf p
+      let right ← evalSigns signOf q
+      pure ((!left || right) && (!right || left))
 
 end Hex.RealFormula.QF

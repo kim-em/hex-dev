@@ -499,7 +499,7 @@ private def equationDegree (i : Fin n) : Hex.RealFormula.QF n → Nat
   | .atom a => if a.cmp == .eq || a.cmp == .ne then a.p.degreeOf i else 0
   | .tt | .ff => 0
   | .not p => equationDegree i p
-  | .and p q | .or p q => max (equationDegree i p) (equationDegree i q)
+  | .and p q | .or p q | .iff p q => max (equationDegree i p) (equationDegree i q)
 
 -- The supported source has exactly one quantifier. Universal goals never
 -- need a witness, and explicit equality witnesses need no default enclosure.
@@ -722,6 +722,9 @@ private def formulaTruth {n : Nat} (atom : Hex.RealFormula.Atom n → Option Boo
   | .or p q => match formulaTruth atom p, formulaTruth atom q with
     | some true, _ | _, some true => some true
     | some false, some false => some false
+    | _, _ => none
+  | .iff p q => match formulaTruth atom p, formulaTruth atom q with
+    | some a, some b => some ((!a || b) && (!b || a))
     | _, _ => none
 
 /-- Registered bounds of the source coefficients, when they align. -/

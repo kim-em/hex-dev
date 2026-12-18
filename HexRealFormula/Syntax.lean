@@ -49,6 +49,7 @@ inductive QF (n : Nat) where
   | not (p : QF n)
   | and (p q : QF n)
   | or (p q : QF n)
+  | iff (p q : QF n)
   deriving DecidableEq, BEq
 
 namespace QF
@@ -57,7 +58,7 @@ namespace QF
 def nodeCount : QF n → Nat
   | .atom _ | .tt | .ff => 1
   | .not p => 1 + p.nodeCount
-  | .and p q | .or p q => 1 + p.nodeCount + q.nodeCount
+  | .and p q | .or p q | .iff p q => 1 + p.nodeCount + q.nodeCount
 
 /-- Transform every polynomial, preserving Boolean structure. -/
 def map (f : Poly n → Poly m) : QF n → QF m
@@ -66,6 +67,7 @@ def map (f : Poly n → Poly m) : QF n → QF m
   | .not p => .not (map f p)
   | .and p q => .and (map f p) (map f q)
   | .or p q => .or (map f p) (map f q)
+  | .iff p q => .iff (map f p) (map f q)
 
 /-- Polynomials in left-to-right atom order, retaining repeated atoms. -/
 def polys (p : QF n) : List (Poly n) := go p [] where
@@ -73,7 +75,7 @@ def polys (p : QF n) : List (Poly n) := go p [] where
     | .atom a, tail => a.p :: tail
     | .tt, tail | .ff, tail => tail
     | .not p, tail => go p tail
-    | .and p q, tail | .or p q, tail => go p (go q tail)
+    | .and p q, tail | .or p q, tail | .iff p q, tail => go p (go q tail)
 
 /-- The accumulator only appends a suffix to the polynomial list. -/
 theorem polys_go_append (p : QF n) (tail : List (Poly n)) :
@@ -84,7 +86,7 @@ theorem polys_go_append (p : QF n) (tail : List (Poly n)) :
   | not p ih =>
       change polys.go p tail = polys.go p [] ++ tail
       exact ih tail
-  | and p q ihp ihq | or p q ihp ihq =>
+  | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq =>
       change polys.go p (polys.go q tail) =
         polys.go p (polys.go q []) ++ tail
       calc
@@ -104,13 +106,16 @@ theorem polys_go_append (p : QF n) (tail : List (Poly n)) :
 @[simp] theorem polys_or (p q : QF n) :
     (p.or q).polys = p.polys ++ q.polys :=
   polys_go_append p (polys.go q [])
+@[simp] theorem polys_iff (p q : QF n) :
+    (p.iff q).polys = p.polys ++ q.polys :=
+  polys_go_append p (polys.go q [])
 
 /-- Maximum normalized exponent of the selected coordinate. -/
 def degree (i : Fin n) : QF n → Nat
   | .atom a => a.p.degreeOf i
   | .tt | .ff => 0
   | .not p => p.degree i
-  | .and p q | .or p q => max (p.degree i) (q.degree i)
+  | .and p q | .or p q | .iff p q => max (p.degree i) (q.degree i)
 
 /-- Coordinates occurring in some normalized atom, in coordinate order.
 One traversal marks the occurring coordinates in a mask of size `n`, walking
@@ -423,7 +428,7 @@ def degreeFast (i : Fin n) : QF n → Nat
   | .atom a => a.p.degreeAt i
   | .tt | .ff => 0
   | .not p => p.degreeFast i
-  | .and p q | .or p q => max (p.degreeFast i) (q.degreeFast i)
+  | .and p q | .or p q | .iff p q => max (p.degreeFast i) (q.degreeFast i)
 
 @[csimp] theorem degree_eq_fast : @degree = @degreeFast := by
   funext n i p
@@ -433,6 +438,7 @@ def degreeFast (i : Fin n) : QF n → Nat
   | not p ih => simp only [degree, degreeFast, ih]
   | and p q ihp ihq => simp only [degree, degreeFast, ihp, ihq]
   | or p q ihp ihq => simp only [degree, degreeFast, ihp, ihq]
+  | iff p q ihp ihq => simp only [degree, degreeFast, ihp, ihq]
 
 /-- Compiled `lift`: each atom is rebuilt in one in-order pass. -/
 def liftFast (p : QF n) : QF (n + 1) := p.map Poly.lift
@@ -448,6 +454,8 @@ def dropFast (i : Fin (n + 1)) : (p : QF (n + 1)) → p.degree i = 0 → QF n
       (dropFast i q (Nat.max_eq_zero_iff.mp h).2)
   | .or p q, h => .or (dropFast i p (Nat.max_eq_zero_iff.mp h).1)
       (dropFast i q (Nat.max_eq_zero_iff.mp h).2)
+  | .iff p q, h => .iff (dropFast i p (Nat.max_eq_zero_iff.mp h).1)
+      (dropFast i q (Nat.max_eq_zero_iff.mp h).2)
 
 theorem dropFast_eq (i : Fin (n + 1)) (p : QF (n + 1)) (h : p.degree i = 0) :
     dropFast i p h = p.drop i h := by
@@ -462,6 +470,10 @@ theorem dropFast_eq (i : Fin (n + 1)) (p : QF (n + 1)) (h : p.degree i = 0) :
   | or p q ihp ihq =>
     have h' := Nat.max_eq_zero_iff.mp h
     change QF.or (dropFast i p h'.1) (dropFast i q h'.2) = QF.or (p.drop i h'.1) (q.drop i h'.2)
+    rw [ihp, ihq]
+  | iff p q ihp ihq =>
+    have h' := Nat.max_eq_zero_iff.mp h
+    change QF.iff (dropFast i p h'.1) (dropFast i q h'.2) = QF.iff (p.drop i h'.1) (q.drop i h'.2)
     rw [ihp, ihq]
 
 @[csimp] theorem lift_eq_fast : @lift = @liftFast := by
@@ -486,7 +498,7 @@ def absent (i : Fin n) : QF n → Bool
   | .atom a => if i.1 = 0 then a.p.degreeAt i == 0 else a.p.terms.all fun t => t.1[i] == 0
   | .tt | .ff => true
   | .not p => p.absent i
-  | .and p q | .or p q => p.absent i && q.absent i
+  | .and p q | .or p q | .iff p q => p.absent i && q.absent i
 
 private theorem foldl_max_eq_zero {α : Type} (f : α → Nat) (l : List α) (d : Nat) :
     l.foldl (fun d x => max d (f x)) d = 0 ↔ d = 0 ∧ ∀ x ∈ l, f x = 0 := by
@@ -510,7 +522,7 @@ theorem absent_iff (i : Fin n) (p : QF n) : p.absent i = true ↔ p.degree i = 0
     simp
   | tt | ff => simp [absent, degree]
   | not p ih => exact ih
-  | and p q ihp ihq | or p q ihp ihq =>
+  | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq =>
     simp only [absent, degree, Bool.and_eq_true, ihp, ihq, Nat.max_eq_zero_iff]
 
 /-- Compiled `drop?`: rejection stops at the first occurrence of the coordinate,
@@ -537,15 +549,14 @@ def nnfWith (neg : Bool) : QF n → QF n
       else .and (nnfWith neg p) (nnfWith neg q)
   | .or p q => if neg then .and (nnfWith neg p) (nnfWith neg q)
       else .or (nnfWith neg p) (nnfWith neg q)
+  | .iff p q => .iff (nnfWith false p) (nnfWith neg q)
 
-/-- Negation normal form, with no negation nodes. -/
+/-- Negation normal form, with no negation nodes. A negated biconditional
+`¬(p ↔ q)` becomes `p ↔ ¬q`, so each operand is visited once. -/
 def nnf (p : QF n) : QF n := nnfWith false p
 
 /-- Expand implication before polarity normalization. -/
 def imp (p q : QF n) : QF n := .or (.not p) q
-
-/-- Expand biconditional into Boolean connectives. -/
-def iff (p q : QF n) : QF n := .and (p.imp q) (q.imp p)
 
 /-- Exact rational evaluation, without quantifying over rationals. -/
 def evalRat (p : QF n) (ρ : Fin n → Rat) : Bool :=
@@ -555,6 +566,7 @@ def evalRat (p : QF n) (ρ : Fin n → Rat) : Bool :=
   | .not p => !p.evalRat ρ
   | .and p q => p.evalRat ρ && q.evalRat ρ
   | .or p q => p.evalRat ρ || q.evalRat ρ
+  | .iff p q => p.evalRat ρ == q.evalRat ρ
 
 /-- `evalRat` reading the valuation from a table, which is built when a term
 first reads a coordinate and shared after that. -/
@@ -565,6 +577,7 @@ def evalRatTab (v : Thunk (Array Rat)) (hv : v.get.size = n) : QF n → Bool
   | .not p => !evalRatTab v hv p
   | .and p q => evalRatTab v hv p && evalRatTab v hv q
   | .or p q => evalRatTab v hv p || evalRatTab v hv q
+  | .iff p q => evalRatTab v hv p == evalRatTab v hv q
 
 /-- Compiled `evalRat`: the valuation is tabulated at most once per call, so a
 valuation that is itself computed, such as a prefix extended one coordinate
@@ -587,6 +600,7 @@ def evalRatFast (p : QF n) (ρ : Fin n → Rat) : Bool :=
   | not p ih => simp only [evalRat, evalRatTab, ih]
   | and p q ihp ihq => simp only [evalRat, evalRatTab, ihp, ihq]
   | or p q ihp ihq => simp only [evalRat, evalRatTab, ihp, ihq]
+  | iff p q ihp ihq => simp only [evalRat, evalRatTab, ihp, ihq]
 
 end QF
 
@@ -671,7 +685,7 @@ def termCount : QF n → Nat
   | .atom a => a.p.terms.size
   | .tt | .ff => 0
   | .not p => p.termCount
-  | .and p q | .or p q => p.termCount + q.termCount
+  | .and p q | .or p q | .iff p q => p.termCount + q.termCount
 
 /-- Compiled `rename`: when the formula has at least two terms, the coordinate
 map is tabulated at most once, at the first coordinate lookup if one occurs, and
@@ -744,7 +758,7 @@ theorem rename_id (p : QF n) : p.rename (fun i => i) = p := by
   | atom a => simp only [rename, map, hp]
   | tt | ff => rfl
   | not p ih => simp only [rename, map] at ih ⊢; rw [ih]
-  | and p q ihp ihq | or p q ihp ihq =>
+  | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq =>
     simp only [rename, map] at ihp ihq ⊢; rw [ihp, ihq]
 
 /-- Compiled `moveLast`: the last coordinate is already in place. -/
