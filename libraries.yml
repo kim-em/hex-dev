@@ -90,7 +90,7 @@ libraries:
   HexRealFormula:
     deps: [HexMvPoly]
     mathlib: false
-    done_through: 2
+    done_through: 3
     status: active
   HexRealFormulaTheory:
     deps: [HexRealFormula, HexMvPolyTheory, HexReflectTheory]
