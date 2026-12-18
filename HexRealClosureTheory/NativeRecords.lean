@@ -131,6 +131,21 @@ private def retainRecord (record : Expr) : MetaM Expr := do
   diagnostic "record: definition compiled"
   return mkConst name (levels.map Level.param)
 
+/-- Close a statement and its proof over one shared list of local declarations:
+those either uses, together with the declarations their types and values need,
+in context order. Selecting the binders of each separately could disagree when
+the statement mentions a local that the proof does not. -/
+def closeShared (type proof : Expr) : MetaM (Expr × Expr) := do
+  let type ← instantiateMVars type
+  let proof ← instantiateMVars proof
+  let context ← instantiateLCtxMVars (← getLCtx)
+  withLCtx context (← getLocalInstances) do
+    let used ← (collectFVars (collectFVars {} type) proof).addDependencies
+    let binders := context.getFVarIds.filter used.fvarSet.contains |>.map mkFVar
+    let type ← mkForallFVars binders type (usedLetOnly := false) (generalizeNondepLet := false)
+    let proof ← mkLambdaFVars binders proof (usedLetOnly := false) (generalizeNondepLet := false)
+    return (← instantiateMVars type, ← instantiateMVars proof)
+
 /-- Reduce a supplied literal reader, retaining and kernel-checking its
 conversion proof before exposing the checked record. -/
 def checkedRecordProof (original : Expr) : MetaM (Expr × Expr) := withExporting (isExporting := false) do
@@ -154,9 +169,7 @@ def checkedRecordProof (original : Expr) : MetaM (Expr × Expr) := withExporting
   diagnostic "record: data reduction complete"
   unless result.getAppFn.isConstOf ``Option.some do
     throwError "literal reader rejected or remained at {← blocked result 128}"
-  let locals := (← getLCtx).getFVarIds.map mkFVar
-  let closedProof ← mkLambdaFVars locals proof (usedOnly := true)
-  let statement ← mkForallFVars locals (← mkEq original result) (usedOnly := true)
+  let (statement, closedProof) ← closeShared (← mkEq original result) proof
   let _ ← auditProof closedProof statement
   -- Callers rely only on the equation naming the returned record, so the
   -- conversion is kernel checked once, against that statement.
@@ -170,7 +183,7 @@ def checkedRecordProof (original : Expr) : MetaM (Expr × Expr) := withExporting
     let (result, _) ← tryFinally' (do
         let record ← retainRecord record
         let retainedEquation ← mkEq original (← mkAppM ``Option.some #[record])
-        let retainedStatement ← mkForallFVars locals retainedEquation (usedOnly := true)
+        let (retainedStatement, closedProof) ← closeShared retainedEquation proof
         let _ ← auditProof closedProof retainedStatement
         kernelCheck `__nativeRetainedRecordConversion retainedStatement closedProof
         return (record, proof))
@@ -178,7 +191,7 @@ def checkedRecordProof (original : Expr) : MetaM (Expr × Expr) := withExporting
         if result.isNone then setEnv environment
     return result
   let retainedEquation ← mkEq original (← mkAppM ``Option.some #[record])
-  let retainedStatement ← mkForallFVars locals retainedEquation (usedOnly := true)
+  let (retainedStatement, closedProof) ← closeShared retainedEquation proof
   let _ ← auditProof closedProof retainedStatement
   kernelCheck `__nativeOpenRecordConversion retainedStatement closedProof
   diagnostic "record: retained reader conversion kernel checked"

@@ -84,11 +84,9 @@ private def checkScalar (owner polynomial claimed fact : Expr) : MetaM Unit := d
   let _ ← auditProof ownerBinding ownerStatement
   kernelCheck `__nativeScalarOwner ownerStatement ownerBinding
   diagnostic "scalar: original owner checked"
-  let locals := (← getLCtx).getFVarIds.map mkFVar
   for (index, original) in #[(0, polynomial), (1, claimed)] do
     let equation ← mkEq (Expr.proj ``SignFact index fact) original
-    let proof ← mkLambdaFVars locals (← mkEqRefl original) (usedOnly := true)
-    let statement ← mkForallFVars locals equation (usedOnly := true)
+    let (statement, proof) ← closeShared equation (← mkEqRefl original)
     let _ ← auditProof proof statement
     diagnostic s!"scalar: original binding {index} constructed"
     let options := (← getOptions).setBool `debug.skipKernelTC false

@@ -996,6 +996,7 @@ lean_lib HexRealClosureTheoryTests where
     .one `HexRealClosureTheory.TransportFiniteTests,
     .one `HexRealClosureTheory.SharedRealizationTests,
     .one `HexRealClosureTheory.NativeRealizationTests,
+    .one `HexRealClosureTheory.NativeRecordsTests,
     .one `HexRealClosureTheory.CoefficientEmbeddingTests,
     .one `HexRealClosureTheory.LocalSignsTests,
     .one `HexRealClosureTheory.TowerModelTests,
