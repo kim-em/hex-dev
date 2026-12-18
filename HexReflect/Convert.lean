@@ -253,6 +253,38 @@ def polyTerms? (n : Nat) : Poly → Option (List (Mono n × Int))
     let rest ← polyTerms? n p
     return (mo, k) :: rest
 
+/-- Every variable of a Grind monomial is below `n`. -/
+def monVarsBelow (n : Nat) : Mon → Bool
+  | .unit => true
+  | .mult pw m => Nat.blt pw.x n && monVarsBelow n m
+
+/-- Every variable of a Grind polynomial is below `n`. The check reads the
+sparse polynomial once, so it costs time proportional to its size rather than
+to `n` times its number of terms. -/
+def varsBelow (n : Nat) : Poly → Bool
+  | .num _ => true
+  | .add _ m p => monVarsBelow n m && varsBelow n p
+
+/-- A monomial whose variables are all below `n` has a specification. -/
+theorem monoSpec?_isSome {n : Nat} : ∀ {m : Mon}, monVarsBelow n m = true →
+    (monoSpec? n m).isSome
+  | .unit, _ => by simp [monoSpec?_unit]
+  | .mult pw m, h => by
+    simp only [monVarsBelow, Bool.and_eq_true, Nat.blt_eq] at h
+    rw [monoSpec?_mult, dif_pos h.1, Option.isSome_map]
+    exact monoSpec?_isSome h.2
+
+/-- A polynomial whose variables are all below `n` translates to a term list. -/
+theorem polyTerms?_isSome {n : Nat} : ∀ {p : Poly}, varsBelow n p = true →
+    (polyTerms? n p).isSome
+  | .num _, _ => rfl
+  | .add k m p, h => by
+    simp only [varsBelow, Bool.and_eq_true] at h
+    have hm : (monoOfMon? n m).isSome := by rw [monoOfMon_eq]; exact monoSpec?_isSome h.1
+    obtain ⟨mo, hmo⟩ := Option.isSome_iff_exists.mp hm
+    obtain ⟨rest, hrest⟩ := Option.isSome_iff_exists.mp (polyTerms?_isSome h.2)
+    simp [polyTerms?, hmo, hrest]
+
 /-- Normalize reflected syntax, modulo the characteristic when evidence is
 available. -/
 def normalize (char? : Option Nat) (e : RingExpr) : Poly :=
