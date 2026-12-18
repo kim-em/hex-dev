@@ -47,11 +47,11 @@ the correctness.
 
 The per-node cost is one Möbius transform (`O(n²)` integer operations via
 Taylor shift) versus the Sturm engine's full chain evaluation, which is why
-this engine runs first in `ZPoly.isolateRealRoots?`. The deferred companion theorem
+this engine runs first in `ZPoly.isolateRealRoots?`. The companion theorem
 `isolateDescartes?_isSome` (the Obreshkoff two-circle theorem;
-Krandick–Mehlhorn 2006) says none of the `none` outcomes happen for
+Krandick–Mehlhorn 2006) says none of the `none` outcomes happen for nonzero
 square-free input at this depth budget — in particular a non-real conjugate
-pair keeps `V` at `2` on every interval around its real part until the width
+pair can keep `V` at `2` on intervals near its real part until the width
 shrinks to the order of its imaginary part, which the depth budget reaches.
 No other theorem depends on that statement.
 
@@ -138,8 +138,8 @@ The engine trusts Descartes' rule for nothing; it is a search heuristic
 wrapped in Sturm certificates. A `none` on square-free positive-degree input
 means a candidate's Sturm count was not `1`,
 an interval bisected past the depth budget, or the emitted total disagreed
-with `ZPoly.rootCount p`. The deferred companion theorem `isolateDescartes?_isSome`
-(the Obreshkoff two-circle theorem) says none of them happen for square-free
+with `ZPoly.rootCount p`. The companion theorem `isolateDescartes?_isSome`
+(the Obreshkoff two-circle theorem) says none of them happen for nonzero square-free
 input at this budget, so the driver's completeness — established through the
 Sturm engine — never waits on it. The per-node cost is one `O(n²)` Möbius
 transform against the Sturm engine's full chain evaluation, which is why this

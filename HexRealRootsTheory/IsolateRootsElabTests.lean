@@ -56,6 +56,10 @@ noncomputable def isoRat := isolate_roots (2 * X ^ 2 - 3 * X + 1 : Polynomial �
 noncomputable def isoNonsqfree :=
   isolate_roots ((X - 1) ^ 2 * (X - 3) : Polynomial ℤ)
 
+/-- `(x − 1)⁴(x + 2)²`: the radical certificate needs `core ^ 3`. -/
+noncomputable def isoNonsqfreeHigh :=
+  isolate_roots ((X - 1) ^ 4 * (X + 2) ^ 2 : Polynomial ℤ)
+
 /-! # Nonzero constant -/
 
 /-- A nonzero constant has no real roots: the empty isolation. -/

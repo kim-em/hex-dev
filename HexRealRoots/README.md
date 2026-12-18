@@ -35,8 +35,8 @@ def p : ZPoly := DensePoly.ofCoeffs #[-2, 0, 0, 0, 1]
 - `Hex.ZPoly.isolateSturm?` runs direct Sturm bisection.
 - `Hex.ZPoly.isolateDescartes?` runs only the Descartes search, while still
   certifying every emitted interval with Sturm.
-- `Hex.ZPoly.rootCount` computes the exact total real-root count.
-- `Hex.ZPoly.sturmCount` computes the exact count in one half-open interval.
+- `Hex.ZPoly.rootCount` computes the exact total real-root count, for nonzero squarefree `p`.
+- `Hex.ZPoly.sturmCount` computes the exact count in one half-open interval, for nonzero squarefree `p`.
 - `Hex.ZPoly.tarskiQuery` computes the signed variation drop for `(p, f*p')`
   on an open dyadic interval, with nonzero, squarefree and endpoint guards.
 - `Hex.IntTarskiCertificate.certify` retains the literal signed-remainder certificate;

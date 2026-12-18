@@ -29,7 +29,6 @@ public import HexRealRootsTheory.Sign
 public import HexRealRootsTheory.ChainCorrespond
 public import HexRealRootsTheory.LiteralChain
 public import HexRealRootsTheory.LiteralIsolations
-public import HexRealRootsTheory.LiteralChainTests
 public import HexRealRootsTheory.SquareFreeCore
 public import HexRealRootsTheory.Isolations
 public import HexRealRootsTheory.IsolateRoots

@@ -453,10 +453,11 @@ interval, compute the Sturm count:
 
 After the worklist drains, assemble the emitted isolations in
 increasing order and check `complete` (via `if h : _`). A failed
-check also returns `none`. A `none` from this engine has one precise
-meaning: an interval at separation depth still reported two or more
-roots, or the totals disagreed. The companion proves both impossible
-for squarefree input, so `ZPoly.isolateSturm?` is total in the sense that
+check also returns `none`. On nonzero squarefree input a `none` from
+this engine has one precise meaning: an interval at separation depth
+still reported two or more roots, or the assembled isolations failed
+the ordering or total check. The companion proves this impossible
+for nonzero squarefree input, so `ZPoly.isolateSturm?` is total in the sense that
 matters. The `Option` is the same fuel discipline as hex-roots'
 drivers.
 
@@ -497,7 +498,7 @@ as does a failed final `complete` check. The classical analysis says
 none of these happen (see "Termination"), but nothing here depends on
 that: the Descartes engine is a search heuristic wrapped in Sturm
 certificates, and it carries **no proof obligations** in the
-companion beyond the deferred termination statement.
+companion beyond its termination theorem `isolateDescartes?_isSome`.
 
 The per-node cost is one Möbius transform (`O(n²)` integer
 operations via Taylor shift) against the Sturm engine's full chain
@@ -510,9 +511,8 @@ def ZPoly.isolateRealRoots? (p : ZPoly) : Option (RealRootIsolations p) :=
   ZPoly.isolateDescartes? p <|> ZPoly.isolateSturm? p
 ```
 
-The companion proves `ZPoly.isolateRealRoots? p ≠ none` for squarefree `p` (through
-the Sturm engine). Downstream libraries that need a total function
-(hex-rcf) obtain one by combining `ZPoly.isolateRealRoots?` with that theorem.
+The companion proves `ZPoly.isolateRealRoots? p ≠ none` for nonzero squarefree
+`p` (through the Sturm engine).
 
 `HexRealRoots/Tick.lean` gives interruptible forms of the drivers:
 `ZPoly.isolateRealRootsM`, `ZPoly.isolateDescartesM` and
@@ -551,8 +551,10 @@ is required. What the depth budget *suffices for* differs:
   Obreshkoff two-circle theorem; Krandick-Mehlhorn 2006) shows that
   once an interval's width is below a constant multiple of `sep(p)`
   (the minimum distance between distinct complex roots), its
-  variation count is `0` or `1`, so `ZPoly.isolateDescartes? p ≠ none` for
-  squarefree `p` at this depth. The mechanism is the *λ-graded* sector
+  variation count is `0` or `1`. Together with the Sturm count bound,
+  which rules out the remaining bisecting case `V = 1 ∧ p(b) = 0` at
+  the depth limit, this gives `ZPoly.isolateDescartes? p ≠ none` for
+  nonzero squarefree `p` at this depth. The mechanism is the *λ-graded* sector
   bound (not a general count bound — the reading "variation count ≤
   number of roots in the two-circle region" is false): at most `λ`
   roots outside the half-angle-`π/(λ+2)` sector force at most `λ` sign
@@ -682,10 +684,11 @@ re-refine from a stored coarse representative. See
 
 - **A single engine.** Sturm alone is provably complete but pays a
   full chain evaluation per bisection node. Descartes alone is fast,
-  but its termination proof needs the unformalised two-circle
-  theorem. Running Descartes inside Sturm certificates takes the
-  speed of one and the theorems of the other, at the cost of one
-  extra (cheap) certification per emitted root.
+  but its termination proof needs the two-circle theorem, and its
+  soundness would need Descartes' rule of signs. Running Descartes
+  inside Sturm certificates takes the speed of one and the soundness
+  theorems of the other, at the cost of one extra (cheap)
+  certification per emitted root.
 - **The Sylvester-Habicht / subresultant chain.** Computing the chain
   through hex-resultant's subresultant sequence would avoid the
   content gcds, at the price of the sign-management bookkeeping and a
@@ -694,8 +697,12 @@ re-refine from a stored coarse representative. See
   polynomial, so the content gcds are not on the hot path.
 - **Tighter root bounds (Akritas-Strzeboński's LMQ).** Mathlib
   already has `Polynomial.cauchyBound` with its root-bound theorem. A
-  tighter start bound would save only the top few bisection levels
-  and would add a fresh analytic proof obligation.
+  tighter start bound lowers `isolationDepth` by about the difference
+  of the base-two logarithms of the two starting widths. That difference
+  can be `Θ(h)` (`h = log ‖p‖∞`) on sparse inputs: for
+  `x¹⁰ − 2¹⁰⁰⁰(x² − 3x + 2)` the Cauchy bound is about `2¹⁰⁰²` and the
+  largest root about `2¹²⁵`. A tighter bound would also add a fresh
+  analytic proof obligation.
 - **Vincent / continued-fraction search (VCA, VAS).** Faster than
   bisection in some regimes, but Vincent's theorem is formalised
   nowhere and the search does not change the certificate story.
@@ -743,30 +750,24 @@ Per [SPEC/testing.md](../../SPEC/testing.md), fixtures are tiered into
   - Non-squarefree rejection: `(x − 1)²(x + 1)` returns `none` from
     both engines, and its `squareFreeCore` isolates.
 - *ci* (CI, with external oracle): 30 degree-15 polynomials with
-  small coefficients from a deterministic seed. Expected isolations
-  from SageMath or python-flint.
+  small coefficients from a deterministic seed. python-flint computes
+  the real roots independently and checks that each emitted half-open
+  interval holds exactly one root and that every real root is covered.
 - *local* (developer-driven): Mignotte `xⁿ − (a·x − 1)²` for
   `n ∈ {10, 20}` and `a ∈ {1000, 10⁶}` (a close real root pair, the
   known worst case for Descartes variation counts), the Wilkinson
   polynomial of degree 20, Chebyshev `T₂₀` and `T₅₀` (roots
   clustering near `±1`).
 
-External oracles, in role order: SageMath (`real_roots`),
-python-flint (`fmpz_poly` real root API), FLINT/Arb.
+External oracle: python-flint (`fmpz_poly` factorisation and
+certified complex-root balls, FLINT/Arb), in
+`scripts/oracle/realroots_flint.py`.
 
-**Descartes-engine checks (retired).** While
-`isolateDescartes?_isSome` was open, the conformance suite asserted on
-every fixture that `ZPoly.isolateDescartes?` returns `some` and agrees with
-`ZPoly.isolateRealRoots?`, standing in for the theorem. Now that
-`isolateDescartes?_isSome` is proven in the companion, those stand-ins
-are retired: the theorem carries the claim, and re-testing it per
-fixture is noise. The suite keeps only the ordinary input-contract
-checks — the `ZPoly.isolateDescartes? = none` rejection of the zero and
-non-squarefree inputs (which test the engine's classification of
-inadmissible input, not the termination theorem) — and the executable
-`mobiusTransform`/`descartesVar` transform tests. `EmitFixtures` emits
-from `ZPoly.isolateRealRoots?` alone; the cross-engine agreement check it once carried
-is removed with the same change.
+The Descartes engine's termination is carried by
+`isolateDescartes?_isSome`, so the suite tests that engine only on its
+input contract (`none` on zero and non-squarefree input) and on the
+`mobiusTransform`/`descartesVar` transforms. `EmitFixtures` emits from
+`ZPoly.isolateRealRoots?`.
 
 ## Complexity contract
 
