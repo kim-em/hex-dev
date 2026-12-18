@@ -121,7 +121,9 @@ theorem eval₂_convertTermsC [Lean.Grind.CommRing α] {c : Nat} [Lean.Grind.IsC
   rw [eval₂_ofIntTerms laws ctx x hx (polyTerms_of_convertTerms h)]
   exact Expr.denote_toPolyC ctx e
 
-/-- The `convert?` form of `eval₂_convertTerms`. -/
+set_option linter.deprecated false in
+/-- The `convert?` form of `eval₂_convertTerms`. Unused; scheduled for removal. -/
+@[deprecated eval₂_convertTerms (since := "2026-12-18")]
 theorem eval₂_convert [Lean.Grind.CommRing α] (laws : CoeffLaws ofInt interp)
     (ctx : Lean.RArray α) (x : Fin n → α) (hx : ∀ i : Fin n, x i = ctx.get i.val)
     {e : RingExpr} {q : MvPoly n C cmp} (h : convert? n none cmp ofInt e = some q) :
@@ -134,7 +136,9 @@ theorem eval₂_convert [Lean.Grind.CommRing α] (laws : CoeffLaws ofInt interp)
     subst h
     exact eval₂_convertTerms laws ctx x hx hts
 
-/-- The `convert?` form of `eval₂_convertTermsC`. -/
+set_option linter.deprecated false in
+/-- The `convert?` form of `eval₂_convertTermsC`. Unused; scheduled for removal. -/
+@[deprecated eval₂_convertTermsC (since := "2026-12-18")]
 theorem eval₂_convertC [Lean.Grind.CommRing α] {c : Nat} [Lean.Grind.IsCharP α c]
     (laws : CoeffLaws ofInt interp)
     (ctx : Lean.RArray α) (x : Fin n → α) (hx : ∀ i : Fin n, x i = ctx.get i.val)
@@ -147,6 +151,7 @@ theorem eval₂_convertC [Lean.Grind.CommRing α] {c : Nat} [Lean.Grind.IsCharP 
     rw [hts, Option.map_some, Option.some.injEq] at h
     subst h
     exact eval₂_convertTermsC laws ctx x hx hts
+
 
 /-- The valuation read directly from the denotation context. -/
 abbrev ctxValuation (ctx : Lean.RArray α) (n : Nat) : Fin n → α :=

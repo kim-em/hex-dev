@@ -341,9 +341,11 @@ For a sealed environment of size `n`, the initial conversion path is:
 The monomial comparator is an explicit requested parameter and is part of the
 cache key. It carries `Std.TransCmp cmp` and `Std.LawfulEqCmp cmp`. The
 coefficient provider supplies `Zero C`, `Add C`, `BEq C`, and `LawfulBEq C`
-in addition to its interpretation laws. `ofTerms` sorts by the requested
-comparator through its ordered map, merges monomials which become equal after
-translation, and drops mapped zero coefficients. The conversion must use that
+in addition to its interpretation laws. `ofTerms` orders by the requested
+comparator, merges monomials which become equal after translation, and drops
+mapped zero coefficients. In the kernel it is an insertion fold
+(`foldl addMonomial`); the compiled form sorts once when the input is not
+already ordered and then combines adjacent terms (see the HexMvPoly SPEC). The conversion must use that
 constructor even when Grind's source terms appear ordered, because its order
 is not the requested Hex order. It checks every variable bound even though
 lawful batch construction already implies it.
@@ -768,10 +770,12 @@ kernel reports `(kernel) deterministic timeout` once it exceeds
 kernel. Generated proofs are not checked separately at tactic time: each is
 part of the final proof, or of an auxiliary theorem it references, and is
 checked once when that declaration is added. A separate check would check the
-same term twice, and no caller relies on it failing early. Test and
-conformance code that checks a term on its own uses `Hex.Reflect.kernelCheck`,
-which goes through `addDecl`; so does `Config.checkProofs`, which only test code
-sets.
+same term twice, and no caller relies on it failing early. This library's own
+test and conformance code that checks a term on its own goes through `addDecl`,
+either with `Hex.Reflect.kernelCheck` or a local helper; so does
+`Config.checkProofs`, which only test and benchmark-probe code sets. Some consumers' tests (in
+HexRCF and the real-formula reifier conformance) call
+`Lean.Meta.checkWithKernel`, which runs without these limits.
 Measured with `decide +kernel` on a long `Nat` fold, on one leased CPU
 (`kernel-fold-rerun.jsonl`), the kernel stops with `(kernel) deterministic
 timeout` after 2.1 s, 3.7 s and 10.4 s at `maxHeartbeats` 1000, 4000 and
@@ -849,10 +853,14 @@ of matrix-entry atoms.
 The three existing structural polynomial parsers have different futures:
 
 - `HexRCF/Reify.lean` contains the duplicate parser for scalar ring syntax.
-  Its ring-structural part is the parser this library is intended to replace.
-  H0 does not remove it, because the current RCF frontend also recognizes
-  rational coefficients and division by a closed nonzero scalar. Migration
-  waits for proved scalar preprocessing or Lean's fixed rational view. The RCF
+  Its ring-structural part duplicates this library's reifier. The shared
+  reifier has proved rational and closed-divisor preprocessing for its grammar
+  (`HexRealFormulaTheory/ReifyProof.lean`, `HexRealFormulaTheory/Reify/Arithmetic.lean`),
+  but the grammars differ: `hex-rcf` also accepts closed inverses inside a
+  divisor, such as `x / (2 : ℝ)⁻¹`, which the shared walk rejects. Migrating
+  `hex-rcf` onto the shared reifier is post-release work; it would make
+  released `hex-rcf` depend on `HexRealFormulaTheory`. Until then `hex-rcf`
+  keeps its own parser. The RCF
   quantifier, Boolean-formula, denominator-clearing, and certificate code stays
   in `hex-rcf`.
 - `HexPolyZTheory/PolyParse.lean` parses values of the source type
