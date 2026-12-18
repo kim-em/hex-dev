@@ -326,6 +326,75 @@ def mulDense (ds : Vector Nat n) (p q : MvPoly n R cmp) : MvPoly n R cmp :=
       exact decodeMono_inj hx hy h)
     (nonzero_cells _ _)
 
+omit [Zero R] [BEq R] [LawfulBEq R] in
+theorem size_row (a : Nat × R) (qe : Array (Nat × R)) (acc : Array R) :
+    (qe.foldl (fun acc b => acc.modify (a.1 + b.1) (· + a.2 * b.2)) acc).size = acc.size := by
+  rw [← Array.foldl_toList]
+  generalize qe.toList = M
+  induction M generalizing acc with
+  | nil => rfl
+  | cons b M ih => rw [List.foldl_cons, ih, Array.size_modify]
+
+section Ticked
+
+universe v
+
+variable {m : Type u → Type v} [Monad m]
+
+/-- `accumulate` in a monad, running `tick` before each row: the products of one
+term of `p` with every term of `q`. -/
+def accumulateM (tick : m PUnit) (B : Nat) (pe qe : Array (Nat × R)) :
+    m {acc : Array R // acc.size = B} :=
+  pe.foldlM (fun acc a => do
+      tick
+      pure ⟨qe.foldl (fun acc b => acc.modify (a.1 + b.1) (· + a.2 * b.2)) acc.1,
+        (size_row a qe acc.1).trans acc.2⟩)
+    ⟨Array.replicate B 0, Array.size_replicate⟩
+
+omit [BEq R] [LawfulBEq R] in
+theorem accumulateM_id (B : Nat) (pe qe : Array (Nat × R)) :
+    (Id.run (accumulateM (pure PUnit.unit) B pe qe)).1 = accumulate B pe qe := by
+  unfold accumulateM accumulate
+  rw [← Array.foldlM_toList, ← Array.foldl_toList]
+  suffices h : ∀ (L : List (Nat × R)) (init : {acc : Array R // acc.size = B}),
+      (Id.run (L.foldlM (fun acc a => do
+        pure PUnit.unit
+        pure ⟨qe.foldl (fun acc b => acc.modify (a.1 + b.1) (· + a.2 * b.2)) acc.1,
+          (size_row a qe acc.1).trans acc.2⟩) init)).1 =
+        L.foldl (fun acc a => qe.foldl (fun acc b => acc.modify (a.1 + b.1) (· + a.2 * b.2)) acc)
+          init.1 from h _ _
+  intro L
+  induction L with
+  | nil => intro init; rfl
+  | cons a L ih => intro init; exact ih _
+
+/-- `mulDense` in a monad, running `tick` before each row of the dense accumulation
+(`accumulateM`). Encoding the terms and reading the cells do not tick. -/
+def mulDenseM (tick : m PUnit) (ds : Vector Nat n) (p q : MvPoly n R cmp) :
+    m (MvPoly n R cmp) := do
+  let acc ← accumulateM tick (size (radices ds)) (encodeTerms ds p) (encodeTerms ds q)
+  pure (ofDistinct (cells (decodeMono ds) acc.1.toList)
+    (nodup_cells fun x y hx hy h => by
+      rw [Array.length_toList, acc.2] at hx hy
+      exact decodeMono_inj hx hy h)
+    (nonzero_cells _ _))
+
+theorem mulDenseM_id (ds : Vector Nat n) (p q : MvPoly n R cmp) :
+    Id.run (mulDenseM (pure PUnit.unit) ds p q) = mulDense ds p q := by
+  unfold mulDenseM mulDense
+  have h := accumulateM_id (size (radices ds)) (encodeTerms ds p) (encodeTerms ds q)
+  simp only [Id.run_bind]
+  revert h
+  generalize Id.run (accumulateM (pure PUnit.unit) (size (radices ds)) (encodeTerms ds p)
+    (encodeTerms ds q)) = X
+  obtain ⟨a, ha⟩ := X
+  intro h
+  simp only at h
+  subst h
+  rfl
+
+end Ticked
+
 /-! # Correctness -/
 
 /-- The term products in the order the reference multiplication adds them. -/

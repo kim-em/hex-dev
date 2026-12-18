@@ -785,6 +785,78 @@ def divExactHeap (f g : MvPoly n R cmp) : Option (MvPoly n R cmp) :=
       if f.terms.size = 0 then some 0
       else divExactLoop f g mg cg none f.terms.size .leaf (List.range (g.terms.size - 1)) #[]
 
+section Ticked
+
+universe v
+
+variable {m : Type u → Type v} [Monad m]
+
+/-- `divExactLoop` in a monad, reading the running remainder through `nextLeadM`,
+which runs `tick` before each monomial it reads. -/
+def divExactLoopM [IsMonomialOrder cmp] (tick : m PUnit) (f g : MvPoly n R cmp) (mg : Mono n)
+    (cg : R) (F : Option (Mono n)) (fi : Nat) (H : Heap (Entry n)) (susp : List Nat)
+    (qs : Array (Mono n × R)) : m (Option (MvPoly n R cmp)) := do
+  match ← nextLeadM tick qs g f fi H susp with
+  | (none, _) => pure (some (ofTerms qs.toList.reverse))
+  | (some (M, c), fi', H', s') =>
+      if _hF : below (cmp := cmp) F M then
+        match Mono.div mg M with
+        | none => pure none
+        | some mq =>
+            let cq := GcdOps.exactDiv c cg
+            if cq * cg = c then
+              let k := qs.size
+              let qs' := qs.push (mq, cq)
+              divExactLoopM tick f g mg cg (some M) fi' (resume qs' g k s' H') [] qs'
+            else pure none
+      else pure none
+termination_by Frontier.mk (cmp := cmp) F
+decreasing_by exact frontierLt_of_below _hF
+
+omit [Dvd R] in
+/-- With the trivial tick in `Id`, `divExactLoopM` is `divExactLoop`. -/
+theorem divExactLoopM_id (f g : MvPoly n R cmp) (mg : Mono n) (cg : R)
+    (F : Option (Mono n)) (fi : Nat) (H : Heap (Entry n)) (susp : List Nat)
+    (qs : Array (Mono n × R)) :
+    Id.run (divExactLoopM (pure PUnit.unit) f g mg cg F fi H susp qs) =
+      divExactLoop f g mg cg F fi H susp qs := by
+  rw [divExactLoopM, divExactLoop, ← nextLeadM_id, Id.run_bind]
+  generalize Id.run (nextLeadM (pure PUnit.unit) qs g f fi H susp) = r
+  obtain ⟨_ | ⟨M, c⟩, fi', H', s'⟩ := r
+  · rfl
+  · dsimp only
+    split
+    · split
+      · rfl
+      · split
+        · exact divExactLoopM_id ..
+        · rfl
+    · rfl
+termination_by Frontier.mk (cmp := cmp) F
+decreasing_by exact frontierLt_of_below ‹_›
+
+/-- `divExactHeap` in a monad, running `tick` before each monomial of the running
+remainder that it reads (`divExactLoopM`). -/
+def divExactHeapM (tick : m PUnit) (f g : MvPoly n R cmp) : m (Option (MvPoly n R cmp)) :=
+  match g.leadingTerm with
+  | none => pure none
+  | some (mg, cg) =>
+      if f.terms.size = 0 then pure (some 0)
+      else divExactLoopM tick f g mg cg none f.terms.size .leaf (List.range (g.terms.size - 1)) #[]
+
+omit [Dvd R] in
+/-- With the trivial tick in `Id`, `divExactHeapM` is `divExactHeap`. -/
+theorem divExactHeapM_id (f g : MvPoly n R cmp) :
+    Id.run (divExactHeapM (pure PUnit.unit) f g) = divExactHeap f g := by
+  unfold divExactHeapM divExactHeap
+  split
+  · rfl
+  · split
+    · rfl
+    · exact divExactLoopM_id ..
+
+end Ticked
+
 omit [Dvd R] [GcdOps R] in
 /-- A polynomial with no stored terms is zero. -/
 theorem eq_zero_of_size {f : MvPoly n R cmp} (h : f.terms.size = 0) : f = 0 :=
@@ -1293,6 +1365,33 @@ instance instDecidableDvd [LawfulGcdOps R] (g f : MvPoly n R cmp) :
 value zero. -/
 instance instDiv : Div (MvPoly n R cmp) where
   div f g := (divExact? f g).getD 0
+
+section Ticked
+
+universe v
+
+variable {m : Type u → Type v} [Monad m]
+
+/-- `f / g` in a monad, running `tick` before each monomial of the running remainder
+that the heap division reads (`HeapDiv.divExactHeapM`). Between ticks it does the heap
+operations at one monomial: `collect`, then for a new quotient term the coefficient check
+and the reinsertion of the suspended divisor rows, each heap operation logarithmic in the
+heap size. Listing the divisor's rows before the first tick and converting the quotient
+after the last are linear.
+On the shared host, dividing a 33149-term integer polynomial in two variables by an
+8128-term one (8642 quotient terms) takes 50 to 57 s compiled, with at most about 9 ms
+between ticks. -/
+def divM (tick : m PUnit) (f g : MvPoly n R cmp) : m (MvPoly n R cmp) := do
+  return (← HeapDiv.divExactHeapM tick f g).getD 0
+
+omit [Dvd R] in
+/-- With the trivial tick in `Id`, `divM` is `/`. -/
+theorem divM_id (f g : MvPoly n R cmp) : Id.run (divM (pure PUnit.unit) f g) = f / g := by
+  change _ = (divExact? f g).getD 0
+  rw [HeapDiv.divExact?_eq_heap, ← HeapDiv.divExactHeapM_id]
+  rfl
+
+end Ticked
 
 /-- Total multivariate division cancels every known nonzero exact right
 factor. -/

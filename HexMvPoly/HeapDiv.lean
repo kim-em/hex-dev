@@ -256,6 +256,38 @@ decreasing_by
   have := weight_collect qs g M c₀ H₁ s₁
   omega
 
+section Ticked
+
+universe v
+
+variable {m : Type u → Type v} [Monad m]
+
+/-- `nextLead` in a monad, running `tick` before reading each monomial, so a run
+of monomials whose contributions cancel is polled at every monomial. -/
+def nextLeadM [DecidableEq R] (tick : m PUnit) (qs : Array (Mono n × R)) (g f : MvPoly n R cmp)
+    (fi : Nat) (H : Heap (Entry n)) (susp : List Nat) :
+    m (Option (Mono n × R) × Nat × Heap (Entry n) × List Nat) := do
+  tick
+  match _h : first qs g f fi H susp with
+  | none => pure (none, fi, H, susp)
+  | some (M, c₀, fi₁, H₁, s₁) =>
+      let s := collect qs g M c₀ H₁ s₁
+      if s.1 = 0 then nextLeadM tick qs g f fi₁ s.2.1 s.2.2
+      else pure (some (M, s.1), fi₁, s.2.1, s.2.2)
+termination_by fi + weight qs.size H
+decreasing_by
+  have := first_measure _h
+  have := weight_collect qs g M c₀ H₁ s₁
+  omega
+
+theorem nextLeadM_id [DecidableEq R] (qs : Array (Mono n × R)) (g f : MvPoly n R cmp)
+    (fi : Nat) (H : Heap (Entry n)) (susp : List Nat) :
+    Id.run (nextLeadM (pure PUnit.unit) qs g f fi H susp) = nextLead qs g f fi H susp := by
+  fun_induction nextLead qs g f fi H susp <;> rw [nextLeadM] <;> simp only [pure_bind] <;>
+    split <;> simp_all (config := { zetaDelta := true })
+
+end Ticked
+
 /-- Resume every suspended row at the newest quotient term `qs[k]`. -/
 def resume (qs : Array (Mono n × R)) (g : MvPoly n R cmp) (k : Nat)
     (susp : List Nat) (H : Heap (Entry n)) : Heap (Entry n) :=
