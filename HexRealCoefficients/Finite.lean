@@ -778,10 +778,11 @@ private def tangent {n : Nat} (formula : Hex.RealFormula.QF (n + 1)) : Bool :=
       (q.coeff 2).totalDegree == 0 && (q.coeff 0).totalDegree != 0
 
 /-- The universal quadratics the extended pass sends to cells: a tangent, or a
-single quadratic atom with a coefficient in the coordinates, as in
-`x ^ 2 - π * x + 3`. Direct bounds prove such an atom only when nonlinear
-arithmetic finds the square itself. Several atoms keep direct containment,
-since their cells multiply every atom. -/
+normalized matrix with exactly one atom occurrence, under any Boolean
+connectives and constants, quadratic with a coefficient in the coordinates, as
+in `x ^ 2 - π * x + 3`. Direct containment proves such an atom only when
+`norm_num` and `nlinarith` do. With several atom occurrences this is true only through
+`tangent`. -/
 private def cellQuadratic {n : Nat} (formula : Hex.RealFormula.QF (n + 1)) : Bool :=
   tangent formula || match formula.polys with
     | [atom] =>

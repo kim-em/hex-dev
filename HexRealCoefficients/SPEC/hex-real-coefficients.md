@@ -532,12 +532,17 @@ These need raised `maxHeartbeats` and `maxRecDepth`
 (`conformance/HexRCF/PolynomialTactic.lean`). The method is chosen from the
 syntax and the registered bounds before any search. An explicit equality witness
 always keeps direct containment. Otherwise cells are used for an atom of degree
-above two, a quadratic existential with a nonlinear equation that does not hold
-definitionally at its designated registered witness, and a quadratic existential
+above two, a quadratic existential whose matrix has a nonlinear
+equation or disequation atom and a syntactic `Eq` application in the bound
+variable, not necessarily the same one and found through `¬`, `∧`, `∨`, `↔`
+and nondependent implications, whose sides are not definitionally equal at
+reducible transparency at its designated registered witness (with no
+designated witness, the nonlinear atom alone suffices), and a quadratic existential
 refuted at that witness, either by the bounds (`∃ x, x ^ 2 < π - 3`) or by a
 strict inequality whose sides agree definitionally there (`∃ x, x ^ 2 < π ^ 2`),
-and a universal goal whose matrix is a single quadratic atom with a coefficient
-in the coordinates (`∀ x, x ^ 2 - π * x + 3 > 0`), or that has a quadratic atom
+and a universal goal whose normalized matrix has exactly one atom occurrence,
+under any Boolean connectives and constants, quadratic with a coefficient in
+the coordinates (`∀ x, x ^ 2 - π * x + 3 > 0`), or that has a quadratic atom
 with a rational leading coefficient, a constant term in the coordinates and a
 formally zero discriminant (`∀ x, x ^ 2 - 2 * π * x + π ^ 2 ≥ 0`, once `π` is
 shared), the last two only in the extended pass. After those rules and before
