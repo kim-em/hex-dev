@@ -256,9 +256,11 @@ belong to their shared types under `Hex`, while the frontend is under `Hex.Sturm
 
 ## Failure, termination and completeness
 
-All coefficient arithmetic and decisions are total. The public `Option`
-expresses precisely the query's mathematical domain: nonzero squarefree
-head, strictly ordered endpoints and no finite root endpoints. These guards
+All coefficient arithmetic and decisions are total. The `Option` of `query`
+expresses precisely its mathematical domain: nonzero squarefree
+head, strictly ordered endpoints and no finite root endpoints. The `Option`
+of `queryRootSum` expresses `QueryDomain`, the same guards without
+squarefreeness. These guards
 are checked before constant or zero-query shortcuts. Invalidity is not a
 resource-exhaustion result. A false replay means that the proposed certificate
 failed verification, not that the mathematical query is undefined.
