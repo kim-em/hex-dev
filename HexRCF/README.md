@@ -522,8 +522,10 @@ sorted coverage and cofinal separation. The complete producer caches that root
 list across precision attempts; both builders prepare rational coordinate-sign
 queries once. The bounded builder remains
 available. The tactic also bounds direct bisection and fallback refinement
-through `rcf.algebraic.directDepth` and `rcf.algebraic.maxDoublings`, with
-terminal exhaustion and replay diagnostics. This does not give total
+through `rcf.algebraic.directDepth` and an initial
+`rcf.algebraic.maxDoublings`; an exhausted attempt is retried with twice the
+budget until it succeeds or heartbeats run out, and a rejected fallback
+replay is terminal. This does not give total
 registered-constant search or an unlimited proof elaboration budget.
 
 `SelectedFormula.checkRow` and `checkRowWith` check a complete shared-formula
