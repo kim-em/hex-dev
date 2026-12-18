@@ -16,17 +16,17 @@ Conversions of integers of any size to binary64.
 Above `2 ^ 53` the core `Float.ofNat` and `Float.ofInt` round through the reference model
 `Float.Model.ofScientific`, which shifts the mantissa one bit at a time with a big-integer
 remainder at each step: time quadratic in the bit length, in one step that no heartbeat check
-interrupts. For an integer of `2 ^ 18` bits that is seconds. Every integer of 1024 bits or more
-rounds to an infinity, so `Float.ofLargeNat` and `Float.ofLargeInt` return it directly and
-otherwise call the core conversion: the same result, bit for bit, in time linear in the bit
+interrupts. For an integer of `2 ^ 18` bits that is seconds. Every integer of magnitude at least
+`2 ^ 1024` rounds to an infinity, so `Float.ofLargeNat` and `Float.ofLargeInt` return it directly
+and otherwise call the core conversion: the same result, bit for bit, in time linear in the bit
 length.
 -/
 
-/-- `Float.ofNat n`, returning the infinity directly when `n` has 1024 bits or more. -/
+/-- `Float.ofNat n`, returning the infinity directly when `n` is at least `2 ^ 1024`. -/
 @[inline] def Float.ofLargeNat (n : Nat) : Float :=
-  if n.log2 < 1024 then Float.ofNat n else 1 / 0
+  if n.log2 < 1024 then Float.ofNat n else Float.inf
 
-/-- `Float.ofInt i`, returning the infinity directly when `i` has 1024 bits or more. -/
+/-- `Float.ofInt i`, returning the infinity directly when `|i|` is at least `2 ^ 1024`. -/
 @[inline] def Float.ofLargeInt : Int → Float
   | .ofNat n => Float.ofLargeNat n
   | .negSucc n => Float.neg (Float.ofLargeNat (Nat.succ n))
