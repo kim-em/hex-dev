@@ -68,8 +68,11 @@ fails. Non-rational closed coefficients (`Real.sqrt 2`,
 are refused otherwise.
 
 A false sentence also fails. For a universal the message names a cell where
-the body is false (a dyadic sample, or the isolating interval of a root). For
-an existential it reports that every relevant cell was checked.
+the body is false (a dyadic sample, or the isolating interval of a root). A
+value whose numerator or denominator has more than 4096 bits is shown by its
+sign, five truncated leading digits, decimal exponent and bit lengths, since
+decimal conversion is quadratic and does not poll; the verdict is unchanged.
+For an existential it reports that every relevant cell was checked.
 
 ## The reflected language
 

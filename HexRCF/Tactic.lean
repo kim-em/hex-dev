@@ -224,15 +224,52 @@ private meta def failingCell? (sentence : Sentence) (data : CellsCert) :
       data.signs.evalCellWith? commonPolys formulaPolys sentence data.isolations cell ==
         some false
 
-/-- Render the exact sample or isolating interval attached to a cell. -/
+/-- Bit length above which a diagnostic shows a rational by its leading digits:
+decimal conversion is quadratic in the bit length and does not poll heartbeats or
+cancellation. -/
+private meta def renderBits : Nat := 4096
+
+/-- The five leading decimal digits of `n / d` at decimal exponent `e`, that is
+`⌊n / (d * 10 ^ (e - 4))⌋`. -/
+private meta def leadDigits (n d : Nat) (e : Int) : Nat :=
+  if e ≥ 4 then n / (d * 10 ^ (e - 4).toNat) else n * 10 ^ (4 - e).toNat / d
+
+/-- The decimal exponent `e` of a positive `n / d`, with `10 ^ e ≤ n / d < 10 ^ (e + 1)`:
+the bit lengths give it to within one, and `leadDigits` corrects it. -/
+private meta def decimalExponent (n d : Nat) : Int := Id.run do
+  -- `1292913986 / 2 ^ 32` is `log₁₀ 2` to within `10⁻⁹`.
+  let mut e := ((n.log2 : Int) - d.log2) * 1292913986 / 2 ^ 32
+  for _ in [0:4] do
+    let lead := leadDigits n d e
+    if lead ≥ 100000 then e := e + 1
+    else if lead < 10000 then e := e - 1
+    else break
+  return e
+
+/-- `q` in a diagnostic: exact below `renderBits` bits; otherwise its sign, five
+truncated leading digits, decimal exponent and bit lengths, computed by
+multiplication and division only. -/
+private meta def renderRat (q : Rat) : MessageData :=
+  let n := q.num.natAbs
+  if n.log2 < renderBits && q.den.log2 < renderBits then m!"{q}" else
+  let e := decimalExponent n q.den
+  let lead := leadDigits n q.den e
+  let sign := if q.num < 0 then "-" else ""
+  let size := if q.den == 1 then s!"{n.log2 + 1}-bit integer"
+    else s!"{n.log2 + 1}-bit numerator, {q.den.log2 + 1}-bit denominator"
+  m!"{sign}{lead / 10000}.{lead / 1000 % 10}{lead / 100 % 10}{lead / 10 % 10}{lead % 10}…\
+    e{e} ({size})"
+
+/-- Render the sample or isolating interval attached to a cell (`renderRat`). -/
 private meta def describeCell (data : CellsCert)
     (cell : Cell data.isolations.intervals.size) : MessageData :=
   match cell with
   | .open cut =>
-      m!"open cell at dyadic sample {data.isolations.openPoint cut |>.toRat}"
+      m!"open cell at dyadic sample {renderRat (data.isolations.openPoint cut |>.toRat)}"
   | .root i =>
       let interval := data.isolations.intervals[i]
-      m!"root cell isolated in ({interval.lower.toRat}, {interval.upper.toRat}]"
+      m!"root cell isolated in ({renderRat interval.lower.toRat}, \
+        {renderRat interval.upper.toRat}]"
 
 /-- Diagnostic for a checked false verdict. False results never enter the
 proof-producing path. -/

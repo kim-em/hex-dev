@@ -415,4 +415,15 @@ run_meta do
 #guard_msgs in
 #print axioms pi_square
 
+/-! A refutation sample of more than 4096 bits is shown by its leading digits and bit length: the
+decimal conversion of this `2 ^ 21`-bit sample is quadratic, takes minutes and does not poll. -/
+
+/--
+error: rcf: the goal is false, so no further method was tried.
+  univariate  the universal sentence is false on the open cell at dyadic sample -9.0885…e631305 (2097154-bit integer)
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x + Real.sqrt ((Real.sqrt 4 ^ 256) ^ 256) ^ 64 ≥ 0 := by
+  rcf (methods := [.rcf])
+
 end Hex.RealTactic.Coefficients
