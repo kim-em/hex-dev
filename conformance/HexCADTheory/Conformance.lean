@@ -55,12 +55,12 @@ Covered properties (each an elaboration outcome, so each is checked by a kernel-
   nullified factor or Lazard's certificate cannot state an answer outside its projection
   factors; the cause of a fallback is inferred from the input, not traced (`#guard_msgs` on
   the `trace.cad` line `certified under …` of each `by cad` proof in the operator section)
-- `checkQE_formula` applied to the checked certificate of an elimination type-checks as a
-  first-order equivalence of `Prenex.formula` and `QF.formula` (the `by cad_formula` proofs)
 - with a small `maxHeartbeats`, `cad` reports the timeout at `cad` (`#guard_msgs` on the
   deterministic-timeout error)
 - with `maxHeartbeats` 0 (no heartbeat limit), `cad` still decides a goal (the `by cad` proof of
   `x ^ 2 + y ^ 2 ≥ 2 * x * y` under `set_option maxHeartbeats 0`)
+- `checkQE_formula` applied to the checked certificate of an elimination type-checks as a
+  first-order equivalence of `Prenex.formula` and `QF.formula` (the `by cad_formula` proofs)
 
 Covered edge cases:
 - sentences (no parameters), true and false, and a sentence eliminated to a quantifier-free
