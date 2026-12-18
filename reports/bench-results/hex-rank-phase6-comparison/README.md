@@ -574,7 +574,7 @@ and `HexPoly/Operations.lean`); the first step reproduces it clearly only at 128
 eligible pair at 32 or 64 at this load. It was not profiled, so the mechanism
 is not established. The coordinator accepted it as a constant factor
 attributed to the dependency step, not a HexRank change (coordinator ruling,
-2026-12-18 00:27Z); the dependency step is followed up in its own issue.
+2026-12-18 00:27Z); the dependency step is followed up in #11843.
 
 ## Data
 
