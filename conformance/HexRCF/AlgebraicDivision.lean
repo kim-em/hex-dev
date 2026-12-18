@@ -155,6 +155,17 @@ when its selected generator belongs to the earlier single-coefficient path. -/
 theorem direct_selected_positive : ∀ x : ℝ,
     x ^ 2 + directSelected.toReal > 0 := by rcf
 
+/-- A closed rational inverse outside every coordinate is a rational division. -/
+theorem rational_inverse : ∀ x : ℝ, x + (2 : ℝ)⁻¹ + Real.sqrt 2 > x := by rcf
+
+theorem rational_inverse_nested : ∀ x : ℝ,
+    x * (3 + (2 : ℝ)⁻¹)⁻¹ + Real.sqrt 2 > x * (2 / 7) := by rcf
+
+/-- error: rcf: symbolic or non-rational coefficient
+  √2 -/
+#guard_msgs in
+example : ∀ x : ℝ, x + (0 : ℝ)⁻¹ + Real.sqrt 2 > x := by rcf
+
 /-- error: rcf: the universal sentence is false on the prepared cells -/
 #guard_msgs in
 example : ∀ x : ℝ, x / Real.sqrt 2 = Real.sqrt 2 * x := by rcf

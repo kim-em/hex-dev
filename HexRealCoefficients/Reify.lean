@@ -427,11 +427,19 @@ def lowerWithProof (registered : Array Expr) (source : Expr) : MetaM (Expr × Ex
   return (lowered, ← lowerProof source lowered proofs)
 
 /-- Replace variable-dependent division by multiplication with a closed
-reciprocal. Original guards were collected before this conversion. -/
+reciprocal, and a closed inverse `c⁻¹` without named sources, which is not a
+coordinate, by the rational division `1 / c` the shared reifier reads. Original
+guards were collected before this conversion. -/
 private def normalize (registered : Array Expr) (source : Expr) : MetaM Expr := do
   let cache ← IO.mkRef ({} : ExprMap Bool)
   Prod.fst <$> Meta.transformWithCache source {} (pre := fun e => do
-    if isClosed e && (← isReal e) then return .done e
+    if isClosed e && (← isReal e) then
+      if ← hasNamedSource cache registered e then return .done e
+      if e.isAppOfArity ``Inv.inv 3 then
+        let a : Q(ℝ) := e.appArg!
+        unless ← isDefEq e q($a⁻¹) do return .done e
+        return .continue (some q(1 / $a))
+      return .continue
     if e.isAppOfArity ``HDiv.hDiv 6 && (← isReal e) then
       let args := e.getAppArgs
       let a : Q(ℝ) := args[4]!

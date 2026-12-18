@@ -77,7 +77,8 @@ collection then abstracts each maximal closed term that syntactically contains
 a named source as one parameter, including any quotient inside it, so
 `π + 1 / 2`, `Real.sqrt 2 + Real.sqrt 3` and `(4 - Real.pi)⁻¹` are single
 coordinates, and so is `Real.sqrt 4` although its value is rational; rational
-arithmetic outside those coordinates stays with the shared reifier. When these coordinates fail, the registered-constant handler (see
+arithmetic outside those coordinates stays with the shared reifier, and a closed rational inverse `c⁻¹` there is
+read as the rational division `1 / c` after its guard is inventoried. When these coordinates fail, the registered-constant handler (see
 [Registered closed constants](#registered-closed-constants)) retries once with
 *shared* registered subjects split, so every goal the maximal coordinates prove
 keeps that proof. A shared subject is an occurrence of a registered subject
