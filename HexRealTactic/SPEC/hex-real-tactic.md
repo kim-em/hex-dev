@@ -135,6 +135,43 @@ prenex to one block of `∀`, which dispatch leaves to the complete methods. A g
 through may still be refused by the method, which then fails at the method's
 own reifier.
 
+## Universal conjunctions
+
+Before the shape pass, when no method is pinned, a goal
+`∀ x₁ … xₖ : ℝ, A₁ ∧ … ∧ Aₙ` (at least one binder, every binder over `ℝ`,
+the body a tree of `∧`) is split into the goals `∀ x₁ … xₖ, Aᵢ`, each
+dispatched as below; the other goals are kept. A conjunct that is again such
+a block is split in turn, under the binders of both blocks. Splitting needs
+every conjunct to have no quantifier of its own, read syntactically: an `∃`,
+a dependent `∀`, or a `∀` over `ℝ`, used or not, that does not open such a
+block. Otherwise, and for a goal that opens with `∃`, mixes quantifiers or
+has an antecedent before the conjunction, the goal is dispatched whole. The
+scan and the assembly remember each subterm, so a goal built with sharing is
+read once and a repeated conjunct is proved once. The proofs are joined by
+`And.intro` under one `fun x₁ … xₖ`, so the kernel checks `n` small
+certificates in place of one joint certificate, which for the univariate
+method grows quadratically in `n` (#11902).
+
+The goal is the conjunction of its conjuncts, so it is proved exactly when
+each one is. The first conjunct that fails ends the tactic, restoring the
+state before the split, and the error names it, by its position among the
+distinct conjuncts and its statement, above that conjunct's own report. The
+head says how that report ends: `is false, so the goal is false` for a false
+verdict that ended the conjunct's dispatch (§ Dispatch), `is not proved: it
+ran out of heartbeats` or `is not proved: it reached a fixed limit` for those
+stops, and `is not proved` otherwise.
+Under a nonzero `maxHeartbeats` the conjuncts share one budget, counted from
+the start of the split: each is dispatched with what the earlier ones left
+in place of the whole limit, so no conjunct starts once the limit is spent,
+and no attempt on a conjunct runs longer than what remained when the
+conjunct started, in the elaborator or in a method's kernel check of an
+auxiliary declaration, never above a lower `maxHeartbeats` option set
+inside the proof; the kernel check of the finished proof reads the caller's
+limit, as for an unsplit goal. Heartbeat exhaustion anywhere in a conjunct's
+dispatch is that conjunct's failure. A conjunct reached with less than the
+kernel's unit of 1000 heartbeats left is not tried, and the error says so.
+Under `maxHeartbeats 0`, each conjunct is dispatched as an unsplit goal is.
+
 ## Dispatch
 
 Dispatch tries the applicable allowed methods in the order below. Each

@@ -854,12 +854,171 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
   for line in advised do out := out ++ s!"\n{line}"
   throwError out
 
+/-! ## Splitting a universal conjunction -/
+
+/-- What a split remembers, keyed by subterm so that a goal built with sharing is read once:
+the shape of each subterm, whether each subterm is free of quantifiers, the proof of each
+conjunct at each binder depth, and the conjuncts' goals. -/
+structure SplitCache where
+  shapes : Std.HashMap Expr Bool := {}
+  free : Std.HashMap Expr Bool := {}
+  proofs : Std.HashMap (Expr × Nat) Expr := {}
+  leaves : Array MVarId := #[]
+
+/-- A split's scan and assembly. -/
+abbrev SplitM := StateRefT SplitCache MetaM
+
+/-- Whether `p`, under the binders of the leading block, is a conjunct that splitting keeps
+whole: it has no quantifier of its own, so that its conjunct goal has the block's prefix only.
+The test is syntactic: `Exists`, a dependent `∀`, or a `∀` over `ℝ` written as such, used or
+not, is a quantifier; a non-dependent arrow, as in `¬A` or `A → B`, is not. -/
+partial def splitLeaf (p : Expr) : SplitM Bool := do
+  if let some b := (← get).free[p]? then return b
+  Core.checkSystem "rcf split"
+  let b ← match p with
+    | .const n _ => pure (n != ``Exists)
+    | .forallE _ ty b _ =>
+      if b.hasLooseBVar 0 || ty.consumeMData.isConstOf ``Real then pure false
+      else if ← splitLeaf ty then splitLeaf b else pure false
+    | .app f a | .lam _ f a _ => if ← splitLeaf f then splitLeaf a else pure false
+    | .letE _ t v b _ =>
+      if ← splitLeaf t then (if ← splitLeaf v then splitLeaf b else pure false) else pure false
+    | .mdata _ e | .proj _ _ e => splitLeaf e
+    | _ => pure true
+  modify fun s => { s with free := s.free.insert p b }
+  return b
+
+/-- Whether `p` is a block of `∀` over `ℝ` whose body is a conjunction, with conjuncts that
+`splitLeaf` keeps whole or that are again such a block. -/
+partial def splitShape (p : Expr) : SplitM Bool := do
+  if let some b := (← get).shapes[p]? then return b
+  Core.checkSystem "rcf split"
+  let b ← match p with
+    | .forallE _ ty body _ => if ← isReal ty then splitShape body else pure false
+    | .mdata _ e => splitShape e
+    | _ =>
+      let (``And, #[a, b]) := p.getAppFnArgs | pure false
+      -- A conjunction is split, or the goal is kept whole: a conjunction that is not such a
+      -- block has a conjunct with a quantifier, and `splitLeaf` would reject it too.
+      let conjunct (c : Expr) : SplitM Bool := do
+        let c' := c.consumeMData
+        if c'.isAppOfArity ``And 2 then return ← splitShape c
+        if c'.isForall then
+          if ← splitShape c then return true
+        splitLeaf c
+      if ← conjunct a then conjunct b else pure false
+  modify fun s => { s with shapes := s.shapes.insert p b }
+  return b
+
+/-- The proof of `p`, under the binders `bs` (outermost first) of the enclosing blocks, from a
+fresh goal `∀ bs, Aᵢ` for each distinct conjunct `Aᵢ`: the conjunction is assembled by
+`And.intro` under the binders, and a nested block of `∀` becomes a `fun`. The conjuncts' goals
+are applied to the bound variables, so that assigning them beta-reduces each once. A subterm
+met again at the same depth reuses its proof. -/
+partial def splitProof (bs : Array (Name × Expr × BinderInfo)) (p : Expr) : SplitM Expr := do
+  if let some e := (← get).proofs[(p, bs.size)]? then return e
+  Core.checkSystem "rcf split"
+  let leaf : SplitM Expr := do
+    let ty := bs.foldr (fun (n, t, bi) acc => .forallE n t acc bi) p
+    let m ← mkFreshExprSyntheticOpaqueMVar ty
+    modify fun s => { s with leaves := s.leaves.push m.mvarId! }
+    return mkAppN m ((List.range bs.size).reverse.map Expr.bvar).toArray
+  let e ← match p with
+    | .mdata _ e => splitProof bs e
+    | .forallE n ty body bi =>
+      if ← splitShape p then pure (.lam n ty (← splitProof (bs.push (n, ty, bi)) body) bi)
+      else leaf
+    | _ =>
+      let (``And, #[a, b]) := p.getAppFnArgs | leaf
+      pure (mkApp4 (mkConst ``And.intro) a b (← splitProof bs a) (← splitProof bs b))
+  modify fun s => { s with proofs := s.proofs.insert (p, bs.size) e }
+  return e
+
+/-- Run `x`, a conjunct's dispatch, with `left` heartbeats (in Core's units, at least `1000`):
+the counter starts afresh, the elaborator's limit is `left`, and the `maxHeartbeats` option, which
+the kernel reads for the checks that methods run on auxiliary declarations, is `left / 1000`, or
+the option's value if that is lower and nonzero. -/
+def conjunctBudget {α : Type} (left : Nat) (x : TacticM α) : TacticM α := do
+  let option := maxHeartbeats.get (← getOptions)
+  let kernel := if option == 0 then left / 1000 else min option (left / 1000)
+  withOptions (maxHeartbeats.set · kernel) <|
+    withTheReader Core.Context (fun c => { c with maxHeartbeats := left }) (withCurrHeartbeats x)
+
+/-- Prove a goal `∀ x₁ … xₖ : ℝ, A₁ ∧ … ∧ Aₙ` by proving each `∀ x₁ … xₖ, Aᵢ` with `dispatch`,
+or return `false` if the goal has another shape. Conjuncts that are again such blocks are
+split too. The conjuncts' proofs are joined under the binders, so the kernel checks `n` small
+certificates in place of one joint certificate, which for the univariate method grows
+quadratically in `n`.
+
+The goal is the conjunction of its conjuncts, so it fails when one of them does, and the first
+failure is the error, naming that conjunct by its position among the distinct conjuncts. A
+failure restores the state before the split. Under a nonzero `maxHeartbeats` the conjuncts share
+one budget, counted from the start of the split: each is dispatched with what the earlier ones
+left in place of the whole limit, so no conjunct starts once the limit is spent, and no attempt
+on a conjunct runs longer than what remained when the conjunct started, in the elaborator or
+in a kernel check of an auxiliary declaration. Under `maxHeartbeats 0`, each conjunct is
+dispatched as an unsplit goal is. The other goals are kept. -/
+def splitDispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
+    TacticM Bool := do
+  let limit := (← readThe Core.Context).maxHeartbeats
+  let start ← IO.getNumHeartbeats
+  let saved ← saveState
+  let goal ← getMainGoal
+  let rest := (← getGoals).drop 1
+  let some (proof, leaves) ← goal.withContext do
+      let target ← instantiateMVars (← goal.getType)
+      unless target.consumeMData.isForall do return none
+      let (proof?, cache) ← (do
+          unless ← splitShape target do return none
+          return some (← splitProof #[] target)).run {}
+      return proof?.map (·, cache.leaves)
+    | return false
+  let n := leaves.size
+  trace[rcf.dispatch] "split: {n} conjuncts"
+  for h : i in [:n] do
+    let leaf := leaves[i]
+    let statement : MetaM MessageData := leaf.withContext do
+      return indentD (← ppExpr (← leaf.getType))
+    -- A failure restores the state before the split, so no conjunct's goal is left behind.
+    let fail (msg : MessageData) : TacticM Unit := do
+      let msg ← addMessageContext msg
+      saved.restore
+      throwError msg
+    -- What is left of the budget, which must be at least the kernel's unit of `1000`.
+    let left := limit - ((← IO.getNumHeartbeats) - start)
+    if limit != 0 && left < 1000 then
+      fail m!"rcf: conjunct {i + 1} of {n} was not tried: the split had used the goal's budget \
+        of maxHeartbeats {limit / 1000}.{← statement}"
+    setGoals [leaf]
+    let run := dispatch cfg stx hints
+    -- Heartbeat exhaustion outside the methods' attempts, as in dispatch's shape scan, is
+    -- caught here too, so that the error names the conjunct. Interrupts propagate.
+    tryCatchRuntimeEx (if limit == 0 then run else conjunctBudget left run)
+      fun e => do
+        if e.isInterrupt then throw e
+        -- The head names how the conjunct's own report below ends: a false verdict that ended
+        -- its dispatch, heartbeat exhaustion, or a fixed limit.
+        let report ← (← addMessageContext e.toMessageData).toString
+        let head := (report.splitOn "\n").headD ""
+        let how := if report.startsWith "rcf: the goal is false" then
+            "is false, so the goal is false"
+          else if e.isMaxHeartbeat || (head.splitOn "ran out of heartbeats").length > 1 then
+            "is not proved: it ran out of heartbeats"
+          else if (report.splitOn "(fixed limit)").length > 1 then
+            "is not proved: it reached a fixed limit"
+          else "is not proved"
+        fail m!"rcf: conjunct {i + 1} of {n} {how}:{← statement}\n{e.toMessageData}"
+  goal.assign proof
+  setGoals rest
+  return true
+
 /-- Prove a real-arithmetic goal with the cheapest decision procedure that applies: the
 univariate `rcf`, `psatz`, `virtual_subst`, `nra` or `cad`, falling through to the next when one
 fails. `(method := .cad)` runs one method only; `(methods := [.nra, .cad])` restricts the methods
 tried; `[h₁, …]` lists the hypotheses for `psatz` and `virtual_subst`, which otherwise receive
 those that `nra` and `cad` use.
-`set_option trace.rcf.dispatch true` shows the methods tried and their times.
+`set_option trace.rcf.dispatch true` shows the methods tried and their times. Unless a method
+is pinned, `∀ x₁ … xₖ : ℝ, A₁ ∧ … ∧ Aₙ` is proved one conjunct at a time (`splitDispatch`).
 
 This syntax has higher priority than the univariate `rcf` of `HexRCF`, so it takes over every
 `rcf` parsed where this module is imported. Syntax quoted as `(tactic| rcf)` by a module that
@@ -870,6 +1029,8 @@ syntax (name := rcf) (priority := high) "rcf" optConfig (" [" term,* "]")? : tac
   let cfg ← elabConfig stx[1]
   let hints ← if stx[2].isNone then pure none else
     some <$> stx[2][1].getSepArgs.mapM fun t => elabTerm t none
+  if cfg.method == .auto then
+    if ← splitDispatch cfg stx hints then return
   dispatch cfg stx hints
 
 end Hex.RealTactic

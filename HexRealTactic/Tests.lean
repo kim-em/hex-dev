@@ -1199,4 +1199,128 @@ example : True := by
         throwError "stage under 1234 (final {final}): {(max, option)}"
   trivial
 
+-- A conjunct of a split runs with what is left of the budget, for the elaborator and the
+-- kernel, and keeps a lower `maxHeartbeats` option set inside the proof.
+open Lean Elab Tactic in
+set_option maxHeartbeats 100000 in
+example : True := by
+  run_tac do
+    let before ← IO.getNumHeartbeats
+    let seen : TacticM (Nat × Nat × Bool) := do
+      let ctx ← readThe Core.Context
+      return (ctx.maxHeartbeats, maxHeartbeats.get (← getOptions), ctx.initHeartbeats ≥ before)
+    let left ← conjunctBudget 500000 seen
+    unless left == (500000, 500, true) do throwError "conjunct with 500000 left: {left}"
+    let lower ← withOptions (maxHeartbeats.set · 100) <| conjunctBudget 500000 seen
+    unless lower == (500000, 100, true) do throwError "under a lower option: {lower}"
+  trivial
+
+/-! ## Universal conjunctions
+
+`∀ x₁ … xₖ : ℝ, A₁ ∧ … ∧ Aₙ` is proved one conjunct at a time (#11902). -/
+
+/-- A hundred conjuncts: one certificate for all of them would cost the kernel about twelve
+seconds, a hundred small ones well under one. -/
+example : ∀ x : ℝ,
+    0 < x * x + 1 ∧ 0 < x * x + 2 ∧ 0 < x * x + 3 ∧ 0 < x * x + 4 ∧ 0 < x * x + 5 ∧
+    0 < x * x + 6 ∧ 0 < x * x + 7 ∧ 0 < x * x + 8 ∧ 0 < x * x + 9 ∧ 0 < x * x + 10 ∧
+    0 < x * x + 11 ∧ 0 < x * x + 12 ∧ 0 < x * x + 13 ∧ 0 < x * x + 14 ∧ 0 < x * x + 15 ∧
+    0 < x * x + 16 ∧ 0 < x * x + 17 ∧ 0 < x * x + 18 ∧ 0 < x * x + 19 ∧ 0 < x * x + 20 ∧
+    0 < x * x + 21 ∧ 0 < x * x + 22 ∧ 0 < x * x + 23 ∧ 0 < x * x + 24 ∧ 0 < x * x + 25 ∧
+    0 < x * x + 26 ∧ 0 < x * x + 27 ∧ 0 < x * x + 28 ∧ 0 < x * x + 29 ∧ 0 < x * x + 30 ∧
+    0 < x * x + 31 ∧ 0 < x * x + 32 ∧ 0 < x * x + 33 ∧ 0 < x * x + 34 ∧ 0 < x * x + 35 ∧
+    0 < x * x + 36 ∧ 0 < x * x + 37 ∧ 0 < x * x + 38 ∧ 0 < x * x + 39 ∧ 0 < x * x + 40 ∧
+    0 < x * x + 41 ∧ 0 < x * x + 42 ∧ 0 < x * x + 43 ∧ 0 < x * x + 44 ∧ 0 < x * x + 45 ∧
+    0 < x * x + 46 ∧ 0 < x * x + 47 ∧ 0 < x * x + 48 ∧ 0 < x * x + 49 ∧ 0 < x * x + 50 ∧
+    0 < x * x + 51 ∧ 0 < x * x + 52 ∧ 0 < x * x + 53 ∧ 0 < x * x + 54 ∧ 0 < x * x + 55 ∧
+    0 < x * x + 56 ∧ 0 < x * x + 57 ∧ 0 < x * x + 58 ∧ 0 < x * x + 59 ∧ 0 < x * x + 60 ∧
+    0 < x * x + 61 ∧ 0 < x * x + 62 ∧ 0 < x * x + 63 ∧ 0 < x * x + 64 ∧ 0 < x * x + 65 ∧
+    0 < x * x + 66 ∧ 0 < x * x + 67 ∧ 0 < x * x + 68 ∧ 0 < x * x + 69 ∧ 0 < x * x + 70 ∧
+    0 < x * x + 71 ∧ 0 < x * x + 72 ∧ 0 < x * x + 73 ∧ 0 < x * x + 74 ∧ 0 < x * x + 75 ∧
+    0 < x * x + 76 ∧ 0 < x * x + 77 ∧ 0 < x * x + 78 ∧ 0 < x * x + 79 ∧ 0 < x * x + 80 ∧
+    0 < x * x + 81 ∧ 0 < x * x + 82 ∧ 0 < x * x + 83 ∧ 0 < x * x + 84 ∧ 0 < x * x + 85 ∧
+    0 < x * x + 86 ∧ 0 < x * x + 87 ∧ 0 < x * x + 88 ∧ 0 < x * x + 89 ∧ 0 < x * x + 90 ∧
+    0 < x * x + 91 ∧ 0 < x * x + 92 ∧ 0 < x * x + 93 ∧ 0 < x * x + 94 ∧ 0 < x * x + 95 ∧
+    0 < x * x + 96 ∧ 0 < x * x + 97 ∧ 0 < x * x + 98 ∧ 0 < x * x + 99 ∧ 0 < x * x + 100 := by rcf
+
+example : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y ∧ x ^ 2 + 1 > 0 := by rcf
+/-- A conjunct that is again a universal conjunction is split too. -/
+example : ∀ x : ℝ, x ^ 2 + 1 > 0 ∧ ∀ y : ℝ, (x - y) ^ 2 ≥ 0 ∧ y ^ 2 + 1 > 0 := by rcf
+/-- A goal that is not a conjunction is unchanged. -/
+example : ∀ x : ℝ, (x ^ 2 - 2) ^ 8 + (x - 1) ^ 6 + 1 > 0 := by rcf
+
+-- A false conjunct is the error, by its position.
+/--
+error: rcf: conjunct 2 of 3 is false, so the goal is false:
+  ∀ (x : ℝ), x ^ 2 > 0
+rcf: the goal is false, so no further method was tried.
+  univariate  the universal sentence is false on the root cell isolated in (-2, 2]
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + 1 > 0 ∧ x ^ 2 > 0 ∧ x ^ 2 + 2 > 0 := by rcf
+
+-- A conjunct with a quantifier of its own, here `∃`, leaves the goal whole.
+/--
+error: rcf: the goal is false, so no further method was tried.
+  virtual_subst  the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + 1 > 0 ∧ ∃ y : ℝ, y * y < x := by rcf
+
+-- A failing conjunct of a nested block is named with the binders of both blocks.
+/--
+error: rcf: conjunct 3 of 3 is false, so the goal is false:
+  ∀ (x y : ℝ), y ^ 2 > 0
+rcf: the goal is false, so no further method was tried.
+  psatz          no Positivstellensatz certificate within the search budget
+  virtual_subst  the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + 1 > 0 ∧ ∀ y : ℝ, (x - y) ^ 2 ≥ 0 ∧ y ^ 2 > 0 := by rcf
+
+-- With a hypothesis, a conjunct's false verdict does not decide it, and the head says so.
+/--
+error: rcf: conjunct 2 of 2 is not proved:
+  ∀ (x : ℝ), x ^ 2 > a
+rcf: no method proved the goal.
+  psatz          no Positivstellensatz certificate within the search budget
+  virtual_subst  the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
+  nra            the goal is false; the search found a counterexample: a = 1, x = 0
+  cad            the goal is false for some value of the parameters
+  univariate     not applicable: the goal mentions 1 real variable(s) of the local context
+The goal may be false: nra reports a false verdict under the hypotheses it reads. With hypotheses or hints, `rcf` does not take one method's false verdict as final.
+-/
+#guard_msgs in
+example (a : ℝ) (_h : a > 0) : ∀ x : ℝ, x ^ 2 + a > 0 ∧ x ^ 2 > a := by rcf
+
+/-- The conjuncts see the local context. -/
+example (a : ℝ) (h : a > 0) : ∀ x : ℝ, x ^ 2 + a > 0 ∧ a * x ^ 2 ≥ 0 := by rcf
+
+/-- The other goals are kept. -/
+example : (∀ x : ℝ, x ^ 2 + 1 > 0 ∧ x ^ 2 + 2 > 0) ∧ True := by
+  constructor
+  rcf
+  trivial
+
+open Lean Meta in
+/-- `∀ x : ℝ, Pₙ` with `P₀ := 0 < x * x + 1` and `Pᵢ₊₁ := Pᵢ ∧ Pᵢ`, built with sharing. -/
+meta def sharedConjunction (n : Nat) : MetaM Expr :=
+  withLocalDeclD `x (mkConst ``Real) fun x => do
+    let real := mkConst ``Real
+    let zero ← mkAppOptM ``OfNat.ofNat #[real, mkRawNatLit 0, none]
+    let one ← mkAppOptM ``OfNat.ofNat #[real, mkRawNatLit 1, none]
+    let mut p ← mkAppM ``LT.lt #[zero, ← mkAppM ``HAdd.hAdd #[← mkAppM ``HMul.hMul #[x, x], one]]
+    for _ in [0:n] do p := mkAnd p p
+    mkForallFVars #[x] p
+
+open Lean Elab Term in
+elab "shared_conjunction% " d:num : term => sharedConjunction d.getNat
+
+/-- `2 ^ 40` conjuncts, one of them distinct: the split reads the shared goal once and proves
+the conjunct once. -/
+example : shared_conjunction% 40 := by rcf
+
+/-- So does an antecedent: the conjunction is not the body of the block. -/
+example : ∀ x : ℝ, x > 0 → x ^ 2 > 0 ∧ x + 1 > 0 := by rcf
+
 end Hex.RealTactic.Tests

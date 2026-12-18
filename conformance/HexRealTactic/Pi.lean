@@ -39,7 +39,9 @@ example : ∀ x : ℝ, x ^ 2 - Real.pi * x + 2 > 0 := by rcf
 -- Beside a second atom the quadratic keeps direct bounds, which do not find the
 -- square; without purification the failed search is this method's diagnostic.
 -- Purification makes `π` a variable with `3.14 < ρ₁ < 3.15`, which proves it.
-example : ∀ x : ℝ, x ^ 2 - Real.pi * x + 3 > 0 ∧ x ^ 2 + 1 > 0 := by rcf
+-- The atoms are joined by `∨`: a universal conjunction is split, and each conjunct
+-- is then alone.
+example : ∀ x : ℝ, x ^ 2 - Real.pi * x + 3 > 0 ∨ x ^ 2 + 1 < 0 := by rcf
 
 /--
 error: rcf: no method proved the goal.
@@ -50,6 +52,10 @@ error: rcf: no method proved the goal.
   cad            not applicable: the goal is not polynomial: it contains Real.pi
 -/
 #guard_msgs in
+example : ∀ x : ℝ, x ^ 2 - Real.pi * x + 3 > 0 ∨ x ^ 2 + 1 < 0 := by rcf (purify := false)
+
+-- Split, the quadratic is alone in its conjunct, and the method proves it without
+-- purification.
 example : ∀ x : ℝ, x ^ 2 - Real.pi * x + 3 > 0 ∧ x ^ 2 + 1 > 0 := by rcf (purify := false)
 
 -- Closed comparisons are separated by a rational: `π < 3.15 < √10`, and the false
