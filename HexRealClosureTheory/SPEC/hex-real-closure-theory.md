@@ -306,20 +306,20 @@ persisted split give equal values. `Inclusion.identity_value` and
 `Live.Frame.transport?_comp` composes frame transport when the first transport
 succeeded and the second inclusion sends zero to zero.
 
-The transport covers the supplied suffix and the submitted frame. A context
-records only its predecessors, so a tower built on the split level outside
-that suffix is not rebuilt and needs its own split, and a descriptor outside
-both the suffix and the frame is not revalidated. Cached evidence (sign facts, sample claims, guard lists, certificates) is not
-carried. Evidence binds full context versions and literal operands, so an
-unchanged serialized operand does not make an old packet valid. A value or
-selected-root packet still bound to the old signature is rejected
-(`Context.read_stale`, `Context.readRoot_stale`). Under the new binding,
-`Context.read` decodes a value packet after its binding check, and a
-selected-root payload is accepted only if `Context.readDescriptor` checks its
-replay graph over the new predecessor and `Context.readFrame` finds the supplied
-frame equal to the canonical one. Other evidence is recomputed in the new
-context. The persisted split is available but unconsumed: inversion uses the
-local split.
+The transport covers the supplied suffix and the submitted frame. A context records only its
+predecessors, so a descriptor outside both the suffix and the frame is not revalidated. A tower
+built on the split level outside `later` is not rebuilt by this call; rebuilding it needs that
+branch supplied as a suffix, and `Conversion.refine` with `split.encoding` followed by
+`Conversion.rebuild?` reuses the cofactor and re-encoding computed once. Cached evidence (sign
+facts, sample claims, guard lists, certificates) is not carried. Evidence binds full context
+versions and literal operands, so an unchanged serialized operand does not make an old packet valid.
+A value or selected-root packet still bound to the old signature is rejected (`Context.read_stale`,
+`Context.readRoot_stale`). Under the new binding, `Context.read` checks only the binding and decodes
+a value packet, while a selected-root payload is accepted only if `Context.readDescriptor` checks
+its replay graph over the new predecessor and `Context.readFrame` finds the supplied frame equal to
+the canonical one. `Split.build?` returns the new head, its re-encoding, the rebuilt suffix and the
+transported frame and no other evidence, so callers must recompute any other evidence they need in
+the new context. The persisted split is available but unconsumed: inversion uses the local split.
 
 For a submitted live frame along any conversion, `Context.transport?_success`
 and `Context.transport?_sound` give the same preservation for a

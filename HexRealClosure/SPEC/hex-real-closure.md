@@ -349,21 +349,21 @@ on a constant gcd and on a failed re-encoding, reconstruction or descriptor
 revalidation. The returned `Split` holds the new head, the re-encoding, the
 rebuilt suffix and the transported frame together.
 
-`Split.inclusion` maps every value and polynomial of the old final context,
-submitted or not, into the new one; root descriptors outside the suffix are
-carried only when submitted in the frame. A tower built on the split level outside `later` is not
-rebuilt and needs its own split. Old contexts and values keep their meaning.
-At the split level an old value is repacked from its stored polynomial at the
-re-encoded root (`Context.refine_transport`); at each later level the stored
-polynomial's coefficients are mapped first and then repacked
-(`Conversion.adjoinCached`, used by `Conversion.rebuild?`). Cached evidence (sign facts, sample claims, guard lists, certificates) is not
-carried: `Live.Frame` has no field for it. A value or selected-root packet still
-bound to the old signature is rejected (`Context.read_stale`,
-`Context.readRoot_stale`). Under the new binding, `Context.read` decodes a value
-packet after its binding check, and a selected-root payload is accepted only if
-`Context.readDescriptor` checks its replay graph over the new predecessor and
-`Context.readFrame` finds the supplied frame equal to the canonical one. Other
-evidence is recomputed in the new context.
+`Split.inclusion` maps every value and polynomial of the old final context, submitted or not, into the
+new one; root descriptors outside the suffix are carried only when submitted in the frame. A tower built
+on the split level outside `later` is not rebuilt by this call; rebuilding it needs that branch supplied
+as a suffix, and `Conversion.refine` with `split.encoding` followed by `Conversion.rebuild?` reuses the
+cofactor and re-encoding computed once. Old contexts and values keep their meaning. At the split level
+an old value is repacked from its stored polynomial at the re-encoded root (`Context.refine_transport`);
+at each later level the stored polynomial's coefficients are mapped first and then repacked
+(`Conversion.adjoinCached`, used by `Conversion.rebuild?`). Cached evidence (sign facts, sample claims,
+guard lists, certificates) is not carried: `Live.Frame` has no field for it. A value or selected-root
+packet still bound to the old signature is rejected (`Context.read_stale`, `Context.readRoot_stale`).
+Under the new binding, `Context.read` checks only the binding and decodes a value packet, while a
+selected-root payload is accepted only if `Context.readDescriptor` checks its replay graph over the new
+predecessor and `Context.readFrame` finds the supplied frame equal to the canonical one. `Split.build?`
+returns the new head, its re-encoding, the rebuilt suffix and the transported frame and no other
+evidence, so callers must recompute any other evidence they need in the new context.
 The persisted split is available but unconsumed: `inv` uses only the local
 split, and hex-real-coefficients, the only consumer of this library, uses
 gathering (`Shared.gather?`).
@@ -942,7 +942,7 @@ below are its supporting clauses.
 | `Context.readRoot_data`, `readRootSet_data`, `Catalog.restoreRoot_origin`, `restoreRootSet_origin` | Complete structured packets preserve root kinds, canonical descriptors/children, predecessor identity, positive multiplicities, literal order and `all`, including freshly reconstructed predecessors. |
 | `Context.readRootBytes_write`, `readRootSetBytes_write`, `Catalog.restoreRootText_origin`, `restoreRootSetText_origin`, `restoreElementText_origin`, `restorePolynomialText_origin` | Shared byte/text readers return exact native roots, root sets, values and polynomials under the lexical policy and availability of the validated origin base. Stale predecessors are rejected by `Context.readRootBytes_stale` and `readRootSetBytes_stale`. |
 | `Tower.Model.refine_value`, `refine_compare`, `refine_root`; `Tower.Context.enlarge?_preserves`, `enlarge?_ordered`, `enlarge?_hom`; `Tower.Context.transport?_success`, `transport?_sound`; `Tower.Conversion.Model.comp_target`; `Tower.Inclusion.Model.value`, `Inclusion.Model.compare` | A checked refinement, a revalidated later descriptor, a rebuilt suffix and a supplied inclusion preserve interpretations, selected roots and order; a composite conversion targets the composite model. Given a `Conversion.Model` into a real closed ordered field, transport of a submitted live frame succeeds, the interpreted values, interpreted polynomials and selected roots of the transported frame equal those of the submitted frame in order, and the conversion preserves native comparison of every pair of source values. |
-| `Tower.Split.model`, `Split.build?_success`, `Split.build?_spec`, `Split.inv_equal`, `Split.value_inv`; `Tower.Inclusion.comp_value`, `Inclusion.identity_value`, `Live.Frame.transport?_comp` | `Split.model` is an `Inclusion.Model` of `Split.inclusion`, so `Inclusion.Model.value`, `polynomial`, `sign`, `equal` and `compare` hold for every value and polynomial of the old final context. `build?_success`: under a real-closed model, a split succeeds for an operand nonzero at the selected root whose cofactor has smaller degree than the defining polynomial. `build?_spec`: a successful split's head is that cofactor, of positive and strictly smaller degree, and every value, polynomial and root descriptor of the submitted frame keeps its interpretation. `inv_equal` and `value_inv`: transporting a local inverse equals inverting the transported value. Inclusion values compose and have identities; frame transport composes when the first transport succeeded and the second inclusion sends zero to zero. Descriptors outside both the supplied suffix and the submitted frame, and towers outside the suffix, are not transported. A packet with the old binding is rejected; a supplied payload is replayed against the new context; other evidence is recomputed. |
+| `Tower.Split.model`, `Split.build?_success`, `Split.build?_spec`, `Split.inv_equal`, `Split.value_inv`; `Tower.Inclusion.comp_value`, `Inclusion.identity_value`, `Live.Frame.transport?_comp` | `Split.model` is an `Inclusion.Model` of `Split.inclusion`, so `Inclusion.Model.value`, `polynomial`, `sign`, `equal` and `compare` hold for every value and polynomial of the old final context. `build?_success`: under a real-closed model, a split succeeds for an operand nonzero at the selected root whose cofactor has smaller degree than the defining polynomial. `build?_spec`: a successful split's head is that cofactor, of positive and strictly smaller degree, and every value, polynomial and root descriptor of the submitted frame keeps its interpretation. `inv_equal` and `value_inv`: transporting a local inverse equals inverting the transported value. Inclusion values compose and have identities; frame transport composes when the first transport succeeded and the second inclusion sends zero to zero. Descriptors outside both the supplied suffix and the submitted frame, and towers outside the suffix, are not transported. A packet with the old binding is rejected (`Context.read_stale`, `Context.readRoot_stale`); under the new binding `Context.read` checks only the binding and decodes a value packet, and a selected-root payload also needs `Context.readDescriptor` replay over the new predecessor and `Context.readFrame` canonical frame equality. Callers recompute any other evidence they need. |
 | `Yun.decompose_sound` | Exact zero case or the stated product, unit, degree, squarefree and coprime properties. |
 | `Tower.Context.roots_correct` (from `roots_all`, `roots_spec`, `roots_sorted`, `roots?_success`) | `all` iff `F=0`; finite results are strictly increasing, contain exactly all real roots in `R` and carry each root's exact positive multiplicity; the producer succeeds. |
 | `_success` theorems (see the companion's "Complete roots and termination") | Under the premises each theorem states, the producer returns successfully on lawful fields; a spent bisection budget hands over to complete isolation. No finite-bound or rational-separation hypothesis is needed. |
@@ -1128,9 +1128,11 @@ Required fixtures include:
   downstream level, the submitted values, polynomial and root keep their
   equations and order, an unsubmitted old value and the inverse agree through
   `Split.inclusion`, and the old context stays valid. An old value packet and
-  an old selected-root certificate, accepted in the old context, are rejected
-  under the new binding with their binding errors. A constant gcd, and an
-  operand vanishing at the root, return `none`.
+  an old selected-root certificate, accepted in the old context, are rejected in
+  the new context with their original bindings, by their binding errors. The
+  certificate relabelled to the new binding is accepted after replay, and one
+  with contradicted signs is rejected. A constant gcd, and an operand vanishing
+  at the root, return `none`.
 - Non-monic clean `2X²-1`, representatives above its degree, negative leading
   coefficients/scales, clean versus eager arithmetic, recomputed versus
   persistent splitting and equality across different presentations.

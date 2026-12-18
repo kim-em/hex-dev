@@ -2174,19 +2174,19 @@ the defining polynomial, `Split.build?` re-encodes the selected root by that
 cofactor on the same interval, rebuilds the supplied suffix `later` and
 transports the submitted `Live.Frame`. It returns `none` on a constant gcd and
 on a failed re-encoding, reconstruction or descriptor revalidation.
-`Split.inclusion` maps every value and polynomial of the old final context into
-the new one. Descriptors of `later` are revalidated during the rebuild; other
-descriptors move only when submitted, and a tower built on the split level
-outside `later` is not rebuilt. A value or selected-root packet still bound to the old signature is rejected
-(`Context.read_stale`, `Context.readRoot_stale`). Under the new binding,
-`Context.read` decodes a value packet after its binding check, and a
-selected-root payload is accepted only if `Context.readDescriptor` checks its
-replay graph over the new predecessor and `Context.readFrame` finds the supplied
-frame equal to the canonical one. Other evidence is recomputed in the new
-context. The old
-context stays valid. `Split.build?` is available but unconsumed by
-production code: `inv` splits locally, and hex-real-coefficients uses
-gathering.
+`Split.inclusion` maps every value and polynomial of the old final context into the new one.
+Descriptors of `later` are revalidated during the rebuild; other descriptors move only when
+submitted. A tower built on the split level outside `later` is not rebuilt by this call; rebuilding
+it needs that branch supplied as a suffix, and `Conversion.refine` with `split.encoding` followed
+by `Conversion.rebuild?` reuses the cofactor and re-encoding computed once. A value or
+selected-root packet still bound to the old signature is rejected (`Context.read_stale`,
+`Context.readRoot_stale`). Under the new binding, `Context.read` checks only the binding and
+decodes a value packet, while a selected-root payload is accepted only if `Context.readDescriptor`
+checks its replay graph over the new predecessor and `Context.readFrame` finds the supplied frame
+equal to the canonical one. `Split.build?` returns the new head, its re-encoding, the rebuilt
+suffix and the transported frame and no other evidence, so callers must recompute any other
+evidence they need in the new context. The old context stays valid. `Split.build?` is available but
+unconsumed by production code: `inv` splits locally, and hex-real-coefficients uses gathering.
 
 The companion proves success under a real-closed model for an operand nonzero
 at the selected root whose cofactor has smaller degree

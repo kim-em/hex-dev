@@ -129,15 +129,17 @@ exercise provenance checks only, not a full replay soundness theorem.
 
 The experiment demonstrates two-level feasibility. General predecessor-DAG
 recursion, root re-encoding over arbitrary ordered fields, semantic identity
-and composition of transport, and cache/certificate transport are still
-specified production implementation and proof obligations. The prototype's
+and composition of transport, and cache/certificate transport were part of
+its experimental design, not current production requirements; production
+splitting is `Tower.Split.build?` over a supplied suffix and frame. The prototype's
 fixed positive-root selection is not a general Thom implementation.
 
 ## SPEC and implementation boundary
 
 The shared execution contract and all four computational/companion SPEC pairs
 state the selected policy, executable sign/NatCast interface, semantic versus
-literal equality, validated construction and full-context transport obligations.
+literal equality, validated construction and split-transport obligations (a
+supplied suffix and submitted frame, with `Split.model` preserving every old value).
 The first proof slice is rational selected-root zero/arithmetic/sign, then
 inversion/transport and polynomial correspondence. Existing ℝ Sturm results
 support it; they do not prove the general non-Archimedean case.
