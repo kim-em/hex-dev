@@ -127,5 +127,5 @@ a proof term from these theorems, which the kernel checks.
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
 monorepo, not in this published mirror. Contributions are welcome as pull
-requests to the `SPEC/` directory: describe the behaviour you want and leave
-the implementation to the maintainer.
+requests to the `HexVirtualSubst/SPEC/` directory: describe the behaviour you
+want and leave the implementation to the maintainer.

@@ -2192,8 +2192,7 @@ theorem degreeOf_of_isEmpty {n : Nat} (i : Fin n) (q : Poly n) (h : q.terms.isEm
 (`paramsFree_iff`). It collects the atom polynomials that have terms once and, unless there are
 none, queries the degree of each of the `n + 1` parameters on that list: `O(N + (n + 1)·T)` for
 `N` nodes and `T` terms, linear in the dense input, against `Θ((n + 1)·N)` worst-case syntax
-traversal for one `QF.degree` walk per parameter. It lives here, in a precompiled library, until
-HexRealFormula's bulk degree query (#11742) lands. -/
+traversal for one `QF.degree` walk per parameter. It lives here, in a precompiled library. -/
 def paramsFree {n : Nat} (p : QF (n + 2)) : Bool :=
   let ps := p.polys.filter fun q => !q.terms.isEmpty
   ps.isEmpty || (List.finRange (n + 1)).all fun i => ps.all fun q => q.degreeOf i.castSucc == 0
