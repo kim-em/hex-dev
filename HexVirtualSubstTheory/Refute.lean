@@ -35,13 +35,6 @@ theorem holds_nnf (l : List ℝ) (φ : Formula) (pos : Bool) :
     cases pos <;> simp [nnf, holds, ihp, ihq]
     tauto
 
-/-- The cases of `iffCases p q` read `p ∧ q` and `¬p ∧ ¬q`. -/
-theorem holds_iffCases (l : List ℝ) (p q : Formula) :
-    (holds l (iffCases p q).1 ↔ holds l p ∧ holds l q) ∧
-      (holds l (iffCases p q).2 ↔ ¬ holds l p ∧ ¬ holds l q) := by
-  unfold iffCases
-  split <;> refine ⟨?_, ?_⟩ <;> simp only [holds, holds_nnf, Bool.false_eq_true, ↓reduceIte] <;>
-    exact and_comm
 theorem holds_expand (l : List ℝ) (cs : List Formula) :
     (∀ c ∈ expand cs, holds l c) ↔ ∀ c ∈ cs, holds l c := by
   simp only [expand, List.mem_flatMap]
@@ -369,11 +362,11 @@ theorem refute_sound {budget : Budget} :
       have hset : ∀ a, holds (List.ofFn ρ) a → ∀ c ∈ cs.set i a, holds (List.ofFn ρ) c :=
         fun a ha c hc => (List.mem_or_eq_of_mem_set hc).elim (hcs c) (· ▸ ha)
       simp only [holds] at hiff
-      have hc := holds_iffCases (List.ofFn ρ) p q
       by_cases hp : holds (List.ofFn ρ) p
-      · exact refute_sound h.1 ρ ((holds_expand _ _).mpr (hset _ (hc.1.mpr ⟨hp, hiff.mp hp⟩)))
-      · exact refute_sound h.2 ρ ((holds_expand _ _).mpr
-          (hset _ (hc.2.mpr ⟨hp, fun hq => hp (hiff.mpr hq)⟩)))
+      · exact refute_sound h.2 ρ ((holds_expand _ _).mpr (hset _ ⟨hiff.mp hp, hp⟩))
+      · refine refute_sound h.1 ρ ((holds_expand _ _).mpr (hset _ ?_))
+        simp only [holds, holds_nnf, Bool.false_eq_true, ↓reduceIte]
+        exact ⟨hp, fun hq => hp (hiff.mpr hq)⟩
     · rename_i p hi
       simp only [Bool.and_eq_true] at h
       intro hcs

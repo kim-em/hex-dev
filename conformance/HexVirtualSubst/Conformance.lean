@@ -1568,7 +1568,7 @@ private partial def produceRefuteAuxM {m : Type → Type} [Monad m] (tick : m Un
       -- the two cases of a split conjunct
       let cases : Option (Formula × Formula) := match nextSplit cs >>= (cs[·]?) with
         | some (.or p q) => some (p, q)
-        | some (.iff p q) => some (iffCases p q)
+        | some (.iff p q) => some (.and (nnf false p) (nnf false q), .and q p)
         | _ => none
       match nextSplit cs, cases with
       | some i, some (p, q) =>
@@ -1621,8 +1621,8 @@ private partial def produceAux {M : Type → Type} [Monad M] (tick : M Unit) (n 
     match cs[i]? with
     | some (.or p q) => return ← both i (expand (cs.set i p)) (expand (cs.set i q)) work splits
     | some (.iff p q) =>
-      return ← both i (expand (cs.set i (iffCases p q).1))
-        (expand (cs.set i (iffCases p q).2)) work splits
+      return ← both i (expand (cs.set i (.and (nnf false p) (nnf false q))))
+        (expand (cs.set i (.and q p))) work splits
     | _ => return none
   if let some i := splitNe cs then
     let some (.atom p .ne) := cs[i]? | return none
@@ -1728,30 +1728,35 @@ private def orChain (k : Nat) : List Formula :=
 private def iffFirst : List Formula := .iff .tt .ff :: List.replicate 40 (.or .tt .tt)
 #guard (produceRefute {} 0 iffFirst 3).isSome
 #guard (Psatz.produce 0 iffFirst { work := 3 }).isSome
--- `(⊤ ∨ H) ↔ (⊥ ∨ ⊥)`, `H` the conjunction of 40 disjunctions `⊤ ∨ ⊤`: the case `p ∧ q` splits
--- `⊥ ∨ ⊥`, whose two cases close at once, before `⊤ ∨ H`.
+-- `(⊤ ∨ H) ↔ (⊥ ∨ ⊥)`, `H` the conjunction of 40 disjunctions `⊤ ∨ ⊤`: the case
+-- `¬p ∧ ¬q` closes on `⊥`, and the case `q ∧ p` splits `⊥ ∨ ⊥`, whose two cases close at once,
+-- before `⊤ ∨ H`.
 private def iffBuried : List Formula :=
   [.iff (.or .tt ((List.replicate 40 (Kernel.Body.or .tt .tt)).foldr .and .tt)) (.or .ff .ff)]
 #guard (produceRefute {} 0 iffBuried 6).isSome
 #guard (Psatz.produce 0 iffBuried { work := 6 }).isSome
 -- `¬(P ↔ Q)`, `P` a disjunction of 15 copies of `⊥ ∧ ⊥` and `Q = (⊥ ∨ ⊥) ∨ ⊥`: the case
--- `¬q ∧ ¬p` (smaller operand first) reads `Q` before the 15 disjunctions `⊤ ∨ ⊤` of `¬P`.
+-- `¬¬P ∧ ¬Q` reads `P` first and the case `Q ∧ ¬P` reads `Q` before the 15 disjunctions `⊤ ∨ ⊤`
+-- of `¬P`.
 private def iffNeg : List Formula :=
   let P := (List.replicate 14 (Kernel.Body.and .ff .ff)).foldr .or (.and .ff .ff)
   expand [nnf true (.not (.iff P (.or (.or .ff .ff) .ff)))]
 #guard (produceRefute {} 0 iffNeg 80).isSome
 #guard (Psatz.produce 0 iffNeg { work := 80 }).isSome
--- `P ↔ Q` and `Q ↔ P`, `P` the conjunction of 15 disjunctions `⊤ ∨ ⊤` and `Q = (⊥ ∨ ⊥) ∨ ⊥`:
--- each case lists the smaller operand first, so the case `Q ∧ P` splits `Q` before the
--- disjunctions of `P`, and the case `¬Q ∧ ¬P` splits `¬P`.
-private def iffPos (left : Bool) : List Formula :=
+-- `P ↔ Q` with `P` the conjunction of 15 disjunctions `⊤ ∨ ⊤` and `Q` a disjunction of `⊥`s
+-- (`(⊥ ∨ ⊥) ∨ ⊥`, or 31 or 30 of them), and `¬(D ↔ Q)` and `¬(Q ↔ D)` with `D` the disjunction of
+-- 15 copies of `⊥ ∧ ⊥`: the cases `¬p ∧ ¬q` and `q ∧ p` take the same linear work as the cases
+-- of the expansions `(¬p ∨ q) ∧ (¬q ∨ p)` and `(p ∧ ¬q) ∨ (q ∧ ¬p)`. (`Q ↔ P` takes exponential
+-- work in both.)
+private def iffOrder : List Formula :=
   let P := (List.replicate 14 (Kernel.Body.or .tt .tt)).foldr .and (.or .tt .tt)
-  let Q : Formula := .or (.or .ff .ff) .ff
-  expand [nnf true (if left then .iff P Q else .iff Q P)]
-#guard (produceRefute {} 0 (iffPos true) 80).isSome
-#guard (Psatz.produce 0 (iffPos true) { work := 80 }).isSome
-#guard (produceRefute {} 0 (iffPos false) 80).isSome
-#guard (Psatz.produce 0 (iffPos false) { work := 80 }).isSome
+  let D := (List.replicate 14 (Kernel.Body.and .ff .ff)).foldr .or (.and .ff .ff)
+  let Q (m : Nat) : Formula := (List.replicate (m - 1) Kernel.Body.ff).foldr .or .ff
+  let Qs : List Formula := [.or (.or .ff .ff) .ff, Q 31, Q 30]
+  Qs.map (.iff P ·) ++ Qs.flatMap fun Q => [.not (.iff D Q), .not (.iff Q D)]
+#guard iffOrder.all fun φ => (produceRefute {} 0 (expand [nnf true φ]) 100).isSome
+#guard iffOrder.all fun φ => (Psatz.produce 0 (expand [nnf true φ]) { work := 100 }).isSome
+
 
 
 -- The certificate producer, before its quantifiers were kept on a list.
