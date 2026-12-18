@@ -146,12 +146,16 @@ def separableTrial (primitive : ZPoly) (p : Nat) [ZMod64.Bounds p] : Bool :=
   !primitive.isZero && ZPoly.leadingCoeffModP primitive p != 0 &&
     ZPoly.separableModP primitive p
 
+/-- `503`, the second trial modulus, is prime. -/
 theorem prime_503 : Hex.Nat.Prime 503 := Hex.Nat.isPrimeTrial_isPrime (by decide)
 
+/-- `509`, the third trial modulus, is prime. -/
 theorem prime_509 : Hex.Nat.Prime 509 := Hex.Nat.isPrimeTrial_isPrime (by decide)
 
+/-- Machine-word arithmetic modulo `503`. -/
 instance bounds_503 : ZMod64.Bounds 503 := ⟨by decide, by decide⟩
 
+/-- Machine-word arithmetic modulo `509`. -/
 instance bounds_509 : ZMod64.Bounds 509 := ⟨by decide, by decide⟩
 
 /-- A successful trial at a prime shows rational square-freeness. -/
@@ -224,6 +228,7 @@ private theorem squareFreeImage_of_trial {image : ZPoly} {p : Nat} [ZMod64.Bound
   rw [squareFreeImage_eq_decide]
   exact decide_eq_true (squareFreeRat_of_separableTrial hp h)
 
+/-- Compiled code runs `squareFreeImage` as `squareFreeImageFast`. -/
 @[csimp] theorem squareFreeImage_eq_fast : @squareFreeImage = @squareFreeImageFast := by
   funext image
   unfold squareFreeImageFast
@@ -259,6 +264,7 @@ def separableTrialM (tick : m PUnit) (primitive : ZPoly) (p : Nat) [ZMod64.Bound
   else
     pure false
 
+/-- With the trivial tick in `Id`, `separableTrialM` is `separableTrial`. -/
 theorem separableTrialM_id (primitive : ZPoly) (p : Nat) [ZMod64.Bounds p] :
     Id.run (separableTrialM (pure ()) primitive p) = separableTrial primitive p := by
   unfold separableTrialM separableTrial ZPoly.separableModP
