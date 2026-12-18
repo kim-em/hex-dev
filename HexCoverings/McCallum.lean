@@ -8,6 +8,7 @@ module
 
 public import HexCoverings.Resultant
 public import HexCoverings.Refute
+public import HexCoverings.DegreeSort
 
 @[expose] public section
 
@@ -43,7 +44,8 @@ back to Collins' operator (`Hex.CAD.Cert.certify`). The cap does not bound the m
 the members' coefficient lists in it (`members`) are read first. For a canonical member with
 `T` terms in `k + 1` variables and main degree `D`, the compiled split (`bucketsImpl`) costs
 `O(T (k + 1) + D + 1)` list and array operations and materializes `D + 1` slots; the kernel's
-`buckets` additionally walks the bucket list to each term's degree, `O(T D)`. A non-canonical
+`buckets` sorts the terms by that degree instead, `O(T (1 + log R) + D)` list steps for `R` runs
+of descending degree. A non-canonical
 member goes through its dense view instead. -/
 def replayDetSize : Nat := 8
 
@@ -59,8 +61,8 @@ def viewK (k : Nat) (f : KPoly) : DensePoly (Poly k) :=
 
 /-! # Coefficient lists
 
-The checker reads a member's coefficients in its main variable `x_k` off its kernel list, two
-passes over the terms, instead of building its dense view: the denotation, renaming and
+The checker reads a member's coefficients in its main variable `x_k` off its kernel list, by
+sorting its terms by their degree in `x_k`, instead of building its dense view: the denotation, renaming and
 coefficient extraction of `viewK` dominate kernel replay. For a canonical member the lists are
 the kernel lists of the dense view's coefficients (`HexCoveringsTheory.split_eq`). -/
 
@@ -68,15 +70,19 @@ the kernel lists of the dense view's coefficients (`HexCoveringsTheory.split_eq`
 def bucket (k d : Nat) (f : KPoly) : KPoly :=
   f.filterMap fun t => if Nat.beq (t.1.getD k 0) d then some (t.1.take k, t.2) else none
 
+/-- `l` cut or padded with empty lists to length `n`. -/
+def pad (n : Nat) (l : List KPoly) : List KPoly := l.take n ++ List.replicate (n - l.length) []
+
 /-- The coefficients of `f` in `x_k`, constant first: `buckets k f` has length `degIn k f + 1`,
-and its `d`-th entry is `bucket k d f`. One pass finds the degree and a second places each term,
-walking to its entry, so the kernel's cost includes the number of terms times the degree.
-Compiled code uses `bucketsImpl` (`@[csimp]`), which places each term in an array slot: for `T`
-terms of arity `k + 1` and degree `D` it costs `O(T (k + 1) + D + 1)` operations (the exponent
-reads `getD` and `take` included), with no per-term walk. -/
+and its `d`-th entry is `bucket k d f` (`getD_buckets`). The terms are sorted by their degree
+in `x_k` (`Hex.Coverings.DegreeSort.sort`) and grouped in one pass (`DegreeSort.groups`): for
+`T` terms in `R` runs and degree `D` this takes `O(T (1 + log R) + D)` list steps besides
+reading the exponents. Compiled code uses `bucketsImpl` (`@[csimp]`), which places each term in
+an array slot: for `T` terms of arity `k + 1` it costs `O(T (k + 1) + D + 1)` operations (the
+exponent reads `getD` and `take` included). -/
 def buckets (k : Nat) (f : KPoly) : List KPoly :=
-  f.foldr (fun t acc => acc.modify (t.1.getD k 0) ((t.1.take k, t.2) :: ·))
-    (List.replicate (degIn k f + 1) [])
+  pad (degIn k f + 1) (Hex.Coverings.DegreeSort.groups
+    (Hex.Coverings.DegreeSort.sort (f.map fun t => (t.1.getD k 0, (t.1.take k, t.2)))))
 
 /-- `buckets` with the coefficient lists in an array. -/
 def bucketsImpl (k : Nat) (f : KPoly) : List KPoly :=
@@ -90,9 +96,120 @@ private theorem foldr_modify_toList (k : Nat) (f : KPoly) (a : Array KPoly) :
   | nil => rfl
   | cons t f ih => simp only [List.foldr_cons, Array.toList_modify, ih]
 
+private theorem le_foldl_degIn (k : Nat) (f : KPoly) :
+    ∀ d, d ≤ f.foldl (fun d t => max d (t.1.getD k 0)) d ∧
+      ∀ t ∈ f, t.1.getD k 0 ≤ f.foldl (fun d t => max d (t.1.getD k 0)) d := by
+  induction f with
+  | nil => intro d; simp
+  | cons u f ih =>
+    intro d
+    obtain ⟨h1, h2⟩ := ih (max d (u.1.getD k 0))
+    refine ⟨Nat.le_trans (Nat.le_max_left _ _) h1, fun t ht => ?_⟩
+    rcases List.mem_cons.1 ht with rfl | ht
+    · exact Nat.le_trans (Nat.le_max_right _ _) h1
+    · exact h2 t ht
+
+private theorem beq_false {a b : Nat} (h : a ≠ b) : Nat.beq a b = false := by
+  cases hb : Nat.beq a b
+  · rfl
+  · exact absurd (Nat.eq_of_beq_eq_true hb) h
+
+private theorem bucket_cons (k d : Nat) (t : List Nat × Int) (f : KPoly) :
+    bucket k d (t :: f) =
+      if t.1.getD k 0 = d then (t.1.take k, t.2) :: bucket k d f else bucket k d f := by
+  by_cases h : t.1.getD k 0 = d
+  · simp only [bucket, List.filterMap_cons, h, Nat.beq_refl, ite_true]
+  · simp only [bucket, List.filterMap_cons, beq_false h, h, Bool.false_eq_true, ite_false]
+
+private theorem bucket_eq_nil {k d : Nat} {f : KPoly} (hd : degIn k f < d) : bucket k d f = [] := by
+  simp only [bucket, List.filterMap_eq_nil_iff]
+  intro t ht
+  have h1 := (le_foldl_degIn k f 0).2 t ht
+  have h2 : t.1.getD k 0 ≠ d := by unfold degIn at hd; omega
+  simp only [beq_false h2, Bool.false_eq_true, ite_false]
+
+private theorem map_ofDeg (k d : Nat) (f : KPoly) :
+    (Hex.Coverings.DegreeSort.ofDeg d (f.map fun t => (t.1.getD k 0, (t.1.take k, t.2)))).map
+      (·.2) = bucket k d f := by
+  induction f with
+  | nil => rfl
+  | cons t f ih =>
+    rw [bucket_cons, ← ih]
+    simp only [List.map_cons, Hex.Coverings.DegreeSort.ofDeg, List.filter_cons]
+    by_cases h : t.1.getD k 0 = d
+    · simp only [h, beq_self_eq_true, ite_true, List.map_cons]
+    · simp only [beq_false_of_ne h, h, Bool.false_eq_true, ite_false]
+
+private theorem getD_pad (n d : Nat) (l : List KPoly) :
+    (pad n l).getD d [] = if d < n then l.getD d [] else [] := by
+  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, pad, List.getElem?_append,
+    List.length_take]
+  by_cases h1 : d < min n l.length
+  · have hdn : d < n := (Nat.lt_min.1 h1).1
+    rw [ite_eq_left h1, List.getElem?_take, ite_eq_left hdn, ite_eq_left hdn]
+  · rw [ite_eq_right h1, List.getElem?_replicate]
+    by_cases h2 : d < n
+    · have h3 : l.length ≤ d := by omega
+      rw [ite_eq_left h2, List.getElem?_eq_none h3]
+      split <;> rfl
+    · rw [ite_eq_right h2]
+      split <;> rfl
+
+theorem getD_buckets (k : Nat) (f : KPoly) (d : Nat) :
+    (buckets k f).getD d [] = bucket k d f := by
+  rw [buckets, getD_pad]
+  split
+  · rw [Hex.Coverings.DegreeSort.getD_groups (Hex.Coverings.DegreeSort.sorted_sort _),
+      Hex.Coverings.DegreeSort.ofDeg_sort, List.map_reverse, List.reverse_reverse, map_ofDeg]
+  · rw [bucket_eq_nil (by omega)]
+
+theorem length_buckets (k : Nat) (f : KPoly) : (buckets k f).length = degIn k f + 1 := by
+  simp only [buckets, pad, List.length_append, List.length_take, List.length_replicate]
+  omega
+
+private theorem getD_foldr (k : Nat) (f : KPoly) {n : Nat} (hf : ∀ t ∈ f, t.1.getD k 0 < n)
+    (d : Nat) :
+    (f.foldr (fun t acc => acc.modify (t.1.getD k 0) ((t.1.take k, t.2) :: ·))
+      (List.replicate n [])).getD d [] = bucket k d f ∧
+    (f.foldr (fun t acc => acc.modify (t.1.getD k 0) ((t.1.take k, t.2) :: ·))
+      (List.replicate n [])).length = n := by
+  induction f generalizing d with
+  | nil =>
+    refine ⟨?_, by simp⟩
+    simp only [List.foldr_nil, bucket, List.filterMap_nil]
+    rw [List.getD_eq_getElem?_getD]
+    by_cases hd : d < n <;> simp [hd]
+  | cons u f ih =>
+    have ih' := ih (fun t ht => hf t (List.mem_cons_of_mem _ ht))
+    have hu := hf u (List.mem_cons_self ..)
+    simp only [List.foldr_cons]
+    refine ⟨?_, by rw [List.length_modify, (ih' d).2]⟩
+    have hb := bucket_cons k d u f
+    rw [hb, ← (ih' d).1]
+    have hlen := (ih' d).2
+    generalize List.foldr _ _ f = L at hlen ⊢
+    generalize u.1.getD k 0 = i at hu ⊢
+    rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_modify]
+    by_cases he : i = d
+    · subst he
+      rw [List.getElem?_eq_getElem (by omega)]
+      simp
+    · simp only [he, ite_false]
+      cases (L[d]?) <;> rfl
+
 @[csimp] theorem buckets_eq_impl : @buckets = @bucketsImpl := by
   funext k f
-  simp only [buckets, bucketsImpl, foldr_modify_toList, Array.toList_replicate]
+  have hf : ∀ t ∈ f, t.1.getD k 0 < degIn k f + 1 :=
+    fun t ht => Nat.lt_succ_of_le ((le_foldl_degIn k f 0).2 t ht)
+  have himpl : bucketsImpl k f = f.foldr
+      (fun t acc => acc.modify (t.1.getD k 0) ((t.1.take k, t.2) :: ·))
+      (List.replicate (degIn k f + 1) []) := by
+    simp only [bucketsImpl, foldr_modify_toList, Array.toList_replicate]
+  rw [himpl]
+  apply List.ext_getElem
+  · rw [length_buckets, (getD_foldr k f hf 0).2]
+  · intro n h1 h2
+    rw [List.getElem_eq_getD [], getD_buckets, List.getElem_eq_getD [], (getD_foldr k f hf n).1]
 
 /-- `trim` for compiled code, in one pass. -/
 def trimImpl : List KPoly → List KPoly

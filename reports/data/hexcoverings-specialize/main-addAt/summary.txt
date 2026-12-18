@@ -1,0 +1,10 @@
+kernel type-checking ms, median of 2 (A = LiteralSample.specialize at j=1, B = one-pass bucket; same expected-value check)
+D order A B A-B A/B
+8 asc 14.4 10.1 4.3 1.43
+8 desc 15.4 10.0 5.4 1.54
+64 asc 254.0 174.5 79.5 1.46
+64 desc 286.0 168.5 117.5 1.7
+256 asc 4030.0 2870.0 1160.0 1.4
+256 desc 4065.0 2860.0 1205.0 1.42
+1024 asc 73000.0 51400.0 21600.0 1.42
+1024 desc 70450.0 53900.0 16550.0 1.31

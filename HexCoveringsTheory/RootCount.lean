@@ -137,15 +137,16 @@ theorem coeff_ofCoeffs (a : Array ZPoly) (n : ℕ) :
 theorem spec_scaleT (c : ZPoly) (p : BPoly) :
     spec θ (Hex.Coverings.BPoly.scaleT c p) = C ((toPolyℝ c).eval θ) * spec θ p := by
   ext n
-  rw [Hex.Coverings.BPoly.scaleT, coeff_ofCoeffs, coeff_C_mul, coeff_spec]
+  rw [Hex.Coverings.BPoly.scaleT, coeff_ofCoeffs, coeff_C_mul, coeff_spec,
+    Array.getD_eq_getD_getElem?, List.getElem?_toArray, List.getElem?_map, Array.getElem?_toList]
   by_cases hn : n < p.size
   · have : n < p.toArray.size := hn
-    rw [Array.getD_eq_getD_getElem?, Array.getElem?_map, Array.getElem?_eq_getElem this]
+    rw [Array.getElem?_eq_getElem this]
     simp only [Option.map_some, Option.getD_some, toPolyℝ_mul, eval_mul]
     congr 3
     have h' : n < p.coeffs.size := this
     simp [DensePoly.coeff, DensePoly.toArray, Array.getD, h']
-  · rw [Array.getD_eq_getD_getElem?, Array.getElem?_map, Array.getElem?_eq_none (by
+  · rw [Array.getElem?_eq_none (by
       change p.size ≤ n; omega), DensePoly.coeff_eq_zero_of_size_le p (by omega)]
     simp
 
@@ -214,27 +215,29 @@ theorem eval_evalAt (p : BPoly) (a d : ZPoly) (hd : (toPolyℝ d).eval θ ≠ 0)
   · apply mul_left_cancel₀ hd
     rw [h1, ← mul_assoc, ← pow_succ', Nat.sub_add_cancel hpos]
 
-theorem eval_getD_addAt : ∀ (e : ℕ) (v : ZPoly) (L : List ZPoly) (n : ℕ),
-    (toPolyℝ ((LiteralSample.addAt e v L).getD n 0)).eval θ =
-      (toPolyℝ (L.getD n 0)).eval θ + if n = e then (toPolyℝ v).eval θ else 0
-  | 0, v, [], n => by cases n <;> simp [LiteralSample.addAt]
-  | 0, v, c :: cs, n => by cases n <;> simp [LiteralSample.addAt, toPolyℝ_add]
-  | e + 1, v, [], n => by
-    cases n with
-    | zero => simp [LiteralSample.addAt]
-    | succ n => simpa [LiteralSample.addAt] using eval_getD_addAt e v [] n
-  | e + 1, v, c :: cs, n => by
-    cases n with
-    | zero => simp [LiteralSample.addAt]
-    | succ n => simpa [LiteralSample.addAt] using eval_getD_addAt e v cs n
-
-theorem spec_addAt (e : ℕ) (v : ZPoly) (L : List ZPoly) :
-    spec θ (DensePoly.ofCoeffs (LiteralSample.addAt e v L).toArray) =
-      spec θ (DensePoly.ofCoeffs L.toArray) + C ((toPolyℝ v).eval θ) * X ^ e := by
+theorem spec_nil : spec θ (DensePoly.ofCoeffs ([] : List ZPoly).toArray) = 0 := by
   ext n
-  rw [coeff_add, coeff_ofCoeffs, coeff_ofCoeffs, coeff_C_mul_X_pow, Array.getD_eq_getD_getElem?,
-    Array.getD_eq_getD_getElem?, List.getElem?_toArray, List.getElem?_toArray,
-    ← List.getD_eq_getElem?_getD, ← List.getD_eq_getElem?_getD, eval_getD_addAt]
+  rw [coeff_ofCoeffs]
+  simp
+
+theorem spec_cons (c : ZPoly) (L : List ZPoly) :
+    spec θ (DensePoly.ofCoeffs (c :: L).toArray) =
+      C ((toPolyℝ c).eval θ) + X * spec θ (DensePoly.ofCoeffs L.toArray) := by
+  ext n
+  rw [coeff_add, coeff_C, coeff_ofCoeffs]
+  cases n with
+  | zero => simp
+  | succ n => simp [coeff_X_mul]
+
+theorem spec_replicate (k : ℕ) (L : List ZPoly) :
+    spec θ (DensePoly.ofCoeffs (List.replicate k (0 : ZPoly) ++ L).toArray) =
+      X ^ k * spec θ (DensePoly.ofCoeffs L.toArray) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [List.replicate_succ, List.cons_append, spec_cons, ih, toPolyℝ_zero]
+    simp [pow_succ]
+    ring
 
 theorem spec_monomial (e : ℕ) (v : ZPoly) :
     spec θ (DensePoly.ofCoeffs ((Array.replicate e 0).push v)) =
@@ -264,6 +267,45 @@ theorem evalMono_append (y : List ℝ) (t : ℝ) (e : List ℕ) :
         List.take_succ_cons, List.getD_cons_succ]
       ring
 
+/-- The term `v · x^e` of a `(degree, coefficient)` pair, specialized at `θ`. -/
+noncomputable def term (θ : ℝ) (u : ℕ × ZPoly) : ℝ[X] := C ((toPolyℝ u.2).eval θ) * X ^ u.1
+
+theorem spec_collect_go (θ : ℝ) : ∀ (l : List (ℕ × ZPoly)) (i : ℕ) (acc : ZPoly),
+    (∀ u ∈ l, i ≤ u.1) → DegreeSort.Sorted l →
+    X ^ i * BPoly.spec θ (DensePoly.ofCoeffs (LiteralSample.collect.go i acc l).toArray) =
+      C ((toPolyℝ acc).eval θ) * X ^ i + (l.map (term θ)).sum
+  | [], i, acc, _, _ => by
+    simp only [LiteralSample.collect.go, BPoly.spec_cons, BPoly.spec_nil, List.map_nil,
+      List.sum_nil]
+    ring
+  | (e, v) :: l, i, acc, hi, hs => by
+    rw [DegreeSort.Sorted, List.pairwise_cons] at hs
+    have hie : i ≤ e := hi _ (List.mem_cons_self ..)
+    by_cases h : e = i
+    · subst h
+      rw [LiteralSample.collect.go, ite_eq_left (beq_self_eq_true e),
+        spec_collect_go θ l e (acc + v) (fun u hu => hs.1 u hu) hs.2, toPolyℝ_add, eval_add,
+        C_add, List.map_cons, List.sum_cons, term]
+      ring
+    · rw [LiteralSample.collect.go, ite_eq_right (by simpa using h), BPoly.spec_cons,
+        BPoly.spec_replicate]
+      obtain ⟨k, rfl⟩ : ∃ k, e = i + 1 + k := ⟨e - i - 1, by omega⟩
+      have hk : i + 1 + k - i - 1 = k := by omega
+      have := spec_collect_go θ l (i + 1 + k) v (fun u hu => hs.1 u hu) hs.2
+      rw [hk, mul_add, List.map_cons, List.sum_cons, term]
+      dsimp only
+      rw [← this]
+      ring
+
+theorem spec_collect (θ : ℝ) {l : List (ℕ × ZPoly)} (hl : DegreeSort.Sorted l) :
+    BPoly.spec θ (DensePoly.ofCoeffs (LiteralSample.collect l).toArray) = (l.map (term θ)).sum := by
+  match l, hl with
+  | [], _ => simp [LiteralSample.collect, BPoly.spec_eq_zero (p := 0) rfl]
+  | (e, v) :: l, hl =>
+    rw [LiteralSample.collect, BPoly.spec_replicate,
+      spec_collect_go θ l e v (fun u hu => (List.pairwise_cons.1 hl).1 u hu)
+        (List.pairwise_cons.1 hl).2, List.map_cons, List.sum_cons, term]
+
 /-- Specializing the first `j - 1` coordinates at a sample gives the clearing denominator times
 the polynomial in the remaining coordinate. -/
 theorem eval_specialize (θ : ℝ) {cs : List (ZPoly × Nat)} (hcs : ∀ c ∈ cs, 0 < c.2) {j : ℕ}
@@ -278,31 +320,30 @@ theorem eval_specialize (θ : ℝ) {cs : List (ZPoly × Nat)} (hcs : ∀ c ∈ c
     simp [base, samplePoint, List.map_take]
   have hylen : ((samplePoint cs θ).take (j - 1)).length = j - 1 := by
     simp [samplePoint]; omega
-  have key : ∀ (l : KPoly) (acc : List ZPoly), (∀ u ∈ l,
+  have key : ∀ l : KPoly, (∀ u ∈ l,
       List.Forall₂ (· ≤ ·) (u.1.take (j - 1)) degs ∧ (u.1.take (j - 1)).length = base.length) →
-      (BPoly.spec θ (DensePoly.ofCoeffs (l.foldl (fun acc u =>
-        LiteralSample.addAt (u.1.getD (j - 1) 0) (LiteralSample.constZ u.2 *
-          LiteralSample.termValue (LiteralSample.powerTables base degs) (u.1.take (j - 1))) acc)
-        acc).toArray)).eval t =
-      (BPoly.spec θ (DensePoly.ofCoeffs acc.toArray)).eval t + clearing base degs *
-        Kernel.evalPoly ((samplePoint cs θ).take (j - 1) ++ [t]) l := by
+      ((l.map fun u => term θ (u.1.getD (j - 1) 0, LiteralSample.constZ u.2 *
+          LiteralSample.termValue (LiteralSample.powerTables base degs) (u.1.take (j - 1)))).sum).eval t =
+        clearing base degs * Kernel.evalPoly ((samplePoint cs θ).take (j - 1) ++ [t]) l := by
     intro l
     induction l with
     | nil => simp [Kernel.evalPoly]
     | cons u l ih =>
-      intro acc hl
+      intro hl
       obtain ⟨h1, h2⟩ := hl u (List.mem_cons_self ..)
-      rw [List.foldl_cons, ih _ (fun v hv ↦ hl v (List.mem_cons_of_mem _ hv)), BPoly.spec_addAt,
-        eval_add, eval_mul, eval_C, eval_pow, eval_X, toPolyℝ_mul, eval_mul,
+      rw [List.map_cons, List.sum_cons, eval_add, ih (fun v hv ↦ hl v (List.mem_cons_of_mem _ hv)),
+        term, eval_mul, eval_C, eval_pow, eval_X, toPolyℝ_mul, eval_mul,
         toPolyℝ_constZ, eval_C,
         eval_termValue θ hbase h1 h2.ge (by rw [← h2, List.drop_length]; simp), hy]
       obtain ⟨m, c⟩ := u
       simp only [Kernel.evalPoly, evalMono_append, hylen]
       ring
   have hd := le_degrees hf
-  rw [LiteralSample.specialize, key _ _ (fun u hu ↦ ⟨List.forall₂_take _ (hd u hu), by
-    simp [base, hf u hu]; omega⟩)]
-  simp [BPoly.spec_eq_zero (p := 0) rfl]
+  have hs := DegreeSort.sort_spec (f.map fun u => (u.1.getD (j - 1) 0, LiteralSample.constZ u.2 *
+    LiteralSample.termValue (LiteralSample.powerTables base degs) (u.1.take (j - 1))))
+  simp only [LiteralSample.specialize]
+  rw [spec_collect θ hs.1, (hs.2.1.map (term θ)).sum_eq, List.map_map]
+  exact key f (fun u hu ↦ ⟨List.forall₂_take _ (hd u hu), by simp [base, hf u hu]; omega⟩)
 
 /-- A checked sign witness gives the sign at `θ` of an integer polynomial. -/
 theorem LiteralSample.checkValue_sound {s : LiteralSample} {I : DyadicInterval}

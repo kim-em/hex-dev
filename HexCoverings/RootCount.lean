@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexCoverings.Sample
+public import HexCoverings.DegreeSort
 
 @[expose] public section
 
@@ -51,8 +52,10 @@ abbrev BPoly := DensePoly ZPoly
 
 namespace BPoly
 
-/-- Multiply every coefficient by a polynomial in `t`. -/
-def scaleT (c : ZPoly) (p : BPoly) : BPoly := DensePoly.ofCoeffs (p.toArray.map (c * ·))
+/-- Multiply every coefficient by a polynomial in `t`. The map runs over the coefficient list,
+which the kernel walks once; `Array.map` would index the array element by element. -/
+def scaleT (c : ZPoly) (p : BPoly) : BPoly :=
+  DensePoly.ofCoeffs (p.toArray.toList.map (c * ·)).toArray
 
 /-- Equality of coefficient lists, by one walk over both lists. The kernel reduces this form;
 indexing `coeff k` for every `k` would walk the list from its head each time, which is quadratic
@@ -232,20 +235,28 @@ def checkValue (s : LiteralSample) (F : ZPoly) (w : SignWitness) : Bool :=
   DensePoly.beqCoeffs (DensePoly.scale w.scale F) (s.m * w.quotient + w.remainder) &&
   s.remainderOK w.remainder w.sign w.cert
 
-/-- Add `v` to entry `e` of a coefficient list, padding with zeros. -/
-def addAt : Nat → ZPoly → List ZPoly → List ZPoly
-  | 0, v, [] => [v]
-  | 0, v, c :: cs => (c + v) :: cs
-  | e + 1, v, [] => 0 :: addAt e v []
-  | e + 1, v, c :: cs => c :: addAt e v cs
+/-- The coefficient list of a list of terms sorted by degree, summing the terms of equal
+degree. -/
+def collect : List (Nat × ZPoly) → List ZPoly
+  | [] => []
+  | (e, v) :: l => List.replicate e 0 ++ go e v l
+where
+  /-- `go i acc l`: the coefficients from degree `i` on, with `acc` the sum so far at `i`. -/
+  go (i : Nat) (acc : ZPoly) : List (Nat × ZPoly) → List ZPoly
+    | [] => [acc]
+    | (e, v) :: l =>
+      if e == i then go i (acc + v) l else acc :: (List.replicate (e - i - 1) 0 ++ go e v l)
 
 /-- Specialize a member of level `j` (exponent lists of length `j`) in its
 first `j - 1` coordinates, keeping the last as `x`. Each term's value is added to the
-coefficient of its power of `x`. -/
+coefficient of its power of `x`: the terms are sorted by that power (`DegreeSort.sort`) and
+summed in one pass (`collect`). For `T` terms in `R` runs (`DegreeSort.runs`) of degree at most
+`D` in `x`, sorting and summing take `O(T (1 + log R) + D)` list steps besides reading the
+exponents, the term values and the coefficient additions. -/
 def specialize (coords : List (ZPoly × Nat)) (j : Nat) (f : KPoly) : BPoly :=
   let tables := powerTables (coords.take (j - 1)) ((degrees f).take (j - 1))
-  DensePoly.ofCoeffs (f.foldl (fun acc t =>
-    addAt (t.1.getD (j - 1) 0) (constZ t.2 * termValue tables (t.1.take (j - 1))) acc) []).toArray
+  DensePoly.ofCoeffs (collect (DegreeSort.sort (f.map fun t =>
+    (t.1.getD (j - 1) 0, constZ t.2 * termValue tables (t.1.take (j - 1)))))).toArray
 
 end LiteralSample
 

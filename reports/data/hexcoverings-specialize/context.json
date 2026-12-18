@@ -1,0 +1,25 @@
+{
+ "subject": "Kernel cost of Hex.Coverings.LiteralSample.specialize, BPoly.scaleT and Hex.CAD.Cert.buckets",
+ "lean": "4.37.0",
+ "host": "shared development host; each run on one leased CPU (cores 96-191) chosen by ktime.sh, load recorded per run",
+ "measure": "kernel type-checking time reported by `lake lean FILE -- -Dprofiler=true` (cumulative 'type checking' over the file's `decide +kernel` theorems; the harness files hold one, the corpus files several; a Base.lean row with an empty field times the bare import)",
+ "arms": {
+  "A": "main at a66c3bbf7d (HexCoverings sources identical to the PR base 00b5cd9810)",
+  "B": "the PR at 65dc235827 (the final head differs from it only in DegreeSort.lean doc comments)"
+ },
+ "harness": {
+  "harness/gen.py": "generates S1/S2 (build-only: coefficient count of specialize) and E1/E2 (full check: BPoly.beq against literal expected coefficients) for D = 8, 64, 256, 1024, and S1a/S2a (build-only, ascending term order) for D = 256, 1024; j=1 univariate dense members; j=2 dense in x with three base exponents and coordinate (1 + t)/2; S/E terms in descending lexicographic order",
+  "harness/T-256.lean": "scaleT build-only (coefficient count of scaleT (constZ 2) P), also run at D=1024",
+  "harness/BKd-256.lean": "Cert.buckets build-only (total bucket length) on a dense univariate member, default maxRecDepth for the theorem, also run at D=1024",
+  "harness/summarize.py": "medians per file and arm, B/A of the medians"
+ },
+ "runs": {
+  "runs-AB.jsonl, runs-BA.jsonl": "final AB then BA over all harness files, B = 65dc235827",
+  "corpus-ABBA.jsonl": "conformance/HexCoverings/KernelModels.lean and KernelRefutations.lean, order ABBAABBA on one CPU, B = 65dc235827",
+  "rev1/": "first revision 213914a50a (nondecreasing runs; ascending harness; `==` in the full checks): runs-AB.jsonl and runs-BA.jsonl; S2-1024 and E2-1024 failed in both arms in the AB pass (elaboration maxRecDepth of the literal) and ran in the BA pass after maxRecDepth was raised; superseded",
+  "rev2/": "second revision dfd2bec464 (nonincreasing runs, specialize and scaleT only): AB/BA of the current harness (descending S/E files and the ascending S1a/S2a files), corpus AB, BA and ABBAABBA, and the first Cert.buckets measurement",
+  "probe/": "core List.mergeSort against the structural sort, D=256 build-only, at main: decide +kernel does not reduce List.mergeSort (error log probe-M1-256.err.txt)",
+  "main-addAt/": "measurements on main before the change: size-runs.jsonl times SA (specialize) and SB (a one-pass harness) build-only coefficient counts; runs.jsonl and summary.txt time the A-*/B-* full-equality files (specialize against the one-pass harness, ascending and descending orders), whose `expected` is built with Array.map, which dominates their time; eq-runs.jsonl times E1/E2 full checks; attr-runs.jsonl times literal construction (F0 none, F1 Array.map, F2 List.map); scaleT-runs.jsonl with scaleT-SA/SB times scaleT against a List.map body (its EA/EB rows time ZPoly.evalDyadic, not used here)"
+ },
+ "summary": "summary.txt"
+}

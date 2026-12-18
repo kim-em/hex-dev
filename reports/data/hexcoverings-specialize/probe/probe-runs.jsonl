@@ -1,0 +1,6 @@
+{"order":"A","arm":"A","round":1,"cpu":98,"file":"/var/tmp/w22p/spec5b/probe-P1-256.lean","exit":0,"wall_s":3.496,"type_checking":"79.5ms","load_before":"41.53 47.33 52.94","load_after":"40.61 47.04 52.82"}
+{"order":"A","arm":"A","round":1,"cpu":98,"file":"/var/tmp/w22p/spec5b/probe-P2-256.lean","exit":0,"wall_s":4.113,"type_checking":"374ms","load_before":"40.61 47.04 52.82","load_after":"40.80 46.97 52.76"}
+{"order":"A","arm":"A","round":1,"cpu":98,"file":"/var/tmp/w22p/spec5b/S1-256.lean","exit":0,"wall_s":4.099,"type_checking":"857ms","load_before":"40.80 46.97 52.76","load_after":"40.58 46.82 52.68"}
+{"order":"A","arm":"A","round":1,"cpu":98,"file":"/var/tmp/w22p/spec5b/S2-256.lean","exit":0,"wall_s":6.674,"type_checking":"2.95s","load_before":"40.58 46.82 52.68","load_after":"41.01 46.81 52.65"}
+{"order":"A","arm":"A","round":1,"cpu":98,"file":"/var/tmp/w22p/spec5b/probe-M1-256.lean","exit":1,"wall_s":3.563,"type_checking":"19.4ms","load_before":"41.01 46.81 52.65","load_after":"43.01 47.13 52.72"}
+{"order":"A","arm":"A","round":1,"cpu":98,"file":"/var/tmp/w22p/spec5b/probe-M2-256.lean","exit":1,"wall_s":3.874,"type_checking":"72.7ms","load_before":"43.01 47.13 52.72","load_after":"44.69 47.41 52.78"}
