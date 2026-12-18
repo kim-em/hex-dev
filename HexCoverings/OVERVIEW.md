@@ -28,8 +28,9 @@ def y : RealFormula.Poly 2 := MvPoly.X 1
 
 `search φ budget` decides `∃ ρ : Fin n → ℝ, φ ρ` for `φ : QF n`, assigning
 coordinates in index order. It returns an exact model of canonical
-`RealAlgebraicNumber` coordinates, a covering tree, or `unknown` when the
-budget is exhausted. It never returns `unsat` on exhaustion.
+`RealAlgebraicNumber` coordinates, a covering tree, or `unknown` with a
+reason, which is an internal error or a formula undetermined at a full sample.
+The search has no cell budget.
 
 The algorithm is the cylindrical algebraic coverings search of Ábrahám,
 Davenport, England and Kremer (JLAMP 2021). Over a sample prefix it covers
@@ -65,7 +66,8 @@ directly, and redundant cells are pruned before each projection.
   integer `eliminant` (resultants with the prefix's minimal polynomials),
   by interval exclusion and an exact zero test (a gcd over `QAdjoin` when one
   coordinate is irrational); `realRoots` (`RealAlgebraicPoly.roots`) is the
-  fallback. `ratBetween` chooses the simplest rational in a gap.
+  fallback. `ratBetween` chooses a simple rational in a gap from rational
+  bounds of its ends, falling back to the exact midpoint.
 - `holdsAt` evaluates a formula exactly at a full sample.
 
 The search is untrusted producer code. Certificates and their kernel checkers
@@ -97,8 +99,10 @@ operator `op` it reports (McCallum's when it checks, otherwise Collins'), or
   witness signs. It multiplies and compares and never divides; it consumes
   the reifier's kernel term lists directly.
 
-The theory companion's target is
-`checkModel n φ.kernelBody cert = true → ∃ ρ : Fin n → ℝ, φ.toProp ρ`, from
+The theory companion proves
+`checkModel n φ.kernelBody cert = true → ∃ ρ : Fin n → ℝ, φ.toProp ρ`
+for `φ : QF n` (`HexCoveringsTheory.checkModel_sound_qf`, from
+`checkModel_sound` for kernel bodies), from
 `HexRealRootsTheory`'s Tarski root-sum theorem and the substitution
 identity.
 

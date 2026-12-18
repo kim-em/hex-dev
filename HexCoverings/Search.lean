@@ -107,7 +107,8 @@ inductive Characterization where
   | covering
   deriving Inhabited, Repr, BEq, DecidableEq
 
-/-- Resource bounds. Exhaustion returns `unknown`, never `unsat`. -/
+/-- The export guards and search options. A guard's decline in export returns `unknown`,
+never `unsat`. -/
 structure Budget where
   /-- The *uninterruptible-evaluation guard* on the product of an exported sample's coordinate
   degrees, an upper bound on the degree of the field they generate. See `exportDegreeName`. -/
@@ -145,7 +146,7 @@ precisions, so the same guard bounds it. -/
 def exportFuelName : String := "isolation precision (uninterruptible-evaluation guard)"
 
 /-- Search outcome: an exact model, a covering tree of the first coordinate,
-or exhaustion. -/
+or `unknown` with its reason. -/
 inductive SearchOutcome (n : Nat) where
   | sat (model : Array RAN)
   | unsat (cover : List (Tree n))

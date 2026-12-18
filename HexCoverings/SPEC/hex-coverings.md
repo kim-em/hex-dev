@@ -1,16 +1,16 @@
 # hex-coverings
 
 Quantifier-free satisfiability over `ℝ` in several variables, by
-model-constructing search with cylindrical cell explanations (NLSAT-style
-conflict search and cylindrical algebraic coverings). A universal goal is
+cylindrical algebraic coverings search: over a sample prefix the search covers
+the next coordinate by cells, and it learns no clauses. A universal goal is
 proved by refuting its negation; an existential goal by an exact algebraic
 model. Search is untrusted. The kernel checks literal algebraic evidence and a
-propositional refutation or a covering tree. Together with
-[hex-virtual-subst](../../HexVirtualSubst/SPEC/hex-virtual-subst.md), developed in parallel, this is the
+covering tree. Together with
+[hex-virtual-subst](../../HexVirtualSubst/SPEC/hex-virtual-subst.md), this is the
 family's multivariate nonlinear real arithmetic (`nra`) procedure. The goal is
 the first executable, kernel-checked multivariate `nra` procedure in a proof
 assistant. Quantifier elimination with alternations is full
-[CAD](../../SPEC/future-work.md#cylindrical-algebraic-decomposition), which reuses
+CAD ([hex-cad](../../HexCAD/SPEC/hex-cad.md)), which reuses
 this library's projection, lifting and certificate machinery.
 
 The theory companion `hex-coverings-theory` is specified in
@@ -43,8 +43,8 @@ depends on coverings. Emitted theorems may depend only on `propext`,
 `Classical.choice` and `Quot.sound` (audited with `#print axioms`); no
 `native_decide`, `Lean.ofReduceBool`, new axiom or trusted extern.
 
-The propositional part uses a kernel-reducible LRAT checker (deferred,
-#11383). Lean's
+With the LRAT path (deferred, #11383), the propositional part uses a
+kernel-reducible LRAT checker. Lean's
 `bv_decide` discharges proofs natively and its LRAT parser does not reduce in
 the kernel, so solver output is parsed by the untrusted producer and quoted as
 literal CNF and LRAT actions. Reuse `Std.Tactic.BVDecide.LRAT.check` and its
@@ -80,20 +80,21 @@ and a long search stops at `maxHeartbeats` (see § Search, termination and
 fall-through). The `Budget` keeps two uninterruptible-evaluation guards of the
 export, `exportDegree` and `exportFuel`; a run that stops at one of them says
 which, with its value.
-Front ends pass a `Budget` to the entry point
-`Hex.Coverings.Tactic.nra goal budget`, which leaves the goal unassigned when
-it fails.
+Front ends call the entry point `Hex.Coverings.Tactic.nra goal budget`, which
+leaves the goal unassigned when it fails. Its `budget` defaults to `{}`, and
+`rcf` passes none.
 
 The combined front end is the `rcf` tactic of `HexRealTactic`. It reads the
 shape of the goal and tries the univariate `rcf`, virtual substitution, `nra`
 and `cad` in a measured order, falling through when one fails. `nra` stays available on its own for
 conformance and comparison.
 
-## The Tau Ceti delineability theorem
+## The Tau Ceti lifting theorems
 
-Cell correctness rests on Collins delineability, proved in Tau Ceti at the
-pinned revision `1c497c3`
-(`TauCeti/Geometry/RealAlgebraic/Projection/Delineability.lean`):
+Cell correctness rests on three theorems of Tau Ceti, at the revision pinned in
+`lake-manifest.json`: Collins delineability for Collins' operator, and
+McCallum's and Lazard's lifting theorems for theirs. Collins delineability is
+in `TauCeti/Geometry/RealAlgebraic/Projection/Delineability.lean`:
 
 ```lean
 variable {A : Type*} [CommRing A] {n : ℕ} {φ : A →+* ℝ}
@@ -131,11 +132,54 @@ directly.
   `SignInvariant.mono`, `sUnion_stackCells` and
   `iUnion_sectionSet_union_iUnion_sectorSet`.
 
-Tau Ceti `main` additionally has an integer-coefficient projection
+McCallum's and Lazard's lifting theorems are over real coefficients, with
+`[NormalizedGCDMonoid (MvPolynomial (Fin n) ℝ)]` and
+`F B : Finset (Polynomial (MvPolynomial (Fin n) ℝ))`, and over an analytic
+submanifold of the base (`Projection/McCallum/Lifting.lean`,
+`Projection/Lazard/Lifting.lean`):
+
+```lean
+theorem Finset.IsSquarefreeBasis.exists_delineation_orderAt_eq_of_mcCallumProjection
+    (hB : F.IsSquarefreeBasis B) (hS : TauCeti.IsAnalyticSubmanifold d S)
+    (hconn : IsPreconnected S)
+    (hfiber : ∀ b ∈ B, ∀ x ∈ S, b.map (MvPolynomial.eval x) ≠ 0)
+    (hproj : ∀ q ∈ F.mcCallumProjection B, ∀ x ∈ S, ∀ y ∈ S,
+      q.orderAt x = q.orderAt y) :
+    ∃ D : TauCeti.Delineation fun (b : B) (x : S) ↦ b.val.map (MvPolynomial.eval x.val),
+      ∀ E ∈ TauCeti.stackCells S D.root,
+        (∃ e, (e = d ∨ e = d + 1) ∧ TauCeti.IsAnalyticSubmanifold e E) ∧
+        ∀ f ∈ F,
+          (∀ y ∈ E, ∀ y' ∈ E, ((finSuccEquiv ℝ n).symm f).orderAt y =
+            ((finSuccEquiv ℝ n).symm f).orderAt y') ∧
+          TauCeti.SignInvariant
+            (fun y ↦ MvPolynomial.eval y ((finSuccEquiv ℝ n).symm f)) E
+
+theorem TauCeti.nonempty_lazardDelineation_of_lazardProjection (hB : F.IsSquarefreeBasis B)
+    (hS : TauCeti.IsAnalyticSubmanifold d S) (hconn : IsPreconnected S)
+    (hproj : ∀ q ∈ F.lazardProjection B, ∀ x ∈ S, ∀ y ∈ S,
+      q.lazardValuation x = q.lazardValuation y) :
+    Nonempty (TauCeti.LazardDelineation
+      (fun f : F ↦ rename finSuccEquivLast.symm ((optionEquivLeft ℝ (Fin n)).symm f.val)) S)
+```
+
+McCallum's theorem needs a squarefree basis `B` of the family, a preconnected
+analytic base on which no member of `B` is nullified, and order-invariance of
+McCallum's projection there. It gives a common stack whose cells are again
+analytic submanifolds, on which every member of the family has constant order
+and sign, so the hypotheses carry to the next level. The checker checks that
+every member of each child has a nonzero specialization at the child's sample
+(`Covering.childOK`), and the checked projections of the required families
+extend this, for the same members, to the child's whole base cell (`child_mcGood`); the path invariant
+is `McGood` (`HexCoveringsTheory/CoveringMcCallum.lean`, `lifting_mcCallum`). Lazard's theorem
+needs no non-nullification: valuation-invariance of Lazard's projection gives
+a Lazard delineation of the family, whose members may be nullified at points
+of the base. `HexCoveringsTheory/Lazard.lean` applies it, and `cad`'s Lazard
+operator uses that ([hex-cad](../../HexCAD/SPEC/hex-cad.md)).
+
+The pinned revision also has an integer-coefficient projection
 (`Projection/Integer.lean`), fibre lemmas (`Stack/Fiber.lean`),
-`stackCells_comp` and `subresultant_eq_sturmSubresultantFactor_mul`. A repin
-may use them. Connectedness of sections and sectors is proved in Tau Ceti, so
-Hex proves no topology.
+`stackCells_comp` and `subresultant_eq_sturmSubresultantFactor_mul`, which Hex
+does not use. Connectedness of sections and sectors is proved in Tau Ceti.
 
 ## Hex-local glue to the Tau Ceti theorems
 
@@ -276,22 +320,23 @@ the full reducta projection.
 
 ## Clauses, coverings and soundness
 
-A cell predicate denotes the guarded root-index description. For a cell `C`
+Cell clauses and the LRAT refutation are deferred with `CellCert` (#11383);
+refutations are covering trees. A cell predicate denotes the guarded root-index description. For a cell `C`
 and signed literals `L₁, …, Lᵣ`, a checked explanation proves
 `∀ ρ, ρ ∈ C → ¬(L₁ ρ ∧ … ∧ Lᵣ ρ)` from invariant signs and the Boolean
 conflict, giving the clause `¬C ∨ ¬L₁ ∨ … ∨ ¬Lᵣ`. A false literal at the
 sample alone is insufficient.
 
-For LRAT, the CNF contains Tseitin definitions, cell clauses (each with its
+For LRAT (deferred, #11383), the CNF contains Tseitin definitions, cell clauses (each with its
 explanation) and coverage clauses `¬B ∨ C₁ ∨ … ∨ Cₛ`, whose evidence is glue V
 applied to children covering the fibre over the sample of `B`, including both
 rays and every section. Children with different supports need a checked common
 refinement. Learned resolvents cite LRAT derivations.
 
-A `RefutationCert` may instead be a finite covering tree (or DAG). Each node
+A `RefutationCert` is a finite covering tree. Each node
 covers the next coordinate by certified sections and sectors, with endpoints
 recorded. Leaves falsify the formula from checked signs. Overlaps are allowed.
-Gaps, omitted endpoints, cycles and unproved base changes reject.
+Gaps, omitted endpoints and unproved base changes reject.
 
 ```text
 checkCell_sound       : checkCell atoms c = true → ∀ ρ, clauseSem atoms c.clause ρ
@@ -463,16 +508,17 @@ certificates are checked and when McCallum's export is refused.
 
 ## Search, termination and fall-through
 
-Compiled search assigns coordinates, selects conflicts, builds cells,
-backtracks and learns clauses. Single-cell, levelwise and covering
-construction are all admissible and do not change the checked semantics.
+Compiled search assigns coordinates in index order and, over each sample
+prefix, covers the next coordinate by cells, each of which falsifies the
+formula or carries a recursive covering. It learns no clauses. Another cell
+construction, single-cell or levelwise, would not change the checked semantics.
 The sample loop of a covering has no bound and ends: each sample is a
 point no cell covers yet, and the cell added for it contains it and is a
 union of cells of the stack, over the prefix, of the finite closure of the
 atoms' factors under Collins projection and factorization. Deciding which
 point is uncovered costs `O(e log e)` in the number `e` of endpoints, by binary
 search and a difference array. The depth fuel is never exhausted (a recursive
-call is made only below a full sample); its exhaustion is an internal error. Projection factors have no degree bound: with the limit off,
+call is made only below a full sample); its exhaustion is an internal error. Projection factors have no degree bound: for example,
 `∀ x y, x ^ d + x + y ^ 2 + 2 > 0` searches in 25, 39, 82, 176 and 408 ms at
 `d` = 40, 48, 64, 96 and 128 on one CPU, with at most 2.9, 4.3, 7.9, 17 and
 36 ms between two ticks. Over the algebraic prefix of
@@ -1123,7 +1169,7 @@ not Collins').
 Compiled benches are Mathlib-free. Proof probes are fresh `lake build`
 modules with matched imports. Measure search, lifting, export, projection
 witness production, certificate bytes and kernel replay separately, and
-report LRAT replay separately from cell checking. Use independent ladders for
+with the LRAT path (#11383) report LRAT replay separately from cell checking. Use independent ladders for
 variable count, atom count, degree and coefficient size, and include sparse
 and dense inputs, repeated projection support, rational and algebraic
 samples, repeated roots, degree drops and variable orders. Z3 and cvc5
@@ -1265,13 +1311,15 @@ Z3 `nlsat` or cvc5 (`if_available` in `ci`, at least one `required` in the
 wrong normalization sign, omitted reductum, specialized degree in place of the
 fixed bound, wrong conjugate, missing root, wrong multiplicity, finite root
 index for a zero polynomial, stale atom ID, zero sign from an enclosure,
-missing endpoint in a cover, base change without inclusion evidence, cyclic
-sharing, and an LRAT clause without a checked explanation.
+missing endpoint in a cover, base change without inclusion evidence, and cyclic
+sharing. With the LRAT path (#11383), an LRAT clause without a checked
+explanation must also reject.
 
 The manual shows a universal inequality and an existential algebraic model in
-the shared syntax, backend choice, one explanation with its learned
-resolvents, and why coverage certifies nonexistence, plus a budget exhaustion
-that leaves the goal open.
+the shared syntax, backend choice, one covering and why coverage certifies
+nonexistence, plus an export guard's decline that leaves the goal open. With
+the LRAT path (#11383) it also shows one cell explanation with its learned
+resolvents.
 
 ## References
 
@@ -1284,9 +1332,14 @@ that leaves the goal open.
 - Ábrahám, Davenport, England, Kremer. *Deciding the consistency of non-linear
   real arithmetic constraints with a conflict driven search using cylindrical
   algebraic coverings.* JLAMP 2021.
+- McCallum. *An improved projection operation for cylindrical algebraic
+  decomposition.* In *Quantifier Elimination and Cylindrical Algebraic
+  Decomposition*, Springer 1998.
 - Collins. *Quantifier elimination for real closed fields by cylindrical
   algebraic decomposition.* 1975.
 
-Their reduced projection rules are not justified by the Collins theorem used
-here. See also the
+Of the reduced projection operators, covering refutations use McCallum's
+(McCallum 1998), which rests on Tau Ceti's McCallum lifting theorem, and
+`cad`'s Lazard operator rests on Tau Ceti's Lazard lifting theorem (§ The Tau
+Ceti lifting theorems). See also the
 [alignment analysis](../../reports/decision-procedures-alignment.md#nlsat-mcsat-and-cylindrical-algebraic-coverings).
