@@ -1222,11 +1222,25 @@ def expand (dnf : Bool) : Formula → Formula
 def smaller (a b : Formula) : Formula :=
   if Formula.nodeCount b < Formula.nodeCount a then b else a
 
+/-- Whether `p` occurs at least twice in `qs`. -/
+def occursTwice (p : ListPoly) : List ListPoly → Bool
+  | [] => false
+  | q :: qs => match q == p with
+    | true => qs.contains p
+    | false => occursTwice p qs
+
+/-- Whether an atom polynomial of `φ` occurs at least twice in `ps`. An expansion of a
+biconditional is smaller only when the combined chains merge or drop atoms, which needs a
+polynomial of the biconditional to occur twice among the atoms of the chain. -/
+def repeated (φ : Formula) (ps : List ListPoly) : Bool :=
+  (Formula.polysOnto φ []).any fun p => occursTwice p ps
+
 /-- The smallest of an `expandable` biconditional of simplified operands and its two
-expansions, the biconditional on a tie; any other formula unchanged. -/
+expansions, the biconditional on a tie; any other formula unchanged. The expansions are
+built only when a polynomial repeats in the biconditional. -/
 def pick : Formula → Formula
   | .iff a b =>
-    bif iffFree a && iffFree b then
+    bif iffFree a && iffFree b && repeated (.iff a b) (Formula.polysOnto (.iff a b) []) then
       smaller (smaller (.iff a b) (expansion false a b)) (expansion true a b)
     else .iff a b
   | φ => φ
@@ -1255,10 +1269,10 @@ def joinIff (f : Bool → Formula → Formula) (pos : Bool) (p q : Formula) : Fo
   else iffOpen f pos q (f true p)
 
 /-- `combine conj` of the simplified children `rs` of a chain, or when one is `expandable`
-the smallest of that and the two results with every such child replaced by its expansion,
-the first on a tie. -/
+with a polynomial that repeats among the atoms of the chain, the smallest of that and the
+two results with every `expandable` child replaced by its expansion, the first on a tie. -/
 def expandChain (conj : Bool) (rs : List Formula) : Formula :=
-  bif rs.any expandable then
+  bif rs.any (fun r => expandable r && repeated r (rs.foldr Formula.polysOnto [])) then
     smaller (smaller (combine conj (rs.foldr (parts conj) []))
         (combine conj (rs.foldr (fun r acc => parts conj (expand false r) acc) [])))
       (combine conj (rs.foldr (fun r acc => parts conj (expand true r) acc) []))
@@ -2717,6 +2731,13 @@ theorem joinIffRes_spec (f : Bool → Formula → Res) (g : Bool → Formula →
   · exact hf _ _
   · exact ho
 
+theorem expandChain_eq (conj : Bool) {rs : List Formula} (h : rs.any expandable = false) :
+    expandChain conj rs = combine conj (rs.foldr (parts conj) []) := by
+  have : rs.any (fun r => expandable r && repeated r (rs.foldr Formula.polysOnto [])) = false := by
+    rw [List.any_eq_false] at h ⊢
+    intro r hr; simp [h r hr]
+  rw [expandChain, this, Bool.cond_false]
+
 theorem chainArm_spec (conj iff : Bool) (rs : List Res) (h : ∀ r ∈ rs, r.Good) :
     (chainArm conj iff rs).Good ∧ (chainArm conj iff rs).toF =
       (bif iff then expandChain conj (rs.map Res.toF)
@@ -2724,18 +2745,18 @@ theorem chainArm_spec (conj iff : Bool) (rs : List Res) (h : ∀ r ∈ rs, r.Goo
   have hc := chainImpl_spec conj rs h
   have hn : (chainImpl conj rs).toF = combine conj ((rs.map Res.toF).foldr (parts conj) []) := by
     rw [hc.2, chainParts, List.foldr_map]
-  unfold chainArm expandChain
+  unfold chainArm
   cases iff
   · exact ⟨hc.1, hn⟩
-  · by_cases ha : (rs.map Res.toF).any expandable = true
-    · have ha' : rs.any (fun r => expandable r.toF) = true := by simpa [List.any_map] using ha
-      simp only [ha', Bool.true_and, ↓reduceIte, ha, Bool.cond_true]
+  · rw [Bool.cond_true, Bool.true_and]
+    split
+    · simp only
       split
       · rename_i he; exact ⟨hc.1, by rw [eq_of_beq he]⟩
       · exact ⟨fun _ => rfl, rfl⟩
-    · have ha' : rs.any (fun r => expandable r.toF) = false := by simpa [List.any_map] using ha
-      simp only [ha', Bool.true_and, Bool.false_eq_true, ↓reduceIte, Bool.eq_false_iff.mpr ha,
-        Bool.cond_false, Bool.cond_true]
+    · rename_i ha
+      have ha' : (rs.map Res.toF).any expandable = false := by simpa [List.any_map] using ha
+      rw [expandChain_eq conj ha']
       exact ⟨hc.1, hn⟩
 
 theorem goImpl_spec : ∀ (fuel : Nat) (pos : Bool) (φ : Formula),
