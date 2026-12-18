@@ -28,8 +28,9 @@ occurrences of a few polynomials, and another substitutes many distinct
 quadratics at the radical roots of each other, also through the public
 `eliminate`. The Positivstellensatz search's helpers are timed one at a time: the
 support of a dense polynomial, monomial enumeration and counting, products of a
-pool where few items fit, an exact solve, and the `≠` split scan. The refutation checker
-runs a chain of splits over many conjuncts, products repeating one `≠` premise, and a product
+pool where few items fit, an exact solve, and the `≠` split scan. Ranking the
+coordinates of a block for elimination reads the equations of a formula with many
+atoms once. The refutation checker runs a chain of splits over many conjuncts, products repeating one `≠` premise, and a product
 with a zero factor. Both producers split a chain of disjunctions beside many conjuncts.
 Result checksums traverse the whole output.
 -/
@@ -117,6 +118,12 @@ def prepPolys (k : Nat) : List ListPoly :=
 def prepEquations (k : Nat) : Formula :=
   (List.range k).foldl (fun φ (i : Nat) => .and φ (.atom [([i + 1], 1)] .eq)) .tt
 
+/-- The block size `k` and the conjunction of `x = 0` with `k` copies of `x > 0`: many
+atoms and one equation, over a block of `k + 1` coordinates of which only the first
+occurs. -/
+def prepCandidates (k : Nat) : Nat × Formula :=
+  (k, conj (.atom [([1], 1)] .eq :: List.replicate k (.atom [([1], 1)] .gt)))
+
 /-- `k` premises `xⁱ⁺¹ > 0` and the combination taking each once. -/
 def prepRows (k : Nat) : List Formula × List (Nat × Nat) :=
   ((List.range k).map fun (i : Nat) => .atom [([i + 1], 1)] .gt, (List.range k).map (·, 1))
@@ -188,6 +195,8 @@ def prepIffs (k : Nat) : Kernel.Tree :=
     (.body (.atom [([], 1)] .gt))
 
 def equations (φ : Formula) := (Gauss.equations false φ).length
+def candidates (p : Nat × Formula) :=
+  Kernel.candidates .existsReal 0 p.1 (List.range (p.1 + 1)) p.2 {}
 def rows (p : List Formula × List (Nat × Nat)) := inequalitySum p.1 p.2
 def guards (p : List (ListPoly × ListPoly) × Formula) :=
   ((Step.guarded [] [] p.1 []).apply (.and p.2 .tt)).isSome
@@ -283,6 +292,20 @@ setup_benchmark distinct k => k * Nat.log2 (k + 1) with prep := prepPolys
 
 /- Cost model: one visit per node of the chain (`equationsOnto`): `Θ(k)`. -/
 setup_benchmark equations k => k with prep := prepEquations
+  where {
+    paramSchedule := .custom #[256, 512, 1024, 2048, 4096]
+    targetInnerNanos := 100000000
+    signalFloorMultiplier := 1.0
+    outerTrials := 3
+    maxSecondsPerCall := 4.0
+  }
+
+/- Cost model: ranking the `k + 1` coordinates of the block reads the restricting
+equations of the formula's `k + 1` atoms once (`Gauss.equations`, `Θ(k)`), not once per
+coordinate ranked and candidate tested, which would be `Θ(k²)`. Each coordinate's pivot test
+and point bound then cover the one equation and the two distinct atom polynomials in
+`O(1)`, and sorting the ranks is `Θ(k log k)`. -/
+setup_benchmark candidates k => k * Nat.log2 (k + 1) with prep := prepCandidates
   where {
     paramSchedule := .custom #[256, 512, 1024, 2048, 4096]
     targetInnerNanos := 100000000
