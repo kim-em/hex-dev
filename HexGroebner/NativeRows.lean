@@ -85,8 +85,9 @@ identifier outside the positions. -/
 
 /-- Native batch encoding in `ffi/row_update.c`, equal to `remapPortable`. The
 positions and reducers are borrowed; each row's coefficients are shared with its
-reducer. One call reads every reducer once, prefetching later reducers, and
-mutates no Lean object. -/
+reducer. One call reads every reducer once, prefetching later reducers and
+remapping sixteen identifiers per AVX-512 gather when available, and mutates no
+Lean object. -/
 @[expose, extern "lean_hex_groebner_batch_rows"]
 def remap (positions : @& ByteArray) (reducers : @& Array SymbolicReducer) : Option RowBatch :=
   remapPortable positions reducers
