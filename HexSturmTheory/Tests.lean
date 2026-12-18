@@ -38,6 +38,12 @@ theorem rational_checks {Ctx : Type u} [DecidableEq Ctx] (context : Ctx)
     Sturm.orderSign (fun x => (orderSign_spec x).2.1) rfl (fun _ => rfl) (fun _ => rfl)
     (fun x => (orderSign_spec x).1) (fun x => (orderSign_spec x).2.2.2) context p g a b cert hc
 
+/-- Canonical rationals satisfy the root-sum domain theorem. -/
+theorem rational_queryDomain (p g : DensePoly Rat) (a b : Endpoint Rat) :
+    (Sturm.queryRootSum Sturm.orderSign p g a b).isSome = true ↔ QueryDomain id (fun _ => Iff.rfl) p a b :=
+  queryRootSum_isSome id (fun _ => Iff.rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl)
+    Sturm.orderSign (fun x => (orderSign_spec x).2.1) (fun x => (orderSign_spec x).2.2.1) p g a b
+
 private theorem value_neg (a : Rep) : value (-a) = -value a := by
   change value (pack (-(raw a).1) (-(raw a).2)) = -value a
   rw [value_pack]
@@ -85,6 +91,16 @@ theorem infinite_guards (p : Polynomial Rat) (a : Rep) :
 /-- info: 'HexSturmTheory.Tests.noncanonical_domain' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms noncanonical_domain
+
+/-- info: 'HexSturmTheory.Tests.rational_queryDomain' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms rational_queryDomain
+/-- info: 'HexSturmTheory.checkRootSum_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms HexSturmTheory.checkRootSum_sound
+/-- info: 'HexSturmTheory.queryRootSum_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms HexSturmTheory.queryRootSum_iff
 
 /-- info: 'HexSturmTheory.prepare_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in

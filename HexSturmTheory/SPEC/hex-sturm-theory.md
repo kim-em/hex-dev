@@ -145,8 +145,11 @@ For valid inputs define `Domain(P;a,b)` by `P≠0`, `Squarefree P`, `a<b`, and
 `P` nonvanishing at each finite endpoint in `K`. Prove equivalence to those
 guards after mapping to `R`; squarefreeness transport uses characteristic
 zero/separability, not a squarefree predicate on raw arrays. In particular,
-nonzero constants satisfy the domain's polynomial guards. Zero and
-nonsquarefree heads fail even if `F=0` or the initial remainder vanishes.
+nonzero constants satisfy the domain's polynomial guards. For the ordinary
+query, zero and nonsquarefree heads fail even if `F=0` or the initial
+remainder vanishes. `QueryDomain(P;a,b)` drops `Squarefree P` from `Domain`;
+it is the domain of the root-sum operations, which accept repeated roots and
+sum over distinct roots.
 
 Define `Roots(P;a,b)` as the finite set obtained from `(Pᴿ.roots.toFinset)`
 by keeping roots strictly between the mapped endpoints. At an infinite
@@ -222,6 +225,10 @@ in the lawful semantic field described above.
 | `query_bound` | `|TaQ| ≤ Roots.card ≤ P.natDegree`; nonzero constant heads give zero. |
 | `query_sign` | Under the domain and `Roots(P;a,b)={α}`, the query equals `sgn(Fᴿ.eval α)`. |
 | `certify_checks` | Certificates produced on the domain pass replay and have the same value as `query`. |
+| `domain_iff_query` | `Domain(P;a,b)` holds exactly when `QueryDomain(P;a,b)` (nonzero head, ordered endpoints, finite endpoint nonvanishing) holds and `P` is squarefree. |
+| `checkRootSum_sound` | An accepted root-sum certificate implies `QueryDomain(P;a,b)` and the claimed signed sum over distinct roots; the head need not be squarefree. `check_sound` derives its value from it. |
+| `queryRootSum_iff` | `queryRootSum p f a b = some q` if and only if `QueryDomain(P;a,b)` and `q = TaQ(F,P;a,b)`. `queryRootSum_isSome`, `queryRootSum_sound` and `queryRootSum_count` give the domain, value and query-one count. |
+| `certifyRootSum_checks` | Root-sum certificates produced on the root-sum domain pass `checkRootSum`. |
 | `certifyCountPrepared_checks` | The certificate made using the stored query-one chain passes ordinary literal replay for the current endpoints and supplied context. |
 | `query_congr` | Order-preserving field maps and transported endpoints preserve the entire query result and domain validity. |
 | `check_congr` | Accepted certificates for positive-scaled inputs have equal values; produced-certificate acceptance gives whole-`Option` rational/integer agreement despite different normalizers. |
@@ -340,8 +347,9 @@ kernel; this frontend theorem must not introduce another chain algorithm.
 
 ## Failure, termination and completeness
 
-The public query has `Option` solely for mathematical invalidity: zero or
-nonsquarefree head, unordered endpoints or a finite root endpoint. Prove the
+The public `query` has `Option` solely for mathematical invalidity: zero or
+nonsquarefree head, unordered endpoints or a finite root endpoint;
+`queryRootSum` fails on the same conditions except nonsquarefreeness. Prove the
 guards equivalent to the semantic domain, including constant heads and zero
 query shortcuts. A false replay rejects the proposed certificate; it cannot
 establish absence of a mathematical query value.
