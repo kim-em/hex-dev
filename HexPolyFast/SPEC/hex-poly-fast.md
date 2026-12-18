@@ -990,7 +990,8 @@ Mandatory edge families:
 - triadic length `m = 1`, every residue class modulo `3 * m`, and cancellation
   at the highest stored position;
 - Schönhage inputs at the smallest scheduled `N = 9`, at even and odd
-  exponents `m`, on both sides of every padding step `s = 2 * 3^m`, and
+  exponents `m`, on both sides of the padding steps `s = 2 * 3^m` for
+  `2 ≤ m ≤ 7`, and
   immediately below the base cutoff;
 - NTT lengths `1`, `2`, the largest catalogue length, and one beyond it. The
   largest case is an allocation-free theorem check in the coefficient owner's
