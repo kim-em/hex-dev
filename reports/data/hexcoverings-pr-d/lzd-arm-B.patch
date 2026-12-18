@@ -1,0 +1,68 @@
+From e755ece9904d8b23fd079d0366427869a7dcac6b Mon Sep 17 00:00:00 2001
+From: Kim Morrison <477956+kim-em@users.noreply.github.com>
+Date: Fri, 18 Dec 2026 20:06:59 +0000
+Subject: [PATCH] cad: compiled coeffsAfter groups the terms in one hashed pass
+
+---
+ HexCAD/Cert.lean | 41 ++++++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 40 insertions(+), 1 deletion(-)
+
+diff --git a/HexCAD/Cert.lean b/HexCAD/Cert.lean
+index 77d3a2f84c..75d08c6831 100644
+--- a/HexCAD/Cert.lean
++++ b/HexCAD/Cert.lean
+@@ -197,11 +197,50 @@ def divDerivK (j u : Nat) (g : KPoly) : KPoly :=
+     if ej < u then none else some (e.set j (ej - u), c * (Hex.Nat.binom ej u : Int))
+ 
+ /-- The coefficients of `g` as a polynomial in the coordinates after `x_j`, each a kernel list
+-in `x_0, …, x_j`. -/
++in `x_0, …, x_j`. Compiled code runs `coeffsAfterImpl` (`coeffsAfter_eq_impl`). -/
+ def coeffsAfter (j : Nat) (g : KPoly) : List KPoly :=
+   (g.map (·.1.drop (j + 1))).eraseDups.map fun τ =>
+     g.filterMap fun (e, c) => if e.drop (j + 1) == τ then some (e.take (j + 1), c) else none
+ 
++/-- The terms of `g`, as `coeffsAfter` lists them, bucketed by their exponents after `x_j`, each
++bucket in the order of `g`. -/
++def afterGroups (j : Nat) (g : KPoly) : Std.HashMap (List Nat) (Array (List Nat × Int)) :=
++  g.foldl (init := {}) fun m (e, c) =>
++    let τ := e.drop (j + 1)
++    m.insert τ ((m.getD τ #[]).push (e.take (j + 1), c))
++
++/-- `coeffsAfter` for compiled code: the exponents after `x_j` deduplicated with a hash set
++(`Hex.Coverings.eraseDupsOn`) and the terms bucketed in one pass (`afterGroups`), so that each
++term is read once instead of once per distinct exponent. -/
++def coeffsAfterImpl (j : Nat) (g : KPoly) : List KPoly :=
++  let m := afterGroups j g
++  (Hex.Coverings.eraseDupsOn id (g.map (·.1.drop (j + 1)))).map fun τ => (m.getD τ #[]).toList
++
++theorem afterGroups_getD (j : Nat) (g : KPoly) (τ : List Nat) :
++    ((afterGroups j g).getD τ #[]).toList =
++      g.filterMap fun (e, c) => if e.drop (j + 1) == τ then some (e.take (j + 1), c) else none := by
++  suffices h : ∀ (acc : Std.HashMap (List Nat) (Array (List Nat × Int))),
++      ((g.foldl (init := acc) fun m (e, c) =>
++        m.insert (e.drop (j + 1)) ((m.getD (e.drop (j + 1)) #[]).push (e.take (j + 1), c))).getD
++          τ #[]).toList =
++        (acc.getD τ #[]).toList ++ g.filterMap fun (e, c) =>
++          if e.drop (j + 1) == τ then some (e.take (j + 1), c) else none by
++    simpa [afterGroups] using h {}
++  induction g with
++  | nil => simp
++  | cons t g ih =>
++    intro acc
++    obtain ⟨e, c⟩ := t
++    rw [List.foldl_cons, ih, Std.HashMap.getD_insert]
++    by_cases hτ : e.drop (j + 1) = τ
++    · subst hτ; simp
++    · simp [hτ]
++
++@[csimp] theorem coeffsAfter_eq_impl : @coeffsAfter = @coeffsAfterImpl := by
++  funext j g
++  simp only [coeffsAfter, coeffsAfterImpl, afterGroups_getD,
++    Hex.Coverings.eraseDupsOn_eq id (fun _ _ => rfl)]
++
+ /-- The divided derivative of `f` of orders `exps` in `x_0, x_1, …`, and the coefficients that
+ must vanish at the base sample for `exps` to be the exponents of its Lazard evaluation: those of
+ the derivative of each order below `exps[j]` in `x_j`, after the derivatives in `x_0, …,
+-- 
+2.50.1
+

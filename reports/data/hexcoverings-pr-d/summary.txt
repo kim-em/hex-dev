@@ -64,8 +64,11 @@ C11(a), array indexing of `fam` in `requiredProjectionM`: not changed. Screen B/
   effect of the indexing is not determined.
 
 C11, `List.eraseDups` in the Lazard fibre check (HexCAD.Cert.coeffsAfter): screen B/A for
-  one-pass hashed grouping on dense members: 0.12, 0.036, 0.033 (run 2). The change belongs to
-  HexCAD and is a separate pull request. The opt-in work tallies of the search
+  one-pass hashed grouping on dense members: 0.12, 0.036, 0.033 (run 2). Not changed. End to
+  end (lzd-pairs, 6 trials AB/BA on one leased CPU, arm B = lzd-arm-B.patch on main f45ebba2b6),
+  certify under Lazard's operator is B/A 0.998 (0.945-1.028) on nullified-member cases and
+  0.988 (0.936-1.012) on the HexCAD corpus. A certificate has at most 2 nullified fibres, so
+  coeffsAfter runs on a few polynomials per certificate (lzd-summary.txt). The opt-in work tallies of the search
   (`Budget.countWork`) keep `List.eraseDups`, because only the characterization report sets
   that option.
 
