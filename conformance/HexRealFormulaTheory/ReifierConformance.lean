@@ -226,18 +226,26 @@ run_meta do
     if ex.isMaxHeartbeat then pure true else throw ex
   unless stopped do throwError "the reifier ignored maxHeartbeats"
 
-/-! A valuation equality is proved once per pair of valuations and reused. -/
+/-! A valuation equality is proved once per pair of valuations and reused, and
+it checks in the kernel for atoms in and out of the scope. -/
 run_meta do
-  let F := q(fun _ : Fin 1 => (0 : ℝ))
+  withLocalDeclD `x q(ℝ) fun x => withLocalDeclD `y q(ℝ) fun y => do
+  let x : Q(ℝ) := x; let y : Q(ℝ) := y
+  let ρ : Q(Fin 2 → ℝ) ← Reify.valuation #[x, y]
+  let σ : Q(Fin 3 → Option (Fin 2)) := q(![some 1, none, some 0])
+  let F := q(fun i : Fin 3 => (($σ i).elim 0 $ρ : ℝ))
+  let V := q(fun i : Fin 3 => (![$y, 0, $x] i : ℝ))
   let state : Reify.State := { config := {}, budget := .ofBudget Hex.Reflect.Budget.default }
   let twice : Reify.ReifyM (Expr × Expr) := do
-    pure (← Reify.valuationEq F F, ← Reify.valuationEq F F)
+    pure (← Reify.valuationEq F V, ← Reify.valuationEq F V)
   match ← (twice.run state).run with
   | .ok ((h₁, h₂), s) =>
     unless h₁ == h₂ && s.coordinates.size == 1 do
       throwError "a valuation equality was proved again"
-    check h₁
-  | .error _ => throwError "a trivial valuation equality was not proved"
+    unless ← isDefEq (← inferType h₁) (← mkEq F V) do
+      throwError "the valuation equality has the wrong statement"
+    checkWithKernel (← mkLambdaFVars #[x, y] h₁)
+  | .error _ => throwError "the valuation equality was not proved"
 
 /-! A comparison of a nonlinear polynomial over many coordinates is composed with
 its atom semantics by a stated lemma; a definitional-equality search here unfolds
@@ -275,7 +283,7 @@ run_meta do
     let .ok (results, _) ← (substituted.run state).run | throwError "scope projection failed"
     for scope in scopes, ps in results do
       let index := Reify.indexMap scope
-      let values := atoms.map fun a => if index.contains a then a else Reify.realNat 0
+      let values := atoms.map fun a => if index.contains a then a else Reify.realZero
       for e in batch.entries, p' in ps do
         unless p' == e.result.proof.replaceFVars atoms values do
           throwError "zero substitution differs from replaceFVars under {scope}"

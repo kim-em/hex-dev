@@ -50,6 +50,10 @@ def indexMap (scope : Array Expr) : Std.HashMap Expr Nat := Id.run do
   for h : i in [:scope.size] do m := m.insertIfNew scope[i] i
   return m
 
+/-- The real zero as `Poly.project_correct` states it, `(0 : ℝ)`, so that an
+atom outside the scope and the projection's zero coordinate are the same term. -/
+def realZero : Expr := q((0 : ℝ))
+
 /-- The projection of the atoms (free variables) into a scope of `width`
 coordinates indexed by `index`, and the zero substitution of each atom outside
 the scope, from one lookup per atom. -/
@@ -57,7 +61,7 @@ private def projection (atoms : Array Expr) (width : Nat) (index : Std.HashMap E
     MetaM (Expr × Std.HashMap FVarId Expr) := do
   let ty := mkApp (mkConst ``Fin) (mkNatLit width)
   let optionTy := mkApp (mkConst ``Option [.zero]) ty
-  let zero := realNat 0
+  let zero := realZero
   let mut entries : Array Expr := Array.mkEmpty atoms.size
   let mut zeros : Std.HashMap FVarId Expr := {}
   for x in atoms do
@@ -109,11 +113,20 @@ def prove (target : Expr) (tacticCode : Syntax) : ReifyM Expr := do
   return proof
 
 /-- The valuation equality `F = V` between the projected valuation `F` and the
-ring batch's valuation `V`, proved once per pair and then reused. -/
+ring batch's valuation `V`, both of type `Fin m → ℝ`, proved once per pair and
+then reused. The proof is `List.ofFn_injective rfl`, which the kernel checks
+by definitional unfolding, so no elaborator goal is opened per coordinate. -/
 def valuationEq (F V : Expr) : ReifyM Expr := do
   if let some h := (← get).coordinates[(F, V)]? then return h
-  let h ← prove (← mkEq F V)
-    (← `(tactic| (first | (funext i; fin_cases i <;> simp only [Nat.cast_zero] <;> rfl) | rfl)))
+  let .forallE _ dom _ _ ← whnfR (← inferType F)
+    | abort (.internal "projected valuation is not a function")
+  let m := dom.appArg!
+  let real := mkConst ``Real
+  let ofFn (f : Expr) := mkApp3 (mkConst ``List.ofFn [.zero]) real m f
+  let listEq := mkApp3 (mkConst ``Eq [.succ .zero]) (mkApp (mkConst ``List [.zero]) real) (ofFn F) (ofFn V)
+  let refl := mkApp2 (mkConst ``Eq.refl [.succ .zero]) (mkApp (mkConst ``List [.zero]) real) (ofFn F)
+  let h := mkApp5 (mkConst ``List.ofFn_injective [.zero]) real m F V
+    (mkExpectedTypeHintCore refl listEq levelZero)
   modify fun s => { s with coordinates := s.coordinates.insert (F, V) h }
   return h
 
