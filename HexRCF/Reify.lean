@@ -829,11 +829,15 @@ is an *uninterruptible-evaluation guard*. The kernel evaluates
 operation that neither heartbeats nor cancellation can stop, and repeated
 squaring doubles the size per node. A reflected value past it is declined by
 name before its polynomial is computed, and the front end tries the other
-methods (issue #11435). -/
+methods (issue #11435). A closed value past it that `norm_num` computes under
+`maxClosedBits` is not reflected but left to the parser instead (issue #11865). -/
 private meta def maxRawBits : Nat := 16384
 
 /-- The name reported when `maxRawBits` declines. -/
 private meta def rawName : String := "reflected coefficient bits (uninterruptible-evaluation guard)"
+
+/-- The tag of the `maxRawBits` decline, so a closed value can fall back on it. -/
+private meta def rawTag : Name := `Hex.RCF.rawBits
 
 /-- The size of a raw sum or difference `(e·l ± d·m) / (d·e)`. -/
 private meta def RawSize.sum (a b : RawSize) : RawSize :=
@@ -843,8 +847,28 @@ private meta def RawSize.sum (a b : RawSize) : RawSize :=
 are past `maxRawBits`. -/
 private meta def RawSize.check (size : RawSize) : MetaM RawSize := do
   if size.num > maxRawBits || size.den > maxRawBits then
-    throwError "rcf: {rawName} exceeded: limit {maxRawBits}"
+    throw <| .error (← getRef) <| .tagged rawTag m!"rcf: {rawName} exceeded: limit {maxRawBits}"
   return size
+
+/-- The untagged message of a `RawSize.check` decline, if `e` is one. -/
+private meta def rawDecline? : Exception → Option (Syntax × MessageData)
+  | .error ref (.tagged tag msg) => if tag == rawTag then some (ref, msg) else none
+  | _ => none
+
+/-- Whether `norm_num` computes the closed real `e`, under the checks `scalarRat`
+makes first. The probe leaves no state behind. -/
+private meta def normNumComputes (e : Expr) : MetaM Bool := do
+  if exceedsNodes e maxTreeNodes then return false
+  checkClosedBits e
+  let saved ← saveState
+  try
+    let eQ : Q(ℝ) := e
+    discard <| Mathlib.Meta.NormNum.deriveRat eQ (_inst := q(inferInstance))
+    return true
+  catch err =>
+    if err.isRuntime || err.isInterrupt then throw err
+    return false
+  finally saved.restore
 
 /-- A reflected expression, its literal, and, unless a divisor is not a nonzero
 constant, its exact rational polynomial (mirroring `RealExpr.toRaw`) with the
@@ -912,11 +936,19 @@ mutual
 `x` is the bound variable, or `none` for closed endpoints. Anything else,
 including nonstandard instances, returns `none`, and the caller falls back to
 the `simp`/`norm_num` reifier. A value past the caps is a terminal error: the
-fallback would rebuild the same polynomial. -/
+fallback would rebuild the same polynomial. The exception is a closed value,
+one with no free variable, that `norm_num` computes: it returns `none`, and the
+fallback computes it under `maxClosedBits`. -/
 private meta partial def reflectCore (x : Option Expr) (source : Expr) :
     ReflectM (Option Reflected) := do
   if let some known := (← get)[({ expr := source } : Sym.ExprPtr)]? then return known
-  let result ← reflectStep x source.consumeMData
+  let step := reflectStep x source.consumeMData
+  let result ← if source.hasFVar then step else
+    try step catch e =>
+      let some (ref, msg) := rawDecline? e | throw e
+      -- Untagged, so a closed parent does not probe again.
+      unless ← normNumComputes source.consumeMData do throw (.error ref msg)
+      pure none
   modify (·.insert { expr := source } result)
   return result
 

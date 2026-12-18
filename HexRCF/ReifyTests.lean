@@ -99,10 +99,28 @@ example : ∀ x : ℝ, x ^ 256 + 0.5 > 0 := by
 example : ∀ x : ℝ, x ^ 2 - 0.0 + -0.5 > -1 := by
   rcf
 
--- The reflected coefficient-bit guard bounds `10 ^ e` before computing it.
+-- The reflected coefficient-bit guard bounds `10 ^ e` before computing it. A closed
+-- value past it falls back to `norm_num` only if `norm_num` computes it, which it
+-- does not past `exponentiation.threshold`; a power of a polynomial containing a
+-- reflected literal is declined.
 /-- error: rcf: reflected coefficient bits (uninterruptible-evaluation guard) exceeded: limit 16384 -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + 1e-5000 > 0 := by
+  rcf
+
+/-- error: rcf: reflected coefficient bits (uninterruptible-evaluation guard) exceeded: limit 16384 -/
+#guard_msgs in
+example : ∀ x : ℝ, (x + 1e-2000) ^ 10 ≥ 0 := by
+  rcf
+
+-- A failed attempt's decline stands for the closed subterms around it.
+/-- error: rcf: reflected coefficient bits (uninterruptible-evaluation guard) exceeded: limit 16384 -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + -(-(-1e-5000)) < 1 := by
+  rcf
+
+-- A closed endpoint past the reflected limit is computed by `norm_num`.
+example : ∀ x : ℝ, x ∈ Set.Ioc (0 : ℝ) (((4 : ℝ) ^ 128) ^ 128) → x > 0 := by
   rcf
 
 -- `norm_num` computes a closed rational coefficient natively, so its bits are bounded
@@ -128,9 +146,8 @@ example : ∀ x : ℝ, x ^ 2 + ((((((2 : ℚ) ^ 64) ^ 64) ^ 64) ^ 64) ^ 64) ^ 0 
 
 -- The bound is the bit length of a numerator or denominator, as for the reflected
 -- coefficient-bit budget: `2 ^ 262143` has 262144 bits and is computed, `2 ^ 262144`
--- is declined. Each exponent is at most `exponentiation.threshold`. The value is cast
--- from `ℚ` as a whole, so `norm_num` computes it rather than the reflection of a
--- literal cast.
+-- is declined. Each exponent is at most `exponentiation.threshold`. Here the value is
+-- cast from `ℚ` as a whole.
 example : ∀ x : ℝ, x ^ 2 + ((((((2 : ℚ) ^ 27) ^ 7) ^ 19) ^ 73 : ℚ) : ℝ) > 0 := by
   rcf
 
@@ -139,12 +156,21 @@ example : ∀ x : ℝ, x ^ 2 + ((((((2 : ℚ) ^ 27) ^ 7) ^ 19) ^ 73 : ℚ) : ℝ
 example : ∀ x : ℝ, x ^ 2 + (((((2 : ℚ) ^ 64) ^ 64) ^ 64 : ℚ) : ℝ) > 0 := by
   rcf
 
--- Regression from #11806, issue #11865: ascribing `ℝ` to the `ℚ` power casts its
--- leaf literal, so the power is reflected and declined at the reflected limit, where
--- `norm_num` proved it before. This test becomes a pass when #11865 is fixed.
-/-- error: rcf: reflected coefficient bits (uninterruptible-evaluation guard) exceeded: limit 16384 -/
-#guard_msgs in
+-- Ascribing `ℝ` to the `ℚ` power casts its leaf literal, which is reflected. A closed
+-- value past the reflected limit is not reflected but computed by `norm_num`, so the
+-- same bound applies (issue #11865), and to a power of a real numeral.
 example : ∀ x : ℝ, x ^ 2 + (((((2 : ℚ) ^ 27) ^ 7) ^ 19) ^ 73 : ℝ) > 0 := by
+  rcf
+
+example : ∀ x : ℝ, x ^ 2 + (1 / (((((2 : ℚ) ^ 27) ^ 7) ^ 19) ^ 73) : ℝ) > 0 := by
+  rcf
+
+example : ∀ x : ℝ, x ^ 2 + ((((2 : ℝ) ^ 27) ^ 7) ^ 19) ^ 73 > 0 := by
+  rcf
+
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262145 -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + ((((2 : ℚ) ^ 64) ^ 64) ^ 64 : ℝ) > 0 := by
   rcf
 
 -- Denominators are bounded the same way.
