@@ -1,0 +1,33 @@
+{
+ "declared": 4,
+ "missing": [],
+ "undeclared": [],
+ "duplicated": [],
+ "counts": {
+  "pass": 3,
+  "inconclusive": 1,
+  "incomplete": 0,
+  "invalid": 0,
+  "regression": 0
+ },
+ "not_pass": [
+  {
+   "name": "Hex.RealAlgebraicScaling.runFloor4",
+   "verdict": "inconclusive",
+   "problems": [],
+   "incomplete_params": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.165,
+      1.0044
+     ],
+     "median_ratio": 1.0847,
+     "verdict": "inconclusive"
+    }
+   ]
+  }
+ ],
+ "hash_differences": []
+}

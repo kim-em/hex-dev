@@ -1,0 +1,484 @@
+{
+ "rule": "per parameter with two valid pairs (AB, BA): regression if both paired candidate/baseline ratios > 1.10; inconclusive if exactly one is; else pass. invalid: a failed, truncated, hash-guard-failing or missing arm; incomplete: a parameter without a pair in every block.",
+ "counts": {
+  "pass": 19,
+  "inconclusive": 2,
+  "incomplete": 0,
+  "invalid": 0,
+  "regression": 0
+ },
+ "hash_differences": [],
+ "registrations": [
+  {
+   "name": "Hex.RealAlgebraicBench.runMembership",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 16,
+     "ratios": [
+      1.0089,
+      1.0588
+     ],
+     "median_ratio": 1.0339,
+     "verdict": "pass"
+    },
+    {
+     "param": 32,
+     "ratios": [
+      1.0344,
+      0.9793
+     ],
+     "median_ratio": 1.0068,
+     "verdict": "pass"
+    },
+    {
+     "param": 64,
+     "ratios": [
+      0.9498,
+      1.0
+     ],
+     "median_ratio": 0.9749,
+     "verdict": "pass"
+    },
+    {
+     "param": 128,
+     "ratios": [
+      1.0094,
+      1.0227
+     ],
+     "median_ratio": 1.016,
+     "verdict": "pass"
+    },
+    {
+     "param": 256,
+     "ratios": [
+      0.9598,
+      0.9975
+     ],
+     "median_ratio": 0.9787,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicBench.runRootSet",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 16,
+     "ratios": [
+      0.9858,
+      1.0164
+     ],
+     "median_ratio": 1.0011,
+     "verdict": "pass"
+    },
+    {
+     "param": 32,
+     "ratios": [
+      0.9864,
+      1.0108
+     ],
+     "median_ratio": 0.9986,
+     "verdict": "pass"
+    },
+    {
+     "param": 64,
+     "ratios": [
+      0.9967,
+      0.9587
+     ],
+     "median_ratio": 0.9777,
+     "verdict": "pass"
+    },
+    {
+     "param": 128,
+     "ratios": [
+      1.0691,
+      1.034
+     ],
+     "median_ratio": 1.0515,
+     "verdict": "pass"
+    },
+    {
+     "param": 256,
+     "ratios": [
+      0.9368,
+      0.9555
+     ],
+     "median_ratio": 0.9462,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicBench.runRounding",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.0207,
+      1.0756
+     ],
+     "median_ratio": 1.0482,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicBench.runHardBareSub",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.0246,
+      0.9952
+     ],
+     "median_ratio": 1.0099,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicBench.runIndependent4",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.9632,
+      0.9723
+     ],
+     "median_ratio": 0.9677,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicBench.runMul",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.9934,
+      0.916
+     ],
+     "median_ratio": 0.9547,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicScaling.runCeil64",
+   "verdict": "inconclusive",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.4176,
+      1.028
+     ],
+     "median_ratio": 1.2228,
+     "verdict": "inconclusive"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicBench.runBareSub",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.0157,
+      1.0689
+     ],
+     "median_ratio": 1.0423,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicBench.runHardBareInv",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.9324,
+      1.0145
+     ],
+     "median_ratio": 0.9734,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicScaling.runCompare64",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.9139,
+      1.0984
+     ],
+     "median_ratio": 1.0062,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicBench.runScalars",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.0612,
+      1.0367
+     ],
+     "median_ratio": 1.049,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicBench.runSqrtTotal",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.9129,
+      0.9838
+     ],
+     "median_ratio": 0.9483,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicBench.runHardBareIntPow",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.0237,
+      1.0341
+     ],
+     "median_ratio": 1.0289,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicScaling.runRational16",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.9141,
+      0.9454
+     ],
+     "median_ratio": 0.9297,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicBench.runCompareExact",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.0289,
+      0.9943
+     ],
+     "median_ratio": 1.0116,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicBench.runOrder",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.0759,
+      1.0012
+     ],
+     "median_ratio": 1.0386,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicScaling.runFloor4",
+   "verdict": "inconclusive",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.2759,
+      0.9972
+     ],
+     "median_ratio": 1.1366,
+     "verdict": "inconclusive"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicBench.runDiv",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      1.0162,
+      0.8853
+     ],
+     "median_ratio": 0.9508,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicBench.runRational",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.9678,
+      1.0938
+     ],
+     "median_ratio": 1.0308,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicScaling.runFloor16",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.9462,
+      0.9851
+     ],
+     "median_ratio": 0.9656,
+     "verdict": "pass"
+    }
+   ]
+  },
+  {
+   "name": "Hex.RealAlgebraicScaling.runRational1024",
+   "verdict": "pass",
+   "problems": [],
+   "incomplete_params": [],
+   "excluded_params": [],
+   "hash_differences": [],
+   "params": [
+    {
+     "param": 0,
+     "ratios": [
+      0.8654,
+      0.9011
+     ],
+     "median_ratio": 0.8833,
+     "verdict": "pass"
+    }
+   ]
+  }
+ ]
+}

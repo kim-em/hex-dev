@@ -1,5 +1,5 @@
 {
- "source_commit": "f765ec884b1fe98a2866866224c6ebb31a431748",
+ "source_commit": "d93071d2166abbe8de9319d7106ce92d4c83b1b2",
  "modules": {
   "HexRealAlgebraic.lean": "b33e106c6ccd18e9760d2b256ccf1925ee6233799839f4e148ab4c9478e55dbb",
   "HexRealAlgebraic/Basic.lean": "02dd4c1c6147afe2f70c91121c451fd02f94a3d389acdea0928fbe2da7616c75",
@@ -7,7 +7,7 @@
   "HexRealAlgebraic/FieldSign.lean": "248696d782ede78640fc95ac1abae2914a34c8818f26369b5439d75500900fd1",
   "HexRealAlgebraic/Laws.lean": "54dec3404fecba93824cabad411bf726d25838b5be84e7ab39f6ea64a0484b21",
   "HexRealAlgebraic/Norm.lean": "60e647467f40032d73442e4cc918c220a4f27642f6524955cf3e0e4ec0080e0c",
-  "HexRealAlgebraic/Order.lean": "e8153ad39446a37e91b9d6173cbbb6bd1dbbed1d4eb38cb5f7f8ccd5b9fde819",
+  "HexRealAlgebraic/Order.lean": "df4a5259f577fdfb4641665f75bc430b99b991698220a36690c40f1c9bdfc495",
   "HexRealAlgebraic/Roots.lean": "ca943910ece2d2a639e88d77bf63ec8b7851f5b9bb59d114082db6460ea3710a",
   "HexRealAlgebraicTheory.lean": "fe2388232972ddabfe907134b000495cfe0fbccedb178a9f1342bb19b7d86cdf",
   "HexRealAlgebraicTheory/Algebraic.lean": "9a7d137778342dcc028398818f4f125934ae4740c02de7c0d761cd906bfe7dab",
@@ -22,33 +22,33 @@
   "HexRealAlgebraicTheory/Norm.lean": "956f70c0cebe94028e64a47564340d17253521164f8acb2eb72f77038a943ad0",
   "HexRealAlgebraicTheory/Order.lean": "9af32af2cef8da8897a47565578ad33f8bb5795f00780049cd7b96e60df1661d",
   "HexRealAlgebraicTheory/Polynomial.lean": "99f03186b84c87590bbb8eed3f963a45d015e541b0a4203e46db42ddf6df8773",
-  "HexRealAlgebraicTheory/Rational.lean": "bb57ba41baf1bb64636077523b04ccfa4c2495a161836c060301380dae4e9fd4",
+  "HexRealAlgebraicTheory/Rational.lean": "90ea60cd85b55feb923a99dce49db136b2ecbc0f7b09bfedbce16a050e106e94",
   "HexRealAlgebraicTheory/RealClosed.lean": "ad4f3c1b731c9569ebd7cb0bbded8294d234788f0faf3bd894995248526d777a",
   "HexRealAlgebraicTheory/Repr.lean": "8a70e8eaf722501613dbdd3eb72af27a25e8248ecd4cfa201cda53970ee69718",
-  "HexRealAlgebraicTheory/Roots.lean": "437fc0de91c896d850cbe35a9fd2f9b1d32afe22f20cc6980d7f4ced2431d396",
+  "HexRealAlgebraicTheory/Roots.lean": "c08b1561cd775a84c6a9b9f2942a62b0f4314c2cca531f626186c4890650b93f",
   "HexRealAlgebraicTheory/Rounding.lean": "9cd47196e3dbe5d7789724b498bb3f253863f85fac050ffc82335994db98292c",
   "HexRealAlgebraicTheory/Sqrt.lean": "4532fd4b1c5169f5c17816814aeaedf3f5308f799aa78bb91d37d2f4cfff0670"
  },
  "producer": "audit.lean.txt (compiled as HexRankTheory.UsageAudit)",
  "producer_sha256": "8742adfb7f96232e8766ee41adbb893c18dbd980aee38fa8d9ae137a1c9cded8",
  "shared_capture": {
-  "constants": 2011,
-  "handwritten": 702,
-  "zero_reference_handwritten": 108,
-  "sha256": "573b64db65e7b63f48d49f19441493c2e5f4ffa8c4f4503287678cc69793802b"
+  "constants": 2129,
+  "handwritten": 754,
+  "zero_reference_handwritten": 116,
+  "sha256": "ea2c5827295e4a1c0f9e50b224e9642c571e21a20d21ec32f8b7b2f2b83bc47e"
  },
  "declaration_use": {
-  "constants": 599,
-  "handwritten": 336,
-  "zero_reference_handwritten": 68,
-  "sha256": "51a6e6163907a491c86994565f0dd3be95a7916251819f78c1f717e06808b82f"
+  "constants": 638,
+  "handwritten": 347,
+  "zero_reference_handwritten": 71,
+  "sha256": "d490fdfb1772473228df4772c2d6e1ae239d3aad9b868e254b3e1be74457c4c6"
  },
  "axioms": [
   "Classical.choice",
   "Quot.sound",
   "propext"
  ],
- "build_result": "Lake built HexRankTheory.UsageAudit (24010 jobs) at the source commit",
+ "build_result": "Lake built HexRankTheory.UsageAudit (24146 jobs) at the source commit",
  "limitations": [
   "Named imported proof-body references count non-rfl simp/ext/instance uses; anonymous examples, rfl/dsimp reductions, elaborator registration and csimp replacement may leave no named reference.",
   "The capture imports the four libraries, their test modules and HexGenericRank(Theory), HexSignDet(Theory), HexDeterminantalIdealTheory, HexCoverings, HexRealClosure(Theory) and HexRealCoefficients; it is not the bench, conformance or examples trees, and HexModularMatrix(Theory) is checked by source search.",

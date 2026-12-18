@@ -1,6 +1,6 @@
 # HexRealAlgebraicTheory · Companion declaration review
 
-Source assessment of the 18 production modules at `f765ec884`. The interpretations and
+Source assessment of the 18 production modules at `d93071d21`. The interpretations and
 proof transports live in the companion. The field and order instances
 explicitly select executable data. The root-driver headline and the
 independent scalar and representation obligations have separate statements.
@@ -9,7 +9,7 @@ Tables include handwritten structure fields and private helpers. Generated equat
 eliminators and derived projections are covered by their owning declarations. Source
 counts include the private helpers omitted from the environment inventory. [HexRealAlgebraicTheory/SPEC/hex-real-algebraic-theory.md](../../HexRealAlgebraicTheory/SPEC/hex-real-algebraic-theory.md)
 
-180 inventory entries and 9 additional private declarations across 18 modules.
+186 inventory entries and 9 additional private declarations across 18 modules.
 
 ## Algebraic · [HexRealAlgebraicTheory/Algebraic.lean](../../HexRealAlgebraicTheory/Algebraic.lean)
 
@@ -132,6 +132,9 @@ counts include the private helpers omitted from the environment inventory. [HexR
 | `ofRat_injective` | Exact real interpretation recovers the original rational. | Retain |
 | `eq_of_degree_one` / `ofRat_degree` | Linear canonical degree identifies a rational and every rational has linear canonical degree, including zero. | Retain |
 | `toRat?_eq_some` | This iff characterizes successful rational recognition and the exact answer in one rewrite. | Retain |
+| `squareOrder?_sound` / `searchRat_sound` | An excluding interval certifies the order of the isolated root, and refinement along any schedule keeps the root, so a decided search is sound. | Retain |
+| `compareRat_eq` | Comparison with a rational equals comparison with its canonical embedding, on every branch including the fallback. | Retain |
+| `ltRat_iff` / `gtRat_iff` | The Boolean wrappers are the strict orders against `ofRat q`. | Retain |
 ## RealClosed · [HexRealAlgebraicTheory/RealClosed.lean](../../HexRealAlgebraicTheory/RealClosed.lean)
 
 | Declaration | Assessment | Decision |
@@ -159,6 +162,7 @@ counts include the private helpers omitted from the environment inventory. [HexR
 | `findMultiplicity_mem` | The private lookup proof recovers a stored count from pairwise distinct ambient root values. | Retain |
 | `roots_multiplicity` / `roots_positive` | Actual entries have the interpreted root multiplicity and positivity follows from their stored witness. | Retain |
 | `roots_spec` | The headline assembles the five driver guarantees with no nonzero-input restriction. | Retain |
+| `ofArray_roots_finite` | An array with a nonzero entry gives a finite root set, the form HexCoverings needs for coefficient arrays. | Retain |
 ## Rounding · [HexRealAlgebraicTheory/Rounding.lean](../../HexRealAlgebraicTheory/Rounding.lean)
 
 | Declaration | Assessment | Decision |

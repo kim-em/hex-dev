@@ -124,5 +124,47 @@
   "executable": "hexrealclosure_bench",
   "sha256": "d3a5198f7444e87c3f02c75b084cc4a83aa3a6a957ec1c1326e9158f16526887",
   "note": "#11353"
+ },
+ {
+  "arm": "post-fix-baseline",
+  "commit": "db8fb8adea",
+  "executable": "hexrealalgebraic_bench",
+  "sha256": "e8627cdf5c2fae43d8087205ce57946d6c878f6777732dcb586db693b9bfa82e",
+  "note": "#11297; post-fix campaign baseline, rebuilt on the measurement host"
+ },
+ {
+  "arm": "post-fix-candidate",
+  "commit": "c6ba99ee7b",
+  "executable": "hexrealalgebraic_bench",
+  "sha256": "8a85d8193f3fb6c1d2648d2cb1e09223ef44950e39eea18889b09211aa472ab4",
+  "note": "#11735 merge; post-fix campaign candidate"
+ },
+ {
+  "arm": "post-fix-11327",
+  "commit": "cfb52f57b1",
+  "executable": "hexrealalgebraic_bench",
+  "sha256": "0d06e3a3e258f218ca4b8798253cc2a3081f92efb3646555f838f7b281117e2f",
+  "note": "#11327; same executable as the sole parent of #11353; runFloor256 attribution"
+ },
+ {
+  "arm": "post-fix-11353",
+  "commit": "55f8e919a1",
+  "executable": "hexrealalgebraic_bench",
+  "sha256": "f70286e5fdb1a50965890d976277871401dcd90fda0fff026dd317102063b624",
+  "note": "#11353; runFloor256 attribution"
+ },
+ {
+  "arm": "post-fix-11558",
+  "commit": "a8b319e284",
+  "executable": "hexrealalgebraic_bench",
+  "sha256": "78b5293eb170e89844e4fc8283b22e0a01b74f6b19bdefb012e166aee22129d2",
+  "note": "#11558; runFloor256 attribution"
+ },
+ {
+  "arm": "post-fix-head",
+  "commit": "d93071d216",
+  "executable": "hexrealalgebraic_bench",
+  "sha256": "59be4130e9fe1ad2e3b1c89719981ee00083bdde92fc90a7a3e79c3205af01e0",
+  "note": "Lean v4.37.0; runFloor256 attribution and head check"
  }
 ]

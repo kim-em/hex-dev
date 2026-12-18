@@ -1,0 +1,4 @@
+Hex.RealAlgebraicScaling.runCompare16
+Hex.RealAlgebraicBench.runEquality
+Hex.RealAlgebraicBench.runSortRoots
+Hex.RealAlgebraicBench.runConj

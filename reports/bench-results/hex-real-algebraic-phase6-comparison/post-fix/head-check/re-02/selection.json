@@ -1,0 +1,17 @@
+{
+ "names": [
+  "Hex.RealAlgebraicScaling.runCompare16",
+  "Hex.RealAlgebraicBench.runEquality",
+  "Hex.RealAlgebraicBench.runSortRoots",
+  "Hex.RealAlgebraicBench.runConj"
+ ],
+ "orders": [
+  "AB",
+  "BA"
+ ],
+ "extra_run_args": [],
+ "absent": {
+  "baseline": [],
+  "candidate": []
+ }
+}

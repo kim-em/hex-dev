@@ -112,7 +112,7 @@ Final dispositions: 96 pass, 10 regressions, none inconclusive.
 
 Four regressions are not attributed (below), so this comparison does not
 meet the Phase-6 performance exit criterion for HexRealAlgebraic, and
-Phase 6 is not claimed on it.
+Phase 6 is not claimed on it; the [post-fix comparison](#post-fix-comparison) is the one recorded for Phase 6.
 
 Result hashes differ between the campaign arms in 36 registrations, listed
 under `hash_differences`. They are the expected consequence of #11353: each of
@@ -269,22 +269,171 @@ Sweep inputs: the 83 SMT-LIB instances are identified by path and SHA-256 in
 their names, outcomes and times ([end-to-end/sweep.jsonl](end-to-end/sweep.jsonl),
 selection in [scripts/sweep-names.txt](scripts/sweep-names.txt)).
 
+## Post-fix comparison
+
+After #11735 (the `realCompare` schedule change for #11558), the comparison
+was repeated with the same selection, schedule and verdict rule:
+
+- Baseline: `hexrealalgebraic_bench` at `db8fb8ade` (#11297), as above.
+- Candidate: `hexrealalgebraic_bench` at `c6ba99ee7` (the #11735 merge
+  commit). Both arms use Lean 4.37.0-rc2.
+
+Both executables were rebuilt on the measurement host; their SHA-256 values
+(`post-fix-baseline`, `post-fix-candidate` in [binaries.json](binaries.json))
+differ from the earlier builds of the same commits, so every number in this
+section compares the two rebuilt executables. Both are statically linked to
+the Lean runtime ([post-fix/ldd.txt](post-fix/ldd.txt)). The 106 registrations ran in eight shards, the three
+long-setup registrations in their own shards as before. Each shard ran on one
+CPU chosen as the least busy of CPUs 96–191 at its start, with both arms of
+every pair on that CPU; the CPU and the host load at the start and end of each
+shard are in its `.log`, and the load at the start of every run in
+`runs.json`. The one-minute load at the start of each run was 56–130.
+
+Campaign ([post-fix/campaign/ra-merged.json](post-fix/campaign/ra-merged.json)):
+94 pass, 7 regressions, 4 inconclusive, 1 invalid, 0 incomplete. The
+unchanged rerun of the four inconclusive registrations
+([post-fix/rerun/merged.json](post-fix/rerun/merged.json)) passed `runFloor64`
+(1.0916, 1.0749), `runCeil256` (0.8357, 0.9787) and `runCeil4` (0.9570,
+0.7042); `runFloor4` was inconclusive again (1.2409, 0.9843 in the campaign;
+1.1650, 1.0044 in the rerun). Final dispositions: 97 pass, 7 regressions,
+1 inconclusive, 1 invalid.
+
+| registration | campaign ratios (AB, BA) | disposition |
+|---|---|---|
+| runRounding | 2.0567, 2.5070 | #11353, accepted cost |
+| runCompare64 | 1.3700, 1.5622 | #11353, accepted cost |
+| runApprox | 1.3776, 1.2685 | #11353 and #11327, accepted cost |
+| runCompare256 | 1.2748, 1.3433 | #11353 accepted cost; #11558 part reduced by #11735 |
+| runCloseCompare | 1.3775, 1.4171 | #11558, schedule trade accepted with #11735 |
+| runSign | 1.1537, 1.2091 | #11558, reduced by #11735 |
+| runFloor256 | 1.2211, 1.2312 | no single arm; accepted constant factor (below) |
+| runFloor4 | 1.2409, 0.9843; rerun 1.1650, 1.0044 | inconclusive in both collections; cause unknown |
+| runRationalCeil | 2097152: 1.0585, 1.0545 | invalid: the baseline row at 2097152 hit its cap in block 1 |
+
+- #11353: the coordinator accepted it on its end-to-end result (2026-12-17
+  01:27Z): CAD QE 0.36–0.43, RealClosure towers and transport 0.28–0.38, nra
+  sweep geometric mean 0.994 with identical outcomes; see
+  [End-to-end net effect of #11353](#end-to-end-net-effect-of-11353). It
+  covers `runRounding`, `runCompare64`, `runApprox` and its part of
+  `runCompare256`.
+- #11558 and #11735: #11735 keeps every #11558 gain and reduces `runSign`
+  and `runCompare256`. The remaining `runCloseCompare` cost is the
+  constant-factor schedule trade ruled with #11735 (coordinator ruling,
+  2026-12-17 07:20Z); the measured alternative, a band schedule that recovers
+  `runCloseCompare` (−23.5%) at a cost to `runCompare64` (+16.2%), is recorded
+  in #11735.
+- `runFloor256` now regresses in both orders (1.22, 1.23). In the earlier
+  four-block comparison the excess was in the AB-order blocks only; the
+  original two-block campaign exceeded the threshold in BA, and its rerun in
+  both orders. Its attribution is
+  below. `runFloor4` is inconclusive in both collections; its cause is not
+  known.
+- `runRationalCeil` is invalid because one baseline row was cut at its cap;
+  its ratios at that parameter, 1.0585 and 1.0545 (median 1.0565), are below
+  the threshold, and its other parameters read 0.99–1.03. An invalid verdict is
+  not an inconclusive one, so it gets no rerun.
+
+Result hashes differ between the arms in 38 registrations: the 36 of the
+first campaign, explained under [Results](#results), and `runHardIntPow` and
+`runHardBareIntPow`, whose declared expected hashes changed with #11720
+(Newton target fix) between the two candidates.
+
+### `runFloor256` attribution
+
+Four-block AB/BA pairs of `runFloor256` alone on frozen executables at the
+merge commits of the span, each pair on its own CPU, with the collection
+under a 32 GiB memory limit (`systemd-run --user --scope -p MemoryMax=32G
+-p MemorySwapMax=0` around `phase6_compare.py collect`); the one-minute host
+load at the start of each run (`runs.json`) was 80–84
+([post-fix/floor256-attribution/](post-fix/floor256-attribution/)). The new
+arms are `post-fix-11327`, `post-fix-11353`, `post-fix-11558` and
+`post-fix-head` in [binaries.json](binaries.json). `cfb52f57b` builds the
+same executable as `211f42abb`, the sole parent of #11353 (`after-11327`
+above), so the second step is exactly #11353.
+
+| step | per-block ratios (AB, BA, AB, BA) | median | verdict |
+|---|---|---|---|
+| `db8fb8ade` → `c6ba99ee7` (full pair) | 1.29 1.14 1.26 1.33 | 1.274 | regression |
+| `db8fb8ade` → `cfb52f57b` (#11297..#11327) | 0.94 1.27 0.81 1.24 | 1.090 | pass |
+| `cfb52f57b` → `55f8e919a` (#11353) | 1.03 1.31 0.79 1.22 | 1.126 | inconclusive |
+| the same, unchanged rerun | 0.82 1.03 0.85 1.06 | 0.939 | pass |
+| `55f8e919a` → `a8b319e28` (through #11558) | 1.07 0.85 0.99 0.85 | 0.920 | pass |
+| `a8b319e28` → `c6ba99ee7` (through #11735) | 0.81 1.02 1.27 1.01 | 1.018 | pass |
+| `c6ba99ee7` → `d93071d21` (HEAD) | 1.28 1.00 0.99 1.00 | 0.997 | pass |
+
+The full-pair regression reproduces, and no individual step meets the
+four-block regression rule: the #11353 step was inconclusive (1.126) and
+passed on its one rerun. The per-run medians of every executable fall
+mostly in two clusters about 25% apart, a fast and a slow one, with some
+intermediate values (for example 4.18 µs at `55f8e919a` and 4.40 µs at
+`a8b319e28`; per-call medians in the exports). The fast cluster drifts
+up by about 10% across #11297..#11735, from 3.92 µs at `db8fb8ade` through
+3.93–4.10 µs (`cfb52f57b`, `55f8e919a`) and 4.07–4.13 µs (`a8b319e28`) to
+4.20–4.38 µs at `c6ba99ee7` and 4.35 µs at HEAD; the slow cluster moves from
+4.80–4.96 µs to 5.32–5.62 µs. Which cluster each run lands in dominates the paired
+ratios: in the full pair the `c6ba99ee7` runs read 4.47–6.08 µs and the
+`db8fb8ade` runs 3.92–4.83 µs. The bimodality resembles the
+[layout-dependent slow mode](../hex-rank-phase6-comparison/README.md#lean-v4360-a-layout-dependent-slow-mode)
+of the Rank comparison; it was not profiled here, so the mechanism is not
+established. The coordinator accepted `runFloor256` as a constant factor in
+compiled code, under 10% per arm, with no fix and no finer split
+(coordinator ruling, 2026-12-18 00:22Z).
+
+### Head check
+
+The post-fix candidate `c6ba99ee7` is built with Lean 4.37.0-rc2; the Phase 6
+head `d93071d21` is on Lean 4.37.0 with updated package pins and a changed
+`HexBasic/Sort.lean`, while the HexRealAlgebraic sources and the bench driver
+are unchanged. The two were compared on the same selection, schedule and
+verdict rule ([post-fix/head-check/](post-fix/head-check/); arms
+`post-fix-candidate` and `post-fix-head` in [binaries.json](binaries.json)),
+in eight shards on one CPU each (105, 119, 128, 129, 132, 135, 178, 184),
+each collection under the same 32 GiB memory limit. The one-minute host load
+at the start of each run (`runs.json`) was 62–331, and 182–220 in the rerun;
+each shard's `.log` records it at the shard's start and end.
+
+Campaign ([post-fix/head-check/rh-merged.json](post-fix/head-check/rh-merged.json)):
+94 pass, 12 inconclusive, no regression, no hash difference. The median of
+the 142 rung medians is 0.999. The unchanged rerun of the twelve
+([post-fix/head-check/re-merged.json](post-fix/head-check/re-merged.json))
+passed eleven; `runCompare16` was inconclusive again, with the excess in the
+AB-order block both times (1.5248, 0.9934; rerun 1.3939, 1.0066). Final:
+105 pass, 1 inconclusive, no regression. `runFloor256` passes here
+(0.8992, 1.0678), as in its four-block step above (median 0.997).
+
 ## Disposition
 
-- #11353: its per-operation costs on already-built atoms (tens of
-  microseconds) are the accepted cost recorded for it. On the
-  workloads that build atoms, CAD QE is 2.3–2.8× faster and the RealClosure
-  towers and transport 2.6–3.6× faster; the nine other passing RealClosure
-  registrations and RealTactic elaboration are neutral, and the nra sweep is mixed.
+From the post-fix comparison, for `HexRealAlgebraic` at `c6ba99ee7`:
+
+- #11353: per-operation costs on already-built atoms, accepted on net effect
+  (coordinator, 2026-12-17 01:27Z): `runRounding`, `runCompare64`,
+  `runApprox` and part of `runCompare256`.
 - #11327: `runApprox` +12 µs per call, accepted on net effect (coordinator
   ruling, 2026-12-17); follow-up #11689.
-- #11558: the cost in `realCompare` is open until the schedule change in
-  `realCompare` is measured.
-- `runCeil16`, `runFloor16`, `runFloor64` and `runFloor256`: not attributed.
+- #11558 with #11735: `runCloseCompare`, and the remaining part of
+  `runSign` and `runCompare256`, accepted as the schedule trade
+  (coordinator, 2026-12-17 07:20Z).
+- `runFloor256` (regression in both orders): no single arm; a cumulative
+  drift of about 10% over #11297..#11735 with run-to-run bimodality, accepted
+  as a constant factor (coordinator, 2026-12-18 00:22Z); see
+  [`runFloor256` attribution](#runfloor256-attribution).
+- `runFloor4` (inconclusive twice): cause unknown, recorded as such.
+- `runRationalCeil`: invalid at its largest parameter (baseline cap hit).
+- Head check, `c6ba99ee7` → `d93071d21`: no regression; `runCompare16`
+  inconclusive twice with the excess in the AB-order block only, recorded as
+  such. The dispositions above therefore stand for `HexRealAlgebraic` at
+  `d93071d21`.
+
+`HexRealAlgebraicTheory` has no computational benchmark
+([SPEC/benchmarking.md §Mathlib-free benches](../../../SPEC/benchmarking.md#mathlib-free-benches)).
 
 ## Data
 
 - [binaries.json](binaries.json): every executable measured, with commit and SHA-256.
+- [post-fix/](post-fix/): the campaign and rerun after #11735 and the
+  `runFloor256` attribution (`floor256-attribution`) and the head check
+  (`head-check`), with a `.log` per shard
+  giving its CPU and the host load at start and end.
 - [campaign/](campaign/), [rerun/](rerun/): the two-block collection and its rerun.
 - [stopped-four-block/](stopped-four-block/): the stopped earlier collection.
 - [attribution/](attribution/): the four-block split (`four-block`,

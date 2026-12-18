@@ -1,6 +1,6 @@
 # Real algebraic Phase 6 findings
 
-Source commit `f765ec884`. [Phase 6 criteria](../../PLAN/Phase6.md)
+Source commit `d93071d21`. [Phase 6 criteria](../../PLAN/Phase6.md)
 
 ## Required
 
@@ -14,11 +14,11 @@ Source commit `f765ec884`. [Phase 6 criteria](../../PLAN/Phase6.md)
 
 ### 3. Root-set constructor documentation
 
-**Resolved.** `.finite` packages an arbitrary array of entries with positive multiplicities. `finite?` returns those entries or `none` for `.all`. Strict increase and distinctness apply to the finite output of `roots`, as shown by `roots_sorted`. [Root-set constructors and projection](../../HexRealAlgebraic/Roots.lean#L90) · [Output order theorem](../../HexRealAlgebraicTheory/Roots.lean#L119)
+**Resolved.** `.finite` packages an arbitrary array of entries with positive multiplicities. `finite?` returns those entries or `none` for `.all`. Strict increase and distinctness apply to the finite output of `roots`, as shown by `roots_sorted`. [Root-set constructors and projection](../../HexRealAlgebraic/Roots.lean#L90) · [Output order theorem](../../HexRealAlgebraicTheory/Roots.lean#L135)
 
 ### 4. Proof boundary documentation
 
-**Resolved.** The docstrings describe the executable data in `instLinearOrder`, positivity of the linear denominator, both Horner transport invariants, and the distinctness hypothesis that makes the first multiplicity match the intended entry. [Order instance](../../HexRealAlgebraicTheory/Order.lean#L55) · [Denominator](../../HexRealAlgebraic/Order.lean#L73) · [Horner transport](../../HexRealAlgebraicTheory/Polynomial.lean#L27) · [Array-input Horner transport](../../HexRealAlgebraicTheory/Polynomial.lean#L58) · [Multiplicity lookup](../../HexRealAlgebraicTheory/Roots.lean#L125)
+**Resolved.** The docstrings describe the executable data in `instLinearOrder`, positivity of the linear denominator, both Horner transport invariants, and the distinctness hypothesis that makes the first multiplicity match the intended entry. [Order instance](../../HexRealAlgebraicTheory/Order.lean#L55) · [Denominator](../../HexRealAlgebraic/Order.lean#L73) · [Horner transport](../../HexRealAlgebraicTheory/Polynomial.lean#L27) · [Array-input Horner transport](../../HexRealAlgebraicTheory/Polynomial.lean#L58) · [Multiplicity lookup](../../HexRealAlgebraicTheory/Roots.lean#L141)
 
 ### 5. Shared SPEC and dependency pins
 
@@ -26,11 +26,11 @@ Source commit `f765ec884`. [Phase 6 criteria](../../PLAN/Phase6.md)
 
 ### 6. Lint and correctness evidence
 
-See [HexRankTheory/LintTests.lean](../../HexRankTheory/LintTests.lean#L26) in [HexRankTests](../../lakefile.lean#L1348) and [HexRealAlgebraicTheory/LintTests.lean](../../HexRealAlgebraicTheory/LintTests.lean#L24) in [HexRealAlgebraicTheoryTests](../../lakefile.lean#L787).
+See [HexRankTheory/LintTests.lean](../../HexRankTheory/LintTests.lean#L26) in [HexRankTests](../../lakefile.lean#L1384) and [HexRealAlgebraicTheory/LintTests.lean](../../HexRealAlgebraicTheory/LintTests.lean#L24) in [HexRealAlgebraicTheoryTests](../../lakefile.lean#L827).
 
 ### 7. Performance evidence
 
-See [Real Algebraic Phase 6 comparison](../bench-results/hex-real-algebraic-phase6-comparison/) and [Rank Phase 6 comparison](../bench-results/hex-rank-phase6-comparison/).
+See the [Real Algebraic Phase 6 comparison](../bench-results/hex-real-algebraic-phase6-comparison/#post-fix-comparison), whose post-fix comparison (baseline `db8fb8ade`, candidate `c6ba99ee7`) and its [head check](../bench-results/hex-real-algebraic-phase6-comparison/#head-check) against `d93071d21` are the ones recorded for Phase 6, and the [Rank Phase 6 comparison](../bench-results/hex-rank-phase6-comparison/).
 
 ## Optional
 
@@ -71,7 +71,7 @@ See [Real Algebraic Phase 6 comparison](../bench-results/hex-real-algebraic-phas
   `.finite #[]`. An explicit result would let callers use that SPEC
   convention without ruling out an entry by contradiction.
   [SPEC/Libraries/hex-real-algebraic.md:264](../../SPEC/Libraries/hex-real-algebraic.md#L264)
-  [HexRealAlgebraicTheory/Roots.lean:172](../../HexRealAlgebraicTheory/Roots.lean#L172)
+  [HexRealAlgebraicTheory/Roots.lean:188](../../HexRealAlgebraicTheory/Roots.lean#L188)
 
 ## Existing choices to retain
 
@@ -91,5 +91,5 @@ contracts have their own statements. The source contains a compiler
 substitution proof for the real-root implementation and formation proofs for
 the ordered field and real-closedness. The forward comparison strategies are
 outside the implemented SPEC surface.
-[HexRealAlgebraicTheory/Roots.lean:172](../../HexRealAlgebraicTheory/Roots.lean#L172)
+[HexRealAlgebraicTheory/Roots.lean:188](../../HexRealAlgebraicTheory/Roots.lean#L188)
 [HexRealAlgebraicTheory/SPEC/hex-real-algebraic-theory.md:33](../../HexRealAlgebraicTheory/SPEC/hex-real-algebraic-theory.md#L33)

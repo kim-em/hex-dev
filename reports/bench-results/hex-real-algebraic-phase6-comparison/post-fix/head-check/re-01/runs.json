@@ -1,0 +1,242 @@
+[
+ {
+  "exit": 0,
+  "cpu": "103",
+  "load_start": [
+   220.26,
+   214.88,
+   171.75
+  ],
+  "wall_seconds": 3.12,
+  "name": "Hex.RealAlgebraicBench.runExactifyRoots",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "103",
+  "load_start": [
+   209.59,
+   212.76,
+   171.29
+  ],
+  "wall_seconds": 3.247,
+  "name": "Hex.RealAlgebraicBench.runExactifyRoots",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "103",
+  "load_start": [
+   209.59,
+   212.76,
+   171.29
+  ],
+  "wall_seconds": 3.147,
+  "name": "Hex.RealAlgebraicBench.runExactifyRoots",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "103",
+  "load_start": [
+   200.09,
+   210.74,
+   170.86
+  ],
+  "wall_seconds": 3.11,
+  "name": "Hex.RealAlgebraicBench.runExactifyRoots",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "103",
+  "load_start": [
+   191.84,
+   208.85,
+   170.47
+  ],
+  "wall_seconds": 0.625,
+  "name": "Hex.RealAlgebraicBench.runIntPow",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0001-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "103",
+  "load_start": [
+   191.84,
+   208.85,
+   170.47
+  ],
+  "wall_seconds": 0.664,
+  "name": "Hex.RealAlgebraicBench.runIntPow",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0001-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "103",
+  "load_start": [
+   191.84,
+   208.85,
+   170.47
+  ],
+  "wall_seconds": 0.678,
+  "name": "Hex.RealAlgebraicBench.runIntPow",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0001-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "103",
+  "load_start": [
+   191.84,
+   208.85,
+   170.47
+  ],
+  "wall_seconds": 0.625,
+  "name": "Hex.RealAlgebraicBench.runIntPow",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0001-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "103",
+  "load_start": [
+   191.84,
+   208.85,
+   170.47
+  ],
+  "wall_seconds": 0.614,
+  "name": "Hex.RealAlgebraicBench.runProjections",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0002-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "103",
+  "load_start": [
+   191.84,
+   208.85,
+   170.47
+  ],
+  "wall_seconds": 0.669,
+  "name": "Hex.RealAlgebraicBench.runProjections",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0002-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "103",
+  "load_start": [
+   191.84,
+   208.85,
+   170.47
+  ],
+  "wall_seconds": 0.668,
+  "name": "Hex.RealAlgebraicBench.runProjections",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0002-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "103",
+  "load_start": [
+   182.0,
+   206.53,
+   169.92
+  ],
+  "wall_seconds": 0.597,
+  "name": "Hex.RealAlgebraicBench.runProjections",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0002-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "103",
+  "load_start": [
+   182.0,
+   206.53,
+   169.92
+  ],
+  "wall_seconds": 0.63,
+  "name": "Hex.RealAlgebraicScaling.runCeil4",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0003-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "103",
+  "load_start": [
+   182.0,
+   206.53,
+   169.92
+  ],
+  "wall_seconds": 0.68,
+  "name": "Hex.RealAlgebraicScaling.runCeil4",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0003-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "103",
+  "load_start": [
+   182.0,
+   206.53,
+   169.92
+  ],
+  "wall_seconds": 0.716,
+  "name": "Hex.RealAlgebraicScaling.runCeil4",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0003-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "103",
+  "load_start": [
+   182.0,
+   206.53,
+   169.92
+  ],
+  "wall_seconds": 0.602,
+  "name": "Hex.RealAlgebraicScaling.runCeil4",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0003-1-baseline"
+ }
+]
