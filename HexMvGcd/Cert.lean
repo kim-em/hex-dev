@@ -6,7 +6,6 @@ Authors: Kim Morrison
 
 module
 
-import Batteries.Linter.Misc
 import HexBasic.Fold
 public import HexModArith.Modulus
 public import HexMvGcd.CertData
@@ -520,7 +519,6 @@ def termImage {n : Nat} {R : Type u} [Lean.Grind.CommRing R]
 
 /-- `imageAt` computed term by term, by `termImage`. It keeps the signature of
 `imageAt`, which `@[csimp]` requires. -/
-@[nolint unusedArguments]
 def imageTerms {n : Nat} {R : Type u}
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]

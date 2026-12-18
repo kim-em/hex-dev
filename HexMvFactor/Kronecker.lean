@@ -9,7 +9,6 @@ module
 public import HexMvFactor.IrredData
 public import HexBerlekampZassenhaus.FactorProduct
 public import HexPolyZ.ExactDivision
-public import Batteries.Data.Vector.Basic
 
 @[expose] public section
 set_option backward.proofsInPublic true
@@ -35,10 +34,20 @@ variable {n : Nat} {cmp : Mono n → Mono n → Ordering}
 def kronDegrees (p : MvPoly n Int cmp) : Vector Nat n :=
   Hex.Vector.ofFn' fun i => MvPoly.degreeOf i p
 
+/-- The running products `w, w * b₀, w * b₀ * b₁, …` before each base. -/
+def prefixProducts : List Nat → Nat → List Nat
+  | [], _ => []
+  | base :: bases, weight => weight :: prefixProducts bases (weight * base)
+
+/-- `prefixProducts` keeps one product per base. -/
+theorem length_prefixProducts (bases : List Nat) (weight : Nat) :
+    (prefixProducts bases weight).length = bases.length := by
+  induction bases generalizing weight <;> simp [prefixProducts, *]
+
 /-- All mixed-radix weights, computed in one left-to-right pass. -/
 def radixWeights (degrees : Fin n → Nat) : Vector Nat n :=
   let bases := Hex.Vector.ofFn' fun i => degrees i + 1
-  (bases.scanl (fun weight base => weight * base) 1).pop.cast (by omega)
+  ⟨(prefixProducts bases.toList 1).toArray, by simp [length_prefixProducts]⟩
 
 /-- Product of the earlier mixed-radix bases. -/
 def radixWeight (degrees : Fin n → Nat) (j : Fin n) : Nat :=

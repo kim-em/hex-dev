@@ -6,7 +6,6 @@ Authors: Kim Morrison
 
 module
 
-public import Batteries.Util.Panic
 public import HexBerlekampZassenhaus
 public meta import HexBerlekampZassenhaus
 public import HexRoots
@@ -585,7 +584,10 @@ def AlgebraicRoot.isZero (a : AlgebraicRoot) : Bool :=
 /-- Print a diagnostic in compiled code and return the supplied fallback. -/
 @[expose]
 def panicWith (fallback : α) (message : String) : α :=
-  Batteries.panicWith fallback message
+  @panic α ⟨fallback⟩ message
+
+@[simp] theorem panicWith_eq (fallback : α) (message : String) :
+    panicWith fallback message = fallback := rfl
 
 #guard AlgebraicNumber.zero.isZero
 

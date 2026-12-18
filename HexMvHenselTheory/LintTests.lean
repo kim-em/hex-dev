@@ -19,6 +19,10 @@ The runs cover the Mathlib-free library `HexMvHensel` and its Mathlib
 companion `HexMvHenselTheory`. Batteries' default linter set includes
 `docBlame`; the theorem linter below makes theorem docstring coverage
 build-enforced too.
+
+`HexMvHensel` cannot carry `@[nolint]` attributes because it does not depend on
+Batteries, so its run replaces `unusedArguments` with a copy that skips the
+declarations whose unused arguments are kept on purpose.
 -/
 
 open Batteries Batteries.Linter in
@@ -30,5 +34,17 @@ theorems that cannot carry a source docstring. -/
       if declName.components.getLast? == some `ofNat_ctorIdx then return none
       docBlameThm.test declName }
 
-#lint- mvHenselDocBlameThm in HexMvHensel
+open Batteries Batteries.Linter in
+/-- `unusedArguments`, excluding `imageAtFast`, which keeps the signature of
+`imageAt` for `@[csimp]`. -/
+@[env_linter disabled] def mvHenselUnusedArguments : Linter :=
+  { unusedArguments with
+    test := fun declName => do
+      if declName == ``Hex.MvHensel.imageAtFast then
+        return none
+      unusedArguments.test declName }
+
+#lint- only deprecatedNoSince docBlame impossibleInstance nonClassInstance simpComm simpNF
+  structureInType synTaut unusedHavesSuffices defsWithUnderscore tacticDocs tacticAlt
+  subsetDotNotationLinter mvHenselUnusedArguments mvHenselDocBlameThm in HexMvHensel
 #lint- mvHenselDocBlameThm in HexMvHenselTheory

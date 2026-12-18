@@ -8,7 +8,6 @@ module
 
 public import HexMvPoly
 public import HexMvHensel.Hom
-import Batteries.Linter.Misc
 
 @[expose] public section
 
@@ -317,7 +316,6 @@ def imageStep (i : Fin (n + 1)) (a : Fin n → Int) (coeffs : Array Int)
   coeffs.set! e (coeffs.getD e 0 + term.2 * remainingProd i a term.1)
 
 /-- `imageAt`, evaluated term by term. -/
-@[nolint unusedArguments]
 def imageAtFast (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (a : Fin n → Int) (p : MvPoly (n + 1) Int cmp) : DensePoly Int :=
