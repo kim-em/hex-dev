@@ -103,7 +103,8 @@ is the latest earlier frame's executable). Frames are ordered by first-parent
 position whenever they were added. It
 creates worktrees under `~/hex-cactus-work/` (never /tmp), freezes Hex at REV
 and at the previous frame's commit with `groebner_freeze.py` (or reuses
-`--previous-freeze DIR`; for the previous frame's commit the build must be
+`--previous-freeze DIR`, by default the previous frame's freeze kept under
+`$HEX_CACTUS_FREEZES` (`/var/tmp/cactus-freezes`, the last two frames); for the previous frame's commit the build must be
 its recorded executable, unless `--rebuilt-previous` records that the
 previous frame's commit was rebuilt on a new host because its executable is
 gone; that frame's Hex/previous still pairs adjacent arms, but its chained
@@ -191,6 +192,10 @@ DEFAULT_CORPUS = "v3"
 # this long (the median of its own repetitions in the frame).
 SLOW = 1.0
 WORK = Path.home() / "hex-cactus-work"
+# Each frame's Hex freeze, kept for the next frame's previous arm: a rebuild of
+# the same commit need not reproduce the recorded executable.
+FREEZES = Path(os.environ.get("HEX_CACTUS_FREEZES", "/var/tmp/cactus-freezes"))
+KEEP_FREEZES = 2
 HARNESS = ["scripts/bench", "scripts/oracle", "scripts/ci/check_groebner_initialization.py"]
 
 FAMILIES = ["cyclic", "kat", "eco", "noon", "reimer", "minrank", "sparse-structured",
@@ -1755,6 +1760,39 @@ def register_revision(sweep: Path, freeze: Path, previous_freeze: Path | None, c
     return entry
 
 
+def stored_freeze(previous: dict, store: Path = FREEZES) -> Path | None:
+    """The kept freeze of the previous frame's commit, if it is that frame's
+    recorded executable."""
+    freeze = store / previous["commit"][:9]
+    try:
+        manifest = json.loads((freeze / "manifest.json").read_text())
+    except (OSError, ValueError):
+        return None
+    if manifest.get("commit") != previous["commit"] or \
+            manifest.get("binary_sha256", {}).get("compute") != previous["compute_sha256"]:
+        return None
+    return freeze
+
+
+def keep_freeze(freeze: Path, commit: str, store: Path = FREEZES, keep: int = KEEP_FREEZES) -> Path:
+    """Copy a registered frame's Hex freeze to `store`, keeping the `keep` most
+    recently stored freezes."""
+    store.mkdir(parents=True, exist_ok=True)
+    target = store / commit[:9]
+    staged = Path(tempfile.mkdtemp(prefix=".staging-", dir=store))
+    shutil.copytree(freeze, staged / "freeze", symlinks=True)
+    if target.exists():
+        shutil.rmtree(target)
+    (staged / "freeze").rename(target)
+    staged.rmdir()
+    os.utime(target)
+    others = sorted((d for d in store.iterdir() if d.is_dir() and not d.name.startswith(".") and d != target),
+                    key=lambda d: d.stat().st_mtime, reverse=True)
+    for old in others[keep - 1:]:
+        shutil.rmtree(old)
+    return target
+
+
 def stage_sweep(sweep: Path, staged: Path) -> None:
     """Copy `sweep` to `staged` for packing, hard-linking the process outputs
     the capsule packer omits. The packer only hashes and unlinks those, so the
@@ -2045,6 +2083,9 @@ def main(argv=None) -> int:
         if args.rebuilt_previous and args.parent:
             raise SystemExit("--rebuilt-previous and --parent exclude each other")
         previous = previous_frame(commit)
+        if args.previous_freeze is None and not args.parent and (found := stored_freeze(previous)):
+            print(f"previous arm: the kept freeze {found}", file=sys.stderr)
+            args.previous_freeze = found
     work = args.work.resolve() / f"{comparator or 'frame'}-{commit[:12]}"
     if work.parts[:2] == ("/", "tmp"):
         raise SystemExit("keep measurement work out of /tmp")
@@ -2058,6 +2099,7 @@ def main(argv=None) -> int:
                                                   rebuilt_previous=args.rebuilt_previous)
             register(sweep, freeze, commit, args.pr, None, git("rev-parse", "HEAD"), args.note, main=args.main,
                      previous_freeze=before, supersede=args.supersede)
+            keep_freeze(freeze, commit)
         else:
             sweep, freeze, _ = measure(commit, work, comparator, args.jobs)
             register(sweep, freeze, commit, args.pr, comparator, git("rev-parse", "HEAD"), main=args.main)
