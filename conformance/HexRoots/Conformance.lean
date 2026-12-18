@@ -376,6 +376,19 @@ private def eliminantCore : ZPoly := DensePoly.ofCoeffs #[
 -- As many finite estimates as the degree.
 #guard (Seed.approx eliminantCore).size == 78
 
+/-- `x·(2⁵¹x − 1)·(x − 3·2⁴⁹⁸)`: root bound exponent 500, so the two small
+roots lie within `2⁻⁵⁰⁰` of each other in the scaled iteration, where the
+square of their difference underflows. -/
+private def spreadRoots : ZPoly :=
+  let a : Int := 3 * 2 ^ 498
+  let b : Int := 2 ^ 51
+  DensePoly.ofCoeffs #[0, a, -(1 + a * b), b]
+
+#guard rootBoundExp spreadRoots = 500
+
+-- As many finite estimates as the degree.
+#guard (Seed.approx spreadRoots).size == 3
+
 #guard [rat1, rat2, phi5, phi12, cheb10, mignotte].all fun p =>
   fallsBack p randomEstimates && fallsBack p shiftedEstimates &&
     fallsBack p duplicatedEstimates && fallsBack p droppedEstimates
