@@ -1,0 +1,13 @@
+Hex.MvFactorBench.runRepeated3e3m21    [fixed] repeats=5
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=56fddeb-dirty, 2026-12-18T03:07:48Z, host=dev-desktop
+  repeat 0  12.187 ms  (×2^5, total 389.969 ms)
+  repeat 1  12.350 ms  (×2^5, total 395.185 ms)
+  repeat 2  12.177 ms  (×2^5, total 389.662 ms)
+  repeat 3  12.181 ms  (×2^5, total 389.784 ms)
+  repeat 4  12.005 ms  (×2^5, total 384.168 ms)
+  median: 12.181 ms    min: 12.005 ms    max: 12.350 ms
+  hash: all repeats agree
+  observed hash: 0x84b26fcedb0fc6e4
+  expected hash: matches
+  peak RSS: 77_612 kB..77_940 kB (across 5 ok repeat(s))
+rc=0

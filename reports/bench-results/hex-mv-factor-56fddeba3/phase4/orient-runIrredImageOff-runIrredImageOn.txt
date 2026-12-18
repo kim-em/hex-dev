@@ -1,0 +1,26 @@
+env: lean=4.37.0, os=linux, arch=x86_64, commit=56fddeb, 2026-12-18T03:26:54Z, host=dev-desktop
+Hex.MvFactorBench.runIrredImageOff    [fixed] repeats=3
+  repeat 0  333.813 µs  (×2^8, total 85.456 ms)
+  repeat 1  332.119 µs  (×2^8, total 85.023 ms)
+  repeat 2  334.422 µs  (×2^8, total 85.612 ms)
+  median: 333.813 µs    min: 332.119 µs    max: 334.422 µs
+  hash: all repeats agree
+  observed hash: 0x1b5af0659b8ee6c1
+  expected hash: matches
+  peak RSS: 77_344 kB..78_004 kB (across 3 ok repeat(s))
+
+Hex.MvFactorBench.runIrredImageOn    [fixed] repeats=3
+  repeat 0  333.895 µs  (×2^8, total 85.477 ms)
+  repeat 1  334.230 µs  (×2^8, total 85.563 ms)
+  repeat 2  335.129 µs  (×2^8, total 85.793 ms)
+  median: 334.230 µs    min: 333.895 µs    max: 335.129 µs
+  hash: all repeats agree
+  observed hash: 0x1b5af0659b8ee6c1
+  expected hash: matches
+  peak RSS: 77_288 kB..77_424 kB (across 3 ok repeat(s))
+
+relative median (baseline = Hex.MvFactorBench.runIrredImageOff, the first CLI argument):
+  Hex.MvFactorBench.runIrredImageOff: 1.000× (333.813 µs)
+  Hex.MvFactorBench.runIrredImageOn: 1.001× (334.230 µs)
+agreement: all functions agree on output
+exported to orient-runIrredImageOff-runIrredImageOn.json

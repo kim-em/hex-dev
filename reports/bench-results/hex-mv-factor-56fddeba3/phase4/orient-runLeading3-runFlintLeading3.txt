@@ -1,0 +1,30 @@
+env: lean=4.37.0, os=linux, arch=x86_64, commit=56fddeb, 2026-12-18T03:26:03Z, host=dev-desktop
+Hex.MvFactorBench.runLeading3    [fixed] repeats=5
+  repeat 0  5.488 ms  (×2^6, total 351.241 ms)
+  repeat 1  5.449 ms  (×2^6, total 348.748 ms)
+  repeat 2  5.468 ms  (×2^6, total 349.934 ms)
+  repeat 3  5.388 ms  (×2^6, total 344.850 ms)
+  repeat 4  5.356 ms  (×2^6, total 342.764 ms)
+  median: 5.449 ms    min: 5.356 ms    max: 5.488 ms
+  hash: all repeats agree
+  observed hash: 0xec8d44816656f025
+  expected hash: matches
+  peak RSS: 77_312 kB..77_656 kB (across 5 ok repeat(s))
+
+Hex.MvFactorBench.runFlintLeading3    [fixed] repeats=5
+  repeat 0  514.753 µs  (×2^9, total 263.554 ms)
+  repeat 1  522.901 µs  (×2^9, total 267.725 ms)
+  repeat 2  523.413 µs  (×2^9, total 267.988 ms)
+  repeat 3  513.631 µs  (×2^9, total 262.979 ms)
+  repeat 4  505.541 µs  (×2^9, total 258.837 ms)
+  median: 514.753 µs    min: 505.541 µs    max: 523.413 µs
+  hash: all repeats agree
+  observed hash: 0xec8d44816656f025
+  expected hash: matches
+  peak RSS: 77_412 kB..77_832 kB (across 5 ok repeat(s))
+
+relative median (baseline = Hex.MvFactorBench.runLeading3, the first CLI argument):
+  Hex.MvFactorBench.runLeading3: 1.000× (5.449 ms)
+  Hex.MvFactorBench.runFlintLeading3: 0.094× (514.753 µs)
+agreement: all functions agree on output
+exported to orient-runLeading3-runFlintLeading3.json

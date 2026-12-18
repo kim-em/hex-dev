@@ -1,0 +1,18 @@
+verifying 16 benchmark(s)...
+  [ok ] Hex.MvFactorBench.runIrredKronOff  [fixed]
+  [ok ] Hex.MvFactorBench.runCoeff16  [fixed]
+  [ok ] Hex.MvFactorBench.runSparse4  [fixed]
+  [ok ] Hex.MvFactorBench.runIrredKronOn  [fixed]
+  [ok ] Hex.MvFactorBench.runIrredImageOff  [fixed]
+  [ok ] Hex.MvFactorBench.runChoiceLarger  [fixed]
+  [ok ] Hex.MvFactorBench.runPoints  [fixed]
+  [ok ] Hex.MvFactorBench.runChoiceSmaller  [fixed]
+  [ok ] Hex.MvFactorBench.runRepeated2e2m21  [fixed]
+  [ok ] Hex.MvFactorBench.runRecomb1  [fixed]
+  [ok ] Hex.MvFactorBench.runDense2r2e2  [fixed]
+  [ok ] Hex.MvFactorBench.runDenseSplit3r2e2  [fixed]
+  [ok ] Hex.MvFactorBench.runIrredImageOn  [fixed]
+  [ok ] Hex.MvFactorBench.runCount2  [fixed]
+  [ok ] Hex.MvFactorBench.runChoiceRule  [fixed]
+  [ok ] Hex.MvFactorBench.runLeading2  [fixed]
+all 16 benchmark(s) passed
