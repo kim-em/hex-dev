@@ -996,6 +996,7 @@ lean_lib HexRealClosureTheoryTests where
     .one `HexRealClosureTheory.TransportFiniteTests,
     .one `HexRealClosureTheory.SharedRealizationTests,
     .one `HexRealClosureTheory.NativeRealizationTests,
+    .one `HexRealClosureTheory.NativeRecordsTests,
     .one `HexRealClosureTheory.CoefficientEmbeddingTests,
     .one `HexRealClosureTheory.LocalSignsTests,
     .one `HexRealClosureTheory.TowerModelTests,
@@ -2928,6 +2929,12 @@ lean_exe hexrealclosure_bounds_conformance where
 lean_lib HexRealClosureConformanceSupport where
   srcDir := "conformance"
   globs := #[.one `HexRealClosure.NestedReplay, .submodules `KernelReplay]
+
+-- Kernel-replay regressions for `HexRealClosureTheory`.
+-- ci: lib
+lean_lib HexRealClosureReplayTests where
+  srcDir := "conformance"
+  globs := #[.submodules `KernelReplayTests]
 
 -- ci: none
 lean_exe hexrealclosure_sample_conformance where

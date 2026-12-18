@@ -84,16 +84,15 @@ private def checkScalar (owner polynomial claimed fact : Expr) : MetaM Unit := d
   let _ ← auditProof ownerBinding ownerStatement
   kernelCheck `__nativeScalarOwner ownerStatement ownerBinding
   diagnostic "scalar: original owner checked"
-  let locals := (← getLCtx).getFVarIds.map mkFVar
   for (index, original) in #[(0, polynomial), (1, claimed)] do
     let equation ← mkEq (Expr.proj ``SignFact index fact) original
-    let proof ← mkLambdaFVars locals (← mkEqRefl original) (usedOnly := true)
-    let statement ← mkForallFVars locals equation (usedOnly := true)
+    let (statement, proof) ← closeShared equation (← mkEqRefl original)
     let _ ← auditProof proof statement
     diagnostic s!"scalar: original binding {index} constructed"
     let options := (← getOptions).setBool `debug.skipKernelTC false
+    let levelParams := levelParamsOf statement proof
     let checked := (← getEnv).toKernelEnv.addDecl options
-      (.thmDecl { name := `__nativeScalarBinding, levelParams := [], type := statement, value := proof })
+      (.thmDecl { name := `__nativeScalarBinding, levelParams, type := statement, value := proof })
     unless ← acceptKernel checked do
       throwError "native scalar reader changed its original request"
     diagnostic s!"scalar: original binding {index} kernel checked"
@@ -163,6 +162,7 @@ unsafe def NativeFactory.supply (factory : NativeFactory) (request : Request)
     if owner.context == request.context ||
         (← withTransparency .all (isDefEq owner.context request.context)) then
       match request.kind with
+      | .scalar => throwError "native factory supplies no scalar sign facts"
       | .coefficient => return some (← factory.packing owner request.polynomial)
       | .valueSign =>
         let some value := request.value | throwError "native stored-sign request lost its operand"

@@ -1130,10 +1130,12 @@ native arithmetic literally while requiring an original-key record at every
 call to `replayPack` in ordinary-kernel assembly. Native embedding, generator
 constructors and numeral instances require explicit exporter routing to enter
 that boundary. `KernelReplay.collectMany` routes supplied facts to typed scalar,
-packing, cached input-sign and inverse inventories. Coefficient requests retain
-the actual context and original polynomial, and the supplier distinguishes
-scalar facts from packing records. Input-sign and inverse requests also retain
-their boundary kind and exact stored operand.
+packing, cached input-sign and inverse inventories. A missing scalar fact stops
+at `Element.missing` and a missing original packing at `Element.missingPacking`,
+so the two are requested with different kinds, each retaining the actual context
+and original polynomial. Input-sign and inverse requests also retain their
+boundary kind and exact stored operand. A supplied record enters an inventory
+only when its kind and owner match the request.
 It resolves packings needed to authenticate a polynomial key before collecting
 that key's outer record. Compiled missing-record fallback remains ordinary
 native arithmetic, so this is an assembly boundary rather than an untrusted
@@ -1378,7 +1380,11 @@ Opaque local order instances and order metavariables remain unresolved without
 assigning the caller's metavariables. Index-dependent bounds remain unresolved.
 `Level.lower` maps reached
 operations, literal replays and scalar casts to their exact predecessor
-premises, using local reader variables before points are chosen. `descend`
+premises, using local reader variables before points are chosen. A value
+definitionally equal to the owner's zero or unit lowers as that constant first.
+Otherwise a scalar cast lowers only through the owner's `Element` cast or
+literal instance, and its premises use the predecessor cast stored in the
+owner's context type; a cast through any other dictionary remains unresolved. `descend`
 follows these dependencies through the supplied levels. `collectDependencies`
 checks the native inventories, inserts exact owner/key-bound records through
 `Lookup.insert`, and rebuilds discovery after each insertion. It restricts

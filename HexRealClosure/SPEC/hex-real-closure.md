@@ -634,8 +634,8 @@ record is missing. (`Element.pack` reaches it only for a nonconstant retained
 remainder; a constant one uses the predecessor sign directly.
 `Element.replayInverse` returns `0` for canonical zero before looking up an
 inverse record.) That branch is not a fallback value: it returns the native
-result through an opaque wrapper (`Element.missing`, `Element.missingSign`,
-`Element.missingInverse`) whose value is proved equal to it, and
+result through an opaque wrapper (`Element.missing`, `Element.missingPacking`,
+`Element.missingSign`, `Element.missingInverse`) whose value is proved equal to it, and
 `Element.pack_eq`, `Element.replayPack_eq`, `Element.replaySign_eq` and
 `Element.replayInverse_eq` show each operation equals the native one. In
 ordinary-kernel evaluation the opaque wrapper blocks reduction, and kernel

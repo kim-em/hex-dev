@@ -120,10 +120,11 @@ def KnownLookup.find? (known : KnownLookup) (lookup : Lookup) : MetaM (Option Ex
     unless inventory.getAppFn.isConstOf ``List.cons && args.size == 3 do return none
     additions := additions.push (args[1]!, args[2]!)
     inventory := args[2]!
-  let rule := match lookup.request.kind with
-    | .coefficient => ``Packing.find_cons
-    | .valueSign => ``ValueSign.find_cons
-    | .inverse => ``InverseFact.find_cons
+  let some rule := (match lookup.request.kind with
+    | .coefficient => some ``Packing.find_cons
+    | .valueSign => some ``ValueSign.find_cons
+    | .inverse => some ``InverseFact.find_cons
+    | .scalar => none) | return none
   let mut proof := known.proof
   for (head, tail) in additions.reverse do
     proof := mkAppN (mkConst rule found.getAppFn.constLevels!)
@@ -179,11 +180,8 @@ private def addRecord (lookup : Lookup) (fact : Expr)
     (inventories : Array Inventory) : MetaM (Array Inventory × Option KnownLookup) := lookup.leaf.withContext do
   if fact.hasFVar || fact.hasMVar || fact.hasSorry then throwError "incomplete finite support record"
   let type ← inferType fact
-  let expected := match lookup.request.kind with
-    | .coefficient => ``Packing
-    | .valueSign => ``ValueSign
-    | .inverse => ``InverseFact
-  unless type.getAppFn.isConstOf expected do throwError "finite support record has the wrong kind"
+  unless type.getAppFn.isConstOf lookup.request.kind.record do
+    throwError "finite support record has the wrong kind"
   unless ← withTransparency .all (isDefEq type.getAppArgs.back! lookup.request.context) do
     throwError "finite support record has the wrong context"
   let key ← match lookup.request.kind with
@@ -192,6 +190,7 @@ private def addRecord (lookup : Lookup) (fact : Expr)
     | .inverse => do
       let inverse ← mkAppM ``InverseFact.inverse #[fact]
       mkAppM ``Packing.Inverse.argument #[inverse]
+    | .scalar => throwError "finite lookups have no scalar kind"
   unless ← withTransparency .all (isDefEq key lookup.key) do
     throwError "finite support record binds a different key: {key}; requested: {lookup.key}"
   let binding ← mkEq key lookup.key
@@ -215,10 +214,11 @@ private def addRecord (lookup : Lookup) (fact : Expr)
   let known ← match retained with
     | none => pure none
     | some binding =>
-      let rule := match lookup.request.kind with
-        | .coefficient => ``Packing.find_head
-        | .valueSign => ``ValueSign.find_head
-        | .inverse => ``InverseFact.find_head
+      let rule ← match lookup.request.kind with
+        | .coefficient => pure ``Packing.find_head
+        | .valueSign => pure ``ValueSign.find_head
+        | .inverse => pure ``InverseFact.find_head
+        | .scalar => throwError "finite lookups have no scalar kind"
       let proof ← mkAppM rule #[inventory.facts, lookup.key, fact, binding]
       (lookup.withInventory facts).remember proof
   return (inventories.set! i ⟨facts⟩, known)

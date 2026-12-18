@@ -74,7 +74,15 @@ private def Level.replays (level : Level) (type : Expr) : MetaM (Option (Array E
   return none
 
 private def Level.key (level : Level) (p : Expr) : MetaM Expr := do
-  let found ← mkAppM ``Packing.find #[level.entries, p]
+  -- `find`'s implicit arguments are those of the inventory's `Packing` type, not dictionaries
+  -- synthesized in the leaf's local scope.
+  let packing ← whnf (← inferType level.entries)
+  unless packing.isApp do throwError "invalid packing inventory"
+  let packing := packing.appArg!
+  let packing ← whnf packing
+  unless packing.getAppFn.isConstOf ``Packing do throwError "invalid packing inventory"
+  let found := mkAppN (mkConst ``Packing.find packing.getAppFn.constLevels!)
+    (packing.getAppArgs ++ #[level.entries, p])
   mkEq (← mkAppM ``Option.isSome #[found]) (mkConst ``Bool.true)
 
 private def Level.scalars (level : Level) (type : Expr) : MetaM (Option (Array Expr)) := do
@@ -92,35 +100,52 @@ private def Level.scalars (level : Level) (type : Expr) : MetaM (Option (Array E
     #[parameters[0]!, parameters[2]!, parameters[3]!, coefficientOne]
   let nativeUnit := mkAppN (mkConst ``Element.ofPoly levels)
     (parameters.push level.context |>.push constantOne)
-  let realZero ← mkAppOptM ``Zero.zero #[some (mkConst ``Real), none]
-  let realUnit ← mkAppOptM ``One.one #[some (mkConst ``Real), none]
+  -- The real-side constants are the global ones, never the leaf's local instances.
+  let (realZero, realUnit) ← withLCtx {} {} do
+    return (← mkAppOptM ``Zero.zero #[some (mkConst ``Real), none],
+      ← mkAppOptM ``One.one #[some (mkConst ``Real), none])
   if value == nativeZero && (← isDefEq args[2]! realZero) then return some #[]
   if value == nativeUnit && (← isDefEq args[2]! realUnit) then
     return some #[← level.key constantOne]
   if (← withTransparency .all (isDefEq value nativeZero)) &&
       (← withTransparency .all (isDefEq args[2]! realZero)) then return some #[]
-  let .forallE _ predecessor _ _ ← whnf (← inferType level.read) |
-    throwError "invalid predecessor dependency reader"
   if (← withTransparency .all (isDefEq value nativeUnit)) &&
       (← withTransparency .all (isDefEq args[2]! realUnit)) then
-    let unit ← mkAppOptM ``One.one #[some predecessor, none]
-    return some #[← level.key (← mkAppM ``DensePoly.C #[unit])]
+    return some #[← level.key constantOne]
+  -- `Context.finiteRead_natCast` reads a cast through the owner's `Element` instance and the
+  -- predecessor `NatCast` stored in the context type; any other dictionary is unresolved.
   let cast := value.getAppArgs
-  let n? := if value.getAppFn.isConstOf ``Nat.cast ||
-      value.getAppFn.isConstOf ``NatCast.natCast then cast.back?
-    else if value.getAppFn.isConstOf ``OfNat.ofNat then cast[1]?
-    else none
-  let some n := n? | return none
-  unless ← isDefEq (← inferType n) (mkConst ``Nat) do return none
-  let native ← mkAppOptM ``Nat.cast #[some predecessor, none, some n]
-  let real ← mkAppOptM ``Nat.cast #[some (mkConst ``Real), none, some n]
+  let ownerCast := mkAppN (mkConst ``Element.instNatCast levels) (parameters.push level.context)
+  let accepts (inst expected : Expr) : MetaM Bool := do
+    return inst == expected || (← withReducibleAndInstances (isDefEq inst expected))
+  let some n ← (do
+      if value.getAppFn.isConstOf ``Nat.cast || value.getAppFn.isConstOf ``NatCast.natCast then
+        let some inst := cast[1]? | return none
+        let some n := cast[2]? | return none
+        return if ← accepts inst ownerCast then some n else none
+      if value.getAppFn.isConstOf ``OfNat.ofNat then
+        let some k := cast[1]? >>= Expr.rawNatLit? | return none
+        let some inst := cast[2]? | return none
+        if k < 2 then return none
+        let ownerLiteral := mkAppN (mkConst ``Element.instOfNatHAddNatOfNat levels)
+          (parameters.push level.context |>.push (mkRawNatLit (k - 2)))
+        return if ← accepts inst ownerLiteral then some (mkRawNatLit k) else none
+      return none : MetaM (Option Expr)) | return none
+  let native := mkApp3 (mkConst ``Nat.cast [levels[0]!]) parameters[0]! parameters[11]! n
+  let real ← withLCtx {} {} (mkAppOptM ``Nat.cast #[some (mkConst ``Real), none, some n])
   unless ← withTransparency .all (isDefEq args[2]! real) do return none
-  return some #[← level.key (← mkAppM ``DensePoly.C #[native]),
-    ← mkEq (mkApp level.read native) real]
+  let constant := mkAppN (mkConst ``DensePoly.C [levels[0]!])
+    #[parameters[0]!, parameters[2]!, parameters[3]!, native]
+  return some #[← level.key constant, ← mkEq (mkApp level.read native) args[2]!]
 
 /-- Lower a reached operation, replay or scalar law to its exact predecessor
 premises. The result is dependency data only: it asserts no arithmetic or
-sign equation for either local reader and supplies no proof. -/
+sign equation for either local reader and supplies no proof. A value
+definitionally equal to the owner's zero or unit lowers as that constant first.
+Otherwise a scalar cast is lowered only through the owner's `Element` cast or
+literal instance, compared at instance transparency; its premises use the
+predecessor `NatCast`, `Zero` and `DecidableEq` stored in the context type. A
+cast through any other dictionary, local or global, is unresolved. -/
 def Level.lower (level : Level) (leaf : Leaf) : MetaM (Option (Array Expr)) := leaf.withContext do
   if let some result ← level.operations leaf.type then return some result
   if let some result ← level.replays leaf.type then return some result

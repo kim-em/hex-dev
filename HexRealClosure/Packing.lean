@@ -18,8 +18,8 @@ original and the representative. `Packing.make?` binds supplied evidence and `Si
 request, `Packing.readMemo?` reads it from checked graph entries, and `Packing.build?` produces it
 by native sign determination; `make?_bindings` and `build?_bindings` show the result answers the
 original request. `Packing.find` looks records up by original polynomial, and
-`Element.replayPack` packs from a record list with `Element.missing` as fallback;
-`Element.replayPack_eq` shows it always agrees with `Element.ofPoly`.
+`Element.replayPack` packs from a record list with the opaque `Element.missingPacking` as
+fallback; `Element.replayPack_eq` shows it always agrees with `Element.ofPoly`.
 -/
 
 namespace Hex.RealClosure.Algebraic
@@ -179,6 +179,13 @@ theorem Packing.find_native (entries : List (Packing context)) (p : DensePoly E)
       exact ⟨key, key ▸ entry.native⟩
     · exact ih found
 
+/-- The ordinary kernel cannot evaluate this missing original-packing branch. It is
+distinct from the scalar-sign boundary `Element.missing`, so kernel assembly can tell a
+missing packing record from a missing scalar sign fact of the same owner. Compiled
+evaluation runs native packing. -/
+opaque Element.missingPacking (p : DensePoly E) :
+    {a : Element context // a = Element.ofPoly p} := ⟨Element.ofPoly p, rfl⟩
+
 /-- Ordinary-kernel assembly stops at every unrecorded original packing,
 including constants, successful cached signs and zero outputs. Unlike the
 scalar-sign cache, a record for a reduced key cannot cover a different raw
@@ -187,7 +194,7 @@ not a strict checker for untrusted compiled replay. -/
 @[expose] def Element.replayPack (entries : List (Packing context)) (p : DensePoly E) :
     Element context :=
   match Packing.find entries p with
-  | none => (Element.missing p).val
+  | none => (Element.missingPacking p).val
   | some result => result.value
 
 /-- Recording all packings changes no native value or field operation. -/
@@ -195,7 +202,7 @@ theorem Element.replayPack_eq (entries : List (Packing context)) (p : DensePoly 
     Element.replayPack entries p = Element.ofPoly p := by
   unfold Element.replayPack
   cases found : Packing.find entries p with
-  | none => exact (Element.missing p).property
+  | none => exact (Element.missingPacking p).property
   | some result => exact (Packing.find_native entries p found).2
 
 end Hex.RealClosure.Algebraic

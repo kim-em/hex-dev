@@ -21,7 +21,7 @@ exactly two native predecessors, stated as theorems.
 - **Covered operations:**
   - `RealPrefix.Model.append`
   - `RealPrefix.Model.progress`
-  - `RealPrefix.Model.extend?_success`
+  - `RealPrefix.extend?_success`
   - `Catalog.construct?`
 - **Covered properties:**
   - the reader returns the first step at the seed and the second at the appended model
@@ -135,8 +135,8 @@ theorem install_two (catalog : Catalog registry) (depth : Nat) (σ : ℝ)
       freshSecond
   have valid := valid_two parent first second one τ contained transcendental two σ
     secondContained secondTranscendental freshFirst freshSecond
-  have built := parent.extend?_success (reader parent.context (parent.append first one τ
-      contained transcendental).context first second one two) [first, second] ready
+  have built := RealPrefix.extend?_success (reader parent.context (parent.append first one τ
+      contained transcendental).context first second one two) parent.context [first, second] ready
   obtain ⟨packet, produced⟩ := Option.isSome_iff_exists.mp
     (catalog.construct?_success (reader parent.context (parent.append first one τ contained
         transcendental).context first second one two) parent.context [first, second] built)

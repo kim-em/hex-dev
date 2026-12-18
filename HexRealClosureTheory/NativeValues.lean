@@ -19,7 +19,7 @@ public section
 including canonical zero and noncanonical representatives. The metaprogram `prepare` uses it to
 replace open, proof-carrying coefficient data in an expression by such reconstructions, so that
 native evaluation in `NativePackets` can run on it; closed inputs are returned unchanged, and
-opaque local values are left for packet production to reject.
+`prepare` rejects an input that still contains an opaque runtime local.
 -/
 
 namespace Hex.RealClosure.Algebraic.KernelReplay.NativeValues
@@ -58,11 +58,16 @@ inputs retain their original expressions. Open proof-bearing coefficient objects
 are replaced by native reconstruction of the same stored polynomial and tag.
 Original owner expressions control the types; the caller
 keeps the untouched request for ordinary-kernel checking of the output data.
-Opaque runtime locals remain locals and are rejected by packet production. -/
+A prepared result that still contains a free variable whose type is not a
+proposition is an opaque runtime value and is rejected here. -/
 partial def prepare (owners : Array Expr) (expression : Expr) (fuel : Nat := 128) : MetaM Expr := do
   let expression ← instantiateMVars expression
   if expression.hasMVar || expression.hasSorry then throwError "incomplete native value input"
-  go fuel expression
+  let result ← go fuel expression
+  for fvar in (collectFVars {} result).fvarIds do
+    unless ← isProp (← fvar.getType) do
+      throwError "native value input contains an opaque runtime local"
+  return result
 where
   original (owner : Expr) : MetaM Expr := do
     for retained in owners do

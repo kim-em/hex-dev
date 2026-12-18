@@ -3299,7 +3299,7 @@ including constants; `readMemo?` reads supplied checked graph entries, and
 `build?` produces the joint replay using the context's cached prepared domain.
 
 `Element.replayPack` looks up the original key. In ordinary-kernel assembly,
-every absent key stops at `Element.missing`, including constants and successful
+every absent key stops at `Element.missingPacking`, including constants and successful
 zero tests. A record for one polynomial cannot cover another polynomial that
 reduces to the same representative. Compiled fallback remains native packing;
 this boundary is not a strict checker for untrusted compiled replay.
@@ -3479,11 +3479,12 @@ proof assembly and collection of intermediate sign facts. `collectMany` keeps
 a typed finite inventory for each coefficient context and evidence kind, routes
 supplied facts by their actual type, and checks every supplied scalar fact or packing record with
 Lean's ordinary kernel before insertion. The final equation refers to the inventories actually
-used. A coefficient request retains its context and original polynomial; its
-supplier distinguishes scalar facts from packing records. Input-sign and
-inverse requests additionally retain their kind and exact stored operand.
-Supplying an irrelevant fact for another existing inventory may consume fuel
-without resolving the request. Cached replay uses its recorded certificates
+used. Every request retains its kind (scalar fact, packing record, input sign
+or inverse) and its context; scalar and packing requests retain the original
+polynomial, and input-sign and inverse requests the exact stored operand.
+`collectMany` refuses a supplied record of another kind or owner before
+insertion. A record of the requested kind and owner that does not resolve the
+request is still inserted and consumes fuel. Cached replay uses its recorded certificates
 without calling the producer.
 The caller retains the supplied-fact arithmetic boundary and supplies the
 validated contexts; this interface does not reconstruct a tower catalog.
