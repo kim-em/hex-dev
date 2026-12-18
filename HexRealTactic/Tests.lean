@@ -73,7 +73,7 @@ set_option maxHeartbeats 1000 in
 example : ∀ x : ℝ, @LT.lt Line etaLT (0 : ℝ) (x ^ 2 + (3 : ℝ) ^ (8202 : ℕ)) := by
   rcf (method := .virtualSubst)
 
--- A numeral of 2 ^ 18 bits: each product coefficient converts to binary64 at once, so `psatz`
+-- The numeral `2 ^ 262144`, of 262145 bits: each product coefficient converts to binary64 at once, so `psatz`
 -- declines within a small heartbeat allowance (#12031), and dispatch reaches virtual
 -- substitution, which finds the goal false.
 /-- error: psatz: no Positivstellensatz certificate within the search budget -/
