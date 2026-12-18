@@ -99,7 +99,7 @@ operators instantiate it:
   specialization of the replayed divided derivative is the Lazard
   evaluation there (`lazardOf_sound`, `LazardEval.lean`; `lazardFibre_eq`).
   Cells valid for those evaluations are cells of the Lazard stack
-  (`LazardDelineation.isStackCell`, `LazardStack.lean`).
+  (`HexCADTheory.LazardDelineation.isStackCell`, `LazardStack.lean`).
 
 `sampleIn_of_linked` (`Link.lean`) places a point's literal sample in its
 path's cell when the path has length `k`, the point's counts were checked,

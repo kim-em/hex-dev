@@ -33,7 +33,7 @@ projection members have constant Lazard valuation.
 
 open Polynomial Hex Hex.Coverings Hex.RealFormula TauCeti Set HexCoveringsTheory
 
-namespace TauCeti.LazardDelineation
+namespace HexCoveringsTheory.LazardDelineation
 
 variable {n : ℕ} {ι ι' : Type*} {F : ι → MvPolynomial (Fin (n + 1)) ℝ} {S : Set (Fin n → ℝ)}
 
@@ -82,10 +82,10 @@ noncomputable def ofMembers (D : LazardDelineation F S) (G : ι' → MvPolynomia
 
 theorem ofMembers_root (D : LazardDelineation F S) (G : ι' → MvPolynomial (Fin (n + 1)) ℝ)
     (hG : ∀ k, G k = 0 ∨ ∃ i, G k = F i) (hF : ∀ i, ∃ k, G k = F i) :
-    (D.ofMembers G hG hF).root = D.root :=
+    (ofMembers D G hG hF).root = D.root :=
   rfl
 
-end TauCeti.LazardDelineation
+end HexCoveringsTheory.LazardDelineation
 
 namespace HexCoveringsTheory
 
@@ -390,7 +390,7 @@ theorem LzSpec.nonempty_lazardDelineation (hs : LzSpec k fam qs)
     fun q hq x hx y hy ↦ hs.valConst_lazardProjection hval q hq x hx y hy
   have hget (i : ℕ) (hi : i < fam.length) : fam.getD i [] = fam[i] := by
     simp [List.getD_eq_getElem?_getD, hi]
-  refine ⟨D.ofMembers _ (fun i ↦ ?_) (fun b ↦ ?_)⟩
+  refine ⟨LazardDelineation.ofMembers D _ (fun i ↦ ?_) (fun b ↦ ?_)⟩
   · by_cases hi : i < fam.length
     · refine Or.inr ⟨⟨rmember k fam[i], mem_mcBasis.2 ⟨i, hi, rfl⟩⟩, ?_⟩
       rw [hget i hi, rename_optionEquivLeft_rmember (hfam _ (List.getElem_mem hi))]

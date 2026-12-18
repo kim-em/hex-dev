@@ -622,7 +622,7 @@ theorem levelSound_collins : LevelSound .collins fun path σ k ↦ σ = path ∧
     obtain rfl := fibreFamily_eq (by decide) hfib
     have hproj' := projection_signInvariant hgood (by simpa [Hex.CAD.Cert.projOK] using hproj)
     obtain ⟨D⟩ := nonempty_subDelineation hgood hfam hproj' members hne
-    exact ⟨⟨D.rootStack⟩, fun hbounds hvalid ↦ ⟨rfl, hgood.snoc hfam hbounds D hvalid⟩⟩
+    exact ⟨⟨Delineation.rootStack D⟩, fun hbounds hvalid ↦ ⟨rfl, hgood.snoc hfam hbounds D hvalid⟩⟩
 
 end Induction
 

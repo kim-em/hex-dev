@@ -639,7 +639,7 @@ theorem McGood.exists_delineation (hgood : McGood path k)
         (rmember k fam[i]).map (MvPolynomial.eval x.val) := by
     simp [subBase, hi, famFibre, fibre_rmember (hfam _ (List.getElem_mem hi)),
       List.getD_eq_getElem?_getD]
-  refine ⟨D.ofMembers _ (fun g ↦ ?_) (fun b ↦ ?_), fun E hE ↦ ?_⟩
+  refine ⟨Delineation.ofMembers D _ (fun g ↦ ?_) (fun b ↦ ?_), fun E hE ↦ ?_⟩
   · by_cases hg : g < fam.length
     · exact Or.inr ⟨⟨rmember k fam[g], mem_mcBasis.2 ⟨g, hg, rfl⟩⟩, funext (hQ g hg)⟩
     · exact Or.inl (funext fun x ↦ by simp [subBase, hg])
