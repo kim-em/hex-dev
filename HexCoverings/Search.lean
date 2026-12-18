@@ -117,8 +117,8 @@ structure Budget where
   interval: at most this many doublings from 8 bits. See `exportFuelName`. -/
   exportFuel : Nat := 12
   /-- The *uninterruptible-evaluation guard* on the dense coefficients of a projected
-  polynomial (`Poly.denseSize`), checked on every projection before it is factored. See
-  `projectionName`. -/
+  polynomial (`Poly.denseSize`), checked on every projection before it is factored, in the
+  search and in certificate export. See `projectionName`. -/
   projectionSize : Nat := projectionLimit
   /-- How to raise `projectionSize`, quoted in the decline. -/
   projectionRemedy : String := "a larger `Budget.projectionSize` raises it"

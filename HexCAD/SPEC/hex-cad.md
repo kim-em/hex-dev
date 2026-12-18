@@ -94,7 +94,10 @@ before a level's raw projection is factored, `Projection.buildFromM`
 declines it under every operator when a member's dense coefficients exceed
 `Options.projectionSize` (`projectionName`; the `cad` tactic sets it to
 `Hex.Reflect.denseLimit` of the current `maxHeartbeats`, see
-[hex-coverings](../../HexCoverings/SPEC/hex-coverings.md#search-termination-and-fall-through)).
+[hex-coverings](../../HexCoverings/SPEC/hex-coverings.md#search-termination-and-fall-through)),
+and certificate export (`Cert.proveM`, `Cert.certify`) makes the same check
+with the same limit on the projection members it recomputes before it
+factors them, failing the export with the decline.
 No other budget bounds a run: the compiled loops run a `tick` (in the tactic, `Core.checkSystem`) before each
 projection level, factorization, Brown step of a Collins pair's coefficient
 list (`pscsM`; self pairs are in closed form and run none), resultant evaluated

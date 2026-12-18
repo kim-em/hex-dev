@@ -37,7 +37,10 @@ with `Core.checkSystem` before every projection level, factorization, principal 
 coefficient evaluated through `Hex.Coverings.Poly.pscM` and inside it as `pscM` does (for a
 resultant, inside Brown's sequence before each step, coefficient product and exact division
 other than sign changes; Collins self pairs are in closed form and run none), stack member and
-lifted cell, so `maxHeartbeats` and cancellation interrupt it; no budget bounds its size. The
+lifted cell, so `maxHeartbeats` and cancellation interrupt it. The dense-coefficient limit
+bounds the input and every projection polynomial of the run and of its export
+(`Hex.Coverings.denseName`, `Hex.Coverings.projectionName`); export also has its own guards on
+sample degrees and refinement (`Hex.Coverings.Budget.exportDegree`, `exportFuel`). The
 projection operator is Lazard's by default (`cad (operator := .mcCallum)` or `.collins` chooses
 another); a level that is not a certified squarefree basis, or a certificate that fails to
 export or check, falls back to Collins'. A free cell at whose sample the stated answer differs
