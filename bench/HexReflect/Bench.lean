@@ -10,8 +10,10 @@ import LeanBench
 /-!
 Benchmark registrations for `hex-reflect`.
 
-The registrations cover the SPEC's batch, normalization, quotation and
-condition-deduplication costs. All but the batch-sharing family take pure
+The registrations cover the SPEC's batch, normalization and
+condition-deduplication costs, and the cost of quoting dense term lists. The
+batch-sharing family quotes each entry's sparse normal form, at constant size
+per entry. All but the batch-sharing family take pure
 inputs; the batch-sharing family imports the
 `HexReflect` environment once per process, outside the timed region, and runs
 the session in `MetaM`:
