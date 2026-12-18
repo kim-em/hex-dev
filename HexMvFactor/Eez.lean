@@ -8,6 +8,7 @@ module
 
 public import HexMvFactor.Input
 public import HexMvGcd.Squarefree.Int
+public import HexModArith.WordMod
 
 @[expose] public section
 
@@ -251,13 +252,184 @@ def productTestPrime : Nat := 2305843009213693951
 def productTestPoint (k i : Nat) : Nat :=
   (k * 64 + i + 1) * 0x9E3779B97F4A7C15 % productTestPrime
 
-/-- `p` evaluated at the `k`-th `productTestPoint` modulo `productTestPrime`. -/
-def evalModTest (k : Nat) (p : MvPoly (n + 1) Int cmp) : Nat :=
+/-- `p` evaluated at the `k`-th `productTestPoint` modulo `productTestPrime`.
+Compiled code runs `evalModTestImpl`. -/
+noncomputable def evalModTest (k : Nat) (p : MvPoly (n + 1) Int cmp) : Nat :=
   let q := productTestPrime
   p.termsList.foldl (fun acc (m, c) =>
     let mono := (List.finRange (n + 1)).foldl
       (fun a i => a * HexArith.powMod (productTestPoint k i.val) m[i] q % q) 1
     (acc + (c % (q : Int)).toNat * mono) % q) 0
+
+/-! ## Word arithmetic for the product test -/
+
+namespace ProductTest
+
+/-- `productTestPrime` as a machine word. -/
+def word : UInt64 := 2305843009213693951
+
+/-- `word` is `productTestPrime`. -/
+theorem toNat_word : word.toNat = productTestPrime := rfl
+
+/-- The Montgomery context of `productTestPrime`, built once. -/
+def ctx : _root_.MontCtx word := _root_.MontCtx.mk word (by decide)
+
+/-- Residues modulo `productTestPrime`, in Montgomery form. -/
+abbrev Residue := WordMod ctx
+
+/-- The residue `1`, converted to Montgomery form once. -/
+def one : Residue := 1
+
+/-- The residue `one` represents `1`. -/
+theorem toNat_one : one.toNat = 1 := by
+  rw [one, WordMod.toNat_one, toNat_word]; decide
+
+/-- `powTable a k t x` appends `x, x * a, …, x * a ^ (k - 1)` to `t`. -/
+def powTable (a : Residue) : Nat → Array Residue → Residue → Array Residue
+  | 0, t, _ => t
+  | k + 1, t, x => powTable a k (t.push x) (x * a)
+
+/-- If `t` holds the powers `a ^ j` and `x = a ^ t.size`, then so does
+`powTable a k t x`. -/
+theorem powTable_spec (a : Residue) (k : Nat) (t : Array Residue) (x : Residue)
+    (ht : ∀ (j : Nat) (h : j < t.size), t[j].toNat = a.toNat ^ j % productTestPrime)
+    (hx : x.toNat = a.toNat ^ t.size % productTestPrime) :
+    ∀ (j : Nat) (h : j < (powTable a k t x).size),
+      (powTable a k t x)[j].toNat = a.toNat ^ j % productTestPrime := by
+  induction k generalizing t x with
+  | zero => exact ht
+  | succ k ih =>
+      apply ih
+      · intro j hj
+        rw [Array.getElem_push]
+        split
+        · exact ht j ‹_›
+        · have : j = t.size := by simp at hj; omega
+          subst this
+          exact hx
+      · simp only [Array.size_push, WordMod.toNat_mul, toNat_word, hx,
+          Nat.pow_succ, Nat.mod_mul_mod]
+
+/-- The residue of `b ^ e`: entry `e` of the power table `t` when `e` is in
+range, and repeated squaring otherwise. It is `b ^ e` when `t` holds the powers
+of `b` (`toNat_powAt`). -/
+@[inline] def powAt (t : Array Residue) (b e : Nat) : Residue :=
+  if h : e < t.size then t[e] else WordMod.ofNat (HexArith.powMod b e productTestPrime)
+
+/-- If `t` holds the powers `b ^ j` modulo `productTestPrime`, then `powAt t b e`
+is `b ^ e` modulo `productTestPrime`. -/
+theorem toNat_powAt (t : Array Residue) (b : Nat)
+    (ht : ∀ (j : Nat) (h : j < t.size), t[j].toNat = b ^ j % productTestPrime)
+    (e : Nat) : (powAt t b e).toNat = b ^ e % productTestPrime := by
+  unfold powAt
+  split
+  · exact ht e ‹_›
+  · rw [WordMod.toNat_ofNat, toNat_word, HexArith.powMod_eq _ _ _ (by decide), Nat.mod_mod]
+
+/-- The residue of an integer coefficient, without reducing modulo the
+`Int` form of `productTestPrime`, which is a heap object. -/
+@[inline] def residue : Int → Residue
+  | .ofNat c => WordMod.ofNat c
+  | .negSucc c => -WordMod.ofNat (c + 1)
+
+/-- `residue c` is `c` reduced modulo `productTestPrime`. -/
+theorem toNat_residue (c : Int) :
+    (residue c).toNat = (c % (productTestPrime : Int)).toNat := by
+  cases c with
+  | ofNat c =>
+      rw [residue, WordMod.toNat_ofNat, toNat_word, Int.ofNat_eq_natCast]
+      omega
+  | negSucc c =>
+      rw [residue, WordMod.toNat_neg, WordMod.toNat_ofNat, toNat_word]
+      unfold productTestPrime
+      omega
+
+section Fold
+
+variable (k : Nat) (pts : Vector Nat (n + 1)) (tables : Vector (Array Residue) (n + 1))
+  (hpt : ∀ i : Fin (n + 1), pts[i] = productTestPoint k i.val)
+  (htab : ∀ (i : Fin (n + 1)) (j : Nat) (h : j < tables[i].size),
+    tables[i][j].toNat = pts[i] ^ j % productTestPrime)
+include hpt htab
+
+/-- The word fold of `evalModTestImpl` over one monomial computes the `Nat`
+monomial value of `evalModTest`, given power tables that hold the powers of the
+point coordinates. -/
+theorem toNat_monoFold (m : Mono (n + 1)) :
+    (Fin.foldl (n + 1) (fun b i => b * powAt tables[i] pts[i] m[i]) one).toNat =
+      (List.finRange (n + 1)).foldl (fun b i =>
+        b * HexArith.powMod (productTestPoint k i.val) m[i] productTestPrime %
+          productTestPrime) 1 := by
+  rw [Fin.foldl_eq_finRange_foldl]
+  suffices hl : ∀ (l : List (Fin (n + 1))) (bw : Residue) (b : Nat), bw.toNat = b →
+      (l.foldl (fun b i => b * powAt tables[i] pts[i] m[i]) bw).toNat =
+        l.foldl (fun b i => b * HexArith.powMod (productTestPoint k i.val) m[i]
+          productTestPrime % productTestPrime) b from
+    hl _ _ _ toNat_one
+  intro l
+  induction l with
+  | nil => intro bw b h; exact h
+  | cons i l ih =>
+      intro bw b h
+      apply ih
+      rw [WordMod.toNat_mul, toNat_powAt _ _ (htab i), h, toNat_word, hpt]
+      exact congrArg (fun x => b * x % productTestPrime)
+        (HexArith.powMod_eq _ _ _ (by decide)).symm
+
+/-- The word fold of `evalModTestImpl` computes the `Nat` fold of `evalModTest`,
+given power tables that hold the powers of the point coordinates. -/
+theorem toNat_termFold (l : List (Mono (n + 1) × Int)) :
+    ∀ (aw : Residue) (a : Nat), aw.toNat = a →
+    (l.foldl (fun acc t => acc + residue t.2 *
+        Fin.foldl (n + 1) (fun b i => b * powAt tables[i] pts[i] t.1[i]) one) aw).toNat =
+      l.foldl (fun acc (x : Mono (n + 1) × Int) =>
+        (acc + (x.2 % (productTestPrime : Int)).toNat *
+          (List.finRange (n + 1)).foldl (fun b i =>
+            b * HexArith.powMod (productTestPoint k i.val) x.1[i] productTestPrime %
+              productTestPrime) 1) % productTestPrime) a := by
+  induction l with
+  | nil => intro aw a h; exact h
+  | cons t l ih =>
+      intro aw a h
+      apply ih
+      rw [WordMod.toNat_add, WordMod.toNat_mul, toNat_residue,
+        toNat_monoFold k pts tables hpt htab, h, toNat_word, Nat.add_mod_mod]
+
+end Fold
+
+end ProductTest
+
+open ProductTest in
+/-- Compiled form of `evalModTest`. The point coordinates are computed once,
+each variable gets one table of powers up to its degree in `p` (at most the
+number of terms), and every product is a Montgomery multiplication modulo
+`productTestPrime`. -/
+def evalModTestImpl (k : Nat) (p : MvPoly (n + 1) Int cmp) : Nat :=
+  let pts : Vector Nat (n + 1) := Vector.ofFn fun i => productTestPoint k i.val
+  let tables : Vector (Array Residue) (n + 1) := Vector.ofFn fun i =>
+    powTable (WordMod.ofNat pts[i]) (min (MvPoly.degreeOf i p) p.termCount + 1) #[] one
+  (p.foldTerms (fun acc m c =>
+    acc + residue c *
+      Fin.foldl (n + 1) (fun a i => a * powAt tables[i] pts[i] m[i]) one) 0).toNat
+
+open ProductTest in
+/-- `evalModTestImpl` computes `evalModTest`, so compiled code runs the word
+arithmetic version. -/
+@[csimp] theorem evalModTest_eq_impl : @evalModTest = @evalModTestImpl := by
+  funext n cmp _ k p
+  unfold evalModTest evalModTestImpl
+  dsimp only
+  rw [MvPoly.foldTerms_eq_foldl_termsList]
+  symm
+  apply toNat_termFold
+  · intro i
+    simp only [Fin.getElem_fin, Vector.getElem_ofFn]
+  · intro i j hj
+    simp only [Fin.getElem_fin, Vector.getElem_ofFn] at hj ⊢
+    rw [powTable_spec _ _ _ _ (fun j hj => by simp at hj) (by
+        rw [toNat_one, Array.size_empty, Nat.pow_zero]; decide),
+      WordMod.toNat_ofNat, toNat_word, ← Nat.pow_mod]
+  · exact WordMod.toNat_zero
 
 /-- Whether `∏ factors = target`. The degrees of the factors must add up to
 those of `target` in every variable, and both sides must take the same value at
