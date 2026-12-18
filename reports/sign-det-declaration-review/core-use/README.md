@@ -12,21 +12,21 @@ inventory; this is not a proof of compiler provenance from their names.
 
 | Quantity | Count |
 | --- | ---: |
-| Core modules | 58 |
-| Attributed constants | 3,369 |
-| Handwritten declarations | 759 |
-| Structure fields | 98 |
-| Private helpers | 46 |
+| Core modules | 57 |
+| Attributed constants | 3,329 |
+| Handwritten declarations | 758 |
+| Structure fields | 90 |
+| Private helpers | 45 |
 | Private helpers without a public path | 0 |
-| Required production import consumers | 458 |
+| Required production import consumers | 463 |
 | Selected evidence modules | 86 |
 | Excluded executable entry points | 12 |
-| Imported environment modules | 16,926 |
-| Public declarations without an external-core production path | 167 |
-| Public declarations without direct named clients | 61 |
-| Outside-path theorems | 127 |
-| Outside-path definitions | 35 |
-| Outside-path inductive or structure declarations | 5 |
+| Imported environment modules | 17,007 |
+| Public declarations without an external-core production path | 139 |
+| Public declarations without direct named clients | 59 |
+| Outside-path theorems | 114 |
+| Outside-path definitions | 25 |
+| Outside-path inductive or structure declarations | 0 |
 | Open API or integration decisions | 0 |
 
 ## Scope and API judgments
@@ -59,15 +59,15 @@ full-ternary comparison used by the captured `Conformance.agrees`.
 Diagnostic `compare_ofError` equality is not selected-root equality;
 `forIn_data` proves iteration correspondence without an allocation claim.
 
-The 30 dependency-envelope rows are decided `remove`. At the captured revision
-`Dependencies` supplies raw packets, structural guards, typed local readers and
-ordered results for cross-level coefficient evidence, but no production module
-uses it; its only clients are a conformance fixture, one example and a manual
-section. Hex-real-closure carries child coefficient packets through the graph
-codec's element codec and owns the cross-level requirement in its SPEC. The
-envelope, its fixture, example and manual section were deleted in
-[#11576](https://github.com/kim-em/hex-dev/pull/11576), after this capture; the
-captured revision and its derived rows are unchanged.
+The previous capture decided the 30 dependency-envelope rows `remove`;
+[#11576](https://github.com/kim-em/hex-dev/pull/11576) deleted `Dependencies`,
+`DependenciesCodec`, their fixture, example and manual section, so this capture
+has no `remove` decision. Two rows are new outside every external production
+path. `Descriptor.buildRootsImpl` is the compiled form of `buildRoots`, reached
+through the `@[csimp]` registration `Descriptor.buildRoots_eq_impl`, which, like
+`Values.toList_impl`, has no named term clients by design. The shared moment
+data of `HexSignDet.MomentCache` lies on a production path: `HexRealClosure`
+isolates cells through `Descriptor.buildRootsWith`.
 
 Anonymous instances and field meaning retain the dispositions in the owning
 source-review groups. Counts, paths and lints do not replace those judgments.
@@ -124,10 +124,9 @@ current import graph), copy `audit.lean.txt` to
 source. The producer is an ordinary, non-`module` file that imports every
 production consumer, every evidence module and `HexManual` together, and its
 peak memory was not recorded. On a shared host, run it under a memory cap so
-that an overrun fails rather than exhausting the machine. With `hexr`, set
-`HEXR_MEMMAX=64G` on the local `hexr run` command itself; set inside the remote
-command it does not reach the cap. A job over its cap exits with status 137.
-Do not substitute `ulimit -v`. The raw outputs are `declaration-use.json`, `structure-fields.json` and
+that an overrun fails rather than exhausting the machine, for example
+`systemd-run --user --scope -p MemoryMax=32G -p MemorySwapMax=0`; the current
+capture completed under that cap. Do not substitute `ulimit -v`. The raw outputs are `declaration-use.json`, `structure-fields.json` and
 `audit-imports.json`. Compare constant/field rows after sorting by name/module;
 retain the imported-module sequence in its original order. `generate.py --bind
 DIR` then writes `inputs.json` and `additional-constants.json`, and `derive.py
