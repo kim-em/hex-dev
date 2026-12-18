@@ -150,8 +150,11 @@ def certificate {n : Nat} (cfg : Config) (φ : Prenex n) (ψ : QF n) (truth : Bo
   -- The `EIO` entry points: at `MetaM` the solver would be specialized into this module,
   -- which is not precompiled, and run in the interpreter.
   let tick ← Reify.tickEIO "cad"
-  let (run, r) ← match ← (Hex.CAD.Cert.proveEIO tick φ ψ { operator := cfg.operator } :
-      EIO Exception _) with
+  -- Projection can raise degrees far above the input's; the same limit bounds every raw
+  -- projection polynomial before it is factored.
+  let (run, r) ← match ← (Hex.CAD.Cert.proveEIO tick φ ψ
+      { operator := cfg.operator, projectionSize := limit
+        projectionRemedy := Hex.Reflect.denseRemedy } : EIO Exception _) with
     | .ok x => pure x
     | .error e => throwError "cad: failed: {e}"
   match r with

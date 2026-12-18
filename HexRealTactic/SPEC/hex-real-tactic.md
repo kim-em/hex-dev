@@ -714,6 +714,7 @@ route declined; the pinned method reports the others (§ Dispatch):
 | `exportDegree` | 64 | none | `sample field degree (uninterruptible-evaluation guard) exportDegree = 64 exceeded: …` | [hex-coverings](../../HexCoverings/SPEC/hex-coverings.md#search-termination-and-fall-through) |
 | `exportFuel` | 12 doublings | none | `isolation precision (uninterruptible-evaluation guard) exportFuel = 12 exhausted: …` | hex-coverings |
 | `denseLimit` | `maxHeartbeats` × 1000 coefficients, 2 × 10⁸ under `maxHeartbeats 0` | `maxHeartbeats` | `dense coefficients (uninterruptible-evaluation guard) exceeded: limit L, requested N; ` and `Hex.Reflect.denseRemedy`, checked on the reified input before any search or projection | hex-coverings |
+| `projectionSize` | as `denseLimit` | `maxHeartbeats` | `projection coefficients (uninterruptible-evaluation guard) exceeded: limit L, requested N; ` and `Hex.Reflect.denseRemedy`, checked on every projection polynomial of the run and of certificate export before it is factored | hex-coverings |
 
 Purification stops no method, but `maxBits` (4096 bits) can weaken the
 purified goal: a closed scalar whose evaluation exceeds it has no value, and

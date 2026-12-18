@@ -202,4 +202,40 @@ example : ∃ x y : ℝ, x ^ 10000000000 + y < 0 := by rcf (method := .cad)
 -- Below the limit the same shape is proved.
 example : ∃ x y : ℝ, x ^ 3 + y < 0 := by rcf (methods := [.nra, .cad])
 
+/-! ## The projection-coefficients guard
+
+`nra` and `cad` also decline a projection whose dense coefficients exceed the same limit before
+it is factored, by the name `projection coefficients`. A goal that reaches a projection needs a
+`maxHeartbeats` at which the limit is at least `3 · 10^6`, and every projection output of that
+size comes from an input or factor whose factorization takes minutes, so the decline is tested
+on the compiled searches (`HexCoveringsTheory/TacticTests.lean`,
+`conformance/HexCADTheory/Conformance.lean`); here the report's handling of it. Like the input
+guard's, the reason ends with `Hex.Reflect.denseRemedy`, so the report keeps it and does not
+call it a fixed limit. -/
+
+/-- The report row of a failed `m` attempt with message `msg`, and its category. -/
+private meta def rowOf (m : Method) (msg : String) : Lean.Elab.Command.CommandElabM Unit :=
+  Lean.Elab.Command.liftCoreM do
+    let row ← failedRow m (.error .missing msg) msg 0
+    let ending := match row.ending with
+      | .falsified => "falsified" | .heartbeats => "heartbeats" | .fixedLimit => "fixed limit"
+      | .notReal => "not real" | .other => "other"
+    Lean.logInfo m!"{row.label}  {row.text} [{ending}]"
+
+private meta def projectionDecline (limit requested : Nat) : String :=
+  s!"{Hex.Coverings.projectionName} exceeded: limit {limit}, requested {requested}; \
+    {Hex.Reflect.denseRemedy}"
+
+/--
+info: nra  projection coefficients (uninterruptible-evaluation guard) exceeded: limit 3000000, requested 3000001; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000 [other]
+-/
+#guard_msgs in
+run_cmd rowOf .nra s!"nra: failed: {projectionDecline 3000000 3000001}"
+
+/--
+info: cad  projection coefficients (uninterruptible-evaluation guard) exceeded: limit 10000000, requested 10000001; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000 [other]
+-/
+#guard_msgs in
+run_cmd rowOf .cad s!"cad: failed: {projectionDecline 10000000 10000001}"
+
 end Hex.RealTactic.ReportTests

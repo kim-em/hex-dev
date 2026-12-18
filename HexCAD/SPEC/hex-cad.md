@@ -89,8 +89,13 @@ levels. Output is a `QF n`.
 - **Exploration** (`decompose`). The full sign-invariant decomposition of
   `ℝᴺ` for a family, with its samples and per-level cell counts.
 
-All of this is untrusted producer code. No budget bounds a run: the
-compiled loops run a `tick` (in the tactic, `Core.checkSystem`) before each
+All of this is untrusted producer code. One guard bounds a run's sizes:
+before a level's raw projection is factored, `Projection.buildFromM`
+declines it under every operator when a member's dense coefficients exceed
+`Options.projectionSize` (`projectionName`; the `cad` tactic sets it to
+`Hex.Reflect.denseLimit` of the current `maxHeartbeats`, see
+[hex-coverings](../../HexCoverings/SPEC/hex-coverings.md#search-termination-and-fall-through)).
+No other budget bounds a run: the compiled loops run a `tick` (in the tactic, `Core.checkSystem`) before each
 projection level, factorization, Brown step of a Collins pair's coefficient
 list (`pscsM`; self pairs are in closed form and run none), resultant evaluated
 through `Poly.pscM` (and inside its Brown's sequence before each step, coefficient product and exact division other than sign changes), lifted stack member and cell,

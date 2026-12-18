@@ -171,6 +171,100 @@ Hint: Additional diagnostic information may be available using the `set_option d
 set_option maxHeartbeats 2000 in
 example : dag_goal% 60 := by nra
 
+/-! # The projection-coefficients guard
+
+A projection can raise degrees far above its input's, `Res_x(x - z^a, y - x^b) = ±(y - z^(ab))`,
+so `nra` also compares every raw projection with `Hex.Reflect.denseLimit` before it is factored
+(`Budget.projectionSize`). These cases run the compiled search with a small limit: a tactic run
+needs `maxHeartbeats` of at least 3000 to reach a projection, which puts the limit at `3 · 10^6`
+or more. Each pair pins both sides of the boundary: the largest raw projection polynomial has
+`M` dense coefficients, so a limit of `M - 1` declines and `M` decides. -/
+
+section ProjectionGuard
+open Hex Hex.RealFormula
+
+private meta def poly {n : Nat} (ts : List (List Nat × Int)) : Poly n :=
+  MvPoly.ofTerms (ts.filterMap fun (e, c) =>
+    if h : e.toArray.size = n then some (⟨e.toArray, h⟩, c) else none)
+
+/-- `x - z^a = 0 ∧ y - x^b = 0 ∧ y + 1 ≤ 0` over `(z, y, x)`, unsat for `a` even and `b` odd. -/
+private meta def chain (a b : Nat) : QF 3 :=
+  .and (.atom ⟨poly [([0, 0, 1], 1), ([a, 0, 0], -1)], .eq⟩)
+    (.and (.atom ⟨poly [([0, 1, 0], 1), ([0, 0, b], -1)], .eq⟩)
+      (.atom ⟨poly [([0, 1, 0], 1), ([0, 0, 0], 1)], .le⟩))
+
+/-- `w - z^a = 0 ∧ x - w^b = 0 ∧ y - x^c = 0 ∧ y + 1 ≤ 0` over `(z, y, x, w)`. -/
+private meta def chain3 (a b c : Nat) : QF 4 :=
+  .and (.atom ⟨poly [([0, 0, 0, 1], 1), ([a, 0, 0, 0], -1)], .eq⟩)
+    (.and (.atom ⟨poly [([0, 0, 1, 0], 1), ([0, 0, 0, b], -1)], .eq⟩)
+      (.and (.atom ⟨poly [([0, 1, 0, 0], 1), ([0, 0, c, 0], -1)], .eq⟩)
+        (.atom ⟨poly [([0, 1, 0, 0], 1), ([0, 0, 0, 0], 1)], .le⟩)))
+
+/-- `y^2 + (x^d + 1) y + (2 x^d + 1) < 0` over `(x, y)`: the input has `d + 1` dense
+coefficients, its discriminant in `y` has `2 d + 1`. -/
+private meta def quad (d : Nat) : QF 2 :=
+  .atom ⟨poly [([0, 2], 1), ([d, 1], 1), ([0, 1], 1), ([d, 0], 2), ([0, 0], 1)], .lt⟩
+
+/-- `y^d = 2 ∧ y = x^d` over `(x, y)`: the resultant in `y` is `x^(d²) - 2`. -/
+private meta def eis (d : Nat) : QF 2 :=
+  .and (.atom ⟨poly [([0, d], 1), ([0, 0], -2)], .eq⟩) (.atom ⟨poly [([0, 1], 1), ([d, 0], -1)], .eq⟩)
+
+/-- The outcome of the compiled search with the projection guard at `limit`. -/
+private meta def searchAt {n : Nat} (φ : QF n) (limit : Nat) : Lean.Meta.MetaM Unit := do
+  let budget : Coverings.Budget :=
+    { projectionSize := limit, projectionRemedy := Reflect.denseRemedy }
+  match ← (Coverings.solveEIO (← Reify.tickEIO "nra") φ budget : EIO Lean.Exception _) with
+  | .sat _ => Lean.logInfo "sat"
+  | .unsat _ _ => Lean.logInfo "unsat"
+  | .unknown r => Lean.logInfo m!"unknown: {r}"
+
+end ProjectionGuard
+
+/--
+info: unknown: projection coefficients (uninterruptible-evaluation guard) exceeded: limit 20, requested 21; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+-/
+#guard_msgs in
+run_meta searchAt (chain 4 5) 20
+
+/-- info: unsat -/
+#guard_msgs in
+run_meta searchAt (chain 4 5) 21
+
+/--
+info: unknown: projection coefficients (uninterruptible-evaluation guard) exceeded: limit 6, requested 7; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+-/
+#guard_msgs in
+run_meta searchAt (quad 3) 6
+
+/-- info: sat -/
+#guard_msgs in
+run_meta searchAt (quad 3) 7
+
+/--
+info: unknown: projection coefficients (uninterruptible-evaluation guard) exceeded: limit 9, requested 10; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+-/
+#guard_msgs in
+run_meta searchAt (eis 3) 9
+
+/-- info: sat -/
+#guard_msgs in
+run_meta searchAt (eis 3) 10
+
+/--
+info: unknown: projection coefficients (uninterruptible-evaluation guard) exceeded: limit 6, requested 7; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+-/
+#guard_msgs in
+run_meta searchAt (chain3 2 3 3) 6
+
+/-- info: unsat -/
+#guard_msgs in
+run_meta searchAt (chain3 2 3 3) 7
+
+-- The tactic sets the guard to `Hex.Reflect.denseLimit` of the current `maxHeartbeats`, far above
+-- the largest projection of this chain (`M = 7`), and decides it.
+example : ∀ z y x : ℝ, x - z ^ 2 = 0 → y - x ^ 3 = 0 → 0 < y + 1 := by nra
+
+
 public theorem circle_bound : ∀ x y : ℝ, x * x + y * y = 1 → x < 2 := by nra
 
 public theorem two_circles : ∃ x y : ℝ, x * x + y * y = 1 ∧ (x - 1) * (x - 1) + y * y = 1 := by nra
