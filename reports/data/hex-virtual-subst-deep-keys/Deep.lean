@@ -1,3 +1,9 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
 import HexVirtualSubst
 
 /-!
@@ -5,8 +11,8 @@ Compiled driver for the deep-formula equality check (#11913). `Deep MODE K` buil
 separately constructed copies of a depth-`K` formula and runs one compiled path that compares
 them:
 
-* `simp`: `Formula.simplify (Iₖ ∧ Iₖ)`, `Iₖ` the left-associated biconditional chain of `K`
-  distinct atoms (hash-equal simplifier keys);
+* `simp`: `Formula.simplify (Iₖ ∧ Iₖ)`, `Iₖ` the left-associated chain of `K` biconditionals
+  with the atoms `x > i` (`i < K`), seeded with `x > 0` (hash-equal simplifier keys);
 * `comb2`: `Simplify.combine true [Aₖ, Aₖ]`, `Aₖ` the left-associated alternating `∨`/`∧` chain
   (the short-chain branch of `combine`);
 * `comb35`: the same with 33 further atoms (the long-chain branch).

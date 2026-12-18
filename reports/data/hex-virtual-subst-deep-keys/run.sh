@@ -16,7 +16,7 @@
 # wall seconds with max RSS kB.
 exe=$1; label=$2
 run() { # stack mode k
-  local env=(env)
+  local env=(env -u LEAN_STACK_SIZE_KB)
   [ "$1" = 8M ] && env=(env LEAN_STACK_SIZE_KB=8192)
   local out
   out=$( (ulimit -c 0; systemd-run --user --scope -q -p MemoryMax=32G -p MemorySwapMax=0 \

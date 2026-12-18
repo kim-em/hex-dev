@@ -992,7 +992,8 @@ private def longChain : List Formula :=
 example : Simplify.combine true longChain =
     Simplify.join true ((List.range 20).reverse.map fun i => .atom (mono i) .gt) := by decide
 -- Hash-equal keys of deep formulas are compared at bounded native stack (`Formula.eqv`). `Iₖ`
--- is the left-associated biconditional chain of `k` distinct atoms. Compiled, simplifying
+-- is the left-associated chain of `k` biconditionals with the atoms `x > i` (`i < k`), seeded
+-- with `x > 0`. Compiled, simplifying
 -- `Iₖ ∧ Iₖ` with the two copies built separately overflowed an 8 MB native stack at
 -- `k = 3·10⁵` (not at `k = 10⁵`) and the default executable stack at `k = 3·10⁷` (not at
 -- `2·10⁷`) while keys were compared by the derived `BEq`. The elaborator runs this guard on
