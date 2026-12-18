@@ -1187,23 +1187,33 @@ The larger costs of that rung are outside the term representation:
   passes the stage loop and every truncation a closure that calls
   `degreeOf` on the shifted target, so each truncation rescans the
   target. The bounds must be tabulated once per lift and shared.
-- The exponent vectors of dense multiplication, which `DenseMul` decodes
-  from each nonzero cell index into a list and then reverses. The
-  mixed-radix digits must be written into the exponent vector directly,
-  which works for every order.
 
 Each is an `@[csimp]` form, or a local rewrite proved equal to the code
-it replaces.
+it replaces. `DenseMul` decodes each nonzero cell index into a digit list
+and reverses it; writing the digits straight into the exponent vector
+was measured with no change in two A B B A runs, so the list decoding
+stays.
 
 ### Coefficients
 
 Coefficients stay `R`. For `R = Int`, Lean stores an integer of absolute
 value below `2^31` without allocating, and a larger one as a heap object.
 The Hensel lift works modulo `p^l`, whose residues routinely exceed `2^31`
-while staying below `2^63`. The integer fast paths are loops whose
-accumulators are `Int64` with an overflow test, falling back to `Int` on
-overflow: the multiplication accumulator, and reduction modulo a modulus
-below `2^63`. Each is an `@[csimp]` form proved equal to the `Int` loop.
+while staying below `2^63`.
+
+There are no `Int64` accumulator paths. The compiled multiplication is
+the `@[csimp]` equality `mul_eq_fast`, which is polymorphic in `R`, so its
+right-hand side, and the dense accumulation in `DenseMul` under it, cannot
+switch to `Int64` when `R = Int`. An integer fast path would have to be an
+`Int`-specific helper that each caller invokes with a proof that it agrees
+with `mul`, or an `Int`-specific `Mul` instance on `MvPoly n Int cmp`. On the
+dense 4, 2, 3 rung of hex-mv-factor, samples inside `mulBox` are about 21% of
+the main thread's samples, and integer arithmetic is only part of that.
+`MvHensel.reduceMod`, the symmetric reduction modulo its argument `m` (the
+modulus `p^l` in the lift), is specific to `Int` and could take an `Int64`
+path as an `@[csimp]` form. Together with `symMod`, though, it shows up in
+at most one of the 200–320 main-thread samples of each dense rung
+(4, 2, 3; 3, 2, 4; 4, 2, 2; 2, 3, 4), at most 0.5%.
 
 ### Operations
 
@@ -1308,9 +1318,8 @@ Each step is one PR that builds the whole graph.
    index pairs, so the output is the reference sum whenever the loop's
    order checks pass.
 4. Remove the costs listed under "No packed exponents": the
-   word-arithmetic product test, the tabulated degree bounds of the
-   lift, and direct mixed-radix decoding in dense multiplication.
-5. Add the `Int64` accumulator paths.
+   word-arithmetic product test and the tabulated degree bounds of the
+   lift.
 
 Each step from 2 on is measured with adjacent A B B A arms on the
 hex-mv-poly, hex-mv-gcd, hex-mv-hensel and hex-mv-factor fixed targets,
