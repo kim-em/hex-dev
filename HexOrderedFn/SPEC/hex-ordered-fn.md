@@ -94,8 +94,8 @@ equality, and the stage discipline keeps that case out of this library.
 A refinement or staged-base rebuild changes oracle/cache provenance. Bounds
 and finite sign evidence bind the exact subject, embedding, provider and
 context; unchanged endpoint literals alone do not justify reuse. The
-real-closure owner transports such evidence explicitly when rebuilding a
-dependent context. Containment and requested-width proofs remain separate
+real-closure split transports only values, polynomials and descriptors;
+callers recompute bounds and sign evidence in the rebuilt context. Containment and requested-width proofs remain separate
 from approximation computation, and no interval-library dependency is added.
 
 ## User approximations and exact finite bounds

@@ -106,20 +106,27 @@ step. No multiplication measurement licenses dropping those decisions or
 assuming predecessor-level packing costs disappear in a nested tower.
 
 Contexts are immutable, with opaque validated constructors. Persistent
-refinement returns a new context and explicit maps for requested live values
-and their dependency closure. Rebuild dependent defining polynomials,
-endpoints and root selections in predecessor order, checking that each
-selected root is preserved; transport of the top value alone is insufficient.
+refinement (`Tower.Split.build?`) returns a new context and an explicit map of
+every old value and polynomial into it. It rebuilds the caller-supplied suffix
+of dependent defining polynomials, endpoints and root selections in
+predecessor order, revalidating each selected root, and revalidates the root
+descriptors of a submitted frame; transport of the top value alone is
+insufficient. Roots outside the supplied suffix and frame are not rebuilt.
 Old handles remain valid in their old contexts. No heterogeneous operation
 silently accepts them in the new context. Local inverse splitting keeps the
 original context and returns an equivalent representative there.
 
-Certificate/cache bindings include full literal context identity and operands.
-A persistent refinement invalidates reuse under the new binding even if an
-operand's literal is unchanged. Reuse needs explicit checked transport or
-recomputation; hashes and copied derivative signs are insufficient. Semantic
-identities compare zero differences, while context/operand binding compares
-literal data. These are different checks.
+Certificate/cache bindings include full literal context identity and operands. After a
+persistent refinement, the old binding is rejected even if an operand's literal is unchanged.
+A value or selected-root packet still bound to the old signature is rejected
+(`Context.read_stale`, `Context.readRoot_stale`). Under the new binding, `Context.read`
+checks only the binding and decodes a value packet, while a selected-root payload is accepted
+only if `Context.readDescriptor` checks its replay graph over the new predecessor and
+`Context.readFrame` finds the supplied frame equal to the canonical one. `Split.build?`
+returns the new head, its re-encoding, the rebuilt suffix and the transported frame and no
+other evidence, so callers must recompute any other evidence they need in the new context.
+Hashes and copied derivative signs are insufficient. Semantic identities compare zero
+differences, while context/operand binding compares literal data. These are different checks.
 
 ## Interpretation and semantic fields
 

@@ -1329,11 +1329,19 @@ A checked irreducibility fact permits a remainder-only fast path but is never
 a requirement to factor every defining polynomial. Batch only inside justified
 ring-operation buffers; leading-zero tests in division remain mandatory.
 
-Persistent refinement creates a new immutable context and transports the
-requested dependency closure in predecessor order: later polynomials,
-endpoints, selected roots, values and evidence. Old contexts stay valid.
-Reject stale context bindings in the new context, including unchanged
-operand literals, unless explicit checked transport or recomputation is supplied.
+Persistent refinement (`Tower.Split.build?` in hex-real-closure) creates a new immutable
+context, rebuilds the caller-supplied later suffix in predecessor order (later
+polynomials, endpoints and selected roots) and transports a submitted frame of values,
+polynomials and root descriptors. Every old value and polynomial also maps through the
+returned inclusion. Evidence is not transported. Old contexts stay valid. Stale bindings
+are rejected even for unchanged operand literals. A value or selected-root packet still
+bound to the old signature is rejected (`Context.read_stale`, `Context.readRoot_stale`).
+Under the new binding, `Context.read` checks only the binding and decodes a value
+packet, while a selected-root payload is accepted only if `Context.readDescriptor`
+checks its replay graph over the new predecessor and `Context.readFrame` finds the
+supplied frame equal to the canonical one. `Split.build?` returns the new head, its
+re-encoding, the rebuilt suffix and the transported frame and no other evidence, so
+callers must recompute any other evidence they need in the new context.
 
 Experiments provide design evidence; the owning SPECs define APIs, proof
 hypotheses and acceptance criteria; production implementation follows those
@@ -1567,9 +1575,9 @@ is nonconstant, the selected root lies in `p/g`, since it is not a root of
 `g`. Replace the defining constraint with this smaller factor, re-encode the
 selected root using derivatives of the new polynomial (retaining the old
 descriptor as transport evidence), and use extended gcd there to obtain the
-inverse. Preserve denotations of all live elements and downstream levels under
-this refinement; versioned contexts or explicit transport must prevent stale
-certificates. Degree decrease bounds splitting. Specify zero inversion
+inverse. Rebuild the supplied later suffix, transport the submitted frame, and
+preserve the denotation of every value and polynomial of the old final context
+(`Split.model`); versioned contexts must prevent stale certificates. Degree decrease bounds splitting. Specify zero inversion
 consistently with the field API and a checked nonzero wrapper.
 
 Clean representations preserve integral coefficients at the base and,

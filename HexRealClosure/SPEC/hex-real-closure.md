@@ -334,14 +334,39 @@ instances retain their ordinary implementations; installing a cached explicit
 natural-number cast does not replace numeral instances. Public projection and
 operation-equality lemmas remain available without exposing stored constructors.
 
-A persistent split rebuilds the full requested dependency closure in
-predecessor order. Transport each later defining polynomial, interval endpoint,
-selected-root descriptor and live value; re-encode root signs for the new
-polynomial and context. Preserve the chosen root, not just the equation it
-satisfies. The new immutable context and transports are returned together.
-Old contexts and values keep their meaning. Reject an old certificate/cache
-binding in the new context even when its operand literal is unchanged;
-checked transport or recomputation creates the new evidence.
+A persistent split is `Tower.Split.build? first descriptor later p frame`,
+the tower-context mechanism. It is distinct from `Expression.split?`, which
+re-encodes and rebinds one root of the rational `Expression` API and moves no
+tower context. `Split.build?` replaces the defining polynomial of `descriptor`
+by the cofactor `h` of the operand representative `p` (`Split.cofactor`: the
+defining polynomial divided by its monic gcd with `p`) when `h` has smaller
+degree. It re-encodes the selected root as a root of `h` on the same interval,
+rebuilds the caller-supplied later suffix `later` in predecessor order
+(converting and revalidating each later defining polynomial, endpoint and
+selected-root descriptor), and transports the submitted `Live.Frame` of values,
+polynomials and root descriptors from the old final context. It returns `none`
+on a constant gcd and on a failed re-encoding, reconstruction or descriptor
+revalidation. The returned `Split` holds the new head, the re-encoding, the
+rebuilt suffix and the transported frame together.
+
+`Split.inclusion` maps every value and polynomial of the old final context, submitted or not, into the
+new one; root descriptors outside the suffix are carried only when submitted in the frame. A tower built
+on the split level outside `later` is not rebuilt by this call; rebuilding it needs that branch supplied
+as a suffix, and `Conversion.refine` with `split.encoding` followed by `Conversion.rebuild?` reuses the
+cofactor and re-encoding computed once. Old contexts and values keep their meaning. At the split level
+an old value is repacked from its stored polynomial at the re-encoded root (`Context.refine_transport`);
+at each later level the stored polynomial's coefficients are mapped first and then repacked
+(`Conversion.adjoinCached`, used by `Conversion.rebuild?`). Cached evidence (sign facts, sample claims,
+guard lists, certificates) is not carried: `Live.Frame` has no field for it. A value or selected-root
+packet still bound to the old signature is rejected (`Context.read_stale`, `Context.readRoot_stale`).
+Under the new binding, `Context.read` checks only the binding and decodes a value packet, while a
+selected-root payload is accepted only if `Context.readDescriptor` checks its replay graph over the new
+predecessor and `Context.readFrame` finds the supplied frame equal to the canonical one. `Split.build?`
+returns the new head, its re-encoding, the rebuilt suffix and the transported frame and no other
+evidence, so callers must recompute any other evidence they need in the new context.
+The persisted split is available but unconsumed: `inv` uses only the local
+split, and hex-real-coefficients, the only consumer of this library, uses
+gathering (`Shared.gather?`).
 
 The first implementation slice is rational selected-root arithmetic/sign,
 inversion and transport as specified in
@@ -549,6 +574,7 @@ There is no global fuel search, `partial` or classical runtime choice.
 | `Element.add`, `neg`, `mul`, `inv`, `sign`, `compare`, `equal` | Ordinary total operations in the fixed context; `inv 0=0`. |
 | `Element.inv?` | Convenience `Option` inverse, `none` exactly when the input is zero. |
 | `Context.transport?`, `Context.enlarge`, `Context.enlargeFrame?` | `Context.transport? conversion frame` carries a submitted live frame of values, polynomials and root descriptors into the target of a returned conversion, revalidating each descriptor there. `Context.enlarge context (h : context.enlarge?.isSome = true)` returns the checked enlargement; `Context.enlarge?_exists` and `Context.enlarge?_isSome` discharge the precondition for every staged base with a sign-compatible ordered-field interpretation. `Context.enlargeFrame?` enlarges and transports one submitted frame and succeeds under the same hypothesis (`Context.enlargeFrame?_exists`); given also a model of the old tower, `Context.enlarge_spec` and `Context.enlargeFrame?_success` preserve its values in the infinitesimal extension. Discovery of the live DAG beyond the submitted frame is not provided. |
+| `Tower.Split.build?`, `Split.inclusion` | `Split.build? first descriptor later p frame` persists the split of `descriptor` for the operand representative `p`: it re-encodes the selected root by `Split.cofactor p`, rebuilds the supplied suffix `later` and transports the submitted frame, returning `none` on a constant gcd or a failed re-encoding, reconstruction or revalidation. `Split.inclusion` maps every value and polynomial of the old final context into the new one. Available but unconsumed; see "Validated construction, packing and persistent refinement". |
 | `Yun.decompose`, `roots` | Total decomposition or complete ordered root set, with correctness and validity preservation under interpretation. |
 | `Sample.section`, `Sample.sector` | Validated section samples, and checked sector samples (`none` for a non-adjacent request), with the finite-sign contract below. |
 | `certify`, `Replay.check` | Result certificates for queries, BKR tables, selected roots, splitting, root lists or samples; Boolean validation of supplied finite data. |
@@ -915,7 +941,8 @@ below are its supporting clauses.
 | `Catalog.reconstruct_origin`, `restoreElement_origin`, `restorePolynomial_origin` | Any native context and its values/polynomials reconstruct exactly from a base-only catalog containing the actual validated origin base, with no installed algebraic suffix. |
 | `Context.readRoot_data`, `readRootSet_data`, `Catalog.restoreRoot_origin`, `restoreRootSet_origin` | Complete structured packets preserve root kinds, canonical descriptors/children, predecessor identity, positive multiplicities, literal order and `all`, including freshly reconstructed predecessors. |
 | `Context.readRootBytes_write`, `readRootSetBytes_write`, `Catalog.restoreRootText_origin`, `restoreRootSetText_origin`, `restoreElementText_origin`, `restorePolynomialText_origin` | Shared byte/text readers return exact native roots, root sets, values and polynomials under the lexical policy and availability of the validated origin base. Stale predecessors are rejected by `Context.readRootBytes_stale` and `readRootSetBytes_stale`. |
-| `Tower.Model.refine_value`, `refine_compare`, `refine_root`; `Tower.Context.enlarge?_preserves`, `enlarge?_ordered`, `enlarge?_hom`; `Tower.Context.transport?_success`, `transport?_sound`; `Tower.Conversion.Model.comp_target`; `Tower.Inclusion.Model.value`, `Inclusion.Model.compare` | A checked refinement, a revalidated later descriptor, a rebuilt suffix and a supplied inclusion preserve interpretations, selected roots and order; a composite conversion targets the composite model. Given a `Conversion.Model` into a real closed ordered field, transport of a submitted live frame succeeds, the interpreted values, interpreted polynomials and selected roots of the transported frame equal those of the submitted frame in order, and the conversion preserves native comparison of every pair of source values. Discovering and transporting the full live dependency DAG remains (companion, "Splitting, transport and enlargement"). |
+| `Tower.Model.refine_value`, `refine_compare`, `refine_root`; `Tower.Context.enlarge?_preserves`, `enlarge?_ordered`, `enlarge?_hom`; `Tower.Context.transport?_success`, `transport?_sound`; `Tower.Conversion.Model.comp_target`; `Tower.Inclusion.Model.value`, `Inclusion.Model.compare` | A checked refinement, a revalidated later descriptor, a rebuilt suffix and a supplied inclusion preserve interpretations, selected roots and order; a composite conversion targets the composite model. Given a `Conversion.Model` into a real closed ordered field, transport of a submitted live frame succeeds, the interpreted values, interpreted polynomials and selected roots of the transported frame equal those of the submitted frame in order, and the conversion preserves native comparison of every pair of source values. |
+| `Tower.Split.model`, `Split.build?_success`, `Split.build?_spec`, `Split.inv_equal`, `Split.value_inv`; `Tower.Inclusion.comp_value`, `Inclusion.identity_value`, `Live.Frame.transport?_comp` | `Split.model` is an `Inclusion.Model` of `Split.inclusion`, so `Inclusion.Model.value`, `polynomial`, `sign`, `equal` and `compare` hold for every value and polynomial of the old final context. `build?_success`: under a real-closed model, a split succeeds for an operand nonzero at the selected root whose cofactor has smaller degree than the defining polynomial. `build?_spec`: a successful split's head is that cofactor, of positive and strictly smaller degree, and every value, polynomial and root descriptor of the submitted frame keeps its interpretation. `inv_equal` and `value_inv`: transporting a local inverse equals inverting the transported value. Inclusion values compose and have identities; frame transport composes when the first transport succeeded and the second inclusion sends zero to zero. Descriptors outside both the supplied suffix and the submitted frame, and towers outside the suffix, are not transported. A packet with the old binding is rejected (`Context.read_stale`, `Context.readRoot_stale`); under the new binding `Context.read` checks only the binding and decodes a value packet, and a selected-root payload also needs `Context.readDescriptor` replay over the new predecessor and `Context.readFrame` canonical frame equality. Callers recompute any other evidence they need. |
 | `Yun.decompose_sound` | Exact zero case or the stated product, unit, degree, squarefree and coprime properties. |
 | `Tower.Context.roots_correct` (from `roots_all`, `roots_spec`, `roots_sorted`, `roots?_success`) | `all` iff `F=0`; finite results are strictly increasing, contain exactly all real roots in `R` and carry each root's exact positive multiplicity; the producer succeeds. |
 | `_success` theorems (see the companion's "Complete roots and termination") | Under the premises each theorem states, the producer returns successfully on lawful fields; a spent bisection budget hands over to complete isolation. No finite-bound or rational-separation hypothesis is needed. |
@@ -1095,9 +1122,17 @@ Required fixtures include:
   same complete result.
 - Reducible `p=(X-1)(X+1)` at `α=1`: semantic zero of `X-1`, checked inverse
   failure for it, and successful inverse of `X+1` after replacing `p` by
-  `X-1`. Also split `p=(X²-2)(X²-3)` at `sqrt(2)` when inverting `X²-3`;
-  the new derivative encoding has different length. Retain downstream roots,
-  elements, signs and guards; reject stale certificates at every level.
+  `X-1`. Also persist the split of `p=(X²-2)(X²-3)` at `sqrt(2)` with
+  `Split.build?` when inverting `X²-3`; the new derivative encoding is
+  shorter (two derivative signs instead of the quartic's four). Over a
+  downstream level, the submitted values, polynomial and root keep their
+  equations and order, an unsubmitted old value and the inverse agree through
+  `Split.inclusion`, and the old context stays valid. An old value packet and
+  an old selected-root certificate, accepted in the old context, are rejected in
+  the new context with their original bindings, by their binding errors. The
+  certificate relabelled to the new binding is accepted after replay, and one
+  with contradicted signs is rejected. A constant gcd, and an operand vanishing
+  at the root, return `none`.
 - Non-monic clean `2X²-1`, representatives above its degree, negative leading
   coefficients/scales, clean versus eager arithmetic, recomputed versus
   persistent splitting and equality across different presentations.

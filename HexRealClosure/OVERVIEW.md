@@ -289,11 +289,11 @@ Run `lake build hexrealclosure_bounds_conformance`, then
 
 A failed bound search is a request for whole-line BKR completion. It never
 means that the polynomial has no roots. Bounded bisection and complete isolation
-are described elsewhere in this overview. Assembly of the full requested live
-dependency closure remains open; checked conversion through a finite suffix
-and `Context.origin` extraction of one context’s stored base and root suffix
-are available. Selecting the dependency closure from requested expressions
-remains open.
+are described elsewhere in this overview. Checked conversion through a
+caller-supplied finite suffix, `Context.origin` extraction of one context’s
+stored base and root suffix, and persisted splitting of a submitted frame
+(`Tower.Split.build?`, below) are available. Selecting the dependency closure
+from requested expressions remains open.
 
 `deflate? p a` removes the factor `X-a` with the shared monic polynomial division.
 `linearFactor a` stores the literal leading coefficient one, and the constructor
@@ -584,8 +584,10 @@ from the exact first-level bounds, relative transcendence over that whole field,
 second-level sign/zero/order correspondence, embedding comparisons, key order
 and reader round trips. These base contexts contain no algebraic levels.
 Selected-root storage and checked reconstruction of algebraic prefixes are
-provided below, together with complete isolation. Full dependency transport
-and exploration remain part of the tower implementation.
+provided below, together with complete isolation. Persisted splitting through
+a caller-supplied suffix and frame (`Tower.Split.build?`) is described below.
+Selecting the dependency closure from requested expressions, and exploration,
+remain part of the tower implementation.
 
 ### Polynomials in a base context
 
@@ -2161,6 +2163,45 @@ of a suffix from requested expressions or a catalog, uncached reader
 completeness and full dependency-closed enlargement remain open. The presentation
 quotient below identifies finite native values with the real-closed algebraic
 union. No performance result is claimed.
+
+### Persisted splitting
+
+`Tower.Split.build? first descriptor later p frame` (`TowerSplit.lean`) is the
+tower-context split; `Expression.split?` above is the one-root rational
+`Expression` form and moves no tower context. When the cofactor
+`Split.cofactor p` of the operand representative `p` has smaller degree than
+the defining polynomial, `Split.build?` re-encodes the selected root by that
+cofactor on the same interval, rebuilds the supplied suffix `later` and
+transports the submitted `Live.Frame`. It returns `none` on a constant gcd and
+on a failed re-encoding, reconstruction or descriptor revalidation.
+`Split.inclusion` maps every value and polynomial of the old final context into the new one.
+Descriptors of `later` are revalidated during the rebuild; other descriptors move only when
+submitted. A tower built on the split level outside `later` is not rebuilt by this call; rebuilding
+it needs that branch supplied as a suffix, and `Conversion.refine` with `split.encoding` followed
+by `Conversion.rebuild?` reuses the cofactor and re-encoding computed once. A value or
+selected-root packet still bound to the old signature is rejected (`Context.read_stale`,
+`Context.readRoot_stale`). Under the new binding, `Context.read` checks only the binding and
+decodes a value packet, while a selected-root payload is accepted only if `Context.readDescriptor`
+checks its replay graph over the new predecessor and `Context.readFrame` finds the supplied frame
+equal to the canonical one. `Split.build?` returns the new head, its re-encoding, the rebuilt
+suffix and the transported frame and no other evidence, so callers must recompute any other
+evidence they need in the new context. The old context stays valid. `Split.build?` is available but
+unconsumed by production code: `inv` splits locally, and hex-real-coefficients uses gathering.
+
+The companion proves success under a real-closed model for an operand nonzero
+at the selected root whose cofactor has smaller degree
+(`Split.build?_success`), the degree bounds and preservation of the submitted
+frame (`Split.build?_spec`), preservation of every old value and polynomial
+through `Split.model`, and agreement of local and persisted inverses
+(`Split.inv_equal`, `Split.value_inv`).
+
+Run `lake build HexRealClosure.TowerRefinementTests`. Its `splitSample` splits
+`(X²-2)(X²-3)` at `√2` while inverting `X²-3`, over the downstream root `√√2`
+and a submitted frame with a further root. It checks the new quadratic head and
+encoding, the transported equations and order, an unsubmitted old inverse, the
+transported operand inverse, the unchanged old context, rejection of an old
+packet and of a stale descriptor binding, and `none` for a constant gcd and for
+an operand vanishing at the root.
 
 ### Infinitesimal base conversion
 
