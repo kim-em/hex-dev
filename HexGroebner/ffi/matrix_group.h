@@ -149,6 +149,10 @@
 #ifndef HEX_GROEBNER_GROUP_HEAD
 #define HEX_GROEBNER_GROUP_HEAD(frame,col,rank) ((void)(frame),(void)(col),(void)(rank))
 #endif
+/* Test hook: a delayed job starts on cells that are all zero, or p when lazy. */
+#ifndef HEX_GROEBNER_GROUP_ZERO
+#define HEX_GROEBNER_GROUP_ZERO(frame,job) ((void)(frame),(void)(job))
+#endif
 /* Test hook: a delayed job starts on a zero touched map of `bytes` bytes. */
 #ifndef HEX_GROEBNER_GROUP_CLEAN
 #define HEX_GROEBNER_GROUP_CLEAN(map,bytes) ((void)(map),(void)(bytes))
@@ -221,6 +225,10 @@
 #error "GROUP_F2_WORDS must be 1, 2, 4 or 8"
 #endif
 
+/* After group_pack, the first column of a delayed lane that a known pivot
+   reached is no longer needed: it holds lo | hi << 32 instead, bounds of
+   the lane's nonzero cells with lo > hi when they are all zero (columns are
+   UInt32). */
 typedef struct {
     uint64_t first,last,sugar,reductions,updates;
 } group_lane;
@@ -266,10 +274,12 @@ struct group_frame {
     /* narrow: UInt16 lanes, with pi = p^-1 mod 2^16 and r2 = 2^32 mod p for
        Montgomery's method. lazy: the narrow lanes use Shoup's method and
        keep cells in [0,2p) (AVX-512BW and p < 2^15), with shoup =
-       floor(2^48/p)+1 for the multipliers. */
+       floor(2^48/p)+1 for the multipliers. Wide lanes estimate their Shoup
+       multipliers with scale = 2^32/p rounded to a double (group_head32). */
     int narrow,lazy;
     uint32_t pi,r2;
     uint64_t shoup;
+    double scale;
     int started,hooked,binary,packed;
     uint8_t *known;
     uint32_t *heads;
@@ -591,6 +601,36 @@ static uint32_t group_head16(const group_frame *f,uint16_t *cell,uint16_t *a,uin
         __m512i r=_mm512_mask_add_epi16(_mm512_sub_epi16(h,b),_mm512_cmplt_epu16_mask(h,b),_mm512_sub_epi16(h,b),pv);
         _mm512_store_si512((void *)m,r);
     }
+    return (uint32_t)nz;
+}
+/* The job's 16 wide lanes at head column cell: their residues a, canonical,
+   into a and their Shoup multipliers floor(a*2^32/p) into m, clearing the
+   cell. Returns the mask of nonzero lanes. For a < p < 2^31 the double
+   product a*scale, with scale = 2^32/p rounded, is within 2^-19 of
+   t = a*2^32/p < 2^32, so its truncation q is floor(t) or one off it. The
+   remainder a*2^32-q*p, exact in Int64 since q*p < 2^63, is then negative
+   when q is one too large, at least p when q is one too small, and in
+   [0,p) exactly when q = floor(t). */
+__attribute__((target("avx512f"),noinline))
+static uint32_t group_head32(const group_frame *f,uint32_t *cell,uint32_t *a,uint32_t *m) {
+    __m512i x=_mm512_load_si512((const void *)cell);
+    __mmask16 nz=_mm512_test_epi32_mask(x,x);
+    if(!nz) return 0;
+    _mm512_store_si512((void *)cell,_mm512_setzero_si512());
+    _mm512_store_si512((void *)a,x);
+    const __m512d scale=_mm512_set1_pd(f->scale);
+    const __m512i p=_mm512_set1_epi64((long long)f->p),one=_mm512_set1_epi64(1),zero=_mm512_setzero_si512();
+    __m256i half[2];
+    for(unsigned h=0;h<2;++h) {
+        __m256i v=h?_mm512_extracti64x4_epi64(x,1):_mm512_castsi512_si256(x);
+        __m512i q=_mm512_cvtepu32_epi64(_mm512_cvttpd_epu32(_mm512_mul_pd(_mm512_cvtepu32_pd(v),scale)));
+        __m512i r=_mm512_sub_epi64(_mm512_slli_epi64(_mm512_cvtepu32_epi64(v),32),_mm512_mul_epu32(q,p));
+        q=_mm512_mask_sub_epi64(q,_mm512_cmplt_epi64_mask(r,zero),q,one);
+        q=_mm512_mask_add_epi64(q,_mm512_cmpge_epi64_mask(r,p),q,one);
+        half[h]=_mm512_cvtepi64_epi32(q);
+    }
+    /* One store, which the update's 64-byte load of m can forward from. */
+    _mm512_store_si512((void *)m,_mm512_inserti64x4(_mm512_castsi256_si512(half[0]),half[1],1));
     return (uint32_t)nz;
 }
 #endif
@@ -977,18 +1017,60 @@ static inline uint64_t group_live8(const uint8_t *t,const uint8_t *k) {
     return ((group_load8(t)&~group_load8(k))*UINT64_C(0x0102040810204080))>>56;
 }
 
+#if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
+/* group_pack, also bounding each lane's nonzero cells: one vector test of
+   the lanes per live column, reading lazy cells canonically. A lane's cells
+   outside its bounds are then zero, or p when lazy, which is how a job may
+   find them. */
+__attribute__((target("avx512f,avx512bw"),noinline))
+static void group_pack_bounds(const group_frame *f,group_job *g) {
+    uint8_t *t=g->touched;
+    char *acc=(char *)g->acc;
+    uint32_t seen=0;
+    uint64_t lo[GROUP_LANES],hi[GROUP_LANES];
+    const __m512i pv=_mm512_set1_epi16((short)f->p);
+    for(uint64_t b=g->low>>6;b<=g->high>>6;++b) {
+        uint64_t word=0;
+        for(unsigned q=0;q<8 && 64*b+8*q<=g->high;++q)
+            word|=group_live8(t+64*b+8*q,f->known+64*b+8*q)<<(8*q);
+        memcpy(t+8*b,&word,8);
+        for(uint64_t x=word;x;x&=x-1) {
+            uint64_t col=64*b+(uint64_t)__builtin_ctzll(x);
+            __m512i v=_mm512_load_si512((const void *)(acc+(col<<6)));
+            uint32_t nz;
+            if(f->narrow) {
+                if(f->lazy) v=_mm512_min_epu16(v,_mm512_sub_epi16(v,pv));
+                nz=(uint32_t)_mm512_test_epi16_mask(v,v);
+            } else nz=(uint32_t)_mm512_test_epi32_mask(v,v);
+            for(uint32_t y=nz&~seen;y;y&=y-1) lo[__builtin_ctz(y)]=col;
+            seen|=nz;
+            for(uint32_t y=nz;y;y&=y-1) hi[__builtin_ctz(y)]=col;
+        }
+    }
+    for(unsigned r=0;r<g->count;++r)
+        if(g->lanes[r].reductions) g->lanes[r].first=(seen>>r)&1?lo[r]|hi[r]<<32:1;
+}
+#endif
+
 /* Pack the reduced job's live columns, touched and not known, into a bit map
    at the front of its touched map: column col is bit col&63 of the word at
    byte 8*(col>>6). Lane takes then visit only live columns. Word b covers
    columns 64b..64b+63 and is stored after they are read at bytes 8b..8b+7,
    whose columns lie in word b/8 <= b, so packing the words in increasing
    order reads every byte before it is overwritten. Bytes outside the job's
-   columns are zero, and reads stay below high+8 <= the map's cols+8 bytes. */
+   columns are zero, and reads stay below high+8 <= the map's cols+8 bytes.
+   It also sets each reduced lane's nonzero bounds (group_lane): without
+   AVX-512BW, the lane's first and last columns. */
 #if defined(__GNUC__) || defined(__clang__)
 __attribute__((noinline))
 #endif
 static void group_pack(const group_frame *f,group_job *g) {
     uint8_t *t=g->touched;
+#if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
+    if(group_avx512bw_available()) {group_pack_bounds(f,g);return;}
+#endif
+    for(unsigned r=0;r<g->count;++r)
+        if(g->lanes[r].reductions) g->lanes[r].first|=g->lanes[r].last<<32;
     for(uint64_t b=g->low>>6;b<=g->high>>6;++b) {
         uint64_t word=0;
         for(unsigned q=0;q<8 && 64*b+8*q<=g->high;++q)
@@ -1002,6 +1084,7 @@ static void group_reduce(group_frame *f,uint64_t j) {
     if(f->binary) {group_reduce_binary(f,j);return;}
     group_job *g=&f->slots[j%f->ring];
     HEX_GROEBNER_GROUP_CLEAN(g->touched,f->columns+8);
+    HEX_GROEBNER_GROUP_ZERO(f,g);
     unsigned width=f->width,lanes=(unsigned)f->lanes;
     uint64_t low=UINT64_MAX,high=0,used=0,lease=group_lease(f);
     g->count=0;g->taken=0;g->failed=!lease;
@@ -1069,6 +1152,27 @@ static void group_reduce(group_frame *f,uint64_t j) {
             group_pivot piv={pv->columns,pv->coefficients,pv->size};
             if(f->lazy) group_update16_lazy(g->acc,g->touched,piv,a16,m16,(uint32_t)f->p,width);
             else group_update16_avx512(g->acc,g->touched,piv,a16,m16,(uint32_t)f->p,f->pi,width);
+            continue;
+        }
+        if(!f->narrow && delayed_avx512_available()) {
+            /* The same for 16 wide lanes. */
+            uint32_t a[16] __attribute__((aligned(64))),m[16] __attribute__((aligned(64)));
+            uint32_t nz=group_head32(f,(uint32_t *)g->acc+(size_t)k*16,a,m);
+            if(!nz) continue;
+            unsigned active=(unsigned)__builtin_popcount(nz);
+            const delayed_pivot *pv=&f->pivots[h];
+            if(pv->size>(lease-used)/active) {g->failed=1;goto publish;}
+            used+=active*pv->size;
+            for(uint32_t x=nz;x;x&=x-1) {
+                group_lane *l=&g->lanes[__builtin_ctz(x)];
+                ++l->reductions;l->updates+=pv->size;
+                if(pv->end>l->last) l->last=pv->end;
+                if(pv->sugar>l->sugar) l->sugar=pv->sugar;
+            }
+            if(pv->end>g->high) g->high=pv->end;
+            HEX_GROEBNER_GROUP_USED(active);
+            group_pivot piv={pv->columns,pv->coefficients,pv->size};
+            group_update_avx512(g->acc,g->touched,piv,a,m,(uint32_t)f->p,width);
             continue;
         }
 #endif
@@ -1231,7 +1335,7 @@ static int group_start(group_frame *f,matrix_context *c,b_lean_obj_arg targets,
         f->lazy=c->p<32768 && group_avx512bw_available();
 #endif
         f->shoup=(UINT64_C(1)<<48)/c->p+1;
-    }
+    } else if(!binary) f->scale=4294967296.0/(double)c->p;
     f->space=space;
     if(chunked) {
         uint64_t n=capacity?capacity:1;
@@ -1459,11 +1563,11 @@ static uint64_t group_take(group_frame *f,group_job *g,matrix_context *c,
         }
         lead=l->first+1;
     } else
-    for(uint64_t w=l->first>>6,e=l->last>>6;w<=e;++w) {
-        /* The live columns of the lane's range, from the job's packed map. */
+    for(uint64_t lo=(uint32_t)l->first,hi=l->first>>32,w=lo>>6,e=hi>>6;lo<=hi && w<=e;++w) {
+        /* The live columns of the lane's nonzero bounds, from the job's packed map. */
         uint64_t x;memcpy(&x,g->touched+8*w,8);
-        if(w==l->first>>6) x&=~UINT64_C(0)<<(l->first&63);
-        if(w==e) x&=~UINT64_C(0)>>(63-(l->last&63));
+        if(w==lo>>6) x&=~UINT64_C(0)<<(lo&63);
+        if(w==e) x&=~UINT64_C(0)>>(63-(hi&63));
         for(;x;x&=x-1) {
             uint64_t col=64*w+(uint64_t)__builtin_ctzll(x);
             uint32_t cell=group_get(f,g,col,r);
