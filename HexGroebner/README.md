@@ -141,9 +141,9 @@ derivations are rebuilt from the current basis. F4 keeps one private cache for
 the whole pair phase and its final interreduction, so products formed in one
 round are found again in later ones. The cache has two generations bounded by
 product payload: new products enter the young generation, which becomes the old
-generation once it would pass 128 MiB, dropping the previous old one; a hit in
+generation once it would pass 512 MiB, dropping the previous old one; a hit in
 the old generation moves the entry back to the young one. Each generation holds
-at most 128 MiB of product payload or a single larger product. The cache
+at most 512 MiB of product payload or a single larger product. The cache
 charges eight logical key bytes per insertion
 and all comparison work to the parent allowance, and shares already charged
 polynomial buffers.
