@@ -185,6 +185,71 @@ theorem pseudoDivModM_pure [One R] [Add R] [Sub R] [Mul R] (f g : DensePoly R) :
     Id.run (pseudoDivModM (pure PUnit.unit) f g) = pseudoDivMod f g := by
   rfl
 
+/-- `pseudoDivModM` with each coefficient multiplication done by `mul`, so a
+multiplication of large coefficients can itself tick, as `MvPoly.mulM` does. `tick`
+runs where `pseudoDivModM` runs it. With `tick = pure ()` and `mul a b = pure (a * b)`
+in `Id` it is `pseudoDivMod` (`pseudoDivModWith_pure`). -/
+def pseudoDivModWith {m : Type u → Type v} [Monad m] [One R] [Add R] [Sub R] [Mul R]
+    (tick : m PUnit) (mul : R → R → m R) (f g : DensePoly R) :
+    m (DensePoly R × DensePoly R) := do
+  if g.isZero then
+    return (0, f)
+  else if f.size < g.size then
+    return (0, f)
+  else
+    let n := f.size - 1
+    let m := g.size - 1
+    let d := f.size - g.size + 1
+    let b := g.leadingCoeff
+    let powers ←
+      (Array.range d).foldlM
+        (fun powers _ => do
+          tick
+          pure (powers.push (← mul (powers.getD (powers.size - 1) 1) b)))
+        #[1]
+    let active ←
+      (Array.range d).foldlM
+        (fun active i => do
+          let first := i - m
+          let correction ←
+            (Array.range (i - first)).foldlM
+              (fun acc offset => do
+                tick
+                let j := first + offset
+                let scaled ← mul (active.getD j 0) (powers.getD (i - 1 - j) 0)
+                tick
+                pure (acc + (← mul scaled (g.coeff (m + j - i)))))
+              0
+          tick
+          pure (active.push ((← mul (powers.getD i 0) (f.coeff (n - i))) - correction)))
+        #[]
+    let quotient ←
+      (Array.range d).foldlM
+        (fun coeffs k => do
+          tick
+          pure (coeffs.push (← mul (active.getD (d - 1 - k) 0) (powers.getD k 0))))
+        #[]
+    let remainder ←
+      (Array.range m).foldlM
+        (fun coeffs t => do
+          let correction ←
+            (Array.range (min (t + 1) d)).foldlM
+              (fun acc k => do
+                tick
+                pure (acc + (← mul (quotient.getD k 0) (g.coeff (t - k)))))
+              0
+          tick
+          pure (coeffs.push ((← mul (powers.getD d 0) (f.coeff t)) - correction)))
+        #[]
+    return (ofCoeffs quotient, ofCoeffs remainder)
+
+/-- With the trivial tick and `mul a b = pure (a * b)` in `Id`, `pseudoDivModWith` is
+`pseudoDivMod`. -/
+theorem pseudoDivModWith_pure [One R] [Add R] [Sub R] [Mul R] (f g : DensePoly R) :
+    Id.run (pseudoDivModWith (pure PUnit.unit) (fun a b => pure (a * b)) f g) =
+      pseudoDivMod f g := by
+  rfl
+
 /-- A zero divisor takes the documented junk branch and leaves the dividend unchanged. -/
 @[simp, grind =]
 theorem pseudoDivMod_zero_right [One R] [Add R] [Sub R] [Mul R] (f : DensePoly R) :

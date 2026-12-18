@@ -440,12 +440,14 @@ not a bound: `DensePoly.pseudoDivMod` also multiplies stored powers of the leadi
 coefficient with each other, and rational sizes can grow faster. On the measured chains
 a division estimated at 4.5·10^9 took 0.8 s and one at 1.2·10^9 took 0.17 s; the
 largest estimate among the existing tests is 4.5·10^9. The hard stop: every division
-runs as `DensePoly.positivePseudoDivM`, which polls heartbeats and cancellation
-(`Finite.chainTick`) before every coefficient multiplication, after the last, and
-before and after the sign query of its multiplier; between two polls there is one
-multiplication and at most one addition or subtraction, except the final negation of
-the three results when the multiplier's sign is negative, one linear pass. So
-`maxHeartbeats` and cancellation stop a long division at the next multiplication with
+runs as `DensePoly.positivePseudoDivWith` with `MvPoly.mulM`, which polls heartbeats and
+cancellation (`Finite.chainTick`) before every coefficient multiplication, before each
+row or heap batch within it, after the last, and before and after the sign query of its
+multiplier, whose enclosure (`PolynomialBounds.sign?M`) polls before each term and each
+interval multiplication; between two polls there is one row of a coefficient product
+and at most one addition or subtraction, except the final negation of the three
+results when the multiplier's sign is negative, one linear pass. So `maxHeartbeats` and
+cancellation stop a long division within the next row with
 ``(deterministic) timeout at `rcf pseudo-division` ``. On the disjunction fallback a
 resource exhaustion, as before, falls back to direct containment; if that exhausts
 its resources too, in its setup or its search, the first exhaustion is reported,
