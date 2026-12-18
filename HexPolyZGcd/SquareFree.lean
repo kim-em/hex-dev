@@ -316,34 +316,66 @@ theorem sqfDecomp_reassembly_signed (f : ZPoly) :
         rw [DensePoly.mul_comm_poly cert.cofL cert.gcd]
         exact hproduct
 
-/-- Every nonzero fast square-free core is square-free over `Rat[x]`. -/
-theorem sqfDecomp_squareFreeCore (f : ZPoly)
-    (hcore : (sqfDecomp f).squareFreeCore ≠ 0) :
-    SquareFreeRat (sqfDecomp f).squareFreeCore := by
+/-- Every square-free core `sqfDecomp` returns has a nonnegative leading
+coefficient. -/
+private theorem sqfDecomp_core_nonneg (f : ZPoly) :
+    0 ≤ (sqfDecomp f).squareFreeCore.leadingCoeff := by
+  unfold sqfDecomp
+  dsimp only
+  split
+  · exact Int.le_refl 0
+  · split
+    · exact leadingCoeff_normalizePrimitiveSign_nonneg _
+    · split <;> exact leadingCoeff_normalizePrimitiveSign_nonneg _
+
+/-- Two integer polynomials with nonnegative leading coefficients that agree up
+to signs are equal. -/
+private theorem eq_of_scale_sign {a b : ZPoly} {ε δ : Int}
+    (hε : ε = 1 ∨ ε = -1) (hδ : δ = 1 ∨ δ = -1)
+    (ha : 0 ≤ a.leadingCoeff) (hb : 0 ≤ b.leadingCoeff)
+    (h : DensePoly.scale ε a = DensePoly.scale δ b) : a = b := by
+  -- `a = -b` with both leading coefficients nonnegative forces `b = 0`.
+  have hneg : ∀ {a b : ZPoly}, 0 ≤ a.leadingCoeff → 0 ≤ b.leadingCoeff →
+      a = DensePoly.scale (-1 : Int) b → a = b := by
+    intro a b ha hb hab
+    by_cases hb0 : b = 0
+    · rw [hab, hb0, DensePoly.scale_zero_right]
+    · have hbne := leadingCoeff_ne_zero_of_ne_zero b hb0
+      rw [hab, leadingCoeff_scale_of_nonzero (-1 : Int) b (by decide)] at ha
+      omega
+  rcases hε with rfl | rfl <;> rcases hδ with rfl | rfl
+  · rwa [scaleOne, scaleOne] at h
+  · rw [scaleOne] at h
+    exact hneg ha hb h
+  · rw [scaleOne] at h
+    have h' := congrArg (DensePoly.scale (-1 : Int)) h
+    rw [scaleNegInvolutive] at h'
+    exact hneg ha hb h'
+  · exact scaleNegInjective h
+
+/-- The fast square-free core is the rational reference's square-free core. -/
+theorem sqfDecomp_squareFreeCore_eq (f : ZPoly) :
+    (sqfDecomp f).squareFreeCore =
+      (primitiveSquareFreeDecomposition f).squareFreeCore := by
   let fast := sqfDecomp f
   let reference := primitiveSquareFreeDecomposition f
-  have hfastCore : fast.squareFreeCore ≠ 0 := by
-    simpa only [fast] using hcore
+  by_cases hpTrue : (primitivePart f).isZero = true
+  · unfold sqfDecomp primitiveSquareFreeDecomposition
+    rw [ite_eq_left hpTrue, ite_eq_left hpTrue]
+  have hpFalse : (primitivePart f).isZero = false := by
+    cases hp : (primitivePart f).isZero with
+    | false => rfl
+    | true => exact (hpTrue hp).elim
   have hpNe : primitivePart f ≠ 0 := by
     intro hpZero
-    apply hfastCore
-    have hpTrue : (primitivePart f).isZero = true := by
-      rw [hpZero]
-      rfl
-    simp only [fast, sqfDecomp, hpTrue, ite_eq_left]
+    apply hpTrue
+    rw [hpZero]
+    rfl
   have hfNe : f ≠ 0 := by
     intro hfZero
     subst f
     apply hpNe
     rfl
-  have hpFalse : (primitivePart f).isZero = false := by
-    cases hp : (primitivePart f).isZero with
-    | false => rfl
-    | true =>
-        exfalso
-        apply hpNe
-        exact (DensePoly.size_eq_zero_iff _).mp
-          ((DensePoly.isZero_eq_true_iff _).mp hp)
   have hrepeated : fast.repeatedPart = reference.repeatedPart := by
     simpa only [fast, reference] using
       Repeated.eqReference f hpFalse
@@ -360,16 +392,6 @@ theorem sqfDecomp_squareFreeCore (f : ZPoly)
     exact hfastProduct'.symm
   rcases primitiveSquareFreeDecomposition_reassembly_signed f hfNe with
     ⟨δ, hδ, hreferenceProduct⟩
-  have hreferenceCore : reference.squareFreeCore ≠ 0 := by
-    intro hreferenceZero
-    apply hpNe
-    change DensePoly.scale δ
-      (reference.squareFreeCore * reference.repeatedPart) = primitivePart f at hreferenceProduct
-    rw [hreferenceZero, DensePoly.zero_mul, DensePoly.scale_zero_right] at hreferenceProduct
-    exact hreferenceProduct.symm
-  have hreferenceSquareFree : SquareFreeRat reference.squareFreeCore := by
-    exact primitiveSquareFreeDecomposition_squareFreeCore f (by
-      simpa only [reference] using hreferenceCore)
   have hproducts :
       DensePoly.scale ε (fast.squareFreeCore * fast.repeatedPart) =
         DensePoly.scale δ (reference.squareFreeCore * reference.repeatedPart) := by
@@ -379,21 +401,54 @@ theorem sqfDecomp_squareFreeCore (f : ZPoly)
       DensePoly.scale ε fast.squareFreeCore =
         DensePoly.scale δ reference.squareFreeCore :=
     mul_right_cancel_of_ne_zero hfastRepeated hproducts
-  rcases hε with rfl | rfl <;> rcases hδ with rfl | rfl
-  · rw [scaleOne, scaleOne] at hcores
-    rw [hcores]
-    exact hreferenceSquareFree
-  · rw [scaleOne] at hcores
-    rw [hcores]
-    exact squareFreeRat_scale_neg_one reference.squareFreeCore hreferenceSquareFree
-  · rw [scaleOne] at hcores
-    have hcores' := congrArg (DensePoly.scale (-1 : Int)) hcores
-    rw [scaleNegInvolutive] at hcores'
-    rw [hcores']
-    exact squareFreeRat_scale_neg_one reference.squareFreeCore hreferenceSquareFree
-  · have hcores' := scaleNegInjective hcores
-    rw [hcores']
-    exact hreferenceSquareFree
+  exact eq_of_scale_sign hε hδ (sqfDecomp_core_nonneg f)
+    (leadingCoeff_squareFreeCore_nonneg f) hcores
+
+/-- The fast decomposition is the rational reference decomposition. -/
+theorem sqfDecomp_eq (f : ZPoly) :
+    sqfDecomp f = primitiveSquareFreeDecomposition f := by
+  have hprimitive :
+      (sqfDecomp f).primitive = (primitiveSquareFreeDecomposition f).primitive := by
+    rw [sqfDecomp_primitive, primitiveSquareFreeDecomposition_primitive]
+  have hrepeated :
+      (sqfDecomp f).repeatedPart =
+        (primitiveSquareFreeDecomposition f).repeatedPart := by
+    by_cases hpTrue : (primitivePart f).isZero = true
+    · unfold sqfDecomp primitiveSquareFreeDecomposition
+      rw [ite_eq_left hpTrue, ite_eq_left hpTrue]
+    · cases hp : (primitivePart f).isZero with
+      | false => exact Repeated.eqReference f hp
+      | true => exact (hpTrue hp).elim
+  calc sqfDecomp f
+      = ⟨(sqfDecomp f).primitive, (sqfDecomp f).squareFreeCore,
+          (sqfDecomp f).repeatedPart⟩ := rfl
+    _ = ⟨(primitiveSquareFreeDecomposition f).primitive,
+          (primitiveSquareFreeDecomposition f).squareFreeCore,
+          (primitiveSquareFreeDecomposition f).repeatedPart⟩ := by
+        rw [hprimitive, sqfDecomp_squareFreeCore_eq, hrepeated]
+    _ = primitiveSquareFreeDecomposition f := rfl
+
+/-- Compiled code computes the primitive square-free decomposition through
+`sqfDecomp`. The kernel still unfolds the rational reference. -/
+@[csimp] theorem primitiveSquareFreeDecomposition_eq_sqfDecomp :
+    @primitiveSquareFreeDecomposition = @sqfDecomp :=
+  funext fun f => (sqfDecomp_eq f).symm
+
+/-- The square-free core of `sqfDecomp`. -/
+def sqfCore (f : ZPoly) : ZPoly :=
+  (sqfDecomp f).squareFreeCore
+
+/-- Compiled code computes `squareFreeCore` through `sqfDecomp`. The kernel
+still unfolds the rational reference. -/
+@[csimp] theorem squareFreeCore_eq_sqfCore : @squareFreeCore = @sqfCore :=
+  funext fun f => (sqfDecomp_squareFreeCore_eq f).symm
+
+/-- Every nonzero fast square-free core is square-free over `Rat[x]`. -/
+theorem sqfDecomp_squareFreeCore (f : ZPoly)
+    (hcore : (sqfDecomp f).squareFreeCore ≠ 0) :
+    SquareFreeRat (sqfDecomp f).squareFreeCore := by
+  rw [sqfDecomp_squareFreeCore_eq] at hcore ⊢
+  exact primitiveSquareFreeDecomposition_squareFreeCore f hcore
 
 #guard
   let x1 : ZPoly := DensePoly.ofList [1, 1]
