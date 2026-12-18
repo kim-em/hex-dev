@@ -1099,8 +1099,8 @@ check, because it is the acceptance test for the surface listed here.
 
 ## Flat term arrays
 
-The compiled representation must become a sorted array of terms with
-packed exponents, replacing the `Std.ExtTreeMap` carrier. This section
+The compiled representation is a sorted array of terms, replacing the
+`Std.ExtTreeMap` carrier. This section
 specifies that representation, the operations it must provide, what it
 changes in the proof surface, and the order in which it lands.
 
@@ -1157,33 +1157,43 @@ the representation of `HexSparsePoly`, with `Mono n` in place of `Nat`.
 Strict increase gives extensionality: two canonical arrays with the same
 coefficient function are equal, by induction on the merged term list.
 
-`Mono n` stays `Vector Nat n` as the semantic monomial. Packing is a
-compiled form of operations on whole polynomials, not a change to
-`Mono`, so that the Gröbner, CAD and Kronecker libraries, which take
-monomials apart, keep their statements.
+`Mono n` stays `Vector Nat n` as the semantic monomial, so that the
+Gröbner, CAD and Kronecker libraries, which take monomials apart, keep
+their statements.
 
-### Packed exponents
+### No packed exponents
 
-A packing for a polynomial is a field width `w` and a variable order such
-that every exponent of every term is below `2^w`, and `n · w ≤ 64`. Under
-it a monomial is a `UInt64` whose fields are the exponents. For `lex` with
-the first variable in the most significant field, comparing packed words
-is `lex`. For `grlex`, a leading field holding the total degree gives the
-same property. For `grevlex` the variable fields are stored last variable
-first, and words are compared after an exclusive-or with a fixed mask that
-complements those fields, as FLINT's `cmpmask` does. The packing is
-injective on the polynomial's support, and monomial multiplication is word
-addition when the sum of the operands' field maxima is below `2^w`.
+Monomials are not packed into machine words. A packed comparison is a
+compiled form of one fixed order, but the order of an `MvPoly` is the
+parameter `cmp`, an arbitrary function, and neither an `@[csimp]` form
+nor a runtime test can tell which order it is. The factorizer's largest
+multiplications, in the final `checkDecomp`, the product test
+`MvFactor.productIs` of every lift, and `MvHensel.errorUpdate`, run at
+the caller's order. On the dense 4, 2, 3 rung of hex-mv-factor, all
+multiplication takes about 11% of the time, and monomial comparison
+under `cmp`, the part a packed word would reduce to one instruction,
+about 3%.
 
-This is `DenseMul.encode` with power-of-two radices: the mixed-radix index
-over a degree box, with the most significant variable chosen to match the
-order. The proofs follow `mulDense_eq`. An operation packs its inputs
-once, works on words, and unpacks its output once, so a packed fast path
-is an `@[csimp]` form of the reference operation, and the reference stays
-the statement.
+The larger costs of that rung are outside the term representation:
 
-A packed path applies when a packing exists for the operands and the
-result. Otherwise the operation runs on `Mono n` directly.
+- The modular product test of `productIs` (`evalModTest` and
+  `productTestPoint`), about a quarter of the rung. It reduces `Nat`
+  residue products modulo `2^61 - 1`, and recomputes each point
+  coordinate and its power, through a fresh Montgomery context, for
+  every term and variable. It must compute the points once, keep one
+  table of powers per variable, and multiply in machine words modulo the
+  Mersenne prime.
+- The degree bounds of the lift, about 9%. `MvHensel.liftShiftedFastM`
+  passes the stage loop and every truncation a closure that calls
+  `degreeOf` on the shifted target, so each truncation rescans the
+  target. The bounds must be tabulated once per lift and shared.
+- The exponent vectors of dense multiplication, which `DenseMul` decodes
+  from each nonzero cell index into a list and then reverses. The
+  mixed-radix digits must be written into the exponent vector directly,
+  which works for every order.
+
+Each is an `@[csimp]` form, or a local rewrite proved equal to the code
+it replaces.
 
 ### Coefficients
 
@@ -1225,19 +1235,13 @@ contiguous memory, and the tree works on boxed vectors in nodes. On the
 linear passes (addition, subtraction, the derivative, and the truncation
 and coefficient reduction that hex-mv-hensel builds on `restrictBy` and
 `mapCoeffs`) the flat array removes the tree insertion and the
-per-node allocation, and packing removes the vector comparison. Those
+per-node allocation. Those
 passes should land within a small constant factor of FLINT. The six
 operations measured above must run within 4× of FLINT on the same inputs.
 Multiplication and exact division gain the same per-term savings, and
 dense multiplication loses its final tree insertion.
 
-If the factorizer's time scales with its operations' ratios, bringing
-those from their present 22–65× to 4× takes 4, 2, 3 from 32× to under
-10× against `fmpz_mpoly_factor`. That closes the remaining gap to the 25×
-target of hex-mv-factor. The target holds on every rung except dense
-4, 2, 3, and the remaining cost on that rung is the per-term cost of the
-representation. The estimate is a scaling argument, not a
-measurement. The acceptance test is the hex-mv-factor target itself,
+The acceptance test is the hex-mv-factor target itself,
 measured with the protocol of `SPEC/benchmarking.md`.
 
 ### Proof surface
@@ -1303,8 +1307,9 @@ Each step is one PR that builds the whole graph.
    grouped by monomial, plus the heap's pending products are all `s · t`
    index pairs, so the output is the reference sum whenever the loop's
    order checks pass.
-4. Add packed exponents as `@[csimp]` forms of comparison-heavy
-   operations: multiplication, exact division, `toUnivariate`, merges.
+4. Remove the costs listed under "No packed exponents": the
+   word-arithmetic product test, the tabulated degree bounds of the
+   lift, and direct mixed-radix decoding in dense multiplication.
 5. Add the `Int64` accumulator paths.
 
 Each step from 2 on is measured with adjacent A B B A arms on the
