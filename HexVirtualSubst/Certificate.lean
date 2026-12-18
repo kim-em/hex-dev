@@ -644,6 +644,8 @@ def modifyAt (f : Formula → Option Formula) : List Nat → Formula → Option 
   | 1 :: path, .and p q => (modifyAt f path q).map (.and p ·)
   | 0 :: path, .or p q => (modifyAt f path p).map (.or · q)
   | 1 :: path, .or p q => (modifyAt f path q).map (.or p ·)
+  | 0 :: path, .iff p q => (modifyAt f path p).map (.iff · q)
+  | 1 :: path, .iff p q => (modifyAt f path q).map (.iff p ·)
   | _, _ => none
 
 /-- A formula with one child left out, as `modifyAt` descends. -/
@@ -653,6 +655,8 @@ inductive Hole where
   | andR (p : Formula)
   | orL (q : Formula)
   | orR (p : Formula)
+  | iffL (q : Formula)
+  | iffR (p : Formula)
 
 /-- Put `φ` in the hole. -/
 def Hole.fill : Hole → Formula → Formula
@@ -661,6 +665,8 @@ def Hole.fill : Hole → Formula → Formula
   | .andR p, φ => .and p φ
   | .orL q, φ => .or φ q
   | .orR p, φ => .or p φ
+  | .iffL q, φ => .iff φ q
+  | .iffR p, φ => .iff p φ
 
 /-- Fill the holes `hs`, innermost first. -/
 def plug : List Hole → Formula → Formula
@@ -675,6 +681,8 @@ def modifyGo (f : Formula → Option Formula) : List Nat → Formula → List Ho
   | 1 :: path, .and p q, hs => modifyGo f path q (.andR p :: hs)
   | 0 :: path, .or p q, hs => modifyGo f path p (.orL q :: hs)
   | 1 :: path, .or p q, hs => modifyGo f path q (.orR p :: hs)
+  | 0 :: path, .iff p q, hs => modifyGo f path p (.iffL q :: hs)
+  | 1 :: path, .iff p q, hs => modifyGo f path q (.iffR p :: hs)
   | _, _, _ => none
 
 theorem modifyGo_eq (f : Formula → Option Formula) :
@@ -698,6 +706,8 @@ def modifyCut (f : Formula → Option Formula) : Nat → List Nat → Formula �
   | k + 1, 1 :: path, .and p q => (modifyCut f k path q).map (.and p ·)
   | k + 1, 0 :: path, .or p q => (modifyCut f k path p).map (.or · q)
   | k + 1, 1 :: path, .or p q => (modifyCut f k path q).map (.or p ·)
+  | k + 1, 0 :: path, .iff p q => (modifyCut f k path p).map (.iff · q)
+  | k + 1, 1 :: path, .iff p q => (modifyCut f k path q).map (.iff p ·)
   | _, _, _ => none
 
 theorem modifyCut_eq (f : Formula → Option Formula) (k : Nat) :
@@ -849,6 +859,8 @@ def modifyC (f : Formula → Edit) : List Nat → Formula → Edit
   | 1 :: path, .and p q => (modifyC f path q).wrap (.and p ·)
   | 0 :: path, .or p q => (modifyC f path p).wrap (.or · q)
   | 1 :: path, .or p q => (modifyC f path q).wrap (.or p ·)
+  | 0 :: path, .iff p q => (modifyC f path p).wrap (.iff · q)
+  | 1 :: path, .iff p q => (modifyC f path q).wrap (.iff p ·)
   | _, _ => .fail
 
 theorem Edit.wrap_wrap (k k' : Formula → Formula) (e : Edit) :
@@ -865,6 +877,8 @@ def modifyCGo (f : Formula → Edit) : List Nat → Formula → List Hole → Ed
   | 1 :: path, .and p q, hs => modifyCGo f path q (.andR p :: hs)
   | 0 :: path, .or p q, hs => modifyCGo f path p (.orL q :: hs)
   | 1 :: path, .or p q, hs => modifyCGo f path q (.orR p :: hs)
+  | 0 :: path, .iff p q, hs => modifyCGo f path p (.iffL q :: hs)
+  | 1 :: path, .iff p q, hs => modifyCGo f path q (.iffR p :: hs)
   | _, _, _ => .fail
 
 theorem modifyCGo_eq (f : Formula → Edit) :
@@ -888,6 +902,8 @@ def modifyCCut (f : Formula → Edit) : Nat → List Nat → Formula → Edit
   | k + 1, 1 :: path, .and p q => (modifyCCut f k path q).wrap (.and p ·)
   | k + 1, 0 :: path, .or p q => (modifyCCut f k path p).wrap (.or · q)
   | k + 1, 1 :: path, .or p q => (modifyCCut f k path q).wrap (.or p ·)
+  | k + 1, 0 :: path, .iff p q => (modifyCCut f k path p).wrap (.iff · q)
+  | k + 1, 1 :: path, .iff p q => (modifyCCut f k path q).wrap (.iff p ·)
   | _, _, _ => .fail
 
 theorem modifyCCut_eq (f : Formula → Edit) (k : Nat) :
@@ -933,6 +949,10 @@ private theorem modifyAt_or₀ (g : Formula → Option Formula) (path : List Nat
     modifyAt g (0 :: path) (.or p q) = (modifyAt g path p).map (.or · q) := rfl
 private theorem modifyAt_or₁ (g : Formula → Option Formula) (path : List Nat) (p q : Formula) :
     modifyAt g (1 :: path) (.or p q) = (modifyAt g path q).map (.or p ·) := rfl
+private theorem modifyAt_iff₀ (g : Formula → Option Formula) (path : List Nat) (p q : Formula) :
+    modifyAt g (0 :: path) (.iff p q) = (modifyAt g path p).map (.iff · q) := rfl
+private theorem modifyAt_iff₁ (g : Formula → Option Formula) (path : List Nat) (p q : Formula) :
+    modifyAt g (1 :: path) (.iff p q) = (modifyAt g path q).map (.iff p ·) := rfl
 
 theorem modifyC_good {f : Formula → Edit} {g : Formula → Option Formula}
     (hf : ∀ φ, (f φ).Good φ g) :
@@ -988,8 +1008,28 @@ theorem modifyC_good {f : Formula → Edit} {g : Formula → Option Formula}
       obtain ⟨h1, h2, h3⟩ := ih
       refine ⟨by simp [h1, modifyAt_or₁], ?_, ?_⟩ <;>
         simp only [Formula.nodeCount, Formula.termCount] at * <;> omega
+  | 0 :: path, .iff p q => by
+    have ih := modifyC_good hf path p
+    simp only [modifyC]
+    cases h : modifyC f path p with
+    | fail => rw [h] at ih; simp only [Edit.Good] at ih; simp [Edit.wrap, Edit.Good, ih, modifyAt_iff₀]
+    | done ψ oN oT nN nT =>
+      rw [h] at ih
+      obtain ⟨h1, h2, h3⟩ := ih
+      refine ⟨by simp [h1, modifyAt_iff₀], ?_, ?_⟩ <;>
+        simp only [Formula.nodeCount, Formula.termCount] at * <;> omega
+  | 1 :: path, .iff p q => by
+    have ih := modifyC_good hf path q
+    simp only [modifyC]
+    cases h : modifyC f path q with
+    | fail => rw [h] at ih; simp only [Edit.Good] at ih; simp [Edit.wrap, Edit.Good, ih, modifyAt_iff₁]
+    | done ψ oN oT nN nT =>
+      rw [h] at ih
+      obtain ⟨h1, h2, h3⟩ := ih
+      refine ⟨by simp [h1, modifyAt_iff₁], ?_, ?_⟩ <;>
+        simp only [Formula.nodeCount, Formula.termCount] at * <;> omega
   | 0 :: _, .atom .. | 0 :: _, .tt | 0 :: _, .ff | 1 :: _, .atom .. | 1 :: _, .tt | 1 :: _, .ff
-  | 1 :: _, .not _ | 0 :: _, .iff .. | 1 :: _, .iff .. => rfl
+  | 1 :: _, .not _ => rfl
   | (_ + 2) :: _, φ => by cases φ <;> rfl
 
 /-- `Step.apply`, reporting the counts of the subformula it replaces. -/

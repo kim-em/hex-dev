@@ -283,8 +283,11 @@ same. The node count is taken after each disjunct folds. A decline is a budget
 decision, not a verdict. It performs only proved exact local reductions.
 The completed disjunction is then simplified (`Formula.simplify`): every atom is
 made primitive with positive leading coefficient, constant atoms fold,
-negations move to the atoms (except at a biconditional too large to expand,
-which stays one node or, against a constant operand, becomes a negation), the comparisons of one polynomial within a chain
+negations move to the atoms (a biconditional stays one node over its
+simplified operands, the negation moved into the right one, and a constant
+operand folds it; when both operands are biconditional-free and share an atom
+polynomial, the smallest of it and its two expansions is kept, an expansion on
+a tie, and so for a chain with such a child), the comparisons of one polynomial within a chain
 of conjunctions or disjunctions merge into one sign condition, and repeated
 children are removed. Its equivalence is proved (`holds_simplify`), so the
 kernel replays it, and the final node and term check applies to the simplified
@@ -390,7 +393,8 @@ rejected by this rule; a prior checked split into `<` or `>` may expose
 usable signed premises. Missing orientation or sign evidence is rejection.
 
 The reference refutation checker first computes verified NNF, with negation
-absorbed into comparisons. DAG nodes are immutable: a branch-local rewrite
+absorbed into comparisons and biconditionals kept, a negation moved into the
+right operand. DAG nodes are immutable: a branch-local rewrite
 copies the affected occurrence and its path, preserving other incoming
 edges. This also applies to guard-local exact rewrites. A global replacement
 requires an unconditional implication valid at every occurrence and, if
@@ -414,7 +418,8 @@ refutes `∃ x, φ` by refuting the NNF conjunct list of `φ`
 refutation node either eliminates the last coordinate exactly and refutes the
 NNF of the output (`elim`), exchanges coordinate `j` of the current arity with
 the last one in every conjunct, after checking `j` is in range and every conjunct valid at
-that arity, and refutes the result (`swap`), splits a disjunctive conjunct, a `p ≠ 0`
+that arity, and refutes the result (`swap`), splits a disjunctive conjunct, a biconditional
+`p ↔ q` as `p ∧ q` and the NNF of `¬p ∧ ¬q`, a `p ≠ 0`
 conjunct as `p < 0` and `p > 0`, or a `p ≥ 0` (`p ≤ 0`) conjunct as `p > 0`
 (`p < 0`) and `p = 0`, into two refuted cases (`branch`), or closes
 with a leaf: a `false` conjunct, a failing
@@ -443,7 +448,7 @@ binders across exchanges. It makes no claim to succeed whenever prenex eliminati
 sentence does: the two rank different formulas. Certificates with squares come
 from outside producers. This producer and the Positivstellensatz producer keep a branch's
 conjuncts, when there are more than 16, in a `Seq` whose summaries give the index of the first closed
-conjunct, of the first disjunction and of the first `≠` split candidate with
+conjunct, of the first disjunction or biconditional and of the first `≠` split candidate with
 the number of candidates (`Tagged`), so a node finds its next step at the root.
 Once the conjuncts are flat, a case that replaces one of `c` conjuncts by `m`
 costs `O(m log (c + m))` sequence steps; eliminations and leaf searches still

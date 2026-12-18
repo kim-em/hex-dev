@@ -9,6 +9,7 @@ module
 public import HexVirtualSubst.Basic
 public import HexVirtualSubst.KeySeq
 public import Std.Data.TreeMap.Lemmas
+public import Std.Data.HashSet.Lemmas
 
 @[expose] public section
 
@@ -33,7 +34,8 @@ A biconditional `p ↔ q` stays one node over its simplified operands, a negatio
 the right one (`joinIff`); an operand that is constant, as given or once simplified, folds
 it. When neither operand has a biconditional, its conjunctive and disjunctive expansions are
 simplified too, and so is every chain with such a child with each such child expanded the
-same way; the result with the fewest nodes is kept, the unexpanded one on a tie. An
+same way; the result with the fewest nodes is kept, an expansion on a tie, since its
+sign conditions are visible to the enclosing chain and to equation pivots. An
 expansion copies only biconditional-free operands, so it at most doubles their size, and it
 is kept only when it is no larger: sign conditions then merge across the two sides and with
 the enclosing chain. A chain of biconditionals keeps every level above its lowest one, and
@@ -1200,6 +1202,30 @@ def shares (p q : Formula) : Bool :=
   let qs := Formula.polysOnto q []
   (Formula.polysOnto p []).any fun c => qs.contains c
 
+theorem contains_foldl_insert (c : ListPoly) :
+    ∀ (l : List ListPoly) (s : Std.HashSet ListPoly),
+      (l.foldl (fun s d => s.insert d) s).contains c = (s.contains c || l.contains c)
+  | [], s => by simp
+  | d :: l, s => by
+    rw [List.foldl_cons, contains_foldl_insert c l, Std.HashSet.contains_insert, List.contains_cons]
+    by_cases h : d = c
+    · subst h; simp
+    · have h₁ : (d == c) = false := beq_eq_false_iff_ne.mpr h
+      have h₂ : (c == d) = false := beq_eq_false_iff_ne.mpr fun e => h e.symm
+      rw [h₁, h₂, Bool.false_or, Bool.false_or]
+
+/-- `shares` with one hash-set lookup per atom of `p` (`shares_eq_sharesImpl`). -/
+def sharesImpl (p q : Formula) : Bool :=
+  let qs := (Formula.polysOnto q []).foldl (fun s d => s.insert d) (∅ : Std.HashSet ListPoly)
+  (Formula.polysOnto p []).any qs.contains
+
+@[csimp] theorem shares_eq_sharesImpl : @shares = @sharesImpl := by
+  funext p q
+  simp only [shares, sharesImpl]
+  congr 1
+  funext c
+  rw [contains_foldl_insert, Std.HashSet.contains_empty, Bool.false_or]
+
 /-- Whether `φ` is a biconditional of two biconditional-free operands with a common atom
 polynomial, whose expansions the simplifier also tries. The combined chains of an expansion
 are smaller only when they merge or drop atoms, which needs such a common polynomial. -/
@@ -1224,12 +1250,12 @@ def expand (dnf : Bool) : Formula → Formula
   | .iff a b => bif expandable (.iff a b) then expansion dnf a b else .iff a b
   | φ => φ
 
-/-- The one of `a` and `b` with fewer nodes, `a` on a tie. -/
+/-- The one of `a` and `b` with fewer nodes, `b` on a tie. -/
 def smaller (a b : Formula) : Formula :=
-  if Formula.nodeCount b < Formula.nodeCount a then b else a
+  if Formula.nodeCount b ≤ Formula.nodeCount a then b else a
 
-/-- The smallest of an `expandable` biconditional of simplified operands and its two
-expansions, the biconditional on a tie; any other formula unchanged. -/
+/-- The smallest of an `expandable` biconditional of simplified operands, its conjunctive
+and its disjunctive expansion, the later one on a tie; any other formula unchanged. -/
 def pick : Formula → Formula
   | .iff a b =>
     bif expandable (.iff a b) then
@@ -1262,7 +1288,7 @@ def joinIff (f : Bool → Formula → Formula) (pos : Bool) (p q : Formula) : Fo
 
 /-- `combine conj` of the simplified children `rs` of a chain, or when one is `expandable`
 the smallest of that and the two results with every such child replaced by its expansion,
-the first on a tie. -/
+the later on a tie. -/
 def expandChain (conj : Bool) (rs : List Formula) : Formula :=
   bif rs.any expandable then
     smaller (smaller (combine conj (rs.foldr (parts conj) []))
@@ -2052,7 +2078,7 @@ def Res.keyOf : Res → Key
   | .done k => if isAtom k.f then key k.f else k
   | .pend conj s => s.outKey conj
 
-/-- `pick` on a result, which it keeps unless an expansion is smaller. -/
+/-- `pick` on a result, which it keeps unless `pick` chooses an expansion. -/
 def pickRes (r : Res) : Res :=
   if expandable r.toF then
     let w := pick r.toF

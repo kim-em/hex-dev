@@ -684,13 +684,13 @@ partial def produceLoop {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) 
       produceLoop tick n opts (.visit n a :: b :: .branch i :: ts) rs work splits false
     if let some r := cs.closed then
       return ← produceLoop tick n opts ts (.leaf r :: rs) work splits false
-    if let some i := cs.firstOr then
-      let some (.or p q) := cs.get? i | return none
-      return ← both i (cs.expandAt neSplit i p) (.expand n cs i q) work splits
-    if let some i := firstIff cs.toList then
-      let some (.iff p q) := cs.get? i | return none
-      return ← both i (cs.expandAt neSplit i (.and p q))
-        (.expand n cs i (.and (nnf false p) (nnf false q))) work splits
+    if let some i := cs.firstSplit then
+      match cs.get? i with
+      | some (.or p q) => return ← both i (cs.expandAt neSplit i p) (.expand n cs i q) work splits
+      | some (.iff p q) =>
+        return ← both i (cs.expandAt neSplit i (.and p q))
+          (.expand n cs i (.and (nnf false p) (nnf false q))) work splits
+      | _ => return none
     if let some i := nextNe cs then
       let some (.atom p .ne) := cs.get? i | return none
       return ← both i (cs.set neSplit i (.atom p .lt)) (.set n cs i (.atom p .gt)) work splits
@@ -711,9 +711,9 @@ partial def produceLoop {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) 
       | _ => return none
     | (none, _) => return none
 
-/-- Produce a refutation of `cs` over `n` coordinates: split disjunctive conjuncts and the
-`≠` conjuncts that `splitNe` picks, close constant branches, and search a Positivstellensatz
-leaf for each remaining branch. With `splits` left, a leaf is searched with the non-strict
+/-- Produce a refutation of `cs` over `n` coordinates: split disjunctive and biconditional
+conjuncts and the `≠` conjuncts that `splitNe` picks, close constant branches, and search a
+Positivstellensatz leaf for each remaining branch. With `splits` left, a leaf is searched with the non-strict
 linear conjuncts assumed strict; a certificate that needs an assumption `p ≥ 0` to be strict,
 and that no ordinary program up to the same one replaces, splits it into `p > 0` and `p = 0`.
 Returns the refutation, the work left and the splits left. The pending cases wait on a list of

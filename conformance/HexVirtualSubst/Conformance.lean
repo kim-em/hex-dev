@@ -149,6 +149,15 @@ private def eps : Formula :=
           (.atom [([3, 0], 1)] .eq)))
       (.atom [([3, 0], 1)] .eq)) ==
   some true
+-- `∃ y, ∃ x, ¬(y ≠ 0 ↔ (y ≠ 0 ∨ y³ = 0))`: the expansion, no larger than the biconditional,
+-- exposes the equation `y = 0` to the next elimination.
+#guard Kernel.decide? [ex, ex] (.not (.iff (.atom [([1, 0], 1)] .ne)
+    (.or (.atom [([1, 0], 1)] .ne) (.atom [([3, 0], 1)] .eq)))) == some true
+-- `∀ y, ∃ x, y ≤ 0 ∨ (((y³ = 0 ∨ y ≥ 0) ↔ y ≥ 0) ∧ (y = 0 ∨ y ≠ 0))`: the expansion of the
+-- biconditional is kept on a tie, so its sign conditions merge with `y ≤ 0`.
+#guard Kernel.decide? [all, ex] (.or (.atom [([1, 0], 1)] .le)
+    (.and (.iff (.or (.atom [([3, 0], 1)] .eq) (.atom [([1, 0], 1)] .ge)) (.atom [([1, 0], 1)] .ge))
+      (.or (.atom [([1, 0], 1)] .eq) (.atom [([1, 0], 1)] .ne)))) == some true
 -- `∀ y, ∃ x, ¬y³ = 0 ∧ ¬((y³ = 0 ∧ y + 1 = 0) ↔ y³ = 0)`: the sign conditions of the
 -- simplified expansion of the biconditional merge with the enclosing chain.
 #guard Kernel.decide? [all, ex]
@@ -1511,12 +1520,13 @@ private def closedLeaf (cs : List Formula) : Option Leaf :=
       else go (i + 1) rest
   go 0 cs
 
-/-- The first disjunctive conjunct. -/
-private def firstOr (cs : List Formula) : Option Nat :=
-  cs.findIdx? fun | .or .. => true | _ => false
+/-- The first disjunctive or biconditional conjunct. -/
+private def firstSplit (cs : List Formula) : Option Nat :=
+  cs.findIdx? fun | .or .. | .iff .. => true | _ => false
 
-/-- Produce a refutation by eliminating every coordinate and then splitting
-disjunctions until each closed branch is contradictory, with the remaining work.
+/-- Produce a refutation by eliminating every coordinate and then splitting the first
+disjunction or biconditional until each closed branch is contradictory, with the remaining
+work.
 Each step ranks and tries the coordinates as `Kernel.qe` does for one block of
 existential quantifiers (`Kernel.candidates`, ties broken by the innermost current
 coordinate), then the last coordinate if it was not ranked, exchanging the first
@@ -1551,18 +1561,20 @@ private partial def produceRefuteAuxM {m : Type → Type} [Monad m] (tick : m Un
           fun (r, w) => (if j = k then .elim r else .swap j (.elim r), w)
       | none => pure none
     | 0 =>
-      match firstOr cs with
-      | some i =>
-        match cs[i]? with
-        | some (.or p q) =>
-          tick
-          let some (l, work) ← produceRefuteAuxM tick budget 0 (expand (cs.set i p)) work
-            | pure none
-          let some (r, work) ← produceRefuteAuxM tick budget 0 (expand (cs.set i q)) work
-            | pure none
-          return some (.branch i l r, work)
-        | _ => pure none
-      | none => pure none
+      -- the two cases of a split conjunct
+      let cases : Option (Formula × Formula) := match firstSplit cs >>= (cs[·]?) with
+        | some (.or p q) => some (p, q)
+        | some (.iff p q) => some (.and p q, .and (nnf false p) (nnf false q))
+        | _ => none
+      match firstSplit cs, cases with
+      | some i, some (p, q) =>
+        tick
+        let some (l, work) ← produceRefuteAuxM tick budget 0 (expand (cs.set i p)) work
+          | pure none
+        let some (r, work) ← produceRefuteAuxM tick budget 0 (expand (cs.set i q)) work
+          | pure none
+        return some (.branch i l r, work)
+      | _, _ => pure none
 
 /-- The first `p ≠ 0` conjunct with `p` of degree at least two, when there are at most three:
 such a conjunct is split into `p < 0` and `p > 0`, since as the factor `p*p` it would need
@@ -1601,9 +1613,13 @@ private partial def produceAux {M : Type → Type} [Monad M] (tick : M Unit) (n 
     let some (r, work, splits) ← produceAux tick n b opts work splits | return none
     return some (.branch i l r, work, splits)
   if let some r := closedLeaf cs then return some (.leaf r, work, splits)
-  if let some i := firstOr cs then
-    let some (.or p q) := cs[i]? | return none
-    return ← both i (expand (cs.set i p)) (expand (cs.set i q)) work splits
+  if let some i := firstSplit cs then
+    match cs[i]? with
+    | some (.or p q) => return ← both i (expand (cs.set i p)) (expand (cs.set i q)) work splits
+    | some (.iff p q) =>
+      return ← both i (expand (cs.set i (.and p q)))
+        (expand (cs.set i (.and (nnf false p) (nnf false q)))) work splits
+    | _ => return none
   if let some i := splitNe cs then
     let some (.atom p .ne) := cs[i]? | return none
     return ← both i (cs.set i (.atom p .lt)) (cs.set i (.atom p .gt)) work splits
@@ -1661,7 +1677,10 @@ private def produceCases : List (Nat × List Formula) :=
     (2, [.atom (ListPoly.mul x0 x0) .ne, .atom x1 .ne, .atom (ListPoly.mul x0 x1) .ne,
       .atom (ListPoly.add (ListPoly.mul x0 x0) one) .lt]),
     (2, [.atom x0 .ge, .atom x0 .le, .atom (ListPoly.mul x0 x1) .gt]),
-    (2, [.and (.atom x0 .ge) (.atom x0 .le), .or (.atom (ListPoly.mul x0 x1) .gt) .ff])]
+    (2, [.and (.atom x0 .ge) (.atom x0 .le), .or (.atom (ListPoly.mul x0 x1) .gt) .ff]),
+    (0, [.or .tt .tt, .iff .tt .ff, .or .ff .ff]), (0, [.iff (.atom one .gt) (.or .ff .tt)]),
+    (1, [.iff (.atom x0 .gt) (.atom x0 .lt), .atom x0 .ne]),
+    (1, [.or (.atom x0 .eq) (.atom x0 .gt), .iff (.atom x0 .ge) (.and (.atom x0 .lt) .tt)])]
 -- Each case also behind 20 true conjuncts, so that its conjuncts are tagged, and a case whose
 -- conjuncts become tagged after a split.
 private def conj20 : Formula := (List.replicate 20 (.atom one .gt)).foldr .and (.or .ff .ff)
@@ -1681,13 +1700,14 @@ private def produceCases' : List (Nat × List Formula) :=
 private def tagCases : List (List Formula) :=
   [[], [neq 1], [neq 2], [neq 1, neq 2, .tt, neq 2], [neq 2, neq 2, neq 2],
     [neq 2, neq 2, neq 2, neq 2], [.tt, neq 2, neq 2, neq 2, neq 2, neq 1],
-    [.or .tt .ff, .atom one .lt, .ff], [.and .ff .tt, .ff, .or .ff .ff, .atom one .gt]]
+    [.or .tt .ff, .atom one .lt, .ff], [.and .ff .tt, .ff, .or .ff .ff, .atom one .gt],
+    [.atom one .gt, .iff .tt .ff, .or .ff .tt]]
 #guard tagCases.all fun cs => (List.range 20).all fun k =>
   let cs := List.replicate k .tt ++ cs
   let t := Tagged.ofList Psatz.neSplit cs
   Psatz.nextNe (.seq t) == PsatzRef.splitNe cs && Psatz.nextNe (.list cs) == PsatzRef.splitNe cs &&
     decide (t.closed = ProduceRef.closedLeaf cs) &&
-    t.sum.or == ProduceRef.firstOr cs && t.sum.flat == !cs.any Formula.isAnd &&
+    t.sum.split == ProduceRef.firstSplit cs && t.sum.flat == !cs.any Formula.isAnd &&
     t.list == cs
 -- Sixteen conjuncts stay a list, seventeen are tagged.
 #guard match Pool.of (fun _ => false) (List.replicate 16 .tt) with | .list _ => true | _ => false
@@ -1699,6 +1719,10 @@ private def orChain (k : Nat) : List Formula :=
     [(List.range k).foldr (fun _ φ => .or (.atom one .lt) φ) .ff]
 #guard (produceRefute {} 0 (orChain 100000) 1000000).isSome
 #guard (Psatz.produce 0 (orChain 100000) { work := 1000000 }).isSome
+-- A contradictory biconditional before 40 disjunctions is split first, in three nodes.
+private def iffFirst : List Formula := .iff .tt .ff :: List.replicate 40 (.or .tt .tt)
+#guard (produceRefute {} 0 iffFirst 3).isSome
+#guard (Psatz.produce 0 iffFirst { work := 3 }).isSome
 
 
 -- The certificate producer, before its quantifiers were kept on a list.

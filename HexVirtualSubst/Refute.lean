@@ -1329,35 +1329,36 @@ def closedLeaf (cs : List Formula) : Option Leaf :=
       else go (i + 1) rest
   go 0 cs
 
-/-- The first disjunctive conjunct. -/
-def firstOr (cs : List Formula) : Option Nat :=
-  cs.findIdx? fun | .or .. => true | _ => false
+/-- Whether a conjunct is split into two cases: a disjunction or a biconditional. -/
+def isSplit : Formula → Bool
+  | .or .. | .iff .. => true
+  | _ => false
 
-/-- The first biconditional conjunct. -/
-def firstIff (cs : List Formula) : Option Nat :=
-  cs.findIdx? fun | .iff .. => true | _ => false
+/-- The first disjunctive or biconditional conjunct. -/
+def firstSplit (cs : List Formula) : Option Nat :=
+  cs.findIdx? isSplit
 
 /-- What the producers look for in a run of conjuncts: its length, whether none is a
 conjunction, the first conjunct that closes a branch (`false`, or a constant comparison that
-fails), the first disjunction, and the first conjunct that passes the caller's `≠` test, with
-the number that do. -/
+fails), the first disjunction or biconditional, and the first conjunct that passes the caller's
+`≠` test, with the number that do. -/
 structure Tags where
   len : Nat
   flat : Bool
   closed : Option Nat
-  or : Option Nat
+  split : Option Nat
   ne : Option Nat
   nes : Nat
 
 /-- The tags of two adjacent runs. -/
 def Tags.combine (a b : Tags) : Tags :=
-  ⟨a.len + b.len, a.flat && b.flat, a.closed.or (b.closed.map (a.len + ·)), a.or.or (b.or.map (a.len + ·)),
+  ⟨a.len + b.len, a.flat && b.flat, a.closed.or (b.closed.map (a.len + ·)), a.split.or (b.split.map (a.len + ·)),
     a.ne.or (b.ne.map (a.len + ·)), a.nes + b.nes⟩
 
 /-- A conjunct with its tags, for the `≠` test `ne`. -/
 def Tags.of (ne : Formula → Bool) (c : Formula) : Formula × Tags :=
   let at0 (b : Bool) : Option Nat := if b then some 0 else none
-  (c, ⟨1, !c.isAnd, at0 (c matches .ff || failsConstant c), at0 (c matches .or ..), at0 (ne c),
+  (c, ⟨1, !c.isAnd, at0 (c matches .ff || failsConstant c), at0 (isSplit c), at0 (ne c),
     if ne c then 1 else 0⟩)
 
 /-- A tagged conjunct is summarized by its tags. -/
@@ -1425,10 +1426,10 @@ def closed : Pool → Option Leaf
   | .list cs => closedLeaf cs
   | .seq cs => cs.closed
 
-/-- `firstOr` of the conjuncts. -/
-def firstOr : Pool → Option Nat
-  | .list cs => Hex.VirtualSubst.firstOr cs
-  | .seq cs => cs.sum.or
+/-- `firstSplit` of the conjuncts. -/
+def firstSplit : Pool → Option Nat
+  | .list cs => Hex.VirtualSubst.firstSplit cs
+  | .seq cs => cs.sum.split
 
 /-- Conjunct `i` replaced by `c`. -/
 def set (ne : Formula → Bool) : Pool → Nat → Formula → Pool
@@ -1451,7 +1452,7 @@ inductive Task where
   | visit (n : Nat) (cs : Pool)
   /-- Visit `Pool.of ne cs`, for the producer's `≠` test `ne`. -/
   | start (n : Nat) (cs : List Formula)
-  /-- Visit `cs.expandAt ne i p`: the right case of a disjunction. -/
+  /-- Visit `cs.expandAt ne i p`: the right case of a disjunction or a biconditional. -/
   | expand (n : Nat) (cs : Pool) (i : Nat) (p : Formula)
   /-- Visit `cs.set ne i c`: the right case of a comparison split. -/
   | set (n : Nat) (cs : Pool) (i : Nat) (c : Formula)
@@ -1510,7 +1511,7 @@ partial def produceRefuteLoop {m : Type → Type} [Monad m] (tick : m Unit) (bud
             work
         | none => pure none
       | 0 =>
-        match cs.firstOr with
+        match cs.firstSplit with
         | some i =>
           match cs.get? i with
           | some (.or p q) => do
@@ -1518,21 +1519,16 @@ partial def produceRefuteLoop {m : Type → Type} [Monad m] (tick : m Unit) (bud
             produceRefuteLoop tick budget
               (.visit 0 (cs.expandAt (fun _ => false) i p) :: .expand 0 cs i q :: .branch i :: ts)
               rs work
+          | some (.iff p q) => do
+            tick
+            produceRefuteLoop tick budget
+              (.visit 0 (cs.expandAt (fun _ => false) i (.and p q)) ::
+                .expand 0 cs i (.and (nnf false p) (nnf false q)) :: .branch i :: ts) rs work
           | _ => pure none
-        | none =>
-          match firstIff cs.toList with
-          | some i =>
-            match cs.get? i with
-            | some (.iff p q) => do
-              tick
-              produceRefuteLoop tick budget
-                (.visit 0 (cs.expandAt (fun _ => false) i (.and p q)) ::
-                  .expand 0 cs i (.and (nnf false p) (nnf false q)) :: .branch i :: ts) rs work
-            | _ => pure none
-          | none => pure none
+        | none => pure none
 
 /-- Produce a refutation by eliminating every coordinate and then splitting
-disjunctions, then biconditionals, until each closed branch is contradictory, with the
+the first disjunction or biconditional, until each closed branch is contradictory, with the
 remaining work.
 Each step ranks and tries the coordinates as `Kernel.qe` does for one block of
 existential quantifiers (`Kernel.candidates`, ties broken by the innermost current
