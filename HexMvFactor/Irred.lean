@@ -81,10 +81,12 @@ section Cheap
 variable {n : Nat} {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
   [IsMonomialOrder cmp]
 
+/-- The polynomial `1` is nonzero over a monomial order. -/
 private theorem one_ne_zero' {k : Nat} {ord : Mono k → Mono k → Ordering}
     [IsMonomialOrder ord] : (1 : MvPoly k Int ord) ≠ 0 :=
   GcdDomainLaws.one_ne_zero
 
+/-- Both factors of a product equal to `1` are nonzero. -/
 private theorem ne_zero_of_mul_eq_one {k : Nat}
     {ord : Mono k → Mono k → Ordering} [IsMonomialOrder ord]
     {a b : MvPoly k Int ord} (h : a * b = 1) : a ≠ 0 ∧ b ≠ 0 := by
@@ -96,6 +98,7 @@ private theorem ne_zero_of_mul_eq_one {k : Nat}
     rw [hb, MvPoly.mul_zero] at h
     exact one_ne_zero' h.symm
 
+/-- Both factors of a nonzero product are nonzero. -/
 private theorem ne_zero_of_mul_ne_zero {k : Nat}
     {ord : Mono k → Mono k → Ordering} [IsMonomialOrder ord]
     {a b : MvPoly k Int ord} (h : a * b ≠ 0) : a ≠ 0 ∧ b ≠ 0 := by
@@ -173,6 +176,7 @@ theorem irred_of_degreeOne (i : Fin (n + 1))
       exact MvHensel.unit_of_degreeOf_eq_zero i cmp' hprim
         (r := a) (by rw [hab, MvPoly.mul_comm]) (by omega)
 
+/-- Dividing a nonzero integer polynomial by its content keeps its degree. -/
 private theorem natDegree_primitivePart {X : ZPoly} (hX : X ≠ 0) :
     (ZPoly.primitivePart X).natDegree = X.natDegree := by
   have hrec := ZPoly.content_mul_primitivePart X
@@ -322,6 +326,7 @@ section Kron
 variable {n : Nat} {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
   [IsMonomialOrder cmp]
 
+/-- An integer dividing `1` squares to `1`, so it is `±1`. -/
 private theorem int_unit {c : Int} (h : c ∣ 1) : c * c = 1 := by
   obtain ⟨k, hk⟩ := h
   have habs := congrArg Int.natAbs hk
@@ -329,6 +334,7 @@ private theorem int_unit {c : Int} (h : c ∣ 1) : c * c = 1 := by
   have hc : c.natAbs = 1 := (Nat.eq_one_of_mul_eq_one_right habs.symm)
   rcases Int.natAbs_eq c with h | h <;> rw [h, hc] <;> decide
 
+/-- The constant embedding `Int → MvPoly` is multiplicative. -/
 private theorem mvC_mul (a b : Int) :
     (MvPoly.C a : MvPoly (n + 1) Int cmp) * MvPoly.C b = MvPoly.C (a * b) := by
   apply MvPoly.ext
@@ -336,6 +342,7 @@ private theorem mvC_mul (a b : Int) :
   rw [MvPoly.coeff_C_mul, MvPoly.coeff_C, MvPoly.coeff_C]
   split <;> simp
 
+/-- The constant embedding sends `1` to `1`. -/
 private theorem mvC_one : (MvPoly.C 1 : MvPoly (n + 1) Int cmp) = 1 := rfl
 
 /-- A constant whose content divides one is a unit. -/
@@ -396,6 +403,7 @@ theorem kron_ne_zero (d : Fin (n + 1) → Nat) {p : MvPoly (n + 1) Int cmp}
   · rw [← coeff_kron_box d hp hm, hk, DensePoly.coeff_zero]
   · exact MvPoly.coeff_eq_zero_of_not_mem m p (fun h => hm (hp m h))
 
+/-- Coefficients of a constant multiple of an integer polynomial. -/
 private theorem coeff_C_mul_zpoly (c : Int) (Q : ZPoly) (j : Nat) :
     (DensePoly.C c * Q).coeff j = c * Q.coeff j := by
   rw [ZPoly.C_mul_eq_scale, DensePoly.coeff_scale_semiring]
@@ -580,6 +588,9 @@ theorem checkKronecker_sound {n : Nat}
       exact irred_of_kron _ (fun i => by simp [kronDegrees]) hcont hvars
         hprod hcand ho
 
+/-- `checkIrred_sound`, by induction on the certificate: each constructor
+reduces irreducibility to its replayed side conditions and, for `embed`, to
+the lower-arity certificate. -/
 private theorem checkIrred_sound_aux : ∀ {n : Nat}
     {cmp : Mono n → Mono n → Ordering} [IsMonomialOrder cmp]
     {g : MvPoly n Int cmp} {cert : IrredCert n cmp},

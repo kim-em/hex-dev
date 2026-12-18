@@ -159,6 +159,7 @@ def zPow (P : ZPoly) : Nat → ZPoly
   | 0 => 1
   | exponent + 1 => zPow P exponent * P
 
+/-- `zPow` is the power used by univariate `Factorization.product`. -/
 private theorem zPow_factorPower (P : ZPoly) : ∀ exponent,
     zPow P exponent = Factorization.factorPower P exponent
   | 0 => rfl
@@ -171,6 +172,7 @@ def uniProduct (scalar : Int) (uni : List (ZPoly × Nat)) : ZPoly :=
   uni.foldl (fun product entry => product * zPow entry.1 entry.2)
     (DensePoly.C scalar)
 
+/-- `uniProduct` of a univariate factorization's scalar and factor list is its product. -/
 private theorem uniProduct_factorization (factorization : Factorization) :
     uniProduct factorization.scalar factorization.factors.toList =
       factorization.product := by

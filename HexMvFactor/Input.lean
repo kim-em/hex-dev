@@ -36,14 +36,19 @@ variable {n : Nat}
 coefficient, the images are not coprime modulo the prime, or the assembled
 input fails validation. -/
 inductive InputReject where
+  /-- The prime divides the leading coefficient of some image. -/
   | primeDividesLeading
+  /-- The images are not pairwise coprime modulo the prime. -/
   | notCoprime
+  /-- The assembled input fails `MvHensel.failure?`. -/
   | invalid (failure : MvHensel.Failure)
   deriving Repr, BEq, DecidableEq
 
 /-- Terminal result of the bounded prime loop. -/
 inductive InputSearchReject where
+  /-- An assembled input failed validation; the loop stops at this prime. -/
   | invalid (failure : MvHensel.Failure)
+  /-- Every supplied prime was rejected. -/
   | primesExhausted
   deriving Repr, BEq, DecidableEq
 

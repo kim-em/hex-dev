@@ -80,8 +80,11 @@ end Config
 
 /-- The first condition which rejected a candidate evaluation point. -/
 inductive PointReject where
+  /-- The leading coefficient in the main variable vanishes at the point. -/
   | degreeDrop
+  /-- The univariate image is not squarefree. -/
   | notSquarefree
+  /-- The leading coefficient could not be distributed over the image factors. -/
   | leadingSplit
   deriving Repr, BEq, DecidableEq
 
@@ -251,16 +254,6 @@ def orderShell (points : List (Fin n → Int)) (r : Rand) :
     List (Fin n → Int) × Rand :=
   let keyed := keyPoints points r
   (keyed.1.map Prod.snd, keyed.2)
-
-/-- Concatenate randomly ordered shells from radius zero through `maxShell`.
-The shell order itself remains deterministic and size-preferring. -/
-def shellOrder (dimension : Nat) : Nat → Rand →
-    List (Fin dimension → Int) × Rand
-  | 0, r => orderShell (shellPoints dimension 0) r
-  | maxShell + 1, r =>
-      let prior := shellOrder dimension maxShell r
-      let current := orderShell (shellPoints dimension (maxShell + 1)) prior.2
-      (prior.1 ++ current.1, current.2)
 
 /-! # Fuel-bounded shell enumeration
 

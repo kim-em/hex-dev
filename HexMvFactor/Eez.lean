@@ -29,9 +29,14 @@ open Hex.MvPoly
 
 /-- Arity-independent failures produced inside one EEZ component. -/
 inductive EezFailure where
+  /-- Evaluation-point search used `attempts` candidates without an accepted
+  point; `last` is the most recent rejection. -/
   | point (attempts : Nat) (last : Option PointReject)
+  /-- Multivariate Hensel lifting rejected the constructed input or stopped. -/
   | lift (inner : MvHensel.Failure)
+  /-- Grouped recombination exhausted its budget of `levels` levels. -/
   | recombine (levels : Nat)
+  /-- Random-word generation failed. -/
   | random (error : RandError)
   deriving Repr
 
@@ -72,13 +77,17 @@ two-block grouping that must be put back through the EEZ queue. -/
 inductive SplitResult {n : Nat}
     (cmp : Mono n → Mono n → Ordering)
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] where
+  /-- Final pieces, each certified irreducible by its image at the point. -/
   | atoms (factors : List (MvPoly n Int cmp))
+  /-- A two-block split whose blocks go back through the EEZ queue. -/
   | grouped (left right : MvPoly n Int cmp)
 
 /-- A nonfatal decline of one accepted point.  Prime exhaustion changes the
 point; recombination exhaustion is retained as its own public diagnosis. -/
 inductive ProbeDecline where
+  /-- No supplied prime gave a valid Hensel input at the point. -/
   | primes
+  /-- Recombination at the point tried every mask without a split. -/
   | recombine
   deriving Repr, BEq, DecidableEq
 
@@ -86,7 +95,9 @@ inductive ProbeDecline where
 inductive ProbeSearch {n : Nat}
     (cmp : Mono n → Mono n → Ordering)
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] where
+  /-- Some probe produced a split. -/
   | found (result : SplitResult cmp)
+  /-- Every probe declined; `reason` is the most specific decline. -/
   | declined (reason : ProbeDecline)
 
 variable {n : Nat}
@@ -476,11 +487,6 @@ def liftValidM {m : Type → Type} [Monad m] (tick : m PUnit)
         pure (.ok { factors })
       else pure (.error (.reconstruct inp.setup.modulus))
 
-/-- `liftValidM` without a tick. -/
-def liftValid {cmp' : Mono n → Mono n → Ordering} [IsMonomialOrder cmp']
-    (inp : MvHensel.Input n cmp cmp') : Except MvHensel.Failure (MvHensel.Cert n cmp) :=
-  Id.run (liftValidM (pure PUnit.unit) inp)
-
 /-- `MvHensel.liftWithAux` with `liftValidM` on an already accepted input: a
 raised exponent is validated before it is lifted, as `MvHensel.lift` does. -/
 def liftAcceptedM {m : Type → Type} [Monad m] (tick : m PUnit)
@@ -498,17 +504,6 @@ def liftAcceptedM {m : Type → Type} [Monad m] (tick : m PUnit)
               | some failure => pure (.error failure)
               | none => liftAcceptedM tick fuel next
       | .error failure => pure (.error failure)
-
-/-- `liftAcceptedM` without a tick. -/
-def liftAccepted {cmp' : Mono n → Mono n → Ordering} [IsMonomialOrder cmp']
-    (fuel : Nat) (inp : MvHensel.Input n cmp cmp') :
-    Except MvHensel.Failure (MvHensel.Cert n cmp) :=
-  Id.run (liftAcceptedM (pure PUnit.unit) fuel inp)
-
-/-- The multivariate Hensel-lifting configuration derived from the factorization
-configuration. -/
-def henselConfig (cfg : Config) : MvHensel.Config :=
-  { doublings := cfg.doublings }
 
 /-- Try each subset mask in turn, running `tick` before each: merge the probe's images
 into two blocks and Hensel-lift the resulting two-factor problem.  Returns the first
@@ -537,13 +532,6 @@ def tryGroupedM {m : Type → Type} [Monad m] (tick : m PUnit)
                   | _ => pure (.error ⟨.lift .arity, r⟩)
               | .error (.reconstruct _) => tryGroupedM tick cfg i target probe r rest
               | .error failure => pure (.error ⟨.lift failure, r⟩)
-
-/-- `tryGroupedM` without a tick. -/
-def tryGrouped {cmp' : Mono n → Mono n → Ordering}
-    [IsMonomialOrder cmp'] (cfg : Config) (i : Fin (n + 1))
-    (target : MvPoly (n + 1) Int cmp) (probe : Probe n cmp cmp')
-    (r : Rand) (masks : List (List Bool)) : Except EezError (Option (SplitResult cmp)) :=
-  Id.run (tryGroupedM (pure PUnit.unit) cfg i target probe r masks)
 
 /-- Recombine at a probe whose full lift failed to reconstruct, running `tick` before
 each mask. -/
@@ -634,13 +622,6 @@ def tryProbesM {m : Type → Type} [Monad m] (tick : m PUnit)
       | .ok (.declined .primes) =>
           tryProbesM tick cfg i target r sawRecombine probes
 
-/-- `tryProbesM` without a tick. -/
-def tryProbes {cmp' : Mono n → Mono n → Ordering}
-    [IsMonomialOrder cmp'] (cfg : Config) (i : Fin (n + 1))
-    (target : MvPoly (n + 1) Int cmp) (r : Rand) (sawRecombine : Bool)
-    (probes : List (Probe n cmp cmp')) : Except EezError (ProbeSearch cmp) :=
-  Id.run (tryProbesM (pure PUnit.unit) cfg i target r sawRecombine probes)
-
 /-- Combine the declines of two probe searches, keeping a recombination
 failure as the more specific diagnosis; the second search runs only when the
 first declined. -/
@@ -653,12 +634,6 @@ def ProbeSearch.orElseM {m : Type → Type} [Monad m] (first : ProbeSearch cmp)
       match ← second () with
       | .ok (.declined .primes) => pure (.ok (.declined reason))
       | other => pure other
-
-/-- `ProbeSearch.orElseM` in `Id`. -/
-def ProbeSearch.orElse (first : ProbeSearch cmp)
-    (second : Unit → Except EezError (ProbeSearch cmp)) :
-    Except EezError (ProbeSearch cmp) :=
-  Id.run (first.orElseM fun u => pure (second u))
 
 /-- Try the accepted probes, best first, running `tick` before each probe and each lift
 step.  When the full lift at the best
