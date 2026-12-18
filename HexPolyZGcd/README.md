@@ -6,15 +6,22 @@ with spec-driven development.
 
 `hex-poly-z-gcd` provides checked modular gcds, exact cofactors, coprimality
 witnesses, and fast square-free decomposition for dense polynomials in
-`ℤ[x]`. It depends on `hex-poly-z`, `hex-poly-fp`, `hex-modular`, and
-`hex-resultant`. Its Mathlib correspondence is
+`ℤ[x]`. It depends on
+[`hex-poly-z`](https://github.com/leanprover/hex-poly-z),
+[`hex-poly-fp`](https://github.com/leanprover/hex-poly-fp),
+[`hex-modular`](https://github.com/leanprover/hex-modular) and
+[`hex-resultant`](https://github.com/leanprover/hex-resultant). Its Mathlib
+correspondence is
 [`hex-poly-z-gcd-theory`](https://github.com/kim-em/hex-dev/tree/main/HexPolyZGcdTheory).
 
 # Quickstart
 
-`hex-poly-z-gcd` is not released as a separate repository yet. It builds in
-the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
-`lake build HexPolyZGcd`.
+```toml
+[[require]]
+name = "hex-poly-z-gcd"
+git = "https://github.com/leanprover/hex-poly-z-gcd.git"
+rev = "main"
+```
 
 ```lean
 import HexPolyZGcd
