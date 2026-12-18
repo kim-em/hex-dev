@@ -6,7 +6,6 @@ Authors: Kim Morrison
 
 import HexCoverings
 import HexCoverings.Corpus
-import HexCoverings.RootCount
 import HexResultant
 
 /-!

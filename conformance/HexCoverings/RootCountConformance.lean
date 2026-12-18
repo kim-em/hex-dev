@@ -29,7 +29,7 @@ namespace Hex.Coverings.RootCountConformance
 
 open Hex Hex.RealFormula Hex.Coverings
 
-private def X (i : Nat) : RealFormula.Poly 3 := MvPoly.X i
+private def X (i : Fin 3) : RealFormula.Poly 3 := MvPoly.X i
 private def C (k : Int) : RealFormula.Poly 3 := MvPoly.C k
 
 private def sqrt2 : RAN := (ZPoly.realAlgebraicRoots (DensePoly.ofList [-2, 0, 1]))[1]!
@@ -72,7 +72,7 @@ private def third : RAN := RealAlgebraicNumber.ofRat (1 / 3)
 private def nearThird : RAN := RealAlgebraicNumber.ofRat (1 / 3 + 1 / 2 ^ 600)
 
 #guard
-  let (left, ticks) := (refineRootsM (modify (· + 1)) #[-third, 1] 1 #[third, nearThird]).run 0
+  let (left, ticks) := (refineRootsM (m := StateM Nat) (modify (· + 1)) #[-third, 1] 1 #[third, nearThird]).run 0
     |>.run
   left == #[third] && ticks == 1
 

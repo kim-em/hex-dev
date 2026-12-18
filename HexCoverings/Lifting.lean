@@ -381,7 +381,7 @@ exact number `count` of its distinct real roots. Then each round keeps every roo
 candidate that is not a root is excluded once the precision separates its value from zero, so
 the rounds end with exactly the roots. With a `count` that is too small, or repeated
 candidates, the rounds need not end; with one that is too large, or a missing root, the result
-is not the root set. No exact evaluation at a candidate is made. -/
+need not be the root set. No exact evaluation at a candidate is made. -/
 def refineRootsM {m : Type → Type} [Monad m] (tick : m PUnit) (cs : Array RAN) (count : Nat)
     (xs : Array RAN) : m (Array RAN) := do
   let mut left := xs
