@@ -24,6 +24,6 @@ test -f "$lib" || { echo "render_manual.sh: no shared library at '$lib'" >&2; ex
 
 # `lake lean` writes its setup file to `$TMPDIR` and does not remove it.
 tmp="$(mktemp -d)"
-trap 'rm -rf "$tmp"' EXIT
+trap 'rm -rf -- "$tmp" || :' EXIT
 
 TMPDIR="$tmp" lake lean Main.lean -- --load-dynlib="$lib" --run Main.lean "$@"
