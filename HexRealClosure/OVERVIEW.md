@@ -2175,9 +2175,13 @@ cofactor on the same interval, rebuilds the supplied suffix `later` and
 transports the submitted `Live.Frame`. It returns `none` on a constant gcd and
 on a failed re-encoding, reconstruction or descriptor revalidation.
 `Split.inclusion` maps every value and polynomial of the old final context into
-the new one. Root descriptors move only when submitted, and a tower built on
-the split level outside `later` is not rebuilt. Cached evidence is recomputed in
-the new context, which rejects packets bound to the old signature. The old
+the new one. Descriptors of `later` are revalidated during the rebuild; other
+descriptors move only when submitted, and a tower built on the split level
+outside `later` is not rebuilt. A packet still bound to the old signature is
+rejected (`Context.read_stale`, `Context.readRoot_stale`). A supplied payload
+relabelled to the new binding is replayed in full against the new predecessor,
+so a certificate whose literals still select the root is accepted. Other
+cached evidence is recomputed in the new context. The old
 context stays valid. `Split.build?` is available but unconsumed by
 production code: `inv` splits locally, and hex-real-coefficients uses
 gathering.

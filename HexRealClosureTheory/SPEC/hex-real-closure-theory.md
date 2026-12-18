@@ -309,7 +309,7 @@ succeeded and the second inclusion sends zero to zero.
 The transport covers the supplied suffix and the submitted frame. A context
 records only its predecessors, so a tower built on the split level outside
 that suffix is not rebuilt and needs its own split, and a descriptor outside
-the frame is not revalidated. Cached evidence (sign facts, sample claims, guard
+both the suffix and the frame is not revalidated. Cached evidence (sign facts, sample claims, guard
 lists, certificates) is not carried. Evidence binds full context versions and
 literal operands: value and selected-root packets bound to another signature
 are rejected (`Context.read_stale`, `Context.readRoot_stale`), even when its serialized operand is unchanged, and new

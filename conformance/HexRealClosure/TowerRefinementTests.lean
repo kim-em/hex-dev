@@ -56,7 +56,8 @@ inverting `X² - 3`.
     in the old context and the transported root's certificate is accepted in the new one; a stale
     descriptor binding is rejected
   - relabelled to the new binding, the old certificate's replay is checked again over the new
-    context, where its literal data still select `√γ`, and is accepted
+    context, where its literal data still select `√γ`; it is accepted and restores the
+    transported root's frame
   - `Refinement.mk` and `Later.mk` are not accessible
 - **Covered edge cases:**
   - a non-monic reducible defining polynomial `3(Y² - √2)(Y - 3)`
@@ -263,7 +264,13 @@ private def splitSample : Option (Array Bool) :=
       (next.read (next.write movedGamma)).toOption.isSome,
       (old.readRootPacket certificate.write).toOption.isSome,
       failure (next.readRootPacket certificate.write) == some "root predecessor mismatch",
-      (next.readRootPacket relabelled).toOption.isSome,
+      (match next.readRootPacket relabelled with
+        | .ok (.selected _ restored _) =>
+          decide (restored.frame = fourth.frame) &&
+            restored.context.equal (restored.generator * restored.generator)
+              (restored.embed movedGamma) &&
+            decide (restored.context.compare restored.generator 1 = .gt)
+        | _ => false),
       (next.readRootPacket renewed.write).toOption.isSome,
       (Descriptor.validate next.sign next.signature stale).isNone,
       (Split.build? empty d₁ later constant frame).isNone,

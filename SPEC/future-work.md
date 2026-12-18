@@ -1570,9 +1570,9 @@ is nonconstant, the selected root lies in `p/g`, since it is not a root of
 `g`. Replace the defining constraint with this smaller factor, re-encode the
 selected root using derivatives of the new polynomial (retaining the old
 descriptor as transport evidence), and use extended gcd there to obtain the
-inverse. Preserve denotations of all live elements and downstream levels under
-this refinement; versioned contexts or explicit transport must prevent stale
-certificates. Degree decrease bounds splitting. Specify zero inversion
+inverse. Rebuild the supplied later suffix, transport the submitted frame, and
+preserve the denotation of every value and polynomial of the old final context
+(`Split.model`); versioned contexts must prevent stale certificates. Degree decrease bounds splitting. Specify zero inversion
 consistently with the field API and a checked nonzero wrapper.
 
 Clean representations preserve integral coefficients at the base and,

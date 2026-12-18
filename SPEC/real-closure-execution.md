@@ -117,9 +117,11 @@ silently accepts them in the new context. Local inverse splitting keeps the
 original context and returns an equivalent representative there.
 
 Certificate/cache bindings include full literal context identity and operands.
-A persistent refinement invalidates reuse under the new binding even if an
-operand's literal is unchanged. Reuse needs explicit checked transport or
-recomputation; hashes and copied derivative signs are insufficient. Semantic
+After a persistent refinement, a packet still carrying the old binding is
+rejected even if an operand's literal is unchanged. A payload supplied under
+the new binding is replayed in full against the new predecessor and accepted
+only if it checks there. Other evidence is recomputed; hashes and copied
+derivative signs are insufficient. Semantic
 identities compare zero differences, while context/operand binding compares
 literal data. These are different checks.
 
