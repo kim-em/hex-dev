@@ -153,13 +153,16 @@ certificates in place of one joint certificate, which for the univariate
 method grows quadratically in `n` (#11902).
 
 The goal is the conjunction of its conjuncts, so it is proved exactly when
-each one is. The first conjunct that fails ends the tactic, and the error
-names it, by position and statement, above that conjunct's own report.
+each one is. The first conjunct that fails ends the tactic, restoring the
+state before the split, and the error names it, by its position among the
+distinct conjuncts and its statement, above that conjunct's own report.
 Under a nonzero `maxHeartbeats` the conjuncts share one budget, counted from
 the start of the split: each is dispatched with what the earlier ones left
 in place of the whole limit, so no conjunct starts once the limit is spent,
 and no attempt on a conjunct runs longer than what remained when the
-conjunct started. A conjunct reached with nothing left is not tried, and the
+conjunct started, in the elaborator or in a method's kernel check of an
+auxiliary declaration; the kernel check of the finished proof reads the
+caller's limit, as for an unsplit goal. A conjunct reached with nothing left is not tried, and the
 error says so. Under `maxHeartbeats 0`, each conjunct is dispatched as an
 unsplit goal is.
 
