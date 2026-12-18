@@ -123,13 +123,179 @@ def primitiveFactors : List (ZPoly × Nat) → Option (List ZPoly)
           let tail ← primitiveFactors hs
           some (h :: tail)
 
-/-- Executable relative squarefreeness test through the checked integer-gcd
-route.  Taking the primitive part is essential: nonunit image content is
-irrelevant to multiplicities of the polynomial part. -/
+/-- Relative squarefreeness test: the checked integer gcd of the primitive image
+and its derivative has size at most one (`squareFreeImage_eq_decide`).  Compiled code first
+tries separability modulo 499, 503 and 509 (`squareFreeImage_eq_fast`).  Taking
+the primitive part is essential: nonunit image content is irrelevant to
+multiplicities of the polynomial part. -/
 def squareFreeImage (image : ZPoly) : Bool :=
   let primitive := ZPoly.primitivePart image
   let derivative := DensePoly.derivative primitive
   (ZPoly.gcd primitive derivative).size ≤ 1
+
+/-! # Modular trial and the ticked test
+
+A primitive image that is nonzero, keeps its leading coefficient modulo a prime
+`p`, and is separable modulo `p` is square-free over `ℚ`
+(`ZPoly.squareFreeRat_of_separableModP`), so `squareFreeImage` holds without the
+integer gcd. The compiled test tries `499`, `503` and `509` first and computes
+the integer gcd only when every trial fails. -/
+
+/-- The square-freeness trial of a primitive image modulo `p`. -/
+def separableTrial (primitive : ZPoly) (p : Nat) [ZMod64.Bounds p] : Bool :=
+  !primitive.isZero && ZPoly.leadingCoeffModP primitive p != 0 &&
+    ZPoly.separableModP primitive p
+
+theorem prime_503 : Hex.Nat.Prime 503 := Hex.Nat.isPrimeTrial_isPrime (by decide)
+
+theorem prime_509 : Hex.Nat.Prime 509 := Hex.Nat.isPrimeTrial_isPrime (by decide)
+
+instance bounds_503 : ZMod64.Bounds 503 := ⟨by decide, by decide⟩
+
+instance bounds_509 : ZMod64.Bounds 509 := ⟨by decide, by decide⟩
+
+/-- A successful trial at a prime shows rational square-freeness. -/
+theorem squareFreeRat_of_separableTrial {primitive : ZPoly} {p : Nat} [ZMod64.Bounds p]
+    (hp : Hex.Nat.Prime p) (h : separableTrial primitive p = true) :
+    ZPoly.SquareFreeRat primitive := by
+  simp only [separableTrial, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+  exact ZPoly.squareFreeRat_of_separableModP primitive p hp h.1.2 h.2
+
+/-- `squareFreeImage` decides rational square-freeness of the primitive image. -/
+theorem squareFreeImage_eq_decide (image : ZPoly) :
+    squareFreeImage image = decide (ZPoly.SquareFreeRat (ZPoly.primitivePart image)) := by
+  unfold squareFreeImage ZPoly.SquareFreeRat
+  let p := ZPoly.primitivePart image
+  change decide ((ZPoly.gcd p (DensePoly.derivative p)).size ≤ 1) =
+    decide ((DensePoly.gcd (ZPoly.toRatPoly p)
+      (DensePoly.derivative (ZPoly.toRatPoly p))).size ≤ 1)
+  by_cases hp : p = 0
+  · have hzero : ZPoly.gcd p (DensePoly.derivative p) = 0 := by
+      rcases ZPoly.dvd_gcd 0 p (DensePoly.derivative p)
+        ⟨0, by rw [hp]; rfl⟩ ⟨0, by rw [hp]; rfl⟩ with ⟨r, hr⟩
+      rw [hr]
+      exact DensePoly.zero_mul r
+    have hratZero : ZPoly.toRatPoly p = 0 := by rw [hp]; exact ZPoly.toRatPoly_zero
+    rw [hzero, hratZero]
+    simp
+  · have hcontent : ZPoly.content image ≠ 0 := by
+      intro hc
+      apply hp
+      simpa only [p, ZPoly.primitivePart] using
+        DensePoly.primitivePart_eq_zero_of_content_eq_zero image
+          (by simpa only [ZPoly.content] using hc)
+    have hprim : ZPoly.Primitive p := ZPoly.primitivePart_primitive image hcontent
+    rw [ZPoly.gcd_eq_rationalCandidate (Or.inl hp), ZPoly.rationalGcdCandidate_of_primitive hprim,
+      ZPoly.toRatPoly_derivative]
+    let g := DensePoly.gcd (ZPoly.toRatPoly p) (DensePoly.derivative (ZPoly.toRatPoly p))
+    have hratNe : ZPoly.toRatPoly p ≠ 0 := ZPoly.toRatPoly_ne_zero_of_ne_zero p hp
+    have hg : g ≠ 0 := by
+      intro hzero
+      rcases DensePoly.gcd_dvd_left (ZPoly.toRatPoly p)
+        (DensePoly.derivative (ZPoly.toRatPoly p)) with ⟨r, hr⟩
+      apply hratNe
+      rw [hr]
+      change g * r = 0
+      rw [hzero]
+      exact DensePoly.zero_mul r
+    rcases ZPoly.ratPolyPrimitivePart_rational_associate g with ⟨u, hu⟩
+    have hu0 : u ≠ 0 := by
+      intro hzero
+      apply hg
+      rw [hu, hzero]
+      exact DensePoly.scale_zero_left_semiring _
+    have hsize : (ZPoly.ratPolyPrimitivePart g).size = g.size := by
+      conv => rhs; rw [hu]
+      rw [ZPoly.rat_size_scale hu0, ZPoly.size_toRatPoly]
+    change decide ((ZPoly.ratPolyPrimitivePart g).size ≤ 1) = decide (g.size ≤ 1)
+    rw [hsize]
+
+/-- Compiled `squareFreeImage`: the trials at `499`, `503` and `509`, then the
+integer gcd. -/
+def squareFreeImageFast (image : ZPoly) : Bool :=
+  let primitive := ZPoly.primitivePart image
+  separableTrial primitive 499 || separableTrial primitive 503 ||
+    separableTrial primitive 509 ||
+    decide ((ZPoly.gcd primitive (DensePoly.derivative primitive)).size ≤ 1)
+
+private theorem squareFreeImage_of_trial {image : ZPoly} {p : Nat} [ZMod64.Bounds p]
+    (hp : Hex.Nat.Prime p) (h : separableTrial (ZPoly.primitivePart image) p = true) :
+    squareFreeImage image = true := by
+  rw [squareFreeImage_eq_decide]
+  exact decide_eq_true (squareFreeRat_of_separableTrial hp h)
+
+@[csimp] theorem squareFreeImage_eq_fast : @squareFreeImage = @squareFreeImageFast := by
+  funext image
+  unfold squareFreeImageFast
+  dsimp only
+  by_cases h499 : separableTrial (ZPoly.primitivePart image) 499 = true
+  · rw [h499, Bool.true_or, Bool.true_or, Bool.true_or]
+    exact squareFreeImage_of_trial prime_499 h499
+  by_cases h503 : separableTrial (ZPoly.primitivePart image) 503 = true
+  · rw [h503, Bool.or_true, Bool.true_or, Bool.true_or]
+    exact squareFreeImage_of_trial prime_503 h503
+  by_cases h509 : separableTrial (ZPoly.primitivePart image) 509 = true
+  · rw [h509, Bool.or_true, Bool.true_or]
+    exact squareFreeImage_of_trial prime_509 h509
+  simp only [Bool.not_eq_true] at h499 h503 h509
+  rw [h499, h503, h509]
+  rfl
+
+section Ticked
+
+variable {m : Type → Type} [Monad m]
+
+/-- `separableTrial` in a monad: `tick` runs after each reduction modulo `p`,
+and the modular gcd runs through `DensePoly.gcdM`. -/
+def separableTrialM (tick : m PUnit) (primitive : ZPoly) (p : Nat) [ZMod64.Bounds p] :
+    m Bool :=
+  if !primitive.isZero && ZPoly.leadingCoeffModP primitive p != 0 then do
+    let fModP := ZPoly.modP p primitive
+    tick
+    let dModP := ZPoly.modP p (DensePoly.derivative primitive)
+    tick
+    let g ← DensePoly.gcdM tick fModP dModP
+    pure (gcdIsUnit g)
+  else
+    pure false
+
+theorem separableTrialM_id (primitive : ZPoly) (p : Nat) [ZMod64.Bounds p] :
+    Id.run (separableTrialM (pure ()) primitive p) = separableTrial primitive p := by
+  unfold separableTrialM separableTrial ZPoly.separableModP
+  cases h : (!primitive.isZero && ZPoly.leadingCoeffModP primitive p != 0)
+  · rfl
+  · show gcdIsUnit (Id.run (DensePoly.gcdM (pure ()) _ _)) = _
+    rw [DensePoly.gcdM_id]
+    rfl
+
+/-- `squareFreeImage` in a monad: the three modular trials through
+`separableTrialM`. When all three fail, the integer gcd of the primitive image
+and its derivative runs untimed, as in `squareFreeImage`. -/
+def squareFreeImageM (tick : m PUnit) (image : ZPoly) : m Bool := do
+  tick
+  let primitive := ZPoly.primitivePart image
+  tick
+  separableTrialM tick primitive 499 >>= fun t₁ => if t₁ then pure true else
+  separableTrialM tick primitive 503 >>= fun t₂ => if t₂ then pure true else
+  separableTrialM tick primitive 509 >>= fun t₃ => if t₃ then pure true else
+  pure (decide ((ZPoly.gcd primitive (DensePoly.derivative primitive)).size ≤ 1))
+
+/-- With the trivial tick in `Id`, `squareFreeImageM` is `squareFreeImage`. -/
+theorem squareFreeImageM_id (image : ZPoly) :
+    Id.run (squareFreeImageM (pure ()) image) = squareFreeImage image := by
+  have htrial : ∀ (q : ZPoly) (p : Nat) [ZMod64.Bounds p],
+      (separableTrialM (m := Id) (pure ()) q p) = pure (separableTrial q p) :=
+    fun q p _ => separableTrialM_id q p
+  rw [congrFun squareFreeImage_eq_fast image]
+  unfold squareFreeImageM squareFreeImageFast
+  simp only [htrial, pure_bind]
+  cases separableTrial (ZPoly.primitivePart image) 499 <;>
+    cases separableTrial (ZPoly.primitivePart image) 503 <;>
+    cases separableTrial (ZPoly.primitivePart image) 509 <;>
+    simp only [Bool.false_or, Bool.true_or, Bool.or_true, ↓reduceIte, Id.run_pure,
+      Bool.false_eq_true]
+
+end Ticked
 
 /-- Probe one caller-supplied point.  Factorization is deterministic, so the
 random state is returned unchanged; only shell and prime-point ordering
@@ -175,8 +341,9 @@ def probe (_cfg : Config) (i : Fin (n + 1))
               else
                 .ok (⟨a, images, leading, uni⟩, r)
 
-/-- Ticked twin of `probe`: the image is factored by `ZPoly.factorizeM tick`, whose
-recombination search ticks.  The probe is untrusted, as `probe`'s is: lifts built on it
+/-- Ticked twin of `probe`: square-freeness of the image is tested by
+`squareFreeImageM tick`, whose modular trials tick, and the image is factored by
+`ZPoly.factorizeM tick`, whose recombination search ticks.  The probe is untrusted, as `probe`'s is: lifts built on it
 reach users only through `checkDecomp`. -/
 def probeM {m : Type → Type} [Monad m] (tick : m PUnit) (_cfg : Config) (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
@@ -188,11 +355,11 @@ def probeM {m : Type → Type} [Monad m] (tick : m PUnit) (_cfg : Config) (i : F
   let leadingCoeff := MvHensel.lcIn i cmp' s
   if MvPoly.eval a leadingCoeff = 0 then
     pure (.error .degreeDrop)
-  else
+  else do
     let image := MvHensel.imageAt i cmp' a s
-    if !squareFreeImage image then
+    if !(← squareFreeImageM tick image) then
       pure (.error .notSquarefree)
-    else do
+    else
       let factorization ← ZPoly.factorizeM tick image
       pure <| match primitiveFactors factorization.factors.toList with
       | none => .error .notSquarefree

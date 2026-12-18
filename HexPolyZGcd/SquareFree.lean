@@ -81,7 +81,7 @@ def sqfDecomp (f : ZPoly) : PrimitiveSquareFreeDecomposition :=
 
 /-- The public checked gcd agrees with the canonical rational fallback on
 every nonzero input pair. -/
-private theorem gcd_eq_rationalCandidate {f h : ZPoly}
+theorem gcd_eq_rationalCandidate {f h : ZPoly}
     (hnz : f ≠ 0 ∨ h ≠ 0) :
     gcd f h = rationalGcdCandidate f h := by
   let reference := rationalGcdCert f h
