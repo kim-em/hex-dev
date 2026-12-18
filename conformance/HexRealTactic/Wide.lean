@@ -17,7 +17,8 @@ an attempt proves its goal, refutes it, declines with its own message, or stops 
 `wide% n` is `∀ x₀ … xₙ₋₁ : ℝ, x₀ > 0 ∧ … ∧ xₙ₋₁ > 0`, which is false; `last% n` is
 `∀ x₀ … xₙ₋₁ : ℝ, xₙ₋₁ * xₙ₋₁ + 1 > 0`, which is true and has one atom under all `n`
 binders. `outcome% tac goal` elaborates `example : goal := by tac` and reports how it ended:
-`proved`, `heartbeats`, `recursion depth`, or the first line of the method's error. -/
+`proved`, `heartbeats`, `recursion depth`, or the first line of the method's error, without the
+values of a counterexample. -/
 
 namespace Hex.RealTactic.Wide
 
@@ -55,7 +56,7 @@ meta def classify (text : String) : String :=
   if has "maximum recursion depth" then "recursion depth"
   else if has "(kernel) deep recursion" then "kernel deep recursion"
   else if has "heartbeats" then "heartbeats"
-  else (text.splitOn "\n").headD ""
+  else ((text.splitOn "\n").headD "").splitOn ": x0 = " |>.headD ""
 
 local elab "outcome% " tac:tactic " on " goal:term : command => do
   let saved := (← get).messages

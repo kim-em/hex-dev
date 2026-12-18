@@ -102,7 +102,8 @@ private def universalAt (params : Array Expr) (source : Expr) (r : ScopedResult)
   -- The append chain of the coordinates `ρ i` unfolds to `ρ` coordinatewise; the kernel
   -- checks that, and no tactic case-splits over the `n` coordinates.
   let hv := valuationEqAt (mkNatLit n) valuationAt ρ
-  let h := mkAppN (mkConst ``Scoped.transport) #[mkNatLit n, r.expr, valuationAt, ρ, sourceAt, hv, proofAt]
+  let h := mkAppN (mkConst ``Scoped.transport)
+    #[mkNatLit n, r.expr, valuationAt, ρ, sourceAt, hv, proofAt]
   let hn ← mkAppM ``Scoped.toPrenex_correct #[r.expr, ρ]
   let proof ← mkLambdaFVars #[ρ] (← mkAppM ``Iff.trans #[hn, h])
   let qfProof? ← r.qfEq?.mapM fun hqf => do
@@ -281,15 +282,16 @@ def unfoldLets (e : Expr) : MetaM Expr := do
     index := index.insert d.fvarId n
   return instantiateBeta values (elimLets (abstractIds index values.size e))
 
-/-- `proof` stated as `target`: as is when its type is `target`, under a type hint when its type
-is `target` with its `let`s unfolded by `unfoldLets` (both compared syntactically, so no
-unification walks a long binder prefix to reach a `let`), and otherwise as is when its type is
-definitionally equal to `target`. `none` when none of these holds. -/
+/-- The proof `proof` of a proposition stated as the proposition `target`: as is when its type
+is `target`, under a type hint when its type is `target` with its `let`s unfolded by
+`unfoldLets` (both compared syntactically, so no unification walks a long binder prefix to reach
+a `let`), and otherwise as is when its type is definitionally equal to `target`. `none` when none
+of these holds. The kernel checks the returned term. -/
 def statedAs? (proof target : Expr) : MetaM (Option Expr) := do
   let type ← inferType proof
   if type == target then return some proof
   if type == (← unfoldLets target) then
-    return some (mkApp2 (mkConst ``id [.zero]) target proof)
+    return some (mkExpectedPropHint proof target)
   if ← isDefEq type target then return some proof
   return none
 

@@ -193,12 +193,14 @@ private def instanceBridge (stated source : Expr) : ReifyM (Option Expr) := do
 /-- The executable polynomial of the atom `entry` in `scope`: the entry's
 converted terms over the sealed atoms, projected into the scope as
 `Poly.project` projects the quoted polynomial. The quoted polynomial maps the
-terms' coefficients by the provider's `ofInt`, so the provider must be the
-integer one, whose `ofInt` is `id`. -/
+terms' coefficients by the provider's `ofInt`, which must therefore be
+definitionally the identity on `Int`. -/
 private def atomPoly (batch : Reflect.RingBatch) (entry : Reflect.RingEntry)
     (scope : Array Expr) : ReifyM (Poly scope.size) := do
   let c := entry.conversion
-  unless c.provider.ofInt == mkApp (mkConst ``id [.succ .zero]) (mkConst ``Int) do
+  let identity := mkApp (mkConst ``id [.succ .zero]) (mkConst ``Int)
+  unless c.provider.ofInt == identity ||
+      (← withNewMCtxDepth (isDefEq c.provider.ofInt identity)) do
     abort (.internal "the ring provider's coefficient map is not the identity on Int")
   let m := batch.sealed.n
   let ts : List (Mono m × Int) ← if h : c.sealed.n = m then pure (h ▸ c.terms) else

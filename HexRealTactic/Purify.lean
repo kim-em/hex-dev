@@ -971,7 +971,8 @@ def purify (goal : MVarId) (hints : Option (Array Expr)) : TacticM (Option Resul
   let saved ← saveState
   -- Local definitions are unfolded in the target, as the methods do.
   let mut goal ← goal.withContext do
-    goal.replaceTargetDefEq (← Hex.RealFormula.Reify.unfoldLets (← instantiateMVars (← goal.getType)))
+    goal.replaceTargetDefEq
+      (← Hex.RealFormula.Reify.unfoldLets (← instantiateMVars (← goal.getType)))
   -- The hint copies, the introduced antecedents and the constraint hypotheses, with `false`
   -- for the constraints.
   let mut tracked : Array (FVarId × Bool) := #[]

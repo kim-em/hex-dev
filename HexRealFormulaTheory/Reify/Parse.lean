@@ -179,6 +179,7 @@ partial def collect (source : Expr) (scope : Array Expr) (k : Tree → ReifyM α
     withReals (run.map (·.2)) fun xs => do
       let mut ids := #[]
       for h : i in [:xs.size] do
+        checkpoint "real formula nodes"
         ids := ids.push (← get).binders.size
         modify fun s => { s with binders := s.binders.push xs[i] }
         place xs[i] (scope.size + i)
