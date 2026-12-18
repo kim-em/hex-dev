@@ -83,27 +83,33 @@ run_meta do
   unless Retry.taggedWith Retry.retryTag (← tagged (throwError "rcf: a search")) do
     throwError "an ordinary failure was not retried"
 
--- A zero divisor stays final through the retry wrapper and the handler's retries: it
--- reports `Hex.RCF.Reify.zeroDivisor`, untagged as a request failure. In the second goal
+-- A final verdict stays final through the retry wrapper, and a zero divisor through the
+-- handler's retries: each keeps its text, untagged as a request failure. In the second goal
 -- the outer divisor's enclosure fails, as its inner divisor's bounds do not separate it
 -- from zero, and that held failure yields to the exact zero check.
 run_elab do
   let zero := Hex.RCF.Reify.zeroDivisor
-  let wrapped ← tryCatchRuntimeEx
-    (Retry.replayed (throwError zero : MetaM Unit) *> throwError "no failure") pure
-  unless (← wrapped.toMessageData.toString) == zero do
-    throwError "the retry wrapper changed the zero-divisor text"
+  let request (error : Exception) : Bool :=
+    Retry.taggedWith Retry.retryTag error || Retry.depthError error ||
+      Retry.taggedWith `Hex.RCF.RealCoefficients.Finite.separation error
+  for verdict in [zero, Retry.falseVerdict] do
+    let wrapped ← tryCatchRuntimeEx
+      (Retry.replayed (throwError verdict : MetaM Unit) *> throwError "no failure") pure
+    unless (← wrapped.toMessageData.toString) == verdict do
+      throwError m!"the retry wrapper changed the text of {verdict}"
+    if request wrapped then
+      throwError m!"the retry wrapper classified {verdict} as a request failure"
   for goal in [← `(∀ x : ℝ, x ^ 2 + 1 / (Real.pi - (Real.pi + 1) + 1) ≥ 0),
       ← `(∀ x : ℝ, x ^ 2 +
         1 / ((Real.pi - (Real.pi + 1) + 1) / (Real.pi - (Real.pi + 1) + 1)) ≥ 0)] do
-    let target ← instantiateMVars (← Elab.Term.elabTermAndSynthesize goal (some (mkSort levelZero)))
+    let target ← instantiateMVars
+      (← Elab.Term.elabTermAndSynthesize goal (some (mkSort levelZero)))
     let error ← tryCatchRuntimeEx (do
         discard <| Finite.handle target
         throwError "no failure") pure
     unless (← error.toMessageData.toString) == zero do
       throwError m!"a zero divisor reported {error.toMessageData}"
-    if Retry.taggedWith Retry.retryTag error || Retry.depthError error ||
-        Retry.taggedWith `Hex.RCF.RealCoefficients.Finite.separation error then
+    if request error then
       throwError "a zero divisor was reported as a request failure"
 
 end Hex.RCF.RetryLimits

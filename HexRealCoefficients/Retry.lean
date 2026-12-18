@@ -72,6 +72,16 @@ meta def spent (error : Exception) : MetaM Bool := do
   tryCatchRuntimeEx (do Core.checkMaxHeartbeats "rcf"; pure false) fun poll =>
     pure poll.isMaxHeartbeat
 
+/-- The diagnostic for a replayed false verdict. Finer bounds cannot change it. -/
+meta def falseVerdict : String := "rcf: real-coefficient statement is false"
+
+/-- Whether `error` is a final verdict: a replayed false verdict (`falseVerdict`) or an
+exactly zero original divisor (`Hex.RCF.Reify.zeroDivisor`). Finer bounds, another pass
+or a reduced target cannot change it, so no catch retries it. Both are raised as plain
+text, also outside this library, so they are recognized by it. -/
+meta def final (error : Exception) : MetaM Bool := do
+  return #[falseVerdict, Hex.RCF.Reify.zeroDivisor].contains (← error.toMessageData.toString)
+
 /-- The first step of every catch that retries, falls back or replaces an error: an
 interruption propagates, and so does exhaustion of the caller's heartbeat counter,
 with its own error, however the step wrapped it (`spent`). -/
@@ -81,12 +91,12 @@ meta def recover (error : Exception) : MetaM Unit := do
 
 /-- Run a search or replay step whose every ordinary failure fails only the current
 provider request (`retryTag`); the maximum recursion depth becomes `depthTag`
-(`limit?`). A failed validation or invariant (`Hex.RCF.invariantTag`) and an error
-`keep` accepts propagate unchanged, after `recover`. -/
+(`limit?`). A failed validation or invariant (`Hex.RCF.invariantTag`), a final verdict
+(`final`) and an error `keep` accepts propagate unchanged, after `recover`. -/
 meta def tagging (keep : Exception → MetaM Bool) (action : MetaM α) : MetaM α :=
   tryCatchRuntimeEx action fun error => do
     recover error
-    if Hex.RCF.invariant error || (← keep error) then throw error
+    if Hex.RCF.invariant error || (← final error) || (← keep error) then throw error
     let .error _ message := error | throw error
     if (← limit? error) == some depthTag then throwDepth (← namingDepth message)
     throwRetry message

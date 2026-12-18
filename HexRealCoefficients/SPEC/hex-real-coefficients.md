@@ -599,22 +599,26 @@ largest estimate among the existing tests is 4.5·10^9. The hard stop: every div
 runs as `DensePoly.positivePseudoDivWith` with `MvPoly.mulM`, which polls heartbeats and
 cancellation (`Finite.chainTick`) before every coefficient multiplication, before each
 row or heap batch within it, after the last, and before and after the sign query of its
-multiplier, whose enclosure (`PolynomialBounds.sign?M`) polls before each term and each
-interval multiplication; between two polls there is one row of a coefficient product
-and at most one addition or subtraction, except the final negation of the three
-results when the multiplier's sign is negative, one linear pass. So `maxHeartbeats` and
-cancellation stop a long division within the next row with
+multiplier. That sign query (`PolynomialBounds.sign?M`, through `encloseM`) polls before
+each term and before each interval multiplication of the term's monomial (`Mono.prodM`,
+the squarings of its powers included), but not before the multiplication of the
+monomial's enclosure by the term's rational coefficient or its addition to the sum.
+Between two polls there is one dense row or heap batch of a coefficient product and at
+most one addition or subtraction, or, in a sign query, one interval multiplication
+followed by at most that scalar multiplication and addition, except the final negation
+of the three results when the multiplier's sign is negative, one linear pass. So
+`maxHeartbeats` and cancellation stop a long division within the next row or batch with
 ``(deterministic) timeout at `rcf pseudo-division` ``, which propagates. On the
 disjunction fallback the maximum recursion depth, in construction or verdict replay,
 falls back to direct containment; if that fails its request too, reaching the depth
 again or not, the first is reported (`after`), and any other error of direct
-containment stands. A single
-multiplication of two sparse polynomials in the coefficient variables is the unit
-between polls (#11796). The sign query, `PolynomialBounds.sign?`, evaluates a coefficient
-already formed under polling at the fixed bounds; its cost is polynomial in that
-coefficient's number of terms, its bit sizes and its exponents, but a monomial's
-exponent can grow geometrically along a chain while the polls count products, so
-it is not bounded by the polled work (#11796). The work failure is retried at the next
+containment stands. The
+unit between polls is thus a row or batch of one product of two sparse polynomials in
+the coefficient variables, not the whole product (#11796). The sign query evaluates a
+coefficient already formed under polling at the fixed bounds; each step between its
+polls costs polynomially in the bit sizes of the endpoints, but these grow with the
+monomial's exponents, which can grow geometrically along a chain, so one step is not
+bounded by the polled work (#11796). The work failure is retried at the next
 provider request like any other, except that a request whose frozen bounds repeat
 the previous attempt's skips construction, so a pass makes at most
 `Finite.requests.size` (five) attempts, and the extended pass, when it applies, at
