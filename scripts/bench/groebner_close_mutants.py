@@ -33,6 +33,8 @@ MUTATIONS = [
                     }''', '''                    if(cl_same_bytes(lean_ctor_get(eb,0),gs)) {
                         product=ep;lean_inc(ep);
                     }'''),
+    ('young-miss', 'if(y!=missing) {', 'if(y==missing) {'),
+    ('old-miss', 'if(o!=missing) {', 'if(o==missing) {'),
     ('constant-quotient', 'if(qdeg==0) {product=g;lean_inc(g);}', 'if(qdeg==1) {product=g;lean_inc(g);}'),
     ('sugar', 'lean_nat_add(lean_ctor_get(elem,1),lean_box(qdeg))', 'lean_nat_add(lean_ctor_get(elem,1),lean_box(0))'),
     ('queue-push', '                    queue=lean_array_push(queue,lean_box(id));\n', ''),

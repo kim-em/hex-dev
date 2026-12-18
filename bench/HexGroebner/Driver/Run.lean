@@ -115,7 +115,7 @@ written before the next, so neither interchange polynomials nor the whole basis
 text are held. `candidateNanos` is `nanos` plus the time spent encoding the
 members, excluding output. JSON object field order is not part of the
 interchange contract. -/
-private def emitCandidate (metadata : String) (nanos : Nat) (state : ResumeState) : IO Unit := do
+private def emitCandidate (metadata : String) (nanos : Nat) (state : @& ResumeState) : IO Unit := do
   let out ← IO.getStdout
   out.write ((metadata.dropEnd 1).toString ++ ",\"basis\":[").toUTF8
   let mut nanos := nanos
@@ -125,6 +125,15 @@ private def emitCandidate (metadata : String) (nanos : Nat) (state : ResumeState
     out.write bytes
   out.write s!"],\"candidateNanos\":{nanos}}\n".toUTF8
   out.flush
+
+/-- End the process with status 0 while `state` is still referenced. The
+candidate response is already written and flushed; releasing the final basis,
+monomial arena and caches object by object would only delay the exit.
+`IO.Process.exit` does not return, and `state` is used after it, so no
+reference count reaches zero first. -/
+@[noinline] private def exitRetaining (state : @& ResumeState) : IO UInt32 := do
+  let code : UInt32 ← IO.Process.exit 0
+  return code + state.checkpoint.basis.size.toUInt32
 
 /-- Write a response to standard output, without revalidating it as UTF-8. -/
 private def emit (bytes : ByteArray) : IO Unit := do
@@ -188,6 +197,6 @@ def run (args : List String) : IO UInt32 := do
     return code
   | .ok state =>
     emitCandidate (metadata state.workspace.statistics state.scheduling state.randomState) nanos state
-    return 0
+    exitRetaining state
 
 end Hex.Groebner.Driver

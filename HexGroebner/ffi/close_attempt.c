@@ -21,8 +21,9 @@
 extern uint8_t lean_hex_groebner_closed_contains(lean_obj_arg closed,lean_obj_arg m);
 extern uint8_t lean_hex_groebner_choices_empty(lean_obj_arg choices);
 extern lean_object *lean_hex_groebner_choice_find(lean_obj_arg choices,lean_obj_arg m);
-extern lean_object *lean_hex_groebner_cache_young(lean_obj_arg cache,uint64_t key);
-extern lean_object *lean_hex_groebner_cache_old(lean_obj_arg cache,uint64_t key);
+extern lean_object *lean_hex_groebner_cache_missing(lean_obj_arg unit);
+extern lean_object *lean_hex_groebner_cache_young(lean_obj_arg cache,uint64_t key,lean_obj_arg missing);
+extern lean_object *lean_hex_groebner_cache_old(lean_obj_arg cache,uint64_t key,lean_obj_arg missing);
 extern lean_object *lean_hex_groebner_cache_bind(lean_obj_arg cache,lean_obj_arg context);
 extern lean_object *lean_hex_groebner_cache_keep(lean_obj_arg cache,uint64_t key,lean_obj_arg base,lean_obj_arg product);
 extern lean_object *lean_hex_groebner_combine_reference(lean_obj_arg table,lean_obj_arg a,
@@ -64,7 +65,7 @@ static int cl_same_bytes(b_lean_obj_arg a,b_lean_obj_arg b) {
     size_t n=lean_sarray_size(a);
     return n==lean_sarray_size(b) && (a==b || !memcmp(lean_sarray_cptr(a),lean_sarray_cptr(b),n));
 }
-/* InternResult: the table and the identifier of a successful operation. */
+/* InternResult of the reference: the table and the identifier of a successful operation. */
 static lean_object *cl_intern(lean_object *r,uint64_t *id) {
     lean_object *ex=lean_ctor_get(r,0);
     if(lean_obj_tag(ex)!=1) cl_fail("quotient failure");
@@ -76,10 +77,9 @@ static lean_object *cl_intern(lean_object *r,uint64_t *id) {
 /* `Computation.combine limits .quotient a b` on an exclusive table. */
 static lean_object *cl_quotient(lean_object *table,uint64_t a,uint64_t b,
         uint64_t mc,uint64_t mb,uint64_t mw,uint64_t *id) {
-    lean_object *res=lean_hex_groebner_combine_owned(table,2,lean_box(a),lean_box(b),
-        lean_uint64_to_nat(mc),lean_uint64_to_nat(mb),lean_uint64_to_nat(mw),1);
-    if(lean_obj_tag(res)==0) {lean_object *r=cl_field(res,0);lean_dec(res);return cl_intern(r,id);}
-    lean_object *t=cl_field(res,0);lean_dec(res);
+    lean_object *t=hit_combine(table,2,lean_box(a),lean_box(b),
+        lean_uint64_to_nat(mc),lean_uint64_to_nat(mb),lean_uint64_to_nat(mw),1,id);
+    if(*id!=UINT64_MAX) return t;
     return cl_intern(lean_hex_groebner_combine_reference(t,lean_box(a),lean_box(b),
         lean_uint64_to_nat(mc),lean_uint64_to_nat(mb),lean_uint64_to_nat(mw)),id);
 }
@@ -156,6 +156,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_close_attempt(b_lean_obj_arg context,
     int no_choices=lean_hex_groebner_choices_empty(choices);
     size_t nbasis=lean_array_size(basis);
     int bound=0;
+    lean_object *missing=NULL;
     table=cl_exclusive(table);
     while(steps<fuel && cursor<lean_array_size(queue)) {
         lean_object *mo=lean_array_get_core(queue,cursor);
@@ -239,7 +240,10 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_close_attempt(b_lean_obj_arg context,
         table=cl_quotient(table,m,lead,max_count,packed-allocated,max_work,&q);
         table=cl_exclusive(table);
         w=lean_unbox(lean_ctor_get(table,7));
-        if(!bound) {lean_inc(context);cache=lean_hex_groebner_cache_bind(cache,context);bound=1;}
+        if(!bound) {
+            lean_inc(context);cache=lean_hex_groebner_cache_bind(cache,context);bound=1;
+            missing=lean_hex_groebner_cache_missing(lean_box(0));
+        }
         uint64_t qdeg=hit_read64(lean_sarray_cptr(lean_ctor_get(table,2))+q*24);
         lean_object *product=NULL;
         if(qdeg==0) {product=g;lean_inc(g);}
@@ -248,20 +252,21 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_close_attempt(b_lean_obj_arg context,
             int cacheable=q<=UINT32_MAX && lead<=UINT32_MAX,store=0;
             uint64_t key=lead<<32|q;
             if(cacheable) {
-                lean_inc(cache);
-                lean_object *y=lean_hex_groebner_cache_young(cache,key);
-                if(!lean_is_scalar(y)) {
-                    lean_object *pair=lean_ctor_get(y,0),*eb=lean_ctor_get(pair,0),*ep=lean_ctor_get(pair,1);
+                lean_inc(cache);lean_inc(missing);
+                lean_object *y=lean_hex_groebner_cache_young(cache,key,missing);
+                if(y!=missing) {
+                    lean_object *eb=lean_ctor_get(y,0),*ep=lean_ctor_get(y,1);
                     w+=gbytes+lean_sarray_size(gc);
                     if(cl_same_bytes(lean_ctor_get(eb,0),gs) && cl_same_bytes(lean_ctor_get(eb,1),gc)) {
                         product=ep;lean_inc(ep);
                     }
                     lean_dec(y);
                 } else {
-                    lean_inc(cache);
-                    lean_object *o=lean_hex_groebner_cache_old(cache,key);
-                    if(!lean_is_scalar(o)) {
-                        lean_object *pair=lean_ctor_get(o,0),*eb=lean_ctor_get(pair,0),*ep=lean_ctor_get(pair,1);
+                    lean_dec(y);
+                    lean_inc(cache);lean_inc(missing);
+                    lean_object *o=lean_hex_groebner_cache_old(cache,key,missing);
+                    if(o!=missing) {
+                        lean_object *eb=lean_ctor_get(o,0),*ep=lean_ctor_get(o,1);
                         w+=gbytes+lean_sarray_size(gc);
                         if(cl_same_bytes(lean_ctor_get(eb,0),gs) && cl_same_bytes(lean_ctor_get(eb,1),gc)) {
                             product=ep;lean_inc(ep);
@@ -270,8 +275,8 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_close_attempt(b_lean_obj_arg context,
                                 cache=lean_hex_groebner_cache_keep(cache,key,eb,ep);
                             }
                         }
-                        lean_dec(o);
                     }
+                    lean_dec(o);
                 }
                 store=product==NULL;
             }
@@ -314,6 +319,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_close_attempt(b_lean_obj_arg context,
         if(w>max_work || allocated>packed) cl_fail("allowance");
         work=w;++cursor;++steps;
     }
+    if(missing) lean_dec(missing);
     if(steps) {
         statistics=cl_exclusive(statistics);
         cl_set_nat(statistics,0,work);cl_set_nat(statistics,1,allocated);

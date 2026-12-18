@@ -143,14 +143,21 @@ private def sameProducts (table : MonomialTable) (native : Bool)
   return true
 
 /-- Exports for the native closure attempt (`SymbolicMatrix.attempt`): the
-young and old entries under a key, binding and insertion. -/
+young and old entries under a key, binding and insertion. A lookup returns the
+stored entry itself, or `missing` when the key is absent, so it allocates
+nothing. The native caller passes the object it obtained from `missingExport`
+and recognizes a miss by that object's identity: every stored entry is
+constructed by `keep`, so none is that object. -/
+@[export lean_hex_groebner_cache_missing]
+private def missingExport (_ : Unit) : ReducerProduct := ⟨{}, {}⟩
+
 @[export lean_hex_groebner_cache_young]
-def youngFind (cache : ReducerCache) (key : UInt64) : Option (Polynomial × Polynomial) :=
-  cache.rows[key]?.map fun e => (e.base, e.product)
+private def youngFind (cache : ReducerCache) (key : UInt64) (missing : ReducerProduct) : ReducerProduct :=
+  cache.rows.getD key missing
 
 @[export lean_hex_groebner_cache_old]
-def oldFind (cache : ReducerCache) (key : UInt64) : Option (Polynomial × Polynomial) :=
-  cache.old[key]?.map fun e => (e.base, e.product)
+private def oldFind (cache : ReducerCache) (key : UInt64) (missing : ReducerProduct) : ReducerProduct :=
+  cache.old.getD key missing
 
 @[export lean_hex_groebner_cache_bind]
 def bindExport (cache : ReducerCache) (context : Context) : ReducerCache := cache.bind context

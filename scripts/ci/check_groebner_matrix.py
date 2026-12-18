@@ -602,11 +602,10 @@ LEAN_EXPORT lean_obj_res hex_test_product_exclusive(lean_obj_arg world) {
   for(unsigned i=0;i<3;++i) {
    uint64_t work=lean_unbox(lean_ctor_get(expected,7))+1;
    lean_dec(lean_ctor_get(expected,7));lean_ctor_set(expected,7,lean_uint64_to_nat(work));
-   lean_object *attempt=hit_compute(expected,1,lean_box(read_le(lean_sarray_cptr(support)+i*4,4)),
-     lean_box(right),lean_box(100),lean_box(10000),lean_box(10000),lean_box(work));
-   assert(lean_obj_tag(attempt)==0);lean_object *result=lean_ctor_get(attempt,0);
-   ids[i]=lean_unbox(lean_ctor_get(lean_ctor_get(result,0),0));expected=lean_ctor_get(result,1);
-   lean_inc(expected);lean_dec(attempt);assert(lean_is_exclusive(expected));
+   uint64_t id;
+   expected=hit_compute(expected,1,lean_box(read_le(lean_sarray_cptr(support)+i*4,4)),
+     lean_box(right),lean_box(100),lean_box(10000),lean_box(10000),lean_box(work),&id);
+   assert(id!=UINT64_MAX);ids[i]=id;assert(lean_is_exclusive(expected));
   }
   uint64_t visited=0;assert(lean_is_exclusive(table));
   lean_object *result=products_hits(table,support,lean_box(right),lean_box(0),lean_box(3),
