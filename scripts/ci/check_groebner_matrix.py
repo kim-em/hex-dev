@@ -1260,7 +1260,7 @@ LEAN_EXPORT lean_obj_res __wrap_lean_hex_groebner_install_scan(uint8_t order,uin
  b_lean_obj_arg ids) {
  ++install_calls;
  lean_object *result=hex_test_install_scan(order,width,arity,count,b,arena,metadata,leads,ids);
- if(lean_ctor_get_uint8(result,7*sizeof(void*))==3) ++install_declines;
+ if(lean_ctor_get_uint8(result,8*sizeof(void*))==3) ++install_declines;
  return result;
 }
 LEAN_EXPORT lean_obj_res hex_test_install_counts(lean_obj_arg world) {

@@ -38,6 +38,7 @@
 struct install_plan {
     uint8_t *flags;      /* n bytes, the caller's */
     uint32_t *groups;    /* 3 words per distinct non-product LCM */
+    uint32_t *degrees;   /* 2 words per group: the LCM's total degree, low then high */
     uint8_t *row;        /* product row over the basis indices, row_bytes long, the caller's */
     size_t row_bytes;
     uint32_t group_count,product_count,duplicates,retire,redundant;
@@ -53,6 +54,7 @@ static inline uint32_t install_read(const uint8_t *p,unsigned width) {
 /* Releases the plan's own buffer; flags and row belong to the caller. */
 static void install_release(struct install_plan *p) {
     free(p->groups);p->groups=NULL;
+    free(p->degrees);p->degrees=NULL;
 }
 
 /* The support mask of identifier `id`: the second little-endian u64 word of
@@ -390,9 +392,9 @@ static struct install_plan install_scan_dense(uint8_t order,unsigned width,uint6
     uint64_t *degree=malloc((size_t)(n?n:1)*8),*mask=malloc((size_t)(n?n:1)*8);
     uint32_t *table=calloc((size_t)slots,4),*rep=malloc((size_t)(n?n:1)*4);
     uint32_t *sorted=malloc((size_t)(n?n:1)*4),*tmp=malloc((size_t)(n?n:1)*4),*minimal=malloc((size_t)(n?n:1)*4);
-    plan.groups=malloc((size_t)(n?n:1)*12);
+    plan.groups=malloc((size_t)(n?n:1)*12);plan.degrees=malloc((size_t)(n?n:1)*8);
     if(!lcm || !bvec || !mult || !degree || !mask || !table || !rep || !sorted || !tmp ||
-       !minimal || !plan.groups) {
+       !minimal || !plan.groups || !plan.degrees) {
         install_release(&plan);goto done;
     }
     uint32_t top=0;
@@ -481,6 +483,7 @@ static struct install_plan install_scan_dense(uint8_t order,unsigned width,uint6
         if(!dominated) minimal[kept++]=g;
         plan.groups[3*k]=rep[g];plan.groups[3*k+1]=tested;
         plan.groups[3*k+2]=dominated?2u:0u;
+        plan.degrees[2*k]=(uint32_t)degree[g];plan.degrees[2*k+1]=(uint32_t)(degree[g]>>32);
     }
     plan.group_count=m;
     plan.status=1;
@@ -579,9 +582,9 @@ static struct install_plan install_scan(uint8_t order,unsigned width,uint64_t ar
     uint64_t *degree=malloc((size_t)(n?n:1)*8),*mask=malloc((size_t)(n?n:1)*8),*kmask=malloc((size_t)(n?n:1)*8);
     uint32_t *table=calloc((size_t)slots,4),*rep=malloc((size_t)(n?n:1)*4);
     uint32_t *sorted=malloc((size_t)(n?n:1)*4),*tmp=malloc((size_t)(n?n:1)*4),*minimal=malloc((size_t)(n?n:1)*4);
-    plan.groups=malloc((size_t)(n?n:1)*12);
+    plan.groups=malloc((size_t)(n?n:1)*12);plan.degrees=malloc((size_t)(n?n:1)*8);
     if(!bi || !ai || !bv || !av || !off || !mult || !degree || !mask || !kmask || !table || !rep ||
-       !sorted || !tmp || !minimal || !plan.groups ||
+       !sorted || !tmp || !minimal || !plan.groups || !plan.degrees ||
        !install_reserve(&sidx,&sval,&cap,(size_t)n*4+arity,limit)) {
         install_release(&plan);goto done;
     }
@@ -691,6 +694,7 @@ static struct install_plan install_scan(uint8_t order,unsigned width,uint64_t ar
         if(!dominated) {kmask[kept]=mask[g];minimal[kept++]=g;}
         plan.groups[3*k]=rep[g];plan.groups[3*k+1]=tested;
         plan.groups[3*k+2]=dominated?2u:0u;
+        plan.degrees[2*k]=(uint32_t)degree[g];plan.degrees[2*k+1]=(uint32_t)(degree[g]>>32);
     }
     plan.group_count=m;
     plan.status=1;
@@ -734,7 +738,7 @@ static int install_unbox(b_lean_obj_arg array,size_t n,uint64_t bound,uint32_t *
    given width, metadata a borrowed ByteArray of count 24-byte records; leads
    and ids are borrowed Array Nat. A non-scalar lead or basis index exceeds
    every admitted bound and returns status 0, exactly as the portable model
-   does. The result is Plan(flags,groups,row : ByteArray; products,duplicates,
+   does. The result is Plan(flags,groups,row,degrees : ByteArray; products,duplicates,
    retire,redundant : Nat; status : UInt8), with object fields in declaration
    order. */
 LEAN_EXPORT lean_obj_res lean_hex_groebner_install_scan(uint8_t order,uint8_t width,uint64_t arity,
@@ -766,24 +770,25 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_install_scan(uint8_t order,uint8_t wi
         }
         free(ids);
     }
-    lean_object *out=lean_alloc_ctor(0,7,1);
+    lean_object *out=lean_alloc_ctor(0,8,1);
     if(plan.status==1) {
         lean_to_sarray(row)->m_size=plan.row_bytes;
         lean_ctor_set(out,0,flags);
         lean_ctor_set(out,1,install_words(plan.groups,(size_t)plan.group_count*3));
         lean_ctor_set(out,2,row);
-        lean_ctor_set(out,3,lean_box(plan.product_count));
-        lean_ctor_set(out,4,lean_box(plan.duplicates));
-        lean_ctor_set(out,5,lean_box(plan.retire));
-        lean_ctor_set(out,6,lean_box(plan.redundant));
+        lean_ctor_set(out,3,install_words(plan.degrees,(size_t)plan.group_count*2));
+        lean_ctor_set(out,4,lean_box(plan.product_count));
+        lean_ctor_set(out,5,lean_box(plan.duplicates));
+        lean_ctor_set(out,6,lean_box(plan.retire));
+        lean_ctor_set(out,7,lean_box(plan.redundant));
     } else {
         if(flags) lean_dec_ref(flags);
         if(row) lean_dec_ref(row);
-        for(unsigned k=0;k<3;++k) lean_ctor_set(out,k,install_bytes(NULL,0));
-        for(unsigned k=3;k<7;++k) lean_ctor_set(out,k,lean_box(0));
+        for(unsigned k=0;k<4;++k) lean_ctor_set(out,k,install_bytes(NULL,0));
+        for(unsigned k=4;k<8;++k) lean_ctor_set(out,k,lean_box(0));
     }
     install_release(&plan);
-    lean_ctor_set_uint8(out,7*sizeof(void*),plan.status);
+    lean_ctor_set_uint8(out,8*sizeof(void*),plan.status);
     return out;
 }
 #endif

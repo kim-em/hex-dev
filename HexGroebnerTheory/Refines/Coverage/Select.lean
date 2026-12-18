@@ -51,34 +51,38 @@ private theorem key_eq {i j : ℕ} (h : i < j) : key i j = (i, j) := by
 the queue `Q''` that keeps the remaining heap and additionally resolves every
 selected pair satisfies the invariant with the same levels.
 
-Hypotheses: leading monomials `lm` are the exponent vectors of the basis
-leading identifiers in the selection table; each heap pair's LCM identifier
-denotes the LCM of its endpoints' leading monomials; and divisor enumeration
-from that table returns basis positions whose leading monomials divide the
-query. -/
+Hypotheses, over every table reached from the selection table by LCM
+interning: leading monomials `lm` are the exponent vectors of the basis leading
+identifiers; an LCM interned for a pair of basis indices denotes the LCM of
+their leading monomials; and divisor enumeration returns basis positions whose
+leading monomials divide the query. -/
 theorem select_inv {context : Context} {limits : Limits} {Q Q' Q'' : PairQueue}
     {index : ReducerIndex} {basis : Array BasisElement} {selected : Array CriticalPair}
     {s s' : Workspace} {size : ℕ} {previous : Option Nat} (hn : context.variables = n)
     (h : Inv m lm lev size Q)
     (hrun : (select context limits Q index basis previous).run.run s = (.ok (selected, Q'), s'))
-    (hlm : ∀ i < size, mono s.table n (lead basis i) = lm i)
-    (hlcm : ∀ p ∈ toMultiset Q.heap, mono s.table n p.lcm = lm p.left ⊔ lm p.right)
-    (hdiv : ∀ l (t : Workspace) ks t', t.table = s.table →
+    (hlm : ∀ T, Combines limits s.table T → ∀ i < size, mono T n (lead basis i) = lm i)
+    (hlcm : ∀ (p : CriticalPair) T (v v' : Workspace), p.left < size → p.right < size →
+      Combines limits s.table v.table →
+      (Computation.combine limits .lcm (lead basis p.left) (lead basis p.right)).run.run v =
+        (.ok p.lcm, v') → Combines limits v'.table T → mono T n p.lcm = lm p.left ⊔ lm p.right)
+    (hdiv : ∀ l (t : Workspace) ks t', Combines limits s.table t.table →
       (index.divisors context limits l).run.run t = (.ok ks, t') →
-      ∀ k ∈ ks, k < size ∧ lm k ≤ mono s.table n l)
+      ∀ k ∈ ks, k < size ∧ lm k ≤ mono t.table n l)
     (hheap : Q''.heap = Q'.heap) (hactive : Q''.active = Q'.active)
     (hfrontier : Q''.frontier = Q'.frontier)
     (hres : ∀ k, k ∈ Q''.resolved ↔ k ∈ Q'.resolved ∨ ∃ p ∈ selected, k = key p.left p.right) :
     Inv m lm lev size Q'' := by
   subst hn
   obtain ⟨pruned, sel⟩ := select_ok h.wf hrun
-  have hmem : ∀ p ∈ toMultiset Q.heap, p ∈ selected ∨
-      (∃ j, ∃ hj : j < pruned.length, pruned[j].1 = p) ∨ p ∈ toMultiset Q'.heap := by
+  have hmem : ∀ p ∈ toMultiset Q.heap, (∃ x ∈ selected, queued x = p) ∨
+      (∃ j, ∃ hj : j < pruned.length, queued pruned[j].1 = p) ∨ p ∈ toMultiset Q'.heap := by
     intro p hp
     rw [sel.split] at hp
     rcases Multiset.mem_add.1 hp with hp | hp
     · rcases Multiset.mem_add.1 hp with hp | hp
-      · exact .inl (by simpa using hp)
+      · obtain ⟨x, hx, rfl⟩ := List.mem_map.1 (Multiset.mem_coe.1 hp)
+        exact .inl ⟨x, by simpa using hx, rfl⟩
       · obtain ⟨x, hx, rfl⟩ := List.mem_map.1 (Multiset.mem_coe.1 hp)
         obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.1 hx
         exact .inr (.inl ⟨j, hj, rfl⟩)
@@ -87,15 +91,16 @@ theorem select_inv {context : Context} {limits : Limits} {Q Q' Q'' : PairQueue}
     intro p hp
     rw [sel.split]
     exact Multiset.mem_add.2 (.inr hp)
-  have hsel : ∀ p ∈ selected, p ∈ toMultiset Q.heap := by
+  have hsel : ∀ p ∈ selected, queued p ∈ toMultiset Q.heap := by
     intro p hp
     rw [sel.split]
-    exact Multiset.mem_add.2 (.inl (Multiset.mem_add.2 (.inl (by simpa using hp))))
-  have hpr : ∀ x ∈ pruned, x.1 ∈ toMultiset Q.heap := by
+    exact Multiset.mem_add.2 (.inl (Multiset.mem_add.2 (.inl (Multiset.mem_coe.2
+      (List.mem_map_of_mem (by simpa using hp))))))
+  have hpr : ∀ x ∈ pruned, queued x.1 ∈ toMultiset Q.heap := by
     intro x hx
     rw [sel.split]
-    exact Multiset.mem_add.2 (.inl (Multiset.mem_add.2 (.inr (by
-      simpa using List.mem_map_of_mem (f := Prod.fst) hx))))
+    exact Multiset.mem_add.2 (.inl (Multiset.mem_add.2 (.inr (Multiset.mem_coe.2
+      (List.mem_map_of_mem (f := queued ∘ Prod.fst) hx)))))
   have hold : ∀ k ∈ Q.resolved, k ∈ Q''.resolved :=
     fun k hk => (hres k).2 (.inl ((sel.resolved k).2 (.inl hk)))
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -108,9 +113,9 @@ theorem select_inv {context : Context} {limits : Limits} {Q Q' Q'' : PairQueue}
     rcases (hres k).1 hk with hk | ⟨p, hp, rfl⟩
     · rcases (sel.resolved k).1 hk with hk | ⟨x, hx, -, rfl⟩
       · exact h.resolved k hk
-      · obtain ⟨hl, hr⟩ := h.heap _ (hpr x hx)
+      · obtain ⟨hl, hr⟩ : x.1.left < x.1.right ∧ x.1.right < size := h.heap _ (hpr x hx)
         rw [key_eq hl]; exact ⟨hl, hr⟩
-    · obtain ⟨hl, hr⟩ := h.heap p (hsel p hp)
+    · obtain ⟨hl, hr⟩ : p.left < p.right ∧ p.right < size := h.heap _ (hsel p hp)
       rw [key_eq hl]; exact ⟨hl, hr⟩
   · rw [hfrontier, sel.frontier]; exact h.frontier
   · rw [hactive, sel.active]; exact h.sorted
@@ -118,8 +123,8 @@ theorem select_inv {context : Context} {limits : Limits} {Q Q' Q'' : PairQueue}
   · rw [hactive, sel.active, hfrontier, sel.frontier]; exact h.retire
   · intro i j hij hj
     rcases h.cover i j hij hj with ⟨p, hp, rfl, rfl⟩ | hc | hc
-    · rcases hmem p hp with hp' | ⟨x, hx, rfl⟩ | hp'
-      · exact .inr (.inl ((hres _).2 (.inr ⟨p, hp', (key_eq hij).symm⟩)))
+    · rcases hmem p hp with ⟨y, hy, rfl⟩ | ⟨x, hx, rfl⟩ | hp'
+      · exact .inr (.inl ((hres _).2 (.inr ⟨y, hy, (key_eq hij).symm⟩)))
       · obtain ⟨hne, hT⟩ := sel.tested x hx
         have hkey := key_eq hij
         generalize hc : pruned[x].2 = c at hne hT
@@ -129,18 +134,20 @@ theorem select_inv {context : Context} {limits : Limits} {Q Q' Q'' : PairQueue}
           refine .inr (.inl ((hres _).2 (.inl ((sel.resolved _).2 (.inr ⟨pruned[x],
             List.getElem_mem _, hc, hkey.symm⟩)))))
         | proper =>
-          obtain ⟨q, t, t', ht, -, hchain⟩ := hT
+          obtain ⟨q, v, v', t', hv, hcomb, -, hchain, -⟩ := hT
+          have hv' : Combines limits s.table v'.table := hv.trans (Combines.single hcomb)
           obtain ⟨-, ks, s₁, hd, -, hprop⟩ := chain_ok hchain
           obtain ⟨-, k, hk, -, -, hleft, hright⟩ := hprop rfl
-          obtain ⟨hks, hkd⟩ := hdiv _ t ks s₁ ht hd k hk
-          have hL := hlcm _ hp
-          have hli := hlm pruned[x].1.left (by have := h.heap _ hp; omega)
-          have hlj := hlm pruned[x].1.right hj
-          rw [ht] at hleft hright
+          obtain ⟨hks, hkd⟩ := hdiv _ v' ks s₁ hv' hd k hk
+          have hli : pruned[x].1.left < size := by
+            have : pruned[x].1.left < pruned[x].1.right ∧ pruned[x].1.right < size := h.heap _ hp
+            omega
+          have hj' : pruned[x].1.right < size := hj
+          have hL := hlcm pruned[x].1 v'.table v v' hli hj' hv hcomb (.refl _)
           have cl := coord hleft
           have cr := coord hright
-          rw [hli, hL, hlm k hks] at cl
-          rw [hlj, hL, hlm k hks] at cr
+          rw [hlm _ hv' _ hli, hL, hlm _ hv' k hks] at cl
+          rw [hlm _ hv' _ hj', hL, hlm _ hv' k hks] at cr
           rw [hL] at hkd
           have h1 : lm pruned[x].1.left ⊔ lm k < lm pruned[x].1.left ⊔ lm pruned[x].1.right :=
             lt_of_coord (sup_le le_sup_left hkd) cl

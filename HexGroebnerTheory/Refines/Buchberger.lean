@@ -133,31 +133,31 @@ theorem CoprimeTest.sound {T : MonomialTable} {n a b : Nat} (hT : Coherent T n)
   · rw [hT.arity] at h
     exact h
 
-/-- The pair queued by Buchberger installation for `i` against `new`, given the
-LCM identifier `lcm` and the table after interning it. -/
-def Buchberger.pair (limits : Limits) (basis : Array BasisElement) (new i lcm : Nat)
-    (table : MonomialTable) : CriticalPair :=
-  { left := i, right := new, lcm := lcm,
-    sugar := max (basis[i]!.sugar + table.degree lcm - table.degree (lead basis i))
-      (basis[new]!.sugar + table.degree lcm - table.degree (lead basis new)),
+/-- The pair queued by Buchberger installation for `i` against `new` over the
+table `table`, with the total degree of the LCM of the two leading monomials. -/
+def Buchberger.pair (limits : Limits) (basis : Array BasisElement) (new i : Nat)
+    (table : MonomialTable) : QueuedPair :=
+  { left := i, right := new,
+    sugar := max (basis[i]!.sugar + lcmDegree table (lead basis i) (lead basis new) -
+        table.degree (lead basis i))
+      (basis[new]!.sugar + lcmDegree table (lead basis i) (lead basis new) -
+        table.degree (lead basis new)),
     priority := match limits.scheduling with
-      | .degree => table.degree lcm
-      | .sugar => max (basis[i]!.sugar + table.degree lcm - table.degree (lead basis i))
-          (basis[new]!.sugar + table.degree lcm - table.degree (lead basis new)) }
+      | .degree => lcmDegree table (lead basis i) (lead basis new)
+      | .sugar => max (basis[i]!.sugar + lcmDegree table (lead basis i) (lead basis new) -
+            table.degree (lead basis i))
+          (basis[new]!.sugar + lcmDegree table (lead basis i) (lead basis new) -
+            table.degree (lead basis new)) }
 
 /-- One Buchberger installation step for basis index `i` against `new`, from
-workspace `u` to `u'`, queueing `out`. Either the two leading monomials pass the
-coprimality test, nothing is queued and the table is unchanged; or they fail it,
-the LCM is the identifier returned by `combine` from a workspace with the same
-table, and the queued pair is `Buchberger.pair` over the table after `combine`. -/
+workspace `u` to `u'`, queueing `out`. The table is unchanged. Either the two
+leading monomials pass the coprimality test and nothing is queued; or they fail
+it and the queued pair is `Buchberger.pair` over the table. -/
 def Buchberger.Step (limits : Limits) (basis : Array BasisElement) (new i : Nat) (u u' : Workspace) :
-    Option CriticalPair → Prop
+    Option QueuedPair → Prop
   | none => CoprimeTest u.table (lead basis i) (lead basis new) ∧ u'.table = u.table
-  | some p => ¬ CoprimeTest u.table (lead basis i) (lead basis new) ∧
-      ∃ v v' lcm, v.table = u.table ∧
-        (Computation.combine limits .lcm (lead basis i) (lead basis new)).run.run v =
-          (.ok lcm, v') ∧
-        u'.table = v'.table ∧ p = Buchberger.pair limits basis new i lcm v'.table
+  | some p => ¬ CoprimeTest u.table (lead basis i) (lead basis new) ∧ u'.table = u.table ∧
+      p = Buchberger.pair limits basis new i u.table
 
 open PairHeap in
 /-- The contract of a successful Buchberger installation of `new` from
@@ -172,22 +172,13 @@ structure Buchberger.Installation (limits : Limits) (basis : Array BasisElement)
   support : s'.support = s.support
   wf : WF queue.heap → WF queue'.heap
   ordered : Ordered queue.heap → Ordered queue'.heap
-  run : ∃ (st : Nat → Workspace) (out : Nat → Option CriticalPair),
+  run : ∃ (st : Nat → Workspace) (out : Nat → Option QueuedPair),
     st 0 = s ∧ st new = s' ∧
     (∀ i < new, Buchberger.Step limits basis new i (st i) (st (i + 1)) (out i)) ∧
     toMultiset queue'.heap =
-      toMultiset queue.heap + (((List.range new).filterMap out : List CriticalPair) :
-        Multiset CriticalPair) ∧
+      toMultiset queue.heap + (((List.range new).filterMap out : List QueuedPair) :
+        Multiset QueuedPair) ∧
     ∀ k, k ∈ queue'.resolved ↔ k ∈ queue.resolved ∨ ∃ i < new, out i = none ∧ k = key i new
-
-private theorem combine_support {limits : Limits} {operation : MonomialTable.Operation}
-    {a b lcm : Nat} {v v' : Workspace}
-    (h : (Computation.combine limits operation a b).run.run v = (.ok lcm, v')) :
-    v'.support = v.support := by
-  simp only [Computation.combine, Computation.tableResult] at h
-  obtain rfl := congrArg Prod.snd h
-  simp only [ExceptT.run, ExceptT.mk, StateT.run]
-  split <;> rfl
 
 private theorem range_split {n : Nat} {pref suff : List Nat} {x : Nat}
     (h : List.range' 0 n = pref ++ x :: suff) : x = pref.length ∧ pref.length < n := by
@@ -215,12 +206,12 @@ private theorem installBuchberger_ok {context : Context} {limits : Limits}
       qu.active = queue.active ∧ qu.leads = queue.leads ∧ qu.frontier = queue.frontier ∧
       t.support = s.support ∧
       (WF queue.heap → WF qu.heap) ∧ (Ordered queue.heap → Ordered qu.heap) ∧
-      ∃ (st : Nat → Workspace) (out : Nat → Option CriticalPair),
+      ∃ (st : Nat → Workspace) (out : Nat → Option QueuedPair),
         st 0 = s ∧ st pref.length = t ∧
         (∀ i < pref.length, Buchberger.Step limits basis new i (st i) (st (i + 1)) (out i)) ∧
         toMultiset qu.heap =
-          toMultiset queue.heap + (((List.range pref.length).filterMap out : List CriticalPair) :
-            Multiset CriticalPair) ∧
+          toMultiset queue.heap + (((List.range pref.length).filterMap out : List QueuedPair) :
+            Multiset QueuedPair) ∧
         ∀ k, k ∈ qu.resolved ↔ k ∈ queue.resolved ∨
           ∃ i < pref.length, out i = none ∧ k = key i new) ?_
     ⟨rfl, rfl, rfl, rfl, id, id, fun _ => s, fun _ => none, rfl, rfl, by simp, by simp, by simp⟩ hloop
@@ -240,13 +231,13 @@ private theorem installBuchberger_ok {context : Context} {limits : Limits}
     obtain ⟨_, t₁, rfl, _, t₂, hsp, _, _, ⟨rfl, rfl⟩, hbody⟩ := hbody
     have htab₂ : t₂.table = t.table := (spend_workOnly hsp).1.table
     have hsup₂ : t₂.support = s.support := (spend_workOnly hsp).1.support.trans hsup
-    have hext : ∀ i < pref.length + 1, ∀ (st' : Nat → Workspace) (out' : Nat → Option CriticalPair),
+    have hext : ∀ i < pref.length + 1, ∀ (st' : Nat → Workspace) (out' : Nat → Option QueuedPair),
         (∀ k ≤ pref.length, st' k = st k) → (∀ k < pref.length, out' k = out k) →
         i < pref.length → Buchberger.Step limits basis new i (st' i) (st' (i + 1)) (out' i) := by
       intro i _ st' out' hst hout hi
       rw [hst i (by omega), hst (i + 1) (by omega), hout i hi]
       exact hsteps i hi
-    have hfm : ∀ (out' : Nat → Option CriticalPair), (∀ k < pref.length, out' k = out k) →
+    have hfm : ∀ (out' : Nat → Option QueuedPair), (∀ k < pref.length, out' k = out k) →
         (List.range (pref.length + 1)).filterMap out' =
           (List.range pref.length).filterMap out ++ (out' pref.length).toList := by
       intro out' hout
@@ -254,8 +245,8 @@ private theorem installBuchberger_ok {context : Context} {limits : Limits}
         List.filterMap_congr rfl (fun k hk => hout k (List.mem_range.1 hk))]
       simp only [List.filterMap_cons, List.filterMap_nil]
       cases out' pref.length <;> rfl
-    have hnew : ∀ (T : Workspace) (o : Option CriticalPair), ∃ (st' : Nat → Workspace)
-        (out' : Nat → Option CriticalPair), (∀ k ≤ pref.length, st' k = st k) ∧
+    have hnew : ∀ (T : Workspace) (o : Option QueuedPair), ∃ (st' : Nat → Workspace)
+        (out' : Nat → Option QueuedPair), (∀ k ≤ pref.length, st' k = st k) ∧
         st' (pref.length + 1) = T ∧ (∀ k < pref.length, out' k = out k) ∧ out' pref.length = o :=
       fun T o => ⟨fun k => if k = pref.length + 1 then T else st k,
         fun k => if k = pref.length then o else out k,
@@ -302,12 +293,12 @@ private theorem installBuchberger_ok {context : Context} {limits : Limits}
     · rename_i hcop
       rw [coprime_iff] at hcop
       simp only [bind_ok, get_ok, pure_ok] at hbody
-      obtain ⟨lcm, t₃, hcomb, _, _, ⟨rfl, rfl⟩, q', t₄, hpush, rfl, rfl⟩ := hbody
+      obtain ⟨_, _, ⟨rfl, rfl⟩, q', t₄, hpush, rfl, rfl⟩ := hbody
       obtain ⟨hpm, hpo, hpw⟩ := push_heap hpush
       obtain ⟨rfl, hw₄, -⟩ := push_ok hpush
       obtain ⟨st', out', hst, hst₁, hout, hout₁⟩ :=
-        hnew t₄ (some (Buchberger.pair limits basis new pref.length lcm t₃.table))
-      refine ⟨hact, hlds, hfro, hw₄.support.trans ((combine_support hcomb).trans hsup₂),
+        hnew t₄ (some (Buchberger.pair limits basis new pref.length t₂.table))
+      refine ⟨hact, hlds, hfro, hw₄.support.trans hsup₂,
         fun w => hpw (hwf w), fun o => hpo (hord o), st', out', ?_, ?_, ?_, ?_, ?_⟩
       · rw [hst 0 (Nat.zero_le _), h0]
       · simpa using hst₁
@@ -318,12 +309,12 @@ private theorem installBuchberger_ok {context : Context} {limits : Limits}
         · have : i = pref.length := by omega
           subst this
           rw [hst _ le_rfl, hst₁, hout₁, hj]
-          exact ⟨by rw [htab₂] at hcop; exact hcop, t₂, t₃, lcm, htab₂, hcomb, hw₄.table, rfl⟩
+          exact ⟨by rw [htab₂] at hcop; exact hcop, hw₄.table.trans htab₂, by rw [htab₂]⟩
       · simp only [List.length_append, List.length_singleton]
         rw [hfm _ hout, hout₁, hpm, hheap]
         simp only [Option.toList_some, ← Multiset.coe_add, ← Multiset.singleton_add,
           Multiset.coe_singleton]
-        change {Buchberger.pair limits basis new pref.length lcm t₃.table} + _ = _
+        change ({Buchberger.pair limits basis new pref.length t₂.table} : Multiset QueuedPair) + _ = _
         ac_rfl
       · intro k
         simp only [List.length_append, List.length_singleton, hres]

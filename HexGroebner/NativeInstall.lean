@@ -31,6 +31,9 @@ structure Plan where
   /-- The product pairs as one row of a `PairSet`: bit `ids[p] % 8` of byte
   `ids[p] / 8` for every product position `p`, no longer than its last set bit. -/
   row : ByteArray := {}
+  /-- The total degree of each LCM of `groups`, in the same order, as two
+  little-endian u32 words each (low, then high). -/
+  degrees : ByteArray := {}
   /-- Number of product positions. -/
   products : Nat := 0
   /-- Number of positions with flag bit 1. -/
@@ -185,8 +188,11 @@ def planWith (less : Array Nat → Array Nat → Bool) (width arity count new : 
   -- Stable merge sort, within the caller's `m * (log2 m + 1)` comparison reservation.
   let sorted := (List.range s.reps.size).mergeSort fun g h => !less s.vectors[h]! s.vectors[g]!
   let t := sorted.foldl (fun t g => groupStep s.vectors s.reps g t) (#[], ByteArray.empty)
-  { flags := s.flags, groups := t.2, row := s.row, products := s.products, duplicates := s.duplicates,
-    retire := s.retire, redundant := s.redundant }
+  let degrees := sorted.foldl (fun d g =>
+    let e := s.vectors[g]!.foldl (·+·) 0
+    push32 (push32 d (e % 4294967296)) (e / 4294967296)) ByteArray.empty
+  { flags := s.flags, groups := t.2, row := s.row, degrees, products := s.products,
+    duplicates := s.duplicates, retire := s.retire, redundant := s.redundant }
 
 /-- Reference plan for an order code of `less`; the native frame's definition. -/
 def planReference (order : UInt8) (width arity count new : Nat) (arena metadata : @& ByteArray)

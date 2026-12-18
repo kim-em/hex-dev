@@ -147,8 +147,9 @@ Write `B` for the basis array, `T` for the arena, `Q` for the queue, and `⟦·�
 for `denotePoly context T`. At a `.pairs` checkpoint the following hold.
 
 1. `TableValid T n`. Every basis polynomial is canonical, nonzero and monic.
-   Every queued pair's LCM identifier denotes the LCM of its two leading
-   monomials.
+   Queued pairs carry no LCM identifier; selection interns the LCM of each
+   popped pair, and the selected pair's identifier denotes the LCM of its two
+   leading monomials.
 2. **Ideal preservation.** `Ideal.span ⟦B⟧ = Ideal.span F`.
 3. **Resolved pairs.** For every `key i j ∈ Q.resolved`, the S-polynomial of
    `⟦B[i]⟧` and `⟦B[j]⟧` has a representation over `⟦B⟧` strictly below its

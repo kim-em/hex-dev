@@ -52,9 +52,9 @@ independently of sugar; saved queues keep their original contents. -/
 private def heap : Bool := Id.run do
   let trial : Computation Bool := do
     let mut queue : PairQueue := {}
-    queue ← queue.push {} ⟨0,2,0,1,2^80⟩
-    queue ← queue.push {} ⟨1,2,0,0,2^81⟩
-    queue ← queue.push {} ⟨0,1,0,100,2^80⟩
+    queue ← queue.push {} ⟨0,2,1,2^80⟩
+    queue ← queue.push {} ⟨1,2,0,2^81⟩
+    queue ← queue.push {} ⟨0,1,100,2^80⟩
     let saved := queue
     for endpoints in [(0,1),(0,2),(1,2)] do
       let (some pair,next) ← queue.pop {} | return false

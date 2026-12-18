@@ -291,7 +291,7 @@ private def queueAgreement : Bool := Id.run do
     let mut queue : PairQueue := {}
     let mut expected : Array (Nat × Nat × Nat) := #[]
     for i in [:300] do
-      let pair : CriticalPair := ⟨i % 17, i, 0, (i * 37) % 23, (i * 37) % 23⟩
+      let pair : QueuedPair := ⟨i % 17, i, (i * 37) % 23, (i * 37) % 23⟩
       queue ← queue.push {} pair
       expected := expected.push (pair.sugar, pair.left, pair.right)
     let saved := queue
@@ -388,7 +388,7 @@ private def pairCriteria (scheduling : Scheduling) : Bool := Id.run do
     let lcm ← Computation.combine limits .lcm (basis[0]!.polynomial.monomial 0)
       (basis[1]!.polynomial.monomial 0)
     let pair : CriticalPair := ⟨0, 1, lcm, 0, 0⟩
-    let queue ← ({} : PairQueue).push limits pair
+    let queue ← ({} : PairQueue).push limits ⟨0, 1, 0, 0⟩
     if (← queue.chain context limits index basis pair) != .proper then return false
     if (← queue.chain context { limits with gebauerMoller := false } index basis pair) != .keep then return false
     let (selected, queue) ← queue.select context limits index basis

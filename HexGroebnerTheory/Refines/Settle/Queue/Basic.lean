@@ -95,6 +95,10 @@ theorem support_of_values {s s' : Workspace} (h : values s = values s') : s.supp
     MonomialTable.degree { T with work := w } = MonomialTable.degree T := by
   funext id; unfold MonomialTable.degree; rfl
 
+@[simp] theorem lcmDegree_work (T : MonomialTable) (w : Nat) :
+    PairQueue.lcmDegree { T with work := w } = PairQueue.lcmDegree T := by
+  funext a b; unfold PairQueue.lcmDegree MonomialTable.exponent; rfl
+
 @[simp] theorem mask_work (T : MonomialTable) (w : Nat) :
     MonomialTable.mask { T with work := w } = MonomialTable.mask T := by
   funext id; unfold MonomialTable.mask; rfl
@@ -169,7 +173,7 @@ theorem resolve_stable (queue : PairQueue) (i j : Nat) :
 
 /-- `push` is stable: it melds the pair into the heap and keeps the arena and
 scratch. -/
-theorem push_stable (queue : PairQueue) (pair : CriticalPair) :
+theorem push_stable (queue : PairQueue) (pair : QueuedPair) :
     Stable f (fun s => R s.table s.support) (fun L => queue.push L pair)
       (fun q s => q = { queue with heap := queue.heap.meld (.node 1 1 pair .empty .empty) } ∧
         R s.table s.support) := by
@@ -178,7 +182,7 @@ theorem push_stable (queue : PairQueue) (pair : CriticalPair) :
     fun _ => Stable.pure _ fun _ h => ⟨rfl, h⟩
 
 /-- The result of `pop`. -/
-def popped (queue : PairQueue) : Option CriticalPair × PairQueue :=
+def popped (queue : PairQueue) : Option QueuedPair × PairQueue :=
   match queue.heap with
   | .empty => (none, queue)
   | .node _ _ pair left right => (some pair, { queue with heap := left.meld right })
@@ -192,6 +196,22 @@ theorem pop_stable (queue : PairQueue) :
   · exact Stable.pure _ fun _ h => ⟨by rw [hh], h⟩
   · exact Stable.bind (Q := fun _ s => R s.table s.support) (Stable.spend _ fun _ h => h)
       fun _ => Stable.pure _ fun _ h => ⟨by rw [hh], h⟩
+
+/-- Combining keeps every property `R` of the arena and scratch that implies a
+valid arena and survives valid extensions of the arena. -/
+theorem combine_ext (n : Nat) (hR : ∀ {T U}, R T U → TableValid T n)
+    (hext : ∀ {T T' U}, R T U → TableValid T' n → Extends T T' → R T' U)
+    (op : MonomialTable.Operation) (a b : Nat) :
+    Stable f (fun s => R s.table s.support) (fun L => Computation.combine L op a b)
+      (fun _ s => R s.table s.support) := by
+  refine Stable.of_values fun v => ?_
+  by_cases h₀ : ∃ s₀ : Workspace, values s₀ = v ∧ R s₀.table s₀.support
+  · obtain ⟨s₀, hv₀, hR₀⟩ := h₀
+    subst hv₀
+    refine (Stable.combine f n op a b (values s₀)).weaken (fun s h => ⟨h.2, hR h.1⟩) fun _ s h => ?_
+    rw [h.support]
+    exact hext hR₀ h.valid ⟨h.extends.arity, h.extends.count, h.extends.exponent⟩
+  · exact Stable.of_false.weaken (fun s h => h₀ ⟨s, h.2, h.1⟩) fun _ _ h => h
 
 /-- The chain criteria are stable: the divisor enumeration is
 `divisors_stable`, the Gebauer–Möller branch reads only the flag, and the
@@ -227,7 +247,9 @@ theorem chain_stable (context : Context) (queue : PairQueue) (index : ReducerInd
     · exact Stable.ite (fun _ => Stable.pure _ fun _ h => h) fun _ => Stable.pure _ fun _ h => h
   · split <;> exact Stable.pure _ fun _ h => h
 
-private theorem select_frame (context : Context) (queue : PairQueue) (index : ReducerIndex)
+private theorem select_frame (n : Nat) (hR : ∀ {T U}, R T U → TableValid T n)
+    (hext : ∀ {T T' U}, R T U → TableValid T' n → Extends T T' → R T' U)
+    (context : Context) (queue : PairQueue) (index : ReducerIndex)
     (basis : Array BasisElement) (previous : Option Nat) :
     Stable f (fun s => R s.table s.support) (fun L => queue.select context L index basis previous)
       (fun _ s => R s.table s.support) := by
@@ -254,14 +276,16 @@ private theorem select_frame (context : Context) (queue : PairQueue) (index : Re
       all_goals
         refine Stable.bind (Q := fun _ s => R s.table s.support)
           ((pop_stable R q₀).weaken (fun _ h => h.1) fun _ _ h => h.2) fun r => ?_
-        rcases r with ⟨_ | pair, next⟩ <;> dsimp only
+        rcases r with ⟨_ | q, next⟩ <;> dsimp only
         · exact Stable.pure _ fun _ h => ⟨h, by dsimp only; omega⟩
         refine Stable.bind (Q := fun _ s => R s.table s.support)
-          (chain_stable R context next index basis pair) fun c => ?_
+          (combine_ext R n hR hext _ _ _) fun lcm => ?_
+        refine Stable.bind (Q := fun _ s => R s.table s.support)
+          (chain_stable R context next index basis ⟨q.left, q.right, lcm, q.sugar, q.priority⟩) fun c => ?_
         cases c <;> dsimp only
         · exact Stable.pure _ fun _ h => ⟨h, by simp; omega⟩
         · refine Stable.bind (Q := fun _ s => R s.table s.support)
-            ((resolve_stable R next pair.left pair.right).weaken (fun _ h => h) fun _ _ h => h.2)
+            ((resolve_stable R next q.left q.right).weaken (fun _ h => h) fun _ _ h => h.2)
             fun _ => ?_
           refine Stable.bind (Q := fun _ s => R s.table s.support) (Stable.untracked _
             (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
@@ -277,15 +301,18 @@ private theorem select_frame (context : Context) (queue : PairQueue) (index : Re
 /-- **Selection is stable** once the batch allowance covers the heap
 (`batchSize ≥ queue.heap.size`): it then equals the uncapped selection, which
 still stops at a priority change. It keeps every property `R` of the arena and
-the support scratch, and its run (`Ran`) from a workspace satisfying the
+the support scratch that implies a valid arena and survives valid extensions
+(selection interns the LCMs of the popped pairs), and its run (`Ran`) from a workspace satisfying the
 caller's precondition `P` gives the merged contracts (`Ran.selection`,
 `Round.select_facts`, `Coverage.select_inv`). -/
-theorem select_stable {P : Workspace → Prop} (context : Context) (queue : PairQueue)
+theorem select_stable {P : Workspace → Prop} (n : Nat) (hR : ∀ {T U}, R T U → TableValid T n)
+    (hext : ∀ {T T' U}, R T U → TableValid T' n → Extends T T' → R T' U)
+    (context : Context) (queue : PairQueue)
     (index : ReducerIndex) (basis : Array BasisElement) (previous : Option Nat) :
     Stable f (fun s => P s ∧ R s.table s.support) (fun L => queue.select context L index basis previous)
       (fun r s => R s.table s.support ∧ Ran f (fun s => P s ∧ R s.table s.support)
         (fun L => queue.select context L index basis previous) r s) :=
-  ((select_frame R context queue index basis previous).weaken (fun _ h => h.2) fun _ _ h => h).ran
+  ((select_frame R n hR hext context queue index basis previous).weaken (fun _ h => h.2) fun _ _ h => h).ran
 
 end Queue
 

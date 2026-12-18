@@ -334,7 +334,7 @@ theorem resolve_mem {limits : Limits} {queue queue' : PairQueue} {i j : Nat} {s 
 open PairHeap
 
 /-- `push` melds a single-pair heap into the queue and only charges work. -/
-theorem push_ok {limits : Limits} {queue queue' : PairQueue} {pair : CriticalPair}
+theorem push_ok {limits : Limits} {queue queue' : PairQueue} {pair : QueuedPair}
     {s s' : Workspace} (h : (push limits queue pair).run.run s = (.ok queue', s')) :
     queue' = { queue with heap := queue.heap.meld (.node 1 1 pair .empty .empty) } ∧
       WorkOnly s s' ∧ s.statistics.work ≤ s'.statistics.work := by
@@ -344,7 +344,7 @@ theorem push_ok {limits : Limits} {queue queue' : PairQueue} {pair : CriticalPai
   exact ⟨rfl, spend_workOnly ht⟩
 
 /-- `push` adds the pair to the heap multiset and preserves both heap invariants. -/
-theorem push_heap {limits : Limits} {queue queue' : PairQueue} {pair : CriticalPair}
+theorem push_heap {limits : Limits} {queue queue' : PairQueue} {pair : QueuedPair}
     {s s' : Workspace} (h : (push limits queue pair).run.run s = (.ok queue', s')) :
     toMultiset queue'.heap = pair ::ₘ toMultiset queue.heap ∧
       (Ordered queue.heap → Ordered queue'.heap) ∧ (WF queue.heap → WF queue'.heap) := by
@@ -355,7 +355,7 @@ theorem push_heap {limits : Limits} {queue queue' : PairQueue} {pair : CriticalP
 /-- `pop` on an empty heap returns `none` and changes nothing; on a nonempty heap
 it returns the root, the remaining heap is the meld of its children, and only
 work is charged. -/
-theorem pop_ok {limits : Limits} {queue queue' : PairQueue} {o : Option CriticalPair}
+theorem pop_ok {limits : Limits} {queue queue' : PairQueue} {o : Option QueuedPair}
     {s s' : Workspace} (h : (pop limits queue).run.run s = (.ok (o, queue'), s')) :
     (queue.heap = .empty ∧ o = none ∧ queue' = queue ∧ s' = s) ∨
       (∃ r count pair left right, queue.heap = .node r count pair left right ∧
@@ -376,7 +376,7 @@ theorem pop_ok {limits : Limits} {queue queue' : PairQueue} {o : Option Critical
 returns `none`; otherwise it returns a key-least pair `p` and the remaining
 heap is the old multiset with `p` removed. The other queue fields are kept,
 both invariants are preserved, and only work is charged. -/
-theorem pop_heap {limits : Limits} {queue queue' : PairQueue} {o : Option CriticalPair}
+theorem pop_heap {limits : Limits} {queue queue' : PairQueue} {o : Option QueuedPair}
     {s s' : Workspace} (h : (pop limits queue).run.run s = (.ok (o, queue'), s')) :
     queue'.resolved = queue.resolved ∧ queue'.active = queue.active ∧
       queue'.leads = queue.leads ∧ queue'.frontier = queue.frontier ∧
@@ -409,6 +409,47 @@ theorem divisors_workOnly {context : Context} {limits : Limits} {index : Reducer
 
 /-- The leading monomial identifier of basis entry `i`, as the queue reads it. -/
 def lead (basis : Array BasisElement) (i : Nat) : Nat := basis[i]!.polynomial.monomial 0
+
+/-- The queued form of a critical pair: its indices, sugar and priority. -/
+def queued (p : CriticalPair) : QueuedPair := ⟨p.left, p.right, p.sugar, p.priority⟩
+
+/-- `combine` changes only the table and the work counter. -/
+theorem combine_support {limits : Limits} {operation : MonomialTable.Operation}
+    {a b lcm : Nat} {v v' : Workspace}
+    (h : (Computation.combine limits operation a b).run.run v = (.ok lcm, v')) :
+    v'.support = v.support := by
+  simp only [Computation.combine, Computation.tableResult] at h
+  obtain rfl := congrArg Prod.snd h
+  simp only [ExceptT.run, ExceptT.mk, StateT.run]
+  split <;> rfl
+
+end Queue
+
+namespace Coverage
+
+/-- Tables related by a sequence of successful LCM interning steps. -/
+inductive Combines (limits : Limits) : MonomialTable → MonomialTable → Prop
+  | refl (T : MonomialTable) : Combines limits T T
+  | step {T T' : MonomialTable} {v v' : Workspace} {a b l : Nat} : v.table = T →
+      (Computation.combine limits .lcm a b).run.run v = (.ok l, v') →
+      Combines limits v'.table T' → Combines limits T T'
+
+theorem Combines.trans {limits : Limits} {T T' T'' : MonomialTable}
+    (h : Combines limits T T') (h' : Combines limits T' T'') : Combines limits T T'' := by
+  induction h with
+  | refl => exact h'
+  | step hv hc _ ih => exact .step hv hc (ih h')
+
+theorem Combines.single {limits : Limits} {v v' : Workspace} {a b l : Nat}
+    (hc : (Computation.combine limits .lcm a b).run.run v = (.ok l, v')) :
+    Combines limits v.table v'.table :=
+  .step rfl hc (.refl _)
+
+end Coverage
+
+namespace Queue
+open PairHeap
+open Coverage (Combines)
 
 /-- Divisor `k` resolves `pair` by the chain criterion: it is neither endpoint and
 both connecting pairs are resolved. -/
@@ -559,15 +600,26 @@ def Grows (base r : PairSet)
     (pruned : List (CriticalPair × PairCriterion)) : Prop :=
   ∀ k, k ∈ r ↔ k ∈ base ∨ ∃ x ∈ pruned, x.2 = .resolved ∧ k = key x.1.left x.1.right
 
-/-- `pair` was tested by `chain` with result `c`, in a workspace with monomial
-table `table`, against a queue whose resolved set grows `base` by the earlier
-pruned pairs `prior` (`Grows`). -/
+/-- `pair` left the queue with its LCM interned by a `combine` from a table
+reached from `T₀` by LCM interning, and was then tested by `chain` with result
+`c` against a queue whose resolved set grows `base` by the earlier pruned pairs
+`prior` (`Grows`); the later interning steps lead to `T₁`. -/
 def Tested (context : Context) (limits : Limits) (index : ReducerIndex)
-    (basis : Array BasisElement) (table : MonomialTable) (base : PairSet)
+    (basis : Array BasisElement) (T₀ T₁ : MonomialTable) (base : PairSet)
     (prior : List (CriticalPair × PairCriterion)) (pair : CriticalPair) (c : PairCriterion) :
     Prop :=
-  ∃ q t t', t.table = table ∧ Grows base q.resolved prior ∧
-    (chain context limits q index basis pair).run.run t = (.ok c, t')
+  ∃ q v v' t', Combines limits T₀ v.table ∧
+    (Computation.combine limits .lcm (lead basis pair.left) (lead basis pair.right)).run.run v =
+      (.ok pair.lcm, v') ∧ Grows base q.resolved prior ∧
+    (chain context limits q index basis pair).run.run v' = (.ok c, t') ∧ Combines limits v'.table T₁
+
+theorem Tested.mono {context : Context} {limits : Limits} {index : ReducerIndex}
+    {basis : Array BasisElement} {T₀ T₁ T₂ : MonomialTable} {base : PairSet}
+    {prior : List (CriticalPair × PairCriterion)} {pair : CriticalPair} {c : PairCriterion}
+    (h : Tested context limits index basis T₀ T₁ base prior pair c) (h' : Combines limits T₁ T₂) :
+    Tested context limits index basis T₀ T₂ base prior pair c := by
+  obtain ⟨q, v, v', t', h1, h2, h3, h4, h5⟩ := h
+  exact ⟨q, v, v', t', h1, h2, h3, h4, h5.trans h'⟩
 
 open Multiset in
 /-- The contract of a successful `select` from `(queue, s)` to `(selected, queue', s')`.
@@ -583,30 +635,33 @@ structure Selection (context : Context) (limits : Limits) (index : ReducerIndex)
   active : queue'.active = queue.active
   leads : queue'.leads = queue.leads
   frontier : queue'.frontier = queue.frontier
-  table : s'.table = s.table
+  /-- The table changes only by interning the LCMs of the popped pairs. -/
+  table : Combines limits s.table s'.table
   support : s'.support = s.support
-  /-- The old heap is the selected batch, the pruned pairs and the new heap. -/
-  split : toMultiset queue.heap = (selected.toList : Multiset CriticalPair) +
-    ((pruned.map Prod.fst : List CriticalPair) : Multiset CriticalPair) + toMultiset queue'.heap
+  /-- The old heap is the queued forms of the selected batch, of the pruned
+  pairs and the new heap. -/
+  split : toMultiset queue.heap = ((selected.toList.map queued : List QueuedPair) : Multiset QueuedPair) +
+    ((pruned.map (queued ∘ Prod.fst) : List QueuedPair) : Multiset QueuedPair) + toMultiset queue'.heap
   /-- The `j`-th pruned pair had a `.resolved` or `.proper` chain, tested after
   the first `j` pruned pairs. -/
   tested : ∀ j (hj : j < pruned.length), pruned[j].2 ≠ .keep ∧
-    Tested context limits index basis s.table queue.resolved (pruned.take j) pruned[j].1 pruned[j].2
+    Tested context limits index basis s.table s'.table queue.resolved (pruned.take j) pruned[j].1
+      pruned[j].2
   /-- The new resolved set is the old one plus the keys of resolved prunes. -/
   resolved : Grows queue.resolved queue'.resolved pruned
   keep : ∀ p ∈ selected, ∃ j ≤ pruned.length,
-    Tested context limits index basis s.table queue.resolved (pruned.take j) p .keep
+    Tested context limits index basis s.table s'.table queue.resolved (pruned.take j) p .keep
   priority : ∀ p ∈ selected, ∀ q ∈ selected, p.priority = q.priority
   /-- Selection from a nonempty heap removes at least one pair. -/
   progress : toMultiset queue.heap ≠ 0 →
     card (toMultiset queue'.heap) < card (toMultiset queue.heap)
 
-private theorem card_lt {old cur pruned : Multiset CriticalPair} {sel : Array CriticalPair}
-    (hsplit : old = (sel.toList : Multiset CriticalPair) + pruned + cur)
+private theorem card_lt {old cur pruned : Multiset QueuedPair} {sel : Array CriticalPair}
+    (hsplit : old = ((sel.toList.map queued : List QueuedPair) : Multiset QueuedPair) + pruned + cur)
     (h : 0 < sel.size ∨ pruned ≠ 0 ∨ cur = 0) (hne : old ≠ 0) :
     Multiset.card cur < Multiset.card old := by
   have hc := congrArg Multiset.card hsplit
-  simp only [Multiset.card_add, Multiset.coe_card, Array.length_toList] at hc
+  simp only [Multiset.card_add, Multiset.coe_card, List.length_map, Array.length_toList] at hc
   rcases h with h | h | h
   · omega
   · have : Multiset.card pruned ≠ 0 := by simpa using h
@@ -616,24 +671,26 @@ private theorem card_lt {old cur pruned : Multiset CriticalPair} {sel : Array Cr
     simp only [Multiset.card_zero] at hc ⊢
     omega
 
-private theorem split_push {old cur pruned : Multiset CriticalPair} {sel : Array CriticalPair}
-    {p : CriticalPair} {next : Multiset CriticalPair}
-    (hsplit : old = (sel.toList : Multiset CriticalPair) + pruned + cur) (hcur : cur = p ::ₘ next) :
-    old = ((sel.push p).toList : Multiset CriticalPair) + pruned + next := by
-  rw [hsplit, hcur, Array.toList_push, ← Multiset.coe_add]
-  simp only [← Multiset.singleton_add, Multiset.coe_singleton]
+private theorem split_push {old cur pruned : Multiset QueuedPair} {sel : Array CriticalPair}
+    {p : CriticalPair} {next : Multiset QueuedPair}
+    (hsplit : old = ((sel.toList.map queued : List QueuedPair) : Multiset QueuedPair) + pruned + cur)
+    (hcur : cur = queued p ::ₘ next) :
+    old = (((sel.push p).toList.map queued : List QueuedPair) : Multiset QueuedPair) + pruned + next := by
+  rw [hsplit, hcur, Array.toList_push, List.map_append, ← Multiset.coe_add]
+  simp only [List.map_cons, List.map_nil, ← Multiset.singleton_add, Multiset.coe_singleton]
   ac_rfl
 
-private theorem split_prune {old cur : Multiset CriticalPair} {sel : Array CriticalPair}
+private theorem split_prune {old cur : Multiset QueuedPair} {sel : Array CriticalPair}
     {ps : List (CriticalPair × PairCriterion)} {p : CriticalPair} {c : PairCriterion}
-    {next : Multiset CriticalPair}
-    (hsplit : old = (sel.toList : Multiset CriticalPair) +
-      ((ps.map Prod.fst : List CriticalPair) : Multiset CriticalPair) + cur)
-    (hcur : cur = p ::ₘ next) :
-    old = (sel.toList : Multiset CriticalPair) +
-      (((ps ++ [(p, c)]).map Prod.fst : List CriticalPair) : Multiset CriticalPair) + next := by
+    {next : Multiset QueuedPair}
+    (hsplit : old = ((sel.toList.map queued : List QueuedPair) : Multiset QueuedPair) +
+      ((ps.map (queued ∘ Prod.fst) : List QueuedPair) : Multiset QueuedPair) + cur)
+    (hcur : cur = queued p ::ₘ next) :
+    old = ((sel.toList.map queued : List QueuedPair) : Multiset QueuedPair) +
+      (((ps ++ [(p, c)]).map (queued ∘ Prod.fst) : List QueuedPair) : Multiset QueuedPair) + next := by
   rw [hsplit, hcur, List.map_append, ← Multiset.coe_add]
-  simp only [List.map_cons, List.map_nil, ← Multiset.singleton_add, Multiset.coe_singleton]
+  simp only [List.map_cons, List.map_nil, Function.comp_apply, ← Multiset.singleton_add,
+    Multiset.coe_singleton]
   ac_rfl
 
 private theorem indexed_push {α : Type} {P : List α → α → Prop} {ps : List α} {x : α}
@@ -672,20 +729,21 @@ theorem select_ok {context : Context} {limits : Limits} {queue queue' : PairQueu
     Nat.sub_zero, Nat.add_sub_cancel, Nat.div_one] at hloop
   have inv := forIn_inv (fun pref (b : PairQueue × Array CriticalPair × Option Nat) t =>
       WF b.1.heap ∧ (Ordered queue.heap → Ordered b.1.heap) ∧ b.1.active = queue.active ∧
-      b.1.leads = queue.leads ∧ b.1.frontier = queue.frontier ∧ t.table = s.table ∧ t.support = s.support ∧
+      b.1.leads = queue.leads ∧ b.1.frontier = queue.frontier ∧ Combines limits s.table t.table ∧
+      t.support = s.support ∧
       (∃ ps : List (CriticalPair × PairCriterion),
-        toMultiset queue.heap = (b.2.1.toList : Multiset CriticalPair) +
-          ((ps.map Prod.fst : List CriticalPair) : Multiset CriticalPair) + toMultiset b.1.heap ∧
+        toMultiset queue.heap = ((b.2.1.toList.map queued : List QueuedPair) : Multiset QueuedPair) +
+          ((ps.map (queued ∘ Prod.fst) : List QueuedPair) : Multiset QueuedPair) + toMultiset b.1.heap ∧
         (∀ j (hj : j < ps.length), ps[j].2 ≠ .keep ∧
-          Tested context limits index basis s.table queue.resolved (ps.take j) ps[j].1 ps[j].2) ∧
+          Tested context limits index basis s.table t.table queue.resolved (ps.take j) ps[j].1 ps[j].2) ∧
         Grows queue.resolved b.1.resolved ps ∧
         (∀ p ∈ b.2.1, ∃ j ≤ ps.length,
-          Tested context limits index basis s.table queue.resolved (ps.take j) p .keep)) ∧
+          Tested context limits index basis s.table t.table queue.resolved (ps.take j) p .keep)) ∧
       (∀ d, b.2.2 = some d → 0 < b.2.1.size ∧ ∀ p ∈ b.2.1, p.priority = d) ∧
       (b.2.2 = none → b.2.1 = #[]) ∧
       (pref ≠ [] → toMultiset queue.heap ≠ 0 →
         Multiset.card (toMultiset b.1.heap) < Multiset.card (toMultiset queue.heap))) ?_
-    ⟨wf, id, rfl, rfl, rfl, rfl, rfl, ⟨[], by simp, by simp, by simp [Grows], by simp⟩, by simp,
+    ⟨wf, id, rfl, rfl, rfl, .refl _, rfl, ⟨[], by simp, by simp, by simp [Grows], by simp⟩, by simp,
       fun _ => rfl, by simp⟩ hloop
   · clear hloop
     obtain ⟨hwf, hord, hact, hlds, hfro, htab, hsup, ⟨ps, hsplit, hps, hgrow, hkeep⟩, hpri, hnone,
@@ -748,34 +806,54 @@ theorem select_ok {context : Context} {limits : Limits} {queue queue' : PairQueu
         obtain ⟨p, rfl, hfp, hmp, -⟩ := hne hgo.1
         dsimp only at hbody
         simp only [bind_ok] at hbody
+        obtain ⟨lcm, t₁', hcomb, hbody⟩ := hbody
         obtain ⟨c, t₂, hchain, hbody⟩ := hbody
         have hw₂ := (chain_ok hchain).1
-        have htab₂ : t₂.table = s.table := hw₂.table.trans (hw₁.table.trans htab)
-        have hsup₂ : t₂.support = s.support := hw₂.support.trans (hw₁.support.trans hsup)
+        have hct : Combines limits t.table t₂.table := by
+          rw [hw₂.table, ← hw₁.table]; exact Combines.single hcomb
+        have htab₂ : Combines limits s.table t₂.table := htab.trans hct
+        have hsup₂ : t₂.support = s.support :=
+          hw₂.support.trans ((combine_support hcomb).trans (hw₁.support.trans hsup))
         rw [← hres₁] at hgrow
-        have htested : Tested context limits index basis s.table queue.resolved ps p c :=
-          ⟨next, t₁, t₂, hw₁.table.trans htab, hgrow, hchain⟩
+        have htested : Tested context limits index basis s.table t₂.table queue.resolved ps
+            ⟨p.left, p.right, lcm, p.sugar, p.priority⟩ c :=
+          ⟨next, t₁, t₁', t₂, by rw [hw₁.table]; exact htab, hcomb, hgrow, hchain,
+            by rw [hw₂.table]; exact .refl _⟩
+        generalize hpair : (⟨p.left, p.right, lcm, p.sugar, p.priority⟩ : CriticalPair) = pair at hbody htested
+        have hmp' : toMultiset qu.heap = queued pair ::ₘ toMultiset next.heap := by
+          rw [← hpair]; exact hmp
+        have hpp : pair.priority = p.priority := by rw [← hpair]
+        have mono₂ : ∀ {T : MonomialTable}, Combines limits t₂.table T →
+            (∀ j (hj : j < ps.length), ps[j].2 ≠ .keep ∧
+              Tested context limits index basis s.table T queue.resolved (ps.take j) ps[j].1 ps[j].2) ∧
+            (∀ q ∈ sel, ∃ j ≤ ps.length,
+              Tested context limits index basis s.table T queue.resolved (ps.take j) q .keep) ∧
+            Tested context limits index basis s.table T queue.resolved ps pair c := fun hT =>
+          ⟨fun j hj => (hps j hj).imp_right fun h => Tested.mono h (hct.trans hT),
+            fun q hq => (hkeep q hq).imp fun _ h => h.imp_right fun h => Tested.mono h (hct.trans hT),
+            Tested.mono htested hT⟩
         cases c with
         | keep =>
           dsimp only at hbody
           simp only [pure_ok] at hbody
           obtain ⟨rfl, rfl⟩ := hbody
-          have hsplit' := split_push hsplit hmp
+          obtain ⟨hps', hkeep', htested'⟩ := mono₂ (.refl _)
+          have hsplit' := split_push hsplit hmp'
           refine ⟨hwf₁ hwf, fun o => hord₁ (hord o), hact₁.trans hact, hlds₁.trans hlds,
             hfro₁.trans hfro, htab₂,
-            hsup₂, ⟨ps, hsplit', hps, hgrow, ?_⟩, ?_, by simp,
+            hsup₂, ⟨ps, hsplit', hps', hgrow, ?_⟩, ?_, by simp,
             fun _ hne => card_lt hsplit' (.inl (by simp)) hne⟩
           · intro q hq
             rcases Array.mem_push.1 hq with hq | rfl
-            · exact hkeep q hq
-            · exact ⟨ps.length, le_rfl, by rw [List.take_length]; exact htested⟩
+            · exact hkeep' q hq
+            · exact ⟨ps.length, le_rfl, by rw [List.take_length]; exact htested'⟩
           · intro d' hd'
             simp only [Option.some.injEq] at hd'
             subst hd'
             refine ⟨by simp, fun q hq => ?_⟩
             rcases Array.mem_push.1 hq with hq | rfl
             · exact hsel p hfp q hq
-            · rfl
+            · exact hpp
         | resolved =>
           dsimp only at hbody
           simp only [bind_ok] at hbody
@@ -785,28 +863,30 @@ theorem select_ok {context : Context} {limits : Limits} {queue queue' : PairQueu
           simp only [modify_ok] at hmod
           subst hmod
           obtain ⟨rfl, hw₃, -⟩ := resolve_ok hres
-          have hsplit' := split_prune (c := .resolved) hsplit hmp
+          obtain ⟨hps', hkeep', htested'⟩ := mono₂ (T := t₃.table) (by rw [hw₃.table]; exact .refl _)
+          have hsplit' := split_prune (c := .resolved) hsplit hmp'
           refine ⟨hwf₁ hwf, fun o => hord₁ (hord o), hact₁.trans hact, hlds₁.trans hlds,
             hfro₁.trans hfro,
-            hw₃.table.trans htab₂, hw₃.support.trans hsup₂,
-            ⟨ps ++ [(p, .resolved)], hsplit', ?_, ?_, fun q hq => keep_push (Q := fun pre =>
-              Tested context limits index basis s.table queue.resolved pre q .keep) (hkeep q hq)⟩,
+            by rw [hw₃.table]; exact htab₂, hw₃.support.trans hsup₂,
+            ⟨ps ++ [(pair, .resolved)], hsplit', ?_, ?_, fun q hq => keep_push (Q := fun pre =>
+              Tested context limits index basis s.table t₃.table queue.resolved pre q .keep)
+                (hkeep' q hq)⟩,
             hpri, hnone, fun _ hne => card_lt hsplit' (.inr (.inl (by simp))) hne⟩
           · exact indexed_push (P := fun (pre : List (CriticalPair × PairCriterion))
               (x : CriticalPair × PairCriterion) => x.2 ≠ PairCriterion.keep ∧
-              Tested context limits index basis s.table queue.resolved pre x.1 x.2) hps
-              ⟨fun h => PairCriterion.noConfusion h, htested⟩
+              Tested context limits index basis s.table t₃.table queue.resolved pre x.1 x.2) hps'
+              ⟨fun h => PairCriterion.noConfusion h, htested'⟩
           · intro k
             simp only [mem_insert_iff, hgrow k, List.mem_append, List.mem_singleton]
             constructor
             · rintro (rfl | h | ⟨x, hx, hxr, rfl⟩)
-              · exact .inr ⟨(p, .resolved), .inr rfl, rfl, rfl⟩
+              · exact .inr ⟨(pair, .resolved), .inr rfl, rfl, by rw [← hpair]⟩
               · exact .inl h
               · exact .inr ⟨x, .inl hx, hxr, rfl⟩
             · rintro (h | ⟨x, hx | rfl, hxr, rfl⟩)
               · exact .inr (.inl h)
               · exact .inr (.inr ⟨x, hx, hxr, rfl⟩)
-              · exact .inl rfl
+              · exact .inl (by rw [← hpair])
         | proper =>
           dsimp only at hbody
           simp only [bind_ok] at hbody
@@ -815,16 +895,18 @@ theorem select_ok {context : Context} {limits : Limits} {queue queue' : PairQueu
           obtain ⟨rfl, rfl⟩ := hbody
           simp only [modify_ok] at hmod
           subst hmod
-          have hsplit' := split_prune (c := .proper) hsplit hmp
+          obtain ⟨hps', hkeep', htested'⟩ := mono₂ (.refl _)
+          have hsplit' := split_prune (c := .proper) hsplit hmp'
           refine ⟨hwf₁ hwf, fun o => hord₁ (hord o), hact₁.trans hact, hlds₁.trans hlds,
             hfro₁.trans hfro,
-            htab₂, hsup₂, ⟨ps ++ [(p, .proper)], hsplit', ?_, ?_, fun q hq => keep_push (Q := fun pre =>
-              Tested context limits index basis s.table queue.resolved pre q .keep) (hkeep q hq)⟩,
+            htab₂, hsup₂, ⟨ps ++ [(pair, .proper)], hsplit', ?_, ?_, fun q hq => keep_push (Q := fun pre =>
+              Tested context limits index basis s.table t₂.table queue.resolved pre q .keep)
+                (hkeep' q hq)⟩,
             hpri, hnone, fun _ hne => card_lt hsplit' (.inr (.inl (by simp))) hne⟩
           · exact indexed_push (P := fun (pre : List (CriticalPair × PairCriterion))
               (x : CriticalPair × PairCriterion) => x.2 ≠ PairCriterion.keep ∧
-              Tested context limits index basis s.table queue.resolved pre x.1 x.2) hps
-              ⟨fun h => PairCriterion.noConfusion h, htested⟩
+              Tested context limits index basis s.table t₂.table queue.resolved pre x.1 x.2) hps'
+              ⟨fun h => PairCriterion.noConfusion h, htested'⟩
           · intro k
             simp only [hgrow k, List.mem_append, List.mem_singleton]
             constructor
