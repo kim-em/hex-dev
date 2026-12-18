@@ -160,6 +160,61 @@ instance [Add R] [Mul R] [Zero R] [BEq R] [LawfulBEq R] :
     Mul (MvPoly n R cmp) where
   mul := mul
 
+section Ticked
+
+universe v
+
+variable [Add R] [Mul R] [Zero R] {m : Type u → Type v} [Monad m]
+
+/-- `mulBox` in a monad: the same branch, with `tick` run before each row of the dense
+accumulation (`DenseMul.mulDenseM`) or each batch of heap products
+(`HeapMul.mulHeapM`). -/
+def mulBoxM (tick : m PUnit) (p q : MvPoly n R cmp) : m (MvPoly n R cmp) :=
+  let ds := DenseMul.box p q
+  let cells := DenseMul.size ds.toList
+  if cells < p.termCount * q.termCount ∧ cells ≤ 2 ^ 22 then
+    DenseMul.mulDenseM tick ds p q
+  else
+    HeapMul.mulHeapM tick p q
+
+theorem mulBoxM_id (p q : MvPoly n R cmp) :
+    Id.run (mulBoxM (pure PUnit.unit) p q) = mulBox p q := by
+  unfold mulBoxM mulBox
+  dsimp only
+  split
+  · exact DenseMul.mulDenseM_id _ p q
+  · exact HeapMul.mulHeapM_id p q
+
+/-- `p * q` in a monad, running `tick` between bounded parts of the product: before each
+row of coefficient products in the dense branch (`mulBoxM`), before each batch of `1024`
+products in the heap branch (and once more when their count is a multiple of `1024`), and
+once for a product with fewer than `32` term products or a single-term factor. Before the
+first tick and after the last, each branch also does work bounded, for a fixed number of
+variables, by the number of term products up to a logarithmic factor: computing the box,
+allocating and reading out its cells (the dense branch is used only with fewer cells than
+term products, and at most `2 ^ 22`), encoding the terms, building the heap, and
+normalizing or sorting the result. A coefficient product itself, such as one bignum
+multiplication, is not divided. If the heap branch rejects its product stream or output,
+which a monomial order prevents, it sorts all term products without ticks. On the shared
+host, squaring an 8191-term integer polynomial in two variables (total degree 127, 32445
+product terms) takes about 13 s compiled, with at most about 10 ms between ticks. -/
+def mulM (tick : m PUnit) (p q : MvPoly n R cmp) : m (MvPoly n R cmp) :=
+  if p.termCount * q.termCount < 32 || p.termCount == 1 || q.termCount == 1 then do
+    tick
+    pure (ofTerms (DenseMul.products p q))
+  else
+    mulBoxM tick p q
+
+theorem mulM_id (p q : MvPoly n R cmp) : Id.run (mulM (pure PUnit.unit) p q) = p * q := by
+  change _ = mul p q
+  rw [mul_eq_fast]
+  unfold mulM mulFast
+  split
+  · rfl
+  · exact mulBoxM_id p q
+
+end Ticked
+
 /-- Multiplicative identity. -/
 def one [Zero R] [One R] [BEq R] [LawfulBEq R] : MvPoly n R cmp :=
   C 1

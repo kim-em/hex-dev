@@ -187,6 +187,60 @@ variable. -/
 def prod [One R] [Mul R] (x : Fin n → R) (m : Mono n) : R :=
   (List.finRange n).foldl (fun acc i => acc * powBySq (x i) m[i]) 1
 
+section Ticked
+
+universe u v
+
+variable {R : Type u} [One R] [Mul R] {m : Type u → Type v} [Monad m]
+
+/-- `powBySq` in a monad, running `tick` before each squaring and each multiplication
+by the base. -/
+def powBySqM (tick : m PUnit) (a : R) : Nat → m R
+  | 0 => pure 1
+  | k + 1 => do
+      let q ← powBySqM tick a ((k + 1) / 2)
+      tick
+      let q2 := q * q
+      if (k + 1) % 2 = 0 then pure q2 else do
+        tick
+        pure (q2 * a)
+termination_by k => k
+decreasing_by omega
+
+theorem powBySqM_id (a : R) (k : Nat) :
+    Id.run (powBySqM (pure PUnit.unit) a k) = powBySq a k := by
+  induction k using Nat.strongRecOn with
+  | _ k ih =>
+    cases k with
+    | zero => rw [powBySqM, powBySq]; rfl
+    | succ k =>
+      rw [powBySqM, powBySq]
+      have h := ih ((k + 1) / 2) (by omega)
+      simp only [Id.run] at h ⊢
+      simp only [bind, pure] at h ⊢
+      rw [h]
+
+/-- `prod` in a monad, running `tick` before each multiplication, including those
+inside `powBySqM`. -/
+def prodM (tick : m PUnit) (x : Fin n → R) (e : Mono n) : m R :=
+  (List.finRange n).foldlM (fun acc i => do
+    let p ← powBySqM tick (x i) e[i]
+    tick
+    pure (acc * p)) 1
+
+theorem prodM_id (x : Fin n → R) (e : Mono n) :
+    Id.run (prodM (pure PUnit.unit) x e) = prod x e := by
+  unfold prodM prod
+  generalize (1 : R) = init
+  induction (List.finRange n) generalizing init with
+  | nil => rfl
+  | cons i l ih =>
+    simp only [List.foldlM_cons, List.foldl_cons]
+    rw [← ih, ← powBySqM_id]
+    rfl
+
+end Ticked
+
 /-- Plain lexicographic comparison, with the first variable most
 significant. -/
 def lex (a b : Mono n) : Ordering :=
