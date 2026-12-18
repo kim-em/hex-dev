@@ -8,20 +8,21 @@ witness is a **Sturm count**: the sign-variation difference of the
 Sturm chain of `p` evaluated at the two endpoints, which counts the
 roots in the interval exactly.
 
-Isolation runs two engines over the same output type:
+Two isolation engines share the same output type:
 
 - a **Descartes search** (Collins-Akritas bisection: Descartes' rule
-  of signs applied to Möbius transforms of `p`), which is fast but
-  whose termination bound is not certified here, and
+  of signs applied to Möbius transforms of `p`), which is fast and is
+  the default driver `ZPoly.isolateRealRoots?`, and
 - a **Sturm search** (bisection on exact Sturm counts), which is
-  slower per node but provably terminates at a computable depth.
+  slower per node and is kept as an independent engine.
 
 Every emitted isolation carries a Sturm-count witness regardless of
 which engine found it, and every full output is checked against the
 exact total root count. The Descartes engine therefore contributes
-speed and no trust. The correctness and completeness theorems in
+speed and no trust. The correctness theorems in
 [hex-real-roots-theory](https://github.com/leanprover/hex-real-roots-theory) rest on Sturm
-counts alone.
+counts alone; the default driver's completeness rests on the Descartes
+engine's termination theorem `isolateDescartes?_isSome`.
 
 The companion library to [hex-roots](https://github.com/leanprover/hex-roots) (complex root
 isolation): the same conventions for dyadic data, exact witness
@@ -481,24 +482,28 @@ engine trusts neither: every candidate is certified by computing its
 Sturm count, and a candidate whose count is not `1` aborts the engine
 with `none`. Bisection past `isolationDepth p` also returns `none`,
 as does a failed final `complete` check. The classical analysis says
-none of these happen (see "Termination"), but nothing here depends on
-that: the Descartes engine is a search heuristic wrapped in Sturm
+none of these happen (see "Termination"); the driver's completeness rests
+on that, but the soundness of returned certificates does not: the Descartes engine is a search heuristic wrapped in Sturm
 certificates, and it carries **no proof obligations** in the
 companion beyond its termination theorem `isolateDescartes?_isSome`.
 
 The per-node cost is one Möbius transform (`O(n²)` integer
 operations via Taylor shift) against the Sturm engine's full chain
-evaluation, which is why this engine runs first.
+evaluation, which is why this engine is the driver.
 
 ## The driver
 
 ```lean
 def ZPoly.isolateRealRoots? (p : ZPoly) : Option (RealRootIsolations p) :=
-  ZPoly.isolateDescartes? p <|> ZPoly.isolateSturm? p
+  ZPoly.isolateDescartes? p
 ```
 
-The companion proves `ZPoly.isolateRealRoots? p ≠ none` for nonzero squarefree
-`p` (through the Sturm engine).
+The Descartes engine is the single default driver. The companion proves
+`ZPoly.isolateRealRoots? p ≠ none` for nonzero squarefree `p` from the
+Descartes engine's completeness `isolateDescartes?_isSome`. The Sturm engine
+`ZPoly.isolateSturm?` stays public, with its own completeness theorem
+`isolateSturm?_isSome`, as the independent engine for conformance and the
+cross-engine bench comparison.
 
 `HexRealRoots/Tick.lean` gives interruptible forms of the drivers:
 `ZPoly.isolateRealRootsM`, `ZPoly.isolateDescartesM` and
@@ -548,10 +553,8 @@ is required. What the depth budget *suffices for* differs:
   two roots, and a lone non-real root there is excluded because the
   region is symmetric about the real axis (conjugate pairs), so the
   outside-sector count stays `≤ 1` and hence the variation count `≤ 1`.
-  This is now a theorem of the companion
-  (`isolateDescartes?_isSome`): it retires the Sturm fallback from the
-  runtime story, though no other theorem depends on it and the driver's
-  completeness never waited for it.
+  This is a theorem of the companion (`isolateDescartes?_isSome`), and
+  the driver's completeness `isolateRealRoots?_isSome` rests on it.
 
 Note the separation quantity is over **complex** roots in both cases.
 A real-gap bound is not enough for the Descartes engine: a conjugate
@@ -668,7 +671,7 @@ re-refine from a stored coarse representative. See
 
 ## Design choices not taken
 
-- **A single engine.** Sturm alone is provably complete but pays a
+- **An uncertified search engine.** Sturm alone is provably complete but pays a
   full chain evaluation per bisection node. Descartes alone is fast,
   but its termination proof needs the two-circle theorem, and its
   soundness would need Descartes' rule of signs. Running Descartes
@@ -750,10 +753,11 @@ certified complex-root balls, FLINT/Arb), in
 `scripts/oracle/realroots_flint.py`.
 
 The Descartes engine's termination is carried by
-`isolateDescartes?_isSome`, so the suite tests that engine only on its
-input contract (`none` on zero and non-squarefree input) and on the
-`mobiusTransform`/`descartesVar` transforms. `EmitFixtures` emits from
-`ZPoly.isolateRealRoots?`.
+`isolateDescartes?_isSome`. The per-fixture checks run through the default
+driver `ZPoly.isolateRealRoots?`, which is that engine and which `EmitFixtures`
+emits from; the suite also tests `ZPoly.isolateDescartes?` directly on its input
+contract (`none` on zero and non-squarefree input) and on the
+`mobiusTransform`/`descartesVar` transforms.
 
 ## Complexity contract
 

@@ -47,13 +47,13 @@ the correctness.
 
 The per-node cost is one Möbius transform (`O(n²)` integer operations via
 Taylor shift) versus the Sturm engine's full chain evaluation, which is why
-this engine runs first in `ZPoly.isolateRealRoots?`. The companion theorem
+this engine is `ZPoly.isolateRealRoots?`. The companion theorem
 `isolateDescartes?_isSome` (the Obreshkoff two-circle theorem;
 Krandick–Mehlhorn 2006) says none of the `none` outcomes happen for nonzero
 square-free input at this depth budget — in particular a non-real conjugate
 pair can keep `V` at `2` on intervals near its real part until the width
 shrinks to the order of its imaginary part, which the depth budget reaches.
-No other theorem depends on that statement.
+The driver's completeness `isolateRealRoots?_isSome` rests on it.
 
 Everything is exact integer and dyadic arithmetic. The only rational
 computation is the `SquareFreeRat` input test, which classifies whether a
@@ -140,10 +140,9 @@ means a candidate's Sturm count was not `1`,
 an interval bisected past the depth budget, or the emitted total disagreed
 with `ZPoly.rootCount p`. The companion theorem `isolateDescartes?_isSome`
 (the Obreshkoff two-circle theorem) says none of them happen for nonzero square-free
-input at this budget, so the driver's completeness — established through the
-Sturm engine — never waits on it. The per-node cost is one `O(n²)` Möbius
-transform against the Sturm engine's full chain evaluation, which is why this
-engine runs first in `ZPoly.isolateRealRoots?`. -/
+input at this budget; the driver's completeness rests on it. The per-node cost
+is one `O(n²)` Möbius transform against the Sturm engine's full chain
+evaluation, which is why this engine is `ZPoly.isolateRealRoots?`. -/
 def ZPoly.isolateDescartes? (p : ZPoly) : Option (RealRootIsolations p) :=
   match p.degree? with
   | none => none

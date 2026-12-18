@@ -49,10 +49,9 @@ squarefreeness is needed at the call site.
 tag := "hex-real-roots-core"
 %%%
 
-The computational package exposes {name}`Hex.ZPoly.isolateRealRoots?`, which tries Descartes
-search before falling back to Sturm bisection. The
-{name}`Hex.ZPoly.isolateDescartes?` and {name}`Hex.ZPoly.isolateSturm?` variants select one
-engine explicitly; {name}`Hex.ZPoly.rootCount` and {name}`Hex.ZPoly.sturmCount` expose the
+The computational package exposes {name}`Hex.ZPoly.isolateRealRoots?`, which runs the
+Descartes search. The {name}`Hex.ZPoly.isolateDescartes?` and
+{name}`Hex.ZPoly.isolateSturm?` variants select one engine explicitly; {name}`Hex.ZPoly.rootCount` and {name}`Hex.ZPoly.sturmCount` expose the
 exact counting operations. These functions run in native Lean and need no
 external oracle at runtime.
 
@@ -210,7 +209,7 @@ not a field of the structure. Reading the refined endpoints back is still
 tag := "hex-real-roots-squarefree"
 %%%
 
-Sturm isolation needs a squarefree polynomial, but the user never has to
+Certified isolation needs a squarefree polynomial, but the user never has to
 supply one. When the input has repeated roots the elaborator isolates its
 squarefree core and transports the certificate back to the original
 polynomial, so a polynomial like `(x − 1)²(x − 3)` isolates as its two

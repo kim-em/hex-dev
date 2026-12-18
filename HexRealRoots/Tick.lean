@@ -31,7 +31,7 @@ need. Polling is cooperative. Between two ticks there remain linear passes
 part) and, at each interval, the Sturm-chain sign evaluations, whose cost is
 the total size of the chain: quadratic in the degree for a full chain. The
 ordering check of `assemble?`, quadratic in the number of roots, runs after the
-last tick. The pure drivers and their proofs are unchanged.
+last tick. Each ticked driver agrees with its pure form (`fooM_id`).
 -/
 namespace Hex
 
@@ -305,20 +305,14 @@ theorem ZPoly.isolateSturmM_id (p : ZPoly) :
         simp only [hsq, ↓reduceIte]
         rfl
 
-/-- `ZPoly.isolateRealRoots?`: the ticked Descartes engine, falling back to
-the ticked Sturm engine on its `none`. -/
+/-- `ZPoly.isolateRealRoots?`: the ticked Descartes engine. -/
 def ZPoly.isolateRealRootsM (tick : m Unit) (p : ZPoly) :
-    m (Option (RealRootIsolations p)) := do
-  match ← ZPoly.isolateDescartesM tick p with
-  | some r => pure (some r)
-  | none => ZPoly.isolateSturmM tick p
+    m (Option (RealRootIsolations p)) :=
+  ZPoly.isolateDescartesM tick p
 
 theorem ZPoly.isolateRealRootsM_id (p : ZPoly) :
     Id.run (ZPoly.isolateRealRootsM (pure ()) p) = ZPoly.isolateRealRoots? p := by
   unfold ZPoly.isolateRealRootsM ZPoly.isolateRealRoots?
-  rw [← ZPoly.isolateDescartesM_id, ← ZPoly.isolateSturmM_id]
-  obtain ⟨r, hr⟩ : ∃ r, ZPoly.isolateDescartesM (m := Id) (pure ()) p = pure r := ⟨_, rfl⟩
-  simp only [Id.run, hr, pure_bind]
-  cases r <;> rfl
+  exact ZPoly.isolateDescartesM_id p
 
 end Hex

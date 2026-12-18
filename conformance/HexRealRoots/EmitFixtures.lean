@@ -34,9 +34,9 @@ Operations covered:
   polynomial and non-square-free inputs), where the driver declines.
 
 Records are emitted from the single top-level driver `Hex.ZPoly.isolateRealRoots? p`.
-`ZPoly.isolateRealRoots?` is Descartes-first and
-`HexRealRootsTheory.isolateDescartes?_isSome` makes the Descartes engine total on
-nonzero square-free input, so there its output is exactly the Descartes engine's.
+`ZPoly.isolateRealRoots?` is the Descartes engine, which
+`HexRealRootsTheory.isolateDescartes?_isSome` makes total on nonzero square-free
+input.
 
 **ci tier.**  Thirty degree-15 polynomials with coefficients in
 `[−9, 9]` drawn from the POSIX `rand` LCG
@@ -84,7 +84,7 @@ private def emitCase (id : String) (coeffs : List Int) (squarefree : Bool) : IO 
       emitResult lib id "isolations" (intMatrixValue (isoRows r))
     | none =>
       throw <| IO.userError
-        s!"{lib}/{id}: ZPoly.isolateRealRoots? fell back to none on a square-free input"
+        s!"{lib}/{id}: ZPoly.isolateRealRoots? returned none on a square-free input"
   else
     match ZPoly.isolateRealRoots? p with
     | none =>

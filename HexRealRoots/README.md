@@ -31,7 +31,7 @@ def p : ZPoly := DensePoly.ofCoeffs #[-2, 0, 0, 0, 1]
 
 # Functionality
 
-- `Hex.ZPoly.isolateRealRoots?` tries the Descartes search first and falls back to Sturm.
+- `Hex.ZPoly.isolateRealRoots?` is the default driver: the Descartes search.
 - `Hex.ZPoly.isolateSturm?` runs direct Sturm bisection.
 - `Hex.ZPoly.isolateDescartes?` runs only the Descartes search, while still
   certifying every emitted interval with Sturm.
@@ -79,8 +79,9 @@ themselves.
 # Verification
 
 Descartes' rule of signs gives a fast search heuristic. Sturm counts provide
-the trust boundary and the total fallback. Every candidate interval—regardless
-of which engine found it—is accepted only after an exact Sturm check, and the
+the trust boundary, and direct Sturm bisection remains available as an
+independent engine. Every candidate interval—regardless of which engine found
+it—is accepted only after an exact Sturm check, and the
 final array is checked against the exact total count. Descartes contributes
 speed, not trust.
 

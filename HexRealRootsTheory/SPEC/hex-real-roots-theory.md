@@ -12,18 +12,18 @@ Theory companion for [hex-real-roots](https://github.com/leanprover/hex-real-roo
 witness implies a unique real root in its half-open interval, and a
 `RealRootIsolations` value captures every real root exactly once) and
 **completeness** of the driver (`ZPoly.isolateRealRoots? p ≠ none` for nonzero
-squarefree `p`, through the Sturm engine), and termination of the
-Descartes engine alone (the two-circle theorem), on which nothing else
-depends.
+squarefree `p`, from termination of the Descartes engine, the two-circle
+theorem), and completeness of the Sturm engine on its own.
 
-**Scope.** The theorem everything rests on is **Sturm's theorem**,
+**Scope.** The theorem soundness rests on is **Sturm's theorem**,
 which Mathlib does not have (it is on the 1000+-theorems target
 list). The formalisation is well-trodden elsewhere: Isabelle has
 Eberl's Sturm entry and Li's Sturm-Tarski entry in the AFP, and
 Coq/MathComp has the Cohen-Mahboubi real-closed-field development.
 The proof is elementary real analysis over `ℝ[X]`: local sign
 behaviour of the chain at finitely many points, with no complex
-analysis anywhere in the load-bearing path. The development is
+analysis. The default driver's completeness additionally uses the
+two-circle theorem below, which reasons about complex roots. The development is
 organised as a self-contained slice over `Polynomial ℝ` with no
 `HexRealRoots` dependence, so it can be contributed to Mathlib once
 exercised here.
@@ -473,10 +473,10 @@ calculations) is proved here, in `Separation.lean`, against
     count 0 or 1, so the worklist drains and the totals match. -/
 theorem isolateSturm?_isSome (p : ZPoly) (hp0 : p ≠ 0)
     (hp : SquareFreeRat p) : (Hex.ZPoly.isolateSturm? p).isSome
-
-theorem isolateRealRoots?_isSome (p : ZPoly) (hp0 : p ≠ 0)
-    (hp : SquareFreeRat p) : (Hex.ZPoly.isolateRealRoots? p).isSome
 ```
+
+The driver's `isolateRealRoots?_isSome` has the same hypotheses and is proved
+from the Descartes engine's `isolateDescartes?_isSome` below.
 
 Note this argument needs only the real-pair instances of
 `sepPrec_separates` (distinct real roots are at least
@@ -525,8 +525,8 @@ theorem isolateDescartes?_isSome (p : ZPoly) (hp0 : p ≠ 0)
 
 Proven in `TwoCircle.lean`; with it the companion is fully
 `sorry`-free. The Descartes engine alone returns `some` on every
-nonzero square-free input, so the runtime never falls back to the
-Sturm engine.
+nonzero square-free input. Since `ZPoly.isolateRealRoots?` is that engine,
+`isolateRealRoots?_isSome` follows from it, also in `TwoCircle.lean`.
 
 Prerequisite: the **Obreshkoff two-circle theorem**, in its correct
 *λ-graded* form (Obreschkoff 1963; Krandick-Mehlhorn 2006,
@@ -564,11 +564,10 @@ Status and boundaries:
   proof (Obreschkoff 1963; Krandick-Mehlhorn 2006, Eigenwillig 2008)
   runs by induction on multiplying in linear and conjugate-quadratic
   factors, with sector inequalities on coefficient sequences.
-- **Nothing else depends on it.** `isolateRealRoots?_isSome`, all soundness
-  theorems, and hex-rcf's decision procedure are proved without it;
-  its value is to retire the Sturm fallback path from the trusted
-  runtime story. The conformance suite does not re-test it per
-  fixture.
+- **The driver's completeness depends on it.** `isolateRealRoots?_isSome`
+  is a corollary; the soundness theorems and `isolateSturm?_isSome` are
+  proved without it. Conformance exercises the engine per fixture
+  through the default driver.
 - Like the Sturm slice, the sector/region/parity development is stated
   against `Polynomial ℝ`/`ℂ` with no `HexRealRoots` dependence, ready
   as a Mathlib contribution in its own right.
@@ -897,10 +896,10 @@ HexRealRootsTheory/
   IsolateRoots.lean    -- IsolatedRealRoots, its constructors, the
                           bridge tactic, and the isolate_roots
                           term elaborator
-  Drivers.lean         -- isolateSturm?_isSome, isolateRealRoots?_isSome,
-                          refine1_isolates_same
+  Drivers.lean         -- isolateSturm?_isSome, refine1_isolates_same
   SimpleRealRoot.lean  -- overlaps_iff_same_root, toReal, sameRoot_iff
-  TwoCircle.lean       -- isolateDescartes?_isSome (the two-circle theorem)
+  TwoCircle.lean       -- isolateDescartes?_isSome (the two-circle theorem),
+                          isolateRealRoots?_isSome
 ```
 
 `conformance/HexRealRootsTheory/Conformance.lean`: `#guard`-style

@@ -38,9 +38,9 @@ structurally different families, never a single happy-path shape:
 
 `compare runIsolateDescartesFirst runIsolateSturm` (shared
 `well-separated-products` domain) is the intentional cross-engine equivalence
-check: `ZPoly.isolateRealRoots?` runs Descartes-first, `ZPoly.isolateSturm?` is the certified
-fallback, and both must hash-agree on the isolation endpoints at every common
-degree.
+check: `ZPoly.isolateRealRoots?` is the Descartes engine, `ZPoly.isolateSturm?` is the
+independent Sturm engine, and both must hash-agree on the isolation endpoints at
+every common degree.
 
 External comparator: SageMath `real_roots` / python-flint (the SPEC's oracle
 role list) is structurally different (approximate/native vs the certified
@@ -185,7 +185,7 @@ def runIsolateChebyshev (p : ZPoly) : Int := isolationsChecksum (ZPoly.isolateRe
 /-- `ZPoly.isolateRealRoots?` on the Mignotte worst-case polynomial. -/
 def runIsolateMignotte (p : ZPoly) : Int := isolationsChecksum (ZPoly.isolateRealRoots? p)
 
-/-- `ZPoly.isolateRealRoots?` (Descartes-first) on the shared compare domain. -/
+/-- `ZPoly.isolateRealRoots?` (the Descartes engine) on the shared compare domain. -/
 def runIsolateDescartesFirst (p : ZPoly) : Int := isolationsChecksum (ZPoly.isolateRealRoots? p)
 
 /-- `ZPoly.isolateSturm?` (certified engine) on the shared compare domain. -/
@@ -285,7 +285,7 @@ setup_benchmark runIsolateMignotte n => n ^ 3
     signalFloorMultiplier := 1.0
   }
 
-/- Compare leg (Descartes-first `ZPoly.isolateRealRoots?`). Shared `well-separated-products`
+/- Compare leg (the Descartes engine `ZPoly.isolateRealRoots?`). Shared `well-separated-products`
 domain with `runIsolateSturm`; same `O(n⁴)` textbook model as
 `runIsolateWellSep` since it is the same driver on the same inputs. -/
 -- Declared cost-model: worst-case O(n^4) integer operations, textbook Descartes bisection.
@@ -306,7 +306,7 @@ total degree `O(n²)` — and the primitive chain's coefficients grow to `O(n·h
 bits (SPEC §"Complexity contract"), so each node's bignum evaluation carries an
 extra factor of `O(n)` over the Descartes engine's bounded-coefficient Möbius
 transform: `O(n²)` nodes × `O(n²)` Horner × `O(n)` bit-growth = `O(n⁵)`. This
-super-`O(n⁴)` cost is exactly why `ZPoly.isolateRealRoots?` runs Descartes first; the compare's
+super-`O(n⁴)` cost is exactly why `ZPoly.isolateRealRoots?` is the Descartes engine; the compare's
 relative-timing summary makes the gap concrete. -/
 -- Declared cost-model: O(n^5) bit-operations, full-chain-per-node Sturm bisection with O(n·h) coefficient growth.
 setup_benchmark runIsolateSturm n => n ^ 5

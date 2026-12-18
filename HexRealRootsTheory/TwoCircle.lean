@@ -24,15 +24,17 @@ import all HexRealRoots.Var
 import all HexRealRoots.Mobius
 import all HexRealRoots.Prec
 import all HexRealRoots.IsolateDescartes
+import all HexRealRoots.Isolate
 
 public section
 
 /-!
-# The Descartes engine never falls back (the two-circle termination theorem)
+# The Descartes engine succeeds on nonzero squarefree input (the two-circle termination theorem)
 
 This module proves `isolateDescartes?_isSome`: the *Descartes* isolation engine
-alone returns `some` on every nonzero square-free input, so the runtime never
-needs the Sturm fallback.
+alone returns `some` on every nonzero square-free input. The driver
+`ZPoly.isolateRealRoots?` is that engine, so its completeness
+`isolateRealRoots?_isSome` follows here.
 
 ## What the two-circle theorem actually says
 
@@ -600,8 +602,7 @@ private theorem isolateDescartes?_isSome_of_degree_zero (hd : p.degree? = some 0
 
 /-- **The Descartes engine succeeds on nonzero square-free input.**
 For nonzero `p` passing the executable `SquareFreeRat` test,
-`ZPoly.isolateDescartes? p ≠ none`, so the runtime never falls back to the Sturm
-engine.
+`ZPoly.isolateDescartes? p ≠ none`.
 
 Positive degree is the real content (`isolateDescartes?_isSome_of_degree_pos`,
 the two-circle termination argument); a nonzero constant certifies through the
@@ -615,6 +616,14 @@ theorem isolateDescartes?_isSome (p : Hex.ZPoly) (hp0 : p ≠ 0)
     · exact isolateDescartes?_isSome_of_degree_zero hd
     · exact isolateDescartes?_isSome_of_degree_pos
         (by simp [Hex.DensePoly.natDegree_eq_degree?_getD, hd]) hp
+
+/-- **The top-level driver succeeds on nonzero squarefree input.**
+`ZPoly.isolateRealRoots?` is the Descartes engine, so this is
+`isolateDescartes?_isSome`. -/
+theorem isolateRealRoots?_isSome (p : Hex.ZPoly) (hp0 : p ≠ 0)
+    (hp : Hex.ZPoly.SquareFreeRat p) : (Hex.ZPoly.isolateRealRoots? p).isSome := by
+  unfold Hex.ZPoly.isolateRealRoots?
+  exact isolateDescartes?_isSome p hp0 hp
 
 end
 
