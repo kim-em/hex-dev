@@ -151,6 +151,22 @@ instance (priority := low) {m : Type → Type} [Monad m] : Factorizer m :=
 
 instance {ε : Type} : Factorizer (EIO ε) := ⟨Poly.factorsEIO⟩
 
+/-- The largest dense coefficient array that `Poly.coeffsIn` allocates for a polynomial of
+`φ`: the maximum, over its atoms' terms and coordinates `k`, of the exponent of `x_k` plus one,
+which is `Poly.degIn k p + 1` at the largest; `0` when `φ` has no nonconstant term. The
+tactics compare it with `Hex.Reflect.denseLimit` before they search. -/
+def denseSize (φ : RealFormula.QF n) : Nat :=
+  φ.polys.foldl (fun acc p => p.termsList.foldl (fun acc t =>
+    t.1.toArray.foldl (fun acc e => if e == 0 then acc else max acc (e + 1)) acc) acc) 0
+
+/-- The name of the guard on `denseSize`. -/
+def denseName : String := "dense coefficients (uninterruptible-evaluation guard)"
+
+/-- The decline when `φ`'s `denseSize` exceeds `limit`, or `none`. -/
+def denseDecline? (limit : Nat) (φ : RealFormula.QF n) : Option String :=
+  let r := denseSize φ
+  if r ≤ limit then none else some s!"{denseName} exceeded: limit {limit}, requested {r}"
+
 /-- `List.flatMapM` in `Id` is `List.flatMap`. -/
 theorem idRun_flatMapM {α β : Type} (f : α → Id (List β)) (l : List α) :
     Id.run (l.flatMapM f) = l.flatMap (fun a => Id.run (f a)) := by

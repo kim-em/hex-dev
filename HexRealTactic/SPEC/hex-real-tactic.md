@@ -616,6 +616,10 @@ attempt that stops at one. The uninterruptible-evaluation guards
 compiled calls (see [hex-coverings](../../HexCoverings/SPEC/hex-coverings.md#search-termination-and-fall-through)),
 and `virtual_subst` keeps `maxNodes` and `maxTerms` (a block whose every
 binder is estimated to exceed them declines with `sizeEstimate`).
+The guard `dense coefficients` of `nra` and `cad` declines, before any search
+or projection, an input whose dense coefficient arrays would exceed
+`Hex.Reflect.denseLimit`, the heartbeat limit in Core's units (the default's
+under `maxHeartbeats 0`).
 
 On the 53 real-tactic sweep instances at the default `maxHeartbeats`
 (paired AB/BA trials, one pinned CPU each, 900 s), removing the budgets

@@ -140,6 +140,12 @@ def certificate {n : Nat} (cfg : Config) (φ : Prenex n) (ψ : QF n) (truth : Bo
   let refute (verdict : String) : MetaM Unit := do
     if let some msg ← Reify.undecided? "cad" m!"{verdict}" dropped then throwError msg
     throwError "cad: {verdict}"
+  -- Projection allocates `degIn k p + 1` dense coefficients in one step, which no heartbeat
+  -- check interrupts.
+  let limit := Hex.Reflect.denseLimit (← readThe Core.Context).maxHeartbeats
+  if let some e := (Hex.Coverings.denseDecline? limit φ.toView.matrix).orElse fun _ =>
+      Hex.Coverings.denseDecline? limit ψ then
+    throwError "cad: {e}"
   -- The `EIO` entry points: at `MetaM` the solver would be specialized into this module,
   -- which is not precompiled, and run in the interpreter.
   let tick ← Reify.tickEIO "cad"
