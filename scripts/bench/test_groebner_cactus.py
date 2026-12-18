@@ -431,6 +431,41 @@ class CactusTests(unittest.TestCase):
             self.assertEqual(len((out / cactus.OMITTED).read_text().splitlines()), 6)
             self.assertEqual(pack("per-run", sweep, cactus.stage_sweep), current)
 
+    def test_kept_freezes(self):
+        """Each frame's Hex freeze is kept for the next frame's previous arm; only the last two stay."""
+        import os
+        import time
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            store = root / "freezes"
+
+            def freeze(commit, compute):
+                path = root / "work" / commit / "freeze"
+                (path / "binaries").mkdir(parents=True)
+                (path / "binaries" / "compute").write_bytes(compute.encode())
+                (path / "manifest.json").write_text(json.dumps(dict(commit=commit, binary_sha256=dict(compute=compute))))
+                return path
+
+            commits = [str(i) * 40 for i in range(1, 4)]
+            for i, commit in enumerate(commits):
+                kept = cactus.keep_freeze(freeze(commit, f"sha{i}"), commit, store)
+                self.assertEqual(kept, store / commit[:9])
+                os.utime(kept, (time.time() + i, time.time() + i))  # store order, independent of clock resolution
+            self.assertEqual(sorted(d.name for d in store.iterdir()), [c[:9] for c in commits[1:]])
+            self.assertEqual((store / commits[2][:9] / "binaries" / "compute").read_bytes(), b"sha2")
+            # the previous frame's kept freeze is used only if it is that frame's recorded executable
+            self.assertEqual(cactus.stored_freeze(dict(commit=commits[2], compute_sha256="sha2"), store),
+                             store / commits[2][:9])
+            self.assertIsNone(cactus.stored_freeze(dict(commit=commits[2], compute_sha256="other"), store))
+            self.assertIsNone(cactus.stored_freeze(dict(commit=commits[0], compute_sha256="sha0"), store))
+            # keeping the same commit again replaces its freeze
+            again = root / "again"
+            (again / "binaries").mkdir(parents=True)
+            (again / "binaries" / "compute").write_bytes(b"sha2")
+            (again / "manifest.json").write_text(json.dumps(dict(commit=commits[2], binary_sha256=dict(compute="sha2"))))
+            cactus.keep_freeze(again, commits[2], store)
+            self.assertEqual(sorted(d.name for d in store.iterdir()), [c[:9] for c in commits[1:]])
+
     def test_limits_revision(self):
         """A revision re-measures a frame's limit-stopped inputs under the new limits."""
         def revision(compute="e" * 64, coverage=("kat8",)):
