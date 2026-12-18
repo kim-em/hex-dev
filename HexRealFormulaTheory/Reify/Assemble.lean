@@ -117,21 +117,27 @@ def prove (target : Expr) (tacticCode : Syntax) : ReifyM Expr := do
   let proof ← instantiateMVars goal
   return proof
 
+/-- A proof of `F = V` for valuations `F V : Fin m → ℝ` that agree coordinatewise by
+definitional unfolding: `List.ofFn_injective rfl`, which the kernel checks by unfolding both
+lists, so no elaborator goal is opened per coordinate and neither side is type-checked by the
+elaborator. -/
+def valuationEqAt (m F V : Expr) : Expr :=
+  let real := mkConst ``Real
+  let list := mkApp (mkConst ``List [.zero]) real
+  let ofFn (f : Expr) := mkApp3 (mkConst ``List.ofFn [.zero]) real m f
+  let listEq := mkApp3 (mkConst ``Eq [.succ .zero]) list (ofFn F) (ofFn V)
+  let refl := mkApp2 (mkConst ``Eq.refl [.succ .zero]) list (ofFn F)
+  mkApp5 (mkConst ``List.ofFn_injective [.zero]) real m F V
+    (mkExpectedTypeHintCore refl listEq .zero)
+
 /-- The valuation equality `F = V` between the projected valuation `F` and the
-ring batch's valuation `V`, both of type `Fin m → ℝ`, proved once per pair and
-then reused. The proof is `List.ofFn_injective rfl`, which the kernel checks
-by definitional unfolding, so no elaborator goal is opened per coordinate. -/
+ring batch's valuation `V`, both of type `Fin m → ℝ`, by `valuationEqAt`, proved
+once per pair and then reused. -/
 def valuationEq (F V : Expr) : ReifyM Expr := do
   if let some h := (← get).coordinates[(F, V)]? then return h
   let .forallE _ dom _ _ ← whnfR (← inferType F)
     | abort (.internal "projected valuation is not a function")
-  let m := dom.appArg!
-  let real := mkConst ``Real
-  let ofFn (f : Expr) := mkApp3 (mkConst ``List.ofFn [.zero]) real m f
-  let listEq := mkApp3 (mkConst ``Eq [.succ .zero]) (mkApp (mkConst ``List [.zero]) real) (ofFn F) (ofFn V)
-  let refl := mkApp2 (mkConst ``Eq.refl [.succ .zero]) (mkApp (mkConst ``List [.zero]) real) (ofFn F)
-  let h := mkApp5 (mkConst ``List.ofFn_injective [.zero]) real m F V
-    (mkExpectedTypeHintCore refl listEq levelZero)
+  let h := valuationEqAt dom.appArg! F V
   modify fun s => { s with coordinates := s.coordinates.insert (F, V) h }
   return h
 

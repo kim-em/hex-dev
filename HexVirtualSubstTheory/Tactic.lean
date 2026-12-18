@@ -220,8 +220,8 @@ are any the goal is reported undecided, naming them. -/
 def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
     (dropped? : Option (Array Hex.RealFormula.Reify.Dropped) := none) :
     MetaM (Expr × Report) := do
-  let target ← zetaReduce (← instantiateMVars target)
-  let hypTypes ← hyps.mapM fun h => do zetaReduce (← instantiateMVars (← inferType h))
+  let target ← Reify.unfoldLets (← instantiateMVars target)
+  let hypTypes ← hyps.mapM fun h => do Reify.unfoldLets (← instantiateMVars (← inferType h))
   let params ← realParameters (hypTypes.push target)
   let body ← hypTypes.foldrM (fun t b => mkArrow t b) target
   let source ← mkForallFVars params body
@@ -252,7 +252,7 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
         let mut selected := #[]
         for d in ← getLCtx do
           if hypSet.contains d.toExpr ||
-              typeSet.contains (← zetaReduce (← instantiateMVars d.type)) then
+              typeSet.contains (← Reify.unfoldLets (← instantiateMVars d.type)) then
             selected := selected.push d.fvarId
         Hex.RealFormula.Reify.dropAll unselected (skip := selected)
     if let some msg ← Hex.RealFormula.Reify.undecided? "virtual_subst"
@@ -396,8 +396,8 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
 be a universal sentence once its free real locals are closed. -/
 def provePsatz (stx : Syntax) (target : Expr) (hyps : Array Expr)
     (opts : Psatz.Options := {}) : MetaM Expr := do
-  let target ← zetaReduce (← instantiateMVars target)
-  let hypTypes ← hyps.mapM fun h => do zetaReduce (← instantiateMVars (← inferType h))
+  let target ← Reify.unfoldLets (← instantiateMVars target)
+  let hypTypes ← hyps.mapM fun h => do Reify.unfoldLets (← instantiateMVars (← inferType h))
   let params ← realParameters (hypTypes.push target)
   let body ← hypTypes.foldrM (fun t b => mkArrow t b) target
   let source ← mkForallFVars params body

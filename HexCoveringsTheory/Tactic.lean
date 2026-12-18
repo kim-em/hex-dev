@@ -234,17 +234,30 @@ def kernelCheck (check : Expr) : MetaM Expr := do
   let proof ← mkEqRefl (mkConst ``Bool.true)
   mkAuxTheorem type proof (zetaDelta := true)
 
+/-- A quantifier-free reification over `n` parameters. -/
+structure ReifiedQF (n : Nat) where
+  /-- The syntax of the formula. -/
+  qf : Expr
+  /-- `∀ ρ, QF.toProp qf ρ ↔ source ρ`. -/
+  proof : Expr
+  /-- The valuation of the parameter locals. -/
+  valuation : Expr
+  /-- `QF.toProp qf valuation ↔ (hyps → target)` over the parameter locals. -/
+  localProof : Expr
+  /-- The executable formula that `qf` denotes. -/
+  value : QF n
+
 /-- Reify a quantifier-free proposition over `params` with antecedents `hyps`. -/
-def reifyQF (target : Expr) (params hyps : Array Expr) :
-    MetaM (Expr × Expr × QF params.size) := do
+def reifyQF (target : Expr) (params hyps : Array Expr) : MetaM (ReifiedQF params.size) := do
   let r ← Reify.reify! target params hyps
   let some qf := r.qf? | throwError "nra: the goal body is not quantifier-free"
-  let some h := r.qfProof? | throwError "nra: the goal body is not quantifier-free"
-  -- The executable formula `qf` denotes; the kernel check of `h` ties the two.
+  let (some proof, some localProof) := (r.qfProof?, r.localQfProof?)
+    | throwError "nra: the goal body is not quantifier-free"
+  -- The executable formula `qf` denotes; the kernel check of a proof about `qf` ties the two.
   let value : Option (QF params.size) :=
     if hn : r.parameters.size = params.size then (hn ▸ r.scopedValue).toQF? else none
   let some value := value | throwError "nra: the goal body is not quantifier-free"
-  return (qf, h, value)
+  return { qf, proof, valuation := r.valuation, localProof, value }
 
 /-! ## Reporting a counterexample -/
 
@@ -340,7 +353,7 @@ def proveForall (goal : MVarId) (budget : Budget := {}) : MetaM Unit := do
       let d ← x.getDecl
       if !d.isLet && (← isProp d.type) then hyps := hyps.push d.toExpr
     let target ← instantiateMVars (← goal.getType)
-    let (qf, h, φ) ← reifyQF target params hyps
+    let { qf, valuation := ρ, localProof := h, value := φ, .. } ← reifyQF target params hyps
     let n := params.size
     match ← (solveEIO (← Reify.tickEIO "nra") (QF.not φ) budget : EIO Exception _) with
     | .unsat op cert =>
@@ -349,9 +362,8 @@ def proveForall (goal : MVarId) (budget : Budget := {}) : MetaM Unit := do
       let check := mkApp4 (mkConst ``Covering.checkRefutationWith) (Quote.op op) (toExpr n) body
         (Q.cover cert)
       let checked ← kernelCheck check
-      let ρ ← Reify.valuation params
       let all ← mkAppM ``HexCoveringsTheory.Covering.checkRefutationWith_sound_not #[checked]
-      let proof := mkAppN (← mkAppM ``Iff.mp #[mkApp h ρ, mkApp all ρ]) hyps
+      let proof := mkAppN (← mkAppM ``Iff.mp #[h, mkApp all ρ]) hyps
       unless ← isDefEq (← inferType proof) target do
         throwError "nra: internal error: the proof does not match the goal"
       goal.assign proof
@@ -379,7 +391,7 @@ refutes the goal only when the local context has no hypothesis. -/
 def proveModel (goal : MVarId) (body : Expr) (xs : Array Expr) (budget : Budget := {}) :
     MetaM Unit := do
   if xs.isEmpty then throwError "nra: the goal is neither universal nor existential over ℝ"
-  let (qf, h, φ) ← reifyQF body xs #[]
+  let { qf, proof := h, value := φ, .. } ← reifyQF body xs #[]
   let n := xs.size
   match ← (solveEIO (← Reify.tickEIO "nra") φ budget : EIO Exception _) with
   | .sat cert =>

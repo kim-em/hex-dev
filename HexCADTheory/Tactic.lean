@@ -179,17 +179,18 @@ def soundness (n : Nat) (φ ψ : Expr) (op : Hex.CAD.Operator) (cert : Hex.CAD.C
 
 /-- Prove `P ↔ R` over the real parameters `params`, under the antecedents `hyps`, by
 eliminating `hyps → P` with the answer `ψE`, the quantifier-free reification of `hyps → R`
-with value `ψ` and equivalence proof `hψ`. The hypotheses `dropped` are unused. -/
+with value `ψ` and equivalence `hψ` with `hyps → R` at the valuation of the parameters. The
+hypotheses `dropped` are unused. -/
 def proveIff (cfg : Config) (goal : MVarId) (params hyps : Array Expr) (dropped : Array Reify.Dropped)
     (p : Expr) (ψE : Expr) (ψ : QF params.size) (hψ : Expr) : MetaM Unit := do
   let n := params.size
   let rp ← Reify.reify! p params hyps
   let (S, cert) ← certificate cfg (← formulaAt n rp) ψ false dropped
   let sound ← soundness n rp.formula ψE S.operator cert
-  let ρ ← Reify.valuation params
+  let ρ := rp.valuation
   -- `(H → P) ↔ φ ↔ ψ ↔ (H → R)` at the valuation of the parameters, then discharge `H`
-  let mut proof ← mkAppM ``Iff.trans #[← mkAppM ``Iff.symm #[mkApp rp.proof ρ],
-    ← mkAppM ``Iff.trans #[mkApp sound ρ, mkApp hψ ρ]]
+  let mut proof ← mkAppM ``Iff.trans #[← mkAppM ``Iff.symm #[rp.localProof],
+    ← mkAppM ``Iff.trans #[mkApp sound ρ, hψ]]
   for h in hyps do
     proof ← mkAppM ``HexCADTheory.iff_of_imp_iff #[proof, h]
   let target ← instantiateMVars (← goal.getType)
@@ -206,9 +207,9 @@ def proveTrue (cfg : Config) (goal : MVarId) (params hyps : Array Expr) (dropped
   let ψE ← mkAppOptM ``QF.tt #[toExpr n]
   let (S, cert) ← certificate cfg (← formulaAt n r) .tt true dropped
   let sound ← soundness n r.formula ψE S.operator cert
-  let ρ ← Reify.valuation params
+  let ρ := r.valuation
   let holds ← mkAppM ``Iff.mpr #[mkApp sound ρ, mkConst ``True.intro]
-  let proof := mkAppN (← mkAppM ``Iff.mp #[mkApp r.proof ρ, holds]) hyps
+  let proof := mkAppN (← mkAppM ``Iff.mp #[r.localProof, holds]) hyps
   unless ← isDefEq (← inferType proof) target do
     throwError "cad: internal error: the proof does not match the goal"
   goal.assign proof
@@ -230,7 +231,7 @@ def run (cfg : Config := {}) : TacticM Unit := do
     let qe? ← match target.iff? with
       | some (p, r) => do
         let rr ← Reify.reify! r params hyps
-        pure <| match rr.qf?, qfAt? params.size rr, rr.qfProof? with
+        pure <| match rr.qf?, qfAt? params.size rr, rr.localQfProof? with
           | some ψE, some ψ, some hψ => some (p, ψE, ψ, hψ)
           | _, _, _ => none
       | none => pure none
