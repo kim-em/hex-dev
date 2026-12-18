@@ -1,4 +1,4 @@
-# hex-rcf (decision procedure for univariate real-closed-field sentences, depends on hex-real-roots + hex-real-roots-theory + hex-poly-z + hex-poly-z-theory + hex-real-formula-theory + Mathlib)
+# hex-rcf (decision procedure for univariate real-closed-field sentences, depends on hex-real-roots + hex-real-roots-theory + hex-poly-z + hex-poly-z-theory + Mathlib)
 
 `rcf` is a proof-producing tactic for the one-variable fragment of the first-order
 theory of real closed fields: a Boolean combination of polynomial comparisons

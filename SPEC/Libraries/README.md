@@ -205,7 +205,7 @@ Each library with its immediate dependencies:
 - **hex-interval-algebraic**: hex-interval-theory, hex-real-roots-theory, hex-roots-theory (mathlib: true)
 - **hex-real-formula** (planned): hex-mv-poly
 - **hex-virtual-subst** (planned): hex-real-formula, hex-mv-poly
-- **hex-rcf**: hex-real-roots, hex-real-roots-theory, hex-poly-z, hex-poly-z-theory (mathlib: true); the planned shared formula adapter additionally depends on hex-real-formula-theory. The optional real-coefficient adapter also consumes hex-real-closure and its companion (with ordered-fn, sturm, sign-det and real-algebraic evidence transitively); these are planned implementation dependencies, not base imports
+- **hex-rcf**: hex-real-roots, hex-real-roots-theory, hex-poly-z, hex-poly-z-theory (mathlib: true). The shared-formula bridge and real coefficients live in hex-real-coefficients (`HexRealCoefficients.RealFormula`), which depends on hex-rcf, not the reverse
 - **hex-resultant**: hex-poly
 - **hex-number-field**: hex-poly-z, hex-roots, hex-resultant, hex-berlekamp-zassenhaus, hex-matrix, hex-row-reduce
 - **hex-real-algebraic**: hex-number-field
