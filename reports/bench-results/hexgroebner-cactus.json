@@ -1268,6 +1268,19 @@
       "capsule": "raw/f4-cactus-18a41b1bf-d075744dd7ba.tar.xz",
       "capsule_sha256": "8497845339fa58be03beccffd79aa95a2ab5aff139eb8585b88890ff4c802c21",
       "note": "Host change: from this frame on, frames run on the shared 192-core dev desktop, 8 input campaigns at a time on one automatically selected CPU each (the dedicated m7a.48xlarge host is retired). The 1-minute load average was about 50-120 during the frame. The previous arm is b9316ff47 (frame 74) rebuilt here, since frame 74's executable is gone; Hex/previous pairs adjacent arms on this host, and the chained ratio restarts from this frame. This frame covers #11778, #11788 and #11772. Like for like on frame 74's 114 paired inputs: headline 0.987 (frame 74: 1.074), msolve >= 1 s 0.824 (0.951). On that set msolve's own median CPU is 0.975x frame 74's (0.953x on inputs >= 1 s), and the rebuilt previous arm runs 0.911x frame 74's Hex arm on inputs >= 1 s: this host runs every arm about 5-9% faster, so roughly half of the headline step is host and the rest is Hex/previous 0.940."
+    },
+    {
+      "campaign": "msolve",
+      "harness": "11144b41accbdf371f4664a361964a71dd413604",
+      "commit": "ae5ec9251163c8fd7b435ac27d06cf99f3991736",
+      "pr": 11786,
+      "pr_commit": "ae5ec9251163c8fd7b435ac27d06cf99f3991736",
+      "subject": "perf(groebner): whole-class first batches after sparse matrices (#11786)",
+      "date": "2026-12-18",
+      "order": 5993,
+      "capsule": "raw/f4-cactus-ae5ec9251-168478b28d58.tar.xz",
+      "capsule_sha256": "4e2d4dfb97302c0e3c9c0735243281473c42038572291c8311d7b4411cec541f",
+      "note": "Covers #11740 and #11786, measured on the shared 192-core dev desktop with 8 concurrent campaigns; the previous arm, frame 75's commit rebuilt here, is frame 75's recorded executable, so the chain continues. The 1-minute load average was about 100-180 during the frame. Like for like on frame 75's 116 paired inputs: headline 0.944 (frame 75: 0.984), msolve >= 1 s 0.785 (0.824). On that set msolve's own median CPU is 1.100x frame 75's (1.128x on inputs >= 1 s) and this frame's previous arm runs 1.121x frame 75's Hex arm on inputs >= 1 s: the host was about 10-13% slower for every arm. Scratch: this frame started on the #11836 harness, which drops a campaign's large outputs only when the campaign ends; from 00:28Z each run's outputs over 64 KiB were hashed and deleted as soon as that run had checkpointed its sample, under the per-run rule of #11842, digests written first. All 699 outputs dropped that way appear in the capsule's omitted-outputs.sha256 with matching digests; registration reported no missing files."
     }
   ],
   "comparators": {
