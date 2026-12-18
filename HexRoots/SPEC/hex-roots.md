@@ -636,6 +636,34 @@ Thus the exact branch of `ZPoly.isolateComplexRoots?` returns `some` for
 every nonzero squarefree input, and so does the function itself, since it
 falls back to that branch whenever the seeded run is rejected.
 
+### Interruption points
+
+`HexRoots/Ticked.lean` gives the driver ticked twins for callers that must
+stay interruptible, such as compiled tactic entry points that poll
+`Core.checkSystem`. Each twin takes a caller-supplied `tick : m Unit` in any
+`Monad m`. It returns its pure counterpart's value together with the equation
+identifying the two, `m {r // r = f x}`, so facts proved about the pure value
+apply to the result. The twins are structural on the same fuel and lists as the
+pure functions and assume no monad laws.
+
+The chain runs from `ZPoly.isolateComplexRootsM?` through `ZPoly.isolateWithM?`,
+`Seed.atomsM?`, `exactAtomsM?`, `isolateAllM?` and `isolateLoopM` to the round
+steps (`IsolationLoop.attemptsM`, `nextM`, `finishAtomsM?`). It then reaches the
+refinement loop (`refineLoopM`, `refineAtomM?`) and the `T₀` discard
+(`rootFreeM`, `coarseRootFreeM`). Ticks fall between components of a
+certification round, before each child's `T₀` test, before each Graeffe level,
+and before each output coefficient of a Graeffe step (`graeffeM`).
+`certifyAtomM?` computes the Taylor shift through `taylorM`, which ticks before
+each synthetic-division pass. It also decides the soft Pellet witness through
+`TaylorShift.softWitnessCheckM`, which ticks before each Taylor ball, each
+working precision and each Graeffe level.
+
+The following steps run whole between two ticks:
+- one component's `certify?`;
+- `refineFastAtom?`;
+- the deep-square soft and exact `T₀` tests;
+- one Taylor ball's coefficient.
+
 ### Floating-point seeding
 
 Before the exact driver, `ZPoly.isolateWith?` tries a seeded run. For the
@@ -1031,6 +1059,9 @@ is made here for pure Pellet refinement of a non-squarefree ambient polynomial.
   `ZPoly.isolateComplexRoots?`, and the local
   `isolateOne?` entry point as thin wrappers over the shared driver loops, and
   the refined threading operation `RefinedIsolation.refineTo?` (below).
+- `HexRoots/Ticked.lean`: the ticked twins of the isolation driver,
+  of the Taylor shift, of the soft Graeffe witness and of `certifyAtom?`
+  (see "Interruption points").
 - `HexRoots/SimpleRoot.lean`: `RefinedIsolation`, `Intersects`,
   `SimpleRoot`, `sameRoot`, and the constructor
   `DyadicRootIsolation.toRefined?`; the threading-pattern guidance
