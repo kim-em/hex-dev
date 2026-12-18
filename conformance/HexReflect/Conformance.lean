@@ -33,7 +33,8 @@ import HexReflect.TestProviders
 * canonicalization precedes classification, cache lookup, and reification,
   and unresolved metavariables decline before any view is cached;
 * repeated atoms share one index, different atoms remain different, and every
-  batch result uses one sealed size;
+  batch result uses one sealed size, and the entries of a batch over a
+  nonempty sealed environment share one denotation context;
 * wrong operation instances become atoms and never reuse a view cached for
   the exact instances;
 * characteristic-zero, positive-characteristic, cast, literal-power,
@@ -363,6 +364,11 @@ run_meta do
         expect (e.reflected.charInst?.map (·.2) == some 0)
           "the reified view keeps the characteristic evidence 0"
         kernelCheck #[x, y] e
+      let ctxs := bt.entries.filterMap fun e =>
+        (e.result.proof.find? (·.isAppOf ``Hex.Reflect.eval₂_convertTerms_ctx)).map
+          fun t => t.getAppArgs[t.getAppNumArgs - 4]!
+      expect (ctxs.size == bt.entries.size && ctxs.all (Lean.Meta.Sym.isSameExpr · ctxs[0]!))
+        "every entry shares one denotation context"
     | o => throwError (o.toMessageData fun _ => m!"?")
 
 -- Characteristic 7: the freshman's dream, and the zero polynomial.
