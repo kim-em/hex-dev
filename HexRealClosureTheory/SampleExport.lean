@@ -976,8 +976,9 @@ theorem Collection.realizeReconciledClaims {request : Request registry}
   exact collection.realizeClaimsWith model (model.lawfulReconciled request.inventory) packings
     claims checked ownerClaims ownerChecked
 
-/-- Completeness after an enlargement of an ordered gather, from any canonical
-predecessor model: claims checked in the enlarged target and owner claims hold
+/-- Completeness after an enlargement of an ordered gather, from the ordered
+canonical predecessor model (the reconciled case is
+`Enlargement.realizeReconciledClaims_model`): claims checked in the enlarged target and owner claims hold
 at the one reader of `Enlargement.realizeReplay_model`, which also satisfies
 every law of `Enlargement.ModelRealized`, reads every target parameter as
 positive, binds the target's levels and packing records, and realizes every
