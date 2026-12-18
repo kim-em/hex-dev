@@ -45,8 +45,9 @@ def rules : MetaM SimpTheorems := do
   for name in #[``Read.rawProgram, ``Read.rootProgramAt, ``RootReplay.readDescriptor,
       ``SignRequests.readRoot, ``Codec.readGraph, ``Element.signCodec, ``Codec.tuple,
       ``Dag.descriptor?, ``Dag.replay?, ``Dag.validate?, ``Hex.SignDet.Replay.check,
-      ``Hex.SignDet.queryPoly, ``Hex.Sturm.check, ``Hex.SignedRemainderChain.check] do
+      ``Hex.SignDet.queryPoly, ``Hex.Sturm.check, ``Hex.SignedRemainderChain.checkList] do
     rules ← rules.addDeclToUnfold name
+  rules ← rules.addConst ``Hex.SignedRemainderChain.checkList_eq_check (inv := true)
   for name in #[``Read.rootProgram_frozen, ``Data.signature_eq, ``Dag.step_eq, ``Node.check_eq, ``checkMoment_eq,
       ``TarskiCertificate.check_eq, ``Array.toList_range] do rules ← rules.addConst name
   rules ← rules.addConst ``Array.all_toList (inv := true)

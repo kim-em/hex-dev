@@ -140,8 +140,9 @@ private def rules : MetaM SimpTheorems := do
   let mut rules : SimpTheorems := {}
   for name in #[``KernelReplayProofProbe.collectionGraph, ``Dag.validateCached?,
       ``Dag.changeOps, ``Dag.validate?, ``Replay.check, ``queryPoly, ``Sturm.check,
-      ``SignedRemainderChain.check] do
+      ``SignedRemainderChain.checkList] do
     rules ← rules.addDeclToUnfold name
+  rules ← rules.addConst ``SignedRemainderChain.checkList_eq_check (inv := true)
   for name in #[``Dag.step_eq, ``Node.check_eq, ``checkMoment_eq,
       ``TarskiCertificate.check_eq, ``Array.toList_range] do
     rules ← rules.addConst name

@@ -80,7 +80,8 @@ private meta def kernelDecide (goal : Expr) : MetaM Expr := do
   let remaining ← Lean.Elab.runTactic' candidate.mvarId!
     (← `(tactic|
       (simp only [CommonPresentation.checkPresentation, Field.checkSignTable,
-        LiteralSign.Table.check, LiteralSign.Entry.check, Sturm.check, TarskiCertificate.check_eq, SignedRemainderChain.check,
+        LiteralSign.Table.check, LiteralSign.Entry.check, Sturm.check, TarskiCertificate.check_eq,
+        ← SignedRemainderChain.checkList_eq_check, SignedRemainderChain.checkList,
         ← Array.all_toList, Array.toList_range, Bool.and_eq_true];
        repeat' (any_goals (apply And.intro)); all_goals decide +kernel)))
   unless remaining.isEmpty do

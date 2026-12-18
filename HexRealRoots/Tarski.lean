@@ -165,7 +165,7 @@ use `SignedRemainderChain.normalizeId`. No root search or isolation is performed
 This checks supplied witnesses and never invokes a producer or gcd search. -/
 @[expose] def checkDomain (sign : D → Int) (endpointSigns : EndpointSigns D E)
     (p : DensePoly D) (a b : Endpoint E) (squarefree : SignedRemainderChain D) : Bool :=
-  checkEndpoints endpointSigns p a b && SignedRemainderChain.check sign p 1 squarefree &&
+  checkEndpoints endpointSigns p a b && SignedRemainderChain.checkList sign p 1 squarefree &&
     SignedRemainderChain.lastIsConstant squarefree
 
 /-- The query-dependent part of finite replay. Domain and literal input
@@ -173,7 +173,7 @@ bindings are checked separately by the complete checker. -/
 @[expose] def checkQuery (sign : D → Int) (endpointSigns : EndpointSigns D E)
     (p f : DensePoly D) (a b : Endpoint E) (value : Int)
     (cert : TarskiCertificate D E Ctx) : Bool :=
-  SignedRemainderChain.check sign p f cert.remainders &&
+  SignedRemainderChain.checkList sign p f cert.remainders &&
     decide (cert.lowerSigns = signs sign endpointSigns cert.remainders.chain a) &&
     decide (cert.upperSigns = signs sign endpointSigns cert.remainders.chain b) &&
     cert.lowerSigns.toList.all (fun s => -1 ≤ s && s ≤ 1) &&
@@ -210,7 +210,8 @@ theorem check_eq [DecidableEq E] [DecidableEq Ctx]
     decide (cert.lowerVariations = signVar cert.lowerSigns.toList) &&
     decide (cert.upperVariations = signVar cert.upperSigns.toList) &&
     decide (value = (cert.lowerVariations : Int) - cert.upperVariations)) := by
-  simp only [check, checkBindings, checkDomain, checkQuery, Array.all_toList, Bool.and_assoc]
+  simp only [check, checkBindings, checkDomain, checkQuery, SignedRemainderChain.checkList_eq_check,
+    Array.all_toList, Bool.and_assoc]
 
 end TarskiCertificate
 

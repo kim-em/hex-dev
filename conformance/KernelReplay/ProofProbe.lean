@@ -219,8 +219,9 @@ private def probeRules : MetaM SimpTheorems := do
   for decl in #[``complete, ``missing, ``falseClaim, ``completeGraph, ``missingGraph, ``collectionGraph,
       ``falseGraph, ``falseEndpointGraph, ``completeMemo, ``byteEqual, ``readJson, ``checkJson,
       ``Dag.validateCached?, ``Hex.SignDet.Dag.changeOps, ``Hex.SignDet.Dag.validate?,
-      ``Replay.check, ``queryPoly, ``Sturm.check, ``SignedRemainderChain.check] do
+      ``Replay.check, ``queryPoly, ``Sturm.check, ``SignedRemainderChain.checkList] do
     rules ← rules.addDeclToUnfold decl
+  rules ← rules.addConst ``SignedRemainderChain.checkList_eq_check (inv := true)
   for decl in #[``graph_read_full, ``graph_read_missing, ``Hex.SignDet.Dag.step_eq,
       ``Node.check_eq, ``checkMoment_eq, ``TarskiCertificate.check_eq,
       ``Array.toList_range] do

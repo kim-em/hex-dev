@@ -120,7 +120,8 @@ meta def evidenceLemmas : MetaM (TSyntaxArray ``Parser.Tactic.simpLemma) := do
     ← `(Parser.Tactic.simpLemma| IsolationReplay.check),
     ← `(Parser.Tactic.simpLemma| Sturm.check),
     ← `(Parser.Tactic.simpLemma| TarskiCertificate.check_eq),
-    ← `(Parser.Tactic.simpLemma| SignedRemainderChain.check),
+    ← `(Parser.Tactic.simpLemma| ← SignedRemainderChain.checkList_eq_check),
+    ← `(Parser.Tactic.simpLemma| SignedRemainderChain.checkList),
     ← `(Parser.Tactic.simpLemma| ← Array.all_toList),
     ← `(Parser.Tactic.simpLemma| Array.toList_range)]
 
