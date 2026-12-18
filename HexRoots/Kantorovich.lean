@@ -394,6 +394,16 @@ inductive Certified (p : ZPoly) where
   else
     none
 
+/-- `certifyAtom?` with the Pellet disjunct alone, for the Pellet-only strategy. -/
+@[expose] def certifyPelletAtom? (p : ZPoly) (s : DyadicSquare) :
+    Option (DyadicRootIsolation p) :=
+  let shift := TaylorShift.compute p s.center
+  if hp : shift.combinedWitnessCheck s 1 = true then
+    some ⟨s, .pellet (by
+      simpa only [witness, TaylorShift.combinedWitnessCheck_eq] using hp)⟩
+  else
+    none
+
 /-- Direct atom certification retains the supplied candidate square. -/
 theorem certifyAtom?_square {p : ZPoly} {s : DyadicSquare}
     {iso : DyadicRootIsolation p} (h : certifyAtom? p s = some iso) :

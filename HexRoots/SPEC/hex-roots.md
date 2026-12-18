@@ -489,7 +489,8 @@ def isolateAll? (p : ZPoly) (target : Int) (worklist : Array Component)
 
 /-- All-atoms isolation with a supplied root estimator, with
     `target := max atom_prec (separationDepth p)`. The seeded run
-    `Seed.atoms?` from `estimate p` is kept when it passes
+    `Seed.atoms?` (from `estimate p`, or from the rational root of a
+    linear polynomial) is kept when it passes
     `Seed.accepts`; otherwise run `isolateAll?` from `Component.cauchy`
     and require every result to be an atom. `none` if `isolateAll?`
     fails or (impossible for squarefree `p`, proven in the companion)
@@ -691,6 +692,8 @@ Each of the following runs to completion with no tick inside it:
 - the computation of one coefficient of one Taylor ball;
 - one Aberth sweep (at most 400 per attempt), and the error radii of an
   attempt's final estimates;
+- the rational centre `−b/a` of a linear polynomial's seeded square, before
+  its certification;
 - the regluing of a round's surviving squares, and of the seeded descent's
   survivors (`glueCovered`), and the round's pairwise disjointness guards;
 - the acceptance check of a seeded run (`Seed.accepts`).
@@ -698,7 +701,16 @@ Each of the following runs to completion with no tick inside it:
 ### Floating-point seeding
 
 Before the exact driver, `ZPoly.isolateWith?` tries a seeded run. For the
-Pellet-bearing strategies (the NK-only strategy is not seeded):
+Pellet-bearing strategies (the NK-only strategy is not seeded), a linear
+polynomial `a·x + b` is seeded exactly, without the estimator: `Seed.linear?`
+takes the square of half-width `2^{−target}` centred at `−b/a` rounded down to
+`target + 2` bits, and returns the atom that `certifyPelletAtom?` (the Pellet
+disjunct alone, for the Pellet-only strategy) or `certifyAtom?` (for
+`.nkThenPellet`) certifies on it. The rounding error is below a quarter of the
+half-width, so one Taylor shift certifies it. For a root far from the origin,
+the descent from the root-bound square would take about
+`rootBoundExp p + target` levels on integers of that many bits. Its result
+still goes through step 4. For higher degree:
 
 1. `Seed.approx p` runs the Aberth–Ehrlich iteration in binary64 arithmetic
    (at most 400 sweeps per attempt, from points on a circle of radius half
