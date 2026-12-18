@@ -301,17 +301,18 @@ value, polynomial and selected root keeps its interpretation.
 `Inclusion.Model.value`, `polynomial`, `sign`, `equal` and `compare` preserve
 every value and polynomial of the old final context, submitted or not.
 `Split.inv_equal` and `Split.value_inv` prove that pure local inversion and the
-persisted split give equal values. Identity and composition of transport are
-`Inclusion.identity_value`, `Inclusion.comp_value` and
-`Live.Frame.transport?_comp`.
+persisted split give equal values. `Inclusion.identity_value` and
+`Inclusion.comp_value` give identity and composition of inclusion values.
+`Live.Frame.transport?_comp` composes frame transport when the first transport
+succeeded and the second inclusion sends zero to zero.
 
 The transport covers the supplied suffix and the submitted frame. A context
 records only its predecessors, so a tower built on the split level outside
 that suffix is not rebuilt and needs its own split, and a descriptor outside
 the frame is not revalidated. Cached evidence (sign facts, sample claims, guard
 lists, certificates) is not carried. Evidence binds full context versions and
-literal operands: a packet bound to another signature is rejected
-(`Context.read_stale`), even when its serialized operand is unchanged, and new
+literal operands: value and selected-root packets bound to another signature
+are rejected (`Context.read_stale`, `Context.readRoot_stale`), even when its serialized operand is unchanged, and new
 evidence is recomputed in the new context. The persisted split is available but
 unconsumed: inversion uses the local split.
 

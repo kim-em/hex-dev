@@ -1329,11 +1329,14 @@ A checked irreducibility fact permits a remainder-only fast path but is never
 a requirement to factor every defining polynomial. Batch only inside justified
 ring-operation buffers; leading-zero tests in division remain mandatory.
 
-Persistent refinement creates a new immutable context and transports the
-requested dependency closure in predecessor order: later polynomials,
-endpoints, selected roots, values and evidence. Old contexts stay valid.
-Reject stale context bindings in the new context, including unchanged
-operand literals, unless explicit checked transport or recomputation is supplied.
+Persistent refinement (`Tower.Split.build?` in hex-real-closure) creates a
+new immutable context, rebuilds the caller-supplied later suffix in
+predecessor order (later polynomials, endpoints and selected roots) and
+transports a submitted frame of values, polynomials and root descriptors.
+Every old value and polynomial also maps through the returned inclusion.
+Evidence is not transported. Old contexts stay valid. Reject stale context
+bindings in the new context, including unchanged operand literals; new
+evidence is recomputed there.
 
 Experiments provide design evidence; the owning SPECs define APIs, proof
 hypotheses and acceptance criteria; production implementation follows those

@@ -14,14 +14,15 @@ public import HexSignDetTheory.ThomReencoding
 public section
 
 /-!
-Correctness of persisted splitting. For an operand that is nonzero at the
-selected root, the complementary factor of the defining polynomial defines a
-valid root domain containing the selected root, so `Split.build?` succeeds
-whenever the cofactor's degree is also strictly smaller than the defining
-polynomial's, that is, whenever the gcd is nonconstant.
-Every successful split preserves the interpretation of each transported value,
-polynomial and root descriptor, and transported inverses are inverses in the
-new context.
+Correctness of persisted splitting. Under a model of the tower in a real
+closed field, for an operand that is nonzero at the selected root, the
+complementary factor of the defining polynomial defines a valid root domain
+containing the selected root. So `Split.build?` succeeds for every supplied
+later suffix and frame whenever the cofactor's degree is also strictly smaller
+than the defining polynomial's. Every successful split preserves the
+interpretation of each submitted value, polynomial and root descriptor;
+`Split.model` preserves every value and polynomial of the old final context,
+and transported inverses are inverses in the new context.
 -/
 
 namespace Hex.RealClosure.Algebraic.Element
@@ -155,9 +156,11 @@ theorem cofactor_domain (m : Model first.context K) (p : DensePoly first.context
   rw [Tarski.mem_rootsIn_iff _ hcne]
   exact ⟨hzero, hinside⟩
 
-/-- A split succeeds for every operand that is nonzero at the selected root and
-whose gcd with the defining polynomial is nonconstant: the re-encoding, the
-reconstruction of every later level and the frame transport all succeed. -/
+/-- Under a model of the tower in a real closed field, a split succeeds for every
+operand that is nonzero at the selected root and whose cofactor has strictly
+smaller degree than the defining polynomial: the re-encoding, the
+reconstruction of every level of the supplied suffix and the transport of the
+supplied frame all succeed. -/
 theorem build?_success (base : Model parent K) (p : DensePoly first.context.Value)
     (frame : Live.Frame later.context)
     (proper : (cofactor (descriptor := descriptor) p).natDegree < descriptor.raw.head.natDegree)

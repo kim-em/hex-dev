@@ -106,10 +106,12 @@ step. No multiplication measurement licenses dropping those decisions or
 assuming predecessor-level packing costs disappear in a nested tower.
 
 Contexts are immutable, with opaque validated constructors. Persistent
-refinement returns a new context and explicit maps for requested live values
-and their dependency closure. Rebuild dependent defining polynomials,
-endpoints and root selections in predecessor order, checking that each
-selected root is preserved; transport of the top value alone is insufficient.
+refinement (`Tower.Split.build?`) returns a new context and an explicit map of
+every old value and polynomial into it. It rebuilds the caller-supplied suffix
+of dependent defining polynomials, endpoints and root selections in
+predecessor order, revalidating each selected root, and revalidates the root
+descriptors of a submitted frame; transport of the top value alone is
+insufficient. Roots outside the supplied suffix and frame are not rebuilt.
 Old handles remain valid in their old contexts. No heterogeneous operation
 silently accepts them in the new context. Local inverse splitting keeps the
 original context and returns an equivalent representative there.

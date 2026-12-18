@@ -584,8 +584,10 @@ from the exact first-level bounds, relative transcendence over that whole field,
 second-level sign/zero/order correspondence, embedding comparisons, key order
 and reader round trips. These base contexts contain no algebraic levels.
 Selected-root storage and checked reconstruction of algebraic prefixes are
-provided below, together with complete isolation. Full dependency transport
-and exploration remain part of the tower implementation.
+provided below, together with complete isolation. Persisted splitting through
+a caller-supplied suffix and frame (`Tower.Split.build?`) is described below.
+Selecting the dependency closure from requested expressions, and exploration,
+remain part of the tower implementation.
 
 ### Polynomials in a base context
 
@@ -2176,8 +2178,9 @@ on a failed re-encoding, reconstruction or descriptor revalidation.
 the new one. Root descriptors move only when submitted, and a tower built on
 the split level outside `later` is not rebuilt. Cached evidence is recomputed in
 the new context, which rejects packets bound to the old signature. The old
-context stays valid. Nothing in the repository calls `Split.build?` yet:
-`inv` splits locally, and hex-real-coefficients uses gathering.
+context stays valid. `Split.build?` is available but unconsumed by
+production code: `inv` splits locally, and hex-real-coefficients uses
+gathering.
 
 The companion proves success under a real-closed model for an operand nonzero
 at the selected root whose cofactor has smaller degree
