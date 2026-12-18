@@ -18,6 +18,7 @@ public import HexRoots.Refine
 public import HexRoots.Seed
 public import HexRoots.SimpleRoot
 public import HexRoots.Taylor
+public import HexRoots.Ticked
 
 public section
 
