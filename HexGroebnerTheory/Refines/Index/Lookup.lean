@@ -122,20 +122,30 @@ def LookupPost (T' : MonomialTable) (n : Nat) (basis : Array BasisElement) (m : 
     (out : Native.Trie.Result) : Prop :=
   out.status ≠ 2 → out.status ≠ 3 → Answer T' n basis m out.reducer
 
-/-- The packed lookup body is correct on every result it does not mark as
-exhausted or declined, for arbitrary arguments that match the table. -/
-theorem lookup_post {v : Native.Trie.View} {T T' : MonomialTable} {n m : Nat}
+/-- A lookup may start from any correct choice. -/
+theorem Graph.Lookup.seed {G : Graph} {T T' : MonomialTable} {n m : Nat}
+    {basis : Array BasisElement} {pre : Nat → Nat → Nat} {parent : Nat → Nat} {result : Option Nat}
+    (hs : G.Spec T n basis pre parent) (h : ∀ r, result = some r → Answer T' n basis m (some r)) :
+    G.Lookup T' n basis m pre parent 0 #[0] result := by
+  obtain ⟨S, h1, h2, -, h4, h5⟩ := Graph.Lookup.init (T' := T') (m := m) hs
+  exact ⟨S, h1, h2, h, fun _ => h4 rfl, h5⟩
+
+/-- The seeded packed lookup body is correct on every result it does not mark
+as exhausted or declined, for arbitrary arguments that match the table, when
+a nonzero seed is the key of a correct choice. -/
+theorem lookupFrom_post {v : Native.Trie.View} {T T' : MonomialTable} {n m : Nat}
     {basis : Array BasisElement} {pre : Nat → Nat → Nat} {parent : Nat → Nat}
     (hs : (Graph.ofView v).Spec T n basis pre parent)
     (hlead : ∀ a < (Graph.ofView v).size, ∀ r, (Graph.ofView v).reducer a = some r →
       Native.Trie.word v.nodes (6 * a + 5) = lead basis r)
     (harity : v.arity = n) (hT : Coherent T n) (hT' : Coherent T' n) (hext : Extends T T')
     (hL : Leads T basis) (hm : m < T'.count) {width : UInt8} {count monomial : UInt64}
-    {arena metadata : ByteArray} (remaining : UInt64) (hw : width.toNat = T'.width.bytes)
-    (hmo : monomial.toNat = m) (ha : arena = T'.exponents) (hmd : metadata = T'.metadata) :
+    {arena metadata : ByteArray} (remaining seed priority : UInt64) (hw : width.toNat = T'.width.bytes)
+    (hmo : monomial.toNat = m) (ha : arena = T'.exponents) (hmd : metadata = T'.metadata)
+    (hseed : seed ≠ 0 → Answer T' n basis m (some (seed.toNat - 1))) :
     LookupPost T' n basis m
-      (Native.Trie.lookupPortable v width count monomial arena metadata remaining) := by
-  unfold Native.Trie.lookupPortable
+      (Native.Trie.lookupFromPortable v width count monomial arena metadata remaining seed priority) := by
+  unfold Native.Trie.lookupFromPortable
   dsimp only
   refine post_ite (P := LookupPost T' n basis m) (fun _ => ?_) (fun hok => ?_)
   · intro _ h3; exact absurd rfl h3
@@ -146,7 +156,11 @@ theorem lookup_post {v : Native.Trie.View} {T T' : MonomialTable} {n m : Nat}
     (D := fun b => (b.1 = none ∧ ∃ k, b.2.1.isEmpty ∧
         (Graph.ofView v).Lookup T' n basis m pre parent k b.2.1 b.2.2.1.reducer) ∨
       ∃ r, b.1 = some r ∧ LookupPost T' n basis m r)
-  · exact ⟨rfl, Graph.Lookup.init hs⟩
+  · refine ⟨rfl, Graph.Lookup.seed hs fun r hr => ?_⟩
+    by_cases h0 : seed = 0
+    · simp [h0] at hr
+    · simp only [h0, beq_iff_eq, ite_false, Option.some.injEq] at hr
+      exact hr ▸ hseed h0
   · rintro k x ⟨o, P, out, best⟩ ⟨ho, hI⟩
     dsimp only at ho hI
     subst ho
@@ -227,6 +241,21 @@ theorem lookup_post {v : Native.Trie.View} {T T' : MonomialTable} {n m : Nat}
       subst ho
       exact hr
 
+/-- The packed lookup body is correct on every result it does not mark as
+exhausted or declined, for arbitrary arguments that match the table. -/
+theorem lookup_post {v : Native.Trie.View} {T T' : MonomialTable} {n m : Nat}
+    {basis : Array BasisElement} {pre : Nat → Nat → Nat} {parent : Nat → Nat}
+    (hs : (Graph.ofView v).Spec T n basis pre parent)
+    (hlead : ∀ a < (Graph.ofView v).size, ∀ r, (Graph.ofView v).reducer a = some r →
+      Native.Trie.word v.nodes (6 * a + 5) = lead basis r)
+    (harity : v.arity = n) (hT : Coherent T n) (hT' : Coherent T' n) (hext : Extends T T')
+    (hL : Leads T basis) (hm : m < T'.count) {width : UInt8} {count monomial : UInt64}
+    {arena metadata : ByteArray} (remaining : UInt64) (hw : width.toNat = T'.width.bytes)
+    (hmo : monomial.toNat = m) (ha : arena = T'.exponents) (hmd : metadata = T'.metadata) :
+    LookupPost T' n basis m
+      (Native.Trie.lookupPortable v width count monomial arena metadata remaining) :=
+  lookupFrom_post hs hlead harity hT hT' hext hL hm remaining 0 0 hw hmo ha hmd (fun h => absurd rfl h)
+
 /-- The native trie lookup, called as `ReducerIndex.find` calls it, returns a
 correct answer whenever its status is neither `3` (declined) nor `2`
 (exhausted): a chosen reducer is a nonzero basis element whose leading monomial
@@ -250,9 +279,36 @@ theorem lookup_answer {v : Native.Trie.View} {T T' : MonomialTable} {n m : Nat}
   exact lookup_post hs hlead harity hT hT' hext hL hm remaining (toNat_bytes_toUInt8 _) hm' rfl rfl
     (fun h => by simp [Native.Trie.lookup, h] at h2) (fun h => by simp [Native.Trie.lookup, h] at h3)
 
+/-- `lookup_answer` for a seeded native lookup whose nonzero seed is the key
+of a correct choice. -/
+theorem lookupFrom_answer {v : Native.Trie.View} {T T' : MonomialTable} {n m : Nat}
+    {basis : Array BasisElement} {pre : Nat → Nat → Nat} {parent : Nat → Nat}
+    (hs : (Graph.ofView v).Spec T n basis pre parent)
+    (hlead : ∀ a < (Graph.ofView v).size, ∀ r, (Graph.ofView v).reducer a = some r →
+      Native.Trie.word v.nodes (6 * a + 5) = lead basis r)
+    (harity : v.arity = n) (hT : Coherent T n) (hT' : Coherent T' n) (hext : Extends T T')
+    (hL : Leads T basis) (hm : m < T'.count) (remaining seed priority : UInt64)
+    (hseed : seed ≠ 0 → Answer T' n basis m (some (seed.toNat - 1)))
+    (h3 : ((Native.Trie.lookupFrom v T'.width.bytes.toUInt8 T'.count.toUInt64 m.toUInt64
+      T'.exponents T'.metadata remaining seed priority).status == 3) = false)
+    (h2 : ((Native.Trie.lookupFrom v T'.width.bytes.toUInt8 T'.count.toUInt64 m.toUInt64
+      T'.exponents T'.metadata remaining seed priority).status == 2) = false) :
+    Answer T' n basis m (Native.Trie.lookupFrom v T'.width.bytes.toUInt8 T'.count.toUInt64
+      m.toUInt64 T'.exponents T'.metadata remaining seed priority).reducer := by
+  have hm' : m.toUInt64.toNat = m :=
+    UInt64.toNat_ofNat_of_lt' (Nat.lt_of_lt_of_le hm (Nat.le_trans hT'.count (by norm_num)))
+  exact lookupFrom_post hs hlead harity hT hT' hext hL hm remaining seed priority
+    (toNat_bytes_toUInt8 _) hm' rfl rfl hseed
+    (fun h => by simp [Native.Trie.lookupFrom, h] at h2) (fun h => by simp [Native.Trie.lookupFrom, h] at h3)
+
 /--
 info: 'HexGroebnerTheory.Refines.Index.lookup_answer' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in #print axioms lookup_answer
+
+/--
+info: 'HexGroebnerTheory.Refines.Index.lookupFrom_answer' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in #print axioms lookupFrom_answer
 
 end HexGroebnerTheory.Refines.Index

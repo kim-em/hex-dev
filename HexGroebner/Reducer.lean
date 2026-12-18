@@ -74,8 +74,28 @@ structure ReducerIndex where
   nodes : Array DivisorNode := #[{}]
   /-- Validated packed encoding for this immutable basis/index version. -/
   packed : Option Native.Trie.View := none
+  /-- For each basis identifier, the trie node holding it as its reducer, or
+  zero, as little-endian `u32` words (`leafMap`). Only a lookup hint
+  (`ReducerIndex.seed`): every use is checked against the node. -/
+  leaves : ByteArray := {}
 
 namespace ReducerIndex
+
+/-- Record each node's reducer, from node `nodes.size - fuel` on. -/
+private def leafMapFrom (nodes : Array DivisorNode) : Nat → ByteArray → ByteArray
+  | 0, words => words
+  | fuel+1, words =>
+    let node := nodes.size - (fuel+1)
+    let words := match nodes[node]!.reducer with
+      | some r => if 4*r+4 ≤ words.size then Packed.set .u32 words r node.toUInt64 else words
+      | none => words
+    leafMapFrom nodes fuel words
+
+/-- The `leaves` words of a trie: one per identifier up to the largest reducer.
+Derived from the nodes that `build` charges for, it is not charged itself. -/
+def leafMap (nodes : Array DivisorNode) : ByteArray :=
+  let size := nodes.foldl (fun n node => max n (node.reducer.map (·+1) |>.getD 0)) 0
+  leafMapFrom nodes nodes.size (ByteArray.mk (Array.replicate (4*size) 0))
 
 /-- Assign the reducer policy in Lean. Stable sorting of global LIFO leaf
 order retains the first visited leaf for every divisibility-pruned subtree. -/
@@ -188,7 +208,7 @@ def build (context : Context) (limits : Limits) (basis : Array BasisElement) :
     let old := nodes[node]!.reducer
     if old.isNone || p.size < basis[old.getD reducer]!.polynomial.size then
       nodes := nodes.modify node fun n => { n with reducer := some reducer }
-  return { nodes, packed := ← encode context limits nodes basis }
+  return { nodes, packed := ← encode context limits nodes basis, leaves := leafMap nodes }
 
 /-! `build` is the reference. Its `@[csimp]` twin `buildImpl` calls `buildNative`,
 whose body is `buildPortable`, the reference run. `ffi/trie_build.c` computes
@@ -227,7 +247,8 @@ def buildInputs (context : Context) (limits : Limits) (s : Workspace) : BuildInp
 def buildCommit (variables : Nat) (nodes : Array DivisorNode) (encoded : Bool)
     (data links : ByteArray) (maximum : UInt64) (work allocated : Nat) (s : Workspace) :
     Except ComputeError ReducerIndex × Workspace :=
-  (.ok { nodes, packed := if encoded then Native.Trie.View.check variables data links maximum else none },
+  (.ok { nodes, packed := if encoded then Native.Trie.View.check variables data links maximum else none,
+         leaves := leafMap nodes },
     { s with statistics.work := work, statistics.allocatedBytes := allocated })
 
 /-- The reference run of `build`, exported for the native fallback. -/
@@ -308,34 +329,58 @@ def findPortable (context : Context) (index : ReducerIndex)
           pending := pending.push (Packed.read .u32 n.edges (2 * i + 1)).toNat
   return (.ok result, work)
 
+/-- The seed of a lookup from a remembered reducer: `hint` is that basis
+identifier plus one, or zero. When the hinted element is a reducer of the
+packed view whose leading monomial divides `monomial`, the seed is its key and
+leaf priority; otherwise it is zero. The third component is the charge: one
+unit to read the leaf, plus `variables + 1` for the divisibility check. -/
+def seed (context : Context) (index : ReducerIndex) (table : MonomialTable)
+    (monomial hint : Nat) : UInt64 × UInt64 × Nat :=
+  match index.packed with
+  | none => (0, 0, 0)
+  | some view =>
+    if hint == 0 || 4*hint > index.leaves.size then (0, 0, 0) else
+    let node := (Packed.read .u32 index.leaves (hint-1)).toNat
+    if node ≥ view.nodes.size/24 || Native.Trie.word view.nodes (6*node+3) != hint then (0, 0, 1) else
+    if table.divides (Native.Trie.word view.nodes (6*node+5)) monomial then
+      (hint.toUInt64, (Native.Trie.word view.nodes (6*node+4)).toUInt64, context.variables + 2)
+    else (0, 0, context.variables + 2)
+
 /-- Perform the read-only trie traversal with local work accounting, then
 commit its exact charged prefix once. This preserves exhausted-call statistics
 without rebuilding the workspace and statistics at every visited node/edge.
 Native dispatch uses precomputed Lean priorities. The index, basis and context
 must be the immutable version supplied to `build`, and the arena may only
-extend or widen while preserving existing monomial values. -/
+extend or widen while preserving existing monomial values. A nonzero `hint`
+(a basis identifier plus one, normally the reducer chosen for this monomial in
+an earlier round) seeds the packed walk through `seed`. Leaf priorities are
+distinct, so the seed only prunes and the chosen reducer is the one the
+unseeded walk chooses. -/
 def find (context : Context) (limits : Limits) (index : ReducerIndex)
-    (basis : Array BasisElement) (monomial : Nat) : Computation (Option Nat) :=
+    (basis : Array BasisElement) (monomial : Nat) (hint : Nat := 0) : Computation (Option Nat) :=
   ExceptT.mk fun state =>
+    let (key, priority, charge) := index.seed context state.table monomial hint
+    if charge != 0 && state.statistics.work + charge > limits.work then (.error (.exhausted .work), state) else
+    let work := state.statistics.work + charge
     let native : Native.Trie.Result := if let some view := index.packed then
       if state.table.count ≤ 4294967295 && monomial ≤ 4294967295 then
-        Native.Trie.lookup view state.table.width.bytes.toUInt8 state.table.count.toUInt64 monomial.toUInt64
+        Native.Trie.lookupFrom view state.table.width.bytes.toUInt8 state.table.count.toUInt64 monomial.toUInt64
           state.table.exponents state.table.metadata
-          (min (limits.work-state.statistics.work) 32768).toUInt64
+          (min (limits.work-work) 32768).toUInt64 key priority
       else { status := 3 }
       else { status := 3 }
     let (result, work) := if native.status == (3 : UInt8) then
-      findPortable context index basis state.table monomial state.statistics.work limits.work
+      findPortable context index basis state.table monomial work limits.work
       else (if native.status == (2 : UInt8) then .error (.exhausted .work) else .ok native.reducer,
-        state.statistics.work+native.work)
+        work+native.work)
     (result, { state with statistics.work := work })
 
 /-- The reducer of `monomial`: its earlier choice in `choices` while that basis
-element is nonzero and its leading monomial divides `monomial`, otherwise `find`.
-Choices from earlier batches of a round keep their reducer rows, so the cached
-products are reused; any nonzero basis divisor is a valid reducer. -/
+element is nonzero and its leading monomial divides `monomial`, otherwise `find`
+seeded by `hint`. Choices from earlier batches of a round keep their reducer
+rows, so the cached products are reused; any nonzero basis divisor is a valid reducer. -/
 def choose (context : Context) (limits : Limits) (index : ReducerIndex)
-    (basis : Array BasisElement) (choices : Std.HashMap Nat Nat) (monomial : Nat) :
+    (basis : Array BasisElement) (choices : Std.HashMap Nat Nat) (monomial : Nat) (hint : Nat := 0) :
     Computation (Option Nat) :=
   match (if choices.isEmpty then none else choices[monomial]?) with
   | some r => do
@@ -343,8 +388,8 @@ def choose (context : Context) (limits : Limits) (index : ReducerIndex)
     let table := (← get).table
     if r < basis.size && basis[r]!.polynomial.size != 0 &&
         table.divides (basis[r]!.polynomial.monomial 0) monomial then pure (some r)
-    else index.find context limits basis monomial
-  | none => index.find context limits basis monomial
+    else index.find context limits basis monomial hint
+  | none => index.find context limits basis monomial hint
 
 /-- Depth-first divisor enumeration with explicit loop state and local work.
 `fuel` bounds the visited nodes; each trie node has one parent. -/

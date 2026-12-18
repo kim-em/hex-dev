@@ -233,7 +233,8 @@ theorem body_ok (h : Input context index basis targets cache initial s) {closed 
     simp [hne, (hc _).mpr hm]
   have hA : w.table.arity = context.variables := hI.table.arity
   rw [holds_bind]
-  rcases hf : (ReducerIndex.choose context limits index basis choices w.support.queue[cur]!).run w with
+  rcases hf : (ReducerIndex.choose context limits index basis choices w.support.queue[cur]!
+      (cache.hint w.support.queue[cur]!)).run w with
     ⟨_ | o, w1⟩
   · trivial
   rw [holds_ok]
@@ -244,7 +245,7 @@ theorem body_ok (h : Input context index basis targets cache initial s) {closed 
   | none =>
     dsimp only
     rw [holds_pure]
-    refine ⟨hI.skip hcur hch.table hch.support fun b hb hd => absurd hd (hans b hb), ?_, rfl⟩
+    refine ⟨(hI.skip hcur hch.table hch.support fun b hb hd => absurd hd (hans b hb)).remember _ _, ?_, rfl⟩
     intro id hid
     rw [hch.table]; exact hH id (hch.support ▸ hid)
   | some b =>
@@ -264,12 +265,13 @@ theorem body_ok (h : Input context index basis targets cache initial s) {closed 
     obtain ⟨hm1, hl1, hu2, hvec, hadm, -⟩ := hu u rfl
     have hx02 : Extends T₀ w2.table := (hx₀.trans hI.extend).trans (hch.table ▸ hx2)
     have hg2 := hBs hx02 _ hgm
-    rcases hmu : (ReducerCache.multiply context limits cache basis[b]!.polynomial u).run w2 with
+    rcases hmu : (ReducerCache.multiply context limits
+        (cache.remember w.support.queue[cur]! (b + 1)) basis[b]!.polynomial u).run w2 with
       ⟨_ | ⟨p, cache'⟩, w3⟩
     · trivial
     rw [holds_ok, holds_get_bind]
     obtain ⟨hv3, hx3, hs3, hc3, hmul⟩ := Cache.multiply_ok hv2
-      ((hI.cached.extend hA (hch.table ▸ hx2))) hg2.support hg2.ids hu2 hmu
+      ((hI.cached.extend hA (hch.table ▸ hx2)).remember _ _) hg2.support hg2.ids hu2 hmu
     refine holds_spend_bind _ _ _ _ (fun w4 h4 => ?_) (fun _ _ => trivial)
     rw [holds_bind]
     rcases hq : (Computation.queueSupport limits p.support).run w4 with ⟨_ | _, w5⟩

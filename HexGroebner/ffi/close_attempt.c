@@ -123,6 +123,50 @@ static lean_object *cl_multiply(lean_object **table_io,b_lean_obj_arg g,uint64_t
     lean_inc(gc);lean_ctor_set(p,0,out);lean_ctor_set(p,1,gc);
     return p;
 }
+/* `table.divides a m` for identifiers below the count. */
+static __attribute__((noinline)) int hit_divides(const uint8_t *md,const uint8_t *arena,uint64_t arity,unsigned width,uint64_t a,uint64_t m) {
+    uint64_t da=hit_read64(md+a*24),dm=hit_read64(md+m*24);
+    uint64_t ka=hit_read64(md+a*24+8),km=hit_read64(md+m*24+8);
+    if(da>dm || (ka&km)!=ka) return 0;
+    for(uint64_t i=0;i<arity;++i)
+        if(read_le(arena+(a*arity+i)*width,width)>read_le(arena+(m*arity+i)*width,width)) return 0;
+    return 1;
+}
+/* `ReducerCache` objects: context, rows, old, bytes, budget, leads. Keep
+   synchronized with the structure. */
+#define CL_LEADS 5
+/* `ReducerCache.hint`. */
+static uint64_t cl_hint(b_lean_obj_arg cache,uint64_t m) {
+    lean_object *leads=lean_ctor_get(cache,CL_LEADS);
+    if(4*m+4>lean_sarray_size(leads)) return 0;
+    return hit_read32(lean_sarray_cptr(leads)+4*m);
+}
+/* `ReducerCache.remember` for a value below 2^32, consuming the cache. */
+static __attribute__((noinline)) lean_object *cl_remember(lean_object *cache,uint64_t m,uint64_t value) {
+    lean_object *leads=lean_ctor_get(cache,CL_LEADS);
+    size_t size=lean_sarray_size(leads);
+    if(4*m+4>size && !value) return cache;
+    if(4*m+4<=size && lean_is_exclusive(cache) && lean_is_exclusive(leads)) {
+        uint8_t *p=lean_sarray_cptr(leads)+4*m;
+        p[0]=(uint8_t)value;p[1]=(uint8_t)(value>>8);p[2]=(uint8_t)(value>>16);p[3]=(uint8_t)(value>>24);
+        return cache;
+    }
+    cache=cl_exclusive(cache);
+    leads=lean_ctor_get(cache,CL_LEADS);
+    size_t grown=size;
+    if(4*m+4>size) {grown=2*size;if(grown<4*m+4) grown=4*m+4;}
+    if(!lean_is_exclusive(leads) || grown>lean_sarray_capacity(leads)) {
+        lean_object *copy=lean_alloc_sarray(1,size,grown);
+        memcpy(lean_sarray_cptr(copy),lean_sarray_cptr(leads),size);
+        lean_dec(leads);leads=copy;
+    }
+    memset(lean_sarray_cptr(leads)+size,0,grown-size);
+    lean_sarray_set_size(leads,grown);
+    uint8_t *p=lean_sarray_cptr(leads)+4*m;
+    p[0]=(uint8_t)value;p[1]=(uint8_t)(value>>8);p[2]=(uint8_t)(value>>16);p[3]=(uint8_t)(value>>24);
+    lean_ctor_set(cache,CL_LEADS,leads);
+    return cache;
+}
 static inline int cl_small(b_lean_obj_arg x) {return lean_is_scalar(x);}
 
 LEAN_EXPORT lean_obj_res lean_hex_groebner_close_attempt(b_lean_obj_arg context,b_lean_obj_arg limits,
@@ -203,18 +247,36 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_close_attempt(b_lean_obj_arg context,
         if(search) {
             if(lean_is_scalar(packed_view)) break;
             lean_object *view=lean_ctor_get(packed_view,0);
+            const uint8_t *vn=lean_sarray_cptr(lean_ctor_get(view,1)),*ve=lean_sarray_cptr(lean_ctor_get(view,2));
+            size_t vnb=lean_sarray_size(lean_ctor_get(view,1)),veb=lean_sarray_size(lean_ctor_get(view,2));
+            uint64_t varity=lean_unbox(lean_ctor_get(view,0));
+            lean_object *leaves=lean_ctor_get(index,2);
+            /* `ReducerIndex.seed` from the remembered reducer. */
+            uint32_t seed=0,seed_priority=0;
+            uint64_t hint=cl_hint(cache,m);
+            if(hint && 4*hint<=lean_sarray_size(leaves)) {
+                uint64_t node=hit_read32(lean_sarray_cptr(leaves)+4*(hint-1));
+                if(w>max_work || max_work-w<1) break;
+                if(node<vnb/24 && trie_read(vn+node*24+12,4)==hint) {
+                    if(vars+2>max_work-w) break;
+                    w+=vars+2;
+                    uint64_t a=trie_read(vn+node*24+20,4);
+                    if(a<count && hit_divides(md,arena,arity,width,a,m)) {
+                        seed=(uint32_t)hint;
+                        seed_priority=(uint32_t)trie_read(vn+node*24+16,4);
+                    }
+                } else w+=1;
+            }
             uint64_t remaining=max_work>=w?max_work-w:0;
             if(remaining>32768) remaining=32768;
-            struct trie_result tr=trie_lookup(lean_unbox(lean_ctor_get(view,0)),
+            struct trie_result tr=trie_lookup_from(varity,
                 lean_ctor_get_uint64(view,3*sizeof(void*)),width,count,m,arena,lean_sarray_size(exps),
-                md,lean_sarray_size(meta),lean_sarray_cptr(lean_ctor_get(view,1)),
-                lean_sarray_size(lean_ctor_get(view,1)),lean_sarray_cptr(lean_ctor_get(view,2)),
-                lean_sarray_size(lean_ctor_get(view,2)),remaining);
+                md,lean_sarray_size(meta),vn,vnb,ve,veb,remaining,seed,seed_priority);
             if(tr.status!=1) break;
             w+=tr.work;
             if(tr.key) reducer=(int64_t)tr.key-1;
         }
-        if(reducer<0) {work=w;++cursor;++steps;continue;}
+        if(reducer<0) {cache=cl_remember(cache,m,0);work=w;++cursor;++steps;continue;}
         if((size_t)reducer>=nbasis) break;
         lean_object *elem=lean_array_get_core(basis,(size_t)reducer);
         lean_object *g=lean_ctor_get(elem,0),*gs=lean_ctor_get(g,0),*gc=lean_ctor_get(g,1);
@@ -234,8 +296,10 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_close_attempt(b_lean_obj_arg context,
         uint64_t need_bytes=gbytes+8+bit_bytes+(terms+1)*(arity*width+28)+arity*4+28+64+
             24*capacity+96*(count+terms+1);
         if(allocated+tb>packed || need_bytes>packed-allocated-tb) break;
-        /* Admitted: the quotient, the cached product, the reducer and its support. */
+        /* Admitted: the remembered reducer, the quotient, the cached product,
+           the reducer and its support. */
         uint64_t lead=hit_read32(lean_sarray_cptr(gs)),q;
+        cache=cl_remember(cache,m,(uint64_t)reducer+1);
         cl_set_nat(table,7,w);
         table=cl_quotient(table,m,lead,max_count,packed-allocated,max_work,&q);
         table=cl_exclusive(table);

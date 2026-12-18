@@ -12,7 +12,8 @@
    definitions the attempt calls are stubbed by C models; the quotient and
    product references append through the same model. Every completed iteration
    must match the model exactly, and a declined iteration must leave its state
-   unchanged. */
+   unchanged. The remembered reducers (`ReducerCache.remember`) are checked
+   against a model of the cache's `leads` bytes, unshared or shared. */
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -160,7 +161,11 @@ static void check_table(b_lean_obj_arg table,const model_table *t) {
 /* Stubbed exports. Choices, the closed set and the cache are C models. */
 static int64_t choice[MAXC];
 static int no_choices,closed_set[MAXC];
-static lean_object *const cache_token=(lean_object *)(((size_t)41<<1)|1);
+/* The cache: a `ReducerCache` object whose context is the marker 41. */
+static int is_cache(b_lean_obj_arg cache) {
+    return !lean_is_scalar(cache) && lean_ctor_num_objs(cache)==CL_LEADS+1 &&
+        lean_ctor_get(cache,0)==lean_box(41);
+}
 static lean_object *cache_young_hit,*cache_old_hit;
 static unsigned keeps,binds,references;
 
@@ -183,7 +188,7 @@ lean_object *lean_hex_groebner_cache_missing(lean_obj_arg unit) {
     lean_ctor_set(m,0,lean_box(0));lean_ctor_set(m,1,lean_box(0));return m;
 }
 static lean_object *cache_lookup(lean_obj_arg cache,lean_object *hit,lean_obj_arg missing) {
-    assert(cache==cache_token && !lean_is_scalar(missing));
+    assert(is_cache(cache) && !lean_is_scalar(missing));lean_dec(cache);
     if(!hit) return missing;
     lean_dec(missing);lean_inc(hit);return hit;
 }
@@ -194,10 +199,10 @@ lean_object *lean_hex_groebner_cache_old(lean_obj_arg cache,uint64_t key,lean_ob
     (void)key;return cache_lookup(cache,cache_old_hit,missing);
 }
 lean_object *lean_hex_groebner_cache_bind(lean_obj_arg cache,lean_obj_arg context) {
-    assert(cache==cache_token);lean_dec(context);++binds;return cache;
+    assert(is_cache(cache));lean_dec(context);++binds;return cache;
 }
 lean_object *lean_hex_groebner_cache_keep(lean_obj_arg cache,uint64_t key,lean_obj_arg base,lean_obj_arg product) {
-    (void)key;assert(cache==cache_token);lean_dec(base);lean_dec(product);++keeps;return cache;
+    (void)key;assert(is_cache(cache));lean_dec(base);lean_dec(product);++keeps;return cache;
 }
 lean_object *lean_hex_groebner_combine_reference(lean_obj_arg table,lean_obj_arg a,lean_obj_arg b,
         lean_obj_arg mc,lean_obj_arg mb,lean_obj_arg mw) {
@@ -399,7 +404,8 @@ static void run(model_state *s,model_limits *l,uint64_t fuel,int cache_mode) {
     lean_ctor_set(limits,2,lean_box(l->max_count));
     memset((uint8_t *)lean_ctor_obj_cptr(limits)+3*sizeof(void*),0,8);
     lean_ctor_set_uint8(limits,3*sizeof(void*)+6,(uint8_t)l->native);
-    lean_object *index=lean_alloc_ctor(0,2,0);lean_ctor_set(index,0,lean_box(0));lean_ctor_set(index,1,lean_box(0));
+    lean_object *index=lean_alloc_ctor(0,3,0);lean_ctor_set(index,0,lean_box(0));lean_ctor_set(index,1,lean_box(0));
+    lean_ctor_set(index,2,lean_alloc_sarray(1,0,0));
     uint8_t bitmap[MAXC/8+1]={0};
     for(uint64_t i=0;i<s->qsize;++i) if(s->queue[i]/8<s->bits_bytes) bitmap[s->queue[i]/8]|=(uint8_t)(1u<<(s->queue[i]%8));
     lean_object *queue=lean_alloc_array(s->qsize,s->qsize);
@@ -416,7 +422,19 @@ static void run(model_state *s,model_limits *l,uint64_t fuel,int cache_mode) {
     lean_ctor_set(ws,0,table);lean_ctor_set(ws,1,statistics);lean_ctor_set(ws,2,support);
     lean_object *reducers=lean_alloc_array(0,4);
     lean_object *r2=lean_alloc_ctor(0,2,0);lean_ctor_set(r2,0,lean_box(0));lean_ctor_set(r2,1,reducers);
-    lean_object *st=lean_alloc_ctor(0,2,0);lean_ctor_set(st,0,cache_token);lean_ctor_set(st,1,r2);
+    /* Remembered reducers: any size and bytes, and a shared array is left unchanged. */
+    static uint8_t leads[4*MAXC+8],leads_in[4*MAXC+8];
+    size_t leads_size=next_random()%4==0?0:next_random()%(4*MAXC+8);
+    for(size_t i=0;i<leads_size;++i) leads[i]=(uint8_t)next_random();
+    size_t leads_in_size=leads_size;memcpy(leads_in,leads,leads_size);
+    lean_object *leads_o=bytes_of(leads,leads_size);
+    int leads_shared=next_random()%3==0;
+    if(leads_shared) lean_inc(leads_o);
+    lean_object *cache=lean_alloc_ctor(0,CL_LEADS+1,0);
+    lean_ctor_set(cache,0,lean_box(41));
+    for(unsigned i=1;i<CL_LEADS;++i) lean_ctor_set(cache,i,lean_box(0));
+    lean_ctor_set(cache,CL_LEADS,leads_o);
+    lean_object *st=lean_alloc_ctor(0,2,0);lean_ctor_set(st,0,cache);lean_ctor_set(st,1,r2);
     lean_object *fuel_o=fuel==UINT64_MAX?lean_cstr_to_nat("100000000000000000000000"):lean_box(fuel);
     uint64_t initial_count=t->count;
     static model_table before;before=*t;
@@ -440,6 +458,13 @@ static void run(model_state *s,model_limits *l,uint64_t fuel,int cache_mode) {
         for(uint64_t i=0;i<t->arity;++i) v[i]=t->e[m][i]-t->e[lead][i];
         uint64_t q=intern(t,v);
         assert(nrows<64);
+        /* `remember m (r+1)`: in place, or grown to max(4m+4, 2 size) with zeros. */
+        if(4*m+4>leads_size) {
+            size_t grown=2*leads_size;if(grown<4*m+4) grown=4*m+4;
+            assert(grown<=sizeof leads);
+            memset(leads+leads_size,0,grown-leads_size);leads_size=grown;
+        }
+        hit_write32(leads+4*m,(uint32_t)(r+1));
         model_row *row=&rows[nrows++];
         row->basis=r;row->multiplier=q;row->sugar=s->g[r].sugar+degree_of(t,q);row->cached=0;
         if(degree_of(t,q)==0) {
@@ -475,7 +500,11 @@ static void run(model_state *s,model_limits *l,uint64_t fuel,int cache_mode) {
         assert(got_steps==steps && lean_array_size(got_rows)==nrows);
         assert(lean_ctor_get(lean_ctor_get(c_out,1),0)==lean_box(s->cursor));
     }
-    assert(lean_ctor_get(c_out,0)==cache_token);
+    lean_object *c_cache=lean_ctor_get(c_out,0);
+    assert(is_cache(c_cache));
+    for(unsigned i=1;i<CL_LEADS;++i) assert(lean_ctor_get(c_cache,i)==lean_box(0));
+    if(!cut) assert(same_bytes(lean_ctor_get(c_cache,CL_LEADS),leads,leads_size));
+    if(leads_shared) {assert(same_bytes(leads_o,leads_in,leads_in_size));lean_dec(leads_o);}
     for(uint64_t k=0;k<nrows;++k) {
         lean_object *row=lean_array_get_core(got_rows,k),*p=lean_ctor_get(row,2);
         assert(lean_ctor_get(row,0)==lean_box(rows[k].basis));

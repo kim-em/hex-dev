@@ -106,7 +106,7 @@ private theorem stable (context : Context) (basis : Array BasisElement) :
     Stable f P (fun L => ReducerIndex.build context L basis) (fun _ _ => True) := by
   refine Stable.congr (y := fun L => (MonadState.get : Computation Workspace) >>= fun st =>
     forIn [:basis.size] (#[{}] : Array DivisorNode) (Index.insert context L basis st.table) >>=
-      fun nodes => pack context L nodes basis >>= fun packed => Pure.pure { nodes, packed })
+      fun nodes => pack context L nodes basis >>= fun packed => Pure.pure { nodes, packed, leaves := ReducerIndex.leafMap nodes })
     ?_ fun L _ => build_eq context L basis
   refine Stable.get_bind (fun L s s' _ _ _ hv => ?_) (fun s₀ _ => ?_)
   · have h : s.table.exponent = s'.table.exponent :=

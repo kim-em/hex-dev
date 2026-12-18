@@ -92,21 +92,26 @@ def mask (metadata : @& ByteArray) (id : Nat) : UInt64 := (Native.read metadata 
 
 /-- Read-only bounded lookup chooses the least explicit priority among dividing
 leaves. Equal priorities retain the first leaf in LIFO traversal order. The
-priority values are data; reducer-selection policy is assigned by the Lean caller. -/
-def lookupPortable (view : @& View) (width : UInt8) (count monomial : UInt64)
-    (arena metadata : @& ByteArray) (remaining : UInt64) : Result := Id.run do
+priority values are data; reducer-selection policy is assigned by the Lean caller.
+A nonzero `seed` is a key (reducer plus one) whose leaf has priority `priority`;
+the walk starts with it as its current choice, so it visits only subtrees that
+can hold a smaller priority and returns the same least-priority leaf as the
+unseeded walk whenever the seed is a dividing leaf of this view. -/
+def lookupFromPortable (view : @& View) (width : UInt8) (count monomial : UInt64)
+    (arena metadata : @& ByteArray) (remaining seed priority : UInt64) : Result := Id.run do
   let n := view.nodes.size/24
   let w := width.toNat
   if (w != 1 && w != 2 && w != 4) || count.toNat > 4294967295 ||
       monomial ≥ count || view.maxLeading ≥ count ||
-      arena.size != count.toNat*view.arity*w || metadata.size != count.toNat*24 then
+      arena.size != count.toNat*view.arity*w || metadata.size != count.toNat*24 ||
+      seed > 4294967295 || priority > 4294967295 then
     return { status := 3 }
   let query := monomial.toNat
   let queryDegree := degree metadata query
   let queryMask := mask metadata query
   let mut pending := #[0]
-  let mut out : Result := {}
-  let mut bestPriority := 0
+  let mut out : Result := { reducer := if seed == 0 then none else some (seed.toNat-1) }
+  let mut bestPriority := priority.toNat
   let lower := word view.nodes 4
   for _ in [:n] do
     if pending.isEmpty then break
@@ -148,6 +153,17 @@ Unsupported shapes decline before traversal.
 has `count` records of 24 bytes (u64 degree, support mask and hash). Leaves and
 leading identifiers belong to the same immutable basis/arena snapshot; append
 and widening preserve IDs. -/
+@[extern "lean_hex_groebner_lookup_trie_from"]
+def lookupFrom (view : @& View) (width : UInt8) (count monomial : UInt64)
+    (arena metadata : @& ByteArray) (remaining seed priority : UInt64) : Result :=
+  lookupFromPortable view width count monomial arena metadata remaining seed priority
+
+/-- The unseeded lookup. -/
+def lookupPortable (view : @& View) (width : UInt8) (count monomial : UInt64)
+    (arena metadata : @& ByteArray) (remaining : UInt64) : Result :=
+  lookupFromPortable view width count monomial arena metadata remaining 0 0
+
+/-- Native `lookupPortable` (`lean_hex_groebner_lookup_trie`). -/
 @[extern "lean_hex_groebner_lookup_trie"]
 def lookup (view : @& View) (width : UInt8) (count monomial : UInt64)
     (arena metadata : @& ByteArray) (remaining : UInt64) : Result :=

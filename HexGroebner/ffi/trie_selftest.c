@@ -233,6 +233,16 @@ static void bounded_priority(void) {
     struct trie_result result=trie_lookup(2,1,1,3,2,arena,sizeof arena,metadata,sizeof metadata,
         nodes,sizeof nodes,edges,sizeof edges,4096);
     require(result.status==1 && result.key==2 && result.work==6,"priority global pruning");
+    /* A seed at the least priority prunes the root; a worse seed is replaced. */
+    result=trie_lookup_from(2,1,1,3,2,arena,sizeof arena,metadata,sizeof metadata,
+        nodes,sizeof nodes,edges,sizeof edges,4096,2,1);
+    require(result.status==1 && result.key==2 && result.work==1,"least seed prunes root");
+    result=trie_lookup_from(2,1,1,3,2,arena,sizeof arena,metadata,sizeof metadata,
+        nodes,sizeof nodes,edges,sizeof edges,4096,1,2);
+    require(result.status==1 && result.key==2 && result.work==6,"worse seed replaced");
+    result=trie_lookup_from(2,1,1,3,2,arena,sizeof arena,metadata,sizeof metadata,
+        nodes,sizeof nodes,edges,sizeof edges,0,2,1);
+    require(result.status==2 && result.work==0,"seeded walk exhausts before the root");
     for(unsigned cap=0;cap<=9;++cap) {
         result=trie_lookup(2,1,1,3,2,arena,sizeof arena,metadata,sizeof metadata,
             nodes,sizeof nodes,edges,sizeof edges,cap);

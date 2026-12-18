@@ -72,23 +72,23 @@ def seedQueue (limits : Limits) (initial : Array SymbolicReducer) (targets : Arr
 
 /-- One iteration of the closure loop: stop at the end of the queue; skip an
 initial leading identifier; otherwise queue the support of the reducer of the
-monomial at the cursor, if there is one. -/
+monomial at the cursor, if there is one, remembering it in the cache. -/
 def body (context : Context) (limits : Limits) (index : ReducerIndex) (basis : Array BasisElement)
     (choices : Std.HashMap Nat Nat) (seeded : Bool) (closed : Std.HashSet Nat) (_ : Nat) (st : State) :
     Hex.Groebner.Computation (ForInStep State) := do
   if st.2.1 ≥ (← get).support.queue.size then return .done (st.1, st.2.1, st.2.2)
   let monomial := (← get).support.queue[st.2.1]!
   if seeded && closed.contains monomial then return .yield (st.1, st.2.1 + 1, st.2.2)
-  match ← index.choose context limits basis choices monomial with
+  match ← index.choose context limits basis choices monomial (st.1.hint monomial) with
   | some reducer =>
     let g := basis[reducer]!.polynomial
     let multiplier ← combine limits .quotient monomial (g.monomial 0)
-    let (p, nextCache) ← st.1.multiply context limits g multiplier
+    let (p, nextCache) ← (st.1.remember monomial (reducer + 1)).multiply context limits g multiplier
     let sugar := basis[reducer]!.sugar + (← get).table.degree multiplier
     spend limits p.size
     queueSupport limits p.support
     return .yield (nextCache, st.2.1 + 1, st.2.2.push ⟨reducer, multiplier, p, sugar⟩)
-  | _ => return .yield (st.1, st.2.1 + 1, st.2.2)
+  | _ => return .yield (st.1.remember monomial 0, st.2.1 + 1, st.2.2)
 
 /-- `SymbolicMatrix.prepareWith` is seeding, the closure loop, the fuel check
 and the column sort. -/
