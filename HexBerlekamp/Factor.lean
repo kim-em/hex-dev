@@ -2011,26 +2011,60 @@ Each twin repeats its pure counterpart with a caller-supplied `tick`, so a calle
 `CoreM` can raise the heartbeat error inside a large factorization. The twins are not
 proved equal to their counterparts; their factors are untrusted. -/
 
-/-- Ticked twin of `cachedSplitAux`, running `tick` before each constant. -/
+/-- Ticked twin of `FpPoly.modCached`, running `tick` before each elimination step
+(`DensePoly.modLoopM`) with the divisor's leading inverse computed once. -/
+private def modCachedM {m : Type → Type} [Monad m] (tick : m PUnit) (f g : FpPoly p) :
+    m (FpPoly p) :=
+  if f.natDegree < g.natDegree then pure f
+  else if g.isZero then pure f
+  else do
+    let invLead := ZMod64.inv g.leadingCoeff
+    let r ← DensePoly.modLoopM tick g.toArray (g.size - 1) (fun coeff => coeff * invLead)
+      f.size f.size f.toArray
+    pure (DensePoly.ofCoeffs (DensePoly.takeCoeffs r.1 r.2))
+
+/-- Ticked twin of `FpPoly.gcdAuxCached`, running `tick` before each Euclidean step and in
+each remainder (`modCachedM`). -/
+private def gcdAuxCachedM {m : Type → Type} [Monad m] (tick : m PUnit) :
+    FpPoly p → FpPoly p → Nat → m (FpPoly p)
+  | r₀, _, 0 => pure r₀
+  | r₀, r₁, fuel + 1 => do
+      tick
+      if r₁.isZero then pure r₀
+      else gcdAuxCachedM tick r₁ (← modCachedM tick r₀ r₁) fuel
+
+/-- Ticked twin of `splitFactorCached`, running `tick` in each Euclidean step and each
+elimination step of its gcd (`gcdAuxCachedM`, `DensePoly.gcdM`). -/
+private def splitFactorCachedM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (f witness reduced : FpPoly p) (c : ZMod64 p) : m (FpPoly p) :=
+  if 2 ≤ f.size ∧ f.size < witness.size then
+    gcdAuxCachedM tick f (reduced - FpPoly.C c) (f.size + witness.size - 1)
+  else
+    DensePoly.gcdM tick f (witness - FpPoly.C c)
+
+/-- Ticked twin of `cachedSplitAux`, running `tick` before each constant, within each
+candidate gcd (`splitFactorCachedM`) and in the cofactor division (`DensePoly.divModM`). -/
 private def cachedSplitAuxM {m : Type → Type} [Monad m] (tick : m PUnit)
     (f witness reduced : FpPoly p) : Nat → Nat → m (Option (SplitResult p))
   | 0, _ => pure none
   | fuel + 1, c => do
       tick
       let splitConstant := ZMod64.ofNat p c
-      let factor := splitFactorCached f witness reduced splitConstant
+      let factor ← splitFactorCachedM tick f witness reduced splitConstant
       if isNontrivialSplitFactor f factor then
+        let qr ← DensePoly.divModM tick f factor
         pure <| some
           { splitConstant
             factor
-            cofactor := f / factor }
+            cofactor := qr.1 }
       else
         cachedSplitAuxM tick f witness reduced fuel (c + 1)
 
-/-- Ticked twin of `kernelWitnessSplit?`. -/
+/-- Ticked twin of `kernelWitnessSplit?`, running `tick` in the witness reduction
+(`DensePoly.modM`) and through `cachedSplitAuxM`. -/
 def kernelWitnessSplitM {m : Type → Type} [Monad m] (tick : m PUnit)
-    (f witness : FpPoly p) : m (Option (SplitResult p)) :=
-  let reduced := witness % f
+    (f witness : FpPoly p) : m (Option (SplitResult p)) := do
+  let reduced ← DensePoly.modM tick witness f
   if reduced.size ≤ 1 then pure none
   else cachedSplitAuxM tick f witness reduced p 0
 
