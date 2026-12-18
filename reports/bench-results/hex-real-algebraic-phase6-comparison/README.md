@@ -370,7 +370,7 @@ ratios: in the full pair the `c6ba99ee7` runs read 4.47–6.08 µs and the
 of the Rank comparison; it was not profiled here, so the mechanism is not
 established. The coordinator accepted `runFloor256` as a constant factor in
 compiled code, under 10% per arm, with no fix and no finer split
-(coordinator ruling, 2026-12-18).
+(coordinator ruling, 2026-12-18 00:22Z).
 
 ## Disposition
 
@@ -386,7 +386,7 @@ From the post-fix comparison, for `HexRealAlgebraic` at `c6ba99ee7`:
   (coordinator, 2026-12-17 07:20Z).
 - `runFloor256` (regression in both orders): no single arm; a cumulative
   drift of about 10% over #11297..#11735 with run-to-run bimodality, accepted
-  as a constant factor (coordinator, 2026-12-18); see
+  as a constant factor (coordinator, 2026-12-18 00:22Z); see
   [`runFloor256` attribution](#runfloor256-attribution).
 - `runFloor4` (inconclusive twice): cause unknown, recorded as such.
 - `runRationalCeil`: invalid at its largest parameter (baseline cap hit).
