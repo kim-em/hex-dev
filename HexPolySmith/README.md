@@ -5,18 +5,13 @@ for Lean 4. `hex-poly-smith` computes Smith normal forms of dense polynomial
 matrices over a field. The computational library is Mathlib-free; the
 correspondence with Mathlib polynomials, modules, and rational-function rank
 lives in
-[`hex-poly-smith-theory`](https://github.com/leanprover/hex-poly-smith-theory).
+[`hex-poly-smith-theory`](https://github.com/kim-em/hex-dev/tree/main/HexPolySmithTheory).
 
 # Quickstart
 
-Add to your `lakefile.toml`:
-
-```toml
-[[require]]
-name = "hex-poly-smith"
-git = "https://github.com/leanprover/hex-poly-smith.git"
-rev = "main"
-```
+`hex-poly-smith` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexPolySmith`.
 
 ```lean
 import HexPolySmith
@@ -82,5 +77,4 @@ The hex reference manual covers this library at
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo, not in the published mirror. Contributions are welcome as pull
-requests to the monorepo.
+monorepo. Contributions are welcome as pull requests to the monorepo.

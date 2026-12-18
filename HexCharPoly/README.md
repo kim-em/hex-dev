@@ -10,14 +10,9 @@ division-free Samuelson--Berkowitz algorithm and returns
 
 # Quickstart
 
-Add to your `lakefile.toml`:
-
-```toml
-[[require]]
-name = "hex-char-poly"
-git = "https://github.com/leanprover/hex-char-poly.git"
-rev = "main"
-```
+`hex-char-poly` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexCharPoly`.
 
 ```lean
 import HexCharPoly
@@ -45,11 +40,10 @@ The Mathlib-free layer proves that the result is monic, has the expected size
 and degree over a nontrivial ring, has coefficient `−trace A` at degree
 `n - 1`, and has the specified closed forms in dimensions zero through two.
 The companion
-[`hex-char-poly-theory`](https://github.com/leanprover/hex-char-poly-theory)
+[`hex-char-poly-theory`](https://github.com/kim-em/hex-dev/tree/main/HexCharPolyTheory)
 proves correspondence with Mathlib's `Matrix.charpoly` and Cayley--Hamilton.
 
 # Contributing
 
-Development happens in the
-[`hex-dev`](https://github.com/kim-em/hex-dev) monorepo; this repository is a
-published mirror. Contributions should be opened against the monorepo.
+Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
+monorepo. Contributions should be opened against the monorepo.

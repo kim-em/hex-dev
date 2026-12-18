@@ -364,6 +364,10 @@ def check(
         else:
             cases[key] = record
 
+    if not cases:
+        print("FAIL rcf_flint.py: empty fixture stream", file=sys.stderr)
+        failures += 1
+
     for (lib, case_id), record in cases.items():
         emitted = results.pop((lib, case_id), [])
         lean_value: Any = [item.get("value") for item in emitted]

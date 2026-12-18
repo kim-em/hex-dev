@@ -2,21 +2,16 @@
 
 Part of [`hex`](https://github.com/kim-em/hex-dev), a computer algebra library
 for Lean 4. `hex-poly-smith-theory` is the theory companion of
-[`hex-poly-smith`](https://github.com/leanprover/hex-poly-smith). It transports
+[`hex-poly-smith`](https://github.com/kim-em/hex-dev/tree/main/HexPolySmith). It transports
 the executable Smith data to `Polynomial F`, builds Mathlib's Smith-basis
 structure, decomposes the presented quotient module, and identifies the rank
 over `F(x)`.
 
 # Quickstart
 
-Add to your `lakefile.toml`:
-
-```toml
-[[require]]
-name = "hex-poly-smith-theory"
-git = "https://github.com/leanprover/hex-poly-smith-theory.git"
-rev = "main"
-```
+`hex-poly-smith-theory` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexPolySmithTheory`.
 
 ```lean
 import HexPolySmithTheory
@@ -70,5 +65,4 @@ library at
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo, not in the published mirror. Contributions are welcome as pull
-requests to the monorepo.
+monorepo. Contributions are welcome as pull requests to the monorepo.

@@ -10,14 +10,9 @@ pivot values, lattice indices, and independently checkable HNF certificates.
 
 # Quickstart
 
-Add `hex-hermite` as a Lake dependency and import the umbrella:
-
-```toml
-[[require]]
-name = "hex-hermite"
-git = "https://github.com/leanprover/hex-hermite.git"
-rev = "main"
-```
+`hex-hermite` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexHermite`.
 
 ```lean
 import HexHermite
@@ -55,5 +50,4 @@ total column sweep remains as a fallback.
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo; released repositories are generated mirrors. Make changes in the
-monorepo rather than editing a released repository directly.
+monorepo.

@@ -5,7 +5,7 @@ library for Lean 4. The aim is fast executable code, fully verified, built
 with spec-driven development.
 
 `hex-mv-factor-theory` identifies the checked multivariate integer
-factorization of [`hex-mv-factor`](https://github.com/leanprover/hex-mv-factor)
+factorization of [`hex-mv-factor`](https://github.com/kim-em/hex-dev/tree/main/HexMvFactor)
 with Mathlib's. It discharges the univariate obligations of produced
 irreducibility certificates from the univariate factorizer's own theorem,
 transports the checkers to `MvPolynomial (Fin n) ℤ`, proves uniqueness, and
@@ -17,12 +17,9 @@ executable computation remains in the Mathlib-free package.
 
 # Quickstart
 
-```toml
-[[require]]
-name = "hex-mv-factor-theory"
-git = "https://github.com/leanprover/hex-mv-factor-theory.git"
-rev = "main"
-```
+`hex-mv-factor-theory` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexMvFactorTheory`.
 
 ```lean
 import HexMvFactorTheory
@@ -68,6 +65,6 @@ search stays in the Mathlib-free package and outside kernel replay.
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo, not in this published mirror. Contributions are welcome as pull
-requests to the `SPEC/` directory: describe the behaviour you want and leave
-the implementation to the maintainer.
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
+describe the behaviour you want and leave the implementation to the
+maintainer.

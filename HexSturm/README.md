@@ -11,20 +11,15 @@ It depends on [`hex-real-roots`](https://github.com/leanprover/hex-real-roots),
 whose shared signed pseudo-remainder kernel it runs, and on
 [`hex-poly`](https://github.com/leanprover/hex-poly) for `DensePoly`. It does
 not import Mathlib. The correspondence with real roots is proved in
-[`hex-sturm-theory`](https://github.com/leanprover/hex-sturm-theory). The
+[`hex-sturm-theory`](https://github.com/kim-em/hex-dev/tree/main/HexSturmTheory). The
 [manual](https://kim-em.github.io/hex-dev/find/?domain=Verso.Genre.Manual.section&name=hex-sturm)
 explains the API with checked examples.
 
 # Quickstart
 
-Add to your `lakefile.toml`:
-
-```toml
-[[require]]
-name = "hex-sturm"
-git = "https://github.com/leanprover/hex-sturm.git"
-rev = "main"
-```
+`hex-sturm` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexSturm`.
 
 ```lean
 import HexSturm
@@ -85,6 +80,6 @@ contracts.
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo, not in this published mirror. Contributions are welcome as pull
-requests to the `SPEC/` directory: describe the behaviour you want and leave
-the implementation to the maintainer.
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
+describe the behaviour you want and leave the implementation to the
+maintainer.

@@ -5,18 +5,15 @@ library for Lean 4. The aim is fast executable code, fully verified, built
 with spec-driven development.
 
 `hex-min-poly-theory` is the theory companion of
-[`hex-min-poly`](https://github.com/leanprover/hex-min-poly). It depends on
+[`hex-min-poly`](https://github.com/kim-em/hex-dev/tree/main/HexMinPoly). It depends on
 that computational library, `hex-matrix-theory`, `hex-poly-theory`,
 `hex-char-poly-theory`, and Mathlib.
 
 # Quickstart
 
-```toml
-[[require]]
-name = "hex-min-poly-theory"
-git = "https://github.com/leanprover/hex-min-poly-theory.git"
-rev = "main"
-```
+`hex-min-poly-theory` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexMinPolyTheory`.
 
 ```lean
 import HexMinPolyTheory
@@ -55,12 +52,11 @@ theorem equiv_minPoly (A : Hex.Matrix F n n) :
 The proof uses the executable monicity, annihilation, and divisibility
 contracts to invoke Mathlib's uniqueness theorem. The executable algorithm
 and its division-free certificate checker remain in
-[`hex-min-poly`](https://github.com/leanprover/hex-min-poly).
+[`hex-min-poly`](https://github.com/kim-em/hex-dev/tree/main/HexMinPoly).
 
 # Contributing
 
-Development happens in the
-[`hex-dev`](https://github.com/kim-em/hex-dev) monorepo, not in this published
-mirror. Contributions are welcome as pull requests to the `SPEC/` directory:
+Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
 describe the behaviour you want and leave the implementation to the
 maintainer.

@@ -6,19 +6,16 @@ with spec-driven development.
 
 `hex-mv-gcd-theory` transports the verified multivariate gcd, content, exact
 division, and characteristic-zero squarefree API from
-[`hex-mv-gcd`](https://github.com/leanprover/hex-mv-gcd) to Mathlib's
+[`hex-mv-gcd`](https://github.com/kim-em/hex-dev/tree/main/HexMvGcd) to Mathlib's
 `MvPolynomial (Fin n) ℤ`. It depends on `hex-mv-gcd` and
 `hex-mv-poly-theory`; executable computation remains in the Mathlib-free
 package.
 
 # Quickstart
 
-```toml
-[[require]]
-name = "hex-mv-gcd-theory"
-git = "https://github.com/leanprover/hex-mv-gcd-theory.git"
-rev = "main"
-```
+`hex-mv-gcd-theory` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexMvGcdTheory`.
 
 ```lean
 import HexMvGcdTheory
@@ -67,6 +64,6 @@ theorem squarefree_spec (p : MvPoly n Int cmp) :
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo, not in this published mirror. Contributions are welcome as pull
-requests to the `SPEC/` directory: describe the behaviour you want and leave
-the implementation to the maintainer.
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
+describe the behaviour you want and leave the implementation to the
+maintainer.

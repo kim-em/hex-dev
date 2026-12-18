@@ -11,30 +11,25 @@ formula gets an exact algebraic model; an unsatisfiable one gets a covering
 of `ℝⁿ` by cells on each of which the formula is false. Both come with
 certificates and Boolean checkers that run as compiled code and by kernel
 reduction. It depends on
-[`hex-real-formula`](https://github.com/leanprover/hex-real-formula),
+[`hex-real-formula`](https://github.com/kim-em/hex-dev/tree/main/HexRealFormula),
 [`hex-mv-poly`](https://github.com/leanprover/hex-mv-poly),
-[`hex-mv-gcd`](https://github.com/leanprover/hex-mv-gcd),
-[`hex-mv-factor`](https://github.com/leanprover/hex-mv-factor),
+[`hex-mv-gcd`](https://github.com/kim-em/hex-dev/tree/main/HexMvGcd),
+[`hex-mv-factor`](https://github.com/kim-em/hex-dev/tree/main/HexMvFactor),
 [`hex-poly`](https://github.com/leanprover/hex-poly),
 [`hex-resultant`](https://github.com/leanprover/hex-resultant),
 [`hex-real-roots`](https://github.com/leanprover/hex-real-roots),
-[`hex-real-algebraic`](https://github.com/leanprover/hex-real-algebraic)
+[`hex-real-algebraic`](https://github.com/kim-em/hex-dev/tree/main/HexRealAlgebraic)
 and [`hex-number-field`](https://github.com/leanprover/hex-number-field).
 The soundness proofs of the checkers and the `nra` tactic are in
-[`hex-coverings-theory`](https://github.com/leanprover/hex-coverings-theory).
+[`hex-coverings-theory`](https://github.com/kim-em/hex-dev/tree/main/HexCoveringsTheory).
 A technical overview of the search and the certificate formats is in
 [OVERVIEW.md](https://github.com/kim-em/hex-dev/blob/main/HexCoverings/OVERVIEW.md).
 
 # Quickstart
 
-Add to your `lakefile.toml`:
-
-```toml
-[[require]]
-name = "hex-coverings"
-git = "https://github.com/leanprover/hex-coverings.git"
-rev = "main"
-```
+`hex-coverings` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexCoverings`.
 
 ```lean
 import HexCoverings
@@ -96,7 +91,7 @@ def ψ : QF 2 := .atom ⟨(x - y) * (x - y), .lt⟩
 `search` and `solve` are untrusted producer code, with no correctness or
 completeness theorem: their answers are trusted only through the checkers.
 Both checkers are proved sound in
-[`hex-coverings-theory`](https://github.com/leanprover/hex-coverings-theory)
+[`hex-coverings-theory`](https://github.com/kim-em/hex-dev/tree/main/HexCoveringsTheory)
 from the Collins and McCallum delineability theorems proved in
 [Tau Ceti](https://github.com/TauCetiProject/TauCeti):
 
@@ -119,6 +114,6 @@ refutation certificate that the compiled checker accepts.
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo, not in this published mirror. Contributions are welcome as pull
-requests to the `SPEC/` directory: describe the behaviour you want and leave
-the implementation to the maintainer.
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
+describe the behaviour you want and leave the implementation to the
+maintainer.

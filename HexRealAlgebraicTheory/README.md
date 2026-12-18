@@ -5,26 +5,21 @@ library for Lean 4. The aim is fast executable code, fully verified, built
 with spec-driven development.
 
 `hex-real-algebraic-theory` is the theory companion of
-[`hex-real-algebraic`](https://github.com/leanprover/hex-real-algebraic). It
+[`hex-real-algebraic`](https://github.com/kim-em/hex-dev/tree/main/HexRealAlgebraic). It
 interprets each `RealAlgebraicNumber` as a real number, proves that the
 executable operations agree with those on `ℝ` and `ℂ`, and makes
 `RealAlgebraicNumber` a real closed ordered field whose field and order
 operations are the executable ones. It depends on
-[`hex-real-algebraic`](https://github.com/leanprover/hex-real-algebraic),
+[`hex-real-algebraic`](https://github.com/kim-em/hex-dev/tree/main/HexRealAlgebraic),
 [`hex-number-field-theory`](https://github.com/leanprover/hex-number-field-theory),
 [`hex-real-roots-theory`](https://github.com/leanprover/hex-real-roots-theory)
 and Mathlib.
 
 # Quickstart
 
-Add to your `lakefile.toml`:
-
-```toml
-[[require]]
-name = "hex-real-algebraic-theory"
-git = "https://github.com/leanprover/hex-real-algebraic-theory.git"
-rev = "main"
-```
+`hex-real-algebraic-theory` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexRealAlgebraicTheory`.
 
 ```lean
 import HexRealAlgebraicTheory
@@ -74,7 +69,7 @@ example (a : RealAlgebraicNumber) : a.floor = ⌊a.toReal⌋ :=
 # Verification
 
 Every operation of
-[`hex-real-algebraic`](https://github.com/leanprover/hex-real-algebraic) has a
+[`hex-real-algebraic`](https://github.com/kim-em/hex-dev/tree/main/HexRealAlgebraic) has a
 proved correspondence with Mathlib, and the library contains no `sorry`.
 The headline results are real-closedness, the description of the image of
 `toReal`, and the specification of the root driver:
@@ -102,6 +97,6 @@ not yet implemented.
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo, not in this published mirror. Contributions are welcome as pull
-requests to the `SPEC/` directory: describe the behaviour you want and leave
-the implementation to the maintainer.
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
+describe the behaviour you want and leave the implementation to the
+maintainer.

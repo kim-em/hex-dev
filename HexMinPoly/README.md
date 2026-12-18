@@ -8,17 +8,14 @@ with spec-driven development.
 fields. It depends on [`hex-matrix`](https://github.com/leanprover/hex-matrix),
 [`hex-row-reduce`](https://github.com/leanprover/hex-row-reduce), and
 [`hex-poly`](https://github.com/leanprover/hex-poly). The
-[`hex-min-poly-theory`](https://github.com/leanprover/hex-min-poly-theory)
+[`hex-min-poly-theory`](https://github.com/kim-em/hex-dev/tree/main/HexMinPolyTheory)
 companion identifies its result with Mathlib's minimal polynomial.
 
 # Quickstart
 
-```toml
-[[require]]
-name = "hex-min-poly"
-git = "https://github.com/leanprover/hex-min-poly.git"
-rev = "main"
-```
+`hex-min-poly` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexMinPoly`.
 
 ```lean
 import HexMinPoly
@@ -59,12 +56,11 @@ theorem minPoly_dvd_iff (A : Matrix F n n) (p : DensePoly F) :
 
 The Mathlib correspondence, divisibility into the characteristic polynomial,
 and invariance under transpose and similarity live in
-[`hex-min-poly-theory`](https://github.com/leanprover/hex-min-poly-theory).
+[`hex-min-poly-theory`](https://github.com/kim-em/hex-dev/tree/main/HexMinPolyTheory).
 
 # Contributing
 
-Development happens in the
-[`hex-dev`](https://github.com/kim-em/hex-dev) monorepo, not in this published
-mirror. Contributions are welcome as pull requests to the `SPEC/` directory:
+Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
 describe the behaviour you want and leave the implementation to the
 maintainer.

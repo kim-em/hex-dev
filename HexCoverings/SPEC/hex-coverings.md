@@ -21,9 +21,9 @@ The theory companion `hex-coverings-theory` is specified in
 `HexCoverings`, namespace `Hex.Coverings`, is Mathlib-free. It owns search,
 export, literal certificates and their Boolean checkers. It consumes
 [hex-real-formula](../../HexRealFormula/SPEC/hex-real-formula.md), `HexMvPoly`, `HexMvGcd`,
-`HexMvFactor`, `HexResultant`, `HexRealRoots`, `HexRealAlgebraic`,
-`HexNumberField` and [HexSturm](../../HexSturm/SPEC/hex-sturm.md) (the last for the deferred
-cell explanation below; no module imports it yet). Projection uses
+`HexMvFactor`, `HexResultant`, `HexRealRoots`, `HexRealAlgebraic` and
+`HexNumberField`. The deferred cell explanation below will add
+[HexSturm](../../HexSturm/SPEC/hex-sturm.md) when a module first imports it. Projection uses
 `toUnivariate` and subresultants over multivariate coefficients. Lifting can
 use `RealAlgebraicPoly.roots`. Factorization and canonical algebraic
 arithmetic run in the producer, never during replay.

@@ -5,29 +5,24 @@ library for Lean 4. The aim is fast executable code, fully verified, built
 with spec-driven development.
 
 `hex-cad-theory` is the theory companion of
-[`hex-cad`](https://github.com/leanprover/hex-cad). It proves that an
+[`hex-cad`](https://github.com/kim-em/hex-dev/tree/main/HexCAD). It proves that an
 accepted quantifier-elimination certificate of `hex-cad` gives an
 equivalence over `ℝ`, states that result as a quantifier-free formula of
 ordered rings in Mathlib's model theory, and provides the `cad` tactic. `cad`
 decides first-order formulas over `ℝ` built from polynomial equations and
 inequalities, with any alternation of quantifiers, and checks
 quantifier-elimination statements `P ↔ R`. It
-depends on [`hex-cad`](https://github.com/leanprover/hex-cad),
-[`hex-coverings-theory`](https://github.com/leanprover/hex-coverings-theory),
-[`hex-real-formula-theory`](https://github.com/leanprover/hex-real-formula-theory),
+depends on [`hex-cad`](https://github.com/kim-em/hex-dev/tree/main/HexCAD),
+[`hex-coverings-theory`](https://github.com/kim-em/hex-dev/tree/main/HexCoveringsTheory),
+[`hex-real-formula-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRealFormulaTheory),
 Mathlib and [Tau Ceti](https://github.com/TauCetiProject/TauCeti), whose
 Collins, McCallum and Lazard lifting theorems the proofs use.
 
 # Quickstart
 
-Add to your `lakefile.toml`:
-
-```toml
-[[require]]
-name = "hex-cad-theory"
-git = "https://github.com/leanprover/hex-cad-theory.git"
-rev = "main"
-```
+`hex-cad-theory` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexCADTheory`.
 
 ```lean
 import HexCADTheory
@@ -97,6 +92,6 @@ Soundness is proved for Collins', McCallum's and Lazard's operators, and the
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo, not in this published mirror. Contributions are welcome as pull
-requests to the `SPEC/` directory: describe the behaviour you want and leave
-the implementation to the maintainer.
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
+describe the behaviour you want and leave the implementation to the
+maintainer.

@@ -69,7 +69,6 @@ sys.path.insert(0, str(REPO_ROOT))
 from scripts.oracle.common import (  # noqa: E402  (after sys.path insert)
     OracleMismatch,
     read_fixtures,
-    split_fixtures_results,
     write_failure,
 )
 
@@ -359,6 +358,20 @@ def _check_tarski_certificate(cases: dict, lib: str, case_id: str, coeffs: list[
         raise OracleMismatch("certificate variation drop differs from query value")
 
 
+class _ReadTracker(dict):
+    """Fixture records by case, remembering which ones a check read as data."""
+
+    def __init__(self, records: dict) -> None:
+        super().__init__(records)
+        self.current: tuple[str, str] | None = None
+        self.read: set[tuple[str, str]] = set()
+
+    def get(self, key, default=None):
+        if key != self.current:
+            self.read.add(key)
+        return super().get(key, default)
+
+
 def check(
     source: str | Path | None,
     *,
@@ -366,20 +379,45 @@ def check(
     profile: str,
     seed: int,
 ) -> int:
-    cases, results = split_fixtures_results(read_fixtures(source))
     oracle_version = _flint_version()
     failures = 0
+    cases = _ReadTracker({})
+    results: list[dict[str, Any]] = []
+    for record in read_fixtures(source):
+        key = (record["lib"], record["case"])
+        if record["kind"] == "result":
+            results.append(record)
+        elif key in cases:
+            print(f"FAIL {key[0]}/{key[1]}: duplicate fixture record", file=sys.stderr)
+            failures += 1
+        else:
+            cases[key] = record
     checked = {"exact": 0, "ball": 0, "reject": 0, "tarski": 0}
 
     # Group results by case so we see root_count, isolations, and
     # isolate_none together.
     by_case: dict[tuple[str, str], dict[str, Any]] = {}
     for result in results:
-        by_case.setdefault((result["lib"], result["case"]), {})[result["op"]] = result[
-            "value"
-        ]
+        key = (result["lib"], result["case"])
+        ops = by_case.setdefault(key, {})
+        if result["op"] in ops:
+            print(f"FAIL {key[0]}/{key[1]}: duplicate result op {result['op']!r}",
+                  file=sys.stderr)
+            failures += 1
+            continue
+        ops[result["op"]] = result["value"]
+
+    # A case's result ops must form exactly one of the shapes the checks
+    # below read.
+    shapes = ({"tarski"}, {"isolate_none"}, {"root_count", "isolations"})
+    for (lib, case_id), ops in list(by_case.items()):
+        if set(ops) not in shapes:
+            print(f"FAIL {lib}/{case_id}: unexpected result ops {sorted(ops)}", file=sys.stderr)
+            failures += 1
+            del by_case[(lib, case_id)]
 
     for (lib, case_id), ops in by_case.items():
+        cases.current = (lib, case_id)
         record = cases.get((lib, case_id))
         if record is None or record["kind"] != "poly":
             print(f"FAIL {lib}/{case_id}: missing poly fixture", file=sys.stderr)
@@ -480,6 +518,22 @@ def check(
                 diff=diff,
             )
             print(f"FAIL {lib}/{case_id}: {exc}\n  failure record: {path}", file=sys.stderr)
+
+    # Every fixture record must be either a case with results or data some
+    # other case's check read (a Tarski query, endpoints or certificate),
+    # and not both. Reported only on an otherwise clean run, since a failed
+    # check stops reading its auxiliary records.
+    if not failures:
+        for key in cases:
+            if (key in by_case) == (key in cases.read):
+                what = "is both a case and another case's data" if key in by_case else (
+                    "has no result records and no check read it")
+                print(f"FAIL {key[0]}/{key[1]}: fixture record {what}", file=sys.stderr)
+                failures += 1
+
+    if not checked["ball"] + checked["reject"] + checked["tarski"]:
+        print("FAIL realroots_flint.py: no case was checked", file=sys.stderr)
+        failures += 1
 
     print(
         f"realroots_flint.py: checked {checked['ball']} isolation case(s) "

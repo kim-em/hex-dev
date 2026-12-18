@@ -5,26 +5,21 @@ library for Lean 4. The aim is fast executable code, fully verified, built
 with spec-driven development.
 
 `hex-rational-fn-theory` is the theory companion of
-[`hex-rational-fn`](https://github.com/leanprover/hex-rational-fn). It
+[`hex-rational-fn`](https://github.com/kim-em/hex-dev/tree/main/HexRationalFn). It
 proves that `Hex.RationalFn K` is isomorphic to Mathlib's `RatFunc K`, that
 the stored numerator and denominator are Mathlib's `RatFunc.num` and
 `RatFunc.denom`, and that every executable operation agrees with its Mathlib
 counterpart. It gives `RationalFn K` Mathlib `Field` and `Algebra K`
 instances built from the executable operations. It depends on
-[`hex-rational-fn`](https://github.com/leanprover/hex-rational-fn),
+[`hex-rational-fn`](https://github.com/kim-em/hex-dev/tree/main/HexRationalFn),
 [`hex-poly-theory`](https://github.com/leanprover/hex-poly-theory) and
 Mathlib.
 
 # Quickstart
 
-Add to your `lakefile.toml`:
-
-```toml
-[[require]]
-name = "hex-rational-fn-theory"
-git = "https://github.com/leanprover/hex-rational-fn-theory.git"
-rev = "main"
-```
+`hex-rational-fn-theory` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexRationalFnTheory`.
 
 ```lean
 import HexRationalFnTheory
@@ -105,6 +100,6 @@ fraction by checking a certificate, without reducing a gcd computation.
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo, not in this published mirror. Contributions are welcome as pull
-requests to the `SPEC/` directory: describe the behaviour you want and leave
-the implementation to the maintainer.
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
+describe the behaviour you want and leave the implementation to the
+maintainer.

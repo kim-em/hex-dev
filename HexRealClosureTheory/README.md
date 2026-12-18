@@ -5,18 +5,18 @@ library for Lean 4. The aim is fast executable code, fully verified, built
 with spec-driven development.
 
 `hex-real-closure-theory` is the theory companion of
-[`hex-real-closure`](https://github.com/leanprover/hex-real-closure). It
+[`hex-real-closure`](https://github.com/kim-em/hex-dev/tree/main/HexRealClosure). It
 interprets real algebraic towers in an ordered real closed field and proves
 that their arithmetic, signs, comparison, root lists with multiplicities,
 sample points and transports are correct, and that the union of compatible
 towers is real closed. It depends on
-[`hex-real-closure`](https://github.com/leanprover/hex-real-closure),
-[`hex-sign-det-theory`](https://github.com/leanprover/hex-sign-det-theory),
-[`hex-sturm-theory`](https://github.com/leanprover/hex-sturm-theory),
+[`hex-real-closure`](https://github.com/kim-em/hex-dev/tree/main/HexRealClosure),
+[`hex-sign-det-theory`](https://github.com/kim-em/hex-dev/tree/main/HexSignDetTheory),
+[`hex-sturm-theory`](https://github.com/kim-em/hex-dev/tree/main/HexSturmTheory),
 [`hex-poly-theory`](https://github.com/leanprover/hex-poly-theory),
 [`hex-real-roots-theory`](https://github.com/leanprover/hex-real-roots-theory),
-[`hex-ordered-fn-theory`](https://github.com/leanprover/hex-ordered-fn-theory),
-[`hex-real-algebraic-theory`](https://github.com/leanprover/hex-real-algebraic-theory),
+[`hex-ordered-fn-theory`](https://github.com/kim-em/hex-dev/tree/main/HexOrderedFnTheory),
+[`hex-real-algebraic-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRealAlgebraicTheory),
 [`hex-number-field-theory`](https://github.com/leanprover/hex-number-field-theory),
 Mathlib and Tau Ceti. All of its modules, including the tower-root, sample,
 collection and inverse theorems, are imported by the `HexRealClosureTheory`
@@ -26,14 +26,9 @@ explains these theorems beside the computations.
 
 # Quickstart
 
-Add to your `lakefile.toml`:
-
-```toml
-[[require]]
-name = "hex-real-closure-theory"
-git = "https://github.com/leanprover/hex-real-closure-theory.git"
-rev = "main"
-```
+`hex-real-closure-theory` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexRealClosureTheory`.
 
 ```lean
 import HexRealClosureTheory
@@ -79,7 +74,7 @@ example {registry : BaseContext.Registry}
 - `Union.realClosed`: the union of compatible towers over a fixed base is
   real closed and algebraic over the base.
 - `Trivial.Rational.roots_eq`: the rational-base root list agrees with the rational real-algebraic path of
-  [`hex-real-algebraic-theory`](https://github.com/leanprover/hex-real-algebraic-theory);
+  [`hex-real-algebraic-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRealAlgebraicTheory);
   `NumberField.Presentation.model_eq` and the `NumberField` theorems cover
   checked real number-field generators.
 
@@ -121,6 +116,6 @@ succeeds exactly when every owner's claims hold. See the
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo, not in this published mirror. Contributions are welcome as pull
-requests to the `SPEC/` directory: describe the behaviour you want and leave
-the implementation to the maintainer.
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
+describe the behaviour you want and leave the implementation to the
+maintainer.
