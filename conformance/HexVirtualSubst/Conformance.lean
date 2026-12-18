@@ -177,6 +177,36 @@ private def eps : Formula :=
 #guard match Kernel.elim 0 (.iff .tt .tt) { maxNodes := 1 } with
   | .success .tt => true | _ => false
 
+-- A biconditional beside a sibling atom on one of its operands' polynomials, at both
+-- polarities and one level down, with a cubic in the sibling and an operand: every verdict
+-- and every declined coordinate and degree agree with the expanded biconditional, which is
+-- how sentences reached elimination before native biconditionals.
+private def expandIff (p q : Formula) : Formula := .and (.or (.not p) q) (.or (.not q) p)
+private def siblings (C L X : Cmp → Formula) (iff : Formula → Formula → Formula) :
+    List Formula :=
+  [.and (C .ne) (iff (C .eq) (L .ne)), .and (C .ne) (iff (C .ne) (L .ne)),
+   .and (C .eq) (iff (C .eq) (L .ne)), .and (C .ne) (iff (L .ne) (C .eq)),
+   .and (C .eq) (iff (C .ne) (L .eq)), .and (X .gt) (iff (X .gt) (L .gt)),
+   .and (X .gt) (iff (X .le) (L .gt)), .and (C .ne) (.or (X .gt) (iff (C .eq) (L .ne))),
+   .or (C .eq) (iff (C .eq) (L .eq)), .or (C .eq) (iff (C .ne) (L .eq)),
+   .or (C .ne) (iff (C .eq) (L .ne)), .and (L .eq) (iff (L .ne) (C .gt)),
+   .and (L .eq) (iff (C .gt) (L .ne)), .and (L .eq) (iff (L .eq) (C .gt)),
+   .or (L .ne) (iff (L .eq) (C .gt))]
+private def verdict : Kernel.Outcome → Option Bool × Option Reason
+  | .success ψ => (some (Kernel.evalClosed ψ), none)
+  | .residual _ _ r => (none, some r)
+private def agree (qs : List Quantifier) (C L X : Cmp → Formula) : Bool :=
+  ((siblings C L X .iff).zip (siblings C L X expandIff)).all fun (a, b) =>
+    verdict (Kernel.qe 0 qs a) == verdict (Kernel.qe 0 qs b)
+-- `x³`, `x + 1`, `x`; then `y³`, `x³ + y` and `x + y`, `x` with `x` the last coordinate.
+#guard [[ex], [all]].all fun qs =>
+  agree qs (.atom [([3], 1)] ·) (.atom [([1], 1), ([0], 1)] ·) (.atom [([1], 1)] ·)
+#guard [[all, ex], [ex, all], [ex, ex]].all fun qs =>
+  agree qs (.atom [([3, 0], 1)] ·) (.atom [([0, 1], 1), ([1, 0], 1)] ·) (.atom [([0, 1], 1)] ·)
+#guard [[all, ex], [ex, all]].all fun qs =>
+  agree qs (.atom [([0, 3], 1), ([1, 0], 1)] ·) (.atom [([0, 1], 1), ([1, 0], 1)] ·)
+    (.atom [([0, 1], 1)] ·)
+
 -- Every comparison at a finite (here irrational) root: `x² - 2`.
 private def two : ListPoly := [([2], 1), ([0], -2)]
 #guard [Cmp.eq, .ne, .lt, .le, .gt, .ge].map (fun c => Kernel.decide? [ex] (.atom two c)) ==
