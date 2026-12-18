@@ -5917,8 +5917,9 @@ tag `hexinterval-experiments-final` (see [Status](#status-parked)).
   outer logarithm window.
 - `HexInterval/Experiment/PntPiPoint.lean`: a provider-agnostic constant
   operation package authenticating the exact `315 / 100` π cut.
-- `scripts/conformance/run_pnt_fks2_family.sh`: fail-closed entry point for the
-  non-default complete-family proof and conformance profile.
+- `scripts/conformance/run_pnt_fks2_family.sh` (archived at
+  `hexinterval-experiments-final`): fail-closed entry point for the non-default
+  complete-family proof and conformance profile.
 - `conformance/HexIntervalTheory/FrontendConformance.lean`: supported
   recursive shared-DAG reification, exact source binding, malformed-entry,
   root/operation-table, stable-key, and resource rejection, derived semantic
