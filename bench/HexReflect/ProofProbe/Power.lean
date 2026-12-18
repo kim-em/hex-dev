@@ -25,6 +25,11 @@ grow with the exponent: `(1 + x₀) ^ 128` over `ZMod64 2` replays at
 replays `n = 120` and stops from `n = 128`). The lowered limit keeps that probe
 under a second; a base with several terms past `n = 400` at the default limit
 costs tens of seconds in the kernel either way.
+
+The kernel refuses `Nat.pow` once the exponent reaches `2 ^ 32`, even at base
+`1`. `normalize` computes a power of the literal `0`, `1` or `-1` without it
+(`litPow`), so `1 ^ 10000000000` replays, as do the literal, cast and
+characteristic branches in `unitLiterals`; through `Int.pow` each is refused.
 -/
 
 namespace Hex.Reflect.ProofProbe
@@ -50,6 +55,34 @@ run_meta withAtoms 2 fun xs => do
   let counts ← proveBatch `Hex.Reflect.ProofProbe.monomialPower xs
     #[← pow (← mul xs[0]! xs[1]!) 1000]
   logInfo m!"terms {counts.toList}"
+
+/-- info: terms [1] -/
+#guard_msgs in
+run_meta withAtoms 1 fun xs => do
+  let counts ← proveBatch `Hex.Reflect.ProofProbe.unitPower xs
+    #[← pow (← intLit 1) 10000000000]
+  logInfo m!"terms {counts.toList}"
+
+/-- The kernel checks `normalize char? e = p` on every literal branch of
+`toPoly` and `toPolyC` at a unit base and an exponent past `2 ^ 32`. -/
+def unitLiterals : List (Option Nat × RingExpr) :=
+  [(none, .pow (.num (-1)) 10000000001), (none, .pow (.num 0) 10000000000),
+    (none, .pow (.intCast (-1)) 10000000000), (none, .pow (.natCast 1) 10000000001),
+    (some 7, .pow (.num (-1)) 10000000001), (some 0, .pow (.num 1) 10000000000)]
+
+/-- info: kernel [true, true, true, true, true, true] -/
+#guard_msgs in
+run_meta do
+  let mut ok := #[]
+  for ((c, e), i) in unitLiterals.zipIdx do
+    let lhs := mkApp2 (mkConst ``normalize) (toExpr c) (toExpr e)
+    let rhs := toExpr (normalize c e)
+    let name := Name.mkNum `Hex.Reflect.ProofProbe.unitLiteral i
+    let type ← mkEq lhs rhs
+    let value ← mkEqRefl rhs
+    let decl := Declaration.thmDecl { name, levelParams := [], type, value }
+    ok := ok.push (← try addDecl decl; pure true catch _ => pure false)
+  logInfo m!"kernel {ok.toList}"
 
 /-- `ZMod64 2`. -/
 def zmod2 : Expr := mkApp2 (mkConst ``Hex.ZMod64) (mkNatLit 2) (mkConst ``Hex.ZMod64.boundsTwo)

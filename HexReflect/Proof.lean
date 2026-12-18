@@ -151,7 +151,7 @@ open Lean.Grind.AddCommMonoid Lean.Grind.Semiring Lean.Grind.Ring in
 theorem denote_toPoly (e : RingExpr) : (toPoly e).denote ctx = e.denote ctx := by
   fun_induction toPoly
     <;> simp [Expr.denote, Poly.denote, Poly.denote_ofVar, Poly.denote_combine,
-          Poly.denote_mul, Poly.denote_mulConst, denote_powPoly, intCast_pow, intCast_neg,
+          Poly.denote_mul, Poly.denote_mulConst, denote_powPoly, litPow_eq, intCast_pow, intCast_neg,
           intCast_one, neg_mul, one_mul, sub_eq_add_neg, denoteInt_eq, *]
   next => rw [Ring.intCast_natCast]
   next a k h => simp at h; simp [h, Semiring.pow_zero]
@@ -164,7 +164,7 @@ theorem denote_toPolyC {c : Nat} [Lean.Grind.IsCharP α c] (e : RingExpr) :
     (toPolyC c e).denote ctx = e.denote ctx := by
   fun_induction toPolyC
     <;> simp [Expr.denote, Poly.denote, Poly.denote_ofVar, Poly.denote_combineC,
-          Poly.denote_mulC, Poly.denote_mulConstC, denote_powPolyC, denoteInt_eq, *]
+          Poly.denote_mulC, Poly.denote_mulConstC, denote_powPolyC, litPow_eq, denoteInt_eq, *]
   case case1 | case3 => rw [IsCharP.intCast_emod]
   case case2 => rw [IsCharP.intCast_emod, Ring.intCast_natCast]
   case case7 => rw [intCast_neg, neg_mul, intCast_one, one_mul]

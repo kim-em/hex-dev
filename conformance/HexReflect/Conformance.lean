@@ -189,6 +189,16 @@ private def ticks (char? : Option Nat) (e : RingExpr) : Nat :=
 #guard ticks (some 7) (.pow (.num 3) 5) == 1
 -- An exponent of `2 ^ 32` or more is above any 64-bit limit.
 #guard (LiteralPower.bits ⟨2, 2 ^ 32⟩) ≥ 2 ^ 64
+-- A literal power is `n ^ k`; a power of `0`, `1` or `-1` is computed without `Nat.pow`, so an
+-- exponent of `2 ^ 32` or more, which the kernel's `Nat.pow` refuses, normalizes.
+#guard [0, 1, -1, 2, -3].all fun n => (List.range 6).all fun k => litPow n k == n ^ k
+#guard normalize none (.pow (.num 1) 10000000000) == .num 1
+#guard normalize none (.pow (.num (-1)) 10000000001) == .num (-1)
+#guard normalize none (.pow (.num 0) 10000000000) == .num 0
+#guard normalize none (.pow (.intCast (-1)) 10000000000) == .num 1
+#guard normalize none (.pow (.natCast 1) 10000000001) == .num 1
+#guard normalize (some 7) (.pow (.num (-1)) 10000000001) == .num 6
+#guard steps none (.pow (.num (-1)) 10000000001) == [⟨1, 10000000001⟩]
 -- Products, negations and powers of sums cost time in their operands, and are
 -- interrupted between steps rather than guarded.
 #guard steps none big == []

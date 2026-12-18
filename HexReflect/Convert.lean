@@ -366,6 +366,42 @@ def powPoly (mul : Poly → Poly → Poly) (p : Poly) (n : Nat) : Poly :=
   else if isTerm p then powSq mul p n n
   else mulRuns mul p n (n - 1) p
 
+/-- `m ^ k` by `Nat.pow`, except that a base of `0` or `1` is its own power at
+`k ≠ 0`: the kernel refuses `Nat.pow` once the exponent reaches `2 ^ 32`, even
+at base `1` (`natPow_eq`). -/
+def natPow (m k : Nat) : Nat := bif Nat.ble m 1 then (bif k == 0 then 1 else m) else m ^ k
+
+/-- The power `n ^ k` of an integer literal: `Int.pow` with `natPow` for
+`Nat.pow`: at a nonzero exponent, however large, a power of `0` or `1` is the
+base itself and a power of `-1` follows the parity of `k` (`litPow_eq`). -/
+def litPow : Int → Nat → Int
+  | .ofNat m, k => .ofNat (natPow m k)
+  | .negSucc m, k =>
+    bif k % 2 == 0 then .ofNat (natPow (m + 1) k) else -.ofNat (natPow (m + 1) k)
+
+/-- `natPow` is `Nat.pow`. -/
+theorem natPow_eq (m k : Nat) : natPow m k = m ^ k := by
+  unfold natPow
+  cases h : Nat.ble m 1
+  · rfl
+  · have hm : m ≤ 1 := Nat.le_of_ble_eq_true h
+    cases hk : k == 0
+    · have hk : k ≠ 0 := by simpa using hk
+      rcases (by omega : m = 0 ∨ m = 1) with rfl | rfl
+      · exact (Nat.zero_pow (Nat.pos_of_ne_zero hk)).symm
+      · exact (Nat.one_pow k).symm
+    · obtain rfl : k = 0 := by simpa using hk
+      simp
+
+/-- `litPow` is `Int.pow`. -/
+theorem litPow_eq (n : Int) (k : Nat) : litPow n k = n ^ k := by
+  cases n with
+  | ofNat m => show Int.ofNat (natPow m k) = Int.pow (Int.ofNat m) k; rw [natPow_eq]; rfl
+  | negSucc m =>
+    show _ = Int.pow (Int.negSucc m) k
+    simp only [litPow, Int.pow, natPow_eq, Int.natAbs]
+    cases h : k % 2 == 0 <;> simp_all
+
 /-- Core's `Expr.toPoly`, with every power other than one of a numeral or a
 variable computed by `powPoly`. -/
 def toPoly : RingExpr → Poly
@@ -381,9 +417,9 @@ def toPoly : RingExpr → Poly
     bif k == 0 then
       .num 1
     else match a with
-    | .num n => .num (n^k)
-    | .intCast n => .num (n^k)
-    | .natCast n => .num (n^k)
+    | .num n => .num (litPow n k)
+    | .intCast n => .num (litPow n k)
+    | .natCast n => .num (litPow n k)
     | .var x => Poly.ofMon (.mult {x, k} .unit)
     | a => powPoly Poly.mul (toPoly a) k
 
@@ -402,7 +438,7 @@ def toPolyC (c : Nat) : RingExpr → Poly
     bif k == 0 then
       .num 1
     else match a with
-    | .num n => .num ((n^k) % c)
+    | .num n => .num (litPow n k % c)
     | .var x => Poly.ofMon (.mult {x, k} .unit)
     | a => powPoly (fun p q => p.mulC q c) (toPolyC c a) k
 
@@ -628,9 +664,9 @@ def toPolyM : RingExpr → m Poly
     bif k == 0 then
       pure (.num 1)
     else match a with
-    | .num n => do tick; guard ⟨intBits n, k⟩; pure (.num (n^k))
-    | .intCast n => do tick; guard ⟨intBits n, k⟩; pure (.num (n^k))
-    | .natCast n => do tick; guard ⟨intBits n, k⟩; pure (.num (n^k))
+    | .num n => do tick; guard ⟨intBits n, k⟩; pure (.num (litPow n k))
+    | .intCast n => do tick; guard ⟨intBits n, k⟩; pure (.num (litPow n k))
+    | .natCast n => do tick; guard ⟨intBits n, k⟩; pure (.num (litPow n k))
     | .var x => pure (Poly.ofMon (.mult {x, k} .unit))
     | a => do powPolyM tick guard (← toPolyM a) k
 
@@ -648,7 +684,7 @@ def toPolyCM (c : Nat) : RingExpr → m Poly
     bif k == 0 then
       pure (.num 1)
     else match a with
-    | .num n => do tick; guard ⟨intBits n, k⟩; pure (.num ((n^k) % c))
+    | .num n => do tick; guard ⟨intBits n, k⟩; pure (.num (litPow n k % c))
     | .var x => pure (Poly.ofMon (.mult {x, k} .unit))
     | a => do powPolyCM tick guard c (← toPolyCM c a) k
 
