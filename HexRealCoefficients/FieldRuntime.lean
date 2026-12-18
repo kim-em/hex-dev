@@ -157,8 +157,11 @@ meta partial def boundPayloads (value : Expr) : MetaM Unit := do
           go generator
           let g := (← evalReal generator).toAlgebraic
           let leaf e := do evalRatPoly (← mkAppM ``PolyQuot.coeffs #[e])
+          -- The value is evaluated natively below, which evaluates the base of
+          -- `x ^ 0` too, so every base is bounded here.
           let _ ← FieldCompile.payload (p := g.p) (root := g.x)
             (← mkAppM ``RealAlgebraicNumber.toAlgebraic #[generator]) leaf payload
+            (pruneZero := false)
           return
       for arg in e.getAppArgs do
         let erased ← try pure ((← isProof arg) || (← isType arg)) catch _ => pure true

@@ -9,6 +9,8 @@ public meta import HexRealCoefficients.FieldLiteral
 public meta import HexRealCoefficients.FieldTransport
 public meta import HexRealCoefficients.Interpret
 public meta import HexRealCoefficients.Conversion
+public meta import HexRealCoefficients.FieldProgram
+public meta import HexRealCoefficients.FieldBuildProgress
 
 public meta section
 
@@ -29,62 +31,59 @@ def fieldWorkName : String := "field operation bits (uninterruptible-evaluation 
 /-- The largest estimated size of the numbers one native field operation builds. -/
 def fieldWorkLimit : Nat := 2 ^ 23
 
-/-- Bound the coordinates of a value with `EvalGuard.bits`. -/
+/-- The fixed evaluation limits: `EvalGuard.maxBits` coordinate bits and
+`fieldWorkLimit` bits for one native product or inverse. -/
+def limits : FieldProgram.Limits := ⟨EvalGuard.maxBits, fieldWorkLimit⟩
+
+/-- Poll for heartbeats and cancellation, then run a guarded step and report a
+declined guard by name. The step is a thunk, so the poll precedes its work. -/
+private meta def lift (result : Unit → Except FieldProgram.Error α) : MetaM α := do
+  Core.checkSystem "rcf coefficient evaluation"
+  match result () with
+  | .ok value => pure value
+  | .error (.bits requested) =>
+    let exhausted : Hex.Reflect.BudgetExhausted :=
+      { dimension := .coefficientBits, limit := limits.bits, consumed := 0, requested }
+    throwError m!"rcf: {exhausted.toMessageData}"
+  | .error (.work requested) =>
+    throwError "rcf: {fieldWorkName} exceeded: limit {fieldWorkLimit}, requested {requested}"
+  | .error (.zero _) => throwError Hex.RCF.Reify.zeroDivisor
+
+/-- Bound the coordinates of a value. -/
 private meta def guardBits {p : ZPoly} {root : SimpleRoot p}
     (value : PolyQuot p root) : MetaM Unit :=
-  EvalGuard.bits (PolyQuot.coordinateBits value)
+  lift fun _ => FieldProgram.guardBits limits value
 
-/-- Decline a native field operation whose estimated size exceeds `fieldWorkLimit`.
-The bound is checked before the operation runs, and its computed result is then
-checked by `guardBits`. -/
-private meta def guardWork (requested : Nat) : MetaM Unit := do
-  if requested > fieldWorkLimit then
-    throwError "rcf: {fieldWorkName} exceeded: limit {fieldWorkLimit}, \
-      requested {requested}"
-
-/-- `a * b`, bounded by `productBits` before it runs. -/
+/-- `a * b`, bounded by `PolyQuot.productBits` before it runs. -/
 private meta def guardedMul {p : ZPoly} {root : SimpleRoot p}
-    (a b : PolyQuot p root) : MetaM (PolyQuot p root) := do
-  guardWork (PolyQuot.productBits a b)
-  pure (a * b)
+    (a b : PolyQuot p root) : MetaM (PolyQuot p root) :=
+  lift fun _ => FieldProgram.mulGuarded limits a b
 
-/-- `a / b`, which `PolyQuot.div` defines as `a * b⁻¹`. The inverse is bounded by
-`inverseBits` before the extended gcd computes it, and by its coordinates before the
-product uses it. -/
+/-- `a / b` as `a * b⁻¹`: `FieldProgram.divGuarded` run in two steps, polling for
+heartbeats and cancellation before the inversion and again before the product. -/
 private meta def guardedDiv {p : ZPoly} {root : SimpleRoot p}
     [ZPoly.CheckedIrreducible p] (a b : PolyQuot p root) : MetaM (PolyQuot p root) := do
-  guardWork (PolyQuot.inverseBits b)
-  let inverse := b⁻¹
-  guardBits inverse
-  let value ← guardedMul a inverse
-  guardBits value
-  pure value
+  let inverse ← lift fun _ => FieldProgram.invGuarded limits b
+  lift fun _ => do
+    let value ← FieldProgram.mulGuarded limits a inverse
+    FieldProgram.guardBits limits value
+    pure value
 
-/-- `a ^ n` by the recursion of `PolyQuot.natPow`, bounding every square and
-product with `guardBits` and `guardedMul`. -/
-private meta partial def powSteps {p : ZPoly} {root : SimpleRoot p}
-    (a : PolyQuot p root) : Nat → MetaM (PolyQuot p root)
-  | 0 => pure 1
-  | n + 1 => do
-    let q ← powSteps a ((n + 1) / 2)
-    guardBits q
-    let q2 ← guardedMul q q
-    if (n + 1) % 2 = 0 then pure q2 else do
-      guardBits q2
-      guardedMul q2 a
-
-/-- `a ^ n` by `powSteps`, after bounding the exponent's halvings, which run before the
-first square, by `PolyQuot.exponentBits`. -/
+/-- `a ^ n`, after bounding the exponent's halvings, which run before the first square,
+by `PolyQuot.exponentBits`. Trivial exponents and bases are then read off; otherwise
+this is `FieldProgram.powGuarded` run step by step, polling for heartbeats and
+cancellation at every level of the exponent's descent and before every square and
+product. -/
 private meta def guardedPow {p : ZPoly} {root : SimpleRoot p}
     (a : PolyQuot p root) (n : Nat) : MetaM (PolyQuot p root) := do
-  guardWork (PolyQuot.exponentBits n)
-  powSteps a n
+  lift fun _ => FieldProgram.guardWork limits (PolyQuot.exponentBits n)
+  FieldProgram.power a n (FieldProgram.powBy (Core.checkSystem "rcf coefficient evaluation")
+    fun x y => lift fun _ => FieldProgram.powStep limits x y) pure
 
-/-- Check a compiled term's source, and bound its coordinates with `guardBits`, so
-that every operand of a native field operation is bounded. -/
+/-- Check that a compiled term's proof is about its source. Its coordinates were
+bounded when its node was evaluated. -/
 private meta def checked {p : ZPoly} {root : SimpleRoot p}
     (rep source : Expr) (result : Result p root) : MetaM (Result p root) := do
-  guardBits result.value
   let interpreted ← mkAppM ``Field.value #[rep, result.expression]
   let goal ← mkEq interpreted source
   unless ← isDefEq (← inferType result.proof) goal do
@@ -95,7 +94,7 @@ private meta def checked {p : ZPoly} {root : SimpleRoot p}
 operands, and how to combine their values. The canonical forms carry this library's
 `QAdjoin` instances, so an operation with any other instance is not recognized. -/
 private meta def payloadOp? {p : ZPoly} {root : SimpleRoot p}
-    [ZPoly.CheckedIrreducible p] (a : Q(AlgebraicNumber)) (e : Expr) :
+    [ZPoly.CheckedIrreducible p] (a : Q(AlgebraicNumber)) (pruneZero : Bool) (e : Expr) :
     MetaM (Option (Array Expr × (Array (PolyQuot p root) → MetaM (PolyQuot p root)))) := do
   let args := e.getAppArgs
   let some op := e.getAppFn.constName? | return none
@@ -127,12 +126,16 @@ private meta def payloadOp? {p : ZPoly} {root : SimpleRoot p}
     unless ← isNatExponent n do return none
     let some k ← natExponent? n | return none
     unless ← standard q($x ^ $n) do return none
+    -- A field power is bounded by the bits and field-work guards on every
+    -- product, so no exponent cap applies. `x ^ 0 = 1` without evaluating `x`
+    -- when `pruneZero` holds.
+    if k = 0 && pruneZero then return some (#[], fun _ => pure 1)
     return some (#[x], fun v => guardedPow (v.getD 0 0) k)
   return none
 
 /-- Evaluate a closed payload of type `QAdjoin a`, cached by structural equality. -/
 private meta partial def payloadGo {p : ZPoly} {root : SimpleRoot p}
-    [ZPoly.CheckedIrreducible p] (a : Q(AlgebraicNumber))
+    [ZPoly.CheckedIrreducible p] (a : Q(AlgebraicNumber)) (pruneZero : Bool)
     (leaf : Expr → MetaM (DensePoly Rat)) (source : Expr) :
     StateRefT (Std.HashMap Expr (PolyQuot p root)) MetaM (PolyQuot p root) := do
   if let some v := (← get)[source]? then return v
@@ -140,12 +143,12 @@ private meta partial def payloadGo {p : ZPoly} {root : SimpleRoot p}
   let mut result := none
   for _ in [:9] do
     if let .letE _ _ bound body _ := current then
-      result := some (← payloadGo a leaf (body.instantiate1 bound))
+      result := some (← payloadGo a pruneZero leaf (body.instantiate1 bound))
       break
-    if let some (operands, combine) ← payloadOp? (root := root) a current then
+    if let some (operands, combine) ← payloadOp? (root := root) a pruneZero current then
       let mut values := #[]
       for operand in operands do
-        values := values.push (← payloadGo a leaf operand)
+        values := values.push (← payloadGo a pruneZero leaf operand)
       result := some (← combine values)
       break
     let some c := current.getAppFn.constName? | break
@@ -167,14 +170,17 @@ private meta partial def payloadGo {p : ZPoly} {root : SimpleRoot p}
 /-- Evaluate a closed fixed-field payload of type `QAdjoin a`, where `a` is the quoted
 generator and `p` and `root` present its runtime value. Ring and field operations with standard instances,
 natural-literal powers, `let` and definitions unfolding to them run through
-`guardedMul`, `guardedDiv` and `guardedPow`. Any other subterm is evaluated by `leaf`
-as written; the callers' leaves evaluate under `FieldRuntime.limited`, which bounds and
-polls the field powers and inverses inside it. Its value, like every intermediate
-value, is bounded by `guardBits` before it is used. -/
+`guardedMul`, `guardedDiv` and `guardedPow`, polling for heartbeats before each
+product; `x ^ 0` is `1` without evaluating `x` unless `pruneZero` is false, as
+for a caller that evaluates the payload natively again. Any other subterm, including a
+power with another exponent or instance, is evaluated by `leaf` as written; the callers'
+leaves evaluate under `FieldRuntime.limited`, which bounds and polls the field powers and
+inverses inside it. Its value, like every intermediate value, is bounded by `guardBits`
+before it is used. -/
 meta def payload {p : ZPoly} {root : SimpleRoot p} [ZPoly.CheckedIrreducible p]
-    (a : Q(AlgebraicNumber)) (leaf : Expr → MetaM (DensePoly Rat)) (source : Expr) :
-    MetaM (PolyQuot p root) :=
-  (payloadGo a leaf source).run' {}
+    (a : Q(AlgebraicNumber)) (leaf : Expr → MetaM (DensePoly Rat)) (source : Expr)
+    (pruneZero : Bool := true) : MetaM (PolyQuot p root) :=
+  (payloadGo a pruneZero leaf source).run' {}
 
 /-- Share checked nonvanishing proofs within one fixed interpretation.
 Native coordinate equality only selects a candidate: different quoted forms
@@ -204,9 +210,8 @@ meta def memoNonzero {p : ZPoly} {root : SimpleRoot p}
     return proof
 
 private meta def quotient {p : ZPoly} {root : SimpleRoot p}
-    [ZPoly.CheckedIrreducible p] (pExpr rootExpr rep hrep hr : Expr)
-    (a b : Result p root) (source : Expr) : MetaM (Result p root) := do
-  let value ← guardedDiv a.value b.value
+    (pExpr rootExpr rep hrep hr : Expr)
+    (a b : Result p root) (value : PolyQuot p root) (source : Expr) : MetaM (Result p root) := do
   let expression ← FieldLiteral.fieldExpr pExpr rootExpr value
   let reflect ← mkAppM ``Field.value_quotient
     #[rep, hrep, hr, a.expression, b.expression, expression]
@@ -222,44 +227,82 @@ private meta def quotient {p : ZPoly} {root : SimpleRoot p}
   let proof ← mkEqTrans mapped q(congrArg₂ (fun x y : ℝ => x / y) $ha $hb)
   return ← checked rep source ⟨value, expression, proof⟩
 
+/-- The program a compilation records: a cache from source expressions to their
+results and nodes, the nodes in evaluation order with their values, and the
+leaf values. -/
+structure Program (p : ZPoly) (root : SimpleRoot p) where
+  cache : Std.HashMap Expr (Result p root × Nat) := {}
+  nodes : Array FieldProgram.Node := #[]
+  values : Array (PolyQuot p root) := #[]
+  leaves : Array (PolyQuot p root) := #[]
+
+abbrev CompileM (p : ZPoly) (root : SimpleRoot p) := StateRefT (Program p root) MetaM
+
+/-- Append a node and compute its value with `FieldProgram.Node.step` at the
+fixed limits, so the recorded values are those of `FieldProgram.run`. -/
+private meta def emit {p : ZPoly} {root : SimpleRoot p} [ZPoly.CheckedIrreducible p]
+    (node : FieldProgram.Node) : CompileM p root (PolyQuot p root × Nat) := do
+  let state ← get
+  let index := state.values.size
+  -- A power or division is `Node.step` with its native steps run one at a time.
+  let value ← match node with
+    | .pow a n => do
+      let value ← guardedPow (FieldProgram.get state.values a) n
+      lift fun _ => FieldProgram.guardBits limits value
+      pure value
+    | .div a b => do
+      -- Poll first, so a zero divisor does not mask a pending stop.
+      Core.checkSystem "rcf coefficient evaluation"
+      let divisor := FieldProgram.get state.values b
+      if divisor = 0 then throwError Hex.RCF.Reify.zeroDivisor
+      let value ← guardedDiv (FieldProgram.get state.values a) divisor
+      lift fun _ => FieldProgram.guardBits limits value
+      pure value
+    | _ => lift fun _ => node.step limits state.leaves state.values index
+  modify fun state => { state with nodes := state.nodes.push node }
+  modify fun state => { state with values := state.values.push value }
+  return (value, index)
+
 mutual
 
-/-- `compileWith` with results cached by structural equality, so a shared
-subterm is compiled once and the traversal follows the size of the source as a
-DAG. The key is structural, not a pointer, because unfolding a
+/-- Compile with results cached by structural equality, so a shared subterm is
+compiled once and the traversal follows the size of the source as a DAG. The
+key is structural, not a pointer, because unfolding a
 `RealAlgebraicNumber.toReal` constructor rebuilds its operands as fresh
 `toReal` applications. -/
 private meta partial def compileGo {p : ZPoly} {root : SimpleRoot p}
-    (pExpr rootExpr rep hrep hr : Expr)
-    (divide : Result p root → Result p root → Expr → MetaM (Result p root))
-    (leaf : Expr → MetaM (Option (Result p root))) (source : Expr) :
-    StateRefT (Std.HashMap Expr (Result p root)) MetaM (Result p root) := do
-  if let some r := (← get)[source]? then return r
+    [ZPoly.CheckedIrreducible p] (pExpr rootExpr rep hrep hr : Expr)
+    (divide : Result p root → Result p root → PolyQuot p root → Expr → MetaM (Result p root))
+    (leaf : Expr → CompileM p root (Option (Nat × Result p root))) (source : Expr) :
+    CompileM p root (Result p root × Nat) := do
+  if let some r := (← get).cache[source]? then return r
   let r ← compileStep pExpr rootExpr rep hrep hr divide leaf source
-  modify (·.insert source r)
+  modify fun state => {state with cache := state.cache.insert source r}
   return r
 
 private meta partial def compileStep {p : ZPoly} {root : SimpleRoot p}
-    (pExpr rootExpr rep hrep hr : Expr)
-    (divide : Result p root → Result p root → Expr → MetaM (Result p root))
-    (leaf : Expr → MetaM (Option (Result p root))) (source : Expr) :
-    StateRefT (Std.HashMap Expr (Result p root)) MetaM (Result p root) := do
-  if let some result ← leaf source then return ← checked rep source result
+    [ZPoly.CheckedIrreducible p] (pExpr rootExpr rep hrep hr : Expr)
+    (divide : Result p root → Result p root → PolyQuot p root → Expr → MetaM (Result p root))
+    (leaf : Expr → CompileM p root (Option (Nat × Result p root))) (source : Expr) :
+    CompileM p root (Result p root × Nat) := do
+  if let some (i, result) ← leaf source then
+    let (value, index) ← emit (.leaf i)
+    return (← checked rep source {result with value}, index)
   let e := source.consumeMData
   let args := e.getAppArgs
   let op := e.getAppFn.constName?
   let sourceQ : Q(ℝ) ← pure source
   if let some (value, equality) ← Conversion.step? source then
-    let compiled ← compileGo pExpr rootExpr rep hrep hr divide leaf value
+    let (compiled, index) ← compileGo pExpr rootExpr rep hrep hr divide leaf value
     let proof ← mkEqTrans compiled.proof (← mkEqSymm equality)
-    return ← checked rep source ⟨compiled.value, compiled.expression, proof⟩
+    return (← checked rep source ⟨compiled.value, compiled.expression, proof⟩, index)
   if e.isAppOfArity ``RealAlgebraicNumber.toReal 1 &&
       e.appArg!.isAppOfArity ``RealAlgebraicNumber.ofRat 1 then
     let rational : Q(ℚ) := e.appArg!.appArg!
-    let compiled ← compileGo pExpr rootExpr rep hrep hr divide leaf q(($rational : ℝ))
+    let (compiled, index) ← compileGo pExpr rootExpr rep hrep hr divide leaf q(($rational : ℝ))
     let interpretation ← mkAppM ``RealAlgebraicNumber.ofRat_toReal #[rational]
     let proof ← mkEqTrans compiled.proof (← mkEqSymm interpretation)
-    return ← checked rep source ⟨compiled.value, compiled.expression, proof⟩
+    return (← checked rep source ⟨compiled.value, compiled.expression, proof⟩, index)
   if [``HAdd.hAdd, ``HSub.hSub, ``HMul.hMul, ``HDiv.hDiv].any (op == some ·) &&
       args.size == 6 then
     let left : Q(ℝ) ← pure args[4]!
@@ -269,46 +312,46 @@ private meta partial def compileStep {p : ZPoly} {root : SimpleRoot p}
       else if op == some ``HMul.hMul then q($left * $right) else q($left / $right)
     unless ← isDefEq e canonical do
       throwError "rcf: nonstandard fixed-field arithmetic instance"
-    let a ← compileGo pExpr rootExpr rep hrep hr divide leaf args[4]!
-    let b ← compileGo pExpr rootExpr rep hrep hr divide leaf args[5]!
+    let (a, ia) ← compileGo pExpr rootExpr rep hrep hr divide leaf args[4]!
+    let (b, ib) ← compileGo pExpr rootExpr rep hrep hr divide leaf args[5]!
     if op == some ``HDiv.hDiv then
-      let quotient ← divide a b source
-      guardBits quotient.value
-      return quotient
-    if op == some ``HMul.hMul then guardWork (PolyQuot.productBits a.value b.value)
+      let (value, index) ← emit (.div ia ib)
+      return (← divide a b value source, index)
+    let node : FieldProgram.Node := if op == some ``HAdd.hAdd then .add ia ib
+      else if op == some ``HSub.hSub then .sub ia ib else .mul ia ib
+    let (value, index) ← emit node
     let va : Q(ℝ) ← mkAppM ``Field.value #[rep, a.expression]
     let vb : Q(ℝ) ← mkAppM ``Field.value #[rep, b.expression]
     let ha : Q($va = $left) ← pure a.proof
     let hb : Q($vb = $right) ← pure b.proof
-    let (value, name, congr) := if op == some ``HAdd.hAdd then
-        (a.value + b.value, ``Field.value_add,
-          q(congrArg₂ (fun x y : ℝ => x + y) $ha $hb))
+    let (name, congr) := if op == some ``HAdd.hAdd then
+        (``Field.value_add, q(congrArg₂ (fun x y : ℝ => x + y) $ha $hb))
       else if op == some ``HSub.hSub then
-        (a.value - b.value, ``Field.value_sub,
-          q(congrArg₂ (fun x y : ℝ => x - y) $ha $hb))
-      else (a.value * b.value, ``Field.value_mul,
-          q(congrArg₂ (fun x y : ℝ => x * y) $ha $hb))
+        (``Field.value_sub, q(congrArg₂ (fun x y : ℝ => x - y) $ha $hb))
+      else (``Field.value_mul, q(congrArg₂ (fun x y : ℝ => x * y) $ha $hb))
     let expression ← mkAppM op.get! #[a.expression, b.expression]
     let mapped ← mkAppM name #[rep, hrep, hr, a.expression, b.expression]
-    return ← checked rep source ⟨value, expression, ← mkEqTrans mapped congr⟩
+    return (← checked rep source ⟨value, expression, ← mkEqTrans mapped congr⟩, index)
   if [``Neg.neg, ``Inv.inv].any (op == some ·) && args.size == 3 then
     let operand : Q(ℝ) ← pure args[2]!
     let canonical := if op == some ``Neg.neg then q(-$operand) else q($operand⁻¹)
     unless ← isDefEq e canonical do
       throwError "rcf: nonstandard fixed-field unary instance"
-    let a ← compileGo pExpr rootExpr rep hrep hr divide leaf args[2]!
+    let (a, ia) ← compileGo pExpr rootExpr rep hrep hr divide leaf args[2]!
     if op == some ``Inv.inv then
       let one : Q(ℝ) := q((1 : ℝ))
-      let unit ← compileGo pExpr rootExpr rep hrep hr divide leaf one
-      let divided ← divide unit a q(1 / $operand)
+      let (unit, iu) ← compileGo pExpr rootExpr rep hrep hr divide leaf one
+      let (value, index) ← emit (.div iu ia)
+      let divided ← divide unit a value q(1 / $operand)
       let proof ← mkEqTrans divided.proof q(one_div $operand)
-      return ← checked rep source ⟨divided.value, divided.expression, proof⟩
+      return (← checked rep source ⟨divided.value, divided.expression, proof⟩, index)
+    let (value, index) ← emit (.neg ia)
     let va : Q(ℝ) ← mkAppM ``Field.value #[rep, a.expression]
     let ha : Q($va = $operand) ← pure a.proof
     let expression ← mkAppM ``Neg.neg #[a.expression]
     let mapped ← mkAppM ``Field.value_neg #[rep, hrep, hr, a.expression]
     let proof ← mkEqTrans mapped q(congrArg (fun x : ℝ => -x) $ha)
-    return ← checked rep source ⟨-a.value, expression, proof⟩
+    return (← checked rep source ⟨value, expression, proof⟩, index)
   let isNatPower ← if e.isAppOfArity ``HPow.hPow 6 then
       isNatExponent args[5]! else pure false
   if isNatPower then
@@ -318,34 +361,53 @@ private meta partial def compileStep {p : ZPoly} {root : SimpleRoot p}
       throwError "rcf: nonstandard fixed-field power instance"
     let some n ← natExponent? exponent |
       throwError "rcf: fixed-field power requires a natural literal"
-    let a ← compileGo pExpr rootExpr rep hrep hr divide leaf args[4]!
+    if n = 0 then
+      -- `c ^ 0 = 1` whatever `c` is, so the base is not evaluated. Its divisors
+      -- remain in the source inventory.
+      let (value, index) ← emit (.rat 1)
+      let expression := mkApp3 (mkConst ``PolyQuot.ofRat) pExpr rootExpr q((1 : Rat))
+      let hom ← mkAppM ``FieldSpecialize.value_ofRat #[rep, hrep, hr, q((1 : Rat))]
+      let zero : Q($exponent = 0) := (q(Eq.refl (0 : ℕ)) : Expr)
+      let proof ← mkEqTrans hom
+        q((Rat.cast_one (α := ℝ)).trans ((congrArg (fun k : ℕ => $base ^ k) $zero).trans
+          (pow_zero $base)).symm)
+      return (← checked rep source ⟨value, expression, proof⟩, index)
+    let (a, ia) ← compileGo pExpr rootExpr rep hrep hr divide leaf args[4]!
+    let (value, index) ← emit (.pow ia n)
     let va : Q(ℝ) ← mkAppM ``Field.value #[rep, a.expression]
     let ha : Q($va = $base) ← pure a.proof
     let expression ← mkAppM ``HPow.hPow #[a.expression, exponent]
     let mapped ← mkAppM ``Field.value_pow #[rep, hrep, hr, a.expression, exponent]
     let proof ← mkEqTrans mapped q(congrArg (fun x : ℝ => x ^ $exponent) $ha)
-    return ← checked rep source ⟨← guardedPow a.value n, expression, proof⟩
+    return (← checked rep source ⟨value, expression, proof⟩, index)
   let ⟨value, n, d, h⟩ ← Mathlib.Meta.NormNum.deriveRat sourceQ
     (_inst := q(inferInstance))
+  let (value, index) ← emit (.rat value)
   let rational : Q(ℚ) := q(($n : ℚ) / $d)
   let expression := mkApp3 (mkConst ``PolyQuot.ofRat) pExpr rootExpr rational
   let hom ← mkAppM ``FieldSpecialize.value_ofRat #[rep, hrep, hr, rational]
   let raw : Q(((($n : ℚ) / $d : ℚ) : ℝ) = ($n : ℝ) / $d) :=
     q(by push_cast; rfl)
   let proof ← mkEqTrans hom (← mkEqTrans raw q(($h).to_raw_eq.symm))
-  return ← checked rep source ⟨PolyQuot.ofRat value, expression, proof⟩
+  return (← checked rep source ⟨value, expression, proof⟩, index)
 
 end
 
-/-- Compile source arithmetic from already authenticated leaves. This traversal
-constructs ordinary arithmetic proofs and delegates division evidence to its caller;
-it neither selects roots nor simplifies away original divisor obligations. -/
-meta def compileWith {p : ZPoly} {root : SimpleRoot p}
+/-- Compile source arithmetic from already authenticated leaves, recording its
+program. This traversal constructs ordinary arithmetic proofs and delegates
+division evidence to its caller, which receives the quotient's value; it
+neither selects roots nor simplifies away original divisor obligations. -/
+meta def compileWith {p : ZPoly} {root : SimpleRoot p} [ZPoly.CheckedIrreducible p]
     (pExpr rootExpr rep hrep hr : Expr)
-    (divide : Result p root → Result p root → Expr → MetaM (Result p root))
+    (divide : Result p root → Result p root → PolyQuot p root → Expr → MetaM (Result p root))
     (leaf : Expr → MetaM (Option (Result p root))) (source : Expr) :
-    MetaM (Result p root) :=
-  (compileGo pExpr rootExpr rep hrep hr divide leaf source).run' {}
+    MetaM (Result p root) := do
+  let collect (e : Expr) : CompileM p root (Option (Nat × Result p root)) := do
+    let some result ← leaf e | return none
+    let index := (← get).leaves.size
+    modify fun state => {state with leaves := state.leaves.push result.value}
+    return some (index, result)
+  return (← (compileGo pExpr rootExpr rep hrep hr divide collect source).run' {}).1
 
 /-- Compile with the existing global field-interpretation proof. -/
 meta def compile {p : ZPoly} {root : SimpleRoot p}
@@ -353,19 +415,18 @@ meta def compile {p : ZPoly} {root : SimpleRoot p}
     (leaf : Expr → MetaM (Option (Result p root))) (source : Expr) :
     MetaM (Result p root) :=
   compileWith pExpr rootExpr rep hrep hr
-    (quotient pExpr rootExpr rep hrep hr) leaf source
+    (fun a b value source => quotient pExpr rootExpr rep hrep hr a b value source) leaf source
 
 /-- Native field division proposes coordinates. Its proof uses only the checked
 nonzero interpretation of the denominator and the literal multiplication
 identity; no global irreducibility or inverse law is quoted. -/
 private meta def guardedQuotient {p : ZPoly} {root : SimpleRoot p}
-    [ZPoly.CheckedIrreducible p] (pExpr rootExpr rep hrep hr : Expr)
+    (pExpr rootExpr rep hrep hr : Expr)
     (nonzero : Result p root → MetaM Expr)
-    (a b : Result p root) (source : Expr) : MetaM (Result p root) := do
+    (a b : Result p root) (value : PolyQuot p root) (source : Expr) : MetaM (Result p root) := do
   let denominator : Q(ℝ) ← mkAppM ``Field.value #[rep, b.expression]
   let guard ← Hex.RCF.checkProof `Hex.RCF.RealCoefficients.FieldCompile.denominator
     q($denominator ≠ 0) (← nonzero b)
-  let value ← guardedDiv a.value b.value
   let expression ← FieldLiteral.fieldExpr pExpr rootExpr value
   let product ← mkAppM ``HMul.hMul #[expression, b.expression]
   let identity ← mkDecideProof (← mkEq product a.expression)
@@ -389,5 +450,25 @@ meta def compileGuarded {p : ZPoly} {root : SimpleRoot p}
     MetaM (Result p root) :=
   compileWith pExpr rootExpr rep hrep hr
     (guardedQuotient pExpr rootExpr rep hrep hr nonzero) leaf source
+
+/-- Compile several sources into one recorded program over the given leaf values,
+with finite denominator evidence. A leaf is reported with its index into
+`leaves`. Returns each source's result and node, the program's nodes and their
+values; the values are those `FieldProgram.run` computes at `limits`. `after` runs
+on each source's result as soon as it is compiled, before later sources. -/
+meta def compileProgram {p : ZPoly} {root : SimpleRoot p}
+    [ZPoly.CheckedIrreducible p] (pExpr rootExpr rep hrep hr : Expr)
+    (leaves : Array (PolyQuot p root))
+    (leaf : Expr → MetaM (Option (Nat × Result p root)))
+    (nonzero : Result p root → MetaM Expr) (sources : Array Expr)
+    (after : Nat → Result p root → MetaM Unit := fun _ _ => pure ()) :
+    MetaM (Array (Result p root × Nat) × Array FieldProgram.Node × Array (PolyQuot p root)) := do
+  let run : CompileM p root (Array (Result p root × Nat)) := sources.mapIdxM fun i source => do
+    let result ← compileGo pExpr rootExpr rep hrep hr
+      (guardedQuotient pExpr rootExpr rep hrep hr nonzero) (fun e => leaf e) source
+    after i result.1
+    return result
+  let (results, state) ← run.run {leaves}
+  return (results, state.nodes, state.values)
 
 end Hex.RCF.RealCoefficients.FieldCompile

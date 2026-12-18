@@ -48,6 +48,10 @@ def uncertainBounds (_ : Rat) : Bounds := ⟨-4, 4, by decide⟩
 
 theorem positiveSquare : ∀ x : ℝ, x ^ 2 + supplied > 0 := by rcf
 
+-- A zero power of a registered constant keeps its occurrence for the handler
+-- that encloses it.
+theorem zeroPower : ∀ x : ℝ, x ^ 2 + supplied ^ (0 : ℕ) > 0 := by rcf
+
 theorem notNegative : ∀ x : ℝ, ¬ (x^2 + supplied < 0) := by rcf
 
 theorem notNonpositive : ∀ x : ℝ, ¬ (x^2 + supplied ≤ 0) := by rcf

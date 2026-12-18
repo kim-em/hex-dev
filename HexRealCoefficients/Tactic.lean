@@ -100,7 +100,7 @@ private meta def proveSelected (source : Reify.Source) (args : Array Expr)
         | some v => do
           let leaf e := do FieldRuntime.evalRatPoly (← mkAppM ``PolyQuot.coeffs #[e])
           -- A `QAdjoin` payload has an irreducible presentation; any other
-          -- presentation is rejected below.
+          -- presentation is rejected before its payload is evaluated.
           if hi : irreducible = true then
             if hd : 0 < p.natDegree then
               let value ← letI : p.CheckedIrreducible := ⟨hi, hd⟩
@@ -108,8 +108,8 @@ private meta def proveSelected (source : Reify.Source) (args : Array Expr)
                   (← mkAppM ``RealAlgebraicNumber.toAlgebraic
                     #[← mkAppM ``Selected.real args]) leaf v
               pure value.coeffs
-            else leaf v
-          else leaf v
+            else throwError "rcf: selected polynomial has zero degree"
+          else throwError "rcf: selected polynomial is not irreducible"
         | none => pure (DensePoly.ofList [0, 1])
       let value : PolyQuot p (SimpleRoot.ofSquare p s hw hp) :=
         PolyQuot.ofSquare p s f hw hp
