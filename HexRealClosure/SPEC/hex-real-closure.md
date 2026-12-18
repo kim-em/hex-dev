@@ -1129,12 +1129,46 @@ companion. Their own conformance, proofs, Liouville fixture and library-local
 runtime measurements remain required by their respective contracts.
 
 Phase 4 must report deep tower isolation and an adjacent clean-versus-eager
-normalization ablation with identical inputs and semantic outcomes. The
-archived `tower8.py` registers both `π` and `e`, which would need `e`
-transcendental over `ℚ(π)`; per decision D-D, the Phase-4 tower instead keeps
-its five stage polynomials over one positive infinitesimal, with the integers 3 and 2 in place of `π` and `e`, and selects
-the least real root at every stage. Its arms differ only in whether a monic clean defining
-polynomial reduces stored values. Record
+normalization ablation with identical inputs and semantic outcomes.
+
+In this library's benchmark and conformance towers, a real-constant stage is
+registered only when the theory layer has a proof of the constant's
+transcendence over the embedded preceding field. Otherwise the original case
+is recorded as unsupported, and a derived workload uses an algebraic or
+infinitesimal substitute and records the substitution. The archived `tower8.py` uses Z3's
+`Pi()` and `E()`; registering both needs `π` and `e` to be algebraically
+independent over `ℚ`. They are, as a consequence of Schanuel's conjecture,
+proved in OpenAI, "Schanuel's conjecture", preprint, 11 December 2026,
+<https://github.com/openai/math/blob/main/preprints/Schanuels-conjecture-December-11-2026/paper.pdf>
+(see also <https://math.mit.edu/~drew/schanuel/>). That proof is not in Mathlib
+or in any library this project depends on, so the Phase-4 tower keeps its five
+stage polynomials over one positive infinitesimal, with the integers 3 and 2
+substituted for `π` and `e` (recorded in the module docstring of
+`bench/HexRealClosure/TowerMeasurements.lean`), and selects the least real root
+at every stage. Its arms differ only in whether a monic clean defining
+polynomial reduces stored values.
+
+A transcendence proof enters at the `transcendental` argument of
+`RealPrefix.Model.register` (`HexRealClosureTheory/BaseProvider.lean`), which
+is `Hex.OrderedFn.Real.RelativeTranscendence parent.interpretation.hom τ`
+(`HexOrderedFnTheory/Evaluation.lean`): no nonzero polynomial over the whole
+preceding field vanishes at `τ` under its embedding into `ℝ`. The only named
+constant for which the repository proves this is `liouvilleNumber 2` over `ℚ`
+(`Hex.OrderedFn.LiouvilleTests.transcendence`, from Mathlib's
+`transcendental_liouvilleNumber`, passing from `ℤ` to `ℚ` with
+`IsFractionRing.isAlgebraic_iff`). A single `π` or `e` stage over `ℚ` can be
+discharged the same way from Mathlib's `Real.transcendental_pi`, or from
+`Complex.transcendental_e` pulled back along the embedding `ℝ → ℂ`, using
+`Complex.ofReal_exp` to identify the complex exponential; both are stated over
+`ℤ` and pass to `ℚ` with `IsFractionRing.isAlgebraic_iff`. At the `e`
+stage of a `π`-then-`e` tower the argument is
+`Hex.OrderedFn.Real.RelativeTranscendence ι (Real.exp 1)` with `ι` the
+embedding of `ℚ(π)`, which is equivalent to the algebraic independence of `π`
+and `e` over `ℚ`. The pinned TauCeti dependency proves that this follows from
+Schanuel's conjecture (`TauCeti.SchanuelConjecture.algebraicIndependent_exp_one_pi`),
+but no dependency proves the conjecture. A Lean statement,
+`OAI.NumberTheory.Transcendence.schanuel`, is in the preprint's repository on
+Lean v4.34.1 and Mathlib `d13f23b7`; this project does not depend on it. Record
 coefficient bit sizes and stored degrees, scalar inversions, gcd/xgcd work,
 splits/transports, bound attempts, bisection nodes, BKR query/matrix work,
 coefficient-sign calls and evidence size. Separate Yun, query production,
