@@ -256,18 +256,27 @@ def reuse_published(entry: dict, expected: str, version: str,
 
 
 def clone_head(clone: Path) -> str | None:
-    """The commit a fresh clone checked out, or `None` when the remote is empty.
+    """Check out the remote's `main` in a fresh clone and return its commit.
 
-    A repository created on GitHub without any commit clones with an unborn
-    `HEAD`; its first publication starts from a fresh baseline.
+    `None` means the remote is empty: a repository created on GitHub without any
+    commit advertises no refs, and its first publication starts from a fresh
+    baseline. A remote that has refs but no `main` is refused, and a clone whose
+    default branch is not `main` is moved onto `main`, so the guard always
+    compares the branch the sync publishes.
     """
-    result = subprocess.run(["git", "rev-parse", "--verify", "--quiet", "HEAD^{commit}"],
-                            cwd=clone, text=True, stdout=subprocess.PIPE)
-    if result.returncode == 0:
-        return result.stdout.strip()
-    if run(["git", "for-each-ref", "--count=1"], cwd=clone, capture=True):
-        raise RuntimeError(f"{clone.name}: HEAD is unresolved but the clone has refs")
-    return None
+    if not run(["git", "ls-remote", "origin"], cwd=clone, capture=True):
+        return None
+    advertised = run(["git", "ls-remote", "--heads", "origin", "refs/heads/main"],
+                     cwd=clone, capture=True)
+    if not advertised:
+        raise RuntimeError(f"{clone.name} has refs but no main branch")
+    main = advertised.split()[0]
+    current = subprocess.run(["git", "rev-parse", "--verify", "--quiet", "HEAD^{commit}"],
+                             cwd=clone, text=True, stdout=subprocess.PIPE).stdout.strip()
+    if current != main:
+        run(["git", "fetch", "--depth", "1", "origin", "main"], cwd=clone, capture=True)
+        run(["git", "checkout", "-q", "-B", "main", "FETCH_HEAD"], cwd=clone, capture=True)
+    return main
 
 
 # The repository-owned skeleton files a first publication writes into an empty
@@ -1729,13 +1738,17 @@ def sync_repo(entry: dict, source_sha: str, token: str | None, dry_run: bool,
         if head is None and not expected:
             print(f"  {repo} is empty: first publication on main")
         elif head is None:
+            # `--force` cannot override this: a forced root commit would leave
+            # no parent for interrupted-push recovery to check. Republishing an
+            # emptied mirror from scratch means deleting its baseline entry.
             msg = (f"  UNCOORDINATED: {repo} is empty, baseline expects "
                    f"{expected[:12]}. Reconcile (re-seed from main) before syncing.")
-            if not force:
-                print(msg + " Skipping (use --force to override).")
-                synced[short] = expected
-                return False
-            print(msg + " Overriding (--force).")
+            if force:
+                raise RuntimeError(msg.strip() + " --force cannot republish an emptied "
+                                   "mirror; delete its baseline entry instead.")
+            print(msg + " Skipping (use --force to override).")
+            synced[short] = expected
+            return False
         elif expected and head != expected:
             # The process may have been interrupted after its atomic main+tag
             # push and before the baseline write. A recorded pending transaction
@@ -1758,6 +1771,9 @@ def sync_repo(entry: dict, source_sha: str, token: str | None, dry_run: bool,
                     return False
                 print(msg + " Overriding (--force).")
         if head is None:
+            if entry.get("keep_paths"):
+                raise RuntimeError(f"{repo} is empty, but its keep_paths name mirror-local "
+                                   "files the sync cannot author; seed it by hand")
             for line in seed_empty(entry, clone):
                 print(line)
         validate_ci_helpers(entry, clone)
@@ -1782,8 +1798,8 @@ def sync_repo(entry: dict, source_sha: str, token: str | None, dry_run: bool,
         status = run(["git", "status", "--porcelain"], cwd=clone, capture=True)
         if not status:
             print("  (no changes)")
-            synced[short] = head
             if dry_run:
+                synced[short] = head
                 print(f"  DRY-RUN: would tag current main as {version}")
                 return False
             if tagged is not None:
@@ -1792,8 +1808,17 @@ def sync_repo(entry: dict, source_sha: str, token: str | None, dry_run: bool,
                         f"{repo} already has {version} at {tagged[:12]}, not "
                         f"current main {head[:12]}"
                     )
+                # Without a baseline there is no parent to check, so a tagged
+                # first publication is adopted only if it is this source's sync.
+                # The head is recorded only once adopted: a failed run persists
+                # `synced`, and a refused commit must not become the baseline.
+                message = run(["git", "log", "-1", "--format=%s"], cwd=clone, capture=True)
+                if not expected and message != f"chore: sync from hex-dev@{source_sha[:12]}":
+                    raise RuntimeError(f"{repo}@{version} is not a sync from this source")
+                synced[short] = head
                 print(f"  {version} already tags {repo}@{head[:12]}")
                 return True
+            synced[short] = head
             run(["git", "tag", version, head], cwd=clone)
             run(["git", "push", "origin", f"refs/tags/{version}"], cwd=clone)
             print(f"  tagged {repo}@{version} ({head[:12]})")

@@ -1786,6 +1786,106 @@ class StagedReleaseTests(unittest.TestCase):
         self.assertEqual(self.git("--git-dir", str(self.remotes["leanprover/hex-second"]),
                                   "tag", "--list"), "")
 
+    def empty_first(self, baseline: bool = False) -> Path:
+        """Replace hex-first's remote with an empty one (served over file://)."""
+        bare = self.root / "hex-first-empty.git"
+        self.git("init", "--bare", "--initial-branch=main", str(bare))
+        self.remotes["leanprover/hex-first"] = bare.as_uri()
+        (self.source / "LICENSE").write_text("Apache License\n")
+        state = json.loads(self.baseline.read_text())
+        if not baseline:
+            del state["hex-first"]
+        self.baseline.write_text(json.dumps(state))
+        return bare
+
+    def test_empty_target_first_publication(self) -> None:
+        bare = self.empty_first()
+        stage = self.root / "stage"
+        self.assertEqual(self.publish("--dry-run", "--stage", str(stage)), 0)
+        self.assertEqual(self.git("--git-dir", str(bare), "for-each-ref"), "")
+        for name in ("LICENSE", "lean-toolchain", ".gitignore", "AGENTS.md",
+                     "lake-manifest.json", "lakefile.toml", "HexFirst/Basic.lean"):
+            self.assertTrue((stage / "hex-first" / name).is_file(), name)
+        self.assertEqual(self.publish("--plan", str(stage / "release-stage.json")), 0)
+        first = self.git("--git-dir", str(bare), "rev-parse", "main")
+        self.assertEqual(self.git("--git-dir", str(bare), "rev-parse", "v0.2.0"), first)
+        self.assertEqual(self.git("--git-dir", str(bare), "rev-list", "--count", "main"), "1")
+        self.assertEqual(self.git("--git-dir", str(bare), "show", "main:lean-toolchain"),
+                         self.toolchain.read_text().strip())
+        state = json.loads(self.baseline.read_text())
+        self.assertEqual(state["hex-first"], first)
+        manifest = json.loads(self.git("--git-dir", str(self.remotes["leanprover/hex-second"]),
+                                       "show", "main:lake-manifest.json"))
+        self.assertEqual(manifest["packages"][0]["rev"], first)
+        self.assertEqual(manifest["packages"][0]["inputRev"], "v0.2.0")
+
+    def interrupted_first_publication(self) -> tuple[Path, str]:
+        """Publish hex-first into an empty target, stopping after its push."""
+        bare = self.empty_first()
+        ordinary_run = sync_released.run
+
+        def interrupt_after_push(command, cwd=None, capture=False):
+            output = ordinary_run(command, cwd=cwd, capture=capture)
+            if command[:3] == ["git", "push", "--atomic"]:
+                raise OSError("interrupted after the atomic push")
+            return output
+
+        with patch.object(sync_released, "run", side_effect=interrupt_after_push):
+            self.assertEqual(self.publish("--only", "hex-first"), 1)
+        self.assertNotIn("hex-first", json.loads(self.baseline.read_text()))
+        return bare, self.git("--git-dir", str(bare), "rev-parse", "main")
+
+    def test_interrupted_first_publication_resumes(self) -> None:
+        bare, first = self.interrupted_first_publication()
+        self.assertEqual(self.publish("--only", "hex-first"), 0)
+        self.assertEqual(json.loads(self.baseline.read_text())["hex-first"], first)
+        self.assertEqual(self.git("--git-dir", str(bare), "rev-parse", "v0.2.0"), first)
+
+    def test_interrupted_first_publication_adopts_only_its_own_commit(self) -> None:
+        bare, first = self.interrupted_first_publication()
+        # A tagged commit with the same tree that this sync did not make is refused.
+        other = self.git("--git-dir", str(bare), "commit-tree", f"{first}^{{tree}}",
+                         "-m", "not a sync")
+        self.git("--git-dir", str(bare), "update-ref", "refs/heads/main", other)
+        self.git("--git-dir", str(bare), "update-ref", "refs/tags/v0.2.0", other)
+        self.assertEqual(self.publish("--only", "hex-first"), 1)
+        self.assertNotIn("hex-first", json.loads(self.baseline.read_text()))
+
+    def test_emptied_mirror_with_a_baseline_is_refused_even_with_force(self) -> None:
+        bare = self.empty_first(baseline=True)
+        expected = json.loads(self.baseline.read_text())["hex-first"]
+        # Skipped as uncoordinated: the phase fails and the baseline entry stays.
+        self.assertEqual(self.publish("--only", "hex-first"), 1)
+        self.assertEqual(self.git("--git-dir", str(bare), "for-each-ref"), "")
+        self.assertEqual(json.loads(self.baseline.read_text())["hex-first"], expected)
+        self.assertEqual(self.publish("--force", "--only", "hex-first"), 1)
+        self.assertEqual(self.git("--git-dir", str(bare), "for-each-ref"), "")
+
+    def test_empty_target_with_keep_paths_needs_hand_seeding(self) -> None:
+        self.empty_first()
+        self.entries[0]["keep_paths"] = ["HexFirstLocal.lean"]
+        self.manifest.write_text(yaml.safe_dump({"repos": self.entries}, sort_keys=False))
+        self.assertEqual(self.publish("--dry-run", "--only", "hex-first"), 1)
+
+    def test_guard_reads_main_when_the_default_branch_differs(self) -> None:
+        self.first_phase()
+        remote = self.remotes["leanprover/hex-first"]
+        checkout = self.root / "out-of-band"
+        self.git("clone", str(remote), str(checkout))
+        self.git("checkout", "-b", "side", cwd=checkout)
+        self.git("push", "origin", "side", cwd=checkout)
+        (checkout / "HexFirst/Basic.lean").write_text("def first := 99\n")
+        self.git("add", ".", cwd=checkout)
+        self.git("-c", "user.name=Test", "-c", "user.email=test@example.org",
+                 "commit", "-m", "out of band", cwd=checkout)
+        self.git("push", "origin", "HEAD:main", cwd=checkout)
+        # The default branch still names the published commit; main has moved.
+        self.git("--git-dir", str(remote), "symbolic-ref", "HEAD", "refs/heads/side")
+        self.sha = "source-two"
+        self.assertEqual(self.publish("--advance-source"), 1)
+        self.assertEqual(self.git("--git-dir", str(self.remotes["leanprover/hex-second"]),
+                                  "tag", "--list"), "")
+
     def test_source_advance_requires_recovery_of_unrecorded_tags(self) -> None:
         self.first_phase()
         self.git("--git-dir", str(self.remotes["leanprover/hex-second"]), "tag", "v0.2.0")
