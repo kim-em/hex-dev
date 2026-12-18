@@ -306,7 +306,7 @@ unchanged rerun of the four inconclusive registrations
 | runCompare256 | 1.2748, 1.3433 | #11353 accepted cost; #11558 part reduced by #11735 |
 | runCloseCompare | 1.3775, 1.4171 | #11558, schedule trade accepted with #11735 |
 | runSign | 1.1537, 1.2091 | #11558, reduced by #11735 |
-| runFloor256 | 1.2211, 1.2312 | regression in both orders; cause unknown |
+| runFloor256 | 1.2211, 1.2312 | no single arm; accepted constant factor (below) |
 | runFloor4 | 1.2409, 0.9843; rerun 1.1650, 1.0044 | inconclusive in both collections; cause unknown |
 | runRationalCeil | 2097152: 1.0585, 1.0545 | invalid: the baseline row at 2097152 hit its cap in block 1 |
 
@@ -323,8 +323,9 @@ unchanged rerun of the four inconclusive registrations
   `runCloseCompare` (−23.5%) at a cost to `runCompare64` (+16.2%), is recorded
   in #11735.
 - `runFloor256` now regresses in both orders (1.22, 1.23); in the first
-  campaign the excess was in the AB-order blocks only. `runFloor4` is
-  inconclusive in both collections. Neither cause is known.
+  campaign the excess was in the AB-order blocks only. Its attribution is
+  below. `runFloor4` is inconclusive in both collections; its cause is not
+  known.
 - `runRationalCeil` is invalid because one baseline row was cut at its cap;
   its ratios at that parameter, 1.0585 and 1.0545 (median 1.0565), are below
   the threshold, and its other parameters read 0.99–1.03. An invalid verdict is
@@ -334,6 +335,42 @@ Result hashes differ between the arms in 38 registrations: the 36 of the
 first campaign, explained under [Results](#results), and `runHardIntPow` and
 `runHardBareIntPow`, whose declared expected hashes changed with #11720
 (Newton target fix) between the two candidates.
+
+### `runFloor256` attribution
+
+Four-block AB/BA pairs of `runFloor256` alone on frozen executables at the
+merge commits of the span, each pair on its own CPU, with the collection
+under a 32 GiB memory limit; host load 76–84
+([post-fix/floor256-attribution/](post-fix/floor256-attribution/)). The new
+arms are `post-fix-11327`, `post-fix-11353`, `post-fix-11558` and
+`post-fix-head` in [binaries.json](binaries.json). `cfb52f57b` builds the
+same executable as `211f42abb`, the sole parent of #11353 (`after-11327`
+above), so the second step is exactly #11353.
+
+| step | per-block ratios (AB, BA, AB, BA) | median | verdict |
+|---|---|---|---|
+| `db8fb8ade` → `c6ba99ee7` (full pair) | 1.29 1.14 1.26 1.33 | 1.274 | regression |
+| `db8fb8ade` → `cfb52f57b` (#11297..#11327) | 0.94 1.27 0.81 1.24 | 1.090 | pass |
+| `cfb52f57b` → `55f8e919a` (#11353) | 1.03 1.31 0.79 1.22 | 1.126 | inconclusive |
+| the same, unchanged rerun | 0.82 1.03 0.85 1.06 | 0.939 | pass |
+| `55f8e919a` → `a8b319e28` (through #11558) | 1.07 0.85 0.99 0.85 | 0.920 | pass |
+| `a8b319e28` → `c6ba99ee7` (through #11735) | 0.81 1.02 1.27 1.01 | 1.018 | pass |
+| `c6ba99ee7` → `d93071d21` (HEAD) | 1.28 1.00 0.99 1.00 | 0.997 | pass |
+
+The full-pair regression reproduces, and no single step exceeds the
+threshold. Every executable is bimodal from run to run, with a fast and a slow
+mode about 25% apart (per-call medians in the exports). The fast mode drifts
+up by about 10% across #11297..#11735, from 3.92 µs at `db8fb8ade` through
+3.93–4.10 µs (`cfb52f57b`, `55f8e919a`) and 4.07–4.13 µs (`a8b319e28`) to
+4.20–4.38 µs at `c6ba99ee7` and 4.35 µs at HEAD; the slow mode moves from
+4.80–4.96 µs to 5.32–5.62 µs. Which mode each run lands in dominates the paired
+ratios: in the full pair the `c6ba99ee7` runs read 4.47–6.08 µs and the
+`db8fb8ade` runs 3.92–4.83 µs. The bimodality resembles the
+[layout-dependent slow mode](../hex-rank-phase6-comparison/README.md#lean-v4360-a-layout-dependent-slow-mode)
+of the Rank comparison; it was not profiled here, so the mechanism is not
+established. The coordinator accepted `runFloor256` as a constant factor in
+compiled code, under 10% per arm, with no fix and no finer split
+(coordinator ruling, 2026-12-18).
 
 ## Disposition
 
@@ -347,8 +384,11 @@ From the post-fix comparison, for `HexRealAlgebraic` at `c6ba99ee7`:
 - #11558 with #11735: `runCloseCompare`, and the remaining part of
   `runSign` and `runCompare256`, accepted as the schedule trade
   (coordinator, 2026-12-17 07:20Z).
-- `runFloor256` (regression in both orders) and `runFloor4` (inconclusive
-  twice): cause unknown, recorded as such.
+- `runFloor256` (regression in both orders): no single arm; a cumulative
+  drift of about 10% over #11297..#11735 with run-to-run bimodality, accepted
+  as a constant factor (coordinator, 2026-12-18); see
+  [`runFloor256` attribution](#runfloor256-attribution).
+- `runFloor4` (inconclusive twice): cause unknown, recorded as such.
 - `runRationalCeil`: invalid at its largest parameter (baseline cap hit).
 
 `HexRealAlgebraicTheory` has no computational benchmark
@@ -357,8 +397,9 @@ From the post-fix comparison, for `HexRealAlgebraic` at `c6ba99ee7`:
 ## Data
 
 - [binaries.json](binaries.json): every executable measured, with commit and SHA-256.
-- [post-fix/](post-fix/): the campaign and rerun after #11735, with a `.log`
-  per shard giving its CPU and the host load at start and end.
+- [post-fix/](post-fix/): the campaign and rerun after #11735 and the
+  `runFloor256` attribution (`floor256-attribution`), with a `.log` per shard
+  giving its CPU and the host load at start and end.
 - [campaign/](campaign/), [rerun/](rerun/): the two-block collection and its rerun.
 - [stopped-four-block/](stopped-four-block/): the stopped earlier collection.
 - [attribution/](attribution/): the four-block split (`four-block`,
