@@ -1553,8 +1553,8 @@ preserves degree.
 The pinned Tau Ceti supplies polynomial IVT/Rolle, Sturm–Tarski, Thom
 identity/order, finite BKR counting and ordered algebraic real-closure
 existence. Hex's shared root-sum theorem and BKR/Thom interpretation consume
-these proofs; no admission exception applies. Use the shared
-`Real.instIsRealClosed` and the existing real-algebraic instance for concrete
+these proofs; no admission exception applies. Use Mathlib's
+`IsRealClosed ℝ` instance and the existing real-algebraic instance for concrete
 bases. For infinitesimal bases, `TauCeti.RealClosure.exists_realClosure`
 supplies an ordered real closed field `R` and an order-preserving embedding
 `ι : K →+* R`, with `R` algebraic over `ι(K)` in the same universe.

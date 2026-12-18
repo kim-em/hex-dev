@@ -318,9 +318,8 @@ single shared executable checker.
 
 Hex locally proves ordinary polynomial correspondence, pseudo-division and
 positive-scaling correspondence, literal replay soundness and integer
-specialization in real-roots and its companion. That companion also proves
-`IsRealClosed ℝ` from Mathlib's real square-root and polynomial order/IVT
-results. HexSturm supplies frontend guards, generic endpoint operations and denominator
+specialization in real-roots and its companion. That companion also re-exports
+Mathlib's `IsRealClosed ℝ` instance. HexSturm supplies frontend guards, generic endpoint operations and denominator
 clearing; its companion proves their correspondence and coefficient-evidence composition. Ambient real-closure existence
 for arbitrary `K` is a separate Tau Ceti obligation consumed by
 `hex-real-closure-theory`; this API's semantics are conditional on a supplied

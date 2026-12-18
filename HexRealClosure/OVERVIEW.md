@@ -3009,8 +3009,8 @@ The inclusions inherit arithmetic and order from the ambient field.
 
 `Union.square` and `Union.odd_root` prove closure under square roots of
 nonnegative elements and roots of odd-degree polynomials.
-`Union.realClosed` combines those conclusions into real-closedness when the
-supplied ambient is real closed. `Ambient.ofUnion` restricts a supplied real closed ambient to its algebraic
+`Union.realClosed` gives real-closedness when the supplied ambient is real closed,
+from Tau Ceti's `algebraicClosure.isRealClosed`. `Ambient.ofUnion` restricts a supplied real closed ambient to its algebraic
 union; its order comes from `R`, and the required
 `StrictMono (algebraMap B R)` makes the inclusion of `B` preserve the order of `B`. Its packaged `val` preserves order, and `lift` admits every supplied
 ambient element algebraic over the base. `Ambient.union_eq_top` applies to the actual
