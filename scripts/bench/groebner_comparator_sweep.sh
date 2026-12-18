@@ -27,7 +27,8 @@
 # --signature-f4), SECOND_COMPARATOR with SECOND_COMPARATOR_BINARY (arm X:
 # another external comparator), CPU_SECONDS with WALL_SECONDS (time out on
 # user+system CPU, with a wall-clock backstop) and OUTPUT_BYTES (per-file
-# output cap). Each campaign is an ordinary groebner_cli_measure.py run.
+# output cap), and OMIT_OUTPUTS=1 (hash and delete each run's large outputs once
+# that run is analysed). Each campaign is an ordinary groebner_cli_measure.py run.
 set -uo pipefail
 
 [ $# -ge 3 ] || { sed -n 2,33p "$0"; exit 2; }
@@ -66,6 +67,7 @@ run() {
     ${ORDERS:+--orders "$ORDERS"} ${WARM:+--warm} ${HEX_ROUTE:+--hex-route "$HEX_ROUTE"} \
     ${CPU_SECONDS:+--cpu-seconds "$CPU_SECONDS"} ${WALL_SECONDS:+--wall-seconds "$WALL_SECONDS"} \
     ${OUTPUT_BYTES:+--output-bytes "$OUTPUT_BYTES"} \
+    ${OMIT_OUTPUTS:+--omit-outputs} \
     ${SECOND_ROUTE:+--second-route "$SECOND_ROUTE"} \
     ${SECOND_SIGNATURE_F4:+--second-signature-f4 "$SECOND_SIGNATURE_F4"} \
     ${SECOND_COMPARATOR:+--second-comparator "$SECOND_COMPARATOR" --second-comparator-binary "$SECOND_COMPARATOR_BINARY"} \

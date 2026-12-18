@@ -38,6 +38,7 @@ from scripts.bench.groebner_measure import FAMILY
 from scripts.bench.groebner_freeze import msolve_build
 from scripts.bench.sweep_freshness import fingerprint, index_listing
 from scripts.bench import groebner_comparators as comparators
+from scripts.bench import groebner_comparator_capsule as capsule_packer
 
 
 def read_rss(path):
@@ -204,6 +205,9 @@ def main():
     parser.add_argument("--wall-seconds", type=int, help="wall-clock limit per process (default: the protocol's)")
     parser.add_argument("--output-bytes", type=int,
                         help="per-file output cap (RLIMIT_FSIZE; default: the protocol's)")
+    parser.add_argument("--omit-outputs", action="store_true",
+                        help="after each run's own checks, hash and delete its outputs that a capsule omits "
+                             "(digests kept in the output directory's sidecar for the capsule packer)")
     parser.add_argument("--warm", action="store_true",
                         help="read every arm's executable and shared libraries before the schedule")
     args = parser.parse_args()
@@ -927,6 +931,9 @@ def main():
                             json.dumps(bases[arm], separators=(",", ":")).encode()).hexdigest()
                         record["basis_polynomials"] = len(bases[arm])
                     checkpoint_sample(out, m, record)
+                    if args.omit_outputs:
+                        # Parsed and hashed above; the capsule keeps only digests of large outputs.
+                        capsule_packer.omit(out, out.glob(prefix + ".*"))
                     pair_records.append(record)
                     print(prefix, record["status"], round(elapsed / 1e6, 2), flush=True)
                 equal = len(bases) == len(arms) and all(basis == bases["A"] for basis in bases.values())
