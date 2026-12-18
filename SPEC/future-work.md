@@ -239,7 +239,7 @@ The generic radix-3 algorithm and its triadic semantics are specified in
 characteristic-two implementation is specified in
 [hex-gf2](../HexGF2/SPEC/hex-gf2.md). Its generic coefficient-operation bound
 is specified in
-[hex-poly-fast-cslib](Libraries/hex-poly-fast-cslib.md). Those SPECs leave the
+[hex-poly-fast-theory](../HexPolyFastTheory/SPEC/hex-poly-fast-theory.md). Those SPECs leave the
 following separate projects:
 
 - Specify and compare additive FFT multiplication, including Cantor and
@@ -252,10 +252,10 @@ following separate projects:
   those coefficient fields.
 - Give integer Schönhage-Strassen multiplication its own motivation and SPEC.
   Current large integer products use GMP through Lean's runtime.
-- Specify a possible hex-gf2-cslib library for packed word-operation bounds.
+- Specify packed word-operation bounds in hex-gf2-theory.
   The generic coefficient count cannot express that one word XOR processes
   64 coefficients or that a base product uses CLMUL.
-- Apply the `-cslib` pattern to another library only after identifying a
+- Add cslib to another theory companion only after identifying a
   concrete theorem that justifies the dependency. Turing-machine complexity
   is not planned.
 

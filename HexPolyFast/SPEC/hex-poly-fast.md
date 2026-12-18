@@ -381,7 +381,7 @@ selected. The laws `mul_eq`, `square_eq`, and `coeff_slice` identify all three
 operations with the existing schoolbook semantics.
 
 Correctness holds for every lawful `base`. The operation-count theorem in
-hex-poly-fast-cslib fixes `base` to the counted Karatsuba worker and allows
+hex-poly-fast-theory fixes `base` to the counted Karatsuba worker and allows
 its constant to depend on the Karatsuba cutoff. Supplying another base plan
 preserves correctness but provides no operation bound.
 
@@ -414,7 +414,7 @@ branches depend only on lengths and the cutoff. The kernel-facing
 so its branches can depend on coefficient values and it is not the counted
 program. For Schönhage, `schoenhagePlan` calls `schoenhageWorker idOps`
 directly. The planned
-[hex-poly-fast-cslib](../../SPEC/Libraries/hex-poly-fast-cslib.md) companion
+[hex-poly-fast-theory](../../HexPolyFastTheory/SPEC/hex-poly-fast-theory.md) companion
 instantiates the same workers with `FreeM (ArithQuery R)` and counts the
 resulting base-ring queries. The Karatsuba worker includes cutoff selection,
 balanced recursion, blocking, and unbalanced dispatch. The Schönhage worker
@@ -1058,15 +1058,15 @@ reason to move the global crossover until unrelated cells regress.
 
 ## The theory layer
 
-There is no `hex-poly-fast-theory`. Each optimized multiplication and
+No Mathlib correspondence is needed here. Each optimized multiplication and
 division theorem lands on an existing `DensePoly` operation, and
 hex-poly-theory already transports those operations to `Polynomial`.
 Likewise, evaluation and interpolation soundness are stated directly with
 `DensePoly.eval`; a later Mathlib-facing consumer can rewrite through the
 existing equivalence.
 
-The planned
-[hex-poly-fast-cslib](../../SPEC/Libraries/hex-poly-fast-cslib.md) library
+The planned theory companion
+[hex-poly-fast-theory](../../HexPolyFastTheory/SPEC/hex-poly-fast-theory.md)
 proves coefficient-operation bounds for the operation-parametric Karatsuba
 and Schönhage workers. It imports cslib and Mathlib, while this library
 imports neither. The bounds cover a compiled path only where that path is
@@ -1108,7 +1108,7 @@ the evidence for its performance.
     bounded-padding and balance theorems, the radix-3 transforms, and their
     round-trip and convolution theorems. Define `schoenhageWorker` and
     `schoenhagePlan`, then prove the plan laws. HexGF2 owns the packed
-    implementation. HexPolyFastCslib owns the operation-count proof.
+    implementation. HexPolyFastTheory owns the operation-count proof.
 
 No later milestone may be used to excuse a quadratic placeholder in an earlier
 one. In particular, milestone 3 implements Newton division with clipped

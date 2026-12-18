@@ -35,12 +35,13 @@
    bridge, transported along the equivalence so the operations stay the
    executable ones.
 
-   cslib also depends on Mathlib. A computational library therefore does not
-   import cslib. A planned `-cslib` proof library may import a computational
-   library and prove operation-count theorems for definitions in it. Such a
-   library has no executable API, conformance target, or benchmark target.
-   [hex-poly-fast-cslib](Libraries/hex-poly-fast-cslib.md) specifies the first
-   instance of this pattern.
+   [cslib](https://github.com/leanprover/cslib) is admitted as a second
+   external dependency, for operation-count proofs. cslib depends on Mathlib,
+   so a computational library never imports it. A `*-theory` companion may
+   import cslib as well as Mathlib and prove operation-count theorems for
+   definitions in its computational library.
+   [hex-poly-fast-theory](../HexPolyFastTheory/SPEC/hex-poly-fast-theory.md)
+   is the first such companion.
 
 3. **Performant by default.** Dense array-backed representations, `UInt64`
    coefficients for `F_p`, Barrett/Montgomery reduction for modular

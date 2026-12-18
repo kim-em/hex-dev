@@ -1,11 +1,13 @@
-# hex-poly-fast-cslib (operation counts, depends on hex-poly-fast and cslib)
+# hex-poly-fast-theory (operation counts, depends on hex-poly-fast, Mathlib and cslib)
 
-This planned library proves coefficient-operation bounds for the
+This planned library is hex-poly-fast's theory companion. It proves
+coefficient-operation bounds for the
 operation-parametric multiplication workers specified by
 [hex-poly-fast](../../HexPolyFast/SPEC/hex-poly-fast.md). It uses the query
 complexity definitions from
-[cslib](https://github.com/leanprover/cslib). `HexPolyFast` remains free of
-Mathlib and cslib.
+[cslib](https://github.com/leanprover/cslib). It is the only theory companion
+that imports cslib as well as Mathlib. `HexPolyFast` remains free of Mathlib
+and cslib.
 
 ## No executable surface
 
@@ -14,7 +16,7 @@ The library's API is definitions and theorems about operations owned by
 conformance module, no external oracle, no bench targets, and no headline
 performance report, per
 [PLAN/Phase3.md §Mathlib libraries](../../PLAN/Phase3.md#mathlib-libraries)
-and [testing](../testing.md#banned-anti-patterns). The operations it
+and [testing](../../SPEC/testing.md#banned-anti-patterns). The operations it
 analyses are benchmarked and conformance-tested by their Mathlib-free owner,
 `HexPolyFast`.
 
@@ -264,8 +266,11 @@ Implementation of this planned library requires the following changes:
   added.
 
 The release code already obtains external revisions from
-`lake-manifest.json`. The release manifest is amended only after the project
-chooses a release convention for cslib companions.
+`lake-manifest.json`. Publishing the library as `leanprover/hex-poly-fast-theory`
+also needs the generated mirror Lake file to require cslib, the first external
+requirement other than Mathlib and TauCeti. Until that is supported, the
+library is not listed in `scripts/release/released.yml` and stays in this
+monorepo only.
 
 ## Milestones
 
@@ -280,7 +285,8 @@ chooses a release convention for cslib companions.
    counted Karatsuba base.
 3. **cslib update.** Propose `CostOblivious` and `WeightedBound` upstream if
    they are useful outside Hex. Replace local definitions with accepted cslib
-   definitions when their statements agree, then update to a merged revision.
+   definitions when their statements agree, at the next cslib release tag
+   that matches this monorepo's toolchain.
 
 The obliviousness and chooser theorems are part of the corresponding bound
 milestone. An honest-oracle-only inequality does not complete either
@@ -289,17 +295,17 @@ milestone.
 ## File organisation
 
 ```text
-HexPolyFastCslib/
+HexPolyFastTheory/
   Query.lean        -- freeOps, CostOblivious, WeightedBound
   Karatsuba.lean    -- specialization, obliviousness, dispatcher bound
   Schoenhage.lean   -- specialization, recurrence, chooser facts, global bound
-HexPolyFastCslib.lean
+HexPolyFastTheory.lean
 ```
 
 The eventual library entry has this shape:
 
 ```yaml
-  HexPolyFastCslib:
+  HexPolyFastTheory:
     deps: [HexPolyFast]
     mathlib: true
     cslib: true

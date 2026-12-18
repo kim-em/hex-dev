@@ -133,6 +133,7 @@ Mathlib, and supplies correspondence proofs or Mathlib-facing APIs):
 - **hex-hensel-theory**: Hensel correctness, uniqueness, `coprime_mod_p_lifts`
 - **hex-lll-theory**: lattice = `Submodule ℤ`, short vector bound
 - **hex-lattice-enum-theory**: preparation, search and certificate correctness proofs, integer-span and Euclidean-distance correspondence, packing radius and kissing number
+- **[hex-poly-fast-theory](../../HexPolyFastTheory/SPEC/hex-poly-fast-theory.md)** (planned): coefficient-operation bounds for the Karatsuba and Schönhage workers in cslib's query-complexity framework, including specialization and cost-obliviousness theorems; it imports cslib as well as Mathlib
 - **hex-gf2-theory**: `GF2Poly ≃+* FpPoly 2`, `GF2n`/`GF2nPoly ≃+* FiniteField 2 f hf hirr`, packed-field finiteness/cardinality
 - **hex-gfq-theory**: finiteness/cardinality for quotient fields, and `GFq p n ≃+* GaloisField p n`
 - **hex-discrete-log-theory** (planned): exact generator order, canonical logarithms and complete subgroup-membership decisions
@@ -142,16 +143,6 @@ Mathlib, and supplies correspondence proofs or Mathlib-facing APIs):
 - **hex-perm-group-theory** (planned): correspondence for permutation groups, finite actions, subgroup search, block systems, normal structure, sampling and products
 - **[hex-real-formula-theory](../../HexRealFormula/SPEC/hex-real-formula.md)** (planned): real semantics, formula normalization, and shared reification
 - **[hex-virtual-subst-theory](../../HexVirtualSubst/SPEC/hex-virtual-subst.md)** (planned): elimination-set and substitution proofs, certificate soundness, and the `virtual_subst` tactic
-
-**cslib companion libraries** (planned proof-only libraries that depend on a
-computational library and on
-[cslib](https://github.com/leanprover/cslib), which itself depends on
-Mathlib):
-
-- **hex-poly-fast-cslib**: coefficient-operation bounds for the proof-facing
-  Karatsuba and Schönhage workers, including specialization and
-  cost-obliviousness theorems. A compiled path is covered only where it is
-  `Id.run` of the counted worker.
 
 ## Implementation dependencies
 
@@ -284,6 +275,7 @@ Theory companion libraries (each also depends on Mathlib):
 - **hex-poly-fp-theory**: hex-poly-fp, hex-poly-theory, hex-mod-arith-theory
 - **hex-berlekamp-theory**: hex-berlekamp, hex-poly-theory, hex-mod-arith-theory, hex-poly-fp-theory
 - **hex-hensel-theory**: hex-hensel, hex-poly-theory
+- **hex-poly-fast-theory** (planned): hex-poly-fast, cslib
 - **hex-gf2-theory**: hex-gf2, hex-poly-fp, hex-gfq-field, hex-poly-fp-theory
 - **hex-gfq-theory**: hex-gfq, hex-gf2-theory
 - **hex-discrete-log-theory** (planned): hex-discrete-log, hex-gfq-theory, hex-int-factor-theory
@@ -291,11 +283,6 @@ Theory companion libraries (each also depends on Mathlib):
 - **hex-summation-theory**: hex-summation
 - **hex-graph-iso-theory**: hex-graph-iso
 - **hex-perm-group-theory** (planned): hex-perm-group
-
-cslib companion libraries (planned, each also depends on cslib and therefore
-on Mathlib):
-
-- **hex-poly-fast-cslib**: hex-poly-fast
 
 LLL is the recombination primitive used by Berlekamp-Zassenhaus: BZ
 encodes its lifted local factors as a lattice basis and calls
@@ -685,12 +672,13 @@ already released and precede hex-gf2 in
 [`scripts/release/released.yml`](../../scripts/release/released.yml), so the
 hex-gf2 mirror's pins grow without reordering the manifest.
 
-The planned `hex-poly-fast-cslib` library depends on hex-poly-fast and cslib.
+The planned theory companion `hex-poly-fast-theory` depends on hex-poly-fast
+and cslib, and through cslib on Mathlib.
 It proves coefficient-operation bounds for the proof-facing Karatsuba and
 Schönhage workers. It has no computational or benchmark target:
 
 ```text
-hex-poly-fast ── hex-poly-fast-cslib
+hex-poly-fast ── hex-poly-fast-theory
 cslib ──────────────┘
 ```
 
@@ -840,7 +828,7 @@ for developments whose source-local move has not happened yet.
 - [hex-truncated-series](../../HexTruncatedSeries/SPEC/hex-truncated-series.md): power series truncated at a precision fixed in the type, Newton inversion, square root, `exp`, `log`, composition, and reversion
 - [hex-truncated-series-theory](../../HexTruncatedSeriesTheory/SPEC/hex-truncated-series-theory.md): quotient-by-`X ^ n` equivalence and operation correspondence
 - [hex-poly-fast.md](../../HexPolyFast/SPEC/hex-poly-fast.md): explicit lawful multiplication plans, Karatsuba and clipped products, planned Schönhage radix-3 multiplication with triadic reference semantics, Newton division, half-gcd, multipoint evaluation/interpolation, and Padé approximation
-- [hex-poly-fast-cslib.md](hex-poly-fast-cslib.md) (planned): coefficient-operation bounds for the proof-facing Karatsuba and Schönhage workers in cslib's query-complexity framework
+- [hex-poly-fast-theory](../../HexPolyFastTheory/SPEC/hex-poly-fast-theory.md) (planned): coefficient-operation bounds for the Karatsuba and Schönhage workers in cslib's query-complexity framework
 - [hex-poly-fp](../../HexPolyFp/SPEC/hex-poly-fp.md): polynomials over `F_p`, Frobenius, square-free decomposition, and packed/direct-NTT/CRT-NTT multiplication
 - [hex-gf2](../../HexGF2/SPEC/hex-gf2.md): packed bitwise polynomials over `F_2`, a planned schoolbook/Karatsuba/Schönhage multiplication ladder, `GF(2^n)` elements
 - [hex-gf2-theory](../../HexGF2Theory/SPEC/hex-gf2-theory.md): `GF2Poly ≃+* FpPoly 2`, `GF2n`/`GF2nPoly ≃+* FiniteField 2 f hf hirr`, packed-field finiteness/cardinality

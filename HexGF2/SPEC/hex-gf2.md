@@ -196,10 +196,10 @@ dense values occur in the packed computation.
 
 No operation-count theorem is claimed for the packed kernel. The
 coefficient-operation bound in
-[hex-poly-fast-cslib](../../SPEC/Libraries/hex-poly-fast-cslib.md) applies to
+[hex-poly-fast-theory](../../HexPolyFastTheory/SPEC/hex-poly-fast-theory.md) applies to
 the generic worker. One packed XOR represents 64 coefficient additions, and
-the packed base product uses CLMUL. A possible hex-gf2-cslib library would
-need a separate word-operation model.
+the packed base product uses CLMUL. Bounds on packed word operations would
+need a separate word-operation model in hex-gf2-theory.
 
 ### Conformance and benchmarks for the ladder
 
