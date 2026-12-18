@@ -331,7 +331,7 @@ The search selects it with `Budget.characterization := .covering`, choosing
 defining polynomials and pairs by the same rules, and `Covering.refutation`
 exports trees of either characterization in this format. `solve` exports and
 checks `Covering` certificates for either characterization, and `nra` replays
-them; the tactic searches with the default, `.full`. `Cert.Cover`
+them; the tactic searches with the default, `.covering`. `Cert.Cover`
 and `Cert.checkRefutation` remain as a checked format with their own soundness
 theorem.
 
