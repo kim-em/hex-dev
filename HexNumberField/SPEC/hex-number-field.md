@@ -651,7 +651,7 @@ operation agree with the order of the real parts. Canonical data is unchanged.
 
 ## Real sign and comparison
 
-These new operations serve the
+These new operations extend the
 [real-algebraic comparison contract](../../SPEC/Libraries/hex-real-algebraic.md#exact-comparison-strategies).
 `realCompare` and `realCompareExact` retain their existing definitions and
 correctness theorems. The declarations below are design obligations; they do
@@ -721,10 +721,34 @@ endpoint, the same rule works; exact equality is tested only inside the
 selected interval. The sign of `p(q)` alone does not identify which root is
 being compared.
 
-Use `hex-real-roots`' new `sturmVarAtRat` and mixed rational-endpoint count
-correspondence. For `q=u/v` with `v>0`, evaluate signs via the integer
-homogeneous Horner value `v^deg(p) * p(u/v)`, and do the same for every chain entry. Dyadic points
-use `evalDyadic` directly. `compareDyadic` specializes `compareRat` without
+Rational-endpoint Sturm evaluation is future work owned by this library;
+`hex-real-roots` provides only dyadic endpoints (`sturmVarAt`,
+`ZPoly.sturmCount`). The planned helpers are
+
+```lean
+def sturmVarAtRat (chain : Array ZPoly) (x : Rat) : Nat
+def ZPoly.sturmCountRat (p : ZPoly) (lower upper : Rat) : Int
+```
+
+over the derivative chain of `hex-real-roots`. For `x=u/v` with `v>0`,
+compute the sign of each chain entry `s` by homogeneous integer Horner
+evaluation of `v^deg(s) * s(u/v)`, then count nonzero sign variations.
+Positive denominator powers preserve signs, including exact zero.
+`sturmCountRat` is the variation difference of the derivative chain at its two
+rational endpoints. It is total; its root-count theorem requires nonzero
+squarefree `p` and `lower < upper`, with the same half-open convention as the
+dyadic count: a root at `upper` is included and one at `lower` is excluded.
+The companion theorems `sturmVarAtRat_eq` (agreement with real polynomial
+evaluation), `sturmVarAtRat_dyadic` (agreement with `sturmVarAt` at
+`x.toRat`) and `sturmCountRat_eq` (the root count in `(lower,upper]`) are
+listed in the
+[number-field companion](../../HexNumberFieldTheory/SPEC/hex-number-field-theory.md#real-comparison-correspondence).
+Point comparison builds one shared chain and uses its two variation
+evaluations directly. Each evaluation takes one finite Horner walk per chain
+entry, with at most `deg p + 1` entries for a derivative chain; denominator
+powers are bounded exponentiation in the entry degrees. Test non-dyadic rational endpoints, exact roots, and
+agreement with the dyadic counts.
+Dyadic points use `evalDyadic` directly. `compareDyadic` specializes `compareRat` without
 converting an arbitrary rational to an inexact dyadic. One derivative chain
 has at most `deg p + 1` entries, strict-degree pseudo-remainder descent bounds
 its construction, and the prefix count uses two finite chain evaluations
@@ -870,9 +894,148 @@ Also require `compareTarski_eq` and `compareApprox_eq` for sign of the reduced
 difference `f-g`, equating each result with
 `f.toAlgebraicNumber.realCompare g.toAlgebraicNumber`. The right-hand
 conversions are reference semantics, not part of the executable strategies.
-Expose both strategies; select defaults only from the consumer SPEC's
-Phase-4 degree/height evidence. Reduced coordinate zero, rational constants,
+Expose both strategies; select defaults only from the Phase-4 degree/height
+evidence of [comparison conformance](#comparison-conformance-and-phase-4-evidence). Reduced coordinate zero, rational constants,
 and equal fixed-field operands require no refinement in either strategy.
+
+### Comparison strategies (future work)
+
+This section collects the future comparison strategies of this section and
+the evidence they need. Except for `QAdjoin.signApprox`, which is implemented
+with the guarded evaluator, none of them is implemented, and none is an
+obligation of this library's current phases. Here `A(f)` abbreviates the
+existing `QAdjoin.toAlgebraicNumber f` and `a,b` are canonical real numbers
+unless a row explicitly says otherwise.
+
+| Strategy and required theorem | Equality to the reference | Finite work bound |
+| --- | --- | --- |
+| `AlgebraicNumber.compareRat_eq` | `a.compareRat q = a.realCompare (ofRat q)` | One derivative Sturm chain, one prefix count, exact evaluation at `q`; degree descent and finite Horner loops, no refinement or factorization |
+| `compareDyadic_eq` | `a.compareDyadic q = a.realCompare (ofRat q.toRat)` | Same chain/count bound, dyadic integer arithmetic |
+| `AlgebraicRoot.compare_eq` | `r.compare s = r.exact.realCompare s.exact` for real lazy roots | One subtraction resultant and one isolation at its computable separation depth, followed by zero and certified sign; a supplied shallower representative is refined once to that depth |
+| `QAdjoin.signTarski_eq` | `orderOfSign (signTarski f) = A(f).realCompare 0` for a real generator | One `ZPoly.tarskiQuery p F I` call, whose chain is on `(p, F*p')`, where `F` clears the positive denominators of `f`; at most `deg p + 1` chain entries after the initial reduction |
+| `QAdjoin.signApprox_eq` (implemented for the guarded evaluator) | `orderOfSign (signApprox f) = A(f).realCompare 0` | Optional certified early probes, then one evaluation resultant and a finite endpoint. The direct evaluator uses `P = evalDisambiguationLimit E C`; the guarded `PolyQuot.approx` evaluator uses an output precision at least `ceilLog2 (3*B) + 1` |
+| `QAdjoin.compareTarski_eq`, `compareApprox_eq` | `compareTarski f g = A(f).realCompare A(g)` and likewise for approximation | Sign of the reduced fixed-field difference `f-g`, with the respective sign bound |
+
+Reality hypotheses and checked/total wrappers are specified above;
+proof arguments are suppressed in this table. Exactification on the right
+side specifies meaning and is not executed by these strategies. Point tests
+first check interval membership: evaluating the polynomial to zero outside
+the selected root's interval must not return equality with a different root.
+
+The lazy sign rule tests exact zero first, reads `-p.coeff 0` at degree one,
+and justifies a centre sign at higher degree by the stated reciprocal-Cauchy
+or root-separation bound. A negative `isZero` test alone does not certify a
+centre sign. Equal lazy values may have different enclosing polynomials;
+subtraction and `isZero` settle them without exactifying either operand.
+
+The two fixed-field sign strategies are both required. Tarski uses exact
+integer arithmetic and no interval refinement; approximation uses a finite
+precision bound, never an open-ended search for a nonzero centre. Phase 4
+chooses dispatch by degree and coefficient height. Until that evidence exists,
+expose the explicit strategies without claiming a winning threshold or
+replacing the canonical reference with an unmeasured policy.
+
+#### Certificates and proof boundary
+
+Each strategy needs a Lean definition and a semantic correspondence proof.
+Ordinary `decide` can in principle reduce transparent closed instances;
+this does not make running resultants, factorization, or isolation in the
+kernel a practical public proof API. No `native_decide` is permitted.
+
+The literal Tarski-query checker `IntTarskiCertificate.check` in
+`hex-real-roots` and its soundness theorem `IntTarskiCertificate.check_sound`
+in `hex-real-roots-theory` already exist. The checker verifies initial
+reduction, positive signed-remainder identities, termination, endpoint signs,
+and the claimed variation drop. RCF's `SturmReplay.check` checks only
+derivative chains ending at a constant and does not certify arbitrary queries.
+
+Point comparisons can similarly replay an ordinary derivative chain and exact
+point evaluation. Interval comparisons can replay certified isolations and a
+strict rational gap. Lazy and approximation comparisons also require certified
+eliminant/evaluation relations and the separation or error bounds; a list of
+centres and signs is not a certificate. Defer a general `by algebraic_compare`
+or other decide-style comparison elaborator until its representation,
+certificate size, and fresh-module kernel-build costs have Phase-4 evidence.
+The computational strategies and their correspondence theorems do not depend
+on that future elaborator.
+
+#### Comparison conformance and Phase-4 evidence
+
+Extend the existing python-flint order fixtures and profile modes of the
+[real-algebraic conformance contract](../../SPEC/Libraries/hex-real-algebraic.md#conformance-and-acceptance).
+Expected signs/orderings come from exact `qqbar` comparisons, not decimal
+approximations, cypari2, or Sage `AA`. Serialize defining polynomials,
+root-selection data, and rational coefficients so the oracle reconstructs the
+selected values independently. All strategy groups share result hashes.
+
+| Family | Parameters and required cases | Arms and measurements |
+| --- | --- | --- |
+| Well-separated real pairs | Positive root of `X^n-2` against the negative root of `X^n-3`; sweep even `n` with bounded defining-coefficient height | Stored-interval path, fixed-precision reference, lazy comparison, exactify-then-compare; count product construction and refinement calls |
+| Close real pairs | Mignotte `X^n-(a*X-1)^2`, fixed even `n ≥ 4`, integer `a ≥ 4`; sweep bit length of `a`, select the two roots bracketing `1/a` by exact root counts | Same arms; record root gap, isolation widths, achieved precision, and overlap rounds; include cross-polynomial close pairs |
+| Equal lazy values | The same selected root of `p` and squarefree `p*q` with coprime factors; sweep the number/degree and height of irrelevant factors independently | Lazy zero detection versus two exactifications, including repeated comparisons with exactifications cached |
+| Point comparisons | Real roots against dyadic and general rational points inside/outside their intervals, near the root, at an interval endpoint, and exactly equal to a rational root | Sturm endpoint test versus `realCompare` with a prebuilt rational; sweep rational bit length separately from polynomial degree |
+| Fixed-field signs | Fixed real generator, reduced coordinates of growing numerator/denominator bit length, cancellation such as `u-v*sqrt(2)`, positive/negative constants and zero | Tarski versus bounded approximation, plus materialize-then-compare; vary degree separately and include chain/eliminant setup costs |
+
+Required boundary fixtures include zero in a fixed field (also expressions
+that reduce to zero), equal canonical numbers built by different routes,
+overlapping isolations of distinct numbers, and lazy differences `(±2^-k)-0`
+and `(a±2^-k)-a` for `a = sqrt(2)` and `k ∈ {20,50,100}`. These last cases must
+return opposite strict orders. The rational-input family covers linear
+eliminants with zero centres; the quadratic-input family also exercises the
+higher-degree sign bound.
+Include nonreal-input rejection, Tarski `F=0`, common factors, signed query
+values, and rejection of unsupported endpoint-root inputs to the low-level
+query; the fixed-field wrapper constructs root-free endpoints. Reverse each
+ordering and check antisymmetry.
+
+The coefficient-one family `X^n-(a*X-1)^2` is intentional: for even `n` it
+splits as a difference of squares, so its close roots exercise comparison
+across different minimal polynomials. Retain that contract's coefficient-two
+Mignotte fixture as a complementary case, and register both forms
+separately. Never assume raw `algebraicRoots` order for the reducible family.
+
+Preconstructed comparisons and construction-inclusive workloads are separate
+registrations. Repeated comparisons of the same operands measure cache reuse
+separately. Attribute resultant construction, squarefree normalization,
+isolation/refinement, Tarski chain construction, endpoint evaluation, Horner
+balls, and exactification whenever they are separable. In particular, a lazy
+comparison includes its subtraction resultant and isolation; timing only the
+final sign test is not evidence that it beats exactifying. Repeated fixed-field
+queries may amortize the generator's derivative chain and isolation, but each
+new `F` changes the Tarski chain. Degree and height regimes must report this
+amortization explicitly.
+
+External timing comparators are for orientation: python-flint's
+[`qqbar` generic-ring interface](https://python-flint.readthedocs.io/en/latest/_gr.html)
+and Z3's [`z3.z3rcf` Python binding](https://github.com/Z3Prover/z3/blob/master/src/api/python/z3/z3rcf.py)
+(`RCFNum`, `MkRoots`, exact relational operators). Restrict Z3 to algebraic
+inputs and exact root selection; use neither SMT solver timing nor its
+transcendental/infinitesimal extensions. Pin and capability-probe both bindings,
+record versions and setup separately, and report unavailable comparators
+explicitly. Their orientation-only timing role does not weaken python-flint's
+conformance obligations.
+
+Follow [the complexity-claim rule](../../SPEC/benchmarking.md#choosing-the-complexity-claim):
+declare an independently derived two-sided family model where one exists, or
+else a cited upper bound; a fixed registration is a correctness check and
+makes no performance claim. No timing ratio to an external comparator is a
+merge requirement. Verdict failures against a declared model or bound and
+unequal result hashes block acceptance. Record per-regime dispatch decisions
+and inconclusive results rather than inventing thresholds in this SPEC. Shared-host trials retain every completed sample,
+use the fixed trial-major schedule and adjacent alternating AB/BA arms where
+applicable, and follow the policy's single unchanged rerun limit.
+
+Implementation-phase work adds the registrations and comparator/input-family
+metadata to the owners' existing bench targets and `libraries.yml`. It adds
+the direct dependency edges `HexNumberField → HexRealRoots` and
+`HexNumberFieldTheory → HexRealRootsTheory` when those imports land, including
+release pins for published libraries. This forward specification leaves the
+current dependency metadata and `done_through` counters unchanged: their
+completion evidence covers the shipped surface, not these unimplemented
+extensions. Implementation work must reconcile the owners' phase status and
+satisfy the new Phase-1 through Phase-4 obligations before claiming completion
+for the extended surface; old attestations alone are insufficient.
+Kernel-checking performance uses the fresh-module proof track, not a Mathlib-importing benchmark executable.
 
 ## The nearest root
 

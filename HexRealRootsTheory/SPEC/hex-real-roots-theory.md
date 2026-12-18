@@ -5,9 +5,7 @@ Mathlib and pinned Tau Ceti. `TarskiFoundation.lean`, `TarskiSoundness.lean`
 and `TarskiReal.lean` belong to this companion and build with its normal
 library target. The public umbrella exports the shared semantics and integer
 specialization. The existing release tool carries their Tau Ceti requirement
-and exact lock into candidate packages and downstream consumers. Integration
-in the development source does not assert availability in an existing
-published version; publication follows the maintainer’s package sync.
+and exact lock into the published package and downstream consumers.
 
 Theory companion for [hex-real-roots](https://github.com/leanprover/hex-real-roots). Proves
 **soundness** of the certified isolations (a `RealRootIsolation`
@@ -619,22 +617,14 @@ nonconstant terminal gcds. `TarskiSigns.lean` turns that comparison into finite 
 endpoint sign-array equality and extracts the checked variation value.
 These algebraic proofs do not assume the signed-remainder/root-sum theorem.
 
-First extend endpoint evaluation to the computational owner's
-`sturmVarAtRat`. Prove `sturmVarAtRat_eq` by positivity of the homogeneous
-denominator factor in each chain entry, `sturmVarAtRat_dyadic` by equality
-of exact signs at a dyadic's rational value, and `sturmCountRat_eq` by the
-existing half-open Sturm theorem at rational endpoints cast to `ℝ`.
-An upper endpoint root contributes one; a lower endpoint root contributes
-zero. This rational-count extension does not require the root-free guards
-of the separate Tarski-query API.
-
 The [Tarski-query primitive](../../HexRealRoots/SPEC/hex-real-roots.md#tarski-queries)
 uses the general signed-remainder/Cauchy-index semantics proved in the
 companion semantic modules. Its contract requires
 `tarskiQuery_eq`, identifying the executable variation drop with the sum of
 `sign (f(α))` over the real roots of squarefree nonzero `p` in the interval,
 under its non-root endpoint guards. Prove `tarskiQuery_isSome` for that domain
-and `tarskiQuery_sign` when the interval isolates exactly one root. Zero `f`,
+and `tarskiQuery_sign` when the query returns a value and the interval
+contains exactly one root. Zero `f`,
 zero initial remainder, a nonconstant common gcd, negative query values and
 constant `p` are part of the contract.
 
@@ -653,9 +643,9 @@ The abstract foundation is imported from Tau Ceti through this companion’s
 It is not a second proof from the existing derivative-chain theorem.
 The [Sturm–Tarski theorem](https://www.isa-afp.org/entries/Sturm_Tarski.html)
 is prior art, not an existing Lean import. This companion supplies
-the root/sign semantics; `hex-number-field-theory` composes them with its
-chosen-real-embedding theorem to prove `QAdjoin.signTarski_eq` against
-`realCompare`. No reverse dependency on number fields is introduced.
+the root/sign semantics; the planned `QAdjoin.signTarski_eq`, future work of
+`hex-number-field-theory`, would compose them with its chosen-real-embedding
+theorem against `realCompare`. No reverse dependency on number fields is introduced.
 Literal kernel replay belongs to the fresh-module proof evidence track;
 query construction and endpoint evaluation belong to the computational
 owner's ordinary benchmarks. A general comparison elaborator is deferred.
@@ -852,8 +842,8 @@ Instantiate the shared domain/replay bridge with `D=ℤ`, `j=Int.castRingHom ℝ
 and exact dyadic evaluation to prove `ZPoly.tarskiQuery_eq` and
 `IntTarskiCertificate.check_sound` in the companion module
 `TarskiReal.lean`. Also retain `tarskiQuery_isSome` for exactly
-the nonzero/squarefree/root-free domain and `tarskiQuery_sign` for a singleton
-root set. `DyadicInterval.lt` already supplies endpoint ordering. Optimized
+the nonzero/squarefree/root-free domain and `tarskiQuery_sign` for a
+successful query whose interval has a singleton root set. `DyadicInterval.lt` already supplies endpoint ordering. Optimized
 integer content and dyadic Horner operations must correspond to the shared
 kernel. No generic field frontend is imported to prove these specializations.
 
@@ -862,8 +852,8 @@ shared results for field guards, generic endpoint sign operations, coefficient-p
 composition, positive rational denominator clearing and `rootCount_eq`.
 The pinned Tau Ceti also supplies ordered real-closure existence, consumed
 downstream by hex-real-closure-theory. The shared semantic theorems above are
-proved in this companion and exposed by its public umbrella; publication
-of the integrated sources remains separate. The existing
+proved in this companion and exported by its published umbrella;
+hex-sturm-theory is not yet released. The existing
 derivative `Sturm.IsSturmChain` development remains unchanged.
 
 Shared replay conformance must include negative sums, common gcds, zero

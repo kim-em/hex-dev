@@ -273,19 +273,21 @@ remain available for compatibility independently of the tag implementation.
 The [computational sign contract](../../HexNumberField/SPEC/hex-number-field.md#real-sign-and-comparison)
 adds the following proof obligations. These are extensions of the shipped
 surface, not assertions that its current phase attestations cover new APIs.
-The implementation adds the direct `HexRealRootsTheory` dependency when
-rational Sturm and Tarski correspondence is imported.
+The implementation adds the direct `HexRealRootsTheory` dependency when its
+dyadic Sturm-count and Tarski-query theorems are imported. Rational-endpoint
+Sturm correspondence is owned here as future work, not imported.
 
 | Obligation | Required statement and proof dependencies |
 | --- | --- |
 | `realCompare_eq_exact` | Under reality of both operands, the existing `realCompare_eq` and `realCompareExact_eq` give equality of the two executable orderings |
-| `realInterval_spec` | The interval `re ± 2*halfWidth` strictly encloses the selected real root, has no endpoint roots, and has Sturm count one; use the existing Mahler separation and rational/dyadic count theorems |
+| `realInterval_spec` | The interval `re ± 2*halfWidth` strictly encloses the selected real root, has no endpoint roots, and has Sturm count one; use the existing Mahler separation and the dyadic `sturmCount` theorems of `hex-real-roots-theory` |
+| `sturmVarAtRat_eq`, `sturmVarAtRat_dyadic`, `sturmCountRat_eq` (future work) | For the rational chain evaluation of the [computational contract](../../HexNumberField/SPEC/hex-number-field.md#real-isolating-intervals-and-point-comparison): agreement with real polynomial evaluation by positivity of the homogeneous denominator factor in each chain entry; agreement with `sturmVarAt` at a dyadic's rational value; and, for nonzero squarefree `p` and `lower < upper`, the root count in `(lower,upper]` from the half-open Sturm theorem at rational endpoints cast to `ℝ`. An upper endpoint root contributes one and a lower endpoint root zero; no root-free endpoint guard is needed |
 | `compareRat_eq`, `compareDyadic_eq` | The point algorithms return `a.realCompare (ofRat q)`; use exact evaluation and the half-open prefix root count |
 | `ofEliminant_prec` | A successful eliminant constructor retains the `isolateComplexRoots?_prec` lower bound, so its sign guard does not refine again |
 | `signDepth_spec` | At `separationDepth`, a real nonzero root of degree at least two has the strict sign of its centre; prove the height inequality and reciprocal-Cauchy/root-separation alternatives explicitly |
 | `AlgebraicRoot.sign_eq`, `compare_eq` | Sign of a real lazy root and comparison of real lazy operands agree with `realCompare` after exactification; combine degree-one coefficient sign, `signDepth_spec`, existing subtraction and zero-test correctness |
 | `signTarski_eq` | Positive denominator clearing preserves sign; `tarskiQuery_sign` on `realInterval` gives the reference order of the fixed-field value against zero |
-| `signBall_bound`, `signApprox_eq` | For the direct evaluator, specialize `Disambiguation.evalMajorant` to rational-coefficient Horner evaluation (`signBall_bound`). For the guarded evaluator, reuse `PolyQuot.approx_sound` and `approx_radius`. Both require finite endpoint success and the same reference sign equation; any early probe must preserve enclosure soundness |
+| `signBall_bound`, `signApprox_eq` | The guarded `signApprox_eq` and `signApprox?_isSome` are proved in `RealSign.lean`; the direct evaluator and `signBall_bound` remain. For the direct evaluator, specialize `Disambiguation.evalMajorant` to rational-coefficient Horner evaluation (`signBall_bound`). For the guarded evaluator, reuse `PolyQuot.approx_sound` and `approx_radius`. Both require finite endpoint success and the same reference sign equation; any early probe must preserve enclosure soundness |
 | `compareTarski_eq`, `compareApprox_eq` | Reduced fixed-field subtraction and the sign equations give `realCompare` between the materialized operands, without executing those materializations in the fast algorithms |
 | `rootLe_real` | For real canonical operands with the same minimal polynomial, `rootLe` agrees with non-strict `realCompare` order; the common polynomial's separation bound orders their centres |
 

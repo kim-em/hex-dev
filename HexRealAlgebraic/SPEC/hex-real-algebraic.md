@@ -7,8 +7,8 @@ recognition, and checked construction belong to this Mathlib-free library.
 The [readiness audit](../../reports/real-closure-prerequisites.md) records the
 implemented surface and its companion proofs. The
 [performance report](../../reports/hex-real-algebraic-performance.md) records
-coverage decisions, source-scoped observations and supported limits. The forward comparison-strategy
-extension is excluded from the implemented surface, as the shared SPEC states.
+coverage decisions, source-scoped observations and supported limits. The forward comparison strategies
+are future work of their owners, as the shared SPEC states.
 
 ## Headline correctness theorem
 
