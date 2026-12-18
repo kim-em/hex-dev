@@ -6,6 +6,7 @@ Authors: Kim Morrison
 
 module
 
+public import HexBasic.Float
 public import HexVirtualSubst.Refute
 public import Std.Data.HashMap
 
@@ -253,7 +254,7 @@ class Scalar (α : Type) extends Add α, Sub α, Mul α, Div α, Neg α, Inhabit
 instance : Scalar Float where
   zero := 0
   one := 1
-  ofInt := Float.ofInt
+  ofInt := Float.ofLargeInt
   lt a b := a < b
   eps := 1e-11
   pivotTol := 1e-9
@@ -496,12 +497,12 @@ def attempt {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List F
   let b := (Array.replicate m (0 : Int)).set! normRow 1
   -- each column scaled to largest entry one, which leaves the support of a solution unchanged
   let floatCols := cols.map fun c =>
-    let top := c.foldl (fun a (_, v) => max a (Float.ofInt v).abs) (0 : Float)
-    c.map fun (i, v) => (i, Float.ofInt v / top)
+    let top := c.foldl (fun a (_, v) => max a (Float.ofLargeInt v).abs) (0 : Float)
+    c.map fun (i, v) => (i, Float.ofLargeInt v / top)
   -- right-hand sides perturbed to break the degeneracy of the zero rows; a basis feasible for
   -- small enough perturbations is feasible for the exact right-hand side
   let floatB := (Array.range m).map fun i =>
-    Float.ofInt b[i]! + 1e-7 * (1 + Float.ofNat (i * 7919 % 997) / 997)
+    Float.ofLargeInt b[i]! + 1e-7 * (1 + Float.ofNat (i * 7919 % 997) / 997)
   let size := m * (cols.size + m + 1)
   if work < size then return (none, 0)
   let (phase, work) ← phaseOne tick m floatCols floatB (work - size)

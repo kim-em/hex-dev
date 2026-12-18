@@ -5,6 +5,7 @@ Authors: Kim Morrison
 -/
 module
 
+public import HexBasic.Float
 public import HexRealTactic.Purify
 
 /-!
@@ -101,7 +102,7 @@ partial def estimate (e : Expr) : ApproxM (Option Float) := do
         let some x ← approx args[4]! | return none
         if ← Purify.isNatTy args[1]! then
           let some n ← Purify.natValue? args[5]! | return none
-          return finite (some (x ^ n.toFloat))
+          return finite (some (x ^ Float.ofLargeNat n))
         if ← real 1 then
           -- Lean's real power of a base that is not positive is not the floating-point one.
           if x < 1.0e-9 then return none
@@ -114,8 +115,8 @@ partial def estimate (e : Expr) : ApproxM (Option Float) := do
       return finite (some (x ^ y))
   | _, _ => pure ()
   let some v ← scalar e | return none
-  let num := Float.ofInt v.num
-  let den := v.den.toFloat
+  let num := Float.ofLargeInt v.num
+  let den := Float.ofLargeNat v.den
   if !num.isFinite || !den.isFinite then return none
   return finite (some (num / den))
 end

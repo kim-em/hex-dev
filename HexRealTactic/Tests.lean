@@ -73,6 +73,22 @@ set_option maxHeartbeats 1000 in
 example : ∀ x : ℝ, @LT.lt Line etaLT (0 : ℝ) (x ^ 2 + (3 : ℝ) ^ (8202 : ℕ)) := by
   rcf (method := .virtualSubst)
 
+-- A numeral of 2 ^ 18 bits: each product coefficient converts to binary64 at once, so `psatz`
+-- declines within a small heartbeat allowance (#12031), and dispatch reaches virtual
+-- substitution, which finds the goal false.
+/-- error: psatz: no Positivstellensatz certificate within the search budget -/
+#guard_msgs in
+set_option maxHeartbeats 20000 in
+example : ∀ x : ℝ, x + (((2 : ℝ) ^ 64) ^ 64) ^ 64 ≥ 0 := by rcf (method := .psatz)
+/--
+error: rcf: the goal is false, so no further method was tried.
+  univariate     coefficient bits (fixed limit) exceeded: limit 262144, requested 262145
+  psatz          no Positivstellensatz certificate within the search budget
+  virtual_subst  the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x + (((2 : ℝ) ^ 64) ^ 64) ^ 64 ≥ 0 := by rcf
+
 /-! ## Coverings -/
 
 public theorem two_circles :
