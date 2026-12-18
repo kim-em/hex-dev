@@ -310,14 +310,31 @@ def decimal (q : Rat) : String :=
   let frac := toString (n % 1000000)
   s!"{sign}{n / 1000000}.{"".pushn '0' (6 - frac.length)}{frac}"
 
-/-- Each coordinate of the sample `s` as a relation to its value: `= q` for a rational
+/-- Rational coordinates whose numerator and denominator have bit lengths summing to at most
+this are printed exactly. The decimal conversion is quadratic in the length: on the shared host
+a 32768-bit integer takes about 29 ms, a 49152-bit one about 59 ms, and a 262144-bit one about
+1.5 s. -/
+def printBits : Nat := 32768
+
+/-- The relation of a rational coordinate to its value `q`: `= q`, or, when the bit lengths
+`⌊log₂ |num|⌋ + 1` and `⌊log₂ den⌋ + 1` of `q` sum to more than `printBits`, `≈ ±2^e` with
+`e = ⌊log₂ |num|⌋ - ⌊log₂ den⌋`, which is within a factor of two of `|q|`, marked as approximate. -/
+def rational (q : Rat) : String :=
+  let a := q.num.natAbs.log2
+  let b := q.den.log2
+  if a + b + 2 ≤ printBits then s!"= {q}"
+  else
+    s!"≈ {if q < 0 then "-" else ""}2^{(a : Int) - b} \
+      (approximately; the exact value is too large to print)"
+
+/-- Each coordinate of the sample `s` as a relation to its value: `rational` for a rational
 coordinate, and `≈ x` for an irrational one, evaluated at a bisection approximation of the
 generator and printed to six decimal places, or `is irrational` when its coefficients or the
 generator are large. The approximation is for reading only: nothing checks it, and a generator far from `0`
 can make its last digits wrong. -/
 def sampleValues (s : LiteralSample) : List String :=
   s.coords.map fun (a, d) =>
-    if a.natDegree = 0 then s!"= {(a.coeff 0 : Rat) / d}"
+    if a.natDegree = 0 then rational ((a.coeff 0 : Rat) / d)
     else
       -- Enough bisections that the error in `θ`, magnified by the coordinate's coefficients and
       -- by its degree times the size of `θ`, stays below the last printed digit. Nothing

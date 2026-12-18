@@ -250,3 +250,16 @@ run_meta do
   let c := Hex.Coverings.Chain.produce f g
   let tick ← Hex.RealFormula.Reify.tickEIO "nra"
   let _ ← (Hex.Coverings.Chain.checkM tick 2 cf cg c : EIO Lean.Exception _)
+
+/-! A rational coordinate is printed exactly while its numerator and denominator bit lengths sum to
+at most `printBits`, and approximately beyond. -/
+
+#guard (Hex.Coverings.Tactic.rational ((2 : Rat) ^ 32767 - 1)).startsWith "= 7077"
+#guard Hex.Coverings.Tactic.rational ((2 : Rat) ^ 32767) =
+  "≈ 2^32767 (approximately; the exact value is too large to print)"
+#guard Hex.Coverings.Tactic.rational (-(2 : Rat) ^ 32769) =
+  "≈ -2^32769 (approximately; the exact value is too large to print)"
+#guard Hex.Coverings.Tactic.rational ((2 : Rat) ^ 20000 / 3 ^ 9000) =
+  "≈ 2^5736 (approximately; the exact value is too large to print)"
+#guard Hex.Coverings.Tactic.rational (1 / (2 : Rat) ^ 40000) =
+  "≈ 2^-40000 (approximately; the exact value is too large to print)"

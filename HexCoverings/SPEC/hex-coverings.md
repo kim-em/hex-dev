@@ -74,6 +74,15 @@ or the absence of a model, refutes the goal only when no hypothesis was
 dropped. Otherwise `nra` reports the goal undecided and names each dropped
 hypothesis with why it was not used.
 
+A counterexample names each coordinate's value. A rational coordinate is
+printed exactly while the bit lengths of its numerator and denominator sum to
+at most `printBits = 32768`; beyond that it is printed as `≈ ±2^e`, within a
+factor of two and marked as approximate, because the decimal conversion is
+quadratic in the length (on the shared host, about 29 ms for a 32768-bit
+integer, 59 ms at 49152 bits and 1.5 s at 262144). An irrational coordinate is printed to six
+decimal places, or as `is irrational` when its coefficients or generator are
+large.
+
 No budget makes `nra` decline a goal for its size: the search has no cell,
 sample or projection-degree budget and no bound on projection determinants,
 and a long search stops at `maxHeartbeats` (see § Search, termination and
