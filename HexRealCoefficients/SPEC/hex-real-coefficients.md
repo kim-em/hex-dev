@@ -31,11 +31,22 @@ coefficients. Integer and rational goals keep the base certificate path.
 c ::= rational literal | a.toReal | Real.sqrt c | c ^ (1 / n : ℝ)
     | registered closed constant
     | -c | c + c | c - c | c * c | c ^ n | c⁻¹ | c / c
+a ::= Selected.real p s …
+    | RealAlgebraicNumber.ofAlgebraic (AlgebraicNumber.ofNormalized p … rep …) h
+    | field value of a selected generator g
 ```
 
-Here `a` is a closed `Hex.RealAlgebraicNumber` (including values built with
-`RealAlgebraicNumber.ofAlgebraic` and values of a `Hex.QAdjoin` field through
-`Coefficients.ofField`). The exponent of `c ^ (1 / n : ℝ)` is admitted closed
+Here `a` is a closed `Hex.RealAlgebraicNumber` in one of three constructor
+forms, each of which shows the kernel a defining polynomial and an isolating
+square: a selected root `Selected.real p s …`; a normalized algebraic number
+`RealAlgebraicNumber.ofAlgebraic (AlgebraicNumber.ofNormalized …) h`; or a
+value of the field of such a generator `g`, written `Selected.field …`,
+`Coefficients.ofField g v`, or `RealAlgebraicNumber.ofAlgebraic
+(QAdjoin.toAlgebraicNumber g.toAlgebraic v) h`. These forms may be reached by
+unfolding definitions. An opaque `a : RealAlgebraicNumber`, such as a variable
+or an axiom, gives the kernel no polynomial to check and is refused.
+
+The exponent of `c ^ (1 / n : ℝ)` is admitted closed
 rational arithmetic whose checked value is the reciprocal of a positive integer `n`
 within the root-degree guard (`Coefficients.rootDegree`), so `1 / 6 + 1 / 6`
 reads as `n = 3`. The exponent `n` of `c ^ n` is a natural literal, under the
@@ -131,7 +142,26 @@ The algebraic handler (`CommonTactic.lean`) proceeds as follows.
    resource diagnostic naming the guard, as for `(2 : ℝ) ^ (1 / 1000000 : ℝ)`;
    in automatic mode the umbrella `rcf` can then try another enabled,
    applicable method:
-   - a natural-power exponent or root degree above 64;
+   - a natural-power exponent or root degree above 64, in the source's real
+     syntax and in rational and `RealAlgebraicNumber` interpretation, checked
+     before this library evaluates the base: there `norm_num`, the shared
+     reifier and compiled interpretation compute the power in one step, and a
+     base such as `Real.sqrt 4` evaluates rationally. The shared reifier's
+     scalar recognizer runs `norm_num` on a closed coefficient before this
+     check, bounded only by its own closed-literal guard, which does not model
+     every head ([#12032](https://github.com/kim-em/hex-dev/issues/12032)). A power of a field element, in a
+     `QAdjoin` payload or a carrier power `(g ^ n).toReal`, has no exponent
+     cap: binary powering bounds every square and product by the bits and
+     field-work guards below and polls for heartbeats at every halving of the
+     exponent and before each product. These guards and polls cover the field
+     operations the interpreter compiles. A payload leaf it does not
+     decompose (an opaque constant, a power with a non-literal exponent, a
+     coordinate list under `QAdjoin.ofCoeffs`) runs native code under the
+     `Hex.EvalLimit` of the field-work guard below, and its value is bounded by
+     the coordinate bit check after evaluation. The enclosure route bounds
+     the payload in this guarded pass, then evaluates the original expression
+     natively and uses that result directly
+     ([#12055](https://github.com/kim-em/hex-dev/issues/12055));
    - a coefficient tree of more than 100000 nodes;
    - a computed value above 262144 numerator and denominator bits: every
      operand and result of fixed-field compilation, of a `QAdjoin` payload of
@@ -174,8 +204,12 @@ The algebraic handler (`CommonTactic.lean`) proceeds as follows.
    the producer keeps the final refined interval only when its table has fewer
    full queries than the original. When the
    option is unset, every entry carries a full query. When the direct isolation
-   proposal fails, `rcf.algebraic.maxDoublings` bounds the fixed-field
-   carrier-root enclosure attempts, at precisions of 1, 2, 4, … bits.
+   proposal fails, or replay rejects it, fixed-field carrier-root enclosures
+   are tried at precisions of 1, 2, 4, … bits, `rcf.algebraic.maxDoublings`
+   attempts at first and twice as many after each exhausted attempt. No
+   known input reaches the rejected-proposal fallback; it remains because
+   replay's acceptance of the intervals `FieldIsolate.propose?` emits is
+   unproved.
 5. **Replay.** The kernel decides `FieldCells.check … = true`.
    `FieldCells.forall_formula` and `FieldCells.exists_formula` turn this into
    `∀ x, formula.toProp (valuation x)` or `∃ x, …` at the authenticated real
@@ -212,14 +246,70 @@ example in the manual.
 
 For algebraic coefficients the procedure is complete: exact arithmetic, signs
 and root isolation over a real number field decide every sentence of the
-fragment. The required theorems are that production terminates on valid
-algebraic input and that its certificates are accepted.
-`Replay.buildCellsTotal_spec` proves this for prepared exact-field input:
-`FieldCells.produce` yields a certificate that `Replay.checkCells` accepts with
-the correct verdict. Complete source construction is not yet covered by a
-theorem ([#10358](https://github.com/kim-em/hex-dev/issues/10358)). The tactic also
-applies the limits above, so it may fail with a resource diagnostic on a true
-sentence.
+fragment. `CommonPrepare.complete` proves this for the code the tactic runs.
+`CommonPrepare.prepare` takes the common field of the deduplicated anchors
+(a single anchor is its own generator), writes each leaf in it and checks the
+source presentation; `FieldProgram.run` evaluates the closed arithmetic, with
+the guarded steps `FieldCompile` uses; and `Common.input` checks the original
+divisors. The theorem shows that these succeed and that, for every large enough
+doubling budget, `FieldBuild.produceWithin` returns evidence that
+`FieldCells.check` accepts, with the verdict of the source sentence, true or
+false. Its hypotheses are:
+
+- every leaf's source polynomial and square select its anchor
+  (`CommonPrepare.Leaf.Selects`, which `CommonPrepare.selects_self` proves
+  when they are the anchor's own polynomial and stored square; the core checks
+  the presentation and declines with `rcf: common-field source presentation
+  rejected` otherwise, so completeness covers only plans whose source data
+  select their anchors; discharging it for the `approxBall` alias squares of
+  radical and rational-root sources is
+  [#11985](https://github.com/kim-em/hex-dev/issues/11985));
+- no division in the source and no original divisor has value zero;
+- the evaluation limits cover the program's need (`FieldProgram.need`,
+  computed from the unguarded values).
+
+`FieldBuild.produceWithin_decides`, which `CommonPrepare.complete` uses, is the
+bounded producer's part (acceptance and verdict), and the
+tactic retries an exhausted attempt with twice the `rcf.algebraic.maxDoublings`
+budget, checking heartbeats between attempts, so budget exhaustion does not
+end the search: it ends with a certificate or when heartbeats run out, and
+the error then names the heartbeat limit. The degree cap
+`rcf.algebraic.commonDegree` is checked when the leaves are authenticated,
+before the core runs. Completeness stops at native acceptance: kernel replay
+of the quoted evidence, including its heartbeat and recursion-depth limits, is
+not covered. `Replay.buildCellsTotal_spec` proves the same for prepared
+exact-field input with the unbounded producer `FieldCells.produce`.
+
+Besides Lean's heartbeat and recursion-depth limits, the tactic may
+therefore fail with a resource diagnostic on a true sentence only through
+these fixed, named limits, each of which bounds one
+uninterruptible native step: the degree cap above, and the evaluation guards
+of step 2 (a source or rational exponent above 64, a tree above 100000 nodes,
+a value above 262144 bits, a field product or inverse above 2^23 bits), and
+the shared reifier's own limits: 20000 formula nodes after biconditional
+expansion (`formulaNodesName`), closed literal values above 2^18 bits
+(`closedName`), reflected coefficients above 16384 unreduced bits (`rawName`)
+and parsed polynomial products whose operands' cleared coefficients total more
+than 4096 bits (`coefficientName`). Interruptible evaluation
+would lift the guards ([#11407](https://github.com/kim-em/hex-dev/issues/11407)).
+A closed natural power with literal exponent 0 is rewritten to `1` by
+`pow_zero` when the source is lowered, before leaves are collected, so its
+base is neither authenticated nor evaluated, unless the base contains a
+registered subject, which stays for the handler that encloses it. The source
+preflight, which runs before lowering, bounds such a base as written; in guarded `QAdjoin` payload
+evaluation such a power is `1` without evaluating its base, except on the
+enclosure route, which evaluates the payload natively again and so bounds the
+base first. The shared reifier's closed-literal
+guard still bounds such a base as written, because its scalar recognizer runs
+`norm_num` on the unlowered coefficient and `norm_num` evaluates the base of
+`b ^ 0`. A field power with exponent 1 or
+base 0 or 1 is read off without powering. The base's original divisors were
+inventoried before lowering and are still checked, before any coefficient is
+compiled.
+
+The tower route has its own completeness theorem,
+`AlgebraicCells.build_complete`, for the cells of a real-closure tower; `rcf`
+does not use it.
 
 ## Registered closed constants
 

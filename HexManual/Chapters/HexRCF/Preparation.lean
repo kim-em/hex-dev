@@ -356,17 +356,19 @@ The direct proposal can also fail at its bounded bracketing, pivot or gap
 searches; no unchecked interval is accepted.
 
 The tactic uses `produceWithin` with `rcf.algebraic.directDepth` (default 256)
-and `rcf.algebraic.maxDoublings` (default 10). The latter bounds fallback
-interval attempts at precisions 1, 2, 4, …; a zero limit disables fallback.
-This frontend calls the existing fixed-field root driver directly and retains
-its selected coordinates, avoiding a redundant common-field reconstruction.
-Exhaustion reports `rcf: algebraic interval refinement budget exhausted`,
-names both options with their current values, and is terminal. Rejected construction/replay has a different terminal diagnostic.
-The complete library producer retains raw cores and its progress/decision laws
-are unaffected by the frontend budget or the tactic's monic default. Increasing
-the limits permits further refinement;
-it does not bypass kernel replay. Lean cancellation is checked before and
-after native production. Individual native root computations run until they
+and an initial `rcf.algebraic.maxDoublings` (default 10) bounding fallback
+interval attempts at precisions 1, 2, 4, …. A direct proposal that replay
+rejects also falls back. This frontend calls the existing fixed-field root
+driver directly and retains its selected coordinates, avoiding a redundant
+common-field reconstruction. An exhausted attempt is retried with twice the
+budget; `FieldBuild.produceWithin_eventually` proves that some budget succeeds,
+so the search ends with a certificate or when heartbeats run out, and the
+error then names the heartbeat limit. Rejected
+construction/replay is terminal. The complete library producer retains raw
+cores and its progress/decision laws are unaffected by the frontend budget or
+the tactic's monic default. A larger initial budget saves retries; it does not
+bypass kernel replay. Heartbeats and Lean cancellation are checked between
+attempts. Individual native root computations run until they
 return and do not check Lean's cancellation token or elaboration heartbeats.
 
 
