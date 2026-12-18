@@ -596,7 +596,9 @@ any monad. It isolates through hex-roots' ticked
 `ZPoly.isolateComplexRootsM?`. It ticks around the squarefree reduction and
 the simple-roots decision, and before each root's conversion to a refined
 isolation, each root's exactification and the final sort. Each of these steps
-runs whole between two ticks, and an exactification includes its factorization.
+runs with no tick inside it. An exactification includes its factorization and,
+through `exactFactor?`, a fresh pure isolation of the complex roots of the
+factor that contains the root.
 
 The array is sorted by `AlgebraicNumber.rootLe`: real roots first by their
 canonical dyadic centres, then nonreal conjugate pairs with the lower member
