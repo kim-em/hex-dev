@@ -274,9 +274,9 @@ at the first false verdict:
 
 ```lean
 /--
-error: rcf: the goal is false, so no other method was
+error: rcf: the goal is false, so no further method was
   tried.
-rcf: failed: rcf: the existential sentence is false.
+  univariate  the existential sentence is false.
   Every relevant decomposition cell was checked and
   found false, so there is no witness
 -/
@@ -285,21 +285,22 @@ example : ∃ x : ℝ, x * x < 0 := by
   rcf
 ```
 
-*Undecided.* No method proved the goal. The error has one line per method,
-in dispatch order, saying why it was skipped or how it failed. With
-hypotheses in the context, a method's own false verdict can appear on its
-line: the methods use different hypotheses, so dispatch goes on to the next
-one.
+*Undecided.* No method proved the goal. The error has one line per method
+that ran, in dispatch order, saying how it failed; then a line for each
+method that does not accept the goal's shape, and one naming the methods
+that `methods` excludes. An attempt that took a second or more shows its
+time. With hypotheses in the context, a method's own false verdict can
+appear on its line: the methods use different hypotheses, so dispatch goes
+on to the next one, and the error says that the goal may be false. When
+there is a next step to try, the error ends with it.
 
 ```lean
 /--
 error: rcf: no method proved the goal.
-rcf: not allowed by `methods`
-psatz: not allowed by `methods`
-virtual_subst: not allowed by `methods`
-nra: not applicable: it needs one block of quantifiers
+  nra  not applicable: it needs one block of quantifiers
   that are all `∀` or all `∃`
-cad: not allowed by `methods`
+  not allowed by `methods`: univariate, psatz,
+  virtual_subst, cad
 -/
 #guard_msgs (whitespace := lax) in
 example : ∀ x : ℝ, ∃ y : ℝ, y * y = x ∨ x < 0 := by
@@ -310,17 +311,19 @@ The common reasons are:
 
 * `not applicable`: the goal has a shape the method does not accept. The
   line says which.
-* `degreeExceeded` (virtual substitution): a quantified variable occurs with
-  degree above two, and the residual could not be handed on.
+* `` `y` has degree 5, above the quadratic bound 2`` (virtual substitution):
+  a quantified variable occurs with degree above two, and the residual could
+  not be handed on. `rcf (method := .virtualSubst)` gives the full reason.
 * `limit L = v reached: …` (`nra`, `cad`): the search or the certificate
   export reached the named limit `L` at its value `v`.
-* `maximum number of heartbeats`: the method ran out of time; raise
-  `maxHeartbeats` (see {ref "hex-real-tactic-hard-goals"}[hard goals]).
-* `(uninterruptible-evaluation guard) exceeded`: a single step that
-  heartbeats cannot interrupt would be too large, so the method declined
-  before starting it.
-* `real-formula: …`: the goal contains something outside the formula
-  language, such as `p / q` with `q` a variable.
+* `stopped at maxHeartbeats N, in <stage>`: the method ran out of time;
+  raise `maxHeartbeats` (see {ref "hex-real-tactic-hard-goals"}[hard goals]).
+* `<limit> (fixed limit) … exceeded`: a single step that heartbeats cannot
+  interrupt would be too large, so the method declined before starting it.
+  No option raises a fixed limit.
+* a refusal of the formula language, such as `division by a non-constant
+  expression is unsupported` followed by the term: the goal contains
+  something outside the language, such as `p / q` with `q` a variable.
 
 A method that found the goal false *without using some hypothesis* does not
 report the goal false: the hypothesis it ignored may be what makes the goal
@@ -359,12 +362,13 @@ loops of `nra` and `cad` (search, projection, lifting, certificate export
 and the compiled self-check of the certificate) check the budget and
 cancellation at every sample, factorization, determinant and cell. On a
 hard goal an attempt therefore usually runs until the heartbeat limit, its
-line in the error reads
-`(deterministic) timeout at …, maximum number of heartbeats (N) has been
-reached`, and dispatch goes on to the next method. A goal that defeats
+row in the error reads `stopped at maxHeartbeats N, in <stage>`, and
+dispatch goes on to the next method. A goal that defeats
 every method can so take one budget per method tried before `rcf` reports.
 Pinning the method avoids spending the others' budgets, and
-`set_option maxHeartbeats N in` raises the limit for one declaration.
+`set_option maxHeartbeats N in`, written before the declaration, raises the
+limit for that declaration. Inside the proof, as a tactic, `set_option
+maxHeartbeats` does not change the limit of the running declaration.
 Under `maxHeartbeats 0` only the final attempt runs without a limit: the
 last applicable allowed method on the goal as stated, or, when none
 applies, the last on the purified goal. The shape scans and the
@@ -386,7 +390,9 @@ than 20000 atoms and connectives.
 Some steps cannot be interrupted at all: once they start, neither
 `maxHeartbeats` nor cancellation stops them. They are bounded in advance by
 *uninterruptible-evaluation guards*, which decline by name, so dispatch goes
-on to the next method:
+on to the next method. The report of `rcf` calls those of the univariate
+method and of closed coefficients, which no option raises, fixed limits; a
+pinned method's own error names the guard:
 
 * in the univariate method, a reflected value whose unreduced numerators or
   denominators would exceed 16384 bits (`reflected coefficient bits`), and
@@ -608,17 +614,20 @@ holds, but the fact `0 < t` about `t = eˣ` is not enough to prove it:
 
 ```lean
 /--
-purified: ρ₁ := Real.exp x (opaque terms generalized)
-virtual_subst after purification: could not decide
+After purification (ρ₁ := Real.exp x
+  (opaque terms generalized)):
+  virtual_subst  the formula it read from the purified
+  goal is false
 -/
 #guard_msgs (whitespace := lax, substring := true) in
 example : ∀ x : ℝ, Real.exp x ≥ x + 1 := by
   rcf
 ```
 
-The full error begins with `rcf: no method proved the goal.` and the attempt
-of each method on the original goal, followed by the lines checked above
-and one such line each for `nra` and `cad`.
+The full error begins with `rcf: no method proved the goal.` and the line
+of each method on the original goal, followed by the lines checked above,
+one such line each for `nra` and `cad`, and the suggestion to state facts
+about the purified terms as hypotheses.
 
 When purification is not enough, the remedy is to replace the term by hand,
 with the facts the proof needs. For a term under an `∃`, or a term about

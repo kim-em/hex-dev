@@ -16,6 +16,8 @@ when no method proves the goal. Goals with closed real coefficients need the lib
 
 namespace Hex.RealTactic.Tests
 
+set_option rcf.times false
+
 /-! ## The univariate method -/
 
 example : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf
@@ -148,12 +150,8 @@ example : ∃ x : ℝ, x * x < 0 := by rcf (method := .cad)
 
 -- `cad`'s false verdict, checked by a certificate of its answer, stops dispatch.
 /--
-error: rcf: the goal is false, so no other method was tried.
-rcf: not allowed by `methods`
-psatz: not allowed by `methods`
-virtual_subst: not allowed by `methods`
-nra: not allowed by `methods`
-cad: failed: cad: the goal is false
+error: rcf: the goal is false, so no further method was tried.
+  cad  the goal is false
 -/
 #guard_msgs in
 example : ∀ x : ℝ, ∃ y : ℝ, x * y = 1 ∧ x * x > 2 := by rcf (methods := [.cad])
@@ -188,27 +186,31 @@ example : ∀ x : ℝ, ∃ y : ℝ, y * y = x ∨ x < 0 := by rcf (methods := [.
 
 /-! ## Errors -/
 
-/-- error: rcf: the goal is false, so no other method was tried.
-rcf: failed: rcf: the existential sentence is false. Every relevant decomposition
-cell was checked and found false, so there is no witness -/
+/--
+error: rcf: the goal is false, so no further method was tried.
+  univariate  the existential sentence is false. Every relevant decomposition
+              cell was checked and found false, so there is no witness
+-/
 #guard_msgs in
 example : ∃ x : ℝ, x * x < 0 := by rcf
 
-/-- error: rcf: no method proved the goal.
-rcf: not allowed by `methods`
-psatz: not allowed by `methods`
-virtual_subst: not allowed by `methods`
-nra: not applicable: it needs one block of quantifiers that are all `∀` or all `∃`
-cad: not allowed by `methods` -/
+/--
+error: rcf: no method proved the goal.
+  nra  not applicable: it needs one block of quantifiers that are all `∀` or all `∃`
+  not allowed by `methods`: univariate, psatz, virtual_subst, cad
+-/
 #guard_msgs in
 example : ∀ x : ℝ, ∃ y : ℝ, y * y = x ∨ x < 0 := by rcf (methods := [.nra])
 
-/-- error: rcf: no method proved the goal.
-rcf: not applicable: it needs exactly one quantified real variable, and the goal has 2
-psatz: not applicable: it needs one block of `∀` quantifiers
-virtual_subst: failed: virtual_subst: degreeExceeded: `y` has degree 5, above the quadratic bound 2; residual prefix `∀ ∃`. The nested route also declined: degreeExceeded: the binder at depth 1 has degree 5, above the quadratic bound 2. The rcf fallback declined: it needs exactly one remaining quantifier.
-nra: not applicable: it needs one block of quantifiers that are all `∀` or all `∃`
-cad: failed: cad: certificate export failed: sample field degree (uninterruptible-evaluation guard) exportDegree = 64 exceeded: a sample's coordinate degrees have product 75 -/
+/--
+error: rcf: no method proved the goal.
+  virtual_subst  `y` has degree 5, above the quadratic bound 2
+  cad            certificate export failed: sample field degree (fixed limit) exportDegree = 64 exceeded: a sample's coordinate degrees have product 75
+  univariate     not applicable: it needs exactly one quantified real variable, and the goal has 2
+  psatz          not applicable: it needs one block of `∀` quantifiers
+  nra            not applicable: it needs one block of quantifiers that are all `∀` or all `∃`
+`rcf (method := .virtualSubst)` reports the full reason.
+-/
 #guard_msgs in
 example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by rcf
 
@@ -330,19 +332,22 @@ example (x : R) : |x| ≥ 0 := by rcf
 
 -- A false verdict after purification does not decide the original goal. Here the goal is
 -- true, and only integrality, which purification drops, proves it.
-/-- error: rcf: no method proved the goal.
-rcf: failed: rcf: symbolic or non-rational coefficient
-  ↑n
-psatz: failed: psatz: the goal depends on a local that is neither real nor a selected hypothesis: n : ℕ
-virtual_subst: failed: virtual_subst: the goal depends on a local that is neither real nor a selected hypothesis: n : ℕ
-nra: failed: real-formula: a cast of a variable is unsupported: only casts of numeric literals are read
-  ↑n
-cad: failed: real-formula: a cast of a variable is unsupported: only casts of numeric literals are read
-  ↑n
-purified: ρ₁ := ↑n (opaque terms generalized)
-virtual_subst after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal
-nra after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal
-cad after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal -/
+/--
+error: rcf: no method proved the goal.
+  univariate     symbolic or non-rational coefficient
+                   ↑n
+  psatz          the goal depends on a local that is neither real nor a selected hypothesis: n : ℕ
+  virtual_subst  the goal depends on a local that is neither real nor a selected hypothesis: n : ℕ
+  nra            a cast of a variable is unsupported: only casts of numeric literals are read
+                   ↑n
+  cad            a cast of a variable is unsupported: only casts of numeric literals are read
+                   ↑n
+After purification (ρ₁ := ↑n (opaque terms generalized)):
+  virtual_subst  the formula it read from the purified goal is false, which does not decide the goal
+  nra            the formula it read from the purified goal is false, which does not decide the goal
+  cad            the formula it read from the purified goal is false, which does not decide the goal
+Try: state what the proof needs about the purified terms as hypotheses, with `have`, and run `rcf` again without hints: the methods then use them, purified with the goal.
+-/
 #guard_msgs in
 example (n : ℕ) : (n : ℝ) ≠ 1 / 2 := by rcf
 
@@ -389,20 +394,20 @@ miniF2F, Mathlib and Zulip goals on which the methods reported true goals false.
 -- miniF2F `mathd_algebra_80`: division by a variable.
 /--
 error: rcf: no method proved the goal.
-rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
-psatz: failed: psatz: no Positivstellensatz certificate within the search budget
-virtual_subst: failed: virtual_subst: could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
-h₁ : (x - 9) / (x + 1) = 2
-  division by a non-constant expression is unsupported
-    (x - 9) / (x + 1)
-nra: failed: nra: could not decide the goal: without the hypotheses it did not use, the search found a counterexample. The goal may hold under them. Not used:
-h₁ : (x - 9) / (x + 1) = 2
-  division by a non-constant expression is unsupported
-    (x - 9) / (x + 1)
-cad: failed: cad: could not decide the goal: without the hypotheses it did not use, the goal is false for some value of the parameters. The goal may hold under them. Not used:
-h₁ : (x - 9) / (x + 1) = 2
-  division by a non-constant expression is unsupported
-    (x - 9) / (x + 1)
+  psatz          no Positivstellensatz certificate within the search budget
+  virtual_subst  could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
+                 h₁ : (x - 9) / (x + 1) = 2
+                   division by a non-constant expression is unsupported
+                     (x - 9) / (x + 1)
+  nra            could not decide the goal: without the hypotheses it did not use, the search found a counterexample: x = -12. The goal may hold under them. Not used:
+                 h₁ : (x - 9) / (x + 1) = 2
+                   division by a non-constant expression is unsupported
+                     (x - 9) / (x + 1)
+  cad            could not decide the goal: without the hypotheses it did not use, the goal is false for some value of the parameters. The goal may hold under them. Not used:
+                 h₁ : (x - 9) / (x + 1) = 2
+                   division by a non-constant expression is unsupported
+                     (x - 9) / (x + 1)
+  univariate     not applicable: it needs exactly one quantified real variable, and the goal has 0
 -/
 #guard_msgs in
 example (x : ℝ) (h₀ : x ≠ -1) (h₁ : (x - 9) / (x + 1) = 2) : x = -11 := by rcf (purify := false)
@@ -410,20 +415,20 @@ example (x : ℝ) (h₀ : x ≠ -1) (h₁ : (x - 9) / (x + 1) = 2) : x = -11 := 
 -- miniF2F `mathd_algebra_263`: a square root.
 /--
 error: rcf: no method proved the goal.
-rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
-psatz: failed: psatz: no Positivstellensatz certificate within the search budget
-virtual_subst: failed: virtual_subst: could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
-h₁ : √(19 + 3 * y) = 7
-  unsupported polynomial expression: `Real.sqrt` is not a polynomial operation
-    √(19 + 3 * y)
-nra: failed: nra: could not decide the goal: without the hypotheses it did not use, the search found a counterexample. The goal may hold under them. Not used:
-h₁ : √(19 + 3 * y) = 7
-  unsupported polynomial expression: `Real.sqrt` is not a polynomial operation
-    √(19 + 3 * y)
-cad: failed: cad: could not decide the goal: without the hypotheses it did not use, the goal is false for some value of the parameters. The goal may hold under them. Not used:
-h₁ : √(19 + 3 * y) = 7
-  unsupported polynomial expression: `Real.sqrt` is not a polynomial operation
-    √(19 + 3 * y)
+  psatz          no Positivstellensatz certificate within the search budget
+  virtual_subst  could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
+                 h₁ : √(19 + 3 * y) = 7
+                   unsupported polynomial expression: `Real.sqrt` is not a polynomial operation
+                     √(19 + 3 * y)
+  nra            could not decide the goal: without the hypotheses it did not use, the search found a counterexample: y = 0. The goal may hold under them. Not used:
+                 h₁ : √(19 + 3 * y) = 7
+                   unsupported polynomial expression: `Real.sqrt` is not a polynomial operation
+                     √(19 + 3 * y)
+  cad            could not decide the goal: without the hypotheses it did not use, the goal is false for some value of the parameters. The goal may hold under them. Not used:
+                 h₁ : √(19 + 3 * y) = 7
+                   unsupported polynomial expression: `Real.sqrt` is not a polynomial operation
+                     √(19 + 3 * y)
+  univariate     not applicable: it needs exactly one quantified real variable, and the goal has 0
 -/
 #guard_msgs in
 example (y : ℝ) (h₀ : 0 ≤ 19 + 3 * y) (h₁ : Real.sqrt (19 + 3 * y) = 7) : y = 10 := by rcf (purify := false)
@@ -431,20 +436,20 @@ example (y : ℝ) (h₀ : 0 ≤ 19 + 3 * y) (h₁ : Real.sqrt (19 + 3 * y) = 7) 
 -- miniF2F `amc12_2000_p5`: an absolute value.
 /--
 error: rcf: no method proved the goal.
-rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
-psatz: failed: psatz: no Positivstellensatz certificate within the search budget
-virtual_subst: failed: virtual_subst: could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
-h₁ : |x - 2| = p
-  unsupported polynomial expression: `abs` is not a polynomial operation
-    |x - 2|
-nra: failed: nra: could not decide the goal: without the hypotheses it did not use, the search found a counterexample. The goal may hold under them. Not used:
-h₁ : |x - 2| = p
-  unsupported polynomial expression: `abs` is not a polynomial operation
-    |x - 2|
-cad: failed: cad: could not decide the goal: without the hypotheses it did not use, the goal is false for some value of the parameters. The goal may hold under them. Not used:
-h₁ : |x - 2| = p
-  unsupported polynomial expression: `abs` is not a polynomial operation
-    |x - 2|
+  psatz          no Positivstellensatz certificate within the search budget
+  virtual_subst  could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
+                 h₁ : |x - 2| = p
+                   unsupported polynomial expression: `abs` is not a polynomial operation
+                     |x - 2|
+  nra            could not decide the goal: without the hypotheses it did not use, the search found a counterexample: x = 0, p = 0. The goal may hold under them. Not used:
+                 h₁ : |x - 2| = p
+                   unsupported polynomial expression: `abs` is not a polynomial operation
+                     |x - 2|
+  cad            could not decide the goal: without the hypotheses it did not use, the goal is false for some value of the parameters. The goal may hold under them. Not used:
+                 h₁ : |x - 2| = p
+                   unsupported polynomial expression: `abs` is not a polynomial operation
+                     |x - 2|
+  univariate     not applicable: it needs exactly one quantified real variable, and the goal has 0
 -/
 #guard_msgs in
 example (x p : ℝ) (h₀ : x < 2) (h₁ : |x - 2| = p) : x - p = 2 - 2 * p := by rcf (purify := false)
@@ -452,20 +457,20 @@ example (x p : ℝ) (h₀ : x < 2) (h₁ : |x - 2| = p) : x - p = 2 - 2 * p := b
 -- miniF2F `mathd_algebra_59`: a power with a real exponent.
 /--
 error: rcf: no method proved the goal.
-rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
-psatz: failed: psatz: no Positivstellensatz certificate within the search budget
-virtual_subst: failed: virtual_subst: could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
-h₀ : 4 ^ b + 2 ^ 3 = 12
-  power exponent must have type Nat: a power with a real exponent is unsupported
-    4 ^ b
-nra: failed: nra: could not decide the goal: without the hypotheses it did not use, the search found a counterexample. The goal may hold under them. Not used:
-h₀ : 4 ^ b + 2 ^ 3 = 12
-  power exponent must have type Nat: a power with a real exponent is unsupported
-    4 ^ b
-cad: failed: cad: could not decide the goal: without the hypotheses it did not use, the goal is false for some value of the parameters. The goal may hold under them. Not used:
-h₀ : 4 ^ b + 2 ^ 3 = 12
-  power exponent must have type Nat: a power with a real exponent is unsupported
-    4 ^ b
+  psatz          no Positivstellensatz certificate within the search budget
+  virtual_subst  could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
+                 h₀ : 4 ^ b + 2 ^ 3 = 12
+                   power exponent must have type Nat: a power with a real exponent is unsupported
+                     4 ^ b
+  nra            could not decide the goal: without the hypotheses it did not use, the search found a counterexample: b = 0. The goal may hold under them. Not used:
+                 h₀ : 4 ^ b + 2 ^ 3 = 12
+                   power exponent must have type Nat: a power with a real exponent is unsupported
+                     4 ^ b
+  cad            could not decide the goal: without the hypotheses it did not use, the goal is false for some value of the parameters. The goal may hold under them. Not used:
+                 h₀ : 4 ^ b + 2 ^ 3 = 12
+                   power exponent must have type Nat: a power with a real exponent is unsupported
+                     4 ^ b
+  univariate     not applicable: it needs exactly one quantified real variable, and the goal has 0
 -/
 #guard_msgs in
 example (b : ℝ) (h₀ : (4 : ℝ) ^ b + 2 ^ 3 = 12) : b = 1 := by rcf (purify := false)
@@ -473,20 +478,20 @@ example (b : ℝ) (h₀ : (4 : ℝ) ^ b + 2 ^ 3 = 12) : b = 1 := by rcf (purify 
 -- Zulip: division by a variable among polynomial hypotheses.
 /--
 error: rcf: no method proved the goal.
-rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
-psatz: failed: psatz: no Positivstellensatz certificate within the search budget
-virtual_subst: failed: virtual_subst: could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
-h₁ : p / q < 2
-  division by a non-constant expression is unsupported
-    p / q
-nra: failed: nra: could not decide the goal: without the hypotheses it did not use, the search found a counterexample. The goal may hold under them. Not used:
-h₁ : p / q < 2
-  division by a non-constant expression is unsupported
-    p / q
-cad: failed: cad: could not decide the goal: without the hypotheses it did not use, the goal is false for some value of the parameters. The goal may hold under them. Not used:
-h₁ : p / q < 2
-  division by a non-constant expression is unsupported
-    p / q
+  psatz          no Positivstellensatz certificate within the search budget
+  virtual_subst  could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
+                 h₁ : p / q < 2
+                   division by a non-constant expression is unsupported
+                     p / q
+  nra            could not decide the goal: without the hypotheses it did not use, the search found a counterexample: p = 7, q = 19/6. The goal may hold under them. Not used:
+                 h₁ : p / q < 2
+                   division by a non-constant expression is unsupported
+                     p / q
+  cad            could not decide the goal: without the hypotheses it did not use, the goal is false for some value of the parameters. The goal may hold under them. Not used:
+                 h₁ : p / q < 2
+                   division by a non-constant expression is unsupported
+                     p / q
+  univariate     not applicable: it needs exactly one quantified real variable, and the goal has 0
 -/
 #guard_msgs in
 example (p q : ℝ) (h₁ : p / q < 2) (h₂ : q > 3) : p + q - q ^ 2 < 0 := by rcf (purify := false)
@@ -494,20 +499,20 @@ example (p q : ℝ) (h₁ : p / q < 2) (h₂ : q > 3) : p + q - q ^ 2 < 0 := by 
 -- Mathlib `BinaryEntropy`: an inverse.
 /--
 error: rcf: no method proved the goal.
-rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
-psatz: failed: psatz: no Positivstellensatz certificate within the search budget
-virtual_subst: failed: virtual_subst: could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
-h₁ : 0 < p ∧ p < 1 - t⁻¹
-  inverse of a non-constant expression is unsupported
-    t⁻¹
-nra: failed: nra: could not decide the goal: without the hypotheses it did not use, the search found a counterexample. The goal may hold under them. Not used:
-h₁ : 0 < p ∧ p < 1 - t⁻¹
-  inverse of a non-constant expression is unsupported
-    t⁻¹
-cad: failed: cad: could not decide the goal: without the hypotheses it did not use, the goal is false for some value of the parameters. The goal may hold under them. Not used:
-h₁ : 0 < p ∧ p < 1 - t⁻¹
-  inverse of a non-constant expression is unsupported
-    t⁻¹
+  psatz          no Positivstellensatz certificate within the search budget
+  virtual_subst  could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
+                 h₁ : 0 < p ∧ p < 1 - t⁻¹
+                   inverse of a non-constant expression is unsupported
+                     t⁻¹
+  nra            could not decide the goal: without the hypotheses it did not use, the search found a counterexample: p = 0, t = 3. The goal may hold under them. Not used:
+                 h₁ : 0 < p ∧ p < 1 - t⁻¹
+                   inverse of a non-constant expression is unsupported
+                     t⁻¹
+  cad            could not decide the goal: without the hypotheses it did not use, the goal is false for some value of the parameters. The goal may hold under them. Not used:
+                 h₁ : 0 < p ∧ p < 1 - t⁻¹
+                   inverse of a non-constant expression is unsupported
+                     t⁻¹
+  univariate     not applicable: it needs exactly one quantified real variable, and the goal has 0
 -/
 #guard_msgs in
 example (p t : ℝ) (h₀ : 2 ≤ t) (h₁ : 0 < p ∧ p < 1 - t⁻¹) : p ≠ 0 := by rcf (purify := false)
@@ -516,24 +521,13 @@ example (p t : ℝ) (h₀ : 2 ≤ t) (h₁ : 0 < p ∧ p < 1 - t⁻¹) : p ≠ 0
 -- accept the degree run until `maxHeartbeats`. The statement itself trips a core
 -- linter.
 /--
-error: rcf: no method proved the goal.
-rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
-psatz: failed: psatz: no Positivstellensatz certificate within the search budget
-virtual_subst: failed: (deterministic) timeout at `virtual_subst`, maximum number of heartbeats (20000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
-nra: failed: (deterministic) timeout at `nra`, maximum number of heartbeats (20000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
-cad: failed: (deterministic) timeout at `cad`, maximum number of heartbeats (20000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+error: rcf: no method proved the goal; 3 attempts ran out of heartbeats.
+  psatz          no Positivstellensatz certificate within the search budget
+  virtual_subst  stopped at maxHeartbeats 20000, in virtual_subst
+  nra            stopped at maxHeartbeats 20000, in nra
+  cad            stopped at maxHeartbeats 20000, in cad
+  univariate     not applicable: it needs exactly one quantified real variable, and the goal has 0
+Try: each method has its own budget of maxHeartbeats. To give one method more, write `set_option maxHeartbeats 200000 in` before the declaration and call `rcf (method := .cad)`.
 -/
 #guard_msgs in
 set_option maxHeartbeats 20000 in
@@ -575,15 +569,15 @@ run_meta do
 
 /--
 error: rcf: no method proved the goal.
-rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
-psatz: failed: real-formula: division by a non-constant expression is unsupported
-  p / q
-virtual_subst: failed: real-formula: division by a non-constant expression is unsupported
-  p / q
-nra: failed: real-formula: division by a non-constant expression is unsupported
-  p / q
-cad: failed: real-formula: division by a non-constant expression is unsupported
-  p / q
+  psatz          division by a non-constant expression is unsupported
+                   p / q
+  virtual_subst  division by a non-constant expression is unsupported
+                   p / q
+  nra            division by a non-constant expression is unsupported
+                   p / q
+  cad            division by a non-constant expression is unsupported
+                   p / q
+  univariate     not applicable: it needs exactly one quantified real variable, and the goal has 0
 -/
 #guard_msgs in
 example (p q : ℝ) : p / q < 2 := by rcf (purify := false)
@@ -598,13 +592,13 @@ example : ∀ p q : ℝ, p / q < 2 := by rcf (method := .cad)
 
 /--
 error: rcf: no method proved the goal.
-rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
-psatz: failed: psatz: the goal depends on a local that is neither real nor a selected hypothesis: n : ℕ
-virtual_subst: failed: virtual_subst: the goal depends on a local that is neither real nor a selected hypothesis: n : ℕ
-nra: failed: real-formula: a cast of a variable is unsupported: only casts of numeric literals are read
-  ↑n
-cad: failed: real-formula: a cast of a variable is unsupported: only casts of numeric literals are read
-  ↑n
+  psatz          the goal depends on a local that is neither real nor a selected hypothesis: n : ℕ
+  virtual_subst  the goal depends on a local that is neither real nor a selected hypothesis: n : ℕ
+  nra            a cast of a variable is unsupported: only casts of numeric literals are read
+                   ↑n
+  cad            a cast of a variable is unsupported: only casts of numeric literals are read
+                   ↑n
+  univariate     not applicable: it needs exactly one quantified real variable, and the goal has 0
 -/
 #guard_msgs in
 example (n : ℕ) : (n : ℝ) ^ 2 ≥ 0 := by rcf (purify := false)
@@ -637,32 +631,13 @@ elab "dag_goal% " d:num : term => dagGoal false d.getNat
 -- `2 ^ 61`, and the reifier stops at `maxHeartbeats`. Purification runs with its own heartbeat
 -- budget after the methods have used theirs.
 /--
-error: rcf: no method proved the goal.
-rcf: failed: (deterministic) timeout at `rcf`, maximum number of heartbeats (20000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
-psatz: failed: (deterministic) timeout at `«hex-reflect reifier»`, maximum number of heartbeats (20000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
-virtual_subst: failed: (deterministic) timeout at `«hex-reflect reifier»`, maximum number of heartbeats (20000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
-nra: failed: (deterministic) timeout at `«hex-reflect reifier»`, maximum number of heartbeats (20000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
-cad: failed: (deterministic) timeout at `«hex-reflect reifier»`, maximum number of heartbeats (20000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+error: rcf: no method proved the goal; 5 attempts ran out of heartbeats.
+  univariate     stopped at maxHeartbeats 20000, in rcf
+  psatz          stopped at maxHeartbeats 20000, in «hex-reflect reifier»
+  virtual_subst  stopped at maxHeartbeats 20000, in «hex-reflect reifier»
+  nra            stopped at maxHeartbeats 20000, in «hex-reflect reifier»
+  cad            stopped at maxHeartbeats 20000, in «hex-reflect reifier»
+Try: each method has its own budget of maxHeartbeats. To give one method more, write `set_option maxHeartbeats 200000 in` before the declaration and call `rcf (method := .cad)`.
 -/
 #guard_msgs in
 set_option maxHeartbeats 20000 in
@@ -705,64 +680,34 @@ elab "dag_sqrt_goal% " d:num : term => dagGoal true d.getNat
 -- Purification of a goal built with sharing finishes within the budget: the report has the
 -- attempts before it, the purified term, and each method's attempt after it.
 /--
-error: rcf: no method proved the goal.
-rcf: failed: (deterministic) timeout at `rcf`, maximum number of heartbeats (20000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
-psatz: not applicable: the goal is not polynomial: it contains √1
-virtual_subst: not applicable: the goal is not polynomial: it contains √1
-nra: not applicable: the goal is not polynomial: it contains √1
-cad: not applicable: the goal is not polynomial: it contains √1
-purified: ρ₁ := √1
-virtual_subst after purification: failed: (deterministic) timeout at `«hex-reflect reifier»`, maximum number of heartbeats (20000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
-nra after purification: failed: (deterministic) timeout at `«hex-reflect reifier»`, maximum number of heartbeats (20000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
-cad after purification: failed: (deterministic) timeout at `«hex-reflect reifier»`, maximum number of heartbeats (20000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+error: rcf: no method proved the goal; 4 attempts ran out of heartbeats.
+  univariate     stopped at maxHeartbeats 20000, in rcf
+  psatz          not applicable: the goal is not polynomial: it contains √1
+  virtual_subst  not applicable: the goal is not polynomial: it contains √1
+  nra            not applicable: the goal is not polynomial: it contains √1
+  cad            not applicable: the goal is not polynomial: it contains √1
+After purification (ρ₁ := √1):
+  virtual_subst  stopped at maxHeartbeats 20000, in «hex-reflect reifier»
+  nra            stopped at maxHeartbeats 20000, in «hex-reflect reifier»
+  cad            stopped at maxHeartbeats 20000, in «hex-reflect reifier»
+Try: each method has its own budget of maxHeartbeats. To give one method more, write `set_option maxHeartbeats 200000 in` before the declaration and call `rcf (method := .rcf)`.
 -/
 #guard_msgs in
 set_option maxHeartbeats 20000 in
 example : dag_sqrt_goal% 20 := by rcf
 
 /--
-error: rcf: no method proved the goal.
-rcf: failed: (deterministic) timeout at `rcf`, maximum number of heartbeats (20000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
-psatz: not applicable: the goal is not polynomial: it contains √1
-virtual_subst: not applicable: the goal is not polynomial: it contains √1
-nra: not applicable: the goal is not polynomial: it contains √1
-cad: not applicable: the goal is not polynomial: it contains √1
-purified: ρ₁ := √1
-virtual_subst after purification: failed: (deterministic) timeout at `«hex-reflect reifier»`, maximum number of heartbeats (20000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
-nra after purification: failed: (deterministic) timeout at `«hex-reflect reifier»`, maximum number of heartbeats (20000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
-cad after purification: failed: (deterministic) timeout at `«hex-reflect reifier»`, maximum number of heartbeats (20000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+error: rcf: no method proved the goal; 4 attempts ran out of heartbeats.
+  univariate     stopped at maxHeartbeats 20000, in rcf
+  psatz          not applicable: the goal is not polynomial: it contains √1
+  virtual_subst  not applicable: the goal is not polynomial: it contains √1
+  nra            not applicable: the goal is not polynomial: it contains √1
+  cad            not applicable: the goal is not polynomial: it contains √1
+After purification (ρ₁ := √1):
+  virtual_subst  stopped at maxHeartbeats 20000, in «hex-reflect reifier»
+  nra            stopped at maxHeartbeats 20000, in «hex-reflect reifier»
+  cad            stopped at maxHeartbeats 20000, in «hex-reflect reifier»
+Try: each method has its own budget of maxHeartbeats. To give one method more, write `set_option maxHeartbeats 200000 in` before the declaration and call `rcf (method := .rcf)`.
 -/
 #guard_msgs in
 set_option maxHeartbeats 20000 in
@@ -815,7 +760,7 @@ run_meta do
 
 -- A local whose type mentions a variable constrains it, so `nra`'s counterexample over all `x`
 -- does not end dispatch.
-/-- error: rcf: no method proved the goal. -/
+/-- error: rcf: no method proved the goal -/
 #guard_msgs (substring := true) in
 example (x : ℝ) (_h : PLift (0 < x)) : 0 < x := by rcf (methods := [.nra])
 
@@ -826,15 +771,12 @@ example : ∀ x : RealAt Real.pi, 0 ≤ x * x := by rcf (methods := [.nra])
 -- A binder whose domain mentions a variable is not vetoed either: `nra` runs, and refuses the
 -- literal whose instance mentions `x`.
 /-- error: rcf: no method proved the goal.
-rcf: not allowed by `methods`
-psatz: not allowed by `methods`
-virtual_subst: not allowed by `methods`
-nra: failed: real-formula: a cast of a variable is unsupported -/
+  nra  a cast of a variable is unsupported -/
 #guard_msgs (substring := true) in
 example : ∀ x : ℝ, ∀ y : RealAt (Real.sqrt x), 0 ≤ y * y := by rcf (methods := [.nra])
 
 -- A binder over a function is read as an implication, and the goal reaches the methods.
-/-- error: rcf: no method proved the goal. -/
+/-- error: rcf: no method proved the goal -/
 #guard_msgs (substring := true) in
 example : ∀ p : ℝ → Prop, p 0 → True := by rcf (purify := false)
 
@@ -877,12 +819,11 @@ example : let f := fun y : ℝ => y ^ 2; ∀ x : ℝ, 0 ≤ f x := by rcf
 example : let G : Prop := ∀ x : ℝ, x ^ 2 + 1 > 0; G := by rcf (methods := [.rcf])
 
 -- With no polynomial method allowed, the goal is not purified.
-/-- error: rcf: no method proved the goal.
-rcf: not applicable: it needs exactly one quantified real variable, and the goal has 0
-psatz: not allowed by `methods`
-virtual_subst: not allowed by `methods`
-nra: not allowed by `methods`
-cad: not allowed by `methods` -/
+/--
+error: rcf: no method proved the goal.
+  univariate  not applicable: it needs exactly one quantified real variable, and the goal has 0
+  not allowed by `methods`: psatz, virtual_subst, nra, cad
+-/
 #guard_msgs in
 example (x : ℝ) (h : 1 / x > 2) : x > 0 := by rcf (methods := [.rcf])
 
@@ -902,12 +843,12 @@ example : (0 : ℝ) ≤ (unknownNat : ℝ) := by rcf
 example (x y : ℝ) (h : x ∈ Set.Ioo (Real.sqrt y) 1) : 0 < x := by rcf
 
 -- A division under another instance is purified as an opaque term, even by a literal.
-/-- purified: ρ₁ := x / 1 (opaque terms generalized) -/
+/-- After purification (ρ₁ := x / 1 (opaque terms generalized)): -/
 #guard_msgs (substring := true) in
 example (x : ℝ) : @HDiv.hDiv ℝ ℝ ℝ ⟨fun _ _ => 7⟩ x 1 = 7 := by rcf
 
 -- So is a division under a local instance, which `x / 1` elaborates to here.
-/-- purified: ρ₁ := x / 1 (opaque terms generalized) -/
+/-- After purification (ρ₁ := x / 1 (opaque terms generalized)): -/
 #guard_msgs (substring := true) in
 example [HDiv ℝ ℝ ℝ] (x : ℝ) : x / 1 = x := by rcf
 
@@ -917,34 +858,34 @@ scoped instance (priority := high) div : HDiv ℝ ℝ ℝ := ⟨fun _ _ => 7⟩
 end ScopedDiv
 
 -- And under a scoped instance that takes priority over the standard one.
-/-- purified: ρ₁ := x / 1 (opaque terms generalized) -/
+/-- After purification (ρ₁ := x / 1 (opaque terms generalized)): -/
 #guard_msgs (substring := true) in
 open ScopedDiv in
 example (x : ℝ) : x / 1 = x := by rcf
 
 -- A division under another instance is opaque as a whole: `√x` inside it is not purified.
-/-- purified: ρ₁ := √x / 1 (opaque terms generalized) -/
+/-- After purification (ρ₁ := √x / 1 (opaque terms generalized)): -/
 #guard_msgs (substring := true) in
 example [HDiv ℝ ℝ ℝ] (x : ℝ) : Real.sqrt x / 1 = x := by rcf
 
 -- An addition under a local instance is opaque, not a polynomial operation.
-/-- purified: ρ₁ := x + 1 (opaque terms generalized) -/
+/-- After purification (ρ₁ := x + 1 (opaque terms generalized)): -/
 #guard_msgs (substring := true) in
 example [HAdd ℝ ℝ ℝ] (x : ℝ) : x + 1 = x := by rcf
 
 -- A closed scalar under another instance has no value, so it is not a polynomial divisor:
 -- `2 * 1` is opaque, under a local instance or an explicit one.
-/-- purified: ρ₁ := 2 * 1 -/
+/-- After purification (ρ₁ := 2 * 1 -/
 #guard_msgs (substring := true) in
 example [HMul ℝ ℝ ℝ] (x : ℝ) : x / (2 * 1) = x := by rcf
 
-/-- purified: ρ₁ := 2 * 1 -/
+/-- After purification (ρ₁ := 2 * 1 -/
 #guard_msgs (substring := true) in
 example (x : ℝ) : x / @HMul.hMul ℝ ℝ ℝ ⟨fun _ _ => 0⟩ 2 1 = x := by rcf
 
 -- A natural exponent under another `OfNat ℕ` instance is not a literal: `x ^ 2` with `2`
 -- denoting `0` is opaque.
-/-- purified: ρ₁ := x ^ OfNat.ofNat 2 -/
+/-- After purification (ρ₁ := x ^ OfNat.ofNat 2 -/
 #guard_msgs (substring := true) in
 example (x : ℝ) : x ^ (@OfNat.ofNat ℕ 2 ⟨0⟩) = x := by rcf
 
@@ -1061,7 +1002,7 @@ example (x : ℝ) (_ : (0 ≤ (fun f : ℝ → ℝ => f x) (fun y : ℝ => y)) �
     Real.sqrt x ^ 2 = x := by rcf
 
 -- A division under another instance is not the division of the graph: it is opaque.
-/-- purified: ρ₁ := x / x (opaque terms generalized) -/
+/-- After purification (ρ₁ := x / x (opaque terms generalized)): -/
 #guard_msgs (substring := true) in
 example (x : ℝ) : @HDiv.hDiv ℝ ℝ ℝ ⟨fun _ _ => 7⟩ x x = 7 := by rcf
 
@@ -1097,7 +1038,7 @@ open Lean Elab Term in
 elab "dag_pi_goal% " n:num : term => dagPiGoal n.getNat
 
 -- The floating-point estimates read each distinct subterm once.
-/-- error: rcf: no method proved the goal. -/
+/-- error: rcf: no method proved the goal -/
 #guard_msgs (substring := true) in
 set_option maxHeartbeats 20000 in
 example : dag_pi_goal% 40 := by rcf
@@ -1147,28 +1088,13 @@ run_meta do
 -- every term of every product, so each polynomial method stops at the limit, and the front end
 -- goes on to the next method.
 /--
-error: rcf: no method proved the goal.
-rcf: not allowed by `methods`
-psatz: failed: (deterministic) timeout at `«hex-reflect normalization»`, maximum number of heartbeats (20000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
-virtual_subst: failed: (deterministic) timeout at `«hex-reflect normalization»`, maximum number of heartbeats (20000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
-nra: failed: (deterministic) timeout at `«hex-reflect normalization»`, maximum number of heartbeats (20000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
-cad: failed: (deterministic) timeout at `«hex-reflect normalization»`, maximum number of heartbeats (20000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+error: rcf: no method proved the goal; 4 attempts ran out of heartbeats.
+  psatz          stopped at maxHeartbeats 20000, in «hex-reflect normalization»
+  virtual_subst  stopped at maxHeartbeats 20000, in «hex-reflect normalization»
+  nra            stopped at maxHeartbeats 20000, in «hex-reflect normalization»
+  cad            stopped at maxHeartbeats 20000, in «hex-reflect normalization»
+  not allowed by `methods`: univariate
+Try: each method has its own budget of maxHeartbeats. To give one method more, write `set_option maxHeartbeats 200000 in` before the declaration and call `rcf (method := .cad)`.
 -/
 #guard_msgs in
 set_option maxHeartbeats 20000 in
@@ -1180,11 +1106,8 @@ example : ∀ x : ℝ, (x ^ 2 + 1) ^ 3000 > 0 := by
 -- `n` (#11435).
 /--
 error: rcf: no method proved the goal.
-rcf: not allowed by `methods`
-psatz: failed: psatz: no Positivstellensatz certificate within the search budget
-virtual_subst: not allowed by `methods`
-nra: not allowed by `methods`
-cad: not allowed by `methods`
+  psatz  no Positivstellensatz certificate within the search budget
+  not allowed by `methods`: univariate, virtual_subst, nra, cad
 -/
 #guard_msgs in
 set_option maxHeartbeats 20000 in
@@ -1192,11 +1115,8 @@ example : ∀ x : ℝ, x ^ 5000 + 1 > 0 := by rcf (methods := [.psatz])
 
 /--
 error: rcf: no method proved the goal.
-rcf: not allowed by `methods`
-psatz: failed: psatz: no Positivstellensatz certificate within the search budget
-virtual_subst: not allowed by `methods`
-nra: not allowed by `methods`
-cad: not allowed by `methods`
+  psatz  no Positivstellensatz certificate within the search budget
+  not allowed by `methods`: univariate, virtual_subst, nra, cad
 -/
 #guard_msgs in
 set_option maxHeartbeats 20000 in

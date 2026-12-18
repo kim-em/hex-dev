@@ -248,6 +248,68 @@ def reifyQF (target : Expr) (params hyps : Array Expr) :
   let some h := r.qfProof? | throwError "nra: the goal body is not quantifier-free"
   return (qf, h, ← evalQF params.size qf)
 
+/-! ## Reporting a counterexample -/
+
+/-- The value of `p` at `q`. -/
+def evalAt (p : ZPoly) (q : Rat) : Rat :=
+  p.toArray.foldr (fun (c : Int) (v : Rat) => v * q + c) 0
+
+/-- The sign of `q`. -/
+def ratSign (q : Rat) : Int := if q < 0 then -1 else if q = 0 then 0 else 1
+
+/-- An approximation of the generator of `s`: the midpoint of its isolating interval after
+`fuel` bisections, which keep the sign change of its squarefree defining polynomial. -/
+def approxGenerator (s : LiteralSample) (fuel : Nat := 128) : Rat :=
+  let lo := s.lo.toRat
+  let hi := s.hi.toRat
+  let sl := ratSign (evalAt s.m lo)
+  if sl = 0 || sl = ratSign (evalAt s.m hi) then (lo + hi) / 2 else
+    go fuel sl lo hi
+where
+  go : Nat → Int → Rat → Rat → Rat
+    | 0, _, lo, hi => (lo + hi) / 2
+    | k + 1, sl, lo, hi =>
+      let mid := (lo + hi) / 2
+      let sm := ratSign (evalAt s.m mid)
+      if sm = 0 then mid else if sm = sl then go k sl mid hi else go k sl lo mid
+
+/-- `q` to six decimal places. -/
+def decimal (q : Rat) : String :=
+  let k := (q * 1000000 + 1 / 2).floor
+  let sign := if k < 0 then "-" else ""
+  let n := k.natAbs
+  let frac := toString (n % 1000000)
+  s!"{sign}{n / 1000000}.{"".pushn '0' (6 - frac.length)}{frac}"
+
+/-- Each coordinate of the sample `s` as a relation to its value: `= q` for a rational
+coordinate, and `≈ x` for an irrational one, evaluated at a bisection approximation of the
+generator and printed to six decimal places, or `is irrational` when its coefficients or the
+generator are large. The approximation is for reading only: nothing checks it, and a generator far from `0`
+can make its last digits wrong. -/
+def sampleValues (s : LiteralSample) : List String :=
+  s.coords.map fun (a, d) =>
+    if a.natDegree = 0 then s!"= {(a.coeff 0 : Rat) / d}"
+    else
+      -- Enough bisections that the error in `θ`, magnified by the coordinate's coefficients and
+      -- by its degree times the size of `θ`, stays below the last printed digit. Nothing
+      -- interrupts the exact arithmetic, so a coordinate that would need many is not
+      -- approximated.
+      let bits := a.toArray.foldl (fun b c => b + c.natAbs.log2 + 1) 0
+      let size := (max s.lo.toRat.floor.natAbs s.hi.toRat.ceil.natAbs).log2 + 1
+      let fuel := 64 + 2 * bits + 2 * a.natDegree * size
+      if fuel > 512 then "is irrational"
+      else s!"≈ {decimal (evalAt a (approxGenerator s fuel) / d)}"
+
+/-- The verdict of a model `cert` of the negated goal over `params`, naming the coordinates. -/
+def counterexample (params : Array Expr) (cert : ModelCert) : MetaM MessageData := do
+  if params.isEmpty then return m!"the search found a counterexample"
+  -- Binders introduced from the goal are inaccessible: name them as the goal does, unless that
+  -- name is shared, in which case the variable is printed as the context shows it.
+  let names ← params.mapM fun x => return (← x.fvarId!.getDecl).userName.eraseMacroScopes
+  let values := ((params.zip names).toList.zip (sampleValues cert.sample)).map fun ((x, n), v) =>
+    if (names.filter (· == n)).size == 1 then m!"{n} {v}" else m!"{x} {v}"
+  return m!"the search found a counterexample: {MessageData.joinSep values ", "}"
+
 /-- The real variables of the local context, in context order. -/
 def localReals : MetaM (Array Expr) := do
   let mut xs := #[]
@@ -295,10 +357,10 @@ def proveForall (goal : MVarId) (budget : Budget := {}) : MetaM Unit := do
       unless ← isDefEq (← inferType proof) target do
         throwError "nra: internal error: the proof does not match the goal"
       goal.assign proof
-    | .sat _ =>
-      if let some msg ← Reify.undecided? "nra" m!"the search found a counterexample" dropped then
-        throwError msg
-      throwError "nra: the goal is false; the search found a counterexample"
+    | .sat cert =>
+      let found ← counterexample params cert
+      if let some msg ← Reify.undecided? "nra" found dropped then throwError msg
+      throwError "nra: the goal is false; {found}"
     | .unknown reason => throwError "nra: failed: {reason}"
 
 /-- Rebuild the existential `t` over its last `n - i` real binders with witnesses

@@ -15,6 +15,8 @@ public section
 
 namespace Hex.RealTactic.Pi
 
+set_option rcf.times false
+
 public theorem square : ∀ x : ℝ, x ^ 2 + Real.pi > 0 := by rcf
 example : ∀ x : ℝ, x ^ 2 > Real.pi - 4 := by rcf
 example : ∀ x : ℝ, x ^ 2 + 1 / (Real.pi - 3) > 0 := by rcf
@@ -27,8 +29,10 @@ public theorem quadratic : ∀ x : ℝ, x ^ 2 - Real.pi * x + 3 > 0 := by rcf
 example : ∀ x : ℝ, Real.pi * x ^ 2 - 2 * x + 1 > 0 := by rcf
 
 -- Here `π ^ 2 / 4 > 2`, so the goal is false at `x = π / 2`.
-/-- error: rcf: the goal is false, so no other method was tried.
-rcf: failed: rcf: real-coefficient statement is false -/
+/--
+error: rcf: the goal is false, so no further method was tried.
+  univariate  real-coefficient statement is false
+-/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 - Real.pi * x + 2 > 0 := by rcf
 
@@ -37,12 +41,14 @@ example : ∀ x : ℝ, x ^ 2 - Real.pi * x + 2 > 0 := by rcf
 -- Purification makes `π` a variable with `3.14 < ρ₁ < 3.15`, which proves it.
 example : ∀ x : ℝ, x ^ 2 - Real.pi * x + 3 > 0 ∧ x ^ 2 + 1 > 0 := by rcf
 
-/-- error: rcf: no method proved the goal.
-rcf: failed: rcf: supplied bounds did not establish the goal
-psatz: not applicable: the goal is not polynomial: it contains Real.pi
-virtual_subst: not applicable: the goal is not polynomial: it contains Real.pi
-nra: not applicable: the goal is not polynomial: it contains Real.pi
-cad: not applicable: the goal is not polynomial: it contains Real.pi -/
+/--
+error: rcf: no method proved the goal.
+  univariate     supplied bounds did not establish the goal
+  psatz          not applicable: the goal is not polynomial: it contains Real.pi
+  virtual_subst  not applicable: the goal is not polynomial: it contains Real.pi
+  nra            not applicable: the goal is not polynomial: it contains Real.pi
+  cad            not applicable: the goal is not polynomial: it contains Real.pi
+-/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 - Real.pi * x + 3 > 0 ∧ x ^ 2 + 1 > 0 := by rcf (purify := false)
 
@@ -50,8 +56,10 @@ example : ∀ x : ℝ, x ^ 2 - Real.pi * x + 3 > 0 ∧ x ^ 2 + 1 > 0 := by rcf (
 -- `√2 + √3 < π` through `π < 3.143 < √2 + √3`.
 example : Real.pi < √10 := by rcf
 
-/-- error: rcf: the goal is false, so no other method was tried.
-rcf: failed: rcf: the closed comparison is false: it proves Real.pi < √2 + √3 -/
+/--
+error: rcf: the goal is false, so no further method was tried.
+  univariate  the closed comparison is false: it proves Real.pi < √2 + √3
+-/
 #guard_msgs in
 example : √2 + √3 < Real.pi := by rcf
 

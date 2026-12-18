@@ -343,6 +343,11 @@ def shape (target : Expr) : MetaM Shape := do
     if (← isReal d.type) && cache.vars.contains d.fvarId then params := params + 1
   return { s with params, aliased }
 
+/-- A non-polynomial term as the report names it: whole when it is closed, and by its head when
+it mentions a bound variable of the goal. -/
+def shownAtom (e : Expr) : MessageData :=
+  if e.hasLooseBVars then m!"{e.getAppFn}" else m!"{e}"
+
 /-- Why `m` cannot prove a goal of shape `s`, if it cannot. With `closed`, the univariate method
 accepts a goal without real quantifiers, which it proves under a dummy quantifier, when the goal
 has no real variables or a hypothesis may let it read them as coefficients. -/
@@ -356,19 +361,22 @@ def notApplicable (s : Shape) (closed : Bool := false) : Method → Option Messa
         some m!"the goal mentions {s.params} real variable(s) of the local context"
       else none
   | .nra =>
-      if let some e := s.atom then some m!"the goal is not polynomial: it contains {e}"
+      if let some e := s.atom then
+        some m!"the goal is not polynomial: it contains {shownAtom e}"
       else if s.nested || (s.block.any id && s.block.any (!·)) then
         some m!"it needs one block of quantifiers that are all `∀` or all `∃`"
       else if s.block.any (!·) && s.params != 0 then
         some m!"an existential goal may not mention real variables of the local context"
       else none
   | .psatz =>
-      if let some e := s.atom then some m!"the goal is not polynomial: it contains {e}"
+      if let some e := s.atom then
+        some m!"the goal is not polynomial: it contains {shownAtom e}"
       else if s.nested || s.block.any (!·) then
         some m!"it needs one block of `∀` quantifiers"
       else none
   | .virtualSubst | .cad =>
-      if let some e := s.atom then some m!"the goal is not polynomial: it contains {e}"
+      if let some e := s.atom then
+        some m!"the goal is not polynomial: it contains {shownAtom e}"
       else none
   | .auto => some m!"internal error: `auto` is not a method"
 
@@ -494,11 +502,11 @@ def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
   | .cad => Hex.CAD.Tactic.run
   | .auto => throwError "rcf: internal error: `auto` is not a method"
 
-/-- Run `m` with a fresh heartbeat budget, rolling back and returning its error if it fails,
-including a runtime error such as heartbeat exhaustion. Interrupts propagate. Unless `final`,
-the budget is finite even under `maxHeartbeats 0` (`bounded`). -/
+/-- Run `m` with a fresh heartbeat budget, rolling back and returning its error and its time in
+milliseconds if it fails, including a runtime error such as heartbeat exhaustion. Interrupts
+propagate. Unless `final`, the budget is finite even under `maxHeartbeats 0` (`bounded`). -/
 def attempt (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
-    (final : Bool) : TacticM (Option Exception) := do
+    (final : Bool) : TacticM (Option (Exception × Float)) := do
   let saved ← saveState
   let start ← IO.monoNanosNow
   let body := do traceLimit m.name; run m cfg stx hints
@@ -511,9 +519,9 @@ def attempt (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Ex
   let ms := ((← IO.monoNanosNow) - start).toFloat / 1e6
   if let some e := result then
     trace[rcf.dispatch] "{m.name}: failed in {ms} ms: {e.toMessageData}"
-  else
-    trace[rcf.dispatch] "{m.name}: proved in {ms} ms"
-  return result
+    return some (e, ms)
+  trace[rcf.dispatch] "{m.name}: proved in {ms} ms"
+  return none
 
 /-- How the methods' checked false verdicts begin, the univariate method's included. -/
 def falseVerdicts : List String :=
@@ -534,15 +542,179 @@ def constrained : TacticM Bool := withMainContext do
 /-- The methods tried again on a purified goal, in this order. -/
 def purifiedMethods : List Method := [.virtualSubst, .nra, .cad]
 
+/-! ## The report -/
+
+register_option rcf.times : Bool := {
+  defValue := true
+  descr := "show the time of each attempt that took a second or more in the report of `rcf` \
+    when no method proves the goal"
+}
+
+/-- The name of a method in the report. The univariate method, run by `rcf` itself, is named
+for what it does. -/
+def Method.label : Method → String
+  | .rcf => "univariate"
+  | m => m.name
+
+/-- The constructor that pins a method, as written in `rcf (method := …)`. -/
+def Method.pin : Method → String
+  | .auto => ".auto"
+  | .rcf => ".rcf"
+  | .psatz => ".psatz"
+  | .virtualSubst => ".virtualSubst"
+  | .nra => ".nra"
+  | .cad => ".cad"
+
+/-- How a failed attempt ended. -/
+inductive Ending where
+  /-- A false verdict. -/
+  | falsified
+  /-- Heartbeat exhaustion. -/
+  | heartbeats
+  /-- A limit that no option raises (an uninterruptible-evaluation guard). -/
+  | fixedLimit
+  /-- The goal compares values that are not real. -/
+  | notReal
+  /-- Any other failure. -/
+  | other
+  deriving BEq, Inhabited
+
+/-- One line of the report: a method, what happened, and the time of the attempt. -/
+structure Row where
+  label : String
+  text : String
+  ending : Ending := .other
+  ms : Option Float := none
+  /-- The text leaves out detail that the pinned method reports. -/
+  shortened : Bool := false
+  deriving Inhabited
+
+/-- The text after the first occurrence of `pre` in `s`, if any. -/
+def after? (s pre : String) : Option String :=
+  match s.splitOn pre with
+  | _ :: rest@(_ :: _) => some (pre.intercalate rest)
+  | _ => none
+
+/-- `s` without the prefix `pre`, if it has it. -/
+def dropPrefix (s pre : String) : String :=
+  if s.startsWith pre then String.ofList (s.toList.drop pre.length) else s
+
+/-- `s` up to the first occurrence of `pre`, and whether it occurs. -/
+def before (s pre : String) : String × Bool :=
+  match s.splitOn pre with
+  | a :: _ :: _ => (a, true)
+  | _ => (s, false)
+
+/-- The text of a method's error after the method's name and the `failed: ` and
+`real-formula: ` heads that its own error and the shared reifier's put before the reason. -/
+def reason (m : Method) (msg : String) : String :=
+  dropPrefix (dropPrefix (dropPrefix msg s!"{m.name}: ") "failed: ") "real-formula: "
+
+/-- The comparison a non-real-comparison reason names, after its first line. -/
+def notRealComparison? (text : String) : Option String :=
+  if text.startsWith "comparisons must have real operands" ||
+      text.startsWith "comparison operand is not real" then
+    some ((after? text "\n").getD "").trimAscii.toString
+  else none
+
+/-- The row of a failed attempt of `m` with error `e`, whose message is `msg`. The method's
+name, repeated at the head of its own message, is dropped. A false verdict is recognized first,
+by how it begins, so that nothing it quotes changes its category. A heartbeat stop is one
+phrase; a typeclass-synthesis timeout, which has its own option, keeps Lean's message. A reason
+whose first line says that a limit named as an uninterruptible-evaluation guard was exceeded or
+exhausted is a fixed limit.
+`virtual_subst` keeps only why its first route declined. -/
+def failedRow (m : Method) (e : Exception) (msg : String) (ms : Float) : CoreM Row := do
+  let row : Row := { label := m.label, text := "", ms := some ms }
+  if falseVerdicts.any (msg.startsWith ·) then
+    return { row with text := dropPrefix msg s!"{m.name}: ", ending := .falsified }
+  let mut text := reason m msg
+  let timeout := text.startsWith "(deterministic) timeout" ||
+    text.startsWith "(kernel) deterministic timeout"
+  if (e.isMaxHeartbeat || timeout) && (msg.splitOn "synthInstance.maxHeartbeats").length == 1 then
+    -- Under `maxHeartbeats 0`, an attempt that stops ran with a finite allowance (`bounded`).
+    -- Otherwise the kernel reads the `maxHeartbeats` option, which a tactic-level `set_option`
+    -- can set apart from the elaborator's limit.
+    let option := maxHeartbeats.get (← getOptions)
+    let current := (← read).maxHeartbeats
+    let max := if current == 0 then
+        s!"its allowance of {Hex.Reflect.defaultMaxHeartbeats} under maxHeartbeats 0"
+      else if text.startsWith "(kernel)" && option != 0 then s!"maxHeartbeats {option}"
+      else s!"maxHeartbeats {current / 1000}"
+    -- Where it stopped, as Lean's message names it: the stage that last polled for heartbeats.
+    let stage := match after? text "timeout at `" with
+      | some rest => match rest.splitOn "`" with
+        | name :: _ :: _ => s!", in {name}"
+        | _ => ""
+      | none => ""
+    return { row with text := s!"stopped at {max}{stage}", ending := .heartbeats }
+  if (notRealComparison? text).isSome then
+    return { row with text, ending := .notReal }
+  let mut shortened := false
+  if m == .virtualSubst then
+    let (first, cut) := before text "; residual prefix"
+    text := first
+    shortened := cut
+    -- The first route's reason opens with its constructor name, as in `degreeExceeded: `.
+    if let some (tag :: rest@(_ :: _)) := some (text.splitOn ": ") then
+      if tag.all Char.isAlpha then text := ": ".intercalate rest
+  let guard := "(uninterruptible-evaluation guard)"
+  let head := (text.splitOn "\n").headD ""
+  if (head.splitOn guard).length > 1 &&
+      ((head.splitOn " exceeded").length > 1 || (head.splitOn " exhausted").length > 1) &&
+      !text.startsWith "could not decide" then
+    let fixed := "(fixed limit)".intercalate (text.splitOn guard)
+    return { row with text := fixed, ending := .fixedLimit }
+  return { row with text, shortened }
+
+/-- Seconds, to one decimal. -/
+def seconds (ms : Float) : String :=
+  let t := (ms / 100).round.toUInt64.toNat
+  s!"{t / 10}.{t % 10} s"
+
+/-- Render rows, method names aligned, continuation lines indented under the text. With
+`times`, an attempt that took a second or more shows its time. -/
+def renderRows (times : Bool) (rows : Array Row) : String :=
+  let width := rows.foldl (fun w r => max w r.label.length) 0
+  let pad := "".pushn ' ' (width + 4)
+  "\n".intercalate <| rows.toList.map fun r =>
+    let time := match r.ms with
+      | some ms => if times && ms ≥ 1000 then s!" ({seconds ms})" else ""
+      | none => ""
+    let text := ("\n" ++ pad).intercalate (r.text.splitOn "\n")
+    s!"  {r.label.pushn ' ' (width - r.label.length)}  {text}{time}"
+
+/-- The advice for a report whose rows are `rows`: how to give one method more heartbeats, and
+how to see a shortened message in full. -/
+def advice (rows : Array Row) (methods : Array (Method × Row)) : CoreM (Array String) := do
+  let mut lines := #[]
+  if let some (m, _) := methods.reverse.find? (·.2.ending == .heartbeats) then
+    let current := (← read).maxHeartbeats / 1000
+    let max := Nat.max current (maxHeartbeats.get (← getOptions))
+    lines := lines.push <| if current == 0 then
+      s!"Try: under maxHeartbeats 0 all but one of the methods `rcf` tries get a finite \
+        allowance. `rcf (method := {m.pin})` runs that method alone."
+    else
+      s!"Try: each method has its own budget of maxHeartbeats. To give one \
+        method more, write `set_option maxHeartbeats {10 * max} in` before the declaration and \
+        call `rcf (method := {m.pin})`."
+  else if !rows.isEmpty && rows.all (·.ending == .fixedLimit) then
+    lines := lines.push "No option raises a fixed limit; only a smaller statement of the goal \
+      can fit under it."
+  if let some (m, _) := methods.find? (·.2.shortened) then
+    lines := lines.push s!"`rcf (method := {m.pin})` reports the full reason."
+  return lines
+
 /-- Try the polynomial methods on the purified main goal (`Purify.purify`). Returns `none` when
-one proved it, and otherwise the report lines of the attempts, none when nothing was purified. A
-failure on the purified goal never decides the original goal: the purified goal can generalize
-opaque terms, and the methods may drop hypotheses, so a false verdict there is reported as
-undecided. Hints are purified with the goal, and `virtual_subst` receives them together with the
-constraints. Under `maxHeartbeats 0` its last attempt runs without a limit only if
-`finalAllowed`, that is, when no method applied to the original goal. -/
+one proved it, and otherwise the head line naming the purified terms and the rows of the
+attempts, or `some ("", #[])` when nothing was purified. A failure on the purified goal never
+decides the original goal: the purified goal can generalize opaque terms, and the methods may
+drop hypotheses, so a false verdict there is reported as undecided. Hints are purified with the
+goal, and `virtual_subst` receives them together with the constraints. Under `maxHeartbeats 0`
+its last attempt runs without a limit only if `finalAllowed`, that is, when no method applied to
+the original goal. -/
 def purified (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
-    (finalAllowed : Bool) : TacticM (Option (Array MessageData)) := do
+    (finalAllowed : Bool) : TacticM (Option (String × Array (Method × Row))) := do
   let saved ← saveState
   -- Purification and its shape scan come before the purified attempts. They are bounded
   -- unless the last of those attempts is the final one, which cannot run without them.
@@ -551,33 +723,35 @@ def purified (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
     traceLimit "purification"
     let some r ← Purify.purify (← getMainGoal) hints | return none
     return some (r, ← r.goal.withContext do shape (← r.goal.getType))
-  let some (r, s) := purifiedShape | return some #[]
+  let some (r, s) := purifiedShape | return some ("", #[])
   replaceMainGoal [r.goal]
   let hints := r.hints.map (· ++ r.hyps.map Expr.fvar)
-  let lines ← r.goal.withContext do
-    let head := s!"purified: {", ".intercalate (r.entries.toList.map (·.shown))}\
+  let result ← r.goal.withContext do
+    let head := s!"{", ".intercalate (r.entries.toList.map (·.shown))}\
       {if r.exact then "" else " (opaque terms generalized)"}"
-    trace[rcf.dispatch] head
-    let mut lines := #[m!"{head}"]
+    trace[rcf.dispatch] "purified: {head}"
+    let mut rows := #[]
     let last := (purifiedMethods.filter fun m =>
       cfg.methods.contains m && (notApplicable s false m).isNone).getLast?
     for m in purifiedMethods do
       unless cfg.methods.contains m do continue
       if let some why := notApplicable s false m then
         trace[rcf.dispatch] "{m.name} after purification: not applicable: {why}"
-        lines := lines.push m!"{m.name} after purification: not applicable: {why}"
+        let why ← (← addMessageContext why).toString
+        rows := rows.push (m, { label := m.label, text := s!"not applicable: {why}" })
         continue
       match ← attempt m cfg stx hints (final := finalAllowed && last == some m) with
       | none => return none
-      | some e =>
+      | some (e, ms) =>
           let msg ← (← addMessageContext e.toMessageData).toString
-          lines := lines.push <| if falseVerdicts.any (fun v => msg.startsWith v) then
-            m!"{m.name} after purification: could not decide: the formula it read from the \
-              purified goal is false, which does not decide the goal"
-          else m!"{m.name} after purification: failed: {msg}"
-    return some lines
-  if lines.isSome then saved.restore (restoreInfo := true)
-  return lines
+          let row ← failedRow m e msg ms
+          rows := rows.push <| (m, if row.ending == .falsified then
+            { row with text := "the formula it read from the purified goal is false, which \
+              does not decide the goal" }
+          else row)
+    return some (head, rows)
+  if result.isSome then saved.restore (restoreInfo := true)
+  return result
 
 /-- The front-end: run the pinned method, or try the applicable allowed methods in order.
 
@@ -596,44 +770,89 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
   trace[rcf.dispatch] "shape: block {s.block}, nested {s.nested}, {s.binders} binder(s), \
     {s.params} parameter(s), non-polynomial term {atom}"
   let decisive := hints.isNone && !(← constrained)
-  let mut report : Array MessageData := #[]
+  let times := rcf.times.get (← getOptions)
+  let mut tried : Array (Method × Row) := #[]
+  let mut skipped : Array Row := #[]
+  let mut disallowed : Array String := #[]
   -- Under `maxHeartbeats 0` only the last attempt runs without a limit: the last applicable
   -- method below, or, when none applies, the last on the purified goal.
-  let tried := order.filter fun m => cfg.methods.contains m && (notApplicable s cfg.purify m).isNone
-  let last := tried.getLast?
+  let applicable := order.filter fun m =>
+    cfg.methods.contains m && (notApplicable s cfg.purify m).isNone
+  let last := applicable.getLast?
   for m in order do
     unless cfg.methods.contains m do
       trace[rcf.dispatch] "{m.name}: not allowed by `methods`"
-      report := report.push m!"{m.name}: not allowed by `methods`"
+      disallowed := disallowed.push m.label
       continue
     if let some why := notApplicable s cfg.purify m then
       trace[rcf.dispatch] "{m.name}: not applicable: {why}"
-      report := report.push m!"{m.name}: not applicable: {why}"
+      let why ← withMainContext do (← addMessageContext why).toString
+      skipped := skipped.push { label := m.label, text := s!"not applicable: {why}" }
       continue
     match ← attempt m cfg stx hints (final := last == some m) with
     | none => return
-    | some e =>
+    | some (e, ms) =>
         let msg ← (← addMessageContext e.toMessageData).toString
-        report := report.push m!"{m.name}: failed: {msg}"
-        if decisive && falseVerdicts.any (fun v => msg.startsWith v) then
-          throwError "rcf: the goal is false, so no other method was tried.\n\
-            {MessageData.joinSep report.toList "\n"}"
+        let row ← failedRow m e msg ms
+        tried := tried.push (m, row)
+        if row.ending == .falsified && decisive then
+          throwError "rcf: the goal is false, so no further method was tried.\n\
+            {renderRows times (tried.map (·.2))}"
+  let footer := if disallowed.isEmpty then "" else
+    s!"\n  not allowed by `methods`: {", ".intercalate disallowed.toList}"
+  let mut after : Option (String × Array (Method × Row)) := none
   if cfg.purify && purifiedMethods.any cfg.methods.contains then
     -- A fresh heartbeat budget, as for each attempt: the methods above may have used the
     -- tactic's whole budget before timing out. A failure of purification itself, heartbeat
     -- exhaustion included, keeps the report of the attempts above.
     let saved ← saveState
+    let start ← IO.monoNanosNow
     let lines ← tryCatchRuntimeEx
-        (withCurrHeartbeats (purified cfg stx hints (finalAllowed := tried.isEmpty))) fun e => do
+        (withCurrHeartbeats (purified cfg stx hints (finalAllowed := applicable.isEmpty)))
+        fun e => do
       if e.isInterrupt then throw e
       saved.restore (restoreInfo := true)
       let msg ← (← addMessageContext e.toMessageData).toString
       trace[rcf.dispatch] "purification: failed: {msg}"
-      pure (some #[m!"purification: failed: {msg}"])
+      let ms := ((← IO.monoNanosNow) - start).toFloat / 1e6
+      let row ← failedRow .auto e msg ms
+      pure (some ("", #[(.auto, { row with label := "purification" })]))
     match lines with
     | none => return
-    | some lines => report := report ++ lines
-  throwError "rcf: no method proved the goal.\n{MessageData.joinSep report.toList "\n"}"
+    | some (head, rows) => if !rows.isEmpty then after := some (head, rows)
+  -- A goal that no method reads as a comparison of reals, and on which purification tried no
+  -- method.
+  if after.isNone && !tried.isEmpty && tried.all (·.2.ending == .notReal) then
+    -- The reifier's message names the whole comparison; the univariate method's, one operand.
+    let reifier := tried.filter fun r =>
+      (r.2.text.splitOn "comparisons must have real operands").length > 1
+    let shown := ((reifier ++ tried).findSome? (notRealComparison? ·.2.text)).getD ""
+    throwError "rcf: the goal has a comparison whose sides are not real numbers, which no \
+      method reads:\
+      {indentD shown}\nIf the hypotheses are contradictory, try `exfalso` and then `rcf`."
+  let rows := tried.map (·.2)
+  let stopped := (tried ++ (after.map (·.2)).getD #[]).filter (·.2.ending == .heartbeats)
+  let header := if stopped.isEmpty then "rcf: no method proved the goal."
+    else s!"rcf: no method proved the goal; {stopped.size} \
+      {if stopped.size == 1 then "attempt" else "attempts"} ran out of heartbeats."
+  let mut out := s!"{header}\n{renderRows times (rows ++ skipped)}{footer}"
+  -- A false verdict of `virtual_subst` is diagnostic only: name another method's when there is one.
+  let falsified := tried.filter (·.2.ending == .falsified)
+  if let some (m, _) := (falsified.find? (·.1 != .virtualSubst)).orElse fun _ => falsified[0]? then
+    out := out ++ s!"\nThe goal may be false: {m.label} reports a false verdict under the \
+      hypotheses it reads. With hypotheses or hints, `rcf` does not take one method's false \
+      verdict as final."
+  if let some (head, prows) := after then
+    out := out ++ if head.isEmpty then s!"\n{renderRows times (prows.map (·.2))}" else
+      s!"\nAfter purification ({head}):\n{renderRows times (prows.map (·.2))}"
+    if prows.any (·.2.ending == .falsified) then
+      out := out ++ "\nTry: state what the proof needs about the purified terms as hypotheses, \
+        with `have`, and run `rcf` again without hints: the methods then use them, purified with \
+        the goal."
+  -- A pinned method runs on the original goal, so the advice names only those attempts.
+  let advised ← advice rows tried
+  for line in advised do out := out ++ s!"\n{line}"
+  throwError out
 
 /-- Prove a real-arithmetic goal with the cheapest decision procedure that applies: the
 univariate `rcf`, `psatz`, `virtual_subst`, `nra` or `cad`, falling through to the next when one

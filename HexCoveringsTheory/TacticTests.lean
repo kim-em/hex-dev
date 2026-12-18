@@ -49,7 +49,7 @@ example (n : Nat) (hn : n = 0) (x : ℝ) (hx : x * x < 0) : x > 5 := by nra
 #guard_msgs in
 example (x : ℝ) : ∃ y : ℝ, y > x := by nra
 
-/-- error: nra: the goal is false; the search found a counterexample -/
+/-- error: nra: the goal is false; the search found a counterexample: x = 0 -/
 #guard_msgs in
 example : ∀ x : ℝ, x * x > 0 := by nra
 
@@ -76,7 +76,7 @@ example : ∀ a : ℝ, a ^ 2025 < 1 → a > 2 → a < 0 := by nra
 
 -- A false verdict reached without a dropped hypothesis leaves the goal undecided.
 /--
-error: nra: could not decide the goal: without the hypotheses it did not use, the search found a counterexample. The goal may hold under them. Not used:
+error: nra: could not decide the goal: without the hypotheses it did not use, the search found a counterexample: x = 0. The goal may hold under them. Not used:
 h : |x| < 1
   unsupported polynomial expression: `abs` is not a polynomial operation
     |x|

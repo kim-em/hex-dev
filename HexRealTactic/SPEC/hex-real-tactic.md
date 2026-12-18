@@ -181,17 +181,66 @@ method must be added there. An undecided verdict is not in
 (`falseVerdicts`). A verdict whose wording changes is treated as an ordinary
 failure, so the only cost is the remaining attempts.
 
-When every method fails or is skipped, the error has one line per method in
-dispatch order:
+When every method fails or is skipped, the error has a header, one row per
+attempted method in dispatch order, a row per method whose shape test
+failed, one line for the methods that `methods` excludes, and then any
+advice:
 
 ```
-rcf: no method proved the goal.
-rcf: not applicable: it needs exactly one quantified real variable, and the goal has 2
-psatz: failed: <the method's error>
-virtual_subst: failed: <the method's error>
-nra: not allowed by `methods`
-cad: failed: <the method's error>
+rcf: no method proved the goal; 2 attempts ran out of heartbeats.
+  psatz          <reason>
+  nra            stopped at maxHeartbeats 200000, in nra (31.0 s)
+  cad            stopped at maxHeartbeats 200000, in whnf (40.2 s)
+  univariate     not applicable: it needs exactly one quantified real variable, and the goal has 2
+  not allowed by `methods`: virtual_subst
+Try: each method has its own budget of maxHeartbeats. To give one method more, write `set_option maxHeartbeats 2000000 in` before the declaration and call `rcf (method := .cad)`.
 ```
+
+A row's reason is the method's own error without the method's name and the
+`failed: ` and `real-formula: ` heads. The report rewrites it in four cases:
+
+* a heartbeat stop (Lean's maximum-heartbeats error, from elaboration or the
+  kernel) becomes `stopped at maxHeartbeats N`, with the stage Lean's message
+  names; N is the kernel's own limit for a kernel timeout. Under
+  `maxHeartbeats 0` it reads `stopped at its allowance of N under maxHeartbeats
+  0`, since there all attempts but one have a finite allowance. A
+  typeclass-synthesis timeout, governed by
+  `synthInstance.maxHeartbeats`, keeps Lean's message;
+* a reason whose first line says that a limit named as an
+  uninterruptible-evaluation guard was exceeded or exhausted calls it
+  `(fixed limit)`;
+* `virtual_subst` keeps only why its first route declined, without the
+  reason's constructor name; the report then says that the pinned method
+  gives the full reason;
+* a false verdict on the purified goal reads as not deciding the goal.
+
+The univariate method is named `univariate`. An attempt that took a second or
+more shows its time, unless the option `rcf.times` is `false`. The advice is:
+
+* when an attempt on the original goal stopped at its heartbeats, the
+  command-level `set_option maxHeartbeats` with ten times the budget, for the
+  last such method pinned. A tactic-level `set_option maxHeartbeats` does not
+  change the limit of the running declaration. Under `maxHeartbeats 0`, the
+  advice is that method pinned, which runs it alone;
+* when every attempt stopped at a fixed limit, that no option raises it;
+* when an attempt reported a false verdict that did not end dispatch, that the
+  goal may be false, naming a method other than `virtual_subst` when there is
+  one, since that method's false verdict is diagnostic only;
+* after purification with a false verdict on the purified goal, to state the
+  facts the proof needs about the purified terms with `have`.
+
+When every attempted method reports a comparison that is not between real
+numbers, and purification adds nothing to the report (nothing was purified,
+or `methods` allows no method after purification), the error is that single
+fact, with what the methods name of the comparison, and suggests `exfalso` for
+contradictory hypotheses. Otherwise the report is the usual one.
+
+A false verdict that ends dispatch has the header `rcf: the goal is false, so
+no further method was tried.` and the rows of the attempts so far. The false
+verdict of `nra` on a universal goal names its model of the negated goal:
+exact values for rational coordinates and six-decimal approximations,
+`≈`, for irrational ones, which nothing checks; an irrational coordinate with
+large coefficients, or of a large generator, is reported only as irrational.
 
 ## Purification
 
@@ -201,7 +250,7 @@ again on the result, those of them that `methods` allows; with none allowed,
 it does not purify. `(purify := false)` turns this off, together with the
 closed-goal rule below. Purification runs with a fresh heartbeat budget. If
 it fails, heartbeat exhaustion included, the report of the attempts before
-it is kept and gains the line `purification: failed: <the error>`.
+it is kept and gains a row `purification` with the error.
 
 Each real term outside the grammar of the shared reifier becomes a fresh real
 variable `ρᵢ`, with a hypothesis stating its defining constraint. The terms
@@ -303,15 +352,15 @@ A proof of the purified goal proves the original goal by instantiating each
 `ρᵢ` with its term; the methods still close it only through their own
 certificates. A failure after purification never decides the original goal,
 since opaque terms are generalized and methods drop hypotheses. A false
-verdict there is reported as `could not decide`. The error gains the lines
+verdict there does not decide the goal. The error gains the lines
 
 ```
-purified: ρ₁ := 1 / x, ρ₂ := √(x + 1)
-virtual_subst after purification: failed: <the method's error>
-nra after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal
+After purification (ρ₁ := 1 / x, ρ₂ := √(x + 1)):
+  virtual_subst  <the method's reason>
+  nra            the formula it read from the purified goal is false, which does not decide the goal
 ```
 
-with `(opaque terms generalized)` after the first line when an opaque term
+with `(opaque terms generalized)` inside the parentheses when an opaque term
 was replaced.
 
 A goal without real quantifiers, such as `√2 < 1.4143`, `3 < π`, or
