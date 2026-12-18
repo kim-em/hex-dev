@@ -687,6 +687,10 @@ partial def produceLoop {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) 
     if let some i := cs.firstOr then
       let some (.or p q) := cs.get? i | return none
       return ← both i (cs.expandAt neSplit i p) (.expand n cs i q) work splits
+    if let some i := firstIff cs.toList then
+      let some (.iff p q) := cs.get? i | return none
+      return ← both i (cs.expandAt neSplit i (.and p q))
+        (.expand n cs i (.and (nnf false p) (nnf false q))) work splits
     if let some i := nextNe cs then
       let some (.atom p .ne) := cs.get? i | return none
       return ← both i (cs.set neSplit i (.atom p .lt)) (.set n cs i (.atom p .gt)) work splits
@@ -720,37 +724,49 @@ def produceAux {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : Lis
   produceLoop tick n opts [.start n cs]
     [] work splits skipRecheck
 
-/-- Whether a formula in negation normal form has a non-strict linear atom, which the search
-with degeneracy splits may split, also after splitting a disjunction. -/
-def weak : Formula → Bool
+/-- Whether a formula in negation normal form has a linear atom that is non-strict, or, if
+`both`, strict: inside a biconditional an atom also occurs negated, as after splitting it. -/
+def weakIn (both : Bool) : Formula → Bool
   | .atom p .ge | .atom p .le => degree (MvPoly.Kernel.normalize p) ≤ 1
-  | .and p q | .or p q => weak p || weak q
+  | .atom p .lt | .atom p .gt => both && degree (MvPoly.Kernel.normalize p) ≤ 1
+  | .and p q | .or p q => weakIn both p || weakIn both q
+  | .iff p q => weakIn true p || weakIn true q
   | _ => false
 
-/-- Whether `weak` holds of some formula of `todo`, read in order, at constant native stack
+/-- Whether a formula in negation normal form has a non-strict linear atom, which the search
+with degeneracy splits may split, also after splitting a disjunction or a biconditional. -/
+def weak (φ : Formula) : Bool := weakIn false φ
+
+/-- Whether `weakIn` holds of some formula of `todo`, read in order, at constant native stack
 (`weakGo_cons`). -/
-def weakGo : List Formula → Bool
+def weakGo : List (Bool × Formula) → Bool
   | [] => false
-  | .atom p .ge :: todo | .atom p .le :: todo =>
+  | (_, .atom p .ge) :: todo | (_, .atom p .le) :: todo =>
     degree (MvPoly.Kernel.normalize p) ≤ 1 || weakGo todo
-  | .and p q :: todo | .or p q :: todo => weakGo (p :: q :: todo)
+  | (both, .atom p .lt) :: todo | (both, .atom p .gt) :: todo =>
+    (both && degree (MvPoly.Kernel.normalize p) ≤ 1) || weakGo todo
+  | (both, .and p q) :: todo | (both, .or p q) :: todo => weakGo ((both, p) :: (both, q) :: todo)
+  | (_, .iff p q) :: todo => weakGo ((true, p) :: (true, q) :: todo)
   | _ :: todo => weakGo todo
-termination_by todo => (todo.map fun φ => 2 * sizeOf φ + 1).sum
+termination_by todo => (todo.map fun c => 2 * sizeOf c.2 + 1).sum
 decreasing_by all_goals (simp_wf; try omega)
 
-theorem weakGo_cons : ∀ (φ : Formula) (todo : List Formula),
-    weakGo (φ :: todo) = (weak φ || weakGo todo)
-  | .atom _ .ge, _ | .atom _ .le, _ => by rw [weakGo]; rfl
-  | .atom _ .eq, _ | .atom _ .ne, _ | .atom _ .lt, _ | .atom _ .gt, _ | .tt, _ | .ff, _
-  | .not _, _ | .iff _ _, _ => by simp [weakGo, weak]
-  | .and p q, todo | .or p q, todo => by
-    rw [weakGo, weakGo_cons p, weakGo_cons q, weak, Bool.or_assoc]
+theorem weakGo_cons : ∀ (both : Bool) (φ : Formula) (todo : List (Bool × Formula)),
+    weakGo ((both, φ) :: todo) = (weakIn both φ || weakGo todo)
+  | _, .atom _ .ge, _ | _, .atom _ .le, _ | _, .atom _ .lt, _ | _, .atom _ .gt, _ => by
+    rw [weakGo]; rfl
+  | _, .atom _ .eq, _ | _, .atom _ .ne, _ | _, .tt, _ | _, .ff, _ | _, .not _, _ => by
+    simp [weakGo, weakIn]
+  | both, .and p q, todo | both, .or p q, todo => by
+    rw [weakGo, weakGo_cons both p, weakGo_cons both q, weakIn, Bool.or_assoc]
+  | _, .iff p q, todo => by
+    rw [weakGo, weakGo_cons true p, weakGo_cons true q, weakIn, Bool.or_assoc]
 
 /-- `weak` at constant native stack (`weak_eq_weakImpl`). -/
-@[inline] def weakImpl (φ : Formula) : Bool := weakGo [φ]
+@[inline] def weakImpl (φ : Formula) : Bool := weakGo [(false, φ)]
 
 @[csimp] theorem weak_eq_weakImpl : @weak = @weakImpl := by
-  funext φ; simp [weakImpl, weakGo_cons, weakGo]
+  funext φ; simp [weak, weakImpl, weakGo_cons, weakGo]
 
 /-- A Positivstellensatz refutation of the conjunct list `cs` of arity `n`, if one is found
 within the options' budget: first without degeneracy splits, then, if that fails and a
