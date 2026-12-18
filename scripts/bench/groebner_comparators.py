@@ -46,7 +46,9 @@ Routes:
 from __future__ import annotations
 
 import hashlib
+import json
 import re
+import struct
 import subprocess
 from pathlib import Path
 
@@ -279,6 +281,61 @@ def monic(poly, p):
     return sorted((powers, c * inverse % p) for powers, c in poly), True
 
 
+class Unrepresentable(ValueError):
+    """A basis term that `CompactBasis` cannot hold exactly."""
+
+
+class CompactBasis:
+    """A canonical basis held as one byte string per polynomial.
+
+    Each polynomial's terms are sorted as `canonical` sorts them and packed as
+    fixed-width big-endian fields: one unsigned 32-bit field per exponent and an
+    unsigned 64-bit coefficient. Every exponent vector has `variables` entries,
+    so comparing two packed polynomials as bytes compares them as `canonical`'s
+    lists of `(exponents, coefficient)` pairs, and sorting the packed strings
+    gives `canonical`'s polynomial order. `digest()` is the SHA-256 of
+    `json.dumps(canonical(basis), separators=(",", ":"))`, encoded one polynomial
+    at a time. A term outside those fields raises `Unrepresentable`.
+    """
+
+    def __init__(self, variables):
+        if type(variables) is not int or variables < 0:
+            raise Unrepresentable("variable count")
+        self.variables = variables
+        self.term = struct.Struct(f">{variables}IQ")
+        self.polynomials = []
+
+    def add(self, terms):
+        """Add one polynomial given as `(exponents, coefficient)` pairs; a zero polynomial is dropped."""
+        n, rows = self.variables, []
+        for powers, c in terms:
+            if (len(powers) != n or type(c) is not int or not 0 <= c < 1 << 64
+                    or not all(type(e) is int and 0 <= e < 1 << 32 for e in powers)):
+                raise Unrepresentable("term outside the packed fields")
+            rows.append((tuple(powers), c))
+        if rows:
+            rows.sort()
+            self.polynomials.append(b"".join(self.term.pack(*powers, c) for powers, c in rows))
+
+    def __len__(self):
+        return len(self.polynomials)
+
+    def encode(self, packed):
+        """`json.dumps` of one canonical polynomial, compact separators."""
+        return ("[" + ",".join("[[" + ",".join(map(str, t[:-1])) + "]," + str(t[-1]) + "]"
+                               for t in self.term.iter_unpack(packed)) + "]").encode()
+
+    def digest(self):
+        self.polynomials.sort()
+        digest = hashlib.sha256(b"[")
+        for i, packed in enumerate(self.polynomials):
+            if i:
+                digest.update(b",")
+            digest.update(self.encode(packed))
+        digest.update(b"]")
+        return digest.hexdigest()
+
+
 def parse(name, stdout_path, basis_path, case, threads):
     """Canonical complete basis and any comparator-reported extras."""
     from scripts.oracle.groebner_singular import polynomial
@@ -376,6 +433,76 @@ def parse(name, stdout_path, basis_path, case, threads):
             basis.append(f)
     extras["monic_normalized"] = scaled
     return sorted(basis), extras
+
+
+def msolve_compact(basis_path, n, p):
+    """msolve's basis read line by line into a `CompactBasis`, with `parse`'s checks.
+
+    `parse` joins every non-comment line, so a polynomial may span lines and
+    only the commas between polynomials separate them; neither the text nor the
+    parsed polynomials are held whole here."""
+    from scripts.oracle.groebner_singular import polynomial
+    header, basis, scaled, count = {}, CompactBasis(n), 0, 0
+    pending, started = "", False
+
+    def element(text):
+        nonlocal scaled, count
+        stripped = text.strip()
+        assert stripped and not stripped.endswith(("+", "-", "*", "^")), "malformed msolve polynomial"
+        f = polynomial(text, n, p)
+        count += 1
+        if f:
+            f, changed = monic(f, p)
+            scaled += changed
+            basis.add(f)
+
+    with open(basis_path, newline=None) as stream:
+        for line in stream:
+            line = line[:-1] if line.endswith("\n") else line
+            if len(line.splitlines()) > 1:
+                raise Unrepresentable("line separator other than a newline")
+            if line.startswith("#"):
+                if ":" in line:
+                    key, _, value = line.partition(":")
+                    header[key.strip("# ")] = value.strip()
+                continue
+            if not started:
+                line = (pending + line).lstrip()
+                pending = ""
+                if not line:
+                    continue
+                assert line.startswith("["), "invalid msolve output"
+                started, line = True, line[1:]
+            pending += line
+            *texts, pending = pending.split(",")
+            for text in texts:
+                element(text)
+    rest = pending.rstrip()
+    assert started and rest.endswith("]:"), "invalid msolve output"
+    rest = rest[:-2]
+    if count or rest.strip():
+        element(rest)
+    assert header.get("field characteristic") == str(p), "msolve field differs"
+    assert header.get("variable order") == ", ".join(f"x{i}" for i in range(n)), (
+        "msolve variable order differs")
+    assert header.get("monomial order") == "graded reverse lexicographical", "msolve order differs"
+    length = re.fullmatch(r"(\d+) elements?( sorted.*)?", header.get("length of basis", ""))
+    assert length, "msolve basis length missing"
+    assert count == int(length[1]), "msolve basis length differs from its header"
+    return basis, {"monic_normalized": scaled}
+
+
+def parse_compact(name, stdout_path, basis_path, case, threads):
+    """`parse`, with msolve's basis streamed into a `CompactBasis` of the same digest.
+
+    Any output the streamed reader does not accept is parsed again by `parse`,
+    so invalid outputs fail with `parse`'s error."""
+    if name == "msolve":
+        try:
+            return msolve_compact(basis_path, case["variables"], case["p"])
+        except (ValueError, TypeError, KeyError, AssertionError, IndexError):
+            pass
+    return parse(name, stdout_path, basis_path, case, threads)
 
 
 def ldd(binary):

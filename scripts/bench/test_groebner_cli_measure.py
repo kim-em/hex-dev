@@ -162,3 +162,163 @@ class BasisDigestTests(unittest.TestCase):
             tracemalloc.stop()
         # The previous path (canonical copy plus one encoded string) added about one parsed output.
         self.assertLess(extra, parsed // 10)
+
+
+class StreamedDigestTests(unittest.TestCase):
+    """Streamed readers give the whole-parse digest without holding the output whole."""
+
+    @staticmethod
+    def basis(seed, polys, terms, n=6, p=2147483647):
+        import random
+        rng = random.Random(seed)
+        return [[[[rng.randrange(4) for _ in range(n)], rng.randrange(p)] for _ in range(rng.randrange(terms + 1))]
+                for _ in range(polys)]
+
+    @staticmethod
+    def whole(basis):
+        from scripts.bench.groebner_cli_measure import basis_digest, canonical_in_place
+        return basis_digest(canonical_in_place(json.loads(json.dumps(basis))))
+
+    def compact(self, basis, n):
+        from scripts.bench.groebner_comparators import CompactBasis
+        compact = CompactBasis(n)
+        for f in basis:
+            compact.add(f)
+        return compact
+
+    def test_compact_digest(self):
+        cases = [([], 6), ([[]], 6), ([[[[], 5]], [[[], 2]]], 0), ([[[[1], 3], [[1], 2], [[0], 9]]], 1),
+                 ([[[[0, 1], 2 ** 64 - 1]], [[[2 ** 32 - 1, 0], 0]]], 2),
+                 (self.basis(1, 60, 9), 6), (self.basis(2, 5, 3) * 3, 6), (self.basis(3, 40, 4, n=3, p=3), 3)]
+        for basis, n in cases:
+            compact = self.compact(basis, n)
+            self.assertEqual(compact.digest(), self.whole(basis))
+            self.assertEqual(len(compact), sum(1 for f in basis if f))
+
+    def test_compact_rejects_what_it_cannot_hold(self):
+        from scripts.bench.groebner_comparators import CompactBasis, Unrepresentable
+        for terms in ([[[0, 0], -1]], [[[0, 0], 2 ** 64]], [[[0, -1], 1]], [[[0, 2 ** 32], 1]], [[[0], 1]],
+                      [[[0, 0], 1.0]], [[[0, True], 1]], [[[0, 0], True]]):
+            with self.assertRaises(Unrepresentable):
+                CompactBasis(2).add(terms)
+
+    @staticmethod
+    def candidate(basis, n=6, layout="current", gap=""):
+        head = json.dumps({"kind": "unchecked_candidate", "p": 31, "variables": n, "order": "grevlex",
+                           "statistics": {"pairs": 3, "basis": 2}}, separators=(",", ":"))
+        polys = ("," + gap).join(json.dumps(f, separators=(",", ":")) for f in basis)
+        if layout == "current":
+            return head[:-1] + ',"basis":[' + gap + polys + gap + '],"candidateNanos":12}\n'
+        return head[:-1] + ',"candidateNanos":12,"basis":[' + polys + ']}\n'
+
+    def test_candidate_matches_the_whole_parse(self):
+        from scripts.bench.groebner_cli_measure import read_candidate, basis_digest
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "out.stdout"
+            for basis, layout, gap in [(self.basis(4, 50, 8), "current", ""), (self.basis(5, 50, 8), "older", ""),
+                                       ([], "current", ""), (self.basis(6, 9, 3), "current", " \n "),
+                                       ([[]] + self.basis(7, 3, 2), "current", "")]:
+                path.write_text(self.candidate(basis, layout=layout, gap=gap))
+                whole = json.loads(path.read_text())
+                for chunk in (1, 2, 7, 1 << 24):
+                    payload = read_candidate(path, chunk)
+                    self.assertIsNotNone(payload, (layout, chunk))
+                    compact = payload.pop("basis")
+                    self.assertEqual(payload, {k: v for k, v in whole.items() if k != "basis"})
+                    self.assertEqual(basis_digest(compact), self.whole(whole["basis"]))
+
+    def test_candidate_falls_back_to_the_whole_parse(self):
+        from scripts.bench.groebner_cli_measure import read_candidate
+        good = self.candidate(self.basis(8, 4, 3))
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "out.stdout"
+            for text in ['{"kind":"exhausted"}\n', good[:-3], good.replace("]],", "]] ,", 1) + "x",
+                         good.replace(',"candidateNanos"', ',"basis":[],"candidateNanos"'),
+                         good.replace("[[[", "[[[-", 1), good.replace('"variables":6', '"variables":5'),
+                         good.replace('"basis":[[', '"basis":[3,[', 1), good.replace("]],[[", "]],,[[", 1)]:
+                path.write_text(text)
+                self.assertIsNone(read_candidate(path, 5), text[-60:])
+
+    @staticmethod
+    def msolve(basis, n, p, width=40):
+        from scripts.oracle.groebner_singular import expression
+        texts = [expression([(powers, c) for powers, c in f]) for f in basis]
+        body = ",\n".join(texts)
+        lines = [body[i:i + width] for i in range(0, len(body), width)]
+        return ("#Reduced Groebner basis data\n#---\n"
+                f"#field characteristic: {p}\n#variable order:       {', '.join(f'x{i}' for i in range(n))}\n"
+                "#monomial order:       graded reverse lexicographical\n"
+                f"#length of basis:      {len(basis)} elements sorted by increasing leading monomials\n#---\n"
+                "[" + "\n".join(lines) + "]:\n")
+
+    def test_msolve_matches_parse(self):
+        from scripts.bench import groebner_comparators as c
+        from scripts.bench.groebner_cli_measure import basis_digest
+        p, n = 31, 4
+        case = {"p": p, "variables": n}
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "out.basis"
+            for basis, width in [(self.basis(9, 20, 6, n=n, p=p), 40), (self.basis(10, 3, 2, n=n, p=p), 3),
+                                 ([], 10), (self.basis(11, 1, 5, n=n, p=p), 1000)]:
+                basis = [f for f in basis if any(c for _, c in f)]
+                path.write_text(self.msolve(basis, n, p, width))
+                expected, extras = c.parse("msolve", None, path, case, 1)
+                compact, streamed = c.msolve_compact(path, n, p)
+                self.assertIsInstance(compact, c.CompactBasis)
+                self.assertEqual((compact.digest(), streamed), (basis_digest(expected), extras))
+            for broken in ["[1*x0^1+]:\n", "[1*x0^1,,1*x1^1]:\n", "1*x0^1]:\n", "[1*x0^1\n"]:
+                path.write_text(self.msolve([], n, p).replace("[]:\n", broken).replace(" 0 elements", " 1 elements"))
+                with self.assertRaises(Exception) as whole:
+                    c.parse("msolve", None, path, case, 1)
+                with self.assertRaises(type(whole.exception)) as streamed:
+                    c.parse_compact("msolve", None, path, case, 1)
+                self.assertEqual(str(streamed.exception), str(whole.exception))
+
+    def test_streamed_runner_holds_much_less_than_one_output(self):
+        """Reading and hashing a candidate allocates a small fraction of the whole parse."""
+        import tracemalloc
+        from scripts.bench.groebner_cli_measure import read_candidate, basis_digest
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "out.stdout"
+            path.write_text(self.candidate(self.basis(12, 3000, 30, n=12), n=12))
+            tracemalloc.start()
+            try:
+                json.loads(path.read_text())
+                whole = tracemalloc.get_traced_memory()[1]
+                tracemalloc.reset_peak()
+                tracemalloc.clear_traces()
+                start = tracemalloc.get_traced_memory()[0]
+                basis_digest(read_candidate(path, 1 << 16)["basis"])
+                streamed = tracemalloc.get_traced_memory()[1] - start
+            finally:
+                tracemalloc.stop()
+        # The whole parse holds about nine times the text; the packed basis about 1.6 times.
+        self.assertLess(streamed, whole // 5)
+
+
+class RecordedOutputTests(unittest.TestCase):
+    """The streamed readers reproduce the current runner's digests on real outputs.
+
+    `fixtures/groebner-digests/` holds Hex and msolve outputs of small corpus-v3
+    inputs from the frame-79 executables, with the `canonical_basis_sha256` the
+    whole-parse runner recorded for each."""
+
+    def test_recorded_digests(self):
+        from scripts.bench import groebner_comparators as c
+        from scripts.bench.groebner_cli_measure import read_candidate, basis_digest
+        import lzma
+        root = Path(__file__).resolve().parent / "fixtures/groebner-digests"
+        expected = json.loads((root / "digests.json").read_text())
+        self.assertTrue(expected)
+        with tempfile.TemporaryDirectory() as d:
+            for name, entry in expected.items():
+                path = Path(d) / name
+                path.write_bytes(lzma.decompress((root / (name + ".xz")).read_bytes()))
+                if entry["arm"] == "hex":
+                    payload = read_candidate(path, 4096)
+                    self.assertIsNotNone(payload, name)
+                    basis = payload["basis"]
+                else:
+                    basis, _ = c.msolve_compact(path, entry["variables"], entry["p"])
+                self.assertIsInstance(basis, c.CompactBasis, name)
+                self.assertEqual((basis_digest(basis), len(basis)), (entry["sha256"], entry["polynomials"]), name)
