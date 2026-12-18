@@ -362,12 +362,12 @@ Each level issues `2 * σ.K` recursive products of half-length `σ.L`, so the
 normalized cost `T(N) / N` is multiplied by `2 * σ.K * σ.L / N`, which is
 exactly 2. Constant-factor balance of `K` and `L` around `sqrt N` is not
 sufficient. A chooser with `L` about `2M` meets the schedule constraints and
-balance, but its multiplier is at least 4 per level. The recurrence then
-yields only `O(N log² N)`.
+balance, but its multiplier is at least 4 per level. A multiplier of 4
+yields only `O(N log² N)`, and a larger one yields worse.
 
 The exponent sequence `m, ⌈m/2⌉, ⌈⌈m/2⌉/2⌉, …` reaches the base after at
-most `Nat.clog 2 m + 1` scheduled levels. Padding to a power of three can
-cost up to a factor of three in `N`. The wrapped-product reconstruction of
+most `Nat.clog 2 m + 1` scheduled levels. For `s > 18`, padding to a power of three
+costs less than a factor of three in `N`. The wrapped-product reconstruction of
 Brent-Gaudry-Thomé-Zimmermann §3.3, listed under future work, is the
 specified way to reduce that discontinuity. A different chooser family may
 replace this one only if it proves the exact product, recursive completeness
@@ -425,10 +425,10 @@ coefficients. Since the ordinary product has degree below `2N`, reduction by
 the degree-`2N` modulus does not change it.
 
 The plan defines `square a` as `mul a a` and defines `slice` by slicing the
-full product. A transform computes all output coefficients, so specialized
-versions can improve these operations only by a constant factor. The
-Karatsuba plan retains its pruned slice for sizes at which that plan is
-selected. The laws `mul_eq`, `square_eq`, and `coeff_slice` identify all three
+full product. A transform computes every output coefficient, so a narrow
+slice can cost far less through the schoolbook or Karatsuba pruned slice.
+Dispatch selects those plans for slices where they win, and the Karatsuba
+plan retains its pruned slice for sizes at which that plan is selected. The laws `mul_eq`, `square_eq`, and `coeff_slice` identify all three
 operations with the existing schoolbook semantics.
 
 Correctness holds for every lawful `base`. The operation-count theorem in

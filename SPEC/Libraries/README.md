@@ -219,7 +219,7 @@ Each library with its immediate dependencies:
 - **hex-gfq-field**: hex-gfq-ring, hex-berlekamp, hex-finite-field
 - **hex-gfq**: hex-gfq-field, hex-conway, hex-gf2
 - **hex-discrete-log** (planned): hex-basic, hex-gfq, hex-int-factor, hex-modular
-- **hex-gf2**: hex-basic, hex-finite-field (specified additions: hex-poly, hex-poly-fast, hex-mod-arith)
+- **hex-gf2**: hex-basic (specified additions: hex-poly, hex-poly-fast, hex-mod-arith)
 - **hex-berlekamp-zassenhaus**: hex-berlekamp, hex-hensel, hex-lll
 - **hex-summation**: hex-poly, hex-mv-poly, hex-resultant, hex-matrix, hex-row-reduce, hex-berlekamp-zassenhaus, hex-basic
 

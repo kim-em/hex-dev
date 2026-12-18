@@ -241,8 +241,8 @@ V(m) ≤ A * m * d + 2^d * (A + B + D + E)
 
 and `2^d ≤ 2 * m` for `m ≥ 1`. Hence `T(3^m) ≤ C1 * 3^m * (m + 1) *
 (Nat.clog 2 (m + 1) + 1)` for an explicit `C1`. Hypothesis 2 is essential.
-With a multiplier of 4 or more per level, the same unrolling yields only
-`O(N log² N)`, so constant-factor balance of `K` and `L` around `sqrt N`
+With a multiplier of 4 per level, the same unrolling yields only
+`O(N log² N)`, and a larger multiplier yields worse, so constant-factor balance of `K` and `L` around `sqrt N`
 does not suffice.
 
 The global theorem takes the counted Karatsuba worker with cutoff `c` as its
