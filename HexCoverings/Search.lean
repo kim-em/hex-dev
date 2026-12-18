@@ -21,8 +21,11 @@ At a sample prefix `s` of length `k` the search covers the real line of
 `x_k` by cells. A cell is either a *conflict*, on which the formula is false
 because every polynomial of a justification has invariant sign, or it carries
 a covering of `x_{k+1}` found recursively over its sample. The recursive
-covering is generalized to a cell by the Collins projection of the boundary
-polynomials of its children (the *characterization*). The search returns a
+covering is generalized to a cell by projecting the boundary polynomials of
+its children (the *characterization*, `Budget.characterization`): by default
+each of them alone and the pairs of `coveringPairs`, or with `.full` every
+pair, the Collins projection of their union; the children's lower polynomials
+are added to either. The search returns a
 model at the first sample where the formula evaluates to true.
 
 The search is untrusted. Its covering tree is the input to certificate
@@ -113,7 +116,7 @@ structure Budget where
   interval: at most this many doublings from 8 bits. See `exportFuelName`. -/
   exportFuel : Nat := 12
   /-- The characterization used to generalize coverings. -/
-  characterization : Characterization := .full
+  characterization : Characterization := .covering
   /-- Whether the search tallies the formal Collins coefficient minors of its projection
   pairs (`pscWork`; the executable computes the coefficients from Brown runs) in
   `Stats.determinants` and `Stats.maxDeterminant`. Off by default, since the

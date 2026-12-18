@@ -36,8 +36,11 @@ Davenport, England and Kremer (JLAMP 2021). Over a sample prefix it covers
 the next coordinate by stack cells. A cell either falsifies the formula
 because every polynomial of a three-valued justification has invariant sign
 (a conflict), or it carries a recursive covering of the next coordinate. The
-recursive covering generalizes to the cell through the **Collins** projection
-of its children's boundary polynomials. An exported certificate uses
+recursive covering generalizes to the cell through **Collins** projections of
+its children's boundary polynomials: by default (`Budget.characterization :=
+.covering`) of each member alone and of the pairs the covering characterization
+requires, or with `.full` of their whole union, together with the children's
+lower polynomials. An exported certificate uses
 McCallum's projection when its checks (a McCallum basis at every level, no
 member nullified at a child's point) pass, and Collins' otherwise. Top-level conjunct atoms contribute their false cells
 directly, and redundant cells are pruned before each projection.

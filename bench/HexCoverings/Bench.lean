@@ -862,13 +862,18 @@ def checkDegreeDrop (e : Except String Exported) : Bool := runCheck e
 -- Degree drops (search): `degreeDrop k`. Level 1 has the atom `x = 0`, whose sectors are
 -- conflicts; the section `x = 0` is the only sample. Over it every `x y³ + g_i(y)`
 -- specializes to the quadratic `g_i` (degree 3 drops to 2), so level 2 is the `atoms`
--- stack of `k` quadratic atoms and two bounds: `Θ(k)` bounded isolations and signs and the
--- `Θ(k²)` `pruneCover`. The default characterization projects the `Θ(k)` boundary members
--- with every unordered pair (`collinsRawM`): `Θ(k²)` pairs of cubics in `y` with
--- coefficients in `x` of bounded size and `O(log k)`-bit integers, each a bounded number of
--- pscs of order at most 6 (bounded, though large, under Laplace expansion), and
--- `factorSetCachedM` factors the `Θ(k²)` raw members of bounded degree; explaining the
--- section isolates their roots, `Θ(k²)` bounded isolations. Declared: `Θ(k²)`.
+-- stack of `k` quadratic atoms and two bounds: `Θ(k)` bounded isolations and signs, and a
+-- `pruneCover` whose cells each span one endpoint slot (`Θ(k)` slot updates after an
+-- `O(k log k)` sort). The default characterization, `.covering`, projects each of the
+-- `Θ(k)` boundary members alone and the `Θ(k)` pairs of `coveringPairs` (`k + 2` of them
+-- for `k` from 4 to 32; `.full` would take all `Θ(k²)` unordered pairs): the `k` cubics in
+-- `y` and two linear bounds, with coefficients in `x` of bounded size and `O(log k)`-bit
+-- integers, each a bounded number of pscs of order at most 6 (bounded, though large, under
+-- Laplace expansion), and `factorSetCachedM` factors the `Θ(k)` raw members of bounded
+-- degree. Explaining the section stops at the first member with a root at `x = 0`, the
+-- leading coefficient `x`, after one isolation. `definingPolys` scans the `Θ(k)`
+-- boundary members at each of the `Θ(k)` chain points, `Θ(k²)` bounded comparisons.
+-- Declared: `Θ(k²)`.
 setup_benchmark searchDegreeDrop k => k * k with prep := degreeDrop
   where {
     paramSchedule := .custom #[4, 8, 16, 32]

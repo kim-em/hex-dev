@@ -1,0 +1,18 @@
+Default search characterization: arm A `.full`, arm B `.covering` (the candidate build of the
+sweep runner, scripts/bench/coverings_sweep.py), on the 103-instance sweep corpus with a 300 s
+budget, three AB/BA trials per instance (pairs.jsonl; summ.py). The rows record neither build
+revision nor characterization. elab_ns is elaboration time, which includes the first kernel
+check, and kernel_ns a separate recheck of every theorem the goal adds. A counterexample is a
+decided (sat) instance, a timeout undecided.
+
+instances: 103, trials: 309
+decided: A 85, B 86
+only B: zankl/matrix-1-all-9.smt2 counterexample 14.1 s, counterexample 13.5 s, counterexample 20.5 s
+trials both decide: 255
+elab + kernel B/A: summed 0.937, median paired 0.991
+wall B/A: summed 0.889, median paired 0.975
+outcomes: {'proved': 468, 'counterexample': 45, 'timeout': 105}
+
+DegreeDrop.{lean,out}: `searchWithStats` on the `searchDegreeDrop` input (bench/HexCoverings)
+under both characterizations, one run each: with k + 2 boundary members, `.covering` selects
+k + 2 pairs and `.full` all (k + 2)(k + 1)/2, over the same cells.
