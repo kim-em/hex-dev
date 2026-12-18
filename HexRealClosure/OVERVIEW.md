@@ -513,8 +513,8 @@ HexRealClosureTheory.ReconciledRealizationTests` for reversed-provider tests
 with arbitrary actual suffixes and complete root requests. These use only the
 validated target history; no source realization or independent coefficient
 agreement is supplied. This is relative semantic realization. The general
-accepted finite-replay exporter and arbitrary interleaved ordinary-real point
-construction remain separate obligations. Native missing-history construction
+accepted finite-replay exporter remains a separate obligation; arbitrary
+interleaved ordinary-real point construction belongs to the companion's deferred automatic kernel-proof generation contract. Native missing-history construction
 is available through `RealPrefix.extend?`; supplying progress and relative
 transcendence over each actual constructed predecessor remains the caller's
 obligation, for example transcendence of `b` over `ℚ(a)` rather than over `ℚ`.
@@ -1472,7 +1472,10 @@ graph through the element codec; `Context.childPackets` reads the graph with
 `Codec.readGraph` and extracts the deduplicated nonzero polynomial/sign keys,
 and `NativeCodecs.values` produces and checks the child evidence separately.
 Automatic intermediate arithmetic evidence, context reconstruction, strict
-compiled replay and complete cost reporting remain required.
+compiled replay and complete cost reporting belong to the companion's
+experimental, deferred
+[automatic kernel-proof generation](../HexRealClosureTheory/SPEC/hex-real-closure-theory.md#automatic-kernel-proof-generation-experimental-deferred)
+contract.
 
 Ordinary addition, subtraction, negation, multiplication, inversion and
 division operate on these values. When the operand's remainder modulo the
@@ -2429,8 +2432,8 @@ For incomparable provider paths, `gatherConstructed?` constructs a joint
 history under its explicit progress and semantic premises. The checked
 reconciliation then transports owners whose provider orders are permuted. Separately,
 simultaneous finite sign realization at an ordinary real point through
-arbitrarily interleaved algebraic and infinitesimal stages remains an issue-wide
-requirement; the ambient `Model.next` interpretations here do not assert that
+arbitrarily interleaved algebraic and infinitesimal stages belongs to
+the companion's deferred automatic kernel-proof generation contract; the ambient `Model.next` interpretations here do not assert that
 ordinary-real conclusion.
 
 
@@ -2778,7 +2781,7 @@ remaining dependency-closed transport obligations are listed above.
 The native presentation quotient below identifies finite native tower values
 with the algebraic union; item 1 above restricts the semantic ambient field.
 Simultaneous realization through arbitrary interleaved algebraic and
-infinitesimal stages remains open.
+infinitesimal stages belongs to the companion's deferred automatic kernel-proof generation contract.
 
 ### Two infinitesimals with native selected-root evidence
 
@@ -2794,7 +2797,7 @@ positive cap.
 `CoefficientEmbeddingTests.ordinary_selected` applies this public theorem to
 all head and query coefficients of a checked descriptor over two native
 rational-function levels. General realization through arbitrarily interleaved
-algebraic and infinitesimal stages remains open.
+algebraic and infinitesimal stages belongs to the companion's deferred automatic kernel-proof generation contract.
 
 ### Finite signs at an ordinary real parameter
 
@@ -3370,8 +3373,8 @@ of its original polynomial and has its retained native sign, including zero
 outputs. The theorem requires only the reached finite descriptor, replay and
 coefficient-subtraction data of the predecessor reader. It assumes no supplied
 ambient model or globally closed interpretation domain. Constructing those
-finite premises recursively through all interleaved stages belongs to the
-accepted tower-replay exporter.
+finite premises recursively through all interleaved stages belongs to
+the companion's deferred automatic kernel-proof generation contract.
 
 `Algebraic.Packing.Inverse` additionally retains the original nonzero operand,
 the literal native inverse candidate and a joint selected-sign replay of
@@ -3464,7 +3467,7 @@ products, scaling, natural casts, differentiation, descending Horner
 evaluation and actual schoolbook accumulator sums from original-key packing
 equations at that point. Cached input-sign lookup also supplies the finite
 nonzero leading-coefficient guards. These interfaces consume finite data; the recursive
-exporter still has to construct it through every interleaved stage and retain
+exporter of the companion's deferred automatic kernel-proof generation contract has to construct it through every interleaved stage and retain
 every guard needed by the final conjunction. The producer totality theorems
 above require a lawful predecessor model and the exact reduced-key fact.
 
@@ -3538,6 +3541,9 @@ request is still inserted and consumes fuel. Cached replay uses its recorded cer
 without calling the producer.
 The caller retains the supplied-fact arithmetic boundary and supplies the
 validated contexts; this interface does not reconstruct a tower catalog.
+This assembly belongs to the companion's experimental, deferred
+[automatic kernel-proof generation](../HexRealClosureTheory/SPEC/hex-real-closure-theory.md#automatic-kernel-proof-generation-experimental-deferred)
+contract; the `rcf` tactic libraries do not import it.
 
 ## Printed tower values, roots and polynomials
 
@@ -3778,5 +3784,6 @@ python3 scripts/oracle/real_closure_strz.py conformance-fixtures/HexRealClosure/
 The [Rioboo](../reports/real-closure-rioboo.md) and
 [Strzeboński](../reports/real-closure-strz.md) reports describe source selections,
 fixture fields and the native/independent checking boundary. These are
-functional conformance examples; general interleaved realization and the
-remaining scientific performance measurements are separate requirements.
+functional conformance examples; the remaining scientific performance
+measurements are a separate requirement, and general interleaved realization
+belongs to the companion's deferred automatic kernel-proof generation contract.

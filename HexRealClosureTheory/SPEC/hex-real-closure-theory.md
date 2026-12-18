@@ -20,8 +20,12 @@ records default to none. Over a compatible realized target base, the
 nested exporter succeeds exactly when every owner's claims hold
 (`Tower.Live.Nested.export?_isSome`, `exportReconciled?_isSome`). For a registered constant the caller supplies its real value,
 containment, relative transcendence and accessibility of its sign search.
-The ordinary-kernel replay route (`Replay.check_sound`, `Replay.checks` and the
-kernel-replay assembly paragraphs below) is listed, with what closes it, in [`reports/deferrals/HexRealClosureTheory.md`](../../reports/deferrals/HexRealClosureTheory.md).
+Checking and proof generation form three separate contracts, stated in
+[Checking and proof-generation contracts](#checking-and-proof-generation-contracts):
+finite sample checking and realization (released), literal certificate
+validation (a coverage table per evidence kind) and automatic kernel-proof
+generation (experimental and deferred). Their open rows are listed, with what
+closes them, in [`reports/deferrals/HexRealClosureTheory.md`](../../reports/deferrals/HexRealClosureTheory.md).
 Publication into a split companion
 requires target, dependency and managed-path integration separately.
 
@@ -1103,6 +1107,9 @@ accepted claim.
 `SampleExportTests` runs the checker on nested `√2`, `√√2` and infinitesimal
 owners with final-context sign and selected-sign claims, rejects false
 claims, and derives the joint conclusion from an accepted export.
+This exporter/checker is a library interface, not the route of the `rcf`
+tactic: no module of the `HexRealTactic`, `HexRCF` or `HexRealCoefficients`
+libraries imports `SampleExport` or `SampleComplete`, directly or transitively.
 
 A reached packing record is a third claim, `Sample.Claim.packing`, carrying a
 `Sample.Packing d` at a checked descriptor `d` of its context;
@@ -1163,6 +1170,13 @@ transitive evidence needed for the final real coefficient/realization claims,
 retaining every prerequisite guard. No tactic integration is implemented here.
 
 ### Original packing equations
+
+This subsection and the two following it describe the ordinary-kernel assembly
+interfaces of the experimental automatic kernel-proof generation contract
+([Checking and proof-generation contracts](#checking-and-proof-generation-contracts)).
+Where they say an exporter, collector or generator "remains required" or
+"must" construct premises, that requirement belongs to the deferred contract,
+not to the released library. The proved theorems they name are proved as stated.
 
 Fixtures cited below as `KernelReplay.*` link to their sources. Those under
 [`conformance/KernelReplay/`](../../conformance/KernelReplay) build with the
@@ -1868,23 +1882,176 @@ positive respectively (`ε*u²` is the positive cube root of `ε`, smaller
 than `1/10`). Thus the positive roots can share `(0,+∞)` while Thom data
 separates them. No extra negative cubic root is present.
 
-## Replay, conformance and Phase-4 evidence
+## Checking and proof-generation contracts
 
-`Replay.check_sound` turns accepted result literals into the statements above;
-`Replay.checks` proves produced certificates pass under their coefficient-fact
-proofs. Replay validates polynomial identities, query chains, matrix equations,
-support and selected-root evidence; it never reruns root isolation or BKR
-production. These are result certificates, not proof-returning field operations.
-A compiled total checker can decide coefficient facts using the ordinary exact
-field. Kernel replay must support supplied proofs of those exact facts, composed
-from child queries and finite caller approximation evidence: proof-founded
-transcendental sign may contain opaque accessibility evidence and need not
-reduce in the kernel. For reducible coefficient domains the same path can avoid repeating
-expensive sign search. State and prove both checker interpretations agree.
-Structural checks reject cycles and forward/missing references.
+Three contracts are separate here. Accepting a certificate in compiled code
+is not a kernel proof. A compiled checker's `true` establishes a statement
+only through a soundness theorem about that checker, applied to an
+acceptance hypothesis the caller proves. This library does not turn compiled
+acceptance into a kernel-checked theorem automatically.
 
-Make composition costs explicit. If level `d` has local replay cost `L_d`,
-`m_d` coefficient-proof references and lower-level upper bound `T_(d-1)`,
+### Finite sample checking and realization (released)
+
+The nested sample checker and its realization are proved
+([Finite-sign realization](#finite-sign-realization)). `Sample.check?` is a
+native checker, not a literal-certificate checker: for a selected-sign claim
+it builds the joint replay itself with `Descriptor.buildSigns`, and
+`Sample.Packing.build?` builds a packing record's replay the same way.
+
+- `Tower.Sample.check?_isSome`: for a model of the context in a real closed
+  field, the checker accepts a claim list exactly when every claim holds in
+  that model. `Claim.check?_isSome` is the per-claim form; `Term.check?_isSome`
+  accepts a term exactly when it is defined in the model, with no inverse of
+  zero or division by zero.
+- `Tower.Sample.holds`: a closed reader (`Transport.Closed read domain`) that
+  satisfies the obligations an accepted run reached satisfies every accepted
+  claim.
+- `Tower.Sample.Term.read_check`: for a closed reader whose domain and signs
+  agree with the native signs and reflect zero on the guards an accepted term
+  reached (`Transport.Inventory.Agreement`), the term's native value is its native
+  evaluation, lies in the domain and reads as the same expression in ℝ.
+- `Tower.Live.Nested.check?_isSome`: given a model of each owner, the nested
+  checker accepts exactly when every submitted claim of each owner holds in
+  that owner's model. `Nested.export?_isSome` and `Nested.exportReconciled?_isSome`
+  give the same iff for the ordered and reconciled exporters, given also a
+  realization `following` of the target base, a reference model of that base,
+  and each owner's base compatibility with it (provider keys a sublist, or
+  after reconciliation a duplicate-free subset, and no more infinitesimals).
+- `Tower.Live.Collection.realizeClaimsWith`: given a lawful canonical model of
+  an actual gather, the target's supplied packing records, and successful
+  `Sample.check?` runs on the final-context claims and on each owner's claims,
+  one ordinary reader satisfies every reached obligation, every final-context
+  claim and every owner's claims through its inclusion.
+  `Collection.realizeClaims` and `Collection.realizeReconciledClaims` take a
+  realization `following : base.Realization` and a successful ordered or
+  reconciled gather in place of the model.
+  `Enlargement.realizeClaims_model` and
+  `Enlargement.realizeReconciledClaims_model` take a successful enlargement
+  (`enlarge? = some result`), a model of the predecessor collection and a list
+  of predecessor values; the reconciled form requires that model to be built
+  with `OwnerReader.reconciled`.
+
+These are library interfaces of `HexRealClosureTheory.SampleExport` and
+`HexRealClosureTheory.SampleComplete`. The `rcf` tactic family (the
+`HexRealTactic`, `HexRCF` and `HexRealCoefficients` libraries) imports neither
+module.
+
+### Literal certificate validation
+
+A literal certificate is caller-supplied finite data. Its checker validates
+the supplied data and does not rerun root isolation or BKR production for
+that evidence. Coefficient signs inside it are evaluated with the
+caller's `sign` operation, which in a tower is the predecessor's native sign.
+One row per evidence kind gives the checker and the theorem that interprets
+its acceptance. Lean namespaces are abbreviated: `Sturm` is `Hex.Sturm`,
+`SignDet` is `Hex.SignDet`, `Bounds` and `Yun` are under `Hex.RealClosure`,
+`Algebraic` is `Hex.RealClosure.Algebraic`, and `Tower` is
+`Hex.RealClosure.Tower`.
+
+A lawful interpretation is a map `f : E → K` into a real closed ordered field
+`K` that reflects zero (`f a = 0 ↔ a = 0`), preserves `1`, `+`, `-`, `*` and
+natural-number casts, and agrees with the checker's sign
+(`sign a = SignType.sign (f a)`). The theorems in the last column assume:
+
+- a lawful interpretation: Tarski query, BKR tree form, selected-root
+  descriptor, serialized descriptor and frame, completion, signs at a selected
+  root, re-encoding, root comparison, complete root list and inverse equation;
+- a lawful interpretation that also preserves negation and inverse: scalar
+  sign fact, serialized sign requests and sign-evidence packet;
+- moment and query reductions (`Reduction.check_sign`,
+  `QueryReduction.check_signs`): an ordered field with zero reflection,
+  preservation of `1`, `+`, `-` and `*`, and positivity agreement
+  (`sign a = 1 ↔ 0 < f a`);
+- root bound: an ordered field `K` (not necessarily real closed) with zero
+  reflection, preservation of `1`, negation, `-` and `*`, and sign agreement;
+- common product: any field, with zero reflection and preservation of `+`,
+  `-` and `*`;
+- Yun decomposition: no interpretation; the theorems are stated over the
+  coefficient field itself, an ordered field;
+- original packing record, cached input sign, inverse record and
+  `Inverse.Equation.atPoint`: a reader `read : E → K` into a real closed field
+  with `read 0 = 0` and `read 1 = 1`, the descriptor's finite data
+  (`Transport.Finite.DescriptorData`) and the record's `Data` (for the inverse
+  equation, `Inverse.Equation.Data`);
+- literal conclusions: the literal-binding theorems (`*_fields`, `*_evidence`)
+  take the interpretation parameters of the reader they describe, since the
+  reader itself takes them, but conclude only literal bindings;
+  `Dag.check_replay`, `SignEvidence.check_evidence` and
+  `Element.signCodec_sound` take no interpretation.
+
+| Evidence kind | Checker | What acceptance establishes |
+| --- | --- | --- |
+| Root bound | `Bounds.check` | `Bounds.check_sound`: `1 < φ bound` and every root of the interpreted polynomial lies strictly inside the bound, over any ordered field. |
+| Yun decomposition | `Yun.check` | For `.factors`: `Yun.check_roots_iff`, `Yun.check_rootMultiplicity` and `Yun.check_factor_squarefree` show the factors cover exactly the roots, each with the labelled multiplicity, and each factor is squarefree. For `.zero`: `Yun.check_zero_iff` shows acceptance exactly when the input is zero. |
+| Tarski query | `Sturm.check` | `HexSturmTheory.check_sound`: the query domain is valid and the stored value is the Tarski root sum of the interpreted polynomials on the interpreted interval. |
+| BKR sign table, tree form | `SignDet.Replay.check` (each node checks its serialized `Matrix.RankCert`, which stores rank, row and column indices, scale and inverse block, with `Matrix.checkRank` and the scaled left-inverse identity, and binds its Tarski queries to their moments with `SignDet.checkMoment`, directly or through the optional per-node `SignDet.QueryReduction` and per-moment `SignDet.Reduction` witnesses) | `SignDet.Replay.check_domain`, `Replay.check_support`, `Replay.check_counts`, `Replay.count_roots`: the support is exactly the realizable sign conditions, and stored and looked-up counts equal the numbers of distinct roots realizing each condition, including zero. `HexMatrixTheory.checkRank_sound`: a checked certificate determines the rank of the matrix over a domain. `SignDet.Reduction.check_sign`: an accepted reduced moment has the full moment's sign at every root of the head; `SignDet.QueryReduction.check_signs`: an accepted query reduction preserves the ordered query-sign vector at every root. |
+| BKR sign table, graph form | `SignDet.Dag.check` | `SignDet.Dag.check_replay`: an accepted graph expands to an accepted tree replay on the same context, head, interval and query list. |
+| Selected-root descriptor | `SignDet.RawDescriptor.check`, `SignDet.Descriptor.ofReplay?` (tree evidence), `SignDet.Dag.descriptor?` (graph evidence) | The accepted descriptor satisfies `SignDet.Descriptor.existsUnique_root`: exactly one root of the interpreted head in the interval carries the recorded derivative signs. |
+| Derivative-word completion | `SignDet.RawDescriptor.completes`, between two accepted descriptors (the `agrees` field of `SignDet.Completion`) | `SignDet.Completion.root_eq_source`: the completed descriptor selects the same root as the partial one. |
+| Signs at a selected root | `SignDet.Descriptor.checkSigns` (the `accepted` field of `SignDet.SelectedSigns`); graph form `Algebraic.SignEvidence.check?` | `SignDet.SelectedSigns.values_at_root`: each returned sign is the sign of its query at the descriptor's root. `Algebraic.SignEvidence.check_evidence` retains the exact requested keys, signs and graph. |
+| Scalar sign fact | `Algebraic.Context.readSignPacket?` (decodes and validates the supplied graph at the actual predecessor and descriptor, then selects the original reduced query) | The returned `Algebraic.SignFact` carries `SignFact.checked`: the context's native sign of the polynomial equals the stored sign, proved from the supplied graph under a lawful interpretation. `Context.readSignPacket_fields`: the fact is for the requested polynomial and claimed sign; `Context.readSignPacket_evidence`: it comes from the exact supplied graph. |
+| Serialized sign requests | `Algebraic.SignRequests.codec` (decodes the bound selected-root subject and ordered requests), then `Algebraic.Context.decodeRequests` (resolves every request against the supplied checked memo; adds no graph or query production) | `Context.decodeRequests_evidence`: success decodes the actual bytes and resolves the complete request list, so no request is omitted. `Context.readRequests_fields`: each returned `SignFact` has its request's polynomial and sign. |
+| Sign-evidence packet | `Algebraic.Context.decodeEvidence` (decodes the context-bound child packet, then checks its graph and exact required key list with `SignEvidence.check?`) | `Context.decodeEvidence_evidence`: success comes from the actual decoded bytes and an accepted `readEvidence?`; `Context.readEvidence_evidence`: the facts are exactly those derived from the accepted joint row. |
+| Serialized algebraic coefficient literal | `Algebraic.Element.signCodec` (decodes the stored polynomial and sign against supplied `SignFact`s; zero needs no fact, and a missing fact rejects without calling the sign producer) | `Element.signCodec_sound`: every accepted literal is the value the native decoder `Element.codec` accepts. No completeness is claimed for the fact list. |
+| Serialized descriptor and frame | `Algebraic.RootReplay.decodeDescriptor`, `Tower.Context.readDescriptor`, `Tower.Context.readFrame` (each yields a validated `SignDet.Descriptor`; `readFrame` rejects a differently encoded replay as a different binding). Graph validation runs no producer; `readFrame` then calls `parent.adjoin`, which builds the generator with `Element.ofPoly X`, and that sign can fall through to `Context.signQuery`, running the BKR producer in the reconstructed context (for example for a whole-line descriptor of a root of `X²−2`) | The returned descriptor satisfies `SignDet.Descriptor.existsUnique_root`. `Context.readDescriptor_data` and `Context.readFrame_adjoin` reconstruct every printed descriptor and its native extension. |
+| Re-encoding of a selected root | `SignDet.Descriptor.checkReencoding` (the `accepted` field of `SignDet.Reencoding`) | `SignDet.Reencoding.root_eq_source`: the target descriptor selects the same root as the source. |
+| Common product of two heads | `SignDet.CommonProduct.check` | `SignDet.CommonProduct.check_roots`: the common head vanishes exactly where one of the two heads vanishes. Squarefreeness is not established. |
+| Root comparison | `SignDet.CommonProduct.check` on both heads, `Descriptor.checkReencoding` of each root onto the common head over the whole line, and `Descriptor.fullOrder` of the two re-encoded words (the fields of `SignDet.Comparison`) | The common-product evidence puts both roots on one head with the same root set as the two heads together; the re-encodings keep each root. `SignDet.Comparison.order_root` and `Comparison.eq_iff_root_eq`: the stored order is the order of the two selected roots. |
+| Original packing record | `Algebraic.Packing.readPacket?` (decodes and validates the supplied joint graph, binds it to the original polynomial and its native reduction; a missing scalar fact rejects) | `Algebraic.Packing.atPoint`: given the descriptor's finite data (`Transport.Finite.DescriptorData`) and the record's reached replay and coefficient difference (`Packing.Data`), at the common finite point the packed value equals the original polynomial and has the cached sign. |
+| Cached input sign | `Algebraic.ValueSign.readPacket?` | `Algebraic.ValueSign.atPoint`: under the descriptor's finite data and the record's reached replay (`ValueSign.Data`), the stored operand has its cached sign at the common finite point. |
+| Inverse record | `Algebraic.InverseFact.readPacket?` (checks the exact operand, native inverse candidate and cached tag; zero rejects) | `Algebraic.InverseFact.atPoint`: under the descriptor's finite data and the record's reached replays, product and difference operations (`InverseFact.Data`), at the common finite point the packed value equals the original polynomial and is the inverse of the operand, and both cached signs hold. |
+| Inverse equation | `Algebraic.Packing.Inverse.Equation.readMemo?` (reads a supplied equation from a checked graph memo; computes no inverse candidate) | `Algebraic.Packing.Inverse.Equation.denote_inv`: under a lawful predecessor interpretation into a real closed field, the packed value denotes the field inverse of the operand at the selected root. `Inverse.Equation.atPoint` gives the same at the common finite point from finite data. |
+| Persisted split | none | No checker of a supplied split certificate exists; `Tower.Split.build?` recomputes the split, and `Split.build?_spec` interprets its result. Literal split validation is part of the uniform result certificate below. |
+| Complete root list | `SignDet.Descriptor.rootsFrom` (single polynomial, over rows of a supplied full-derivative replay) | `SignDet.Descriptor.rootsFrom_coverage`: when extraction runs over all rows of the accepted replay's table, the extracted descriptors select every root in the interval exactly once. `Descriptor.rootsFrom_ordered`: any successful extraction is strictly increasing. Extraction over an empty row list returns `.ok []`, so coverage needs the complete table. No multiplicities are checked. `Tower.Context.readRootSet` reads a supplied tower root-set packet, checking positive multiplicities and validating each selected root's frame (`Context.readRootSet_data` round-trips it); it does not check order, completeness or exact multiplicities against the input polynomial. Open: validating an independently supplied tower `RootSet` against its input polynomial, including multiplicities; root lists produced natively are interpreted by `Tower.Context.roots_correct`. That validation is part of the uniform result certificate below. |
+| Section/sector sample realization | none | `Realization.check` is not implemented. Literal validation of independently supplied section and sector sample certificates is part of the uniform result certificate below. |
+| Uniform result certificate | none | The core SPEC's `certify` and `Replay.check`, and the companion theorems `Replay.check_sound` and `Replay.checks`, are not implemented. |
+
+`Realization.check` is an open row in
+[`reports/deferrals/HexRealClosure.md`](../../reports/deferrals/HexRealClosure.md),
+and the uniform result certificate is open in both that file and
+[`reports/deferrals/HexRealClosureTheory.md`](../../reports/deferrals/HexRealClosureTheory.md).
+Literal validation of supplied splits, tower root sets and section/sector
+samples has no separate deferral; it closes with the uniform result
+certificate. Tower value and polynomial readers
+(`Tower.Context.readBytes`, `Context.readText`, `Context.readPolyBytes`,
+`Context.readPolyText`) restore data and reject stale bindings
+(`Context.readBytes_stale`). At an algebraic level the stored-value codec
+(`Algebraic.Element.codec`) recomputes each stored coefficient's cached sign
+natively and rejects a mismatch; these readers certify no arithmetic result.
+
+### Automatic kernel-proof generation (experimental, deferred)
+
+Automatic generation of an ordinary-kernel proof of a tower computation's
+correctness, from an accepted tower conjunction and without caller-written
+proof terms, is experimental and deferred. It is not part of the released
+contract. The `rcf` tactic libraries do not use it: no module of the
+`HexRealTactic`, `HexRCF` or `HexRealCoefficients` libraries imports,
+directly or transitively, `HexRealClosureTheory.KernelReplay`, `FiniteData`, `FiniteDependencies`,
+`SampleExport` or `SampleComplete`. They do import the finite real readers of
+`HexRealClosureTheory.NativeRealization` and `FinitePoint`. The partial assembly
+code is imported by the companion umbrella (`HexRealClosureTheory.lean`
+imports `KernelReplay`, `FiniteData` and `FiniteDependencies`) and by
+conformance fixtures such as `conformance/HexRCF/SelectedRoot/PackingReplay.lean`
+and `conformance/KernelReplay/FiniteData.lean`. The ordinary-kernel
+assembly interfaces and fixtures described under
+[Original packing equations](#original-packing-equations) and the two
+subsections after it are this contract's current partial state. Open parts of this
+contract: the recursive collector over arbitrary live contexts and interleaved
+stages, dependency-closed normalization of interleaved live contexts and
+simultaneous ordinary-real realization through them, the proof that the compiled checker and the kernel checker agree, and
+kernel validation through arbitrary higher-level graphs. The deferral is
+tracked in [#11889](https://github.com/kim-em/hex-dev/issues/11889), whose
+`Level.lower` cost on a canonical cast is reached only through this contract.
+
+The generator must support supplied proofs of exact coefficient facts,
+composed from child queries and finite caller approximation evidence:
+proof-founded transcendental sign may contain opaque accessibility evidence and
+need not reduce in the kernel. For reducible coefficient domains the same path
+can avoid repeating expensive sign search. Its structural checks must reject
+cycles and forward or missing references.
+
+Make the generator's composition costs explicit. If level `d` has local replay
+cost `L_d`, `m_d` coefficient-proof references and lower-level upper bound `T_(d-1)`,
 an unshared upper bound is `T_d ≤ L_d + m_d*T_(d-1)` (use the sum of actual
 child costs for unequal children). Serialized evidence satisfies the analogous
 recurrence. A checked DAG may share identical claims; report unique nodes and
@@ -1893,6 +2060,8 @@ quotation. There is no constant-cost coefficient oracle or blanket polynomial
 bound in tower depth. Measure bytes, nodes, depth, integer bit lengths and
 array/matrix dimensions; these are complexity obligations, not an alternative
 fallible arithmetic interface.
+
+## Conformance and Phase-4 evidence
 
 Follow [testing](../../SPEC/testing.md) and [benchmarking](../../SPEC/benchmarking.md).
 `HexRealClosure` owns executable constructors, readers, algorithms, closed

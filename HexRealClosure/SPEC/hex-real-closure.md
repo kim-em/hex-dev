@@ -219,8 +219,11 @@ or relative-transcendence premises.
 The [theory companion](../../HexRealClosureTheory/SPEC/hex-real-closure-theory.md) proves target-only provider
 reconstruction, canonical owner/cache models, ordinary finite-inventory reader
 agreement, reconciled enlargement naturality and the prescribed algebraic-union
-laws. Accepted finite-replay export and arbitrary interleaved ordinary-real point
-construction remain separate obligations.
+laws. Accepted finite-replay export remains a separate obligation; arbitrary
+interleaved ordinary-real point construction belongs to the companion's
+experimental, deferred
+[automatic kernel-proof generation](../../HexRealClosureTheory/SPEC/hex-real-closure-theory.md#automatic-kernel-proof-generation-experimental-deferred)
+contract.
 
 `Shared.register?` returns the new shared target together with the actual
 checked inclusion of the previous target and the new owner's map. The result
@@ -577,7 +580,7 @@ There is no global fuel search, `partial` or classical runtime choice.
 | `Tower.Split.build?`, `Split.inclusion` | `Split.build? first descriptor later p frame` persists the split of `descriptor` for the operand representative `p`: it re-encodes the selected root by `Split.cofactor p`, rebuilds the supplied suffix `later` and transports the submitted frame, returning `none` on a constant gcd or a failed re-encoding, reconstruction or revalidation. `Split.inclusion` maps every value and polynomial of the old final context into the new one. Available but unconsumed; see "Validated construction, packing and persistent refinement". |
 | `Yun.decompose`, `roots` | Total decomposition or complete ordered root set, with correctness and validity preservation under interpretation. |
 | `Sample.section`, `Sample.sector` | Validated section samples, and checked sector samples (`none` for a non-adjacent request), with the finite-sign contract below. |
-| `certify`, `Replay.check` | Result certificates for queries, BKR tables, selected roots, splitting, root lists or samples; Boolean validation of supplied finite data. |
+| `certify`, `Replay.check` (remaining; no declaration has these names) | A uniform result certificate for queries, BKR tables, selected roots, splitting, root lists or samples, with Boolean validation of supplied finite data. The per-kind checkers that exist are listed in the companion's [literal certificate validation](../../HexRealClosureTheory/SPEC/hex-real-closure-theory.md#literal-certificate-validation) table. |
 
 Raw syntax readers and mathematical domain validators may return `Option`:
 invalid descriptors, stage order or incompatible references are rejected. A
@@ -594,12 +597,14 @@ coefficient-result framework. Canonical-zero storage determines polynomial
 zero/degree decisions, including cancellation in different representations.
 
 Certificates are produced for mathematical results needed by consumers.
-Replay checks their polynomial identities, scales, endpoint and coefficient
-sign facts, and table/selection equations. It does not rerun root isolation or
-BKR production. Coefficient facts can be checked using the ordinary exact
-operations or, at the tactic boundary, discharged by supplied kernel proofs
-from child queries and caller approximation evidence. No arithmetic operation
-must return a proof trace. Nested proof dependencies are child-before-parent;
+A checker validates their polynomial identities, scales, endpoint and
+coefficient sign facts, and table/selection equations. It does not rerun root
+isolation or BKR production for the supplied evidence under check. Coefficient facts are checked using the ordinary
+exact operations. Compiled acceptance is not a kernel proof; discharging
+coefficient facts by supplied kernel proofs at a tactic boundary belongs to the
+companion's experimental, deferred
+[automatic kernel-proof generation](../../HexRealClosureTheory/SPEC/hex-real-closure-theory.md#automatic-kernel-proof-generation-experimental-deferred)
+contract. No arithmetic operation must return a proof trace. Nested proof dependencies are child-before-parent;
 finite DAG checks reject cycles, stale references and malformed encodings.
 
 ## Total forms and fallbacks
@@ -792,8 +797,10 @@ for all requested original and fresh operands. It preserves the finite native
 sign constraints and prescribed provider coefficients through the retained
 inclusions. It does not extend an earlier chosen ordinary reader: consumers
 must include their previous computed operands when requesting specialization.
-Assembly of a complete interleaved replay into these inventories remains part
-of the ordinary-real export contract.
+Assembly of a complete interleaved replay into these inventories belongs to
+the companion's experimental, deferred
+[automatic kernel-proof generation](../../HexRealClosureTheory/SPEC/hex-real-closure-theory.md#automatic-kernel-proof-generation-experimental-deferred)
+contract.
 
 
 Enlargement preserves embeddings, root identity and all previous comparisons,
@@ -946,7 +953,7 @@ below are its supporting clauses.
 | `Yun.decompose_sound` | Exact zero case or the stated product, unit, degree, squarefree and coprime properties. |
 | `Tower.Context.roots_correct` (from `roots_all`, `roots_spec`, `roots_sorted`, `roots?_success`) | `all` iff `F=0`; finite results are strictly increasing, contain exactly all real roots in `R` and carry each root's exact positive multiplicity; the producer succeeds. |
 | `_success` theorems (see the companion's "Complete roots and termination") | Under the premises each theorem states, the producer returns successfully on lawful fields; a spent bisection budget hands over to complete isolation. No finite-bound or rational-separation hypothesis is needed. |
-| `Replay.check_sound`, `checks` (remaining; see the companion's kernel-replay paragraphs) | Required: accepted result literals imply their claims; certificates produced for valid results pass the checker under the corresponding coefficient-fact proofs. |
+| `Replay.check_sound`, `checks` (remaining; no declaration has these names; see the companion's [checking and proof-generation contracts](../../HexRealClosureTheory/SPEC/hex-real-closure-theory.md#checking-and-proof-generation-contracts)) | Required with `certify` and `Replay.check`: accepted result literals imply their claims; certificates produced for valid results pass the checker under the corresponding coefficient-fact proofs. |
 | `SignedRemainderChain.specialize_near`, `SignDet.Replay.specialize_near`, `SignDet.Replay.table_near`, `Specialize.exists_near`, `Specialize.realizeReplay` | Given an ordered embedding of the coefficient field into ℝ, accepted replay and its guards are preserved at small positive real parameters, and joint sign rows of positive count are realized at one such parameter; for count one, at each sufficiently small positive parameter exactly one root of the specialized polynomial in the specialized interval has that sign row; the root may vary with the parameter (`Specialize.realizeReplay`). |
 | `Tower.Sample.Family.cell_signs`, `LocalSign.exists_right`, `exists_left`, `Tower.Sample.realizeReplay`, `Tower.Live.Collection.realizeClaims`, `Tower.Live.Nested.export?_isSome` | Each cell sample computes the family's signs at every original-model point of its cell; the `r±ε` signs of a finite family are realized jointly by one point of the adjacent cell; claims accepted by the nested checker over an actual gather hold at one ordinary reader, with optional extra packing records; over a compatible realized target base, the nested exporter succeeds exactly when every owner's claims hold. |
 | `Algebraic.Context.quotientField`, `quotientOrder`, `quotientOrdered`, `quotient_add`, `quotient_mul`, `quotient_inv`, `quotient_compare`; `Union.realClosed`, `Tower.Model.roots_iff_union` | Companion interpretation and zero reflection prove operation descent and field/order laws for the semantic quotient, then real-closedness of the compatible algebraic union. These are not executable-constructor premises. |
@@ -1068,11 +1075,15 @@ Preserve `RealRootSet.all`; the existing `ZPoly.realAlgebraicRoots` convenience
 array has an empty-array convention for zero and is not the complete API to
 copy. Do not impose generic tower overhead or new imports on that library.
 
-Downstream `rcf` integration still needs real-valued coefficient reification,
-registered constant/domain proofs, nested coefficient-sign replay, kernel
-quotation and the finite-sign realization exporter. Its current integer-only
-replay cannot consume these contexts unchanged. It may certify statements
-such as `∀ x : ℝ, x² > π-4` when the caller supplies a certified `π<4`
+Downstream `rcf` integration (`HexRealCoefficients`) uses the native checkers
+and the companion's finite real readers (`NativeRealization`, `FinitePoint`);
+it imports none of the companion's kernel-assembly modules. Nested
+coefficient-sign replay in the kernel, kernel quotation and the general
+finite-sign realization exporter belong to the companion's experimental,
+deferred
+[automatic kernel-proof generation](../../HexRealClosureTheory/SPEC/hex-real-closure-theory.md#automatic-kernel-proof-generation-experimental-deferred)
+contract and are not prerequisites of that integration. It may certify
+statements such as `∀ x : ℝ, x² > π-4` when the caller supplies a certified `π<4`
 source through its constant registration; no completeness covers unresolved
 constant relations. Emit only evidence required by the final real statement.
 This SPEC implements neither a tactic nor multivariate CAD/coverings.
@@ -1214,7 +1225,9 @@ Lean v4.34.1 and Mathlib `d13f23b7`; this project does not depend on it. Record
 coefficient bit sizes and stored degrees, scalar inversions, gcd/xgcd work,
 splits/transports, bound attempts, bisection nodes, BKR query/matrix work,
 coefficient-sign calls and evidence size. Separate Yun, query production,
-BKR solving, coefficient signs, isolation, serialization and kernel replay.
+BKR solving, coefficient signs, isolation and serialization; kernel-replay
+measurements belong to the companion's deferred automatic kernel-proof
+generation contract.
 Measure trivial-path delegation against the existing real-algebraic backend
 and the midpoint/dyadic versus infinitesimal sample alternatives for #10301.
 
@@ -1231,9 +1244,14 @@ node plus every edge, binding exact contexts and literals; unshared checking
 charges every occurrence. Tower producers must obey the same recurrences: a
 level-`ℓ` producer charges the work of each of its `bℓ` child certificates.
 This producer accounting is an open obligation tracked in
-[#10378](https://github.com/kim-em/hex-dev/issues/10378). Replay checks supplied result evidence without fresh root isolation or BKR
-production. Tactic clients can provide coefficient-sign proofs to avoid fresh
-approximation search. Measure bytes, nodes, arithmetic and operand sizes, and
+[#10378](https://github.com/kim-em/hex-dev/issues/10378). The available per-kind checkers check supplied evidence natively, without
+fresh root isolation or BKR production for that evidence; coefficient signs
+inside it use the context's native sign (`Context.signPoly` at a predecessor
+level may itself run the BKR producer). Kernel replay at a tactic boundary, with supplied
+coefficient-sign proofs in place of fresh approximation search, belongs to the
+companion's experimental, deferred
+[automatic kernel-proof generation](../../HexRealClosureTheory/SPEC/hex-real-closure-theory.md#automatic-kernel-proof-generation-experimental-deferred)
+contract. Measure bytes, nodes, arithmetic and operand sizes, and
 reject cycles/forward references before expansion.
 
 Keep bench imports Mathlib-free and replay measurements separate. Use
