@@ -268,6 +268,7 @@ namespace ProductTest
 /-- `productTestPrime` as a machine word. -/
 def word : UInt64 := 2305843009213693951
 
+/-- `word` is `productTestPrime`. -/
 theorem toNat_word : word.toNat = productTestPrime := rfl
 
 /-- The Montgomery context of `productTestPrime`, built once. -/
@@ -279,6 +280,7 @@ abbrev Residue := WordMod ctx
 /-- The residue `1`, converted to Montgomery form once. -/
 def one : Residue := 1
 
+/-- The residue `one` represents `1`. -/
 theorem toNat_one : one.toNat = 1 := by
   rw [one, WordMod.toNat_one, toNat_word]; decide
 
@@ -314,6 +316,8 @@ of `b` (`toNat_powAt`). -/
 @[inline] def powAt (t : Array Residue) (b e : Nat) : Residue :=
   if h : e < t.size then t[e] else WordMod.ofNat (HexArith.powMod b e productTestPrime)
 
+/-- If `t` holds the powers `b ^ j` modulo `productTestPrime`, then `powAt t b e`
+is `b ^ e` modulo `productTestPrime`. -/
 theorem toNat_powAt (t : Array Residue) (b : Nat)
     (ht : ∀ (j : Nat) (h : j < t.size), t[j].toNat = b ^ j % productTestPrime)
     (e : Nat) : (powAt t b e).toNat = b ^ e % productTestPrime := by
@@ -328,6 +332,7 @@ theorem toNat_powAt (t : Array Residue) (b : Nat)
   | .ofNat c => WordMod.ofNat c
   | .negSucc c => -WordMod.ofNat (c + 1)
 
+/-- `residue c` is `c` reduced modulo `productTestPrime`. -/
 theorem toNat_residue (c : Int) :
     (residue c).toNat = (c % (productTestPrime : Int)).toNat := by
   cases c with
@@ -347,6 +352,9 @@ variable (k : Nat) (pts : Vector Nat (n + 1)) (tables : Vector (Array Residue) (
     tables[i][j].toNat = pts[i] ^ j % productTestPrime)
 include hpt htab
 
+/-- The word fold of `evalModTestImpl` over one monomial computes the `Nat`
+monomial value of `evalModTest`, given power tables that hold the powers of the
+point coordinates. -/
 theorem toNat_monoFold (m : Mono (n + 1)) :
     (Fin.foldl (n + 1) (fun b i => b * powAt tables[i] pts[i] m[i]) one).toNat =
       (List.finRange (n + 1)).foldl (fun b i =>
@@ -405,6 +413,8 @@ def evalModTestImpl (k : Nat) (p : MvPoly (n + 1) Int cmp) : Nat :=
       Fin.foldl (n + 1) (fun a i => a * powAt tables[i] pts[i] m[i]) one) 0).toNat
 
 open ProductTest in
+/-- `evalModTestImpl` computes `evalModTest`, so compiled code runs the word
+arithmetic version. -/
 @[csimp] theorem evalModTest_eq_impl : @evalModTest = @evalModTestImpl := by
   funext n cmp _ k p
   unfold evalModTest evalModTestImpl
