@@ -101,6 +101,33 @@ example (x : ℝ) (hx : 0 ≤ x) : Real.exp x ≥ 1 := by rcf
 
 example (x : ℝ) (hx : 0 ≤ x) (h : x + 1 ≤ Real.exp x) : Real.exp x ≥ 1 := by rcf
 
+-- A closed scalar whose value exceeds `Purify.maxBits` is read as an opaque term, and the note
+-- names the guard and its variable.
+/--
+error: rcf: no method proved the goal.
+  virtual_subst  not applicable: the goal is not polynomial: it contains Real.exp x
+  not allowed by `methods`: univariate, psatz, nra, cad
+After purification (ρ₁ := Real.exp x, ρ₂ := 1e-5000 (opaque terms generalized; ρ₂ is a closed scalar whose evaluation exceeded maxBits = 4096 bits)):
+  virtual_subst  the formula it read from the purified goal is false, which does not decide the goal
+Try: state what the proof needs about the purified terms as hypotheses, with `have`, and run `rcf` again without hints: the methods then use them, purified with the goal.
+-/
+#guard_msgs in
+example (x : ℝ) (h : x = 1e-5000) : Real.exp x > x := by rcf (methods := [.virtualSubst])
+
+-- The same through an operand: the cast has no value because the rational it casts exceeds
+-- `Purify.maxBits`.
+/--
+error: rcf: no method proved the goal.
+  virtual_subst  not applicable: the goal is not polynomial: it contains Real.exp x
+  not allowed by `methods`: univariate, psatz, nra, cad
+After purification (ρ₁ := Real.exp x, ρ₂ := ↑1e-5000 (opaque terms generalized; ρ₂ is a closed scalar whose evaluation exceeded maxBits = 4096 bits)):
+  virtual_subst  the formula it read from the purified goal is false, which does not decide the goal
+Try: state what the proof needs about the purified terms as hypotheses, with `have`, and run `rcf` again without hints: the methods then use them, purified with the goal.
+-/
+#guard_msgs in
+example (x : ℝ) (h : x = ((1e-5000 : ℚ) : ℝ)) : Real.exp x > x := by
+  rcf (methods := [.virtualSubst])
+
 /-! ## A shortened reason -/
 
 /--

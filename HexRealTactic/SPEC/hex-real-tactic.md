@@ -2,20 +2,26 @@
 
 One tactic for real arithmetic. `HexRealTactic` makes `rcf` the single
 front-end for the decision procedures over `ℝ`. It reads the shape of the
-goal, keeps the methods that can apply, and tries them in order of measured
-cost until one closes the goal:
+goal, keeps the methods that can apply, and tries them in a fixed order, set
+by measured cost (§ Dispatch order), until one closes the goal. The table
+lists the methods in that order:
 
 | Method | Tactic | Library | Goals |
 | --- | --- | --- | --- |
-| Positivstellensatz | `rcf (method := .psatz)` | [hex-virtual-subst](../../HexVirtualSubst/SPEC/hex-virtual-subst.md) | universal polynomial goals refuted by products of the hypotheses, the negated goal and squares |
 | univariate | `rcf` | [hex-rcf](../../HexRCF/SPEC/hex-rcf.md) | one quantified real variable, ℤ/ℚ, algebraic and registered-constant coefficients |
+| Positivstellensatz | `rcf (method := .psatz)` | [hex-virtual-subst](../../HexVirtualSubst/SPEC/hex-virtual-subst.md) | universal polynomial goals refuted by products of the hypotheses, the negated goal and squares |
 | virtual substitution | `virtual_subst` | [hex-virtual-subst](../../HexVirtualSubst/SPEC/hex-virtual-subst.md) | any quantifier structure, low degree in the quantified variables |
 | coverings | `nra` | [hex-coverings](../../HexCoverings/SPEC/hex-coverings.md) | one block of `∀` or of `∃` over a quantifier-free polynomial body |
 | CAD | `cad` | [hex-cad](../../HexCAD/SPEC/hex-cad.md) | any polynomial first-order goal, including quantifier elimination `P ↔ R` |
 
-The front-end adds no trusted step. Each method closes the goal only through
-its own kernel-checked certificate and soundness theorem, so every theorem
-`rcf` proves depends only on `propext`, `Classical.choice` and `Quot.sound`.
+The front-end adds no trusted step. Each method closes the goal through its
+own kernel-checked certificate and soundness theorem, with one exception: the
+registered-constant handlers of the univariate method (`HexRealCoefficients`)
+prove some goals, by direct containment, from the facts of a constant's
+enclosure with `norm_num` and `nlinarith`, whose proofs the kernel checks
+like any other proof term. Every
+theorem `rcf` proves depends only on `propext`, `Classical.choice` and
+`Quot.sound`.
 
 ## Placement and naming
 
@@ -327,8 +333,10 @@ arithmetic with literal natural exponents, each operation evaluated as in its
 own type (truncated subtraction in `ℕ`, rounded division in `ℕ` and `ℤ`). Its
 value is computed directly, not by `norm_num`, once per distinct
 subterm, and
-a value of more than 4096 bits is discarded: such a scalar is read as an
-opaque term to purify. A power or a decimal literal is not computed when a
+a value of more than `maxBits` = 4096 bits is discarded: such a scalar has
+no value, so it is not in the grammar where one is needed, as a divisor or
+as a literal or cast read whole, and is purified by its row of the table
+below. When that row is opaque, the report names it (below). A power or a decimal literal is not computed when a
 lower estimate of its size already exceeds 4096 bits; one whose estimate is
 at most 4096 bits, such as `2 ^ 4096`, is computed and, if larger, then
 discarded. Lean's `q / 0 = 0` gives a scalar division by zero the
@@ -398,7 +406,10 @@ After purification (ρ₁ := 1 / x, ρ₂ := √(x + 1)):
 ```
 
 with `(opaque terms generalized)` inside the parentheses when an opaque term
-was replaced.
+was replaced. When the opaque terms include closed scalars whose value
+exceeded the guard `maxBits`, the note names their variables:
+`(opaque terms generalized; ρ₂ is a closed scalar whose evaluation exceeded
+maxBits = 4096 bits)`.
 
 A goal without real quantifiers, such as `√2 < 1.4143`, `3 < π`, or
 `a * a < 6` under `h : a = √2 + 1`, is given to the univariate method as
@@ -458,9 +469,9 @@ the methods of each goal in the order univariate, `virtual_subst`, `nra`,
 `taskset` to a CPU chosen by `scripts/bench/idle_core.py`, on the shared
 development host with load average 51 to 212 (context, not a filter). The
 runs are in `reports/data/hex-real-tactic-dispatch.json`, together with an
-earlier pair and audit arm taken before dispatch bounded `nra` (§ Bounding
-`nra`). The two sets agree on every outcome. The largest change is `nra` on
-`n4`, which failed after 72 s then and fails after 180 ms now. The order effect is
+earlier pair and audit arm taken before dispatch passed `nra` a determinant
+budget, which has since been removed (§ No size budgets). The two sets agree on every outcome. The largest change is `nra` on
+`n4`, which failed after 72 s then and after 180 ms with the budget. The order effect is
 small next to the gaps between methods. The median ratio of arm A to arm B
 times is 1.00 to 1.02 per method, and the largest max/min spread of a cell
 over the four runs is 1.76. No rerun was needed.
@@ -591,7 +602,7 @@ and `Cert.checkQEM`, which replay the exported certificate once before the
 kernel does, so an attempt that runs long usually ends at the heartbeat limit
 and dispatch goes on to the next method. A single call between two polls can
 still run past the limit: one root isolation, or `cad`'s free-cell
-collection.
+collection. § Limits lists every limit that remains.
 
 The limits that remain are named, with their values, in the error of an
 attempt that stops at one. The uninterruptible-evaluation guards
@@ -613,6 +624,113 @@ and `-20` (`cad`). At `maxHeartbeats 0`, `rcf` and `nra` decide
 `zankl/matrix-1-all-01`, `-11`, `-33`, `-34` and `zankl/matrix-2-all-23`
 and `-25` in 18 to 244 s, where the budgets declined them or `rcf` ran to
 900 s.
+
+## Limits
+
+Besides `maxHeartbeats`, Lean's `maxRecDepth` and
+`synthInstance.maxHeartbeats`, and cancellation, only the limits below stop a
+method. The error of an attempt that stops at one says which limit it was,
+with its value, unless the table says otherwise. An
+*uninterruptible-evaluation guard* bounds a single compiled call that
+neither heartbeats nor cancellation can stop; where its message says so,
+the report of `rcf` writes *(fixed limit)* instead (§ Dispatch). The option
+column gives what raises a limit. An option set with `set_option` applies
+under `rcf` too, but `rcf` passes no configuration to a method, so a limit
+raised by a method's own configuration is raised only by calling that
+method directly: `virtual_subst (maxSteps := n)`, or for `psatz` the
+`Psatz.Options` argument of `provePsatz`, which no tactic syntax exposes,
+since `rcf (method := .psatz)` uses the defaults. A limit with none is raised
+by nothing. Under `maxHeartbeats 0`, every attempt but the final one, as §
+Dispatch defines it, also runs under the allowance `maxHeartbeats`
+`Hex.Reflect.defaultMaxHeartbeats` (200000).
+
+The shared reifier (`psatz`, `virtual_subst`, `nra`, `cad`, and the
+closed-coefficient handlers of the univariate method):
+
+| Limit | Value | Option | Reported as | Library |
+| --- | --- | --- | --- | --- |
+| `coefficientBits` | 2¹⁸ bits | none | `coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested N` | [hex-reflect](../../HexReflect/SPEC/hex-reflect.md) |
+| `formulaNodes` | 20000 | none | `formula nodes after biconditional expansion (uninterruptible-evaluation guard) exceeded: limit 20000, …` | [hex-real-formula](../../HexRealFormula/SPEC/hex-real-formula.md) |
+
+The univariate method:
+
+| Limit | Value | Option | Reported as | Library |
+| --- | --- | --- | --- | --- |
+| `maxClosedBits` | 2¹⁸ bits | none | `coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested N` | [hex-rcf](../../HexRCF/SPEC/hex-rcf.md) |
+| `maxCoefficientBits` | 4096 bits | none | `polynomial coefficient bits (uninterruptible-evaluation guard) exceeded: limit 4096` | hex-rcf |
+| `maxRawBits` | 16384 bits | none | `reflected coefficient bits (uninterruptible-evaluation guard) exceeded: limit 16384` | hex-rcf |
+| `maxTreeNodes` | 100000 | none | `a closed coefficient expands to more than 100000 syntax nodes`, or `a comparison outside the reflected syntax …` | hex-rcf |
+| `maxFormulaNodes` | 20000 | none | `the formula has more than 20000 connectives and atoms` | hex-rcf |
+| `rcf.algebraic.commonDegree` | 64 | `rcf.algebraic.commonDegree` | `common-field degree (rcf.algebraic.commonDegree) exceeded: limit 64, …` | [hex-real-coefficients](../../HexRealCoefficients/SPEC/hex-real-coefficients.md) |
+| `rcf.algebraic.maxDoublings` | 10 | `rcf.algebraic.maxDoublings` | `algebraic interval refinement budget exhausted; increase rcf.algebraic.maxDoublings or rcf.algebraic.directDepth`, without the value | hex-real-coefficients |
+| `rcf.algebraic.directDepth` | 256 | `rcf.algebraic.directDepth` | as `maxDoublings` in fixed-field refinement; in polynomial cell construction, `polynomial root isolation remains unresolved with the current search limits …`, which does not name it | hex-real-coefficients |
+| `EvalGuard.maxExponent` | 64 | none | `coefficient exponent (uninterruptible-evaluation guard) exceeded: limit 64, …` | hex-real-coefficients |
+| `EvalGuard.maxNodes` | 100000 | none | `coefficient tree nodes (uninterruptible-evaluation guard) exceeded: limit 100000, …` | hex-real-coefficients |
+| `EvalGuard.maxBits` | 2¹⁸ bits | none | `coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested N` | hex-real-coefficients |
+| `EvalGuard.maxEndpointBits` | 2²⁴ bits | none | `coefficient bits (uninterruptible-evaluation guard) exceeded: limit 16777216, requested N` | hex-real-coefficients |
+| `fieldWorkLimit` | 2²³ bits | none | `field operation bits (uninterruptible-evaluation guard) exceeded: limit 8388608, requested N` | hex-real-coefficients |
+| `maxChainWork` | 10¹⁰ | none | `remainder-chain work W of one pseudo-division exceeds the limit 10000000000` | hex-real-coefficients |
+
+`psatz`, whose error is `psatz: <guard>; no Positivstellensatz certificate`
+(the guards of [#11917](https://github.com/kim-em/hex-dev/pull/11917); until
+it lands, `psatz` instead stops at the end of its ladder or at the work
+budgets `work` and `splitWork` of 40,000,000 units each, and reports `no
+Positivstellensatz certificate within the search budget` in every case):
+
+| Limit | Value | Option | Reported as | Library |
+| --- | --- | --- | --- | --- |
+| `ladder` | top rung `(4, 4)` | `Psatz.Options.ladder` | `ladder exhausted at (k, D) = (4, 4)` | [hex-virtual-subst](../../HexVirtualSubst/SPEC/hex-virtual-subst.md) |
+| `maxColumns` | 3000 | `Psatz.Options.maxColumns` | `column guard maxColumns = 3000 reached …` | hex-virtual-subst |
+| `maxTableau` | 40,000,000 entries | `Psatz.Options.maxTableau` | `tableau guard maxTableau = 40000000 reached …`, an uninterruptible-evaluation guard that its message does not mark | hex-virtual-subst |
+| `centered` | 4 variables | `Psatz.Options.centered` | `centered-squares guard centered = 4 reached …` | hex-virtual-subst |
+| `exactSize` | 60000 entries | `Psatz.Options.exactSize` | `exact-retry guard exactSize = 60000 reached …` | hex-virtual-subst |
+| `splits` | 8 | `Psatz.Options.splits` | `degeneracy-split guard splits = 8 exhausted` | hex-virtual-subst |
+
+`virtual_subst`, whose row in the report of `rcf` keeps only why its first
+route declined; the pinned method reports the others (§ Dispatch):
+
+| Limit | Value | Option | Reported as | Library |
+| --- | --- | --- | --- | --- |
+| `maxSteps` | 100000 test points | `virtual_subst (maxSteps := n)` | `stepBudget: more than maxSteps = 100000 test points` | hex-virtual-subst |
+| `maxNodes` | 1000000 | `virtual_subst (maxNodes := n)` | `nodeBudget: … exceeds maxNodes = 1000000`, or `sizeEstimate: …` | hex-virtual-subst |
+| `maxTerms` | 1000000 | `virtual_subst (maxTerms := n)` | `termBudget: … exceeds maxTerms = 1000000`, or `sizeEstimate: …` | hex-virtual-subst |
+| `denseGuard` | `maxHeartbeats × 1000` coefficients, 2 × 10⁸ under `maxHeartbeats 0` | `maxHeartbeats` | `dense residual coefficients (uninterruptible-evaluation guard) exceeded: limit L, requested N` | hex-virtual-subst |
+
+`virtual_subst`'s `maxReplay` and `maxSearch` apply only to its
+`certificate` and `refute` modes, which `rcf` does not use.
+
+`nra` and `cad`:
+
+| Limit | Value | Option | Reported as | Library |
+| --- | --- | --- | --- | --- |
+| `exportDegree` | 64 | none | `sample field degree (uninterruptible-evaluation guard) exportDegree = 64 exceeded: …` | [hex-coverings](../../HexCoverings/SPEC/hex-coverings.md#search-termination-and-fall-through) |
+| `exportFuel` | 12 doublings | none | `isolation precision (uninterruptible-evaluation guard) exportFuel = 12 exhausted: …` | hex-coverings |
+
+Purification stops no method, but `maxBits` (4096 bits) can weaken the
+purified goal: a closed scalar whose evaluation exceeds it has no value, and
+when it is purified as an opaque term, the purification line of the report
+names the guard and its variable (§ Purification).
+
+Other constants are strategy choices that change which route runs, not
+whether a method can finish: `replayDetSize` (8) sends a projection to
+Collins' operator, `eliminantCap` (1024) to direct isolation over a common
+field, the bisection fuel of `Hex.Coverings.Enclose` (128) to a Tarski
+certificate, and the `psatz` work units `firstWork` to the search with
+degeneracy splits. The `virtual_subst` rerun without context hypotheses is
+bounded by the attempt's allowance; it is strategy, because it only hands off
+to the final with-hypotheses run, which is unbounded at `maxHeartbeats 0`.
+
+These limits do not yet name themselves in the error, and each is being
+named or removed:
+
+| Limit | Value | Library |
+| --- | --- | --- |
+| precision ladder of a registered constant's enclosure | 2⁻⁶⁴ | hex-real-coefficients |
+| root bracket and gap search of a constant-coefficient polynomial | 2³¹, 64 tries | hex-real-coefficients |
+| `Relations` rewrite: `maxTerms`, `maxExponent`, `maxBits` | 512, 64, 4096 | hex-real-coefficients |
+| unfolding fuel of the polynomial-syntax parser | 16 | hex-rcf |
+| a Gauss pivot above `maxTerms`, skipped and reported as `degreeExceeded` | 1000000 | hex-virtual-subst |
+| dense coefficient slots of `coeffsIn`, unguarded | none | hex-coverings |
 
 ## Kernel replay and `maxHeartbeats`
 

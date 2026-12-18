@@ -728,7 +728,7 @@ def purified (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
   let hints := r.hints.map (· ++ r.hyps.map Expr.fvar)
   let result ← r.goal.withContext do
     let head := s!"{", ".intercalate (r.entries.toList.map (·.shown))}\
-      {if r.exact then "" else " (opaque terms generalized)"}"
+      {r.generalized}"
     trace[rcf.dispatch] "purified: {head}"
     let mut rows := #[]
     let last := (purifiedMethods.filter fun m =>
