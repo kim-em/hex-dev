@@ -2930,6 +2930,12 @@ lean_lib HexRealClosureConformanceSupport where
   srcDir := "conformance"
   globs := #[.one `HexRealClosure.NestedReplay, .submodules `KernelReplay]
 
+-- Kernel-replay regressions for `HexRealClosureTheory`.
+-- ci: lib
+lean_lib HexRealClosureReplayTests where
+  srcDir := "conformance"
+  globs := #[.submodules `KernelReplayTests]
+
 -- ci: none
 lean_exe hexrealclosure_sample_conformance where
   srcDir := "conformance"

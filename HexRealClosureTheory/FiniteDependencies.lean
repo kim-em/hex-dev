@@ -112,8 +112,13 @@ private def Level.scalars (level : Level) (type : Expr) : MetaM (Option (Array E
     else none
   let some n := n? | return none
   unless ← isDefEq (← inferType n) (mkConst ``Nat) do return none
-  let canonical ← mkAppOptM ``Nat.cast #[some (← inferType value), none, some n]
-  unless value == canonical || (← withTransparency .all (isDefEq value canonical)) do
+  let carrier ← inferType value
+  let (inst?, goal) := if value.getAppFn.isConstOf ``OfNat.ofNat then
+      (cast[2]?, mkApp2 (mkConst ``OfNat [value.getAppFn.constLevels![0]!]) carrier n)
+    else (cast[1]?, mkApp (mkConst ``NatCast [value.getAppFn.constLevels![0]!]) carrier)
+  let some inst := inst? | return none
+  let some canonical ← synthInstance? goal | return none
+  unless inst == canonical || (← withReducibleAndInstances (isDefEq inst canonical)) do
     return none
   let native ← mkAppOptM ``Nat.cast #[some predecessor, none, some n]
   let real ← mkAppOptM ``Nat.cast #[some (mkConst ``Real), none, some n]
@@ -124,8 +129,9 @@ private def Level.scalars (level : Level) (type : Expr) : MetaM (Option (Array E
 /-- Lower a reached operation, replay or scalar law to its exact predecessor
 premises. The result is dependency data only: it asserts no arithmetic or
 sign equation for either local reader and supplies no proof. A scalar cast is
-lowered only when it is definitionally the owner's canonical `Nat.cast`; a cast
-through any other dictionary on the same carrier is unresolved. -/
+lowered only when its instance is the carrier's synthesized `NatCast` or `OfNat`
+instance, compared at instance transparency; a cast through any other dictionary
+on the same carrier is unresolved. -/
 def Level.lower (level : Level) (leaf : Leaf) : MetaM (Option (Array Expr)) := leaf.withContext do
   if let some result ← level.operations leaf.type then return some result
   if let some result ← level.replays leaf.type then return some result

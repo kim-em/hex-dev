@@ -7,7 +7,6 @@ module
 
 public import HexRealClosureTheory.FiniteData
 public meta import HexRealClosureTheory.FiniteData
-public meta import HexRealClosureTheory.FiniteDependencies
 public import KernelReplay.FiniteTowerProbe
 public meta import KernelReplay.FiniteTowerProbe
 public meta import KernelReplay.DecisionTrace
@@ -69,13 +68,6 @@ theorem casts (n : Nat) : read (n : Rat) = (n : ℝ) := by simp [read]
 
 @[expose] def unit : DensePoly (Element FiniteTower.first) := DensePoly.C 1
 @[expose] def two : DensePoly (Element FiniteTower.first) := DensePoly.C 2
-
-@[expose] def noEntries : List (Packing FiniteTower.first) := []
-@[expose] def noRecords : List (ValueSign FiniteTower.first) := []
-@[expose] def noFacts : List (InverseFact FiniteTower.first) := []
-
-/-- A `NatCast` dictionary on the stored carrier other than the owner's. -/
-@[expose, instance_reducible] def foreignCast : NatCast (Element FiniteTower.first) := ⟨fun _ => 0⟩
 
 public meta section
 open Lean Meta Elab Command
@@ -273,27 +265,6 @@ set_option smartUnfolding false in
 /-- info: decoded nested node data checked from retained original packing and sign keys -/
 #guard_msgs in
 #finite_node_probe
-
--- `Level.lower` lowers the owner's canonical cast of `2` and leaves the same
--- cast through `foreignCast` unresolved.
-open Lean Meta in
-run_meta do
-  let owner := mkConst ``FiniteTower.first
-  let carrier ← inferType (mkConst ``FiniteTower.generator)
-  withLocalDeclD `reader (← mkArrow carrier (mkConst ``Real)) fun reader => do
-    let level : FiniteData.Level := {
-      context := owner, entries := mkConst ``noEntries, records := mkConst ``noRecords,
-      facts := mkConst ``noFacts, read := mkConst ``read, reader }
-    let two := mkNatLit 2
-    let real ← mkAppOptM ``Nat.cast #[some (mkConst ``Real), none, some two]
-    let lower (value : Expr) : MetaM Bool := do
-      let type ← mkEq (mkApp reader value) real
-      let leaf : FiniteData.Leaf := ⟨type, ← getLCtx, ← getLocalInstances⟩
-      return (← level.lower leaf).isSome
-    unless ← lower (← mkAppOptM ``Nat.cast #[some carrier, none, some two]) do
-      throwError "canonical cast was not lowered"
-    if ← lower (← mkAppOptM ``Nat.cast #[some carrier, some (mkConst ``foreignCast), some two])
-    then throwError "foreign cast was lowered"
 
 theorem descriptorData : Packing.DescriptorData FiniteTowerProbe.nestedEntries
     FiniteTowerProbe.nestedSigns read FiniteTower.nextRaw (.leaf decodedNode) :=
