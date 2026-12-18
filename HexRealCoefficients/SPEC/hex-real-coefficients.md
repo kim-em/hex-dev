@@ -303,9 +303,11 @@ non-algebraic terms, such as `Real.sin 1`), with closed algebraic expressions in
 the exact frontend's syntax (`Registration.exactSyntax`) as coefficients. A
 closed leaf containing a registered subject, other than the whole subject
 itself, is an opaque atom. Rational recognition runs before that rule, so it
-applies only when rational recognition fails: with `4` registered, `√4` is
-collected as the rational `2`, while with `Real.pi` registered, `Real.sin Real.pi`
-is an opaque atom. A closed term containing a real power is an
+applies only when rational recognition fails or the term divides by or inverts
+a registered subject: with `4` registered, `√4` is collected as the rational `2`, while
+`Real.sqrt (16 / 4)` is an opaque atom so that its divisor guard is kept, and with
+`Real.pi` registered, `Real.sin Real.pi` is an opaque atom. A closed term
+containing a real power is an
 algebraic coefficient only when the exact frontend's value of each such base is
 computed and is nonnegative (`AlgebraicBounds.nonnegative?`, a decision aid
 without a proof); otherwise, as for `(-√2) ^ (1 / 2 : ℝ)`, or when that
