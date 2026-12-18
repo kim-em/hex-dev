@@ -106,6 +106,17 @@ variable {m : Type → Type} [Monad m]
     rw [r.2, Array.mapM_eq_mapM_toList]
     cases List.mapM f xs.toList <;> simp⟩
 
+/-- `l.any f` through its twin `g`, stopping at the first success. -/
+@[expose] def listAny {α : Type} {f : α → Bool} (g : (a : α) → m {b : Bool // b = f a}) :
+    (l : List α) → m {b : Bool // b = l.any f}
+  | [] => pure ⟨false, rfl⟩
+  | a :: l => do
+    let b ← g a
+    if h : b.1 = true then pure ⟨true, by rw [b.2] at h; simp [h]⟩
+    else do
+      let r ← listAny g l
+      pure ⟨r.1, by rw [b.2] at h; simp [h, r.2]⟩
+
 end Ticked
 
 open Ticked
@@ -472,6 +483,61 @@ synthetic-division pass. -/
   let r ← taylorM tick p center
   pure ⟨⟨r.1, r.2⟩, Subsingleton.elim _ _⟩
 
+/-- `softGraeffeLoop` with `tick` before each Graeffe level and through `graeffeM`. -/
+@[expose] def softGraeffeLoopM (tick : m Unit) (bits k : Nat) :
+    (rounds : Nat) → (cs : Array CoeffBall) → (rs : SoftRadii) →
+      m {b : Bool // b = softGraeffeLoop bits k rounds cs rs}
+  | 0, cs, rs => pure ⟨softPelletThree cs k rs, rfl⟩
+  | rounds + 1, cs, rs =>
+    if h : softPelletThree cs k rs = true then pure ⟨true, by simp [softGraeffeLoop, h]⟩
+    else do
+      tick
+      let g ← graeffeM tick bits cs
+      let r ← softGraeffeLoopM tick bits k rounds g.1 rs.square
+      pure ⟨r.1, by simp [softGraeffeLoop, h, r.2, g.2]⟩
+
+/-- `taylorBalls` with `tick` before each coefficient. -/
+@[expose] def taylorBallsM (tick : m Unit) (p : ZPoly) (s : DyadicSquare) (bits : Nat) :
+    m {r : Array CoeffBall // r = taylorBalls p s bits} := do
+  let r ← Ticked.arrayMap tick
+    (fun k => softTaylorCoeff p s.center (.ofIntWithPrec 1 s.prec) bits k) (Array.range p.size)
+  pure ⟨r.1, by rw [r.2, taylorBalls]⟩
+
+/-- `softWitnessAt` through `taylorBallsM` and `softGraeffeLoopM`. -/
+@[expose] def softWitnessAtM (tick : m Unit) (p : ZPoly) (s : DyadicSquare) (k bits : Nat) :
+    m {b : Bool // b = softWitnessAt p s k bits} := do
+  let cs ← taylorBallsM tick p s bits
+  let r ← softGraeffeLoopM tick bits k (graeffeRounds p.natDegree) cs.1 SoftRadii.initial
+  pure ⟨r.1, by rw [softWitnessAt, r.2, cs.2]⟩
+
+/-- `TaylorShift.softSeededWitness` through `softGraeffeLoopM`. -/
+@[expose] def TaylorShift.softSeededWitnessM {p : ZPoly} (tick : m Unit) (s : DyadicSquare)
+    (shift : TaylorShift p s.center) (k bits : Nat) :
+    m {b : Bool // b = shift.softSeededWitness s k bits} := do
+  tick
+  let r ← softGraeffeLoopM tick bits k (graeffeRounds p.natDegree)
+    (seededTaylorBalls shift.coeffs s bits) SoftRadii.initial
+  pure ⟨r.1, r.2⟩
+
+/-- `TaylorShift.softWitnessCheck` through `softWitnessAtM` and `softSeededWitnessM`. -/
+@[expose] def TaylorShift.softWitnessCheckM {p : ZPoly} (tick : m Unit) (s : DyadicSquare)
+    (shift : TaylorShift p s.center) (k : Nat) :
+    m {b : Bool // b = shift.softWitnessCheck s k} :=
+  if hp : s.prec < 32 then do
+    let a ← shift.softSeededWitnessM tick s k 64
+    if ha : a.1 = true then
+      pure ⟨true, by rw [a.2] at ha; simp [TaylorShift.softWitnessCheck, hp, ha]⟩
+    else do
+      let b ← Ticked.listAny (fun bits => softWitnessAtM tick p s k bits) softPrecisions
+      pure ⟨b.1, by rw [a.2] at ha; simp [TaylorShift.softWitnessCheck, hp, ha, b.2]⟩
+  else do
+    let b ← Ticked.listAny (fun bits => softWitnessAtM tick p s k bits) softPrecisions
+    if hb : b.1 = true then
+      pure ⟨true, by rw [b.2] at hb; simp [TaylorShift.softWitnessCheck, hp, hb]⟩
+    else do
+      let a ← shift.softSeededWitnessM tick s k 64
+      pure ⟨a.1, by rw [b.2] at hb; simp [TaylorShift.softWitnessCheck, hp, hb, a.2]⟩
+
 /-- `TaylorShift.combinedWitnessCheck` with `tick` between its soft and exact tests. -/
 @[expose] def TaylorShift.combinedWitnessCheckM {p : ZPoly} (tick : m Unit) (s : DyadicSquare)
     (shift : TaylorShift p s.center) (k : Nat) :
@@ -481,14 +547,16 @@ synthetic-division pass. -/
       pure ⟨true, by simp [TaylorShift.combinedWitnessCheck, h, hw]⟩
     else do
       tick
-      pure ⟨shift.softWitnessCheck s k, by simp [TaylorShift.combinedWitnessCheck, h, hw]⟩
-  else
-    if hw : shift.softWitnessCheck s k = true then
-      pure ⟨true, by simp [TaylorShift.combinedWitnessCheck, h, hw]⟩
+      let r ← shift.softWitnessCheckM tick s k
+      pure ⟨r.1, by simp [TaylorShift.combinedWitnessCheck, h, hw, r.2]⟩
+  else do
+    let sw ← shift.softWitnessCheckM tick s k
+    if hw : sw.1 = true then
+      pure ⟨true, by rw [sw.2] at hw; simp [TaylorShift.combinedWitnessCheck, h, hw]⟩
     else do
       tick
       pure ⟨TaylorShift.witnessCheck s shift k, by
-        simp [TaylorShift.combinedWitnessCheck, h, hw]⟩
+        rw [sw.2] at hw; simp [TaylorShift.combinedWitnessCheck, h, hw]⟩
 
 /-- `certifyAtom?` through `TaylorShift.computeM`, with a tick before each witness test. -/
 @[expose] def certifyAtomM? (tick : m Unit) (p : ZPoly) (s : DyadicSquare) :
