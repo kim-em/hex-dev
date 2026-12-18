@@ -421,7 +421,7 @@ required family, a product does not factor over the path, or the compiled
 `checkRefutationWith .mcCallum` rejects the export. McCallum's projection
 computes its resultants at every level, including the covering of `x₀`, so a
 McCallum covering carries the subresultant-chain certificates of each required
-family (the `certs` argument of `Cover.mk`, aligned with the required families, each `Covering.mcCerts`
+family (the `certs` argument of `Cover.mk`, aligned with the required families, each `Covering.famCertsM`
 of `[q]` or `[q, d]`), which `requiredMcProjection`
 passes to `mcProjection`. A missing or rejected certificate leaves that
 resultant to the Laplace determinant, so the certificates never change what is
@@ -431,7 +431,7 @@ sequence or a closed form (`Chain.laplace_eq_impl`), and only the kernel expands
 determinants. A
 Collins covering carries none, and
 exports as before. The exporter applies no determinant budget. The Laplace
-determinant is unbounded, so under McCallum's operator `mcCerts` refuses (and the exporter falls back to Collins') when a resultant
+determinant is unbounded, so under McCallum's operator `famCertsM` refuses (and the exporter falls back to Collins') when a resultant
 whose Sylvester matrix is larger than `replayDetSize` has no accepted chain
 certificate; neither export nor the replay of an exported certificate then
 expands a large Laplace determinant (the checker itself does not bound the
@@ -458,7 +458,7 @@ one only; the paired ratio of elaboration plus kernel replay time has median
 peak memory is unchanged (median ratio 0.99). Every sampled McCallum-arm proof,
 including the slowest, used McCallum's operator. `etcs_braking_2.01.redlog_global_0`
 proves in two trials in each arm, in 100 to 107 s of elaboration in both. These runs
-predate integer-point chain certificates and `mcCerts`, which change how chain
+predate integer-point chain certificates and `famCertsM`, which change how chain
 certificates are checked and when McCallum's export is refused.
 
 ## Search, termination and fall-through
@@ -860,7 +860,7 @@ search nor export bounds the determinant size; replay stops at
 `maxHeartbeats` like any kernel reduction. McCallum's projection in a
 covering certificate is computed with chain certificates where one is
 available and accepted; only resultants within `replayDetSize` are left to
-Laplace there (`Covering.mcCerts`), and a covering whose larger resultants
+Laplace there (`Covering.famCertsM`), and a covering whose larger resultants
 have no accepted chain certificate is exported with Collins' projection
 instead (`Covering.refutationAuto`).
 

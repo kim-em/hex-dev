@@ -208,7 +208,7 @@ degrees with `Poly.pscAt` (closed forms, Brown's resultant, direct expansions of
 lifting: `liftCoefficient` takes 95–100% of `searchCoefficient` at every rung (139.5
 against 139.2 ms at `b = 256`, 2.38 against 2.50 s at 4096, 16.7 against 17.6 s at
 16384). Comparing the two roots, about `2^{-2b}` apart, is therefore a small part, and so
-is `pruneCover`. A stage split of one atom's lifting (`hexcoverings_bench split b`,
+is `pruneCoverM`. A stage split of one atom's lifting (`hexcoverings_bench split b`,
 wall-clock, one call each, on a leased core) narrows it further. It was built on base
 `5b4e41d98` from the `split` subcommand as committed with this report; run5's source patch
 predates its `specialize` and `sign` probes, so no retained patch covers it.
@@ -408,10 +408,10 @@ defect.
 
 ## Explained dispositions
 
-**`searchAtoms`, `searchRepeatedRoots`.** Declared `Θ(k²)` from `pruneCover` and
+**`searchAtoms`, `searchRepeatedRoots`.** Declared `Θ(k²)` from `pruneCoverM` and
 `cellSlots`; observed `Θ(k)` throughout, about 1 ms per atom. That is the lifting
 constant: `liftAtomsRational` spends 0.42 ms per atom on the same per-atom work (isolation,
-two sector points and signs). The quadratic `pruneCover` work at `k = 256` is about `515²`
+two sector points and signs). The quadratic `pruneCoverM` work at `k = 256` is about `515²`
 slot updates, well under a millisecond, so the quadratic term cannot dominate before `k`
 is in the tens of thousands. Faster than the model, from nonnegative lower-order work. The
 triple roots cost 5% (276 against 262 ms at `k = 256`; different runs and bases).
@@ -538,7 +538,7 @@ fact holds `2·|chain| + 3` direct sign witnesses (bracket sides, endpoint signs
 `atPoint`), plus the chain's `headLead` and one `nextLead` per step. A linear member's
 two-polynomial chain has one step, so it has nine witnesses. Every witness decided without a
 Tarski query (zero or constant remainder, an enclosure-decided sign, or `filler`) stores
-the sample's own count certificate `s.count` (`RefuteExport.valueWitness`, `filler`). That
+the sample's own count certificate `s.count` (`Cert.valueWitness`, `filler`). That
 certificate is 599 bytes at a rational sample (`count_certificate_bytes`), so the copies
 account for up to 5.4 KB of the 7.2 KB. Writing a reference to the sample's certificate, or
 leaving it empty for those witnesses, would remove most of it. Model certificates are

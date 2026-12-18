@@ -383,7 +383,7 @@ def checkAtoms (e : Except String Exported) : Bool := runCheck e
 -- Atom-count ladder (search). `prepare` factors each of the `k + 2` atoms once (bounded
 -- degree and coefficients). `atomConflicts` isolates the two roots of every factor and
 -- signs three sectors per atom, giving `3k + O(1)` conflict cells; the level is then
--- covered and `pruneCover` tries removing each cell, each trial a `freeSlot` pass over all
+-- covered and `pruneCoverM` tries removing each cell, each trial a `freeSlot` pass over all
 -- `Θ(k)` slot ranges, and `cellSlots` locates each endpoint by a linear `findIdx?` over the
 -- `Θ(k)` sorted endpoints. Both are `Θ(k²)` and dominate; sorting is `Θ(k log k)`.
 setup_benchmark searchAtoms k => k * k with prep := atoms
@@ -497,7 +497,7 @@ def checkCoefficient (e : Except String Exported) : Bool := runCheck e
 -- Coefficient-size ladder (search), parameter `b` = bits of `B`. Representative
 -- observation: no model is derived, and the formula is descriptive. The search path:
 -- `prepare` factors the two linear atoms; `atomConflicts` isolates each atom's root
--- separately (`liftCoefficient` below); `uncovered` and `pruneCover` sort the cells'
+-- separately (`liftCoefficient` below); `uncovered` and `pruneCoverM` sort the cells'
 -- endpoints, which compares the two distinct roots `(B + 1)/B` and `(B + 2)/(B + 1)`.
 -- `realCompare` refines both isolations on a geometric schedule up to the separation
 -- precision of the product of their minimal polynomials, about `2b` bits. Each refinement
@@ -547,7 +547,7 @@ def checkInterleavedAlgebraic (e : Except String Exported) : Bool := runCheck e
 -- (at `x = -1` the product `∏ (2i + 1)` of the even-root atom), and the cost of `ofRat` in
 -- the bit length is not bounded here (finding (c) of the report). Sections are not
 -- conflicts (the equalities hold there), and the two atoms' sectors already cover the line,
--- so `uncovered` takes no sample; `pruneCover` is `Θ(d²)` on the `Θ(d)` cells. Partial
+-- so `uncovered` takes no sample; `pruneCoverM` is `Θ(d²)` on the `Θ(d)` cells. Partial
 -- source operation count: `Θ(d²)` operations on `O(d log d)`-bit integers, plus the two
 -- factorizations and `Θ(d)` `ofRat` constructions, which are not counted.
 setup_benchmark searchInterleaved d => d * d with prep := interleaved
@@ -831,7 +831,7 @@ def checkRepeatedRoots (e : Except String Exported) : Bool := runCheck e
 -- factors each degree-4 atom (bounded) into `x - i` with multiplicity 3 and `x - i - 1`;
 -- the factors, roots, sectors, sections and cells are those of `searchAtoms`, and each
 -- sector sign evaluates a 5-term atom (bounded). Same derivation as `searchAtoms`:
--- `pruneCover` and `cellSlots` are `Θ(k²)`. Declared: `Θ(k²)`.
+-- `pruneCoverM` and `cellSlots` are `Θ(k²)`. Declared: `Θ(k²)`.
 setup_benchmark searchRepeatedRoots k => k * k with prep := repeatedRoots
   where {
     paramSchedule := .custom #[16, 32, 64, 128, 256]
@@ -863,7 +863,7 @@ def checkDegreeDrop (e : Except String Exported) : Bool := runCheck e
 -- conflicts; the section `x = 0` is the only sample. Over it every `x y³ + g_i(y)`
 -- specializes to the quadratic `g_i` (degree 3 drops to 2), so level 2 is the `atoms`
 -- stack of `k` quadratic atoms and two bounds: `Θ(k)` bounded isolations and signs, and a
--- `pruneCover` whose cells each span one endpoint slot (`Θ(k)` slot updates after an
+-- `pruneCoverM` whose cells each span one endpoint slot (`Θ(k)` slot updates after an
 -- `O(k log k)` sort). The default characterization, `.covering`, projects each of the
 -- `Θ(k)` boundary members alone and the `Θ(k)` pairs of `coveringPairs` (`k + 2` of them
 -- for `k` from 4 to 32; `.full` would take all `Θ(k²)` unordered pairs): the `k` cubics in

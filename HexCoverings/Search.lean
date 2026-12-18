@@ -425,9 +425,6 @@ def pruneCoverM {m : Type → Type} [Monad m] (tick : m Unit) (ts : List (Tree n
       for k in span do counts := counts.modify k (· - 1)
   return (List.range arr.size).filterMap fun j => if keep[j]! then some arr[j]! else none
 
-/-- `pruneCoverM` without interruption points. -/
-def pruneCover (ts : List (Tree n)) : List (Tree n) := Id.run (pruneCoverM (pure ()) ts)
-
 /-- Split normalized polynomials into those with main variable `x_k` and
 those of lower level. -/
 def splitLevel (k : Nat) (ps : List (Poly n)) : List (Poly n) × List (Poly n) :=

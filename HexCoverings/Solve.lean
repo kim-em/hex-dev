@@ -35,7 +35,7 @@ def certifyM {m : Type → Type} [Monad m] (tick : m Unit) (φ : QF n) (budget :
     match ← modelCertM tick φ.kernelBody model budget with
     | .ok cert =>
       return if ← checkModelM tick n φ.kernelBody cert then .sat cert
-        else .unknown "exported model rejected"
+        else .unknown "internal error: exported model rejected"
     | .error e => return .unknown s!"model export failed: {e}"
   | .unsat c => do
     return match ← Covering.refutationAutoM tick φ c budget with

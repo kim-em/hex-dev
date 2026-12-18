@@ -177,10 +177,9 @@ def exportSample (s : Array RAN) (degree : Nat := 64) (fuel : Nat := 12) :
       clearRat (show PolyQuot pres.generator.p pres.generator.x from e).coeffs
     return { m, lo, hi, coords, count := c }
 
-/-- Produce the sign witness of `f` at a literal sample. -/
-def signWitness (s : LiteralSample) (f : KPoly) : Option SignWitness := do
+/-- Sign witness for `F(θ)`, `F ∈ ℤ[t]`. -/
+def Cert.valueWitness (s : LiteralSample) (F : ZPoly) : Option SignWitness := do
   let I ← s.interval?
-  let F := LiteralSample.clearedSubst s.coords f
   let (q, r) := DensePoly.pseudoDivMod F s.m
   let scale : Int := if F.size < s.m.size then 1
     else s.m.leadingCoeff ^ (F.size - s.m.size + 1)
@@ -194,6 +193,10 @@ def signWitness (s : LiteralSample) (f : KPoly) : Option SignWitness := do
     return { scale, quotient := q, remainder := r, sign := e, cert := s.count }
   let c ← IntTarskiCertificate.certify s.m r I
   return { scale, quotient := q, remainder := r, sign := c.value, cert := c }
+
+/-- Produce the sign witness of `f` at a literal sample. -/
+def signWitness (s : LiteralSample) (f : KPoly) : Option SignWitness :=
+  Cert.valueWitness s (LiteralSample.clearedSubst s.coords f)
 
 /-- Produce a model certificate for a kernel formula at a search model. -/
 def modelCert (φ : Kernel.Body) (model : Array RAN) (budget : Budget := {}) :
