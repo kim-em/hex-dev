@@ -313,9 +313,10 @@ private def fallsBack (p : ZPoly) (estimate : ZPoly → Array Seed.Approx) : Boo
   seedAccepted p 32 Seed.approx
 
 /-! Seeding stays finite for large degree and root bound. Aberth starts on the
-circle of radius `2^(rootBoundExp p − 1)`, where `|p′|` is about
-`2^((n − 1)·(rootBoundExp p − 1))`; these fixtures put that exponent above 511,
-where the square of `|p′|` exceeds the binary64 range. -/
+circle of radius `2^(rootBoundExp p − 1)`, where the leading term of `p′` has
+modulus `n·|lc p|·2^((n − 1)·(rootBoundExp p − 1))`; these fixtures put
+`(n − 1)·(rootBoundExp p − 1)` above 511, so its square exceeds the binary64
+range. -/
 
 /-- `x²⁰ − 2⁶⁰⁰`: twenty roots of modulus `2³⁰`, root bound exponent 31, so
 `(n − 1)·(rootBoundExp − 1) = 570`. -/
@@ -372,7 +373,7 @@ private def eliminantCore : ZPoly := DensePoly.ofCoeffs #[
 
 #guard eliminantCore.natDegree = 78 && rootBoundExp eliminantCore = 10
 
--- One finite estimate per root.
+-- As many finite estimates as the degree.
 #guard (Seed.approx eliminantCore).size == 78
 
 #guard [rat1, rat2, phi5, phi12, cheb10, mignotte].all fun p =>

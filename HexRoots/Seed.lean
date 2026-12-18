@@ -97,8 +97,8 @@ private def eps : Float := 2.220446049250313e-16
 /-- The Newton correction `q(w)/q′(w)` of the polynomial `q` with coefficients
 `cs`, and the error radius `n·(|q(w)| + ε·Σ|qⱼ||w|ʲ)/|q′(w)|`. For `|w| > 1`
 both come from the reversed polynomial `q̃(u) = uⁿ q(1/u)` at `u = 1/w`, using
-`q(w) = wⁿ q̃(u)` and `q′(w) = wⁿ⁻¹ (n q̃(u) − u q̃′(u))`, so the Horner values
-are bounded by `n·Σ|qⱼ|` on both sides of the unit circle. -/
+`q(w) = wⁿ q̃(u)` and `q′(w) = wⁿ⁻¹ (n q̃(u) − u q̃′(u))`, so in exact arithmetic
+the Horner values are bounded by `n·Σ|qⱼ|` on both sides of the unit circle. -/
 private def newton (cs : Array Float) (w : C) : C × Float :=
   let nf := Float.ofNat (cs.size - 1)
   if abs w ≤ 1 then
@@ -119,11 +119,12 @@ constant, when a converted coefficient is not finite, or when an output field
 is not finite. The iteration runs on `q(w) = p(2^R w) / (lc p · 2^{nR})` with
 `R = rootBoundExp p`, whose roots lie in the unit disc and whose coefficients
 have modulus at most one up to rounding, so the conversion does not overflow
-for any coefficient size; a coefficient below the binary64 range becomes zero.
-Points outside the unit disc are evaluated through the reversed polynomial.
-The estimates and radii are scaled back by `2^R`. The heuristic error radius
-is `n·|q(w)|/|q′(w)|` for the binary64-rounded `q` (a root of that polynomial
-lies within it in exact arithmetic) with `|q(w)|` raised by `ε·Σ |qⱼ| |w|ʲ`,
+for any coefficient size; a coefficient near or below the bottom of the
+binary64 range is rounded, possibly to zero. Points outside the unit disc are
+evaluated through the reversed polynomial. The estimates and radii are scaled
+back by `2^R`. The heuristic error radius is `n·|q(w)|/|q′(w)|` for the
+polynomial with the stored binary64 coefficients (a root of that polynomial
+lies within it in exact arithmetic), with `|q(w)|` raised by `ε·Σ |qⱼ| |w|ʲ`,
 the scale of the evaluation's rounding error. Nothing about the estimates or
 radii is trusted. -/
 def approx (p : ZPoly) : Array Approx := Id.run do

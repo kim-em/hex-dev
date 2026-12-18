@@ -647,11 +647,11 @@ Pellet-bearing strategies (the NK-only strategy is not seeded):
    `R = rootBoundExp p`, whose roots lie in the unit disc and whose
    coefficients have modulus at most one up to rounding, and evaluates points
    outside the unit disc through the reversed polynomial; complex division
-   uses Smith's formula. The Horner values and derivatives are then bounded
-   by `n` times the sum of the coefficient moduli, whatever the degree, root
-   bound or coefficient size. Each estimate `z` carries the error radius
-   `n·(|p(z)| + ε·Σ|cⱼ||z|ʲ)/|p′(z)|`, computed for the binary64-rounded
-   polynomial. The result is empty if a converted coefficient or an output
+   uses Smith's formula. In exact arithmetic the Horner values and
+   derivatives are then bounded by `n` times the sum of the coefficient
+   moduli, whatever the degree, root bound or coefficient size. Each estimate `z` carries the error radius
+   `n·(|p(z)| + ε·Σ|cⱼ||z|ʲ)/|p′(z)|`, computed for the polynomial with the
+   stored binary64 coefficients. The result is empty if a converted coefficient or an output
    value is not finite.
 2. `Seed.work?` descends from the root-bound square to depth
    `Seed.depth target`. Each level splits every
