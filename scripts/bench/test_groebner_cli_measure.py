@@ -122,3 +122,43 @@ class WarmTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class BasisDigestTests(unittest.TestCase):
+    """Bases are kept only as digests, computed without a second full copy."""
+
+    @staticmethod
+    def basis(seed, polys, terms):
+        import random
+        rng = random.Random(seed)
+        return [[[[rng.randrange(5) for _ in range(6)], rng.randrange(1, 31)] for _ in range(terms)]
+                for _ in range(polys)]
+
+    def test_same_digest_as_the_whole_encoding(self):
+        import hashlib
+        from scripts.oracle.groebner_singular import canonical
+        from scripts.bench.groebner_cli_measure import basis_digest, canonical_in_place
+        for basis in [[], [[]], [[[[0, 1], 3]], []], self.basis(1, 40, 7), self.basis(2, 3, 1) * 2]:
+            expected = canonical(json.loads(json.dumps(basis)))
+            digest = hashlib.sha256(json.dumps(expected, separators=(",", ":")).encode()).hexdigest()
+            got = canonical_in_place(json.loads(json.dumps(basis)))
+            self.assertEqual(got, expected)
+            self.assertEqual(basis_digest(got), digest)
+
+    def test_runner_holds_about_one_output(self):
+        """Canonicalising and hashing a parsed output allocates little beyond the output itself."""
+        import tracemalloc
+        from scripts.bench.groebner_cli_measure import basis_digest, canonical_in_place
+        text = json.dumps(dict(kind="unchecked_candidate", basis=self.basis(3, 2000, 20)))
+        tracemalloc.start()
+        try:
+            payload = json.loads(text)
+            parsed = tracemalloc.get_traced_memory()[0]
+            tracemalloc.reset_peak()
+            basis = canonical_in_place(payload.pop("basis"))
+            basis_digest(basis)
+            extra = tracemalloc.get_traced_memory()[1] - parsed
+        finally:
+            tracemalloc.stop()
+        # The previous path (canonical copy plus one encoded string) added about one parsed output.
+        self.assertLess(extra, parsed // 10)
