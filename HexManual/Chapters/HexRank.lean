@@ -9,6 +9,8 @@ import VersoManual
 import HexRank
 import HexRankTheory
 import HexMatrix.Notation
+import HexResultant.ExactDiv
+import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
@@ -42,7 +44,7 @@ with none, and eliminates the column in every other row. It builds on {ref "hex-
 {ref "hex-determinant"}[HexDeterminant] and the array layer of
 {ref "hex-bareiss"}[HexBareiss]. `HexRank` is Mathlib-free; the theorem that
 a checked certificate determines Mathlib's {name _root_.Matrix.rank}`Matrix.rank`
-is in the {ref "hex-rank-theory"}[last section].
+is in the section on the {ref "hex-rank-theory"}[Mathlib correspondence].
 
 # Certificates and the checker
 %%%
@@ -99,6 +101,36 @@ quotient `HexArith.Int.exactDiv`.
 
 {docstring Hex.Matrix.rankProfile}
 
+Readers who need the eliminated matrix itself, not only the rank, call the
+pass directly. Its output records the profile, the last pivot and the
+scaled reduced row echelon form.
+
+{docstring Hex.Matrix.ReducedForm}
+
+{docstring Hex.Matrix.rowReduceWith}
+
+{docstring Hex.Matrix.rowReduceFF}
+
+For integer matrices there is also a certificate built for kernel replay. A
+{name Hex.Matrix.RankWitness}`RankWitness` stores the pivot rows and columns,
+a nonzero integer `denom`, the coefficients `z` of the non-pivot rows over
+the pivot rows, and the columns of a matrix `V` reduced modulo a stated
+modulus. {name Hex.Matrix.checkRankList}`checkRankList` checks the lower bound
+modulo that modulus, that `B * V` is lower triangular with unit diagonal for
+the pivot block `B`, so `det B` is nonzero over `ℤ`. It checks the upper bound
+as exact integer identities: `denom` times each non-pivot row is the
+combination of the pivot rows with coefficients `z`. It uses only structural
+recursion on lists of numbers. {name Hex.Matrix.rankWitness}`rankWitness`
+tries a fixed list of three moduli in turn. It eliminates the pivot block
+modulo each without pivoting, so it moves on as soon as a leading principal
+minor of the block is not a unit, and returns an error if that happens for
+all three. This is rare but possible even for an invertible block: with `P`
+the product of the three moduli, `[[P, 1], [1, 0]]` has determinant `-1`,
+but its first leading minor `P` vanishes modulo each.
+The `rank` tactic below uses it, and
+{name HexMatrixTheory.rank_eq_of_checkList}`rank_eq_of_checkList` proves a
+passing witness sound.
+
 # Worked example
 %%%
 tag := "hex-rank-worked"
@@ -136,7 +168,8 @@ private def c : RankCert Int 3 4 :=
 
 #guard checkRank A c
 
--- Claiming rank 3 fails.
+-- Claiming rank 3 fails: the selected block
+-- is singular, so `B * adj = B` is not `1 • 1`.
 private def bad : RankCert Int 3 4 :=
   ⟨3, #v[0, 1, 2], #v[0, 1, 2], 1,
     #m[1, 0, 0; 0, 1, 0; 0, 0, 1]⟩
@@ -144,6 +177,57 @@ private def bad : RankCert Int 3 4 :=
 #guard !checkRank A bad
 
 end HexRankChapterExample
+```
+
+# Other coefficient rings
+%%%
+tag := "hex-rank-carriers"
+%%%
+
+The generic entry points take the exact quotient as an argument; on every
+carrier below it is `Hex.exactDiv`, and the carrier decides which instance
+supplies it. Over `Rat` it divides. Over `ZMod64 p` it divides once
+`HexPolyFp.PrimeField` (or `HexModArith.Field`) is imported and `p` has both
+a `ZMod64.Bounds` instance (`0 < p < 2^31`) and a `ZMod64.PrimeModulus`
+instance. Over `DensePoly F` for a field `F`, and over
+`ZPoly`, it is exact polynomial division from `HexResultant.ExactDiv`. Over
+`MvPoly` it is exact multivariate division from `HexMvGcd.Divide`, under a
+monomial order (`IsMonomialOrder cmp`); its exact-division law, which the
+correctness theorems use, also needs `LawfulGcdOps R`.
+
+Over a polynomial ring the certified rank is the rank over the fraction field:
+over `F(x)` for `DensePoly F`, over `ℚ(x)` for `ZPoly`, and the generic rank
+over the rational function field for `MvPoly`. It need not be the rank at a
+particular point. Specializing into a domain can only lower the rank. The rank
+is unchanged at every specialization where the certificate's `denom` stays
+nonzero ({ref "hex-rank-theory"}[below]), and can drop where `denom`
+vanishes. In the example the polynomial matrix has rank `2` with
+`denom = x`, and setting `x = 0` gives rank `1`.
+
+```lean
+open Hex Hex.Matrix
+
+namespace HexRankChapterCarriers
+
+private def Q : Hex.Matrix Rat 2 2 :=
+  #m[1 / 2, 1 / 3; 1 / 4, 1 / 6]
+
+#guard rankWith Hex.exactDiv Q = 1
+
+private def x : DensePoly Rat :=
+  .ofList [0, 1]
+
+private def P :
+    Hex.Matrix (DensePoly Rat) 2 2 :=
+  #m[x, 0; 0, 1]
+
+#guard rankWith Hex.exactDiv P = 2
+#guard
+  (rankCertWith Hex.exactDiv P).denom = x
+#guard rankWith Hex.exactDiv
+  (#m[0, 0; 0, 1] : Hex.Matrix Rat 2 2) = 1
+
+end HexRankChapterCarriers
 ```
 
 # The Mathlib correspondence
@@ -166,6 +250,17 @@ transfers to a specialization.
 {docstring HexMatrixTheory.checkRank_sound_at}
 
 {docstring HexMatrixTheory.checkRank_sound_map}
+
+The same route proves that extending scalars from a domain to a fraction
+field does not change the rank, so the rank a polynomial carrier certifies is
+the rank of the polynomial matrix itself. Over `ℤ` the producer decides rank
+equations.
+
+{docstring HexMatrixTheory.rank_map_eq}
+
+{docstring HexMatrixTheory.rank_eq_ratFunc_rank'}
+
+{docstring HexMatrixTheory.instDecidableRankEq}
 
 The producer is correct and complete. With an exact quotient over a
 nontrivial commutative ring, every certificate `rankCertWith` emits checks,
@@ -223,15 +318,71 @@ of rank `1`.
 
 {docstring HexMatrixTheory.exists_rankCert_of_decomposition}
 
-The `rank` tactic closes `M.rank = r`, `M.rank ≤ r` and `r ≤ M.rank` for a
-closed numeral `r` and a closed integer or rational matrix literal whose
-entries reduce to numerals in the kernel. It produces a certificate at
-elaboration time and the kernel checks it.
+The `rank` tactic targets `M.rank = r`, `r = M.rank`, `M.rank ≤ r` and
+`r ≤ M.rank` (with `≥` for the mirror images) for a closed natural number
+`r` and a closed `Fin`-indexed Mathlib matrix literal, written `!![…]`,
+`Matrix.of ![…]`, `fun i j => …` or `Matrix.ofArray`, possibly behind
+definitions, whose entries are closed integer or rational expressions that
+evaluate to numerals. It produces a {name Hex.Matrix.RankWitness}`RankWitness`
+at elaboration time, after scaling rational rows to integer rows. The kernel
+must then identify the literal's entries with their evaluated numerals and
+decide the comparison with `r`, so a true goal is closed when witness
+production succeeds, the entries reduce to those numerals in the kernel, and
+the comparison is kernel-decidable. Otherwise the tactic declines. By default
+the kernel evaluates the packed checker `checkRankListPacked`, which computes
+dot products on Kronecker-packed rows (one packed multiplication for each
+modular dot product, four for each signed integer one), and derives
+{name Hex.Matrix.checkRankList}`checkRankList` from it; `rank -packing`
+evaluates `checkRankList` directly. Either way
+{name HexMatrixTheory.rank_eq_of_checkList}`rank_eq_of_checkList` gives the
+rank; for a rational matrix,
+{name HexMatrixTheory.rank_eq_of_scaledRows}`rank_eq_of_scaledRows` transfers
+it from the scaled integer rows.
 
 ```lean
 example :
     (!![1, 2, 3, 4; 2, 4, 6, 8; 1, 0, 1, 0] :
       Matrix (Fin 3) (Fin 4) ℤ).rank = 2 := by
+  rank
+```
+
+The tactic also handles entries in a quadratic integer ring `Zsqrtd d` with
+an `IsDomain` instance, such as the Gaussian integers. Importing
+`HexRankTheory.NumberFieldTactic`, which the `HexRankTheory` umbrella does not
+import, adds matrices over a number field `PolyQuot p x` or `QAdjoin a`. The
+defining polynomial must carry a checked irreducibility instance and reduce to
+literal coefficients; for a `QAdjoin` presentation that does not reduce, build
+the number with `AlgebraicNumber.ofNormalized`. The field instances are
+scoped: write `open scoped Hex.PolyQuot.QAdjoinField`.
+
+On these carriers the checker sees each row as integer polynomials in a
+generator `x` with defining polynomial `f`. Number-field entries may have
+rational coordinates; the handler first clears denominators row by row, which
+does not change the rank. The witness is a
+{name Hex.Matrix.PolyWitness}`PolyWitness`, checked by
+{name Hex.Matrix.checkRankPoly}`checkRankPoly`. The lower-bound check works
+modulo `f` and an integer modulus, after checking that the leading
+coefficient of `f` is a unit modulo that modulus, which keeps the modular
+quotient nontrivial even when `f` is not monic: the pivot block times the stored matrix is
+lower triangular with unit diagonal in that modular quotient. The upper-bound
+check works modulo `f` alone: for each entry `a` of a non-pivot row it verifies
+`denom * a = dot z p + f * q` as an exact polynomial identity over `ℤ`, where `z` are the row's coefficients, `p` the matching column of the
+pivot rows and `q` a stored quotient. A relation that holds only modulo an
+integer would not bound the rank in characteristic zero.
+{name HexMatrixTheory.PolyWitness.rank_eq_of_check}`rank_eq_of_check` turns a
+passing check into the rank over a characteristic-zero domain containing a
+root `x` of `f`, given a homomorphism to a nontrivial commutative ring in which
+the modulus vanishes. For the quadratic carrier that domain is `Zsqrtd d`
+itself. A number field has no homomorphism to a nontrivial ring of positive
+characteristic, so the number-field handler applies the theorem to the
+integral quotient `ℤ[X]/(f)` and transfers the rank to the field along its
+injective embedding, which irreducibility and primitivity of `f` provide. The
+kernel replays the check.
+
+```lean
+example :
+    Matrix.rank (R := GaussianInt)
+      !![⟨0, 1⟩, 1; 1, ⟨0, -1⟩] = 1 := by
   rank
 ```
 
