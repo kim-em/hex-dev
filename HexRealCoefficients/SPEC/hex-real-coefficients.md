@@ -57,13 +57,14 @@ Lean's division is total. No inverse is silently cleared from an inequality.
 ## Frontend
 
 `Reify.prepare` uses the shared reifier of
-[hex-real-formula](../../HexRealFormula/SPEC/hex-real-formula.md). A quotient
-`a / b` that is not closed is first rewritten syntactically: to `a * b⁻¹` when
-`b` contains a named source (a registered subject, `a.toReal`, `Real.sqrt`, a
-real power, `Real.pi` or `Real.exp`), and to `a * (1 / b)` otherwise. A closed
-quotient keeps its original syntax; coordinate collection absorbs it when it
-contains a named source, and otherwise it stays rational arithmetic of the
-shared reifier. Each
+[hex-real-formula](../../HexRealFormula/SPEC/hex-real-formula.md). After
+constructor lowering, a quotient `a / b` that is not closed is rewritten
+syntactically: to `a * b⁻¹` when `b` contains a named source (a registered
+subject, `a.toReal`, `Real.sqrt`, a real power, `Real.pi` or `Real.exp`), and
+to `a * (1 / b)` otherwise; a closed quotient keeps its syntax. Coordinate
+collection then abstracts each maximal closed term containing a named source,
+including any quotient inside it, as in `π + 1 / 2`; rational arithmetic
+outside those coordinates stays with the shared reifier. Each
 maximal closed subterm containing a non-rational constant becomes one
 parameter, so `Real.sqrt 2 + Real.sqrt 3` and `(4 - Real.pi)⁻¹` are single
 coordinates. When these coordinates fail, the registered-constant handler (see
@@ -140,12 +141,13 @@ The algebraic handler (`CommonTactic.lean`) proceeds as follows.
    isolate its real roots with Sturm–Tarski queries at dyadic endpoints, and
    record every atom's sign at every root and at a dyadic sample of every
    sector. The search decides field-element signs by prepared Sturm–Tarski
-   queries on the authenticated generator interval. The replayed sign table
-   carries exact Horner evidence on that interval when
-   `rcf.algebraic.intervalSigns` is set (the default), with at most
-   `rcf.algebraic.signRefinements` checked refinements of the generator
-   interval for an inconclusive Horner sign and a full query otherwise, and
-   full queries for every entry when it is unset. When the direct isolation
+   queries on the authenticated generator interval. When
+   `rcf.algebraic.intervalSigns` is set (the default), each entry of the
+   replayed sign table carries exact Horner evidence on that interval where it
+   resolves the sign and a full query otherwise; the shared generator interval
+   takes at most `rcf.algebraic.signRefinements` checked refinement steps, a
+   refinement being kept when it reduces the number of full queries. When the
+   option is unset, every entry carries a full query. When the direct isolation
    proposal fails, `rcf.algebraic.maxDoublings` bounds the fixed-field
    carrier-root enclosure attempts, at precisions of 1, 2, 4, … bits.
 5. **Replay.** The kernel decides `FieldCells.check … = true`.
@@ -228,7 +230,7 @@ Whole registered subjects are matched first. A square root `√q` of a rational
 `q` needs no provider: when the exact frontend recognizes it as a rational
 (such as `√(1/9)`) its enclosure is that exact singleton; otherwise it is
 rounded outward from the exact radicand by monotonicity (`Contains.sqrt`), on
-the dyadic grid of the request, so its proof checks two rational inequalities.
+the dyadic grid of the request, so its proof checks two rational side conditions for the rounded endpoints.
 Any other supported closed algebraic leaf, such as `√(3 + √2)` or
 `2 ^ (1 / 3)`, has its enclosure proved by the bounded exact frontend
 (`AlgebraicBounds.enclose`); the enclosure of an arithmetic expression of such
@@ -532,9 +534,9 @@ direct containment, a universal goal with no retained caller hypothesis whose
 body is a disjunction with linear atoms beside other atoms tries cells with a
 direct-containment fallback (described above); every
 other goal keeps direct containment, including a rational tangent such as `x ^ 2 ≥ 0`. Direct
-containment proves a universal quadratic only when nonlinear arithmetic finds
-the square, as in `∀ x, x ^ 2 + π > 0`, and emits no root-isolation or multiplicity certificate, so it cannot
-certify a double root by isolation. For an equality witness it substitutes the
+containment runs `norm_num` and then `nlinarith` on the remaining goals, which
+proves `∀ x, x ^ 2 + π > 0`. It emits no root-isolation or multiplicity
+certificate, so it cannot certify a double root by isolation. For an equality witness it substitutes the
 witness, so `∃ x : ℝ, x = π ∧ (x - π) ^ 2 = 0` is proved at `x = π`. A
 failed search reports `rcf: supplied bounds did not establish the goal`. A witness that is a source coefficient is substituted
 exactly, so `x - π` at `x = π` is zero. A witness the bounds leave undecided is
