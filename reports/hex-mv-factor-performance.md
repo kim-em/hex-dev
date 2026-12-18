@@ -171,10 +171,13 @@ rungs, dense 2, 2, 2 and `2e2m21`). Every arm matched its expected hash, and the
 agreed on every rung. Records are in
 `reports/bench-results/hex-mv-factor-56fddeba3/phase4/`, and `run.sh` there is
 the exact schedule; the ratio column gives the two orders. A second record,
-`reports/bench-results/hex-mv-factor-56fddeba3/flint-abba/` (CPU 159), runs
-each arm alone in four alternating A B B A rounds on the same binary and
-agrees within 0.5× on every rung (its records carry a `-dirty` marker from
-untracked scratch files only). The last column is the ratio at
+`reports/bench-results/hex-mv-factor-9f49d1363/flint-abba/` (CPU 184, from a
+clean tree at `9f49d1363`, which adds only bench rungs to `56fddeba3`), runs
+each arm alone in four alternating A B B A rounds with JSON exports. Its
+median ratios agree within 0.5× on every rung; the largest is 23.8× on
+4, 2, 3 (rounds 22.8–24.5×). An earlier run of the same schedule, without JSON
+exports and from a tree with untracked scratch files, is retained as
+`reports/bench-results/hex-mv-factor-56fddeba3/flint-abba-superseded/`. The last column is the ratio at
 `ae32ab75a` (`reports/bench-results/hex-mv-factor-image-ae32ab75a/flint/`).
 
 | rung | Hex | FLINT | ratio | raw ratio | ratio at `ae32ab75a` |
@@ -691,15 +694,33 @@ Dispositions:
   grows about 16-fold across them; the time grows ×6.0, an exponent of 0.65.
   This is consistent with the bound over the sampled range only; wider
   coefficients are not measured.
-- **Recombination stress.** Descriptive auxiliary-reference verdict. The
-  stress rungs run with `primePoints := 0`, which disables the
-  prime-coordinate phase whose job is to avoid recombination, so they measure
-  lifts per accepted factor by construction (SPEC, Benchmarking). Limitation:
-  the record has no lift-attempt counts or phase split, so the 249× against
-  FLINT is not attributed between lift attempts and per-lift cost; the
-  complexity table bounds the attempts by `Σ_{k ≤ recombLevels} C(r, k)`
-  but does not price them. On the same input the default configuration, which
-  is what `factor?` runs, takes 2.47 ms, 7.4× FLINT.
+- **Recombination stress.** Against FLINT this is a descriptive
+  auxiliary-reference verdict (249×). The Hex-internal gap, 82 ms with
+  `primePoints := 0` against 2.44 ms at the default on the same input, is
+  attributed by phase rungs that time the first `splitAt` call through the
+  public entry points it runs (`runRecomb*` phase rungs in
+  `bench/HexMvFactor/Bench.lean`; records in
+  `reports/bench-results/hex-mv-factor-9f49d1363/phases/`, CPU 184, clean tree):
+
+  | phase of the first `splitAt` | `primePoints := 0` | default |
+  |---|---:|---:|
+  | scouting (`scoutPoints`) | 0.88 ms | 1.47 ms |
+  | full lift at the best probe (`tryLift`) | 35.0 ms, fails | 0.66 ms, succeeds |
+  | grouping search (`tryRecombine`) | 44.6 ms | — |
+  | whole `splitAt` | 80.9 ms | — |
+  | end to end (`factorWith`) | 81.7 ms | 2.44 ms |
+
+  The phases account for the whole call. Without prime points the best shell
+  probe has four images for three factors. Its full lift cannot reconstruct,
+  and `liftAccepted` retries a failed reconstruction at each exponent of the
+  schedule (`cfg.doublings = 6`, so seven lifts at doubling exponents) before
+  giving up, while a lift that reconstructs stops at the first exponent: that
+  is the 35.0 ms against 0.66 ms. The grouping search then tries the
+  recombination masks in order and succeeds at the third, after two failed
+  two-block lifts that each run the whole schedule: 44.6 ms. Scouting is about
+  1%. The cost is therefore the designed price of lifting at a probe with
+  spurious image factors, which the default configuration avoids by probing
+  prime-coordinate points first; no defect is indicated.
 - **Point difficulty.** Descriptive auxiliary-reference verdict, 20.9× FLINT.
   Thirteen of the seventeen shell points have a non-squarefree image by
   construction. Limitation: one input, and the record does not split the
