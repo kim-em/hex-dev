@@ -22,8 +22,8 @@ tag := "hex-real-algebraic-intro"
 `HexRealAlgebraic` is an incubating library in `hex-dev`; it is not yet a
 published split package. It represents a real algebraic number as a canonical
 algebraic number with an exact reality check. Import `HexRealAlgebraic` for
-execution, or `HexRealAlgebraicTheory` for the verified ordered field and
-real-closedness results. The computational library has no Mathlib dependency.
+execution, or {ref "hex-real-algebraic-theory"}[HexRealAlgebraicTheory] for the
+verified ordered field and real-closedness results. The computational library has no Mathlib dependency.
 
 Downstream libraries use it as their exact real coordinates.
 {ref "hex-coverings"}[HexCoverings] lifts sample points with real algebraic
@@ -54,8 +54,21 @@ the complex partial order, comparison of real algebraic values is total.
 {name}`Hex.RealAlgebraicNumber.compareRat` compares with a rational by refining
 the isolating square of the real value. It constructs `ofRat q` only if a
 refinement fails or the scheduled targets run out with `q` still inside.
-The computational instances support Lean core order classes and `grind`;
-the companion supplies `LinearOrder` and the ordered-field laws.
+{name}`Hex.RealAlgebraicNumber.ofRoot?` makes the same check on a lazy
+algebraic root, using its isolation before exactifying it, and
+{name}`Hex.RealAlgebraicNumber.signField` computes the sign of an element of
+`QAdjoin` at a real generator without converting it to canonical form.
+
+The arithmetic, `BEq`, `Ord`, `≤`, `<`, `min` and `max` instances are
+unconditional. The law-bearing core instances, such as `Std.IsLinearOrder`,
+`Lean.Grind.Field` and `Lean.Grind.OrderedRing`, which let `grind` use the
+ordered-field laws, are stated under the proof-only class
+{name}`Hex.RealAlgebraicNumber.Laws`. Importing `HexRealAlgebraicTheory`
+supplies that class; it also supplies Mathlib's `LinearOrder` and ordered-field
+instances.
+
+The example builds `√2` from the integer polynomial `x² - 2` and an
+approximate location, then compares it with integers, rationals and itself.
 
 ```lean
 open Hex
@@ -102,7 +115,30 @@ that rebuilds the same value.
 polynomial, sorted by exact value. {name}`Hex.RealAlgebraicPoly.roots` accepts
 real algebraic coefficients and returns the real roots with multiplicities,
 also sorted by exact value. Its zero polynomial returns `RealRootSet.all`;
-`toArray` is empty in that case, so inspect the root set when zero is possible.
+`toArray` is empty in that case, so inspect
+{name}`Hex.RealRootSet.finite?` or use {name}`Hex.RealRootSet.contains`,
+which is `true` for every value of `.all`, when zero is possible. The integer
+shortcut uses the other convention: it returns `#[]` for every constant,
+including zero.
+
+The polynomial below is `(x - √2)² (x + 1)`, with coefficients listed from
+the constant term up. Its roots come back in increasing order with their
+multiplicities.
+
+```lean
+-- (x - s)^2 (x + 1)
+def f : RealAlgebraicPoly :=
+  .ofArray #[2, 2 - 2 * s, 1 - 2 * s, 1]
+
+#guard f.roots.toArray.map (·.root) == #[-1, s]
+#guard f.roots.toArray.map (·.multiplicity)
+  == #[1, 2]
+#guard f.roots.contains s
+#guard !f.roots.contains 1
+#guard (RealAlgebraicPoly.ofArray #[]).roots
+  |>.finite?.isNone
+#guard (ZPoly.realAlgebraicRoots 0).size == 0
+```
 
 {name}`Hex.RealAlgebraicNumber.sqrt?` returns the nonnegative square root,
 or `none` for a negative argument. The total `sqrt` takes a proof of
@@ -195,6 +231,15 @@ injective, and its range is exactly the real numbers algebraic over `ℚ`.
 
 {docstring Hex.RealAlgebraicNumber.range_toReal}
 
+The same interpretation is packaged as a ring homomorphism and as an order
+embedding, and a real algebraic polynomial is read as a real polynomial.
+
+{docstring Hex.RealAlgebraicNumber.toRealHom}
+
+{docstring Hex.RealAlgebraicNumber.toRealOrderEmbedding}
+
+{docstring Hex.RealAlgebraicPoly.toPolynomial}
+
 The executable order is the real order, and `compare` is the real
 comparison. The companion's `LinearOrder` instance keeps the executable
 data fields, so instance paths through Mathlib compute with the native
@@ -232,20 +277,28 @@ the square root of a nonnegative argument is the real square root.
 
 {docstring Hex.RealAlgebraicNumber.sqrt_toReal}
 
-The headline theorem is the end-to-end contract of the real root driver.
+The headline theorem is the end-to-end contract of the real root driver, in
+the terms of the example above. The result is `.all` exactly for the zero
+polynomial. Membership is stated twice: {name}`Hex.RealRootSet.Contains`
+ranges over every real number, so `.all` contains all of `ℝ`, while the
+executable `contains` takes a real algebraic number. The finite entries are
+strictly increasing, and each multiplicity is the root multiplicity of the
+real polynomial.
 
 {docstring Hex.RealAlgebraicPoly.roots_spec}
 
-Its parts are available separately. Checked conversion from an algebraic
-polynomial succeeds exactly on real coefficients, the finite root view is
-strictly increasing, and an array with a nonzero entry has finitely many
-roots.
-
-{docstring Hex.RealAlgebraicPoly.ofAlgebraic?_eq_some}
+The ordering clause is also available on its own, and finiteness of the root
+set for an array with a nonzero entry is a corollary. Checked conversion from
+an algebraic polynomial succeeds exactly when every coefficient is real, and
+on success it returns the input polynomial.
 
 {docstring Hex.RealAlgebraicPoly.roots_sorted}
 
 {docstring Hex.RealAlgebraicPoly.ofArray_roots_finite}
+
+{docstring Hex.RealAlgebraicPoly.ofAlgebraic?_isSome}
+
+{docstring Hex.RealAlgebraicPoly.ofAlgebraic?_eq_some}
 
 Real-closedness follows from the executable operations: the square root
 shows every nonnegative element is a square, and the root driver, with root
@@ -264,8 +317,13 @@ tag := "hex-real-algebraic-cross-references"
 %%%
 
 * {ref "hex-number-field"}[HexNumberField] supplies the canonical algebraic
-  numbers, their arithmetic and the complex conventions used here.
-* {ref "hex-real-roots"}[HexRealRoots] isolates and refines the real roots of
-  integer polynomials; the exact order and the root driver build on it.
+  numbers, their arithmetic and the complex conventions used here. The exact
+  order is its real comparison on the stored isolations, and the real root
+  driver filters its root driver for algebraic polynomials. Its
+  {ref "hex-number-field-correspondence"}[Mathlib correspondence] underlies
+  the companion's real interpretation.
+* The {ref "hex-real-roots-theory"}[HexRealRoots correspondence] supplies the
+  real-closedness of `ℝ` that the
+  {ref "hex-real-algebraic-theory"}[real-closedness proof] above uses.
 * {ref "hex-real-closure"}[HexRealClosure] and {ref "hex-coverings"}[HexCoverings]
   use real algebraic numbers as exact real coordinates.
