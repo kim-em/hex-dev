@@ -38,10 +38,18 @@ def quoteFin (n i : Nat) : MetaM Expr := do
   let iQ : Q(ℕ) := toExpr i
   mkAppM ``Fin.mk #[iQ, ← mkDecideProof q($iQ < $nQ)]
 
+/-- The valuation of the empty scope. -/
+def emptyValuation : Expr := q((Fin.elim0 : Fin 0 → ℝ))
+
+/-- The valuation `append ρ x` of a scope of `width + 1` coordinates, from the valuation `ρ` of
+its first `width`. The width is a literal, so no width is a nested `+ 1` term. -/
+def appendAt (width : Nat) (ρ x : Expr) : Expr :=
+  mkApp3 (mkConst ``append) (mkNatLit width) ρ x
+
 /-- The valuation used while closing binders follows the public append convention. -/
 def valuation (scope : Array Expr) : MetaM Expr := do
-  let mut ρ : Expr := q((Fin.elim0 : Fin 0 → ℝ))
-  for x in scope do ρ ← mkAppM ``append #[ρ, x]
+  let mut ρ := emptyValuation
+  for h : i in [:scope.size] do ρ := appendAt i ρ scope[i]
   return ρ
 
 /-- The coordinate of each element of `scope`, the first one for a repeated element. -/
@@ -92,12 +100,24 @@ def substitute (zeros : Std.HashMap FVarId Expr) (e : Expr) : Expr :=
       else if s.isFVar then some (zeros.getD s.fvarId! s)
       else none
 
-/-- The valuation of `scope`, built once per scope. -/
+/-- The valuation of `scope`, built once per scope by extending the valuation of its longest
+prefix already built, so the valuations of a chain of scopes share their common prefix and each
+scope adds one `append`. It is syntactically `valuation scope`. -/
 def scopeValuation (scope : Array Expr) : ReifyM Expr := do
-  let key := scopeKey scope
-  if let some ρ := (← get).valuations[key]? then return ρ
-  let ρ ← valuation scope
-  modify fun s => { s with valuations := s.valuations.insert key ρ }
+  let valuations := (← get).valuations
+  let key (k : Nat) : ScopeKey := (k, if k = 0 then none else scope[k - 1]?.map (·.fvarId!))
+  let mut k := scope.size
+  let mut base := emptyValuation
+  repeat
+    if let some ρ := valuations[key k]? then base := ρ; break
+    if k = 0 then break
+    k := k - 1
+  let mut ρ := base
+  let mut built := valuations
+  for h : i in [k:scope.size] do
+    ρ := appendAt i ρ scope[i]
+    built := built.insert (key (i + 1)) ρ
+  modify fun s => { s with valuations := built }
   return ρ
 
 /-- The projection of the sealed `atoms` into `scope`, and the zero
@@ -161,6 +181,11 @@ structure ScopedResult where
   /-- The executable formula that `expr` denotes, with its scope width, built
   alongside `expr` from the same atom conversions and connectives. -/
   value : (k : Nat) × Scoped k
+  /-- The left side of `proof`'s equivalence, built alongside it, so that no proof's type is
+  inferred to read it. -/
+  lhs : Expr
+  /-- The right side of `proof`'s equivalence. -/
+  rhs : Expr
 
 /-- A proof of `stated' ↔ source`, where `stated'` is `stated` over the source's
 carrier, when the two comparisons have the same operands and differ only in
@@ -254,15 +279,8 @@ private def atom (batch : Reflect.RingBatch) (source : Expr) (scope : Array Expr
     abort (.unsupported source "comparison or arithmetic instances differ from real arithmetic")
   return ⟨expr, ← mkExpectedTypeHint proof target, some qf,
     some (mkApp2 (mkConst ``Scoped.toQF?_matrix) n qf),
-    ⟨scope.size, .matrix (.atom ⟨← atomPoly batch entry scope, cmp⟩)⟩⟩
-
-/-- The two sides of an equivalence proof, read from its type. Every proof
-`assemble` builds is an application whose type is instantiated from the
-statement of its head constant, so this reads no large term. -/
-private def iffSides (proof : Expr) : ReifyM (Expr × Expr) := do
-  let some sides := (← instantiateMVars (← inferType proof)).iff?
-    | abort (.internal "a formula proof is not an equivalence")
-  return sides
+    ⟨scope.size, .matrix (.atom ⟨← atomPoly batch entry scope, cmp⟩)⟩,
+    target.appFn!.appArg!, source⟩
 
 /-- A pending step of `assemble`'s traversal. -/
 private inductive Step where
@@ -284,20 +302,20 @@ private def leaf (batch : Reflect.RingBatch) : Tree → ReifyM ScopedResult
     let proposition := mkConst (if value then ``True else ``False)
     return ⟨expr, mkApp (mkConst ``Iff.rfl) proposition, some qf,
       some (mkApp2 (mkConst ``Scoped.toQF?_matrix) (mkNatLit scope.size) qf),
-      ⟨scope.size, .matrix (if value then .tt else .ff)⟩⟩
+      ⟨scope.size, .matrix (if value then .tt else .ff)⟩, proposition, proposition⟩
   | _ => abort (.internal "a connective reached the leaf assembler")
 
 private def negate (p : ScopedResult) : ReifyM ScopedResult := do
-  let (l, r) ← iffSides p.proof
+  let (l, r) := (p.lhs, p.rhs)
   let qf? ← p.qf?.mapM fun q => mkAppM ``QF.not #[q]
   let qfEq? ← p.qfEq?.mapM fun h => mkAppM ``Scoped.toQF?_not #[h]
   return ⟨← mkAppM ``Scoped.not #[p.expr], mkApp3 (mkConst ``not_congr) l r p.proof, qf?, qfEq?,
-    ⟨p.value.1, .not p.value.2⟩⟩
+    ⟨p.value.1, .not p.value.2⟩, mkNot l, mkNot r⟩
 
 private def combine (scope : Array Expr) (op : BooleanOp) (p q : ScopedResult) :
     ReifyM ScopedResult := do
-  let (lp, rp) ← iffSides p.proof
-  let (lq, rq) ← iffSides q.proof
+  let (lp, rp) := (p.lhs, p.rhs)
+  let (lq, rq) := (q.lhs, q.rhs)
   let (ctor, qctor, qfRule) := match op with
     | .and => (``Scoped.and, ``QF.and, ``Scoped.toQF?_and)
     | .or => (``Scoped.or, ``QF.or, ``Scoped.toQF?_or)
@@ -315,14 +333,14 @@ private def combine (scope : Array Expr) (op : BooleanOp) (p q : ScopedResult) :
         .forallE `a lp lq .default, .forallE `a rp rq .default)
     | .iff => (mkAppN (mkConst ``iff_congr) #[lp, rp, lq, rq, p.proof, q.proof],
         mkApp2 (mkConst ``Iff) lp lq, mkApp2 (mkConst ``Iff) rp rq)
-  let proof ← match op with
+  let (proof, l) ← match op with
     | .imp | .iff => do
       let ρ ← scopeValuation scope
-      let rule ← mkAppM (if op == .imp then ``Scoped.imp_correct else ``Scoped.iff_correct)
-        #[p.expr, q.expr, ρ]
-      let (a, _) ← iffSides rule
-      pure (mkApp5 (mkConst ``Iff.trans) a l r rule proof)
-    | _ => pure proof
+      let rule := mkApp4 (mkConst (if op == .imp then ``Scoped.imp_correct else ``Scoped.iff_correct))
+        n p.expr q.expr ρ
+      let a := mkApp3 (mkConst ``Scoped.toProp) n expr ρ
+      pure (mkApp5 (mkConst ``Iff.trans) a l r rule proof, a)
+    | _ => pure (proof, l)
   let qf? ← match p.qf?, q.qf? with
     | some a, some b => pure (some (← mkAppM qctor #[a, b]))
     | _, _ => pure none
@@ -335,7 +353,7 @@ private def combine (scope : Array Expr) (op : BooleanOp) (p q : ScopedResult) :
     abort (.internal "the operands of a connective have different scopes")
   let value : Scoped k := match op with
     | .and => .and a b | .or => .or a b | .imp => .imp a b | .iff => .iff a b
-  return ⟨expr, proof, qf?, qfEq?, ⟨k, value⟩⟩
+  return ⟨expr, proof, qf?, qfEq?, ⟨k, value⟩, l, r⟩
 
 /-- Close `body`, assembled in `scope` extended by the binders of `run`, under
 the run's quantifiers. The body proof and its two sides are abstracted over all
@@ -344,7 +362,7 @@ its predicates are lambdas over the same abstracted terms, so the result is the
 body's size plus a constant per binder. -/
 private def closeRun (scope : Array Expr) (run : Array (Quantifier × Expr))
     (body : ScopedResult) : ReifyM ScopedResult := do
-  let (lhs, rhs) ← iffSides body.proof
+  let (lhs, rhs) := (body.lhs, body.rhs)
   let xs := run.map (·.2)
   let mut proof := body.proof.abstract xs
   let mut l := lhs.abstract xs
@@ -372,7 +390,7 @@ private def closeRun (scope : Array Expr) (run : Array (Quantifier × Expr))
     value ← match value with
       | ⟨w + 1, s⟩ => pure ⟨w, .quant kind s⟩
       | ⟨0, _⟩ => abort (.internal "a quantified body has no binder in scope")
-  return ⟨expr, proof, none, none, value⟩
+  return ⟨expr, proof, none, none, value, l, r⟩
 
 /-- Assemble `tree`, whose binder scope is `scope`. The walk over the tree keeps
 its own stack rather than recursing into subtrees, and a run of consecutive
@@ -382,6 +400,7 @@ def assemble (batch : Reflect.RingBatch) (scope : Array Expr) (tree : Tree) :
   let mut todo : Array Step := #[.visit scope tree]
   let mut done : Array ScopedResult := #[]
   while let some step := todo.back? do
+    checkpoint "real formula assembly"
     todo := todo.pop
     match step with
     | .visit scope (.not _ p) => todo := todo.push .not |>.push (.visit scope p)
