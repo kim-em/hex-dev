@@ -90,16 +90,16 @@ may separately consume a finite certified real inequality without constructing
 such a coefficient field.
 
 The audit baseline is Mathlib revision
-`1cf325a0cf67aca2b04d76b5380ff6a9e410aefa` in
-[lake-manifest.json](../../lake-manifest.json).
+`1cf325a0cf67aca2b04d76b5380ff6a9e410aefa`, the
+[lake-manifest.json](../../lake-manifest.json) pin when it was made.
 
 | Owner | Input and availability |
 | --- | --- |
-| Mathlib `FieldTheory/IsRealClosed/Basic.lean` | Existing class and `IsRealClosed.of_linearOrderedField`: nonnegative elements are squares and odd-degree polynomials have roots. This pin does not supply ordered real-closure existence or an `IsRealClosed ℝ` instance. |
+| Mathlib `FieldTheory/IsRealClosed/Basic.lean` | Existing class and `IsRealClosed.of_linearOrderedField`: nonnegative elements are squares and odd-degree polynomials have roots. Ordered real-closure existence comes from Tau Ceti. `Mathlib.FieldTheory.IsRealClosed.Real`, present at the current pin `b19a33db3379b26e9dd8e640ee93c4f0548fca0a`, supplies `IsRealClosed ℝ`. |
 | Tau Ceti through [hex-real-roots-theory](../../HexRealRootsTheory/SPEC/hex-real-roots-theory.md#shared-foundation-and-proof-ownership) and [hex-sturm-theory](../../HexSturmTheory/SPEC/hex-sturm-theory.md) | Proved polynomial IVT/Rolle, signed-remainder/Cauchy-index identity, and the shared Hex root-sum/query-replay bridge. Include common gcds, zero query, positive scaling, root-free finite endpoints and infinities. |
 | Tau Ceti through [hex-sign-det-theory](../../HexSignDetTheory/SPEC/hex-sign-det-theory.md) | Required Thom injectivity/order and finite actual-count moment/count-recovery foundations. The sign-det companion applies count recovery at each node of the support-preserving recursion and owns complete-table, descriptor, comparison and re-encoding correspondence. |
 | [hex-ordered-fn-theory](../../HexOrderedFnTheory/SPEC/hex-ordered-fn-theory.md) | Proved real evaluation under relative transcendence, sign soundness/progress conditional on caller-supplied approximation laws, rational-function/Hahn embedding and lowest-coefficient sign correspondence. |
-| hex-real-roots-theory | Implemented `Real.instIsRealClosed`, proved from existing real square roots and polynomial order/IVT lemmas. Use this shared instance for real transcendental bases. |
+| hex-real-roots-theory | `HexRealRootsTheory.RealClosed` re-exports Mathlib's `IsRealClosed ℝ` instance. Use it for real transcendental bases. |
 | [hex-real-algebraic-theory](../../HexRealAlgebraicTheory/SPEC/hex-real-algebraic-theory.md) | Existing `RealAlgebraicNumber` ordered field and real-closed instance, comparison, root and Repr correspondence; use it for the rational base. |
 | Tau Ceti, consumed here | Implemented `TauCeti.RealClosure.exists_realClosure`, consumed by `Ambient.exists_ambient` and `Ambient.ofField`; supplies unconditional ordered algebraic infinitesimal ambient models. |
 | This companion | Selected-root quotient/descent, splitting and live-context transport, Yun/root correspondence and termination laws, compatible algebraic union, specialization and finite-sign realization, trivial-tower and Repr agreement. |
@@ -665,8 +665,8 @@ For `x≥0` in `U`, take an ambient square root (zero separately, the positive
 root when `x>0`); it is algebraic over a finite tower containing `x`, hence
 over `B`, so lies in `U`. For an odd-degree polynomial over `U`, put its
 finitely many coefficients in a common tower. Its ambient root is algebraic
-over that tower and hence over `B`. Thus `Union.realClosed` discharges
-exactly the two premises of `IsRealClosed.of_linearOrderedField`.
+over that tower and hence over `B`. These are `Union.square` and `Union.odd_root`;
+`Union.realClosed` itself is Tau Ceti's `algebraicClosure.isRealClosed`.
 If the supplied `R/B` is algebraic, also prove `U=R` under the embedding.
 A finite tower is not asserted real closed, and this relative construction
 does not establish existence of `R` independently of the foundation.

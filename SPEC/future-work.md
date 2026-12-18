@@ -1545,16 +1545,16 @@ preserves degree.
 
 | Owner/consumer | Imported statement from Tau Ceti | Correspondence proved in Hex |
 | --- | --- | --- |
-| Shared foundation in `hex-real-roots-theory`, consumed by `hex-sturm-theory` | Polynomial IVT on `[a,b]` and Rolle between distinct roots; signed-remainder/Cauchy-index identity equating variation drop to `∑ sign(f(α))` on root-free `(a,b)`, also at infinities and with a common gcd; root count as `f=1` | In real-roots: ordinary polynomial correspondence, positive pseudo-remainder/replay soundness, integer specialization and `IsRealClosed ℝ`. In sturm: field frontend, endpoint semantics and coefficient-certificate composition |
+| Shared foundation in `hex-real-roots-theory`, consumed by `hex-sturm-theory` | Polynomial IVT on `[a,b]` and Rolle between distinct roots; signed-remainder/Cauchy-index identity equating variation drop to `∑ sign(f(α))` on root-free `(a,b)`, also at infinities and with a common gcd; root count as `f=1` | In real-roots: ordinary polynomial correspondence, positive pseudo-remainder/replay soundness, integer specialization (`IsRealClosed ℝ` is Mathlib's instance). In sturm: field frontend, endpoint semantics and coefficient-certificate composition |
 | `hex-sign-det-theory` | Thom injectivity and root-order rule; for finite `Q`, actual-count moment identities and count recovery from an inverse and independently complete candidate support | Split-tree induction applies the imported recovery at each solve before pruning; literal matrix/replay checks imply exact counts and complete support; validity and comparison of partial descriptors, including different polynomials |
 | `hex-ordered-fn-theory` | No additional abstract real-closed-field theorem: uses Mathlib rational functions, real analysis and Hahn series | Real evaluation under relative transcendence; enclosure soundness and eventual success; Hahn embedding, sign rule and ordered-field laws |
-| `hex-real-closure-theory` | Existence of an algebraic real closed ordered extension of every ordered field (an explicit additional foundation requested alongside #10300); polynomial IVT/Rolle and Thom/sign determination through the preceding companions | Selected-root arithmetic and splitting transport, termination, ordered complete root lists, compatible-tower semantics and real-closedness of their algebraic union, trivial-tower agreement, finite-sign sector realization |
+| `hex-real-closure-theory` | Existence of an algebraic real closed ordered extension of every ordered field (`TauCeti.RealClosure.exists_realClosure`); real-closedness of the relative algebraic closure in a real closed field (`algebraicClosure.isRealClosed`); polynomial IVT/Rolle and Thom/sign determination through the preceding companions | Selected-root arithmetic and splitting transport, termination, ordered complete root lists, compatible-tower semantics and their algebraic union, trivial-tower agreement, finite-sign sector realization |
 
 The pinned Tau Ceti supplies polynomial IVT/Rolle, Sturm–Tarski, Thom
 identity/order, finite BKR counting and ordered algebraic real-closure
 existence. Hex's shared root-sum theorem and BKR/Thom interpretation consume
-these proofs; no admission exception applies. Use the shared
-`Real.instIsRealClosed` and the existing real-algebraic instance for concrete
+these proofs; no admission exception applies. Use Mathlib's
+`IsRealClosed ℝ` instance and the existing real-algebraic instance for concrete
 bases. For infinitesimal bases, `TauCeti.RealClosure.exists_realClosure`
 supplies an ordered real closed field `R` and an order-preserving embedding
 `ι : K →+* R`, with `R` algebraic over `ι(K)` in the same universe.

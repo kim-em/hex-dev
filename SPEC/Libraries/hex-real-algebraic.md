@@ -358,7 +358,7 @@ The pinned Mathlib (revision in `lake-manifest.json`), in
 `IsRealClosed RealAlgebraicNumber` instance now. The constructor takes
 nonnegative-square closure and odd-degree-root existence in a `Field` with
 `LinearOrder` and `IsStrictOrderedRing`; it also discharges the semireal
-condition. The shared `Real.instIsRealClosed` is supplied by
+condition. `IsRealClosed ℝ` is Mathlib's instance, re-exported by
 [hex-real-roots-theory](../../HexRealRootsTheory/RealClosed.lean), independently
 of this companion.
 

@@ -821,23 +821,19 @@ bounds establish termination without a user threshold.
 ### Real specialization
 
 The Mathlib audit refers to revision
-`1cf325a0cf67aca2b04d76b5380ff6a9e410aefa` in `lake-manifest.json`.
+`1cf325a0cf67aca2b04d76b5380ff6a9e410aefa`, the `lake-manifest.json` pin when
+it was made.
 `Mathlib.FieldTheory.IsRealClosed.Basic` supplies the class and
-`IsRealClosed.of_linearOrderedField`, but not `IsRealClosed ℝ` or generic
-polynomial IVT/Rolle/Sturm–Tarski. `Mathlib.Analysis.Polynomial.Order`
+`IsRealClosed.of_linearOrderedField`, but not generic polynomial
+IVT/Rolle/Sturm–Tarski. `Mathlib.FieldTheory.IsRealClosed.Real`, present at the
+current pin `b19a33db3379b26e9dd8e640ee93c4f0548fca0a`, supplies `IsRealClosed ℝ`. `Mathlib.Analysis.Polynomial.Order`
 states its sign results over `ℝ`; those cannot be cited over arbitrary `R`.
 The existing local `Sturm.IsSturmChain` likewise remains a structure over `ℝ`
 with derivative root flanks and a root-free tail, not this signed theorem.
 
-This companion proves `Real.instIsRealClosed` in `RealClosed.lean` using
-`IsRealClosed.of_linearOrderedField`. Its nonnegative-square obligation is
-supplied by `Real.sqrt` and `Real.sq_sqrt`. The private `real_odd_root`
-proves that every odd-degree polynomial over ℝ has a root: assuming no root
-makes both root-bound hypotheses vacuous, so Mathlib's polynomial order
-lemmas at zero give contradictory signs in odd degree (split on the
-leading-coefficient sign). Those real order lemmas already use continuity/IVT
-internally. This uses existing real analysis, not the generic Tau Ceti IVT
-that already assumes `IsRealClosed`.
+`RealClosed.lean` re-exports Mathlib's `IsRealClosed ℝ` instance from
+`Mathlib.FieldTheory.IsRealClosed.Real`; this companion proves no instance of
+its own.
 The umbrella exports the instance; the downstream real-algebraic companion
 uses `IsRealClosed.exists_isRoot_of_odd_natDegree`. The lower companion has no
 import of hex-real-algebraic-theory, and the odd-root proof has only one copy.
@@ -877,7 +873,7 @@ proof generator rather than hidden behind a unit-cost oracle.
 
 ```
 HexRealRootsTheory/
-  RealClosed.lean      -- Real.instIsRealClosed from real analysis
+  RealClosed.lean      -- re-exports Mathlib's IsRealClosed ℝ
   SturmChainDefs.lean  -- IsSturmChain, sturmVar over Polynomial ℝ
   SturmTheorem.lean    -- the counting theorem and the line form
   SturmCertificate.lean -- certificates over Mathlib polynomials

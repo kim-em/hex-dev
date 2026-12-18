@@ -184,12 +184,7 @@ private theorem node_candidate (hdeg : 1 ≤ p.natDegree)
     (hC : dispatchC p lo hi hlt = true) :
     (Hex.sturmVarAt (Hex.ZPoly.sturmChain p) lo : Int)
       - Hex.sturmVarAt (Hex.ZPoly.sturmChain p) hi = 1 := by
-  have hp0 : p ≠ 0 := by
-    intro hh; rw [hh] at hdeg; simp only [Hex.DensePoly.degree?_zero_getD] at hdeg; omega
-  have hP0 : toPolyℝ p ≠ 0 := fun h => hp0 (toPolyℝ_eq_zero_iff.mp h)
-  have hab : Dyadic.toReal lo < Dyadic.toReal hi := toReal_lt_toReal_iff.mpr hlt
   set M := mobiusPoly (p.natDegree) (Dyadic.toReal lo) (Dyadic.toReal hi) (toPolyℝ p) with hM
-  have hMne : M ≠ 0 := mobiusPoly_ne_zero_of_ne (ne_of_lt hab) hP0
   have hV : Hex.descartesVar (Hex.mobiusTransform p ⟨lo, hi, hlt⟩) = Polynomial.signVariations M :=
     descartesVar_mobiusTransform p ⟨lo, hi, hlt⟩ hdeg
   have hcnt := descartes_node_count hdeg hp hlt
@@ -202,7 +197,7 @@ private theorem node_candidate (hdeg : 1 ≤ p.natDegree)
     have hroot : (toPolyℝ p).IsRoot (Dyadic.toReal hi) := (bZero_iff hi).mp hbz
     rw [hcnt, hcp, ite_eq_left hroot]; norm_num
   · have hSV1 : Polynomial.signVariations M = 1 := by rw [← hV]; simpa using hV1
-    have hcp := Polynomial.countP_pos_eq_one_of_signVariations_eq_one hMne hSV1
+    have hcp := Polynomial.countP_pos_eq_one_of_signVariations_eq_one hSV1
     have hbzf : (Hex.dyadicSign (p.evalDyadic hi) == 0) = false := by simpa using hbz
     have hnroot : ¬ (toPolyℝ p).IsRoot (Dyadic.toReal hi) := fun hr => by
       rw [(bZero_iff hi).mpr hr] at hbzf; exact absurd hbzf (by decide)
@@ -348,16 +343,11 @@ theorem bisect_refute_double (hdeg : 1 ≤ p.natDegree)
     (hV1 : Hex.descartesVar (Hex.mobiusTransform p ⟨lo, hi, hlt⟩) = 1)
     (hbz : (Hex.dyadicSign (p.evalDyadic hi) == 0) = true) :
     False := by
-  have hp0 : p ≠ 0 := by
-    intro hh; rw [hh] at hdeg; simp only [Hex.DensePoly.degree?_zero_getD] at hdeg; omega
-  have hP0 : toPolyℝ p ≠ 0 := fun h => hp0 (toPolyℝ_eq_zero_iff.mp h)
-  have hab : Dyadic.toReal lo < Dyadic.toReal hi := toReal_lt_toReal_iff.mpr hlt
   set M := mobiusPoly (p.natDegree) (Dyadic.toReal lo) (Dyadic.toReal hi) (toPolyℝ p) with hM
-  have hMne : M ≠ 0 := mobiusPoly_ne_zero_of_ne (ne_of_lt hab) hP0
   have hV : Hex.descartesVar (Hex.mobiusTransform p ⟨lo, hi, hlt⟩) = Polynomial.signVariations M :=
     descartesVar_mobiusTransform p ⟨lo, hi, hlt⟩ hdeg
   have hSV1 : Polynomial.signVariations M = 1 := by rw [← hV]; exact hV1
-  have hcp := Polynomial.countP_pos_eq_one_of_signVariations_eq_one hMne hSV1
+  have hcp := Polynomial.countP_pos_eq_one_of_signVariations_eq_one hSV1
   have hroot : (toPolyℝ p).IsRoot (Dyadic.toReal hi) := (bZero_iff hi).mp hbz
   have hcnt := descartes_node_count hdeg hp hlt
   rw [← hM] at hcnt

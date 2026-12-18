@@ -11,9 +11,8 @@ This package proves the half-open form of Sturm's theorem, connects the
 executable signed-remainder chain to `Polynomial ℝ`, proves soundness and
 completeness of the isolator, transports through squarefree cores, and presents
 the result as ordinary rational intervals with proof fields.
-It also exports `Real.instIsRealClosed`, constructed from real square roots
-and odd-degree polynomial root existence, through `HexRealRootsTheory.RealClosed`
-and the umbrella import.
+It also re-exports Mathlib's `IsRealClosed ℝ` instance through
+`HexRealRootsTheory.RealClosed` and the umbrella import.
 
 The public umbrella exports the general Sturm–Tarski root-sum theorem and
 integer query semantics through `TarskiSoundness` and `TarskiReal`. The shared

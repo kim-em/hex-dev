@@ -71,8 +71,8 @@ monorepo API availability.
 positive-scaling bridges, and shared replay soundness live in
 [hex-real-roots-theory](../../HexRealRootsTheory/SPEC/hex-real-roots-theory.md#shared-foundation-and-proof-ownership).
 Its Tau Ceti import and general integer/dyadic specialization are confined to
-that theory companion. The companion module `RealClosed.lean` proves
-`IsRealClosed ℝ` independently. This companion proves the field frontend's domain guards,
+that theory companion. The companion module `RealClosed.lean` re-exports
+Mathlib's `IsRealClosed ℝ` instance. This companion proves the field frontend's domain guards,
 endpoint sign operations, query-proof composition and root-count API
 against the shared theorem, instantiating its domain and embedding as
 `D := K` and `j := ι`. A field is an admissible domain instance; the shared

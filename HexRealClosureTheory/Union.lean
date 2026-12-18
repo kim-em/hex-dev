@@ -8,6 +8,7 @@ module
 public import HexRealClosureTheory.Ambient
 public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.Algebra.Order.Field.Subfield
+public import TauCeti.FieldTheory.RealClosure.Relative
 
 public section
 
@@ -18,7 +19,8 @@ For a field `B` with an algebra map into `R`, `Union.field B R` is the intermedi
 elements of `R` algebraic over `B`, with carrier `Union.Carrier B R`; `mem_iff` and
 `mem_iff_exists` characterize membership directly and through finite extensions built by
 `Union.adjoin`. When `R` is ordered, the carrier inherits its order, and when `R` is real closed,
-`square`, `odd_root` and `realClosed` show that the carrier is real closed.
+`square` and `odd_root` give square roots and odd-degree roots in the carrier, and `realClosed`
+records that it is real closed.
 
 `Ambient.ofUnion` packages this relative algebraic closure as an `Ambient` for `B`, an ordered
 real closed field algebraic over `B`, with `ofUnion.val` and `ofUnion.lift` moving between it
@@ -165,9 +167,10 @@ theorem odd_root {p : Polynomial (Carrier B R)} (odd : Odd p.natDegree) :
   apply (algebraMap (Carrier B R) R).injective
   simpa only [IsRoot.def, map_zero, ← eval₂_at_apply, eval_map, IntermediateField.algebraMap_apply] using root
 
-/-- The relative algebraic union is real closed by square and odd-root closure. -/
+omit [LinearOrder R] [IsStrictOrderedRing R] in
+/-- The relative algebraic union is real closed (Tau Ceti's `algebraicClosure.isRealClosed`). -/
 theorem realClosed : IsRealClosed (Carrier B R) :=
-  IsRealClosed.of_linearOrderedField square odd_root
+  algebraicClosure.isRealClosed B R
 
 end Order
 end Hex.RealClosure.Union
