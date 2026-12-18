@@ -597,24 +597,26 @@ coefficient with each other, and rational sizes can grow faster. On the measured
 a division estimated at 4.5·10^9 took 0.8 s and one at 1.2·10^9 took 0.17 s; the
 largest estimate among the existing tests is 4.5·10^9. The hard stop: every division
 runs as `DensePoly.positivePseudoDivWith` with `MvPoly.mulM`, which polls heartbeats and
-cancellation (`Finite.chainTick`) before every coefficient multiplication, before each
-row or heap batch within it, after the last, and before and after the sign query of its
-multiplier. That sign query (`PolynomialBounds.sign?M`, through `encloseM`) polls before
-each term and before each interval multiplication of the term's monomial (`Mono.prodM`,
-the squarings of its powers included), but not before the multiplication of the
-monomial's enclosure by the term's rational coefficient or its addition to the sum.
-Between two polls there is one dense row or heap batch of a coefficient product and at
-most one addition or subtraction, or, in a sign query, one interval multiplication
-followed by at most that scalar multiplication and addition, except the final negation
-of the three results when the multiplier's sign is negative, one linear pass. So
-`maxHeartbeats` and cancellation stop a long division within the next row or batch with
-``(deterministic) timeout at `rcf pseudo-division` ``, which propagates. On the
+cancellation (`Finite.chainTick`) before every coefficient multiplication and, within a
+product with no one-term factor and at least 32 term products, before each row or heap
+batch; when the pseudo-exponent is odd it also polls before and after the sign query of
+the divisor's leading coefficient. That sign query (`PolynomialBounds.sign?M`, through
+`encloseM`) polls before each term and before each interval multiplication of the
+term's monomial (`Mono.prodM`, the squarings of its powers included), but not before
+the multiplication of the monomial's enclosure by the term's rational coefficient, its
+addition to the sum, or the final `exactSign?`. Work outside these polls is not split
+further: encoding the operands of a dense product and reading out its cells, building
+the heap and the result of a heap product, a whole product with a one-term factor or
+fewer than 32 term products, an addition or subtraction, and the final negation of the
+three results when the leading coefficient's sign is negative. At a poll, exhausted
+`maxHeartbeats` stops the division with ``(deterministic) timeout at `rcf
+pseudo-division` `` and cancellation stops it with an interrupt; both propagate. On the
 disjunction fallback the maximum recursion depth, in construction or verdict replay,
 falls back to direct containment; if that fails its request too, reaching the depth
 again or not, the first is reported (`after`), and any other error of direct
-containment stands. The
-unit between polls is thus a row or batch of one product of two sparse polynomials in
-the coefficient variables, not the whole product (#11796). The sign query evaluates a
+containment stands. Within a
+large product of two sparse polynomials in the coefficient variables the unit between
+polls is thus a row or batch, not the whole product (#11796). The sign query evaluates a
 coefficient already formed under polling at the fixed bounds; each step between its
 polls costs polynomially in the bit sizes of the endpoints, but these grow with the
 monomial's exponents, which can grow geometrically along a chain, so one step is not
