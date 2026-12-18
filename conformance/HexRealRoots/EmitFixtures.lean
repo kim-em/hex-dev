@@ -84,7 +84,7 @@ private def emitCase (id : String) (coeffs : List Int) (squarefree : Bool) : IO 
       emitResult lib id "isolations" (intMatrixValue (isoRows r))
     | none =>
       throw <| IO.userError
-        s!"{lib}/{id}: ZPoly.isolateRealRoots? fell back to none on a square-free input"
+        s!"{lib}/{id}: ZPoly.isolateRealRoots? returned none on a square-free input"
   else
     match ZPoly.isolateRealRoots? p with
     | none =>

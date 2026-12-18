@@ -15,14 +15,15 @@ witness implies a unique real root in its half-open interval, and a
 squarefree `p`, from termination of the Descartes engine, the two-circle
 theorem), and completeness of the Sturm engine on its own.
 
-**Scope.** The theorem everything rests on is **Sturm's theorem**,
+**Scope.** The theorem soundness rests on is **Sturm's theorem**,
 which Mathlib does not have (it is on the 1000+-theorems target
 list). The formalisation is well-trodden elsewhere: Isabelle has
 Eberl's Sturm entry and Li's Sturm-Tarski entry in the AFP, and
 Coq/MathComp has the Cohen-Mahboubi real-closed-field development.
 The proof is elementary real analysis over `ℝ[X]`: local sign
 behaviour of the chain at finitely many points, with no complex
-analysis anywhere in the load-bearing path. The development is
+analysis. The default driver's completeness additionally uses the
+two-circle theorem below, which reasons about complex roots. The development is
 organised as a self-contained slice over `Polynomial ℝ` with no
 `HexRealRoots` dependence, so it can be contributed to Mathlib once
 exercised here.

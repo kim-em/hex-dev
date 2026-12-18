@@ -29,7 +29,7 @@ import all HexRealRoots.Isolate
 public section
 
 /-!
-# The Descartes engine always succeeds (the two-circle termination theorem)
+# The Descartes engine succeeds on nonzero squarefree input (the two-circle termination theorem)
 
 This module proves `isolateDescartes?_isSome`: the *Descartes* isolation engine
 alone returns `some` on every nonzero square-free input. The driver

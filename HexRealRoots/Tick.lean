@@ -31,7 +31,7 @@ need. Polling is cooperative. Between two ticks there remain linear passes
 part) and, at each interval, the Sturm-chain sign evaluations, whose cost is
 the total size of the chain: quadratic in the degree for a full chain. The
 ordering check of `assemble?`, quadratic in the number of roots, runs after the
-last tick. The pure drivers and their proofs are unchanged.
+last tick. Each ticked driver agrees with its pure form (`fooM_id`).
 -/
 namespace Hex
 
