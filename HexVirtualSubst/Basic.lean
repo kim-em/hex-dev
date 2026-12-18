@@ -6,6 +6,7 @@ Authors: Kim Morrison
 
 module
 
+public import HexBasic.Sort
 public import HexRealFormula
 public import Std.Data.HashSet.Lemmas
 public import Std.Data.TreeSet.Lemmas
@@ -586,19 +587,18 @@ theorem signCut_eq (σ : ListPoly → Int) :
 @[csimp] theorem signEval_eq_signEvalImpl : @signEval = @signEvalImpl := by
   funext σ φ; exact (signCut_eq σ 64 φ).symm
 
-/-- Remove repeated polynomials, keeping last occurrences. This is the kernel-reduced form:
-each entry is compared with the distinct entries after it, `O(m²)` comparisons for `m`
-entries, which replays faster under `decide +kernel` than sorting. Compiled code runs
-`dedupImpl` instead (`dedup_eq_dedupImpl`). -/
-noncomputable def dedup : List ListPoly → List ListPoly
+/-- Remove repeated polynomials, keeping last occurrences in order: each entry is compared
+with the distinct entries after it, `O(m²)` comparisons for `m` entries. `dedup` reduces
+to it on short lists. -/
+def dedupScan : List ListPoly → List ListPoly
   | [] => []
-  | a :: as => let r := dedup as; if a ∈ r then r else a :: r
+  | a :: as => let r := dedupScan as; if a ∈ r then r else a :: r
 
-theorem mem_dedup {a : ListPoly} {l : List ListPoly} : a ∈ dedup l ↔ a ∈ l := by
+theorem mem_dedupScan {a : ListPoly} {l : List ListPoly} : a ∈ dedupScan l ↔ a ∈ l := by
   induction l with
-  | nil => simp [dedup]
+  | nil => simp [dedupScan]
   | cons b bs ih =>
-    simp only [dedup]
+    simp only [dedupScan]
     split
     · rename_i h
       constructor
@@ -609,43 +609,32 @@ theorem mem_dedup {a : ListPoly} {l : List ListPoly} : a ∈ dedup l ↔ a ∈ l
         · exact ih.mpr ha
     · simp [ih]
 
-/-- `dedup` with the entries already kept in a hash set beside the list. -/
-def dedupAux : List ListPoly → List ListPoly × Std.HashSet ListPoly
-  | [] => ([], ∅)
-  | a :: as =>
-    let rs := dedupAux as
-    if rs.2.contains a then rs else (a :: rs.1, rs.2.insert a)
+/-- `dedupScan` with the entries already kept in a hash set beside the list. -/
+def dedupAux (l : List ListPoly) : List ListPoly × Std.HashSet ListPoly :=
+  l.foldr (fun a rs => if rs.2.contains a then rs else (a :: rs.1, rs.2.insert a)) ([], ∅)
 
-/-- A copy of `dedup` for `dedupImpl`'s short lists: compiled code calling `dedup` itself
-would run `dedupImpl` (`dedup_eq_dedupImpl`). -/
-def dedupShort : List ListPoly → List ListPoly
-  | [] => []
-  | a :: as => let r := dedupShort as; if a ∈ r then r else a :: r
-
-theorem dedupShort_eq : ∀ l : List ListPoly, dedupShort l = dedup l
-  | [] => rfl
-  | a :: as => by simp only [dedupShort, dedup, dedupShort_eq as]
 
 /-- `dedup` by hash-set membership: each entry is hashed and looked up, and inserted when
 new. For keys of bounded size and well-distributed hashes this is expected amortized
-constant time per entry (resizing rehashes the kept entries), against `dedup`'s
+constant time per entry (resizing rehashes the kept entries), against `dedupScan`'s
 comparisons with every kept entry. Lists of at most two entries skip
 the hash set, whose allocation costs more than their one comparison. -/
 def dedupImpl (ps : List ListPoly) : List ListPoly :=
   match ps with
-  | [] | [_] | [_, _] => dedupShort ps
+  | [] | [_] | [_, _] => dedupScan ps
   | _ => (dedupAux ps).1
 
 theorem dedupAux_spec : ∀ l : List ListPoly,
-    (dedupAux l).1 = dedup l ∧ ∀ x, (dedupAux l).2.contains x = decide (x ∈ dedup l)
-  | [] => by simp [dedupAux, dedup]
+    (dedupAux l).1 = dedupScan l ∧ ∀ x, (dedupAux l).2.contains x = decide (x ∈ dedupScan l)
+  | [] => by simp [dedupAux, dedupScan]
   | a :: as => by
     obtain ⟨h1, h2⟩ := dedupAux_spec as
     have e : dedupAux (a :: as) = if (dedupAux as).2.contains a then dedupAux as
         else (a :: (dedupAux as).1, (dedupAux as).2.insert a) := rfl
-    have d : dedup (a :: as) = if a ∈ dedup as then dedup as else a :: dedup as := rfl
+    have d : dedupScan (a :: as) = if a ∈ dedupScan as then dedupScan as
+        else a :: dedupScan as := rfl
     rw [e, d, h2 a]
-    by_cases ha : a ∈ dedup as
+    by_cases ha : a ∈ dedupScan as
     · simp only [ha, decide_true, ite_true]
       exact ⟨h1, h2⟩
     · simp only [ha, decide_false, Bool.false_eq_true, ite_false]
@@ -654,12 +643,6 @@ theorem dedupAux_spec : ∀ l : List ListPoly,
       by_cases hx : x = a
       · subst hx; simp
       · simp [List.mem_cons, hx, Ne.symm hx]
-
-@[csimp] theorem dedup_eq_dedupImpl : @dedup = @dedupImpl := by
-  funext l
-  match l with
-  | [] | [_] | [_, _] => exact (dedupShort_eq _).symm
-  | _ :: _ :: _ :: _ => exact (dedupAux_spec _).1.symm
 
 /-- Insert `a` before the first entry `b` with `le a b`. -/
 def insertLE {α : Type _} (le : α → α → Bool) (a : α) : List α → List α
@@ -771,7 +754,7 @@ def Tree.toList : Tree → List ListPoly → List ListPoly
 
 /-- The distinct entries of `ps`, in `cmp` order. Each entry costs comparisons
 along one path of the tree, rather than against every distinct entry as in
-`dedup`; the tree is not rebalanced, so on adversarial orders a path can be as
+`dedupScan`; the tree is not rebalanced, so on adversarial orders a path can be as
 long as the number of distinct entries. Compiled code runs `distinctImpl`, on a
 balanced tree (`distinct_eq_distinctImpl`). -/
 noncomputable def distinct (ps : List ListPoly) : List ListPoly :=
@@ -906,6 +889,521 @@ def distinctImpl (ps : List ListPoly) : List ListPoly :=
   simp [Tree.toList]
 
 end ListPoly
+
+/-! # Deduplication by merging -/
+
+namespace DedupMerge
+
+/-- Merge two lists of position-tagged polynomials, each strictly increasing in the
+polynomial, keeping of two entries with the same polynomial the one of larger position.
+The fuel bounds the combined length. -/
+def merge : Nat → List (ListPoly × Nat) → List (ListPoly × Nat) → List (ListPoly × Nat)
+  | 0, xs, ys => xs ++ ys
+  | _ + 1, [], ys => ys
+  | _ + 1, x :: xs, [] => x :: xs
+  | n + 1, x :: xs, y :: ys =>
+    match ListPoly.cmp x.1 y.1 with
+    | .lt => x :: merge n xs (y :: ys)
+    | .gt => y :: merge n (x :: xs) ys
+    | .eq => (if x.2 ≤ y.2 then y else x) :: merge n xs ys
+
+/-- Merge neighbouring runs. -/
+def mergePairs (n : Nat) : List (List (ListPoly × Nat)) → List (List (ListPoly × Nat))
+  | a :: b :: rs => merge n a b :: mergePairs n rs
+  | [a] => [a]
+  | [] => []
+
+/-- Merge the runs pairwise until one is left; the second argument bounds the rounds. -/
+def mergeAll (n : Nat) : Nat → List (List (ListPoly × Nat)) → List (ListPoly × Nat)
+  | _, [] => []
+  | _, [a] => a
+  | 0, a :: b :: rs => (a :: b :: rs).flatten
+  | k + 1, a :: b :: rs => mergeAll n k (mergePairs n (a :: b :: rs))
+
+/-- The runs of at most two entries that start the merging, neighbours merged directly.
+The positions must increase along the list (as in `zipIdx`), which is why the second of two
+equal polynomials is the one kept. -/
+def pairs : List (ListPoly × Nat) → List (List (ListPoly × Nat))
+  | x :: y :: rest =>
+    (match ListPoly.cmp x.1 y.1 with
+      | .lt => [x, y]
+      | .gt => [y, x]
+      | .eq => [y]) :: pairs rest
+  | [x] => [[x]]
+  | [] => []
+
+end DedupMerge
+
+/-- `dedupScan` by merging (`dedupMerge_eq`): the entries, tagged with their positions, are
+merged by polynomial, keeping only the last of equal polynomials as they meet, and the
+survivors are sorted back by position. Runs never grow past the `d` distinct polynomials,
+so for `m` entries this makes `O(m log (d + 1))` polynomial comparisons (still `m - 1` when
+`d = 1`), plus `O(d log (d + 1))` position comparisons for the final sort. -/
+def dedupMerge (l : List ListPoly) : List ListPoly :=
+  (Hex.List.sort (DedupMerge.mergeAll l.length l.length (DedupMerge.pairs l.zipIdx))
+    fun a b => decide (a.2 ≤ b.2)).map Prod.fst
+
+/-- Remove repeated polynomials, keeping last occurrences in order. This is the
+kernel-reduced form: `dedupScan` on lists of at most 32 entries and `dedupMerge` on longer
+ones (`dedup_eq_dedupScan`). Compiled code runs `dedupImpl` instead (`dedup_eq_dedupImpl`).
+The length test is a `match` rather than an `if`, which would deepen the elaborator's
+recursion under `decide`. -/
+noncomputable def dedup (l : List ListPoly) : List ListPoly :=
+  match l.drop 32 with
+  | [] => dedupScan l
+  | _ :: _ => dedupMerge l
+
+namespace DedupMerge
+
+theorem pairwise_zipIdx : ∀ (l : List ListPoly) (k : Nat),
+    (l.zipIdx k).Pairwise (fun a b => a.2 < b.2)
+  | [], _ => .nil
+  | _ :: l, k => by
+    rw [List.zipIdx_cons, List.pairwise_cons]
+    exact ⟨fun e he => List.le_snd_of_mem_zipIdx he, pairwise_zipIdx l (k + 1)⟩
+
+theorem eq_of_mem_zipIdx {l : List ListPoly} {x y : ListPoly × Nat} (hx : x ∈ l.zipIdx)
+    (hy : y ∈ l.zipIdx) (e : x.2 = y.2) : x = y := by
+  rw [List.mem_zipIdx_iff_getElem?] at hx hy
+  rw [e, hy] at hx
+  exact Prod.ext (Option.some.inj hx).symm e
+
+/-- `dedupScan` with each kept entry tagged by its position, counted from `k`. -/
+def scanIdx (k : Nat) : List ListPoly → List (ListPoly × Nat)
+  | [] => []
+  | a :: as => if a ∈ as then scanIdx (k + 1) as else (a, k) :: scanIdx (k + 1) as
+
+theorem map_scanIdx : ∀ (k : Nat) (l : List ListPoly), (scanIdx k l).map Prod.fst = dedupScan l
+  | _, [] => rfl
+  | k, a :: as => by
+    have d : dedupScan (a :: as) = if a ∈ dedupScan as then dedupScan as
+        else a :: dedupScan as := rfl
+    rw [d, scanIdx]
+    by_cases h : a ∈ as
+    · rw [ite_eq_left h, ite_eq_left (mem_dedupScan.mpr h)]
+      exact map_scanIdx (k + 1) as
+    · rw [ite_eq_right h, ite_eq_right (fun h' => h (mem_dedupScan.mp h')), List.map_cons,
+        map_scanIdx (k + 1) as]
+
+theorem mem_scanIdx : ∀ (k : Nat) (l : List ListPoly) (e : ListPoly × Nat),
+    e ∈ scanIdx k l ↔ e ∈ l.zipIdx k ∧ ∀ e' ∈ l.zipIdx k, e'.1 = e.1 → e'.2 ≤ e.2
+  | _, [], e => by simp [scanIdx]
+  | k, a :: as, e => by
+    have tail : a ∈ as ↔ ∃ e' ∈ as.zipIdx (k + 1), e'.1 = a := by
+      conv => lhs; rw [← List.zipIdx_map_fst (k + 1) as]
+      exact List.mem_map
+    have ih := mem_scanIdx (k + 1) as e
+    rw [scanIdx, List.zipIdx_cons]
+    split
+    · rename_i ha
+      rw [ih]
+      constructor
+      · rintro ⟨he, hall⟩
+        refine ⟨.tail _ he, fun e' he' hee => ?_⟩
+        rcases List.mem_cons.mp he' with rfl | he'
+        · exact Nat.le_of_lt (List.le_snd_of_mem_zipIdx he)
+        · exact hall e' he' hee
+      · rintro ⟨he, hall⟩
+        rcases List.mem_cons.mp he with rfl | he
+        · obtain ⟨e', he', hee⟩ := tail.mp ha
+          have h₁ : e'.2 ≤ k := hall e' (.tail _ he') hee
+          have h₂ : k + 1 ≤ e'.2 := List.le_snd_of_mem_zipIdx he'
+          omega
+        · exact ⟨he, fun e' he' => hall e' (.tail _ he')⟩
+    · rename_i ha
+      rw [List.mem_cons, ih]
+      constructor
+      · rintro (rfl | ⟨he, hall⟩)
+        · refine ⟨.head _, fun e' he' hee => ?_⟩
+          rcases List.mem_cons.mp he' with rfl | he'
+          · exact Nat.le_refl _
+          · exact absurd (tail.mpr ⟨e', he', hee⟩) ha
+        · refine ⟨.tail _ he, fun e' he' hee => ?_⟩
+          rcases List.mem_cons.mp he' with rfl | he'
+          · exact Nat.le_of_lt (List.le_snd_of_mem_zipIdx he)
+          · exact hall e' he' hee
+      · rintro ⟨he, hall⟩
+        rcases List.mem_cons.mp he with rfl | he
+        · exact .inl rfl
+        · exact .inr ⟨he, fun e' he' => hall e' (.tail _ he')⟩
+
+theorem pairwise_scanIdx : ∀ (k : Nat) (l : List ListPoly),
+    (scanIdx k l).Pairwise (fun a b => a.2 < b.2)
+  | _, [] => .nil
+  | k, a :: as => by
+    rw [scanIdx]
+    split
+    · exact pairwise_scanIdx (k + 1) as
+    · refine List.pairwise_cons.mpr ⟨fun e he => ?_, pairwise_scanIdx (k + 1) as⟩
+      exact List.le_snd_of_mem_zipIdx ((mem_scanIdx (k + 1) as e).mp he).1
+
+/-- Strictly increasing in the polynomial. -/
+abbrev Run (r : List (ListPoly × Nat)) : Prop :=
+  r.Pairwise fun a b => ListPoly.cmp a.1 b.1 = .lt
+
+/-- An entry of `S` of largest position among those with its polynomial. -/
+def IsLast (S : List (ListPoly × Nat)) (e : ListPoly × Nat) : Prop :=
+  e ∈ S ∧ ∀ e' ∈ S, e'.1 = e.1 → e'.2 ≤ e.2
+
+theorem cmp_swap {a b : ListPoly} (h : ListPoly.cmp a b = .gt) : ListPoly.cmp b a = .lt := by
+  rw [Std.OrientedCmp.eq_swap (cmp := ListPoly.cmp) (a := b) (b := a), h]; rfl
+
+theorem eq_of_run : ∀ {r : List (ListPoly × Nat)}, Run r →
+    ∀ {x y : ListPoly × Nat}, x ∈ r → y ∈ r → x.1 = y.1 → x = y
+  | [], _, _, _, hx, _, _ => nomatch hx
+  | a :: r, h, x, y, hx, hy, e => by
+    obtain ⟨h₁, h₂⟩ := List.pairwise_cons.mp h
+    rcases List.mem_cons.mp hx with hx' | hx' <;> rcases List.mem_cons.mp hy with hy' | hy'
+    · rw [hx', hy']
+    · subst hx'
+      have h := h₁ y hy'
+      rw [e, Std.ReflCmp.compare_self (cmp := ListPoly.cmp)] at h
+      exact nomatch h
+    · subst hy'
+      have h := h₁ x hx'
+      rw [← e, Std.ReflCmp.compare_self (cmp := ListPoly.cmp)] at h
+      exact nomatch h
+    · exact eq_of_run h₂ hx' hy' e
+
+theorem mem_merge : ∀ (n : Nat) (xs ys : List (ListPoly × Nat)) (e : ListPoly × Nat),
+    e ∈ merge n xs ys → e ∈ xs ∨ e ∈ ys
+  | 0, xs, ys, e, h => by rw [merge] at h; exact List.mem_append.mp h
+  | _ + 1, [], ys, e, h => by rw [merge] at h; exact .inr h
+  | _ + 1, x :: xs, [], e, h => by rw [merge] at h; exact .inl h
+  | n + 1, x :: xs, y :: ys, e, h => by
+    rw [merge] at h
+    split at h
+    · rcases List.mem_cons.mp h with h | h
+      · exact .inl (h ▸ .head _)
+      · rcases mem_merge n xs (y :: ys) e h with h | h
+        · exact .inl (.tail _ h)
+        · exact .inr h
+    · rcases List.mem_cons.mp h with h | h
+      · exact .inr (h ▸ .head _)
+      · rcases mem_merge n (x :: xs) ys e h with h | h
+        · exact .inl h
+        · exact .inr (.tail _ h)
+    · rcases List.mem_cons.mp h with h | h
+      · split at h
+        · exact .inr (h ▸ .head _)
+        · exact .inl (h ▸ .head _)
+      · rcases mem_merge n xs ys e h with h | h
+        · exact .inl (.tail _ h)
+        · exact .inr (.tail _ h)
+
+theorem length_merge : ∀ (n : Nat) (xs ys : List (ListPoly × Nat)),
+    (merge n xs ys).length ≤ xs.length + ys.length
+  | 0, xs, ys => by rw [merge, List.length_append]; exact Nat.le_refl _
+  | _ + 1, [], ys => by rw [merge]; simp
+  | _ + 1, x :: xs, [] => by rw [merge]; simp
+  | n + 1, x :: xs, y :: ys => by
+    rw [merge]
+    split
+    · have := length_merge n xs (y :: ys); simp only [List.length_cons] at *; omega
+    · have := length_merge n (x :: xs) ys; simp only [List.length_cons] at *; omega
+    · have := length_merge n xs ys; simp only [List.length_cons] at *; omega
+
+theorem run_merge : ∀ (n : Nat) (xs ys : List (ListPoly × Nat)), Run xs → Run ys →
+    xs.length + ys.length ≤ n → Run (merge n xs ys)
+  | 0, xs, ys, _, _, h => by
+    rw [List.eq_nil_of_length_eq_zero (l := xs) (by omega),
+      List.eq_nil_of_length_eq_zero (l := ys) (by omega)]
+    exact .nil
+  | _ + 1, [], ys, _, hy, _ => by rw [merge]; exact hy
+  | _ + 1, x :: xs, [], hx, _, _ => by rw [merge]; exact hx
+  | n + 1, x :: xs, y :: ys, hx, hy, h => by
+    simp only [List.length_cons] at h
+    obtain ⟨hx₁, hx₂⟩ := List.pairwise_cons.mp hx
+    obtain ⟨hy₁, hy₂⟩ := List.pairwise_cons.mp hy
+    rw [merge]
+    split
+    · rename_i hc
+      refine List.pairwise_cons.mpr ⟨fun c hc' => ?_,
+        run_merge n xs (y :: ys) hx₂ hy (by simp only [List.length_cons]; omega)⟩
+      rcases mem_merge n xs (y :: ys) c hc' with h' | h'
+      · exact hx₁ c h'
+      · rcases List.mem_cons.mp h' with h' | h'
+        · exact h' ▸ hc
+        · exact Std.TransCmp.lt_trans hc (hy₁ c h')
+    · rename_i hc
+      have hc := cmp_swap hc
+      refine List.pairwise_cons.mpr ⟨fun c hc' => ?_,
+        run_merge n (x :: xs) ys hx hy₂ (by simp only [List.length_cons]; omega)⟩
+      rcases mem_merge n (x :: xs) ys c hc' with h' | h'
+      · rcases List.mem_cons.mp h' with h' | h'
+        · exact h' ▸ hc
+        · exact Std.TransCmp.lt_trans hc (hx₁ c h')
+      · exact hy₁ c h'
+    · rename_i hc
+      have e : x.1 = y.1 := Std.LawfulEqCmp.eq_of_compare hc
+      refine List.pairwise_cons.mpr ⟨fun c hc' => ?_, run_merge n xs ys hx₂ hy₂ (by omega)⟩
+      have hk : (if x.2 ≤ y.2 then y else x).1 = x.1 := by split <;> simp [e]
+      rw [hk]
+      rcases mem_merge n xs ys c hc' with h' | h'
+      · exact hx₁ c h'
+      · rw [e]; exact hy₁ c h'
+
+theorem pairs_spec {S : List (ListPoly × Nat)} :
+    ∀ T : List (ListPoly × Nat), T.Pairwise (fun a b => a.2 < b.2) →
+    (∀ e ∈ T, e ∈ S) →
+    (∀ r ∈ pairs T, Run r) ∧ (∀ r ∈ pairs T, ∀ e ∈ r, e ∈ S) ∧
+      ((pairs T).map List.length).sum ≤ T.length ∧ (pairs T).length ≤ T.length ∧
+      ∀ e, IsLast S e → e ∈ T → ∃ r ∈ pairs T, e ∈ r
+  | [], _, _ => by simp [pairs]
+  | [x], _, hT => by
+    simp only [pairs]
+    refine ⟨?_, ?_, by simp, by simp, fun e _ he => ⟨[x], .head _, he⟩⟩
+    · intro r hr; rw [List.mem_singleton.mp hr]; exact List.pairwise_singleton _ _
+    · intro r hr e he; rw [List.mem_singleton.mp hr] at he; exact hT e he
+  | x :: y :: rest, hp, hT => by
+    obtain ⟨hx, hp'⟩ := List.pairwise_cons.mp hp
+    have hxy : x.2 < y.2 := hx y (.head _)
+    obtain ⟨h₁, h₂, h₃, h₄, h₅⟩ := pairs_spec rest (List.pairwise_cons.mp hp').2
+      (fun e h => hT e (.tail _ (.tail _ h)))
+    have hxS := hT x (.head _)
+    have hyS := hT y (.tail _ (.head _))
+    simp only [pairs]
+    -- the first run
+    have first : Run (match ListPoly.cmp x.1 y.1 with
+        | .lt => [x, y] | .gt => [y, x] | .eq => [y]) ∧
+        (∀ e ∈ (match ListPoly.cmp x.1 y.1 with
+          | .lt => [x, y] | .gt => [y, x] | .eq => [y]), e ∈ S) ∧
+        (match ListPoly.cmp x.1 y.1 with | .lt => [x, y] | .gt => [y, x] | .eq => [y]).length ≤ 2 ∧
+        ∀ e, IsLast S e → (e = x ∨ e = y) → e ∈ (match ListPoly.cmp x.1 y.1 with
+          | .lt => [x, y] | .gt => [y, x] | .eq => [y]) := by
+      split
+      · rename_i hc
+        refine ⟨List.pairwise_pair.mpr hc, fun e he => ?_, by simp, fun e _ he => ?_⟩
+        · simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+          rcases he with rfl | rfl <;> assumption
+        · rcases he with rfl | rfl <;> simp
+      · rename_i hc
+        refine ⟨List.pairwise_pair.mpr (cmp_swap hc), fun e he => ?_, by simp, fun e _ he => ?_⟩
+        · simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+          rcases he with rfl | rfl <;> assumption
+        · rcases he with rfl | rfl <;> simp
+      · rename_i hc
+        refine ⟨List.pairwise_singleton _ _, fun e he => ?_, by simp, fun e hl he => ?_⟩
+        · rw [List.mem_singleton.mp he]; exact hyS
+        · rcases he with rfl | rfl
+          · have := hl.2 y hyS (Std.LawfulEqCmp.eq_of_compare hc).symm
+            omega
+          · exact .head _
+    obtain ⟨f₁, f₂, f₃, f₄⟩ := first
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · intro r hr
+      rcases List.mem_cons.mp hr with hr | hr
+      · exact hr ▸ f₁
+      · exact h₁ r hr
+    · intro r hr e he
+      rcases List.mem_cons.mp hr with hr | hr
+      · exact f₂ e (hr ▸ he)
+      · exact h₂ r hr e he
+    · simp only [List.map_cons, List.sum_cons, List.length_cons]; omega
+    · simp only [List.length_cons]; omega
+    · intro e he heT
+      rcases List.mem_cons.mp heT with h | heT
+      · exact ⟨_, .head _, f₄ e he (.inl h)⟩
+      rcases List.mem_cons.mp heT with h | heT
+      · exact ⟨_, .head _, f₄ e he (.inr h)⟩
+      · obtain ⟨r, hr, her⟩ := h₅ e he heT
+        exact ⟨r, .tail _ hr, her⟩
+
+section
+variable {S : List (ListPoly × Nat)} (uniq : ∀ a ∈ S, ∀ b ∈ S, a.2 = b.2 → a = b)
+include uniq
+
+/-- `merge` keeps every last entry of `S` it is given. -/
+theorem last_merge : ∀ (n : Nat) (xs ys : List (ListPoly × Nat)), (∀ e ∈ xs, e ∈ S) →
+    (∀ e ∈ ys, e ∈ S) → ∀ e, IsLast S e → e ∈ xs ∨ e ∈ ys → e ∈ merge n xs ys
+  | 0, xs, ys, _, _, e, _, h => by rw [merge]; exact List.mem_append.mpr h
+  | _ + 1, [], ys, _, _, e, _, h => by
+    rw [merge]; rcases h with h | h
+    · exact nomatch h
+    · exact h
+  | _ + 1, x :: xs, [], _, _, e, _, h => by
+    rw [merge]; rcases h with h | h
+    · exact h
+    · exact nomatch h
+  | n + 1, x :: xs, y :: ys, hxs, hys, e, he, h => by
+    have hxs' : ∀ e ∈ xs, e ∈ S := fun e h => hxs e (.tail _ h)
+    have hys' : ∀ e ∈ ys, e ∈ S := fun e h => hys e (.tail _ h)
+    rw [merge]
+    split
+    · rcases h with h | h
+      · rcases List.mem_cons.mp h with h | h
+        · exact h ▸ .head _
+        · exact .tail _ (last_merge n xs (y :: ys) hxs' hys e he (.inl h))
+      · exact .tail _ (last_merge n xs (y :: ys) hxs' hys e he (.inr h))
+    · rcases h with h | h
+      · exact .tail _ (last_merge n (x :: xs) ys hxs hys' e he (.inl h))
+      · rcases List.mem_cons.mp h with h | h
+        · exact h ▸ .head _
+        · exact .tail _ (last_merge n (x :: xs) ys hxs hys' e he (.inr h))
+    · rename_i hc
+      have exy : x.1 = y.1 := Std.LawfulEqCmp.eq_of_compare hc
+      have hxS := hxs x (.head _)
+      have hyS := hys y (.head _)
+      rcases h with h | h
+      · rcases List.mem_cons.mp h with h | h
+        · subst h
+          refine List.mem_cons.mpr (.inl ?_)
+          split
+          · rename_i hle
+            have := he.2 y hyS exy.symm
+            exact uniq _ hxS _ hyS (by omega)
+          · rfl
+        · exact .tail _ (last_merge n xs ys hxs' hys' e he (.inl h))
+      · rcases List.mem_cons.mp h with h | h
+        · subst h
+          refine List.mem_cons.mpr (.inl ?_)
+          split
+          · rfl
+          · rename_i hle
+            exact absurd (he.2 x hxS exy) hle
+        · exact .tail _ (last_merge n xs ys hxs' hys' e he (.inr h))
+
+theorem mergePairs_spec (n : Nat) : ∀ rs : List (List (ListPoly × Nat)),
+    (∀ r ∈ rs, Run r) → (∀ r ∈ rs, ∀ e ∈ r, e ∈ S) → (rs.map List.length).sum ≤ n →
+    (∀ r ∈ mergePairs n rs, Run r) ∧ (∀ r ∈ mergePairs n rs, ∀ e ∈ r, e ∈ S) ∧
+      ((mergePairs n rs).map List.length).sum ≤ (rs.map List.length).sum ∧
+      (∀ e, IsLast S e → ∀ r ∈ rs, e ∈ r → ∃ r' ∈ mergePairs n rs, e ∈ r') ∧
+      (mergePairs n rs).length = (rs.length + 1) / 2
+  | [], _, _, _ => by simp [mergePairs]
+  | [a], hr, hs, _ => by
+    simp only [mergePairs]
+    exact ⟨hr, hs, Nat.le_refl _, fun e _ r hr he => ⟨r, hr, he⟩, by simp⟩
+  | a :: b :: rs, hr, hs, hsum => by
+    simp only [List.map_cons, List.sum_cons] at hsum
+    obtain ⟨h₁, h₂, h₃, h₄, h₅⟩ := mergePairs_spec n rs (fun r h => hr r (.tail _ (.tail _ h)))
+      (fun r h => hs r (.tail _ (.tail _ h))) (by omega)
+    have ha := hs a (.head _)
+    have hb := hs b (.tail _ (.head _))
+    simp only [mergePairs]
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · intro r hr'
+      rcases List.mem_cons.mp hr' with hr' | hr'
+      · exact hr' ▸ run_merge n a b (hr a (.head _)) (hr b (.tail _ (.head _))) (by omega)
+      · exact h₁ r hr'
+    · intro r hr' e he
+      rcases List.mem_cons.mp hr' with hr' | hr'
+      · subst hr'
+        rcases mem_merge n a b e he with h | h
+        · exact ha e h
+        · exact hb e h
+      · exact h₂ r hr' e he
+    · simp only [List.map_cons, List.sum_cons]
+      have := length_merge n a b
+      omega
+    · intro e he r hr' her
+      rcases List.mem_cons.mp hr' with hr' | hr'
+      · exact ⟨_, .head _, last_merge uniq n a b ha hb e he (.inl (hr' ▸ her))⟩
+      rcases List.mem_cons.mp hr' with hr' | hr'
+      · exact ⟨_, .head _, last_merge uniq n a b ha hb e he (.inr (hr' ▸ her))⟩
+      · obtain ⟨r', hr'', her'⟩ := h₄ e he r hr' her
+        exact ⟨r', .tail _ hr'', her'⟩
+    · simp only [List.length_cons, h₅]
+      omega
+
+theorem mergeAll_spec (n : Nat) : ∀ (k : Nat) (rs : List (List (ListPoly × Nat))),
+    (∀ r ∈ rs, Run r) → (∀ r ∈ rs, ∀ e ∈ r, e ∈ S) → (rs.map List.length).sum ≤ n →
+    rs.length ≤ k + 1 → (∀ e, IsLast S e → ∃ r ∈ rs, e ∈ r) →
+    Run (mergeAll n k rs) ∧ (∀ e ∈ mergeAll n k rs, e ∈ S) ∧
+      ∀ e, IsLast S e → e ∈ mergeAll n k rs
+  | _, [], _, _, _, _, hl => by
+    rw [mergeAll]
+    refine ⟨.nil, by simp, fun e he => ?_⟩
+    obtain ⟨r, hr, _⟩ := hl e he
+    simp at hr
+  | _, [a], hr, hs, _, _, hl => by
+    rw [mergeAll]
+    refine ⟨hr a (.head _), hs a (.head _), fun e he => ?_⟩
+    obtain ⟨r, hr', her⟩ := hl e he
+    rw [List.mem_singleton.mp hr'] at her
+    exact her
+  | 0, a :: b :: rs, _, _, _, hlen, _ => by simp only [List.length_cons] at hlen; omega
+  | k + 1, a :: b :: rs, hr, hs, hsum, hlen, hl => by
+    rw [mergeAll]
+    obtain ⟨h₁, h₂, h₃, h₄, h₅⟩ := mergePairs_spec uniq n (a :: b :: rs) hr hs hsum
+    refine mergeAll_spec n k _ h₁ h₂ (by omega) ?_ fun e he => ?_
+    · rw [h₅]; simp only [List.length_cons] at hlen ⊢; omega
+    · obtain ⟨r, hr', her⟩ := hl e he
+      exact h₄ e he r hr' her
+
+end
+
+end DedupMerge
+
+open DedupMerge in
+theorem dedupMerge_eq (l : List ListPoly) : dedupMerge l = dedupScan l := by
+  have uniq : ∀ a ∈ l.zipIdx, ∀ b ∈ l.zipIdx, a.2 = b.2 → a = b :=
+    fun _ ha _ hb e => eq_of_mem_zipIdx ha hb e
+  have hn : l.zipIdx.length = l.length := List.length_zipIdx
+  obtain ⟨p₁, p₂, p₃, p₄, p₅⟩ := pairs_spec (S := l.zipIdx) l.zipIdx (pairwise_zipIdx l 0)
+    (fun _ h => h)
+  obtain ⟨r₁, r₂, r₃⟩ := mergeAll_spec uniq l.length l.length (pairs l.zipIdx) p₁ p₂
+    (by omega) (by omega) (fun e he => p₅ e he he.1)
+  rw [← map_scanIdx 0 l, dedupMerge]
+  simp only [Hex.List.sort_eq]
+  congr 1
+  revert r₁ r₂ r₃
+  generalize mergeAll l.length l.length (pairs l.zipIdx) = R
+  intro r₁ r₂ r₃
+  have memR : ∀ x, x ∈ R ↔ x ∈ scanIdx 0 l := by
+    intro x
+    rw [mem_scanIdx]
+    constructor
+    · intro hx
+      have hxS := r₂ x hx
+      have hxl : x.1 ∈ dedupScan l := by
+        rw [mem_dedupScan, ← List.zipIdx_map_fst 0 l]
+        exact List.mem_map_of_mem hxS
+      rw [← map_scanIdx 0 l] at hxl
+      obtain ⟨e, he, hex⟩ := List.mem_map.mp hxl
+      have hlast : IsLast l.zipIdx e := (mem_scanIdx 0 l e).mp he
+      have hxe : x = e := eq_of_run r₁ hx (r₃ e hlast) hex.symm
+      exact hxe ▸ hlast
+    · intro hx
+      exact r₃ x hx
+  have nR : R.Nodup := r₁.imp fun h e => by
+    subst e
+    rw [Std.ReflCmp.compare_self (cmp := ListPoly.cmp)] at h
+    exact nomatch h
+  have pt := List.mergeSort_perm R (fun a b => decide (a.2 ≤ b.2))
+  have nt := pt.nodup_iff.mpr nR
+  have st := ((List.pairwise_mergeSort
+    (fun a b c h₁ h₂ => by simp only [decide_eq_true_eq] at *; omega)
+    (fun a b => by simp only [Bool.or_eq_true, decide_eq_true_eq]; omega) R).and nt)
+  revert pt st
+  generalize R.mergeSort (fun a b => decide (a.2 ≤ b.2)) = t
+  intro pt st
+  have memz : ∀ x, x ∈ t → x ∈ l.zipIdx := fun x hx => r₂ x (pt.mem_iff.mp hx)
+  have st' : t.Pairwise (fun a b => a.2 < b.2) := by
+    refine st.imp_of_mem ?_
+    intro a b ha hb h
+    obtain ⟨h₁, h₂⟩ := h
+    simp only [decide_eq_true_eq] at h₁
+    have : a.2 ≠ b.2 := fun e => h₂ (eq_of_mem_zipIdx (memz a ha) (memz b hb) e)
+    omega
+  apply ListPoly.eq_of_pairwise (fun a b h h' => Nat.lt_asymm h h') st' (pairwise_scanIdx 0 l)
+  intro x
+  exact pt.mem_iff.trans (memR x)
+
+theorem dedup_eq_dedupScan (l : List ListPoly) : dedup l = dedupScan l := by
+  unfold dedup
+  split
+  · rfl
+  · exact dedupMerge_eq l
+
+theorem mem_dedup {a : ListPoly} {l : List ListPoly} : a ∈ dedup l ↔ a ∈ l := by
+  rw [dedup_eq_dedupScan, mem_dedupScan]
+
+@[csimp] theorem dedup_eq_dedupImpl : @dedup = @dedupImpl := by
+  funext l
+  rw [dedup_eq_dedupScan]
+  match l with
+  | [] | [_] | [_, _] => rfl
+  | _ :: _ :: _ :: _ => exact (dedupAux_spec _).1.symm
 
 namespace Formula
 

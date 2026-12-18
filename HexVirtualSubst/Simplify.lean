@@ -377,8 +377,8 @@ def joinImpl (conj : Bool) (φs : List Formula) : Formula := joinCut conj 64 φs
   funext conj φs
   exact (joinCut_eq conj 64 φs).symm
 
-/-- Combine the simplified children of one chain. -/
-noncomputable def combine (conj : Bool) (cs : List Formula) : Formula :=
+/-- Combine the simplified children of one chain through the literal table `Lits`. -/
+def combineLits (conj : Bool) (cs : List Formula) : Formula :=
   let (lits, others) := collect conj 0 cs .leaf []
   join conj ((byPosition (lits.toList [])).map (fun e => e.2.2.atom e.2.1) ++ others.reverse)
 
@@ -743,29 +743,334 @@ theorem collect_eq_collectImpl (conj : Bool) (cs : List Formula) :
       · refine ih _ _ _ _ _ hs h fun ψ => ?_
         rw [Std.HashSet.contains_insert, hseen, List.any_cons]
 
-/-- A copy of `combine` for `combineImpl`'s short chains: compiled code calling `combine`
-itself would run `combineImpl` (`combine_eq_combineImpl`). -/
-def combineShort (conj : Bool) (cs : List Formula) : Formula :=
-  let (lits, others) := collect conj 0 cs .leaf []
-  join conj ((byPosition (lits.toList [])).map (fun e => e.2.2.atom e.2.1) ++ others.reverse)
+/-! # The kernel literal table by sorting
+
+`Lits` is not rebalanced, and `byPosition` is an insertion sort, so on long chains the
+kernel instead sorts the literals by polynomial, merges each run of equal polynomials in
+order, and sorts the merged entries back by position (`combineSort_eq`). -/
+
+/-- Literal-table entries compared by polynomial and then by position. -/
+def entryCmp : Entry → Entry → Ordering :=
+  compareLex (fun a b => ListPoly.cmp a.2.1 b.2.1) (fun a b => compare a.1 b.1)
+
+/-- The atom children of a chain with their positions, counted from `i`, and their sign
+conditions. -/
+def atomsOf : Nat → List Formula → List Entry
+  | _, [] => []
+  | i, .atom p c :: cs => (i, p, SignSet.ofCmp c) :: atomsOf (i + 1) cs
+  | i, _ :: cs => atomsOf (i + 1) cs
+
+/-- The other children of a chain, without repeats, added to `others` as `collect` does. -/
+def othersOf : List Formula → List Formula → List Formula
+  | [], others => others
+  | .atom _ _ :: cs, others => othersOf cs others
+  | φ :: cs, others => othersOf cs (if others.any (· == φ) then others else φ :: others)
+
+/-- Merge the run of entries with the polynomial of `e` that starts the list into `e`,
+combining sign conditions in order as `Lits.add` does, then the following runs. -/
+def runsFrom (conj : Bool) (e : Entry) : List Entry → List Entry
+  | [] => [e]
+  | f :: fs =>
+    if ListPoly.cmp e.2.1 f.2.1 = .eq then
+      runsFrom conj (e.1, e.2.1, if conj then e.2.2.inter f.2.2 else e.2.2.union f.2.2) fs
+    else e :: runsFrom conj f fs
+
+/-- Merge each run of entries with equal polynomials into its first entry. -/
+def runs (conj : Bool) : List Entry → List Entry
+  | [] => []
+  | e :: es => runsFrom conj e es
+
+/-- `combineLits` by sorting (`combineSort_eq`): the atom entries sorted by polynomial and
+then position, each run of equal polynomials merged into its first entry, and the merged
+entries sorted back by position. The atom passes make `O(m log m)` comparisons for `m`
+atoms. The other children are deduplicated by `othersOf` as in `collect`, with up to
+`k (k - 1) / 2` formula equality tests for `k` distinct non-atom children. -/
+def combineSort (conj : Bool) (cs : List Formula) : Formula :=
+  let es := runs conj (Hex.List.sort (atomsOf 0 cs) fun a b => (entryCmp a b).isLE)
+  join conj ((Hex.List.sort es fun a b => decide (a.1 ≤ b.1)).map (fun e => e.2.2.atom e.2.1) ++
+    (othersOf cs []).reverse)
+
+/-- Combine the simplified children of one chain. This is the kernel-reduced form:
+`combineLits` on chains of at most 32 children and `combineSort` on longer ones
+(`combine_eq_combineLits`). Compiled code runs `combineImpl` (`combine_eq_combineImpl`).
+The length test is a `match` rather than an `if`: under the elaborator's `decide`, the `if`
+deepens the recursion at every nested chain enough to exceed the default depth. -/
+noncomputable def combine (conj : Bool) (cs : List Formula) : Formula :=
+  match cs.drop 32 with
+  | [] => combineLits conj cs
+  | _ :: _ => combineSort conj cs
+
+namespace CombineSort
+
+instance : Std.TransCmp entryCmp :=
+  letI : Std.TransCmp (fun a b : Entry => ListPoly.cmp a.2.1 b.2.1) :=
+    { eq_swap := fun {a b} => Std.OrientedCmp.eq_swap (cmp := ListPoly.cmp) (a := a.2.1)
+        (b := b.2.1)
+      isLE_trans := fun {a b c} => Std.TransCmp.isLE_trans (cmp := ListPoly.cmp)
+        (a := a.2.1) (b := b.2.1) (c := c.2.1) }
+  letI : Std.TransCmp (fun a b : Entry => compare a.1 b.1) :=
+    { eq_swap := fun {a b} => Std.OrientedCmp.eq_swap (cmp := (compare : Nat → Nat → Ordering))
+        (a := a.1) (b := b.1)
+      isLE_trans := fun {a b c} => Std.TransCmp.isLE_trans
+        (cmp := (compare : Nat → Nat → Ordering)) (a := a.1) (b := b.1) (c := c.1) }
+  inferInstanceAs (Std.TransCmp (compareLex _ _))
+
+theorem cmp_isLE {a b : Entry} (h : (entryCmp a b).isLE) : (ListPoly.cmp a.2.1 b.2.1).isLE :=
+  (Ordering.isLE_then_iff_and.mp h).1
+
+theorem fst_le {a b : Entry} (h : (entryCmp a b).isLE) (e : a.2.1 = b.2.1) : a.1 ≤ b.1 := by
+  have h' : (compare a.1 b.1).isLE := by
+    simp only [entryCmp, compareLex, e, Std.ReflCmp.compare_self (cmp := ListPoly.cmp)] at h
+    exact h
+  revert h'
+  cases hc : compare a.1 b.1
+  · intro; exact Nat.le_of_lt (Nat.compare_eq_lt.mp hc)
+  · intro; exact Nat.le_of_eq (Nat.compare_eq_eq.mp hc)
+  · intro h; exact absurd h (by decide)
+
+theorem eq_of_pairwise_lt {α : Type} {f : α → Nat} :
+    ∀ {l : List α}, l.Pairwise (fun a b => f a < f b) → ∀ {x y : α}, x ∈ l → y ∈ l →
+      f x = f y → x = y
+  | [], _, _, _, hx, _, _ => nomatch hx
+  | a :: l, h, x, y, hx, hy, e => by
+    rw [List.pairwise_cons] at h
+    rcases List.mem_cons.mp hx with h1 | h1 <;> rcases List.mem_cons.mp hy with h2 | h2
+    · rw [h1, h2]
+    · subst h1; have := h.1 y h2; omega
+    · subst h2; have := h.1 x h1; omega
+    · exact eq_of_pairwise_lt h.2 h1 h2 e
+
+theorem le_of_mem_atomsOf : ∀ (i : Nat) (cs : List Formula) (e : Entry), e ∈ atomsOf i cs → i ≤ e.1
+  | _, [], _, h => nomatch h
+  | i, .atom p c :: cs, e, h => by
+    rcases List.mem_cons.mp h with rfl | h
+    · exact Nat.le_refl _
+    · have := le_of_mem_atomsOf (i + 1) cs e h; omega
+  | i, .tt :: cs, e, h | i, .ff :: cs, e, h | i, .not _ :: cs, e, h | i, .and _ _ :: cs, e, h
+  | i, .or _ _ :: cs, e, h => by
+    have := le_of_mem_atomsOf (i + 1) cs e h; omega
+
+theorem pairwise_atomsOf : ∀ (i : Nat) (cs : List Formula),
+    (atomsOf i cs).Pairwise (fun a b => a.1 < b.1)
+  | _, [] => .nil
+  | i, .atom _ _ :: cs => List.pairwise_cons.mpr
+      ⟨fun e he => le_of_mem_atomsOf (i + 1) cs e he, pairwise_atomsOf (i + 1) cs⟩
+  | i, .tt :: cs | i, .ff :: cs | i, .not _ :: cs | i, .and _ _ :: cs | i, .or _ _ :: cs =>
+    pairwise_atomsOf (i + 1) cs
+
+/-- One literal of the table. -/
+abbrev ins (conj : Bool) (L : List Entry) (e : Entry) : List Entry :=
+  Lits.insertList conj e.1 e.2.1 e.2.2 L
+
+theorem collect_eq (conj : Bool) :
+    ∀ (cs : List Formula) (i : Nat) (t : Lits) (others : List Formula),
+    Lits.Sorted (t.toList []) →
+      (collect conj i cs t others).1.toList [] = (atomsOf i cs).foldl (ins conj) (t.toList []) ∧
+        (collect conj i cs t others).2 = othersOf cs others
+  | [], _, _, _, _ => ⟨rfl, rfl⟩
+  | .atom p c :: cs, i, t, others, h => by
+    simp only [collect, atomsOf, othersOf, List.foldl_cons]
+    have := collect_eq conj cs (i + 1) (t.add conj i p (SignSet.ofCmp c)) others
+      (by rw [Lits.toList_add conj i p _ t h]; exact Lits.sorted_insertList _ _ _ _ _ h)
+    rw [Lits.toList_add conj i p _ t h] at this
+    exact this
+  | .tt :: cs, i, t, others, h | .ff :: cs, i, t, others, h | .not _ :: cs, i, t, others, h
+  | .and _ _ :: cs, i, t, others, h | .or _ _ :: cs, i, t, others, h => by
+    simp only [collect, atomsOf, othersOf]
+    exact collect_eq conj cs (i + 1) t _ h
+
+/-- The entry for `q` starting from `o`, updated by the literal `e`. -/
+def info (conj : Bool) (q : ListPoly) (o : Option (Nat × SignSet)) (e : Entry) :
+    Option (Nat × SignSet) :=
+  if e.2.1 = q then
+    some (match o with
+      | none => (e.1, e.2.2)
+      | some (j, t) => (j, if conj then t.inter e.2.2 else t.union e.2.2))
+  else o
+
+theorem mem_foldl (conj : Bool) : ∀ (l : List Entry) (L : List Entry)
+    (O : ListPoly → Option (Nat × SignSet)), Lits.Sorted L →
+      (∀ q v, O q = some v ↔ (v.1, q, v.2) ∈ L) →
+      Lits.Sorted (l.foldl (ins conj) L) ∧
+        ∀ q v, l.foldl (info conj q) (O q) = some v ↔ (v.1, q, v.2) ∈ l.foldl (ins conj) L
+  | [], _, _, h, hO => ⟨h, hO⟩
+  | e :: l, L, O, h, hO => by
+    simp only [List.foldl_cons]
+    refine mem_foldl conj l _ (fun q => info conj q (O q) e)
+      (Lits.sorted_insertList _ _ _ _ _ h) ?_
+    rintro q ⟨a, b⟩
+    dsimp only
+    rw [ins, Lits.mem_insertList conj e.1 e.2.1 e.2.2 L (O e.2.1) h
+      (fun v => hO e.2.1 v) (a, q, b)]
+    by_cases hq : e.2.1 = q
+    · subst hq
+      rw [info.eq_def, ite_eq_left rfl]
+      simp only [ne_eq, not_true_eq_false, false_and, true_and, false_or, Option.some.injEq]
+      cases O e.2.1 with
+      | none =>
+        simp only [Prod.mk.injEq]
+        constructor <;> rintro ⟨h₁, h₂⟩ <;> exact ⟨h₁.symm, h₂.symm⟩
+      | some v =>
+        obtain ⟨j, t⟩ := v
+        simp only [Prod.mk.injEq]
+        constructor <;> rintro ⟨h₁, h₂⟩ <;> exact ⟨h₁.symm, h₂.symm⟩
+    · have hq' : q ≠ e.2.1 := fun h => hq h.symm
+      simp only [info.eq_def, hq, ite_false, ne_eq, hq', not_false_eq_true, true_and, false_and,
+        or_false]
+      exact hO q (a, b)
+
+theorem foldl_filter (conj : Bool) (q : ListPoly) : ∀ (l : List Entry) (o : Option (Nat × SignSet)),
+    l.foldl (info conj q) o = (l.filter fun e => decide (e.2.1 = q)).foldl (info conj q) o
+  | [], _ => rfl
+  | e :: l, o => by
+    by_cases h : e.2.1 = q
+    · simp only [List.foldl_cons, List.filter_cons, h, decide_true, ite_true]
+      exact foldl_filter conj q l _
+    · simp only [List.foldl_cons, List.filter_cons, h, decide_false, Bool.false_eq_true,
+        ite_false]
+      rw [show info conj q o e = o by simp [info.eq_def, h]]
+      exact foldl_filter conj q l o
+
+theorem sorted_snoc {A : List Entry} {x : Entry} :
+    Lits.Sorted (A ++ [x]) ↔ Lits.Sorted A ∧ ∀ y ∈ A, ListPoly.cmp y.2.1 x.2.1 = .lt := by
+  simp [Lits.Sorted, List.pairwise_append]
+
+theorem insertList_eq {conj : Bool} {e x : Entry} (h : ListPoly.cmp e.2.1 x.2.1 = .eq) :
+    Lits.insertList conj e.1 e.2.1 e.2.2 [x] =
+      [(x.1, x.2.1, if conj then x.2.2.inter e.2.2 else x.2.2.union e.2.2)] := by
+  obtain ⟨j, q, t⟩ := x
+  dsimp only at h ⊢
+  simp [Lits.insertList, h]
+
+theorem insertList_gt {conj : Bool} {e x : Entry} (h : ListPoly.cmp e.2.1 x.2.1 = .gt) :
+    Lits.insertList conj e.1 e.2.1 e.2.2 [x] = [x, e] := by
+  obtain ⟨j, q, t⟩ := x
+  dsimp only at h ⊢
+  simp [Lits.insertList, h]
+
+/-- On a list ordered by polynomial, inserting the literals in order is merging runs. -/
+theorem foldl_sorted (conj : Bool) : ∀ (fs A : List Entry) (x : Entry), Lits.Sorted (A ++ [x]) →
+    (∀ f ∈ fs, (ListPoly.cmp x.2.1 f.2.1).isLE) →
+    fs.Pairwise (fun a b => (ListPoly.cmp a.2.1 b.2.1).isLE) →
+    fs.foldl (ins conj) (A ++ [x]) = A ++ runsFrom conj x fs
+  | [], _, _, _, _, _ => rfl
+  | f :: fs, A, x, hs, hx, hfs => by
+    obtain ⟨hf, hfs⟩ := List.pairwise_cons.mp hfs
+    have hxf := hx f (.head _)
+    obtain ⟨hA, hAx⟩ := sorted_snoc.mp hs
+    have hAf : ∀ y ∈ A, ListPoly.cmp f.2.1 y.2.1 = .gt := fun y hy =>
+      Std.OrientedCmp.gt_iff_lt.mpr (Std.TransCmp.lt_of_lt_of_isLE (hAx y hy) hxf)
+    rw [List.foldl_cons, ins, Lits.insertList_append_gt conj _ _ _ A [x] hAf, runsFrom]
+    split
+    · rename_i he
+      have e := Std.LawfulEqCmp.eq_of_compare he
+      have hfx : ListPoly.cmp f.2.1 x.2.1 = .eq := by rw [e]; exact Std.ReflCmp.compare_self
+      rw [insertList_eq hfx]
+      exact foldl_sorted conj fs A _ (sorted_snoc.mpr ⟨hA, hAx⟩)
+        (fun f' hf' => hx f' (.tail _ hf')) hfs
+    · rename_i he
+      have hlt : ListPoly.cmp x.2.1 f.2.1 = .lt := by
+        revert hxf he; cases ListPoly.cmp x.2.1 f.2.1 <;> decide
+      have hfx : ListPoly.cmp f.2.1 x.2.1 = .gt := Std.OrientedCmp.gt_iff_lt.mpr hlt
+      have hs' : Lits.Sorted ((A ++ [x]) ++ [f]) := by
+        refine sorted_snoc.mpr ⟨hs, fun y hy => ?_⟩
+        rcases List.mem_append.mp hy with hy | hy
+        · exact Std.TransCmp.lt_trans (hAx y hy) hlt
+        · rw [List.mem_singleton.mp hy]; exact hlt
+      rw [insertList_gt hfx, show A ++ [x, f] = (A ++ [x]) ++ [f] by simp,
+        foldl_sorted conj fs (A ++ [x]) f hs' (fun f' hf' => hf f' hf') hfs]
+      simp
+
+theorem foldl_eq_runs (conj : Bool) : ∀ s : List Entry,
+    s.Pairwise (fun a b => (ListPoly.cmp a.2.1 b.2.1).isLE) → s.foldl (ins conj) [] = runs conj s
+  | [], _ => rfl
+  | e :: es, h => by
+    obtain ⟨he, hes⟩ := List.pairwise_cons.mp h
+    rw [List.foldl_cons, runs]
+    show es.foldl (ins conj) ([] ++ [e]) = [] ++ runsFrom conj e es
+    exact foldl_sorted conj es [] e (by simp [Lits.Sorted]) he hes
+
+end CombineSort
+
+open CombineSort in
+theorem combineSort_eq (conj : Bool) (cs : List Formula) :
+    combineSort conj cs = combineLits conj cs := by
+  have trans₁ : ∀ a b c : Entry, (entryCmp a b).isLE → (entryCmp b c).isLE →
+      (entryCmp a c).isLE := fun _ _ _ => Std.TransCmp.isLE_trans
+  have total₁ : ∀ a b : Entry, ((entryCmp a b).isLE || (entryCmp b a).isLE) := by
+    intro a b
+    rw [Std.OrientedCmp.eq_swap (cmp := entryCmp) (a := b)]
+    cases entryCmp a b <;> rfl
+  have pa := pairwise_atomsOf 0 cs
+  have na : (atomsOf 0 cs).Nodup := pa.imp fun h e => by subst e; exact Nat.lt_irrefl _ h
+  have ps := List.mergeSort_perm (atomsOf 0 cs) (fun a b => (entryCmp a b).isLE)
+  have ss := List.pairwise_mergeSort trans₁ total₁ (atomsOf 0 cs)
+  obtain ⟨h₁, h₂⟩ := collect_eq conj cs 0 .leaf [] (by simp [Lits.toList])
+  unfold combineSort combineLits
+  rcases hc : collect conj 0 cs .leaf [] with ⟨t, o⟩
+  rw [hc] at h₁ h₂
+  simp only [Lits.toList] at h₁ h₂ ⊢
+  rw [h₂, h₁, byPosition_eq_byPositionImpl, byPositionImpl]
+  simp only [Hex.List.sort_eq]
+  congr 4
+  revert ps ss
+  generalize (atomsOf 0 cs).mergeSort (fun a b => (entryCmp a b).isLE) = s
+  intro ps ss
+  rw [← foldl_eq_runs conj s (ss.imp cmp_isLE)]
+  -- both tables are sorted by polynomial and hold the same entries
+  have hO : ∀ q v, (fun _ => none : ListPoly → Option (Nat × SignSet)) q = some v ↔
+      (v.1, q, v.2) ∈ ([] : List Entry) := by simp
+  obtain ⟨sa, ma⟩ := mem_foldl conj (atomsOf 0 cs) [] (fun _ => none) .nil hO
+  obtain ⟨sb, mb⟩ := mem_foldl conj s [] (fun _ => none) .nil hO
+  have hf : ∀ q, (atomsOf 0 cs).filter (fun e => decide (e.2.1 = q)) =
+      s.filter (fun e => decide (e.2.1 = q)) := by
+    intro q
+    apply ListPoly.eq_of_pairwise (r := fun a b : Entry => a.1 < b.1)
+      (fun a b h h' => Nat.lt_asymm h h') (pa.filter _)
+    · have nd : s.Nodup := ps.nodup_iff.mpr na
+      refine ((ss.and nd).filter _).imp_of_mem fun {a b} ha hb hab => ?_
+      obtain ⟨hab, hne⟩ := hab
+      simp only [List.mem_filter, decide_eq_true_eq] at ha hb
+      have hle := fst_le hab (ha.2.trans hb.2.symm)
+      have : a.1 ≠ b.1 := fun e =>
+        hne (eq_of_pairwise_lt pa (ps.mem_iff.mp ha.1) (ps.mem_iff.mp hb.1) e)
+      omega
+    · intro x
+      exact (ps.filter _).mem_iff.symm
+  apply ListPoly.eq_of_pairwise (r := fun a b : Entry => ListPoly.cmp a.2.1 b.2.1 = .lt)
+    (fun a b => ListPoly.cmp_asymm _ _) sb sa
+  rintro ⟨a, q, b⟩
+  have h1 := mb q (a, b)
+  have h2 := ma q (a, b)
+  dsimp only at h1 h2
+  rw [foldl_filter conj q s, ← hf q, ← foldl_filter conj q (atomsOf 0 cs)] at h1
+  exact h1.symm.trans h2
+
+theorem combine_eq_combineLits (conj : Bool) (cs : List Formula) :
+    combine conj cs = combineLits conj cs := by
+  unfold combine
+  split
+  · rfl
+  · exact combineSort_eq conj cs
 
 /-- `combine` on the balanced table (`combine_eq_combineImpl`): each literal costs
 `O(log (d + 1))` calls of `ListPoly.cmp`, for `d` distinct polynomials in the table,
 instead of the height of the unbalanced `Lits`. Chains of at most 32 children use
-`combineShort`, whose unbalanced table is cheaper to build at that size. -/
+`combineLits`, whose unbalanced table is cheaper to build at that size. -/
 def combineImpl (conj : Bool) (cs : List Formula) : Formula :=
-  if (cs.drop 32).isEmpty then combineShort conj cs else
+  if (cs.drop 32).isEmpty then combineLits conj cs else
     let (m, others) := collectImpl conj 0 cs ∅ [] ∅
     join conj ((byPosition m.entries).map (fun e => e.2.2.atom e.2.1) ++ others.reverse)
 
 @[csimp] theorem combine_eq_combineImpl : @combine = @combineImpl := by
   funext conj cs
+  rw [combine_eq_combineLits]
   unfold combineImpl
   split
   · rfl
   obtain ⟨h₁, h₂⟩ := collect_eq_collectImpl conj cs 0 .leaf ∅ [] ∅ (by simp [Lits.toList])
     (by rw [Table.entries_empty]; rfl) (by simp)
-  simp only [combine]
+  simp only [combineLits]
   rcases hc : collect conj 0 cs .leaf [] with ⟨t, o⟩
   rcases hc' : collectImpl conj 0 cs ∅ [] ∅ with ⟨m, o'⟩
   rw [hc, hc'] at h₁ h₂
@@ -1223,10 +1528,11 @@ theorem collect_col (conj : Bool) :
 /-- `combine` is the combined chain of the collect state. -/
 theorem combine_eq_out (conj : Bool) (cs : List Formula) :
     combine conj cs = (cs.foldl (Col.step conj) ⟨[], []⟩).out conj := by
+  rw [combine_eq_combineLits]
   obtain ⟨M', hs, hmem, hM', hlits, hoth⟩ := collect_col conj cs 0 .leaf [] ⟨[], []⟩ []
     (by simp [Lits.toList]) (by simp [Lits.toList]) List.Pairwise.nil (by simp) rfl
     List.Pairwise.nil rfl
-  simp only [combine]
+  simp only [combineLits]
   rcases hc : collect conj 0 cs .leaf [] with ⟨t, o⟩
   rw [hc] at hs hmem hoth
   simp only at hs hmem hoth ⊢
