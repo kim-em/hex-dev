@@ -892,8 +892,11 @@ an ordered real closed field, and use only the standard three axioms.
 input, including singleton retained cells and whole-line enumeration. Each
 factor's output is one ordered run; the complete root operation below merges
 the runs, restores Yun multiplicities and handles the zero-polynomial case.
-Unresolved cells and the whole-line route call `Descriptor.buildRoots`,
-which prepares the retained domain again. `cell_enumeration_present` and `Whole.enumeration_present` prove
+Unresolved cells and the whole-line route are stated through
+`Descriptor.buildRoots`, which prepares the retained domain again; compiled
+code runs `Route.completeImpl` instead, which reuses the frontier's or the
+stored whole-line prepared domain and shares moment data across the cells of
+one head. `cell_enumeration_present` and `Whole.enumeration_present` prove
 that admissible retained domains cannot return the absent-domain result. That
 branch remains a diagnostic guard, using the internal system error rather than
 a descriptor-replay error.

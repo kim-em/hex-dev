@@ -119,6 +119,44 @@ private def rootsResult (raw : RawDescriptor Rat Nat) : Json :=
       Json.mkObj [("indices", toJson d.raw.indices), ("signs", toJson d.raw.signs),
         ("replay", toJson (d.raw.check Sturm.orderSign 10377 d.evidence))]))]
 
+/-- Root lists of one interval. `bound` checks that each descriptor carries the
+requested head and endpoints. -/
+private def rootsJson (head : DensePoly Rat) (lower upper : Endpoint Rat)
+    (roots : Except BuildError (Option (List (Descriptor Rat Nat Sturm.orderSign 10377)))) :
+    Json :=
+  match roots with
+  | .error err => failure err
+  | .ok none => Json.mkObj [("status", toJson "invalid-domain")]
+  | .ok (some roots) => Json.mkObj [("status", toJson "ok"), ("roots", toJson (roots.map fun d =>
+      Json.mkObj [("indices", toJson d.raw.indices), ("signs", toJson d.raw.signs),
+        ("replay", toJson (d.raw.check Sturm.orderSign 10377 d.evidence)),
+        ("bound", toJson (decide (d.raw.head = head ∧ d.raw.lower = lower ∧
+          d.raw.upper = upper)))]))]
+
+/-- Enumerate several intervals of one head: `cached` retargets the domain
+prepared on `(lower, upper)` and threads one moment cache through the
+intervals in order; `direct` runs `buildRoots` on each interval, which
+prepares that interval and starts from an empty cache. -/
+private def emitCells (name : String) (head : DensePoly Rat) (lower upper : Endpoint Rat)
+    (cells : List (Endpoint Rat × Endpoint Rat)) : IO Unit := do
+  let cached := match hd : Sturm.prepare Sturm.orderSign head lower upper with
+    | none => Json.null
+    | some domain =>
+      have bindings := Sturm.prepare_eq_some Sturm.orderSign head lower upper domain hd
+      let step := fun (acc : Array Json × MomentCache Sturm.orderSign head true)
+          (cell : Endpoint Rat × Endpoint Rat) =>
+        let (roots, cache) := Descriptor.buildRootsWith acc.2 (10377 : Nat) domain
+          ⟨bindings.1, bindings.2.1⟩ cell.1 cell.2
+        (acc.1.push (rootsJson head cell.1 cell.2 roots), cache)
+      Json.arr (cells.foldl step (#[], [])).1
+  let direct := cells.map fun cell =>
+    rootsJson head cell.1 cell.2 (Descriptor.buildRoots Sturm.orderSign (10377 : Nat) head cell.1 cell.2)
+  Hex.Conformance.Emit.emitResult "HexSignDet" ("cells/" ++ name) "cells"
+    (Json.mkObj [("schema", toJson (1 : Nat)), ("head", poly head), ("context", toJson (10377 : Nat)),
+      ("lower", endpoint lower), ("upper", endpoint upper),
+      ("cells", toJson (cells.map fun cell => Json.arr #[endpoint cell.1, endpoint cell.2])),
+      ("cached", cached), ("direct", toJson direct)]).compress
+
 private def emitDescriptor (name : String) (raw : RawDescriptor Rat Nat)
     (qs : List (DensePoly Rat)) : IO Unit :=
   Hex.Conformance.Emit.emitResult "HexSignDet" ("descriptor/" ++ name) "descriptor"
@@ -282,6 +320,26 @@ def run : IO Unit := do
       lower := .finite 0
       upper := .finite 2}
     (x * (x - 1) * (x - 2)) .negInf .posInf
+
+  let q : Rat := 1 / 2 ^ 20
+  let pair := fun (k : Rat) => (x - DensePoly.C k) * (x - DensePoly.C k) - DensePoly.C (q * q)
+  let unit := (x * x - 1) * (x * x - 4) * (x - 3)
+  emitCells "unit-roots" unit .negInf .posInf
+    [(.finite (-3), .finite 0), (.finite 0, .finite (5 / 2)), (.finite (-5), .finite 5),
+      (.finite (1 / 2), .finite (3 / 2)), (.finite (-3), .finite 0), (.finite 1, .finite 2),
+      (.finite 2, .finite (-2)), (.negInf, .posInf), (.finite (5 / 2), .posInf)]
+  emitCells "negative-head" (-unit) (.finite (-6)) (.finite 6)
+    [(.finite (-3), .finite 0), (.finite 0, .finite (5 / 2)), (.finite (-3), .finite 0)]
+  emitCells "clustered" (pair 1 * pair 2 * pair 3 * (x * x + 1)) (.finite 0) (.finite 4)
+    [(.finite (1 / 2), .finite (3 / 2)), (.finite (3 / 2), .finite (5 / 2)),
+      (.finite (5 / 2), .finite (7 / 2)), (.finite (1 / 2), .finite (3 / 2)),
+      (.finite 1, .finite (3 / 2)), (.finite (1 / 2), .finite (7 / 2))]
+  emitCells "shared-irrational" ((x * x - 2) * (x * x - 3)) .negInf .posInf
+    [(.finite 0, .finite 2), (.finite (-2), .finite 0), (.finite 1, .finite (3 / 2)),
+      (.finite (3 / 2), .finite 2), (.negInf, .posInf)]
+  emitCells "constant" 3 .negInf .posInf [(.finite 0, .finite 1), (.negInf, .posInf)]
+  emitCells "root-free" (x * x + 1) .negInf .posInf [(.finite 0, .finite 1), (.negInf, .posInf)]
+  emitCells "unprepared" ((x - 1) * (x - 1)) .negInf .posInf [(.finite 0, .finite 2)]
 
 end Hex.SignDet.Emit
 

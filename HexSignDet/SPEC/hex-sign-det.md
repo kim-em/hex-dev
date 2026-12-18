@@ -287,6 +287,7 @@ the companion proves their semantic meanings.
 | `Descriptor.validate sign context raw` | `Option (Descriptor E Ctx sign context)`, with success exactly for a uniquely realized well-formed descriptor bound to the supplied context. `Descriptor.build` produces its evidence with an explicit diagnostic `Except` layer. |
 | `Descriptor.complete d` | Full descriptor of the same root, total on a validated descriptor. Its internal-error branch emits a diagnostic and returns `d`, whose encoding may be partial; `buildCompletion_success` and `complete_correct` prove the fallback unreachable and the result full under lawful interpretations. |
 | `Descriptor.buildRoots sign context p a b` | `Except BuildError (Option (List (Descriptor E Ctx sign context)))`. On a valid domain the actual builder succeeds with the complete strictly increasing root list. An invalid domain gives `.ok none`; a nonzero constant on a valid interval gives `.ok (some [])`. Multiplicities belong downstream. The companion excludes internal errors under lawful interpretations. |
+| `Descriptor.buildRootsWith cache context domain hd a b` | `buildRoots` on new endpoints of an already prepared head. `domain.withEndpoints? a b` replaces preparation, and each moment row's reduction, signed remainder chain and their replay result are taken from `cache : MomentCache sign p true` when present. The cache is returned extended with the rows computed here. The first component is exactly `buildRoots sign context p a b` (`buildRootsWith_eq`), and the first component of `buildPreparedWith` is exactly `buildPrepared` (`buildPreparedWith_eq`). Compiled `buildRoots` runs it on an empty cache (`buildRoots_eq_impl`, a `csimp` lemma). |
 | `Descriptor.signAt d q` | Total integer sign of `q` at the selected root. The actual `buildSigns` computation filters a joint table to count one. Its internal-error branch emits a diagnostic and returns `0`; `signAt_success` proves it unreachable under lawful interpretations. A singleton-interval shortcut additionally needs one root in the interval. |
 | `Descriptor.compare d₁ d₂` | Total `Ordering` of roots over the same coefficient field, using completion and joint re-encoding where necessary. Its internal-error branch emits a diagnostic and returns `eq`; `compare_success` proves it unreachable under lawful interpretations. |
 | `Descriptor.buildReencoding d h a b` | `Except BuildError (Option (Reencoding d h a b))`. It succeeds exactly when the target domain is valid and contains the selected root. The result includes a validated full target descriptor and its checked relation to the source. Invalid domain or absent root gives `.ok none`; the companion excludes internal errors under lawful interpretations. |
@@ -460,6 +461,17 @@ polynomials. The analogous bounds are `O(m⁵)` versus `O(m³)` per moment
 and `O(m³)` query slots. These are upper bounds, not tight estimates or a
 promise that matrix work is negligible. Count gcd, exact division,
 derivatives and target guards separately.
+
+Moment reductions and signed remainder chains depend on the head, the reduced
+operands and the exponent row, but not on the endpoints. When several
+intervals of one head are enumerated in turn, a `MomentCache` retains each
+computed row with its replay result, and later intervals reuse every matching
+entry instead of rebuilding or replaying it. Entries computed for a tree are
+added after its construction, and a failed construction adds none. Endpoint
+signs, variations, systems and supports are recomputed for each interval, and
+parent rows follow that interval's child supports. When the domain replays,
+every node of one replay shares that validated domain; otherwise each node
+checks the domain itself.
 
 Replay verifies only supplied literals and finite evidence; it does not rerun
 query production, gcd search, root isolation, row search or coefficient
