@@ -128,8 +128,8 @@ including the unchanged literal one. Newly bound tickets pass. These tickets
 exercise provenance checks only, not a full replay soundness theorem.
 
 The experiment demonstrates two-level feasibility. General predecessor-DAG
-recursion, root re-encoding over arbitrary ordered fields, semantic identity
-and composition of transport, and cache/certificate transport were part of
+recursion, root re-encoding over arbitrary ordered fields, identity and
+composition of full-DAG transport, and cache/certificate transport were part of
 its experimental design, not current production requirements; production
 splitting is `Tower.Split.build?` over a supplied suffix and frame. The prototype's
 fixed positive-root selection is not a general Thom implementation.
