@@ -115,6 +115,28 @@ run_cmd do
   | some cert => IntTarskiCertificate.checkRootSum p (x - 1) interval (-1) cert &&
     !IntTarskiCertificate.check p (x - 1) interval (-1) cert
 
+-- The endpoint guards still apply: an endpoint root and reversed endpoints
+-- are rejected by the producer and, with otherwise consistent data, by replay.
+#guard (IntTarskiCertificate.certifyRootSum p 1 ⟨Dyadic.ofInt (-1), Dyadic.ofInt 2, by decide +kernel⟩).isNone
+#guard (TarskiCertificate.certifyRootSum Int.sign EndpointSigns.intDyadic ZPoly.normalizeContent ()
+  (natPow (x - 1) 2) 1 (.finite interval.upper) (.finite interval.lower)).isNone
+#guard
+  let I : DyadicInterval := ⟨Dyadic.ofInt (-1), Dyadic.ofInt 2, by decide +kernel⟩
+  let cert : IntTarskiCertificate := TarskiCertificate.fromChains Int.sign EndpointSigns.intDyadic ()
+    p 1 (.finite I.lower) (.finite I.upper) .empty
+    (SignedRemainderChain.build Int.sign ZPoly.normalizeContent p 1)
+  TarskiCertificate.checkQuery Int.sign EndpointSigns.intDyadic p 1
+      (.finite I.lower) (.finite I.upper) cert.value cert &&
+    !IntTarskiCertificate.checkRootSum p 1 I cert.value cert
+#guard
+  let cert : IntTarskiCertificate := TarskiCertificate.fromChains Int.sign EndpointSigns.intDyadic ()
+    (natPow (x - 1) 2) 1 (.finite interval.upper) (.finite interval.lower) .empty
+    (SignedRemainderChain.build Int.sign ZPoly.normalizeContent (natPow (x - 1) 2) 1)
+  TarskiCertificate.checkQuery Int.sign EndpointSigns.intDyadic (natPow (x - 1) 2) 1
+      (.finite interval.upper) (.finite interval.lower) cert.value cert &&
+    !TarskiCertificate.checkRootSum Int.sign EndpointSigns.intDyadic () (natPow (x - 1) 2) 1
+      (.finite interval.upper) (.finite interval.lower) cert.value cert
+
 #guard TarskiCertificate.queryRootSum Int.sign EndpointSigns.intDyadic ZPoly.normalizeContent
   (natPow (x - 1) 2) (x + 1) .negInf .posInf == some 1
 #guard TarskiCertificate.queryRootSum Int.sign EndpointSigns.intDyadic ZPoly.normalizeContent

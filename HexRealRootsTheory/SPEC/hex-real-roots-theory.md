@@ -681,8 +681,8 @@ hypothesis; `Tarski.check_rootSum` is its consequence for the full checker.
 sound, and `Tarski.squarefree?_isSome` characterizes its producer. `TarskiReal.lean` specializes
 it to integer coefficients and dyadic endpoints, including the query producer
 and unique-root sign theorem, and gives
-`IntTarskiCertificate.checkRootSum_sound`, `certifyRootSum_checks` and
-`certifyRootSum_isSome` for the integer root-sum layer. The existing derivative-Sturm proofs remain
+`IntTarskiCertificate.checkRootSum_sound`, `certifyRootSum_checks`,
+`certifyRootSum_sound` and `certifyRootSum_isSome` for the integer root-sum layer. The existing derivative-Sturm proofs remain
 available independently.
 
 ### Shared foundation and proof ownership
@@ -692,14 +692,14 @@ The foundation is imported through
 `TauCeti.Sturm.sum_sign`, `sum_sign_Ioi`, `sum_sign_Iio`, and `sum_sign_univ`
 provide the finite, right-unbounded, left-unbounded, and whole-field identities.
 They assume `[Field R] [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R]`,
-a signed remainder sequence, a Tarski seed, simple roots in the relevant
-interval, and nonvanishing at finite endpoints. `IsTarskiSeed` expresses
+a signed remainder sequence, a Tarski seed, a nonzero head and
+nonvanishing at finite endpoints; repeated roots are allowed and the sum runs
+over distinct roots. `IsTarskiSeed` expresses
 agreement of the second chain entry with `F * P′` at roots of `P`, so initial
 reduction modulo `P` is supported. No coprimality hypothesis is imposed.
 
 Hex proves the passage from its checked positive-scaled recurrence identities
-to these hypotheses, the squarefree-to-simple-root implication, the endpoint
-variation correspondence, and the zero-seed singleton-chain case. The resulting
+to these hypotheses, the endpoint variation correspondence, and the zero-seed singleton-chain case. The resulting
 shared theorem covers zero queries, nonconstant terminal gcds, constant heads,
 and infinite endpoints. Root count is its query-one specialization. Its exact
 upstream revision is recorded by the Tau Ceti dependency in the Lake manifest;

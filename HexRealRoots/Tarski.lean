@@ -312,7 +312,7 @@ theorem checkSquarefree_empty (sign : D → Int) (p : DensePoly D) :
 
 /-- A root-sum certificate never passes complete replay: its squarefree
 placeholder is rejected whatever the head. -/
-theorem check_certifyRootSum [Neg D] [DecidableEq E] [DecidableEq Ctx]
+theorem certifyRootSum_check_eq_false [Neg D] [DecidableEq E] [DecidableEq Ctx]
     (sign : D → Int) (endpointSigns : EndpointSigns D E)
     (normalize : DensePoly D → D × DensePoly D) (context : Ctx)
     (p f : DensePoly D) (a b : Endpoint E) (value : Int) (cert : TarskiCertificate D E Ctx)

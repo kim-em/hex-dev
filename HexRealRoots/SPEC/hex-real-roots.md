@@ -232,7 +232,8 @@ The query value is the `Int` variation drop.
 
 The frontend supplies the mathematical domain: nonzero `p`, squarefree over
 the fraction field of `D`, strictly ordered endpoints and no finite endpoint
-roots. Check guards before zero-query or constant shortcuts. Integer `4*X`
+roots. The root-sum layer below drops squarefreeness and sums over the
+distinct roots. Check guards before zero-query or constant shortcuts. Integer `4*X`
 is admissible; content does not create repeated roots. The public integer
 frontend retains `Option Int`, with `none` exactly on invalid mathematical
 input. A false certificate check means the proposed evidence is incorrect,

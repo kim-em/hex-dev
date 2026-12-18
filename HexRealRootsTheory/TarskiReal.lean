@@ -90,6 +90,16 @@ theorem IntTarskiCertificate.certifyRootSum_checks (p q : ZPoly) (I : DyadicInte
   TarskiCertificate.certifyRootSum_checks Int.sign EndpointSigns.intDyadic ZPoly.normalizeContent
     Tarski.integer_chain_checks Tarski.integer_signs () p q _ _ certificate produced
 
+/-- The integer root-sum producer returns the signed sum over the distinct
+interval roots. -/
+theorem IntTarskiCertificate.certifyRootSum_sound (p q : ZPoly) (I : DyadicInterval)
+    (certificate : IntTarskiCertificate)
+    (produced : IntTarskiCertificate.certifyRootSum p q I = some certificate) :
+    certificate.value = Tarski.rootSum (toPolyℝ p) (toPolyℝ q)
+      (.finite (HexRealRootsTheory.Dyadic.toReal I.lower)) (.finite (HexRealRootsTheory.Dyadic.toReal I.upper)) :=
+  IntTarskiCertificate.checkRootSum_sound p q I _ certificate
+    (IntTarskiCertificate.certifyRootSum_checks p q I certificate produced)
+
 /-- Integer root-sum production succeeds exactly for a nonzero head with root-free endpoints. -/
 theorem IntTarskiCertificate.certifyRootSum_isSome (p q : ZPoly) (I : DyadicInterval) :
     (IntTarskiCertificate.certifyRootSum p q I).isSome = true ↔
