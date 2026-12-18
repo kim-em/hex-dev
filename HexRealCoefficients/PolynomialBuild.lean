@@ -106,10 +106,12 @@ def buildResult (bounds : Fin n → Bounds) (formula : QF (n + 1)) (depth : Nat)
 `buildResultM` is `buildResult` in a monad: it runs `guard prev cur` before every
 pseudo-division of every signed remainder chain it builds, the squarefree chain of the
 radical core and each atom's query chain, and computes everything else as `buildResult`
-does. Each pseudo-division is one uninterruptible native step whose cost grows with its
-operands, and without content removal (`SignedRemainderChain.normalizeId`) those grow
-exponentially along the chain; the tactic's guard polls heartbeats and bounds each step
-before it runs (`Finite.chainGuard`). With a trivial guard it is `buildResult`
+does, and runs `tick` before every coefficient product within a division
+(`DensePoly.positivePseudoDivM`). A pseudo-division's cost grows with its operands, and
+without content removal (`SignedRemainderChain.normalizeId`) those grow exponentially
+along the chain; the tactic's guard refuses a division whose estimated work is too large
+(`Finite.chainGuard`), and its tick polls heartbeats and cancellation within one
+(`Finite.chainTick`). With a trivial guard and tick it is `buildResult`
 (`buildResultM_pure`). -/
 
 /-- The largest number of terms of a coefficient of `p`. -/
@@ -154,9 +156,11 @@ def chainWork (prev cur : DensePoly (Poly n)) : Nat :=
       ((d + 1) * max (bits prev) (bits cur))
 
 /-- `SignedRemainderChain.buildAux` with `normalizeId`, running `guard prev cur` before
-each pseudo-division. -/
+each pseudo-division and `tick` before every coefficient product within it
+(`DensePoly.positivePseudoDivM`). -/
 def chainAuxM {m : Type → Type} [Monad m]
-    (guard : DensePoly (Poly n) → DensePoly (Poly n) → m Unit) (sign : Poly n → Int) :
+    (guard : DensePoly (Poly n) → DensePoly (Poly n) → m Unit) (tick : m Unit)
+    (sign : Poly n → Int) :
     Nat → DensePoly (Poly n) → DensePoly (Poly n) → Array (DensePoly (Poly n)) →
       Array (RemainderStep (Poly n)) →
       m (Array (DensePoly (Poly n)) × Array (RemainderStep (Poly n)) ×
@@ -164,69 +168,78 @@ def chainAuxM {m : Type → Type} [Monad m]
   | 0, _, _, chain, steps => pure (chain, steps, none)
   | fuel + 1, prev, cur, chain, steps => do
     guard prev cur
-    let r := DensePoly.positivePseudoDiv sign prev cur
+    let r ← DensePoly.positivePseudoDivM tick sign prev cur
     if r.remainder.isZero then
       pure (chain, steps, some (r.multiplier, r.quotient))
     else
       let (factor, reduced) := SignedRemainderChain.normalizeId r.remainder
       let next := -reduced
-      chainAuxM guard sign fuel cur next (chain.push next)
+      chainAuxM guard tick sign fuel cur next (chain.push next)
         (steps.push ⟨r.multiplier, r.quotient, factor⟩)
 
 theorem chainAuxM_pure (sign : Poly n → Int) (fuel : Nat) (prev cur : DensePoly (Poly n))
     (chain : Array (DensePoly (Poly n))) (steps : Array (RemainderStep (Poly n))) :
-    Id.run (chainAuxM (fun _ _ => pure ()) sign fuel prev cur chain steps) =
+    Id.run (chainAuxM (fun _ _ => pure ()) (pure ()) sign fuel prev cur chain steps) =
       SignedRemainderChain.buildAux sign SignedRemainderChain.normalizeId fuel prev cur
         chain steps := by
   induction fuel generalizing prev cur chain steps with
   | zero => rfl
   | succ fuel ih =>
     simp only [chainAuxM, SignedRemainderChain.buildAux, pure_bind]
+    have hr := DensePoly.positivePseudoDivM_pure sign prev cur
+    simp only [Id.run] at hr
+    simp only [bind, hr]
     split
     · rfl
     · exact ih ..
 
 /-- `SignedRemainderChain.build` with `normalizeId`, running `guard` before each
-pseudo-division, the initial one included. -/
+pseudo-division, the initial one included, and `tick` before every coefficient
+product within one. -/
 def chainM {m : Type → Type} [Monad m]
-    (guard : DensePoly (Poly n) → DensePoly (Poly n) → m Unit) (sign : Poly n → Int)
+    (guard : DensePoly (Poly n) → DensePoly (Poly n) → m Unit) (tick : m Unit)
+    (sign : Poly n → Int)
     (p f : DensePoly (Poly n)) : m (SignedRemainderChain (Poly n)) := do
   let dividend := f * p.derivative
   guard dividend p
-  let r := DensePoly.positivePseudoDiv sign dividend p
+  let r ← DensePoly.positivePseudoDivM tick sign dividend p
   if r.remainder.isZero then
     pure { chain := #[p], degrees := #[p.natDegree]
            initial := ⟨r.multiplier, r.quotient, 1⟩, steps := #[], terminal := none }
   else
     let (factor, second) := SignedRemainderChain.normalizeId r.remainder
-    let result ← chainAuxM guard sign p.natDegree p second #[p, second] #[]
+    let result ← chainAuxM guard tick sign p.natDegree p second #[p, second] #[]
     pure { chain := result.1, degrees := Hex.Array.map' DensePoly.natDegree result.1
            initial := ⟨r.multiplier, r.quotient, factor⟩
            steps := result.2.1, terminal := result.2.2 }
 
 theorem chainM_pure (sign : Poly n → Int) (p f : DensePoly (Poly n)) :
-    Id.run (chainM (fun _ _ => pure ()) sign p f) =
+    Id.run (chainM (fun _ _ => pure ()) (pure ()) sign p f) =
       SignedRemainderChain.build sign SignedRemainderChain.normalizeId p f := by
   simp only [chainM, SignedRemainderChain.build, pure_bind]
+  have hr := DensePoly.positivePseudoDivM_pure sign (f * p.derivative) p
+  simp only [Id.run] at hr
+  simp only [bind, hr]
   split
   · rfl
   · simp only [Id.run, bind, ← chainAuxM_pure]
     rfl
 
 /-- `buildResult`, running `guard prev cur` before each pseudo-division of every signed
-remainder chain it builds. -/
+remainder chain it builds and `tick` before every coefficient product within one. -/
 def buildResultM {m : Type → Type} [Monad m]
     (guard : DensePoly (Poly n) → DensePoly (Poly n) → m Unit)
     (bounds : Fin n → Bounds) (formula : QF (n + 1)) (depth : Nat)
     (refine : (Poly n → Int) → DensePoly (Poly n) → TarskiCertificate (Poly n) (Poly n) Unit →
-      IsolationCert → Option IsolationCert := fun _ _ _ => some) :
+      IsolationCert → Option IsolationCert := fun _ _ _ => some)
+    (tick : m Unit := pure ()) :
     m (Except Error (Certificate n)) := do
   let sign := fun q : Poly n => (PolynomialBounds.sign? bounds q).getD 0
   let product := RepresentationCarrier.product (formula.polys.map query)
   let some radical := PolynomialRadical.build () product | return .error .radical
   if !TarskiCertificate.checkEndpoints (EndpointSigns.ofSign sign) radical.core .negInf .posInf then
     return .error .query
-  let squarefree ← chainM guard sign radical.core 1
+  let squarefree ← chainM guard tick sign radical.core 1
   if !SignedRemainderChain.lastIsConstant squarefree then return .error .query
   let total := TarskiCertificate.fromChains sign (EndpointSigns.ofSign sign) () radical.core 1
     .negInf .posInf squarefree squarefree
@@ -241,7 +254,7 @@ def buildResultM {m : Type → Type} [Monad m]
       TarskiCertificate.fromChains sign (EndpointSigns.ofSign sign) () radical.core 1
         (.finite (point interval.lower)) (.finite (point interval.upper))
         total.squarefree total.remainders }
-  let remainders ← formula.polys.mapM fun atom => chainM guard sign radical.core (query atom)
+  let remainders ← formula.polys.mapM fun atom => chainM guard tick sign radical.core (query atom)
   let some rows := FieldRootSigns.Table.buildFrom sign point () radical.core isolation query
     formula remainders | return .error .query
   let keys := QueryCells.keys point query formula radical.core isolation rows

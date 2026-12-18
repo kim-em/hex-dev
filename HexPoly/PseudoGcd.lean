@@ -13,7 +13,7 @@ public section
 No coefficient division or Bézout accumulator is used. -/
 namespace Hex.DensePoly
 
-universe u
+universe u v
 variable {R : Type u} [Zero R] [DecidableEq R] [One R] [Add R] [Sub R] [Mul R]
 
 /-- The multiplier, quotient and remainder of a pseudo-division. -/
@@ -49,6 +49,56 @@ correction, avoiding a sign query on the larger computed power. -/
   let r := pseudoDiv p q
   if pseudoExponent p q % 2 = 1 ∧ sign q.leadingCoeff < 0 then
     ⟨-r.multiplier, -r.quotient, -r.remainder⟩ else r
+
+omit [Zero R] [DecidableEq R] [Add R] [Sub R] in
+/-- `npowRec` in a monad, running `tick` before each multiplication. -/
+def npowM {m : Type u → Type v} [Monad m] (tick : m PUnit) : Nat → R → m R
+  | 0, _ => pure 1
+  | e + 1, a => do
+    let x ← npowM tick e a
+    tick
+    pure (x * a)
+
+omit [Zero R] [DecidableEq R] [Add R] [Sub R] in
+theorem npowM_pure (e : Nat) (a : R) :
+    Id.run (npowM (pure PUnit.unit) e a) = npowRec e a := by
+  induction e with
+  | zero => rfl
+  | succ e ih => simp only [npowM, npowRec, ← ih]; rfl
+
+/-- `pseudoDiv` in a monad, running `tick` before every coefficient multiplication
+(`pseudoDivModM`, `npowM`) and once after the last. -/
+def pseudoDivM {m : Type u → Type v} [Monad m] (tick : m PUnit) (p q : DensePoly R) :
+    m (PseudoResult R) := do
+  let qr ← pseudoDivModM tick p q
+  let multiplier ← npowM tick (pseudoExponent p q) q.leadingCoeff
+  tick
+  pure ⟨multiplier, qr.1, qr.2⟩
+
+theorem pseudoDivM_pure (p q : DensePoly R) :
+    Id.run (pseudoDivM (pure PUnit.unit) p q) = pseudoDiv p q := by
+  simp only [pseudoDivM, pseudoDiv, ← pseudoDivModM_pure, ← npowM_pure]
+  rfl
+
+/-- `positivePseudoDiv` in a monad, running `tick` before every coefficient
+multiplication, after the last, and before and after the sign query of the leading
+coefficient. -/
+def positivePseudoDivM {m : Type u → Type v} [Monad m] [Neg R] (tick : m PUnit)
+    (sign : R → Int) (p q : DensePoly R) : m (PseudoResult R) := do
+  let r ← pseudoDivM tick p q
+  if pseudoExponent p q % 2 = 1 then
+    tick
+    let s := sign q.leadingCoeff
+    tick
+    if s < 0 then
+      return ⟨-r.multiplier, -r.quotient, -r.remainder⟩
+  return r
+
+theorem positivePseudoDivM_pure [Neg R] (sign : R → Int) (p q : DensePoly R) :
+    Id.run (positivePseudoDivM (pure PUnit.unit) sign p q) = positivePseudoDiv sign p q := by
+  simp only [positivePseudoDivM, positivePseudoDiv, ← pseudoDivM_pure]
+  by_cases h : pseudoExponent p q % 2 = 1 <;> by_cases hs : sign q.leadingCoeff < 0 <;>
+    simp [h, hs] <;> rfl
 
 omit [One R] [Add R] [Mul R] in
 private theorem size_neg_le (p : DensePoly R) : (-p).size ≤ p.size := by

@@ -243,16 +243,19 @@ def build (bounds : Fin n → Bounds) (formula : QF (n + 1)) (depth : Nat) :
   if check bounds formula cert then some cert else none
 
 /-- `build`, running `guard prev cur` before each pseudo-division of every signed
-remainder chain it builds (`PolynomialBuild.buildResultM`). -/
+remainder chain it builds and `tick` before every coefficient product within one
+(`PolynomialBuild.buildResultM`). -/
 def buildM {m : Type → Type} [Monad m]
     (guard : DensePoly (Poly n) → DensePoly (Poly n) → m Unit)
-    (bounds : Fin n → Bounds) (formula : QF (n + 1)) (depth : Nat) :
+    (bounds : Fin n → Bounds) (formula : QF (n + 1)) (depth : Nat)
+    (tick : m Unit := pure ()) :
     m (Option (Certificate n)) := do
   let (linear, points) := classify formula
   if linear.isEmpty then return none
   let rest := symbolic linear formula
   if rest.polys.isEmpty then return none
-  let some base := (← PolynomialBuild.buildResultM guard bounds rest depth (separate points)).toOption
+  let some base := (← PolynomialBuild.buildResultM guard bounds rest depth (separate points)
+    (tick := tick)).toOption
     | return none
   let cert : Certificate n := ⟨linear, points, base⟩
   return if check bounds formula cert then some cert else none
