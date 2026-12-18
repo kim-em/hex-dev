@@ -7,7 +7,7 @@
     "HexRealClosureTheory/CoefficientSelected.lean": "d20efae8fc434ce33558407c4fdc7e292e18003bb4a507649884da12477b25af",
     "conformance/HexSignDet/Conformance.lean": "d34ad133244d6e90d45a8d5cc70c9509c4992b018cf70af34afdc164a9d387fc",
     "reports/sign-det-declaration-review/check_foundation_bindings.py": "5eec130cf5f8fcd6c50e8e6ce56719762a57bd750fcbd8091bbebec1599a417a",
-    "HexManual/Chapters/HexSignDet.lean": "a8bde2fbf2ccc7397e34e214bd815baf31c71955491f8f6ed17e0b6b1ab24682"
+    "HexManual/Chapters/HexSignDet.lean": "ad9420960238d103b7dadebd6336718348dd1ed4f81d4a5c3928ed4bf4303071"
   },
   "file_roles": {
     "HexSignDet/SelectedSigns.lean": "reviewed module",

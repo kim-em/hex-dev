@@ -8,7 +8,7 @@
     "conformance/HexSignDet/FieldChecks.lean": "157447991ac47fe7a9c7491636b46849667c18803a8e5711a370114a3d92c9f6",
     "HexSignDetTheory/RootList.lean": "aead98f0d004fb1407a437c0eacec5235287a8669e56a6856bad4e3d7ec3d088",
     "HexSignDetTheory/ThomRoots.lean": "b37b36fec150e23165101ecf05b4105ba429c52050efb3452df496cecc0a456e",
-    "HexManual/Chapters/HexSignDet.lean": "a8bde2fbf2ccc7397e34e214bd815baf31c71955491f8f6ed17e0b6b1ab24682",
+    "HexManual/Chapters/HexSignDet.lean": "ad9420960238d103b7dadebd6336718348dd1ed4f81d4a5c3928ed4bf4303071",
     "reports/sign-det-declaration-review/check_foundation_bindings.py": "5eec130cf5f8fcd6c50e8e6ce56719762a57bd750fcbd8091bbebec1599a417a",
     "conformance/HexSignDetTheory/Diagnostics/RootSemantics.lean": "7ffdbb198194f68b33a289f845b56b7f013b88bf9ccf64557a5505aa9eeac80e"
   },
