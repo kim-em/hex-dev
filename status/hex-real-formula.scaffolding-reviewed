@@ -1,0 +1,121 @@
+Independently reviewed against HexRealFormula/SPEC/hex-real-formula.md. Reviewer:
+Claude Opus, an agent that did not write the scaffolding, with second-opinion
+reviews by Codex.
+
+The audit covered every body in `Syntax.lean`, `Kernel.lean` and
+`Prenex.lean`, together with the compiled replacement that `@[csimp]`
+selects for it: comparisons and their complements, node counts, polynomial
+collection, support and degree, renaming, coordinate exchange and
+`moveLast`, `lift`, `drop` and `drop?`, negation normal form, implication
+and biconditional expansion, rational evaluation, the prenex views,
+prefix renaming and adjacent same-quantifier swaps, list-form validation,
+decoding and evaluation, DAG decoding, and kernel and prenex encoding and
+decoding. There is no placeholder, `sorry`, `axiom`, `native_decide`,
+`@[extern]`, native-type detour or one-line alias, and no word from the
+Phase 2 grep list. Imports stay within `HexMvPoly`, and `check_dag.py`
+passes.
+
+Findings fixed by #11761, #11813 and #11828, where a value was computed
+twice within one operation:
+
+- `drop` rescanned each atom's degree although its hypothesis states the
+  coordinate is absent, and `drop?` computed the formula's degree and then
+  rescanned each atom. `drop` now rebuilds each atom once (`Poly.dropOf`,
+  `QF.dropFast`), and `drop?` checks absence term by term, stopping at the
+  first occurrence (`QF.absent`, `absent_iff`).
+- `rename` called the coordinate map once per term and built the
+  coordinate range once per term. On a formula with more than one term it
+  now tabulates the map on first lookup and shares one range
+  (`QF.renameFast`); with at most one term it calls `MvPoly.rename`
+  directly. Prefix renaming hands the shifted map to it.
+- `support` built the coordinate range once per term; it now builds one.
+- `moveLast` rebuilt the formula when the coordinate was already last; it
+  now returns it unchanged.
+- List-form validation decided the right branch after the left had
+  failed; it now stops (`decideValidFast`). It also read every exponent
+  list to its end; it now compares each list with the arity after at most
+  arity + 1 cells (`hasLength`, #11828).
+- `degree` and the absence check at coordinate 0 scanned every term of
+  each atom, where in the lexicographic order the greatest term carries
+  the largest first exponent; both now read that term (`Poly.degreeAt`,
+  `QF.degreeFast`, `QF.absent`, #11828).
+- Decoding scanned each exponent list's length, copied it to an array and
+  built a vector from that; it now pushes each exponent once and checks
+  the size (`monoOfList?`), and rejects an exponent list longer than the
+  arity after reading at most arity + 1 cells (`monoPush`, #11813).
+- Rational evaluation read the valuation again at each coordinate of each
+  term; it now tabulates the valuation once per formula, on first use
+  (`QF.evalRatTab`, `QF.evalRatFast`, #11813).
+- Kernel encoding rechecked the order, arity and coefficients of each
+  atom's terms, which the fixed lexicographic order already guarantees;
+  it now emits the reversed terms in one pass (`Poly.kernelTerms`,
+  `kernelTerms_eq`).
+- Prenex encoding and decoding walked the prefix twice; they now walk it
+  once (`Prenex.kernelParts`, `Prenex.ofKernelParts`).
+
+The original operations keep their kernel-facing definitions and public
+statements; the compiled bodies are reached through `@[csimp]`. The
+exceptions: `support`'s body inlines the former `markSupport`
+(definitionally equal); the bodies of the compiled replacements
+`QF.dropFast`, `Prenex.renameFast.go` and `decideValidFast` changed; the
+atom case of the absence check `QF.absent` changed (#11828), still proved
+equivalent to zero degree by `absent_iff`; the body of the decoding helper
+`monoOfList?` changed (#11813), with its signature unchanged; and
+`QF.markSupport`, `Poly.drop` and `Poly.drop_eq`, which had no other users,
+are removed. The local restatement of `List.foldl_flip_cons_eq_append` was
+replaced by the core lemma; the local array-push fold lemma went away with
+the old `monoOfList?` body (#11813).
+
+Reviewed and not above canonical cost:
+
+- `Cmp.evalRat` compares the rational with zero rather than testing its
+  numerator: constant factor.
+- `support` collects the atom polynomials into a list before marking:
+  constant factor.
+- `support` marks coordinates in a mask of size `n` and reads the list off
+  it. Every term carries a dense `n`-entry exponent vector, so the mask's
+  Θ(n) is within input size whenever any term exists. The only excess is
+  the termless case, such as `.tt : QF n`: Θ(n) time and space for the
+  coordinate range, the mask and the final scan, for a formula of declared
+  arity `n`. The cost is O(n + input), with nothing repeated.
+- Prefix renaming, on the multi-term path of `QF.renameFast`, tabulates the
+  bound coordinates, whose images are known in closed form: constant factor.
+- `swap?` and `moveLast` use general renaming for a transposition, which
+  still needs the re-sort, and can compare an adjacent pair of terms twice:
+  once in the sortedness check and once in the sort, or in the combining
+  pass when the sort is skipped: constant factor.
+- Rational evaluation computes a power such as `x^e` once per term that
+  contains it, as the canonical `MvPoly.eval₂` does, by repeated squaring,
+  so at `eval₂`'s cost. Sharing powers
+  across terms needs a power-table API, a cross-term redesign rather than
+  excess within one operation. Measured at one point (16 coordinates,
+  interpreted `#eval`), per-term cost tracks `eval₂`: 14.7 and 16.4 µs per
+  term at 256 and 1024 terms, against 24.1 and 26.5 µs for `eval₂` on the
+  same polynomial, a steady ratio of 0.61.
+
+Stack depth: the decision of `Body.Valid` (compiled as `decideValidFast`,
+reached from `Kernel.qe`), the derived `BEq` and `DecidableEq` on
+`Kernel.Body`, `QF.kernelBody`, `Body.decode`, `Body.evalRat` (compiled
+evaluation reaches `Body.evalRatOn` through `Validated.evalRat`), `QF.map` and
+`QF.rename` recurse natively once per formula node, and so do their compiled
+replacements (`QF.map` has none; `QF.renameFast` walks the formula through
+`termCount` and then `map`). They pass at height 10⁷, and the six others
+overflow at 10⁸. `QF.map` and `QF.rename` were measured
+only at 10⁷, through the virtual-substitution univariate residue by one
+checked projection that #11780 introduced on main; at this stack's base the
+residue removes parameters through `drop? 0` instead. There is no repeated
+work, so they are a robustness item tracked by #11766, which records that
+virtual substitution's deep paths are now limited at 10⁸ by those six.
+
+Public issues for downstream API gaps: #11741 (atom traversal, counts and
+sign evaluation for both formula forms), #11742 (bulk degree query and
+checked coordinate projection), #11743 (fused prenex kernel view and array
+prefix view), #11744 (decode validity, canonical re-encoding and DAG
+denotation laws).
+
+Theory fidelity: `rename_correct`, `nnf_correct`, `kernel_correct` and
+`evalRat_correct` in `hex-real-formula-theory` state the SPEC's
+interpretation contracts at every valuation, with successful decoding as
+the well-formedness premise for raw kernel data.
+
+The library contains no `sorry`.
