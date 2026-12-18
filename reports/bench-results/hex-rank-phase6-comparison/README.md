@@ -488,8 +488,8 @@ dirty tree because an untracked audit module was present; no tracked file
 differed.
 
 The 68 registrations ran in four two-block shards, one CPU each (140, 177,
-148, 179), host load 55–96
-([head-check/campaign/merged.json](head-check/campaign/merged.json)): 62 pass,
+148, 179); the one-minute host load at the start of each run (`runs.json`)
+was 44–114 ([head-check/campaign/merged.json](head-check/campaign/merged.json)): 62 pass,
 2 regressions, 2 inconclusive, 2 incomplete. The polynomial-carrier
 registrations (`RatPoly`, `Mv`) all pass; the median of their 60 rung medians
 is 0.963. The 64 `Certify` rungs have median 1.002. The non-pass set is
@@ -501,7 +501,7 @@ is 0.963. The 64 `Certify` rungs have median 1.002. The non-pass set is
 These six were split in four blocks at `b15d55216` (`head-check-deps`: every
 dependency change and the HexRank changes before the toolchain bump, still on
 Lean v4.37.0-rc2) and `d67fba118` (`head-check-lean`: the Lean v4.37.0 bump),
-one CPU per pair, host load 76–134
+one CPU per pair, with a one-minute load of 58–152 at the start of each run
 ([head-check/attribution/](head-check/attribution/)). The HexRank changes in
 the first step are docstrings and the removal of the unused `nthInt` from
 `HexRank/Kernel.lean`; from `d67fba118` to the head HexRank gains one
@@ -513,10 +513,12 @@ no eligible pair at that rung):
 |---|---|---|---|---|
 | deficientHalfShifted | 128 | 1.254 regression | 1.265 regression | 0.960 pass |
 | deficientHalfShifted | 64 | 1.127 regression | – | 1.011 pass |
+| deficientHalfShifted | 256 | 1.114 inconclusive | 0.997 pass | 0.954 pass |
 | lowRank8At64 | 128 | 1.194 regression | 1.105 inconclusive | – |
 | lowRank8At64 | 256 | 1.135 inconclusive | 1.130 regression | 0.916 pass (rerun) |
 | lowRank8At64 | 32 | 1.184 regression | – | – |
 | deficientMinusOne | 32 | 1.143 inconclusive | 0.983 pass | – |
+| deficientMinusOne | 48 | 0.885 pass | 1.192 regression | – |
 | deficientMinusOne | 128 | 1.104 inconclusive | 0.864 pass | 1.060 pass |
 | deficientHalf | 256 | 1.105 inconclusive | 1.026 pass | 0.982 pass |
 | deficientHalf | 128 | 1.013 pass | 1.109 inconclusive | 1.124 regression |
@@ -524,8 +526,12 @@ no eligible pair at that rung):
 | dense | 96 | 1.122 inconclusive | 0.991 pass | 0.916 pass |
 | lowRank2At64 | 192 | 1.152 inconclusive | – | 1.001 pass (rerun) |
 
-The `deficientHalfShifted` and `lowRank8At64` regressions at the head
-reproduce in the dependency step and not in the toolchain step. The other
+The `deficientHalfShifted` regression at 128 reproduces in the dependency
+step (1.265, regression) and not in the toolchain step (0.960). For
+`lowRank8At64` the dependency step is inconclusive at 128 (1.105) and
+regresses at 256 (1.130), where the toolchain step passes (0.916, rerun); the
+toolchain step has no eligible pair at 128, and the dependency step passes at
+64 (1.014), where the head pair has none. The other
 flags do not reproduce at the same rung in either step, and two step results
 (`deficientMinusOne` at 48, 1.192, and `deficientHalf` at 128, 1.124) flag
 rungs that pass at the head. At this load many rungs fell below the signal
