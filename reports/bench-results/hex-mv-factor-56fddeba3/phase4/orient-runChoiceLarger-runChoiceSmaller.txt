@@ -1,0 +1,26 @@
+env: lean=4.37.0, os=linux, arch=x86_64, commit=56fddeb, 2026-12-18T03:26:51Z, host=dev-desktop
+Hex.MvFactorBench.runChoiceLarger    [fixed] repeats=3
+  repeat 0  1.686 ms  (×2^5, total 53.968 ms)
+  repeat 1  1.695 ms  (×2^5, total 54.234 ms)
+  repeat 2  1.725 ms  (×2^5, total 55.201 ms)
+  median: 1.695 ms    min: 1.686 ms    max: 1.725 ms
+  hash: all repeats agree
+  observed hash: 0xa66a6a17deb6a3b4
+  expected hash: matches
+  peak RSS: 77_500 kB..77_692 kB (across 3 ok repeat(s))
+
+Hex.MvFactorBench.runChoiceSmaller    [fixed] repeats=3
+  repeat 0  1.061 ms  (×2^6, total 67.898 ms)
+  repeat 1  1.045 ms  (×2^6, total 66.899 ms)
+  repeat 2  1.032 ms  (×2^6, total 66.038 ms)
+  median: 1.045 ms    min: 1.032 ms    max: 1.061 ms
+  hash: all repeats agree
+  observed hash: 0xa66a6a17deb6a3b4
+  expected hash: matches
+  peak RSS: 77_368 kB..77_964 kB (across 3 ok repeat(s))
+
+relative median (baseline = Hex.MvFactorBench.runChoiceLarger, the first CLI argument):
+  Hex.MvFactorBench.runChoiceLarger: 1.000× (1.695 ms)
+  Hex.MvFactorBench.runChoiceSmaller: 0.617× (1.045 ms)
+agreement: all functions agree on output
+exported to orient-runChoiceLarger-runChoiceSmaller.json

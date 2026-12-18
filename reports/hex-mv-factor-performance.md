@@ -135,9 +135,14 @@ change in the code.
 
 **Performance target.** The SPEC requires every dense-EEZ and
 repeated-factor rung that FLINT's `fmpz_mpoly_factor` solves under the 60 s
-cap to finish in at most 25 times FLINT's time. **The target is not met.**
-One dense-EEZ rung is above 25×: 4, 2, 3 (32×). Every repeated-factor
-rung is within it.
+cap to finish in at most 25 times FLINT's time. **The target is met.** The
+largest ratio is 24.1–24.3× on dense 4, 2, 3, and every repeated-factor rung
+is within 15×.
+
+**Watch item.** Dense 4, 2, 3 is 2.6–3.5% under the target. A small
+regression in `MvPoly` arithmetic or in the EEZ path would put it back
+above 25×; the remaining `MvPoly` steps of hex-mv-poly's "Flat term arrays"
+(packed exponents, `Int64` accumulators) are the identified headroom.
 
 An earlier version of this section, from #11283 at `180977736`, reported the
 target as met, with a largest ratio of 19.5×. That comparison was wrong. The
@@ -157,38 +162,48 @@ number of factors (op `factor_cached`). What remains outside
 Hex median by the FLINT median less that overhead. The raw column divides by
 the FLINT median as measured.
 
-Measured at `ae32ab75a` on the shared host (`dev-desktop`), an AMD EPYC
-9R14, pinned by `taskset` to CPU 43, chosen by `scripts/bench/idle_core.py`.
-The load average was 114–134 during the run. Each rung is one `compare` of
-the Hex and FLINT arms, with five repeats per arm and a 60 s cap per call.
-Every arm matched its expected hash, and the two arms agreed on every rung.
-Records are in `reports/bench-results/hex-mv-factor-image-ae32ab75a/flint/`,
-and `run.sh` there is the exact schedule. The last column is the ratio at
-`98c716b0b` (`reports/bench-results/hex-mv-hensel-carry-98c716b0b/flint/`).
+Measured at `56fddeba3` on the shared host (`dev-desktop`), an AMD EPYC
+9R14, with every run pinned by `taskset` to one leased CPU (CPU 97) under a
+32 GB memory cap. The load average was 47–101 during the run. Each rung is a
+`compare` of the Hex and FLINT arms in both orders, with five repeats per arm
+and a 60 s cap per call (three repeats and a 30 s cap on the two Hex smoke
+rungs, dense 2, 2, 2 and `2e2m21`). Every arm matched its expected hash, and the two arms
+agreed on every rung. Records are in
+`reports/bench-results/hex-mv-factor-56fddeba3/phase4/`, and `run.sh` there is
+the exact schedule; the ratio column gives the two orders. A second record,
+`reports/bench-results/hex-mv-factor-56fddeba3/flint-abba/` (CPU 159), runs
+each arm alone in four alternating A B B A rounds on the same binary and
+agrees within 0.5× on every rung (its records carry a `-dirty` marker from
+untracked scratch files only). The last column is the ratio at
+`ae32ab75a` (`reports/bench-results/hex-mv-factor-image-ae32ab75a/flint/`).
 
-| rung | Hex | FLINT | ratio | raw ratio | ratio at `98c716b0b` |
+| rung | Hex | FLINT | ratio | raw ratio | ratio at `ae32ab75a` |
 |---|---:|---:|---:|---:|---:|
-| dense 2, 2, 2 | 937 µs | 148 µs | 7.5× | 6.3× | 8.0× |
-| dense 2, 2, 4 | 2.9 ms | 232 µs | 13.9× | 12.5× | 15.2× |
-| dense 2, 2, 6 | 5.88 ms | 388 µs | 16.1× | 15.1× | 17.6× |
-| dense 2, 3, 4 | 7.26 ms | 410 µs | 18.8× | 17.7× | 19.6× |
-| dense 3, 2, 2 | 2.59 ms | 344 µs | 8.1× | 7.5× | 8.6× |
-| dense 3, 2, 3 | 8.25 ms | 766 µs | 11.1× | 10.8× | 12.4× |
-| dense 3, 2, 4 | 18.1 ms | 869 µs | 21× | 21× | 23× |
-| dense 4, 2, 2 | 12.6 ms | 651 µs | 20× | 19.4× | 21× |
-| dense 4, 2, 3 | 69.5 ms | 2.21 ms | **32×** | 31× | 33× |
-| `2e2m21` | 1.16 ms | 87.2 µs | 18.1× | 13.3× | 19.9× |
-| `2e4m21` | 3.87 ms | 198 µs | 22× | 19.6× | 23× |
-| `3e2m21` | 5.75 ms | 960 µs | 6.1× | 6.0× | 6.0× |
-| `3e2m3` | 4.56 ms | 340 µs | 14.4× | 13.4× | 13.9× |
-| `3e1m123` | 3.54 ms | 429 µs | 8.7× | 8.2× | 9.0× |
-| `3e3m21` | 19.6 ms | 887 µs | 23× | 22× | 22× |
-| `4e1m21` | 2.83 ms | 423 µs | 7.1× | 6.7× | 7.1× |
-| `4e1m123` | 18.2 ms | 1.51 ms | 12.3× | 12.1× | 11.4× |
-| `4e2m21` | 39.9 ms | 2.68 ms | 15.0× | 14.9× | 14.5× |
+| dense 2, 2, 2 | 1.05 ms | 136 µs | 9.0–9.1× | 7.7× | 7.5× |
+| dense 2, 2, 4 | 3.17 ms | 215 µs | 16.2–16.3× | 14.8× | 13.9× |
+| dense 2, 2, 6 | 6.14 ms | 353 µs | 18.3–18.5× | 17.4× | 16.1× |
+| dense 2, 3, 4 | 6.73 ms | 387 µs | 18.2–18.4× | 17.4× | 18.8× |
+| dense 3, 2, 2 | 2.55 ms | 325 µs | 8.3–8.4× | 7.8× | 8.1× |
+| dense 3, 2, 3 | 7.04 ms | 728 µs | 9.9–10.0× | 9.7× | 11.1× |
+| dense 3, 2, 4 | 15.2 ms | 833 µs | 18.7–18.8× | 18.3× | 21× |
+| dense 4, 2, 2 | 11.3 ms | 644 µs | 17.9–18.3× | 17.5× | 20× |
+| dense 4, 2, 3 | 51.7 ms | 2.15 ms | **24.1–24.3×** | 24.0× | 32× |
+| `2e2m21` | 616 µs | 80.9 µs | 10.0–10.1× | 7.6× | 18.1× |
+| `2e4m21` | 2.47 ms | 196 µs | 13.9–14.1× | 12.6× | 22× |
+| `3e2m21` | 3.16 ms | 967 µs | 3.3× | 3.3× | 6.1× |
+| `3e2m3` | 2.18 ms | 348 µs | 6.7× | 6.3× | 14.4× |
+| `3e1m123` | 1.96 ms | 420 µs | 4.8–5.0× | 4.7× | 8.7× |
+| `3e3m21` | 12.5 ms | 916 µs | 14.0× | 13.7× | 23× |
+| `4e1m21` | 1.24 ms | 437 µs | 3.0× | 2.8× | 7.1× |
+| `4e1m123` | 11.4 ms | 1.53 ms | 7.5–7.6× | 7.5× | 12.3× |
+| `4e2m21` | 23.6 ms | 2.73 ms | 8.6–8.8× | 8.6× | 15.0× |
 
-The ratio still grows with arity and degree on dense EEZ. At per-factor
-degree 2 it is 7.5×, 8.1× and 20× at two, three and four variables.
+Hex and FLINT are the means of the two orders' medians. The ratio column
+divides each order's Hex median by its FLINT median less the 19.7 µs framing
+overhead (`runFlintOverhead`); the raw column divides the mean medians as
+measured. The ratio still grows with arity and degree on dense EEZ: at
+per-factor degree 2 it is 9.0×, 8.3× and 18× at two, three and four
+variables.
 
 **Squarefree certificate from one image.** `intSqfDecomp` begins every Yun
 step with `gcd(f, ∂f)` for the primitive part `f` of the current component.
@@ -647,37 +662,80 @@ On `4e2m21`, `intGcd` on `(f, ∂f)` now takes about 90 ms. Most of that is
 `MvPoly` multiplication in `checkGcd`'s two product identities (about
 35 ms), then the word-prime probes and the candidate.
 
-**Other families** (orientation only; FLINT arms are listed where registered).
-Hex is measured at `3c2306ee2` with #11126 (`others-B-1.txt` of
-`hex-mv-factor-eez-3c2306ee2`); the FLINT column is from `52b4c6525`:
+**Other families.** These are representative observations: fixed rungs with
+time and peak RSS, no timing model, and FLINT as an auxiliary reference only.
+Measured at `56fddeba3` in the same run as the target table
+(`reports/bench-results/hex-mv-factor-56fddeba3/phase4/`). Rungs with a FLINT
+arm take both columns from their `orient-*` `compare` group, each of which
+agreed; the others are from `factor-all.txt` (one child per target, five
+repeats). Ratios here are raw, Hex median over FLINT median. Peak RSS is
+75–76 MB on every rung, which is the process baseline.
 
-| family | rungs | Hex | FLINT |
-|---|---|---|---|
-| nonconstant leading coefficient | 2 / 3 variables | 6.35, 21.1 ms | 0.847 ms (3 variables) |
-| factor count | `r` = 2, 4, 6, 8 | 1.23, 4.07, 8.74, 15.9 ms | 0.505 ms (r = 8) |
-| recombination stress | 1, 2, 3 spurious-split factors | 0.578, 39.6, 140 ms | 0.441 ms (3) |
-| point difficulty | non-squarefree small images | 12.8 ms | 0.281 ms |
-| coefficient size | 16, 64, 256 bits | 11.4, 15.8, 28.4 ms | — |
-| sparse target | `k` = 4, 8 | 3.60, 6.04 ms | 0.105 ms (k = 8) |
+| family | rungs | Hex | FLINT | raw ratio |
+|---|---|---|---|---:|
+| nonconstant leading coefficient | 2 / 3 variables | 2.77, 5.45 ms | 0.515 ms (3 variables) | 10.6× |
+| factor count | `r` = 2, 4, 6, 8 | 0.343, 1.20, 2.34, 4.52 ms | 0.332 ms (r = 8) | 13.6× |
+| recombination stress, `primePoints := 0` | 1, 2, 3 spurious-split factors | 0.174, 22.6, 83.2 ms | 0.334 ms (3) | 249× |
+| recombination stress, default configuration | 3 spurious-split factors | 2.47 ms | 0.334 ms | 7.4× |
+| point difficulty | non-squarefree small images | 3.01 ms | 0.144 ms | 20.9× |
+| coefficient size | scale `2^16`, `2^64`, `2^256` | 3.57, 7.87, 21.4 ms | — | — |
+| sparse target | `k` = 4, 8 | 1.60, 3.96 ms | 0.050 ms (k = 8) | 78× |
+| dense-EEZ phases | `intSqfDecomp` 3, 2, 2; `splitAt` 3, 2, 2 and 4, 2, 2 | 0.198; 2.06, 8.63 ms | — | — |
+| repeated-factor phase | `intSqfDecomp` on `3e2m21` | 2.55 ms | — | — |
+
+Dispositions:
+
+- **Coefficient size.** The SPEC's one claim here is that times grow with
+  `l²` and not faster. The rungs scale every non-leading coefficient by
+  `2^16`, `2^64` and `2^256`, so the coefficient width, and with it `l`,
+  grows about 16-fold across them; the time grows ×6.0, an exponent of 0.65.
+  This is consistent with the bound over the sampled range only; wider
+  coefficients are not measured.
+- **Recombination stress.** Descriptive auxiliary-reference verdict. The
+  stress rungs run with `primePoints := 0`, which disables the
+  prime-coordinate phase whose job is to avoid recombination, so they measure
+  lifts per accepted factor by construction (SPEC, Benchmarking). Limitation:
+  the record has no lift-attempt counts or phase split, so the 249× against
+  FLINT is not attributed between lift attempts and per-lift cost; the
+  complexity table bounds the attempts by `Σ_{k ≤ recombLevels} C(r, k)`
+  but does not price them. On the same input the default configuration, which
+  is what `factor?` runs, takes 2.47 ms, 7.4× FLINT.
+- **Point difficulty.** Descriptive auxiliary-reference verdict, 20.9× FLINT.
+  Thirteen of the seventeen shell points have a non-squarefree image by
+  construction. Limitation: one input, and the record does not split the
+  time between rejected point tests and the lift.
+- **Factor count and nonconstant leading coefficient.** Descriptive
+  auxiliary-reference verdicts, 13.6× and 10.6× FLINT, within the range of
+  the dense-EEZ target rungs; no target in the SPEC.
+- **Sparse targets.** 78× FLINT at `k = 8`. This is the recorded gap of the
+  dense diophantine route on sparse input: no sparse route is specified, and
+  the SPEC scopes FLINT to orientation here.
+- **Phase attribution.** In the same sweep dense 3, 2, 2 takes 2.44 ms in
+  total, of which the squarefree decomposition is 0.198 ms and `splitAt`
+  2.06 ms, so the EEZ split, not the squarefree step, is the dense-EEZ cost;
+  the image certificate in `intSqfDecomp` (above) is what moved the
+  squarefree share.
 
 There is no FLINT coefficient-size arm, because python-flint 0.9.0's
 `fmpz_mpoly.factor` raises `OverflowError` in its factor-sort key for
 coefficients wider than a C `long`.
 
 **Main-variable choice.** Two rungs force the main variable through
-`factorQueue`, one at each candidate. At B, the larger-degree `x` takes
-1.58 ms and the smaller-degree `y` takes 0.884 ms. The rule (constant leading
+`factorQueue`, one at each candidate. The larger-degree `x` takes 1.68 ms and
+the smaller-degree `y` takes 1.04 ms. The rule (constant leading
 coefficient, then fewer leading-coefficient terms, then larger degree) picks
-`x`, the slower of the two. The full `factor?` call takes 4.42 ms.
+`x`, the slower of the two; the full `factor?` call takes 1.83 ms. The 1.6×
+gap is recorded, not a defect: the rule is a heuristic the SPEC asks to be
+measured, and the two forced rungs agree on the answer.
 
 **Irreducible inputs.** When an irreducible image exists, the image route
-costs 0.546 ms with `kronecker` off and 0.550 ms with it on. For
+costs 0.331 ms with `kronecker` off and 0.330 ms with it on. For
 `x² − y(y²−1)(y²−4)x − 1`, every scouted image splits:
 
-- With `kronecker` off, the producer returns no certificate after 0.053 ms.
-- With `kronecker` on, it certifies by substitution after 0.685 ms.
+- With `kronecker` off, the producer returns no certificate after 0.038 ms.
+- With `kronecker` on, it certifies by substitution after 0.601 ms.
 
-The gap between the two routes is therefore 13× on this input.
+The gap between the two routes is therefore 16× on this input.
 
 **Point difficulty.** The input's leading coefficient factors into small
 linear factors, and that design fails at every point with |a| ≤ 8. Wang's

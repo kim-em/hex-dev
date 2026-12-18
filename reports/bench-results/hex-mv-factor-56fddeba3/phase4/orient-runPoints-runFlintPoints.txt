@@ -1,0 +1,28 @@
+env: lean=4.37.0, os=linux, arch=x86_64, commit=56fddeb, 2026-12-18T03:26:32Z, host=dev-desktop
+Hex.MvFactorBench.runPoints    [fixed] repeats=3
+  repeat 0  3.005 ms  (×2^5, total 96.160 ms)
+  repeat 1  2.987 ms  (×2^5, total 95.591 ms)
+  repeat 2  3.005 ms  (×2^5, total 96.148 ms)
+  median: 3.005 ms    min: 2.987 ms    max: 3.005 ms
+  hash: all repeats agree
+  observed hash: 0xcea60c49efd4d3dd
+  expected hash: matches
+  peak RSS: 77_620 kB..78_116 kB (across 3 ok repeat(s))
+
+Hex.MvFactorBench.runFlintPoints    [fixed] repeats=5
+  repeat 0  143.566 µs  (×2^11, total 294.024 ms)
+  repeat 1  143.813 µs  (×2^11, total 294.530 ms)
+  repeat 2  143.748 µs  (×2^11, total 294.398 ms)
+  repeat 3  143.688 µs  (×2^11, total 294.273 ms)
+  repeat 4  144.279 µs  (×2^11, total 295.484 ms)
+  median: 143.748 µs    min: 143.566 µs    max: 144.279 µs
+  hash: all repeats agree
+  observed hash: 0xcea60c49efd4d3dd
+  expected hash: matches
+  peak RSS: 77_500 kB..77_912 kB (across 5 ok repeat(s))
+
+relative median (baseline = Hex.MvFactorBench.runPoints, the first CLI argument):
+  Hex.MvFactorBench.runPoints: 1.000× (3.005 ms)
+  Hex.MvFactorBench.runFlintPoints: 0.048× (143.748 µs)
+agreement: all functions agree on output
+exported to orient-runPoints-runFlintPoints.json
