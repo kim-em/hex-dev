@@ -670,7 +670,9 @@ time and peak RSS, no timing model, and FLINT as an auxiliary reference only.
 Measured at `56fddeba3` in the same run as the target table
 (`reports/bench-results/hex-mv-factor-56fddeba3/phase4/`). Rungs with a FLINT
 arm take both columns from their `orient-*` `compare` group, each of which
-agreed; the others are from `factor-all.txt` (one child per target, five
+agreed, except the default recombination row, whose Hex time is from the
+shells-versus-default group and whose ratio is therefore across two
+invocations; the others are from `factor-all.txt` (one child per target, five
 repeats, three on the smoke registrations). Ratios here are raw, Hex median over FLINT median. Peak RSS is
 75–76 MB on every rung, which is the process baseline.
 
@@ -712,13 +714,15 @@ Dispositions:
 
   The phases account for the whole call. Without prime points the best shell
   probe has four images for three factors. Its full lift cannot reconstruct,
-  and `liftAccepted` retries a failed reconstruction at each exponent of the
-  schedule (`cfg.doublings = 6`, so seven lifts at doubling exponents) before
-  giving up, while a lift that reconstructs stops at the first exponent: that
-  is the 35.0 ms against 0.66 ms. The grouping search then tries the
-  recombination masks in order and succeeds at the third, after two failed
-  two-block lifts that each run the whole schedule: 44.6 ms. Scouting is about
-  1%. The cost is therefore the designed price of lifting at a probe with
+  and `liftAccepted` retries a failed reconstruction at the next exponent of
+  the schedule, up to `cfg.doublings = 6` times (at most seven lifts at
+  doubling exponents), while a lift that reconstructs stops at the exponent
+  where it does: that is the 35.0 ms against 0.66 ms. The grouping search then
+  tries the recombination masks in order until a two-block lift
+  reconstructs, so every mask before the successful one pays for a failed
+  lift of the same kind: 44.6 ms. The records establish which lifts fail and
+  which succeed, not the number of exponents or masks each one used.
+  Scouting is about 1%. The cost is therefore the designed price of lifting at a probe with
   spurious image factors, which the default configuration avoids by probing
   prime-coordinate points first; no defect is indicated.
 - **Point difficulty.** Descriptive auxiliary-reference verdict, 20.9× FLINT.
