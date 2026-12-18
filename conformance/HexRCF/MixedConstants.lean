@@ -247,6 +247,38 @@ example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
     (let g := CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ 64; ((g ^ 64) ^ 64) ^ 64)).toReal > 0 := by
   rcf
 
+-- A payload leaf is evaluated as written, with its field powers and inverses bounded
+-- and polling through `Hex.EvalLimit`: a definition computing `(1 + γ) ^ (10 ^ 9)`
+-- declines at its first oversized product in 0.14 s on one core, where it ran 121 s
+-- natively before its bits were checked.
+private def bigCoordinates : DensePoly Rat :=
+  ((1 + CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin) ^ (10 ^ 9 : ℕ)).coeffs
+
+/-- error: rcf: field operation bits (uninterruptible-evaluation guard) exceeded: limit 8388608, requested 13784517 -/
+#guard_msgs (whitespace := lax) in
+set_option maxHeartbeats 20000 in
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (QAdjoin.ofCoeffs CubeTwo.realAlgebraic.toAlgebraic bigCoordinates)).toReal > 0 := by
+  rcf
+
+-- The same for a literal power inside the leaf: 0.11 s, where it ran 58 s.
+/-- error: rcf: field operation bits (uninterruptible-evaluation guard) exceeded: limit 8388608, requested 9765649 -/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (QAdjoin.ofCoeffs CubeTwo.realAlgebraic.toAlgebraic
+      (CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ (10 ^ 10 : ℕ)).coeffs)).toReal > 0 := by
+  rcf
+
+-- Leaves with small powers still prove.
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ (1 + 1 : ℕ))).toReal > 0 := by
+  rcf
+
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (QAdjoin.ofCoeffs CubeTwo.realAlgebraic.toAlgebraic
+      (CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ 2).coeffs)).toReal > 0 := by
+  rcf
+
 -- A payload under a transcendental constant is bounded before its exact value is
 -- evaluated for the enclosure: 0.62 s, where it ran past 70 s unbounded.
 /-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 349529 -/

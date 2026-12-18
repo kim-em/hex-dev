@@ -20,6 +20,30 @@ namespace Hex.RCF.RealCoefficients.FieldRuntime
 
 open Lean Meta Qq
 
+/-- Run a native evaluation under a `Hex.EvalLimit.Limit`, so that the compiled
+fixed-field powers and inverses it performs poll the elaboration's heartbeat limit and
+cancellation and decline an operation above `FieldCompile.fieldWorkLimit` before it runs.
+`evalRatPoly`, which evaluates payload leaves as written, runs under it; the other
+evaluators run library constructions of already bounded values and are not limited, so
+library algorithms never see a refused operation's substitute. A stopped evaluation's
+value is never used: an interruption is rethrown by `Core.checkSystem`, and a declined
+operation is reported by name. Only the leaf's own code can observe the substitute a
+refused operation returns, as `Hex.EvalLimit` describes. -/
+meta def limited (act : MetaM α) : MetaM α := do
+  let ctx ← readThe Core.Context
+  let deadline := if ctx.maxHeartbeats == 0 then none
+    else some (ctx.initHeartbeats + ctx.maxHeartbeats)
+  let (a, stop) ← Hex.EvalLimit.withLimit
+    { work := FieldCompile.fieldWorkLimit, deadline, cancel := ctx.cancelTk? } act
+  match stop with
+  | none => return a
+  | some .interrupted =>
+    Core.checkSystem "rcf field evaluation"
+    throwError "rcf: field evaluation was interrupted"
+  | some (.work limit requested) =>
+    throwError "rcf: {FieldCompile.fieldWorkName} exceeded: limit {limit}, \
+      requested {requested}"
+
 private meta unsafe def evalRealUnsafe (e : Expr) : MetaM RealAlgebraicNumber :=
   evalExpr RealAlgebraicNumber (mkConst ``RealAlgebraicNumber) e
 
@@ -39,7 +63,7 @@ private meta unsafe def evalSquareUnsafe (e : Expr) : MetaM DyadicSquare :=
 meta opaque evalSquare (e : Expr) : MetaM DyadicSquare
 
 private meta unsafe def evalRatPolyUnsafe (e : Expr) : MetaM (DensePoly Rat) := do
-  evalExpr (DensePoly Rat) q(DensePoly Rat) e
+  limited (evalExpr (DensePoly Rat) q(DensePoly Rat) e)
 
 @[implemented_by evalRatPolyUnsafe]
 meta opaque evalRatPoly (e : Expr) : MetaM (DensePoly Rat)

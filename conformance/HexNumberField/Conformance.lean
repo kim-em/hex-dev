@@ -720,3 +720,95 @@ private def constantsPass : Bool :=
 #guard (signApprox? (1 : QAdjoin AlgebraicNumber.I)).isNone
 
 end Hex.QAdjoin.SignConformance
+
+/-! # Limited compiled arithmetic -/
+
+namespace Hex.EvalLimitConformance
+
+private def cube : AlgebraicNumber := ZPoly.rootNear #p[-2, 0, 0, 1] 1.26
+
+/-- `(1 + ∛2) ^ n`. The tests read `n` after an `IO` step, so that the compiler cannot
+compute the power before the limit is installed. -/
+private def power (n : Nat) : QAdjoin cube := (1 + cube.toQAdjoin) ^ n
+
+/-- `0 ^ n`. -/
+private def zeroPower (n : Nat) : QAdjoin cube := (0 : QAdjoin cube) ^ n
+
+/-- Evaluate `f n` under `limit`, reporting whether it matches `expected`, whether it is
+zero, and the stop. -/
+private def run (limit : EvalLimit.Limit) (f : Nat → QAdjoin cube) (n : Nat)
+    (expected : QAdjoin cube) : IO Unit := do
+  let (value, stop) ← EvalLimit.withLimit limit (do
+    let k ← IO.getNumHeartbeats
+    pure (f (n + k % 1)))
+  IO.println s!"{decide (value = expected)} {value.isZero} {repr stop}"
+
+/-- A consumer that branches on nonzeroness, as code holding a proof that a power is
+nonzero may: it reads the last coordinate, which exists exactly when the value is
+nonzero. -/
+private def lastCoordinate (v : QAdjoin cube) : Rat :=
+  if h : v.coeffs.coeffs.size = 0 then 0 else v.coeffs.coeffs[v.coeffs.coeffs.size - 1]
+
+-- Refused operations return `1`, or `0` for a power of `0`: zero exactly when the true
+-- result is, so a consumer branching on nonzeroness takes a case its proof allows.
+/--
+info: true false none
+false false some (Hex.EvalLimit.Stop.work 8388608 13784517)
+false false some (Hex.EvalLimit.Stop.work 1000 1422)
+false false some (Hex.EvalLimit.Stop.interrupted)
+false false some (Hex.EvalLimit.Stop.interrupted)
+true true some (Hex.EvalLimit.Stop.interrupted)
+(some (Hex.EvalLimit.Stop.work 8388608 13784517), none)
+1 some (Hex.EvalLimit.Stop.work 8388608 13784517)
+true
+-/
+#guard_msgs in
+#eval show IO Unit from do
+  -- A small power runs as usual.
+  run { work := 2 ^ 23 } power 64 (power 64)
+  -- A large power stops at its first oversized product.
+  run { work := 2 ^ 23 } power (10 ^ 9) 0
+  -- An inverse whose worst-case size exceeds the limit is refused before the gcd runs.
+  let big := power (64 + (← IO.getNumHeartbeats) % 1)
+  run { work := 1000 } (fun n => (big + ((n % 1 : Nat) : QAdjoin cube))⁻¹) 0 big⁻¹
+  -- A passed heartbeat deadline and a set cancellation token stop the first product.
+  run { work := 2 ^ 23, deadline := some (← IO.getNumHeartbeats) } power 64 (power 64)
+  let token ← IO.CancelToken.new
+  token.set
+  run { work := 2 ^ 23, cancel := some token } power 64 (power 64)
+  -- A refused power of `0` is `0`.
+  run { work := 2 ^ 23, cancel := some token } zeroPower 64 0
+  -- A nested limit reports its own stop and restores the outer limit.
+  let ((_, inner), outer) ← EvalLimit.withLimit { work := 2 ^ 30 } (do
+    EvalLimit.withLimit { work := 2 ^ 23 } (do
+      let k ← IO.getNumHeartbeats
+      pure (power (10 ^ 9 + k % 1))))
+  IO.println s!"{repr (inner, outer)}"
+  -- A nonzero-branching consumer of a refused power reads the substitute's coordinate.
+  let (last, stop) ← EvalLimit.withLimit { work := 2 ^ 23 } (do
+    let k ← IO.getNumHeartbeats
+    pure (lastCoordinate (power (10 ^ 9 + k % 1))))
+  IO.println s!"{last} {repr stop}"
+  -- After `withLimit`, no limit remains.
+  let k ← IO.getNumHeartbeats
+  IO.println s!"{decide (power (64 + k % 1) = power 64)}"
+
+/-- A shared `Thunk` forced during a stopped evaluation keeps the substitute, and a later
+unlimited force reads it: the boundary documented for `Hex.EvalLimit`. -/
+private def shared (n : Nat) : Thunk (QAdjoin cube) := Thunk.mk fun _ => power n
+
+/--
+info: some (Hex.EvalLimit.Stop.work 1000 1881)
+false
+-/
+#guard_msgs in
+#eval show IO Unit from do
+  let k ← IO.getNumHeartbeats
+  let thunk := shared (256 + k % 1)
+  let (_, stop) ← EvalLimit.withLimit { work := 1000 } (do
+    let k ← IO.getNumHeartbeats
+    pure (if k % 1 == 0 then thunk.get else 0))
+  IO.println s!"{repr stop}"
+  IO.println s!"{decide (thunk.get = power 256)}"
+
+end Hex.EvalLimitConformance

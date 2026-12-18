@@ -8,6 +8,7 @@ module
 
 public import HexNumberField.Basic
 public import HexNumberField.Approx
+public import HexNumberField.EvalLimit
 public import HexNumberField.PolyQuot
 public import HexNumberField.Convert
 public import HexNumberField.Lazy

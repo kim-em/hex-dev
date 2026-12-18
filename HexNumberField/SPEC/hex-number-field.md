@@ -321,6 +321,52 @@ circumscribed-disc radius. The per-Horner-step `+3` covers both movement within
 the certified refinement region and the dyadic `hi`/circumscribed-disc
 overestimates. It is part of the soundness budget, not optional slack.
 
+### Limited compiled arithmetic
+
+Compiled code cannot poll `maxHeartbeats` or cancellation, so a tactic that
+natively evaluates caller-supplied fixed-field code (a `QAdjoin` payload whose
+coordinates a definition computes, say) could otherwise run one `natPow` for
+minutes. `Hex.EvalLimit` (`EvalLimit.lean`) lets such a caller install a limit
+on the current thread:
+
+```lean
+structure EvalLimit.Limit where
+  work : Nat
+  deadline : Option Nat := none        -- an `IO.getNumHeartbeats` count
+  cancel : Option IO.CancelToken := none
+  stop : Option EvalLimit.Stop := none
+def EvalLimit.withLimit [Monad m] [MonadFinally m] [MonadLiftT BaseIO m]
+    (limit : EvalLimit.Limit) (act : m α) : m (α × Option EvalLimit.Stop)
+def EvalLimit.allow (requested : Unit → Nat) : Bool := true
+```
+
+`PolyQuot.natPow` and `PolyQuot.inv` are compiled as `natPowLimited` and
+`invLimited` (`implemented_by`; `natPowLimited_eq` and `invLimited_eq` state
+that they are the same functions). Before each squaring and product of a power,
+and before an inverse, they call `allow` with the operation's worst-case size,
+`PolyQuot.productBits` or `PolyQuot.inverseBits`. With no limit installed this
+reads one reference. Under a limit it polls the deadline and token and compares
+the size with `work`. The first refusal records why (`Stop.work limit requested`
+or `Stop.interrupted`), and from then on every check on the thread refuses, so
+the operations return a substitute without working, `1` for a power of a
+nonzero element or an inverse and `0` for a power of `0`, and the evaluation's
+value is meaningless; `withLimit` reports the stop, and the caller must discard it. Integer powers and
+division inherit the checks. A power polls once per squaring, the step at which
+coordinates double; a single product does not poll, so that ordinary
+arithmetic pays nothing for the limit, and a caller's own loop of products runs
+to its end. Other native work (`Rat` or `Nat` powers, say) is not limited.
+
+Pure compiled code cannot be aborted, so the substitute exists for the rest of
+the stopped evaluation. In a field it is zero exactly when the true result is,
+so a branch on a proof that a power or inverse is (non)zero still takes a case
+the proof allows (in a presentation that is not a field, a nilpotent element's
+power is zero while its substitute is `1`). Code running inside the evaluation
+can observe the substitute itself only through a shared `Thunk` or memo cache
+it forces or fills, which keeps the substitute for later readers. Other code
+cannot tell. A limit applies to the
+installing thread for the duration of `withLimit`; a task spawned from it is not
+limited, and a nested `withLimit` replaces the outer limit until it returns.
+
 ## Canonicalization and exactification
 
 ```lean
@@ -1186,6 +1232,7 @@ total root wrappers; their `_isSome` theorems make it unreachable.
 HexNumberField/
   Basic.lean          : core types, equality, zero, panicWith
   Approx.lean         : dyadic-ball evaluation and precision budgets
+  EvalLimit.lean      : per-thread limits on compiled fixed-field arithmetic
   PolyQuot.lean       : presentation-ring operations and threaded approximation
   Convert.lean        : canonicalization and exactification (`QAdjoin` lives here)
   Lazy.lean           : eliminants and lazy arithmetic
