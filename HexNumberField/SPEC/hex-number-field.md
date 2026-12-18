@@ -595,10 +595,23 @@ is reserved for certificate failure, and `algebraicRoots?_isSome` retires it.
 any monad. It isolates through hex-roots' ticked
 `ZPoly.isolateComplexRootsM?`. It ticks around the squarefree reduction and
 the simple-roots decision, and before each root's conversion to a refined
-isolation, each root's exactification and the final sort. Each of these steps
-runs with no tick inside it. An exactification includes its factorization and,
-through `exactFactor?`, a fresh pure isolation of the complex roots of the
-factor that contains the root.
+isolation and the final sort. Each of these steps runs with no tick inside it.
+Each root's exactification runs through `AlgebraicRoot.exactM?`.
+
+`AlgebraicRoot.exactFactorM? tick a q` (`HexNumberField/TickedExact.lean`)
+returns `a.exactFactor? q` together with the equation that identifies the two.
+It runs the root-free rejection through `rootFreeM`, the isolation through
+`ZPoly.isolateComplexRootsM?`, and each candidate's refinement to the enclosing
+polynomial's Mahler precision through `RefinedIsolation.refineToM?`. The
+following each run whole after a tick: the normalization and
+irreducibility checks (the latter factors `q`), the simple-roots check, each
+candidate's conversion to a refined isolation, and the disc comparison with
+the final packaging.
+
+`AlgebraicRoot.exactM? tick a` (`HexNumberField/TickedExact.lean`) returns
+`a.exact?` together with the equation that identifies the two. The
+factorization of the enclosing polynomial runs whole after a tick. Each factor
+is then tried through `exactFactorM?` until one succeeds.
 
 The array is sorted by `AlgebraicNumber.rootLe`: real roots first by their
 canonical dyadic centres, then nonreal conjugate pairs with the lower member
