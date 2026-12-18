@@ -2,7 +2,7 @@
 # Usage: ktime.sh ORDER OUT TREE_A TREE_B FILE...  (ORDER e.g. ABBA). Lease one CPU in 96-191,
 # pin only the measured `lake lean` run, record CPU and load before/after every run.
 set -u
-order=$1; out=$2; declare -A tree=([A]=$3 [B]=$4); shift 4; files="$*"
+order=$1; out=$(realpath -m "$2"); declare -A tree=([A]=$3 [B]=$4); shift 4; files="$*"
 mkdir -p /var/tmp/hex-cpu-locks
 cpus=$(python3 -I - <<'PYEOF'
 import time
