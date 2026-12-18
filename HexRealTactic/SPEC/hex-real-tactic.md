@@ -62,7 +62,9 @@ remain available as the entry points of their methods.
   that `nra` and `cad` use on their own: those of the local context that
   reify quantifier-free over its real variables. If it fails with these, it
   runs again with none, since a hypothesis the goal does not need can raise
-  its degree. The error reported is that of the first run. The hints are
+  its degree. The first run keeps the attempt's limits; the rerun has a
+  fresh heartbeat budget of the attempt's limit, finite even under
+  `maxHeartbeats 0` (§ Dispatch). The error reported is that of the first run. The hints are
   also the hypotheses of `psatz`, which otherwise uses those that `nra` and
   `cad` use, once. The univariate method uses no hypotheses other than the
   coefficient aliases of its variables (§ Dispatch).
@@ -193,7 +195,11 @@ attempt that would run indefinitely cannot keep the later ones from running.
 Purification and its shape scan get the same allowance, except when the
 final attempt is on the purified goal: then they keep the caller's limit,
 as does the dispatch shape scan, since the final attempt cannot run without
-them. A nonzero `maxHeartbeats` applies to every stage unchanged.
+them. Within the final or pinned `virtual_subst` attempt without hints, the
+run with the context's hypotheses is the one without a limit; its rerun
+without hypotheses, a heuristic, gets the finite allowance. A nonzero
+`maxHeartbeats` applies to every stage unchanged, the rerun of
+`virtual_subst` with a fresh budget of that size.
 
 A checked false verdict ends dispatch when there are no hints and the local
 context does not constrain the goal's variables: it has no propositional
