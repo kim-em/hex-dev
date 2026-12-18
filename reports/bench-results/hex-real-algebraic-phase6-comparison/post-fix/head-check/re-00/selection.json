@@ -1,0 +1,17 @@
+{
+ "names": [
+  "Hex.RealAlgebraicScaling.runCeil64",
+  "Hex.RealAlgebraicScaling.runFloor4",
+  "Hex.RealAlgebraicScaling.runFloor64",
+  "Hex.RealAlgebraicBench.runBareNatPow"
+ ],
+ "orders": [
+  "AB",
+  "BA"
+ ],
+ "extra_run_args": [],
+ "absent": {
+  "baseline": [],
+  "candidate": []
+ }
+}

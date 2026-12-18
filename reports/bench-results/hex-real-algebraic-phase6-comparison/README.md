@@ -372,6 +372,28 @@ established. The coordinator accepted `runFloor256` as a constant factor in
 compiled code, under 10% per arm, with no fix and no finer split
 (coordinator ruling, 2026-12-18 00:22Z).
 
+### Head check
+
+The post-fix candidate `c6ba99ee7` is built with Lean 4.37.0-rc2; the Phase 6
+head `d93071d21` is on Lean 4.37.0 with updated package pins and a changed
+`HexBasic/Sort.lean`, while the HexRealAlgebraic sources and the bench driver
+are unchanged. The two were compared on the same selection, schedule and
+verdict rule ([post-fix/head-check/](post-fix/head-check/); arms
+`post-fix-candidate` and `post-fix-head` in [binaries.json](binaries.json)),
+in eight shards on one CPU each (105, 119, 128, 129, 132, 135, 178, 184),
+each collection under a 32 GiB memory limit. The host load was 132 at the
+start and 147–331 at the ends of the shards, and is recorded per shard in its
+`.log`.
+
+Campaign ([post-fix/head-check/rh-merged.json](post-fix/head-check/rh-merged.json)):
+94 pass, 12 inconclusive, no regression, no hash difference. The median of
+the 142 rung medians is 0.999. The unchanged rerun of the twelve
+([post-fix/head-check/re-merged.json](post-fix/head-check/re-merged.json))
+passed eleven; `runCompare16` was inconclusive again, with the excess in the
+AB-order block both times (1.5248, 0.9934; rerun 1.3939, 1.0066). Final:
+105 pass, 1 inconclusive, no regression. `runFloor256` passes here
+(0.8992, 1.0678), as in its four-block step above (median 0.997).
+
 ## Disposition
 
 From the post-fix comparison, for `HexRealAlgebraic` at `c6ba99ee7`:
@@ -390,6 +412,10 @@ From the post-fix comparison, for `HexRealAlgebraic` at `c6ba99ee7`:
   [`runFloor256` attribution](#runfloor256-attribution).
 - `runFloor4` (inconclusive twice): cause unknown, recorded as such.
 - `runRationalCeil`: invalid at its largest parameter (baseline cap hit).
+- Head check, `c6ba99ee7` → `d93071d21`: no regression; `runCompare16`
+  inconclusive twice with the excess in the AB-order block only, recorded as
+  such. The dispositions above therefore stand for `HexRealAlgebraic` at
+  `d93071d21`.
 
 `HexRealAlgebraicTheory` has no computational benchmark
 ([SPEC/benchmarking.md §Mathlib-free benches](../../../SPEC/benchmarking.md#mathlib-free-benches)).
@@ -398,7 +424,8 @@ From the post-fix comparison, for `HexRealAlgebraic` at `c6ba99ee7`:
 
 - [binaries.json](binaries.json): every executable measured, with commit and SHA-256.
 - [post-fix/](post-fix/): the campaign and rerun after #11735 and the
-  `runFloor256` attribution (`floor256-attribution`), with a `.log` per shard
+  `runFloor256` attribution (`floor256-attribution`) and the head check
+  (`head-check`), with a `.log` per shard
   giving its CPU and the host load at start and end.
 - [campaign/](campaign/), [rerun/](rerun/): the two-block collection and its rerun.
 - [stopped-four-block/](stopped-four-block/): the stopped earlier collection.

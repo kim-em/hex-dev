@@ -1,0 +1,17 @@
+{
+ "names": [
+  "Hex.RealAlgebraicBench.runExactifyRoots",
+  "Hex.RealAlgebraicBench.runIntPow",
+  "Hex.RealAlgebraicBench.runProjections",
+  "Hex.RealAlgebraicScaling.runCeil4"
+ ],
+ "orders": [
+  "AB",
+  "BA"
+ ],
+ "extra_run_args": [],
+ "absent": {
+  "baseline": [],
+  "candidate": []
+ }
+}

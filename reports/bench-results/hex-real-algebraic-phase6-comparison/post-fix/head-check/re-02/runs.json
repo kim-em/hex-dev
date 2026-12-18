@@ -1,0 +1,242 @@
+[
+ {
+  "exit": 0,
+  "cpu": "150",
+  "load_start": [
+   220.26,
+   214.88,
+   171.75
+  ],
+  "wall_seconds": 0.668,
+  "name": "Hex.RealAlgebraicScaling.runCompare16",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "150",
+  "load_start": [
+   220.26,
+   214.88,
+   171.75
+  ],
+  "wall_seconds": 0.685,
+  "name": "Hex.RealAlgebraicScaling.runCompare16",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "150",
+  "load_start": [
+   220.26,
+   214.88,
+   171.75
+  ],
+  "wall_seconds": 0.684,
+  "name": "Hex.RealAlgebraicScaling.runCompare16",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "150",
+  "load_start": [
+   209.59,
+   212.76,
+   171.29
+  ],
+  "wall_seconds": 0.608,
+  "name": "Hex.RealAlgebraicScaling.runCompare16",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "150",
+  "load_start": [
+   209.59,
+   212.76,
+   171.29
+  ],
+  "wall_seconds": 0.6,
+  "name": "Hex.RealAlgebraicBench.runEquality",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0001-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "150",
+  "load_start": [
+   209.59,
+   212.76,
+   171.29
+  ],
+  "wall_seconds": 0.72,
+  "name": "Hex.RealAlgebraicBench.runEquality",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0001-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "150",
+  "load_start": [
+   209.59,
+   212.76,
+   171.29
+  ],
+  "wall_seconds": 0.67,
+  "name": "Hex.RealAlgebraicBench.runEquality",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0001-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "150",
+  "load_start": [
+   209.59,
+   212.76,
+   171.29
+  ],
+  "wall_seconds": 0.611,
+  "name": "Hex.RealAlgebraicBench.runEquality",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0001-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "150",
+  "load_start": [
+   209.59,
+   212.76,
+   171.29
+  ],
+  "wall_seconds": 2.901,
+  "name": "Hex.RealAlgebraicBench.runSortRoots",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0002-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "150",
+  "load_start": [
+   200.09,
+   210.74,
+   170.86
+  ],
+  "wall_seconds": 2.899,
+  "name": "Hex.RealAlgebraicBench.runSortRoots",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0002-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "150",
+  "load_start": [
+   200.09,
+   210.74,
+   170.86
+  ],
+  "wall_seconds": 2.928,
+  "name": "Hex.RealAlgebraicBench.runSortRoots",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0002-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "150",
+  "load_start": [
+   191.84,
+   208.85,
+   170.47
+  ],
+  "wall_seconds": 2.853,
+  "name": "Hex.RealAlgebraicBench.runSortRoots",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0002-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "150",
+  "load_start": [
+   182.0,
+   206.53,
+   169.92
+  ],
+  "wall_seconds": 0.6,
+  "name": "Hex.RealAlgebraicBench.runConj",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0003-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "150",
+  "load_start": [
+   182.0,
+   206.53,
+   169.92
+  ],
+  "wall_seconds": 0.676,
+  "name": "Hex.RealAlgebraicBench.runConj",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0003-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "150",
+  "load_start": [
+   182.0,
+   206.53,
+   169.92
+  ],
+  "wall_seconds": 0.656,
+  "name": "Hex.RealAlgebraicBench.runConj",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0003-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "150",
+  "load_start": [
+   182.0,
+   206.53,
+   169.92
+  ],
+  "wall_seconds": 0.616,
+  "name": "Hex.RealAlgebraicBench.runConj",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0003-1-baseline"
+ }
+]
