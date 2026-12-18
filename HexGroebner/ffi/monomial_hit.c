@@ -105,10 +105,12 @@ HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_groebner_zero_bytes(b_lean_obj_arg
 /* Only a complete, bounded lookup or same-width, same-capacity insertion is handled here. All unsupported
    inputs and every error or growth boundary return deferred input unchanged.
    The stack workspace plus candidate comparisons visit at most 4096 coordinates;
-   occupied probed slots are limited to 4096 as well. */
+   occupied probed slots are limited to 4096 as well.
+   Returns the updated table with the identifier in `*id`, or the unchanged
+   table with `*id` set to UINT64_MAX; identifiers are below 2^32. */
 static lean_obj_res hit_compute(lean_obj_arg table,uint8_t operation,
         lean_obj_arg a,lean_obj_arg b,lean_obj_arg max_count,lean_obj_arg max_bytes,
-        lean_obj_arg max_work,lean_obj_arg initial_work) {
+        lean_obj_arg max_work,lean_obj_arg initial_work,uint64_t *id) {
     lean_object *arity_arg=lean_ctor_get(table,0),*count_arg=lean_ctor_get(table,3);
     lean_object *bits_arg=lean_ctor_get(table,6);
     if(!lean_is_scalar(arity_arg) || !lean_is_scalar(count_arg) || !lean_is_scalar(bits_arg) ||
@@ -212,16 +214,12 @@ static lean_obj_res hit_compute(lean_obj_arg table,uint8_t operation,
     lean_dec(fields[7]);fields[7]=lean_uint64_to_nat(work);
     for(unsigned i=0;i<8;++i) lean_ctor_set(updated,i,fields[i]);
     lean_ctor_set_uint8(updated,8*sizeof(void*),tag);
-    lean_object *ok=lean_alloc_ctor(1,1,0);lean_ctor_set(ok,0,lean_uint64_to_nat(found));
-    lean_object *result=lean_alloc_ctor(0,2,0);
-    lean_ctor_set(result,0,ok);lean_ctor_set(result,1,updated);
     lean_dec(a);lean_dec(b);lean_dec(max_count);lean_dec(max_bytes);lean_dec(max_work);lean_dec(initial_work);
-    lean_object *accepted=lean_alloc_ctor(0,1,0);lean_ctor_set(accepted,0,result);
-    return accepted;
+    *id=found;return updated;
 fallback:
     HEX_GROEBNER_DEFERRED();
     lean_dec(a);lean_dec(b);lean_dec(max_count);lean_dec(max_bytes);lean_dec(max_work);lean_dec(initial_work);
-    lean_object *deferred=lean_alloc_ctor(1,1,0);lean_ctor_set(deferred,0,table);return deferred;
+    *id=UINT64_MAX;return table;
 }
 
 /* MonomialTable has eight object fields and one trailing Width byte;
@@ -242,9 +240,12 @@ static int hit_layout(b_lean_obj_arg table) {
     return lean_ctor_get_uint8(table,8*sizeof(void*))<=2;
 }
 
-__attribute__((noinline)) HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_groebner_combine_owned(lean_obj_arg table,uint8_t operation,
+/* `MonomialTable.attempt` without its result objects: the updated table and
+the identifier, or the unchanged table and UINT64_MAX (see `hit_compute`).
+Native callers in C use it directly. */
+static __attribute__((noinline,unused)) lean_obj_res hit_combine(lean_obj_arg table,uint8_t operation,
         lean_obj_arg a,lean_obj_arg b,lean_obj_arg max_count,lean_obj_arg max_bytes,
-        lean_obj_arg max_work,uint8_t native) {
+        lean_obj_arg max_work,uint8_t native,uint64_t *id) {
     if(!hit_layout(table)) goto fallback_owned;
     lean_object *arity_arg=lean_ctor_get(table,0),*count_arg=lean_ctor_get(table,3);
     lean_object *work_arg=lean_ctor_get(table,7);
@@ -271,11 +272,28 @@ __attribute__((noinline)) HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_groebner
     bytes+=reserved;
     if(bytes>lean_unbox(max_bytes) || bytes>=SIZE_MAX) goto fallback_owned;
     return hit_compute(table,operation,a,b,max_count,max_bytes,max_work,
-        lean_uint64_to_nat(work+arity));
+        lean_uint64_to_nat(work+arity),id);
 fallback_owned:
     HEX_GROEBNER_DEFERRED();
     lean_dec(a);lean_dec(b);lean_dec(max_count);lean_dec(max_bytes);lean_dec(max_work);
-    lean_object *deferred=lean_alloc_ctor(1,1,0);lean_ctor_set(deferred,0,table);return deferred;
+    *id=UINT64_MAX;return table;
+}
+
+/* `MonomialTable.attempt`: Attempt.accepted (InternResult (Except.ok id) table)
+   or Attempt.deferred table. */
+__attribute__((noinline)) HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_groebner_combine_owned(lean_obj_arg table,uint8_t operation,
+        lean_obj_arg a,lean_obj_arg b,lean_obj_arg max_count,lean_obj_arg max_bytes,
+        lean_obj_arg max_work,uint8_t native) {
+    uint64_t found;
+    lean_object *t=hit_combine(table,operation,a,b,max_count,max_bytes,max_work,native,&found);
+    if(found==UINT64_MAX) {
+        lean_object *deferred=lean_alloc_ctor(1,1,0);lean_ctor_set(deferred,0,t);return deferred;
+    }
+    lean_object *ok=lean_alloc_ctor(1,1,0);lean_ctor_set(ok,0,lean_uint64_to_nat(found));
+    lean_object *result=lean_alloc_ctor(0,2,0);
+    lean_ctor_set(result,0,ok);lean_ctor_set(result,1,t);
+    lean_object *accepted=lean_alloc_ctor(0,1,0);lean_ctor_set(accepted,0,result);
+    return accepted;
 }
 
 /* Bounded multi-product lookup/insertion with the exact scalar result. Input

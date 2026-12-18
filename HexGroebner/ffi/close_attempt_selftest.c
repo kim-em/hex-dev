@@ -175,17 +175,23 @@ lean_object *lean_hex_groebner_choice_find(lean_obj_arg choices,lean_obj_arg m) 
     assert(lean_is_scalar(m) && lean_unbox(m)<MAXC);
     return lean_box((size_t)(choice[lean_unbox(m)]+1));
 }
-static lean_object *cache_lookup(lean_obj_arg cache,lean_object *hit) {
-    assert(cache==cache_token);
-    if(!hit) return lean_box(0);
-    lean_inc(hit);
-    lean_object *some=lean_alloc_ctor(1,1,0);lean_ctor_set(some,0,hit);return some;
+/* A fresh miss entry on every call: the attempt may only recognize the one
+   object it obtained. */
+lean_object *lean_hex_groebner_cache_missing(lean_obj_arg unit) {
+    assert(unit==lean_box(0));
+    lean_object *m=lean_alloc_ctor(0,2,0);
+    lean_ctor_set(m,0,lean_box(0));lean_ctor_set(m,1,lean_box(0));return m;
 }
-lean_object *lean_hex_groebner_cache_young(lean_obj_arg cache,uint64_t key) {
-    (void)key;return cache_lookup(cache,cache_young_hit);
+static lean_object *cache_lookup(lean_obj_arg cache,lean_object *hit,lean_obj_arg missing) {
+    assert(cache==cache_token && !lean_is_scalar(missing));
+    if(!hit) return missing;
+    lean_dec(missing);lean_inc(hit);return hit;
 }
-lean_object *lean_hex_groebner_cache_old(lean_obj_arg cache,uint64_t key) {
-    (void)key;return cache_lookup(cache,cache_old_hit);
+lean_object *lean_hex_groebner_cache_young(lean_obj_arg cache,uint64_t key,lean_obj_arg missing) {
+    (void)key;return cache_lookup(cache,cache_young_hit,missing);
+}
+lean_object *lean_hex_groebner_cache_old(lean_obj_arg cache,uint64_t key,lean_obj_arg missing) {
+    (void)key;return cache_lookup(cache,cache_old_hit,missing);
 }
 lean_object *lean_hex_groebner_cache_bind(lean_obj_arg cache,lean_obj_arg context) {
     assert(cache==cache_token);lean_dec(context);++binds;return cache;
