@@ -28,7 +28,8 @@ Covered operations:
   `Chain.resultant`, `Chain.checkFor`, `Chain.linearRes`, `Chain.subst`.
 - Lifting: `specialize`, `rootsOver`, `nullified`, `ratBetween`, `simplestBetween`.
 - Search: `search`, `holdsAt`, the covering tree and its cell data, and the tick of `searchWithStatsM`.
-- Models: `exportSample`, `signWitness`, `modelCert`, `checkModel`, `solve`, and the compiled
+- Models: `presentation` and its read-off `trivialEntries?`, `exportSample` and the tick of
+  `exportSampleM`, `signWitness`, `modelCert`, `checkModel`, `solve`, and the compiled
   entry point `solveEIO` with its tick.
 - Refutations: `solve` certifies with `Covering.checkRefutationWith`; `Cert.refutation` and
   `Cert.checkRefutation`, over one and two variables, with mutations.
@@ -812,6 +813,38 @@ private def halfMinusThree : Array RAN := #[half, RealAlgebraicNumber.ofRat (-3)
   | .error e => (e.splitOn "exportDegree = 1").length > 1
   | .ok _ => false
 
+-- `presentation` reads off the coordinates of a tuple whose coordinates are the largest one or
+-- rational (`trivialEntries?`). They are the coordinates `QAdjoin.ofAlgebraics?` recovers through
+-- the power table: on the empty tuple, on tuples with repeats, zero and negative and non-integer
+-- rationals, at real generators of degree two and three (each real root of a cubic), at a
+-- rational generator and at a nonreal generator (a root of `x² + 1`). A tuple with two
+-- independent irrationals has none.
+/-- The three real roots of `x³ - 3x + 1`. -/
+private def cubicRoots : Array RAN := ZPoly.realAlgebraicRoots (DensePoly.ofList [1, -3, 0, 1])
+/-- The real cube root of two. -/
+private def cbrt2 : RAN := (ZPoly.realAlgebraicRoots (DensePoly.ofList [-2, 0, 0, 1]))[0]!
+/-- `√3`. -/
+private def sqrt3 : RAN := (ZPoly.realAlgebraicRoots (DensePoly.ofList [-3, 0, 1]))[1]!
+/-- `trivialEntries?` at the largest coordinate agrees with `QAdjoin.ofAlgebraics?` there. -/
+private def trivialAgrees (bs : Array AlgebraicNumber) : Bool :=
+  match trivialEntries? (largest bs) bs with
+  | some e => some e == (QAdjoin.ofAlgebraics? (largest bs) bs).mapM id &&
+      (presentation bs).generator == largest bs
+  | none => false
+private def r (q : Rat) : AlgebraicNumber := (RealAlgebraicNumber.ofRat q).toAlgebraic
+/-- A root of `x² + 1`, a nonreal generator. -/
+private def imag : AlgebraicNumber := (ZPoly.algebraicRoots (DensePoly.ofList [1, 0, 1]))[0]!
+#guard trivialAgrees #[]
+#guard trivialAgrees #[sqrt2.toAlgebraic]
+#guard trivialAgrees #[sqrt2Roots[0]!.toAlgebraic, half.toAlgebraic]
+#guard trivialAgrees #[half.toAlgebraic, sqrt2.toAlgebraic, r 0, sqrt2.toAlgebraic, r (-3)]
+#guard trivialAgrees #[cbrt2.toAlgebraic, r (-7 / 4), cbrt2.toAlgebraic]
+#guard cubicRoots.size == 3 && cubicRoots.all fun γ => trivialAgrees #[r 5, γ.toAlgebraic, r 0]
+#guard trivialAgrees #[r (-2 / 3), r 0, r 5]
+#guard !imag.isReal && trivialAgrees #[r 1, imag, r (-1 / 2)]
+#guard (trivialEntries? (largest #[sqrt2.toAlgebraic, sqrt3.toAlgebraic])
+  #[sqrt2.toAlgebraic, sqrt3.toAlgebraic]).isNone
+
 -- Wrong conjugate: the model's `m` is even, so `(-hi, -lo)` with its own root
 -- count is a well-formed sample of the conjugate point `(1/2, -√3/2)`. The
 -- witnesses of `(1/2, √3/2)` reject there, and the witnesses computed at the
@@ -958,3 +991,65 @@ its tick, finds a model of the two circles that checks, and stops when its tick 
     (match e with
       | .error e => e == stopError
       | _ => false)
+
+/-! `solveEIO` refutes `s₆(x) = 0 ∧ x > 8`, where `s₆ = (x - 1)(x - 2)⋯(x - 6) - 1` is
+irreducible: each irrational refutation point is a single root `γ` of `s₆`, and its exported
+sample is read off in `ℚ(γ)` (`trivialEntries?`) without a power table of degree-36
+resultants. -/
+
+/-- `(x - 1)(x - 2)⋯(x - d) - 1` in one variable. -/
+private def schur (d : Nat) : RealFormula.Poly 1 :=
+  (List.range d).foldl (fun acc (i : Nat) => acc * (MvPoly.X 0 - MvPoly.C (Int.ofNat i + 1))) 1 - 1
+/-- `schur d = 0 ∧ x > d + 2`, unsatisfiable. -/
+private def schurAbove (d : Nat) : QF 1 :=
+  .and (.atom ⟨schur d, .eq⟩) (.atom ⟨MvPoly.X 0 - MvPoly.C (Int.ofNat d + 2), .gt⟩)
+
+/-- info: true -/
+#guard_msgs in
+#eval show IO Bool from do
+  let r ← solveEIO (ε := IO.Error) (pure ()) (schurAbove 6)
+  return match r with
+    | .unsat op cert => Covering.checkRefutationWith op 1 (schurAbove 6).kernelBody cert
+    | _ => false
+
+/-! `exportSampleM` ticks, for an irrational sample, before the presentation's coordinate
+recovery and primitive-element search (not when the coordinates are read off), before each
+isolation refinement and before each coordinate; a rational sample does not tick. A tick that
+throws at its `j`-th call stops the export, for every `j` up to the number of ticks. -/
+
+/-- A tick counting its calls and throwing at the `j`-th (never for `j = 0`). -/
+private def throwTick (j : Nat) : StateT Nat (Except String) Unit := do
+  modify (· + 1)
+  if (← get) == j then throw stopError
+/-- The number of ticks a run of `x` makes with `throwTick 0`, if it succeeds. -/
+private def ticksOf {α : Type} (x : StateT Nat (Except String) α) : Option Nat :=
+  match x.run 0 with
+  | .ok (_, n) => some n
+  | .error _ => none
+/-- Whether `x` stops with `stopError` for a tick throwing at each call `1, …, n`. -/
+private def stopsEach {α : Type} (x : Nat → StateT Nat (Except String) α) (n : Nat) : Bool :=
+  (List.range n).all fun j => match (x (j + 1)).run 0 with
+    | .error e => e == stopError
+    | .ok _ => false
+/-- `exportSampleM` with `throwTick j`, as a state computation. -/
+private def exportRun (s : Array RAN) (j : Nat) : StateT Nat (Except String) Unit := do
+  match ← (exportSampleM (throwTick j) s).run with
+  | .ok _ => pure ()
+  | .error e => throw s!"export failed: {e}"
+#guard ticksOf (exportRun #[half, RealAlgebraicNumber.ofRat (-3)] 0) == some 0
+/-- The least fuel with which `isolate` succeeds at the generator of `s`'s presentation: the
+number of isolation refinements, independent of any tick. -/
+private def refinements (s : Array RAN) : Option Nat := do
+  let g := (presentation (s.map RealAlgebraicNumber.toAlgebraic)).generator
+  let γ ← RealAlgebraicNumber.ofAlgebraic? g
+  (List.range 13).find? fun k => (isolate g.p γ k 8).isSome
+-- `(√2, 1/2)`: read off, so one tick per isolation refinement and one per coordinate.
+#guard match refinements #[sqrt2, half], ticksOf (exportRun #[sqrt2, half] 0) with
+  | some k, some n => 0 < k && n == k + 2 && stopsEach (exportRun #[sqrt2, half]) n
+  | _, _ => false
+-- `(√2, √3)`: `√3 ∉ ℚ(√2)`, so the presentation ticks before the recovery in `ℚ(√2)` and
+-- before the primitive-element search, then once per refinement and per coordinate.
+#guard match ticksOf (presentationM (throwTick 0) #[sqrt2.toAlgebraic, sqrt3.toAlgebraic]),
+    refinements #[sqrt2, sqrt3], ticksOf (exportRun #[sqrt2, sqrt3] 0) with
+  | some 2, some k, some n => 0 < k && n == 2 + k + 2 && stopsEach (exportRun #[sqrt2, sqrt3]) n
+  | _, _, _ => false
