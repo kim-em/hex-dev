@@ -24,7 +24,7 @@ run_meta do
     ("mixed-production-exhausted", q(∀ x : ℝ,
       x^2-(Hex.RCF.CertificationInputs.realAlgebraic.toReal+Real.sqrt 2)*x+
         Hex.RCF.CertificationInputs.realAlgebraic.toReal*Real.sqrt 2<0 → 1<x ∧ x<2),
-      false, "algebraic interval refinement budget exhausted"),
+      true, ""),
     ("mixed-zero-divisor", q(∀ x : ℝ, x^2 + Hex.RCF.CertificationInputs.realAlgebraic.toReal + 0 / (Real.sqrt 2 - Real.sqrt 2) > 0), false, "original closed divisor is zero"),
     ("false", q(∀ x : ℝ, x^2 < Real.sqrt 2), false, "universal sentence is false"),
     ("zero-divisor", q(∀ x : ℝ, x^2 + 0 / (Real.sqrt 2 - Real.sqrt 2) ≥ 0), false, "original closed divisor is zero")]

@@ -15,6 +15,7 @@ public meta import HexBerlekampZassenhaus.QuadraticNormRecover
 public meta import HexBerlekampZassenhausTheory.FactorTactic
 
 public meta import HexRealCoefficients.FieldCompile
+public meta import HexRealCoefficients.CommonPrepare
 public meta import HexRealCoefficients.Preparation
 public meta import HexRealCoefficients.Retry
 
@@ -407,273 +408,243 @@ private def oneQuantifier {n : Nat} (formula : RealFormula.Prenex n) :
   | .quant q (.matrix qf) => some (q, qf)
   | _ => none
 
+/-- The source data of each leaf, for `CommonPrepare`. -/
+private def SourcePlan.leaf (plan : SourcePlan) : CommonPrepare.Leaf :=
+  ⟨plan.anchorValue, plan.field, ZPoly.toRatPoly plan.sourcePolynomial, plan.sourceSquare⟩
+
+/-- Run `CommonPrepare` on the authenticated leaves, compile the source
+arithmetic into its recorded program, and quote the checked coordinates. The
+common field, its coordinates, the presentation table, the program values,
+the divisor checks and the fixed-field sentence are the core's; this function
+adds their quotations and proofs. -/
 private meta def coordinates (source : Reify.Source) (leafSources : Array Expr)
     (plans : Array SourcePlan) : MetaM Coefficients.Coordinates := do
-  let anchors := plans.map (·.anchorValue)
-  -- Several source coordinates may use the same selected generator. Search
-  -- once for each generator, then restore the original source order. Every
-  -- resulting coordinate still passes the polynomial and enclosure checks.
-  let distinct := anchors.foldl (fun seen anchor =>
-    if seen.contains anchor then seen else seen.push anchor) #[]
-  let common := profileit "rcf common field" (← getOptions) fun _ =>
-    (if distinct.size = 1 then
-      let generator := distinct[0]!.toAlgebraic
-      ⟨generator, #[generator.toQAdjoin]⟩
-    else QAdjoin.common (distinct.map RealAlgebraicNumber.toAlgebraic) : QAdjoin.Presentation)
-  unless common.entries.size == distinct.size do
-    throwError "rcf: common-field presentation failed"
-  unless common.generator.isReal do
-    throwError "rcf: common-field generator is not real"
-  let p := common.generator.p
-  let s := common.generator.rep.1.square
-  if hw : atomWitness p s then
-    if hp : (mahlerPrec p : Int) ≤ s.prec then
-      let pExpr : Q(ZPoly) ← FieldLiteral.zpolyExpr p
-      let sExpr : Q(DyadicSquare) ← FieldLiteral.squareExpr s
-      let hwExpr ← mkDecideProof (q(atomWitness $pExpr $sExpr) : Q(Prop))
-      let hpExpr ← mkDecideProof
-        (q((mahlerPrec $pExpr : Int) ≤ ($sExpr).prec) : Q(Prop))
-      let rootExpr ← mkAppM ``SimpleRoot.ofSquare #[pExpr, sExpr, hwExpr, hpExpr]
-      let mut coordinates : Array (PolyQuot p (SimpleRoot.ofSquare p s hw hp)) := #[]
-      for anchor in anchors do
-        let some index := distinct.idxOf? anchor |
-          throwError "rcf: source generator is missing from the common field"
-        let some entry := common.entries[index]? |
-          throwError "rcf: common-field coordinate count differs from its generators"
-        coordinates := coordinates.push (PolyQuot.ofSquare p s entry.coeffs hw hp)
-      let n := coordinates.size
-      let anchorCoordinates : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp) :=
-        fun i => coordinates[i.val]
-      let anchorExpr ← FieldLiteral.valuesExpr pExpr rootExpr anchorCoordinates
-      let fields : Fin n → DensePoly Rat := fun i => plans[i.val]!.field
-      let values : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp) :=
-        fun i => CommonPresentation.evalAt (fields i) (anchorCoordinates i)
-      let fieldEntries := plans.map (·.fieldExpr)
-      let fieldTy ← inferType fieldEntries[0]!
-      let fieldFn ← FieldLiteral.finiteExpr fieldTy fieldEntries fieldEntries[0]!
-      let valuesExpr ← withLocalDeclD `i (mkApp (mkConst ``Fin) (mkNatLit n))
-        fun i => do
-          let body ← mkAppM ``CommonPresentation.evalAt
-            #[mkApp fieldFn i, mkApp anchorExpr i]
-          mkLambdaFVars #[i] body
-      let sourcePolys := plans.map fun plan => ZPoly.toRatPoly plan.sourcePolynomial
-      let sourceSquares := plans.map (·.sourceSquare)
-      let mut sourcePExprs : Array Expr := #[]
-      let mut sourceSquareExprs : Array Expr := #[]
-      let mut sourceWitnesses : Array Expr := #[]
-      let mut sourcePrecisions : Array Expr := #[]
-      let mut selectedProofs : Array Expr := #[]
-      for i in [:n] do
-        let sourceP := plans[i]!.sourcePolynomial
-        let some sourceSquare := sourceSquares[i]? |
-          throwError "rcf: source square count differs from the coordinates"
-        let sourceSquareExpr : Q(DyadicSquare) ← FieldLiteral.squareExpr sourceSquare
-        let sourcePExpr : Q(ZPoly) ← match plans[i]!.kind with
-          | .radical radicand _ => do
-              unless sourceP == SquareRoot.polynomial radicand do
-                throwError "rcf: source radical has a different defining polynomial"
-              let nExpr : Q(ℕ) := mkNatLit radicand
-              pure q(SquareRoot.polynomial $nExpr)
-          | .root parameters _ => do
-              unless sourceP == RationalRoot.polynomial parameters.base parameters.degree do
-                throwError "rcf: source rational root has a different defining polynomial"
-              let (base, degree) ← rootArguments parameters
-              pure q(RationalRoot.polynomial $base $degree)
-          | .selected _ _ | .normalized _ _ => FieldLiteral.zpolyExpr sourceP
-        let sourceWitness ← mkDecideProof
-          (q(atomWitness $sourcePExpr $sourceSquareExpr) : Q(Prop))
-        let sourcePrecision ← mkDecideProof
-          (q((mahlerPrec $sourcePExpr : Int) ≤ ($sourceSquareExpr).prec) : Q(Prop))
-        let selected ← match plans[i]!.kind with
-          | .radical radicand aliasProof => do
-              let nExpr : Q(ℕ) := mkNatLit radicand
-              let hreal ← mkDecideProof
-                (q(($sourceSquareExpr).meetsRealAxis = true) : Q(Prop))
-              let hpositive ← Tactic.positiveLowerBound sourceSquareExpr
-              let selected ← mkAppM ``SquareRoot.selected
-                #[nExpr, sourceSquareExpr, sourceWitness, sourcePrecision,
-                  hreal, hpositive]
-              mkEqTrans selected aliasProof
-          | .root parameters aliasProof => do
-              let (base, degree) ← rootArguments parameters
-              let hn ← mkDecideProof (q($degree ≠ 0) : Q(Prop))
-              let hreal ← mkDecideProof
-                (q(($sourceSquareExpr).meetsRealAxis = true) : Q(Prop))
-              let hpositive ← Tactic.positiveLowerBound sourceSquareExpr
-              let selected ← mkAppM ``RationalRoot.selected
-                #[base, degree, hn, sourceSquareExpr,
-                  sourceWitness, sourcePrecision, hreal, hpositive]
-              mkEqTrans selected aliasProof
-          | .selected args _ => do
-              let sourceValue ← mkAppM ``Selected.real_toReal args
-              mkAppM ``Eq.symm #[sourceValue]
-          | .normalized selected _ => pure selected
-        sourcePExprs := sourcePExprs.push sourcePExpr
-        sourceSquareExprs := sourceSquareExprs.push sourceSquareExpr
-        sourceWitnesses := sourceWitnesses.push sourceWitness
-        sourcePrecisions := sourcePrecisions.push sourcePrecision
-        selectedProofs := selectedProofs.push selected
-      let sourcePFn ← FieldLiteral.finiteExpr (mkConst ``ZPoly) sourcePExprs sourcePExprs[0]!
-      let sourceSquareFn ← FieldLiteral.finiteExpr (mkConst ``DyadicSquare)
-        sourceSquareExprs sourceSquareExprs[0]!
-      let sourcePolyFn ← withLocalDeclD `i (mkApp (mkConst ``Fin) (mkNatLit n))
-        fun i => do
-          let body ← mkAppM ``ZPoly.toRatPoly #[mkApp sourcePFn i]
-          mkLambdaFVars #[i] body
-      let mut extras := []
-      for i in List.finRange n do
-        let some square := sourceSquares[i.val]? |
-          throwError "rcf: source square count differs from the coordinates"
-        extras := extras ++ [CommonPresentation.discSlack square (anchorCoordinates i)]
-      -- The actual native generator supplies field operations for search.
-      -- Source identities and finite guards do not quote this instance.
-      let _ : ZPoly.CheckedIrreducible p := common.generator.checked
-      let sourcePolyRuntime : Fin n → DensePoly Rat := fun i =>
-        (sourcePolys[i.val]?).getD (DensePoly.ofList [])
-      let sourceSquareRuntime : Fin n → DyadicSquare := fun i =>
-        (sourceSquares[i.val]?).getD s
-      let some table := FieldBuild.buildTable p s hw hp extras |
-        throwError "rcf: common-field source sign search failed"
-      unless CommonPresentation.checkPresentation hw hp table
-          sourcePolyRuntime sourceSquareRuntime anchorCoordinates do
-        throwError "rcf: common-field source presentation rejected"
-      let table ← FieldLiteral.prepareSigns table
-      let signTable ← FieldLiteral.signTableExpr pExpr rootExpr table
-      let checked ← mkAppM ``CommonPresentation.checkPresentation
-        #[hwExpr, hpExpr, signTable, sourcePolyFn, sourceSquareFn, anchorExpr]
-      let checkedGoal ← mkAppM ``Eq #[checked, mkConst ``Bool.true]
-      let checkedProof ← kernelDecide checkedGoal
-      let sourceValues ← FieldLiteral.finiteExpr (mkConst ``Real) leafSources leafSources[0]!
-      let finType := mkApp (mkConst ``Fin) (mkNatLit n)
-      let anchorReals := plans.map (·.anchorReal)
-      let anchorValues ← FieldLiteral.finiteExpr (mkConst ``Real)
-        anchorReals anchorReals[0]!
-      let hwGoal ← withLocalDeclD `i finType fun i => do
-        let pAt := mkApp sourcePFn i
-        let sAt := mkApp sourceSquareFn i
-        mkForallFVars #[i] (← mkAppM ``atomWitness #[pAt, sAt])
-      let hpGoal ← withLocalDeclD `i finType fun i => do
-        let pAt : Q(ZPoly) := mkApp sourcePFn i
-        let sAt : Q(DyadicSquare) := mkApp sourceSquareFn i
-        let body : Q(Prop) := q((mahlerPrec $pAt : Int) ≤ ($sAt).prec)
-        mkForallFVars #[i] body
-      let hwProof ← FieldLiteral.proveFinCases hwGoal sourceWitnesses
-      let hpProof ← FieldLiteral.proveFinCases hpGoal sourcePrecisions
-      let hpolyProof ← withLocalDeclD `i finType fun i => do
-        let pAt := mkApp sourcePFn i
-        let body ← mkAppM ``ZPoly.toRatPoly #[pAt]
-        let eq ← mkEqRefl body
-        mkLambdaFVars #[i] eq
-      let hselectedGoal ← withLocalDeclD `i finType fun i => do
-        let pAt := mkApp sourcePFn i
-        let sAt := mkApp sourceSquareFn i
-        let hwAt := mkApp hwProof i
-        let hpAt := mkApp hpProof i
-        let rep ← mkAppM ``Field.literalRep #[pAt, sAt, hwAt, hpAt]
-        let root ← mkAppM ``HexRootsTheory.RefinedIsolation.root #[rep]
-        let realPart ← mkAppM ``Complex.re #[root]
-        let valueAt := mkApp anchorValues i
-        let body ← mkAppM ``Eq #[realPart, valueAt]
-        mkForallFVars #[i] body
-      let hselectedProof ← FieldLiteral.proveFinCases hselectedGoal selectedProofs
-      let hvalueGoal ← withLocalDeclD `i finType fun i => do
-        let fieldAt := mkApp fieldFn i
-        let anchorAt := mkApp anchorValues i
-        let polynomial ← mkAppM ``LiteralSign.realPoly #[fieldAt]
-        let evaluated ← mkAppM ``Polynomial.eval #[anchorAt, polynomial]
-        let body ← mkAppM ``Eq #[evaluated, mkApp sourceValues i]
-        mkForallFVars #[i] body
-      let hvalueProof ← FieldLiteral.proveFinCases hvalueGoal
-        (plans.map (·.sourceProof))
-      let eqVal ← mkAppM ``CommonPresentation.checkPolynomials_sound
-        #[hwExpr, hpExpr, signTable, sourcePolyFn, sourceSquareFn, anchorExpr,
-          sourcePFn, hwProof, hpProof, hpolyProof, anchorValues,
-          hselectedProof, fieldFn, sourceValues, hvalueProof, checkedProof]
-      let leaf (e : Expr) : MetaM (Option (FieldCompile.Result p
-          (SimpleRoot.ofSquare p s hw hp))) := do
-        let some index := leafSources.idxOf? e | return none
-        if hindex : index < n then
-          let indexExpr ← mkAppM ``Fin.mk #[mkNatLit index,
-            ← mkDecideProof (← mkAppM ``LT.lt #[mkNatLit index, mkNatLit n])]
-          let proof ← mkAppM ``congrFun #[eqVal, indexExpr]
-          return some ⟨values ⟨index, hindex⟩, mkApp valuesExpr indexExpr, proof⟩
-        else throwError "rcf: source leaf index exceeds common coordinates"
-      let repExpr ← mkAppM ``Field.literalRep #[pExpr, sExpr, hwExpr, hpExpr]
-      let hrepExpr ← mkAppM ``Field.literalRep_mk #[pExpr, sExpr, hwExpr, hpExpr]
-      let hrealExpr ← mkDecideProof (q(($sExpr).meetsRealAxis = true) : Q(Prop))
-      let hrExpr ← mkAppM ``Field.literalRep_real
-        #[pExpr, sExpr, hwExpr, hpExpr, hrealExpr]
-      let nonzero (value : FieldCompile.Result p (SimpleRoot.ofSquare p s hw hp)) :
-          MetaM Expr := do
-        let some table := FieldBuild.buildTable p s hw hp [value.value] |
-          throwError "rcf: original divisor sign production failed"
-        let some observed := table.lookup? value.value |
-          throwError "rcf: original divisor sign is missing"
-        if observed == 0 then throwError Hex.RCF.Reify.zeroDivisor
-        let table ← FieldLiteral.prepareSigns table
-        let tableExpr ← FieldLiteral.signTableExpr pExpr rootExpr table
-        let check ← mkAppM ``Field.checkSignTable
-          #[pExpr, sExpr, hwExpr, hpExpr, tableExpr]
-        let checked ← kernelDecide (← mkEq check q(true))
-        let lookup ← mkAppM ``LiteralSign.Table.lookup? #[tableExpr, value.expression]
-        let hit ← mkDecideProof (← mkEq lookup (← mkAppM ``Option.some #[mkIntLit observed]))
-        let hn ← mkDecideProof (← mkAppM ``Ne #[mkIntLit observed, mkIntLit 0])
-        mkAppM ``FieldTransport.nonzero
-          #[tableExpr, checked, value.expression, mkIntLit observed, hit, hn]
-      let nonzero ← FieldCompile.memoNonzero repExpr nonzero
-      let mut divisorProofs : Array Expr := #[]
-      let mut divisorValues := []
-      let mut divisorExpressions : Array Expr := #[]
-      let mut divisorIdentities : Array Expr := #[]
-      for divisor in source.divisors do
-        let (lowered, equality) ← Reify.lowerWithProof #[] divisor
-        let compiled ← FieldCompile.compileGuarded pExpr rootExpr repExpr hrepExpr hrExpr leaf nonzero lowered
-        let originalProof ← mkEqTrans compiled.proof (← mkEqSymm equality)
-        let coordinateValue : Q(ℝ) ← mkAppM ``Field.value #[repExpr, compiled.expression]
-        let divisorQ : Q(ℝ) ← pure divisor
-        let equality : Q($coordinateValue = $divisorQ) ← pure originalProof
-        let nonvanishing : Q($coordinateValue ≠ 0) ← nonzero compiled
-        let proof := q(fun h : $divisorQ = 0 => $nonvanishing (Eq.trans $equality h))
-        divisorProofs := divisorProofs.push proof
-        divisorValues := divisorValues ++ [compiled.value]
-        divisorExpressions := divisorExpressions.push compiled.expression
-        divisorIdentities := divisorIdentities.push originalProof
-      let mut compiled : Array (FieldCompile.Result p
-          (SimpleRoot.ofSquare p s hw hp)) := #[]
-      for coefficient in source.coefficients do
-        compiled := compiled.push (← FieldCompile.compileGuarded pExpr rootExpr repExpr hrepExpr hrExpr
-          leaf nonzero coefficient)
-      let m := compiled.size
-      let targetValues : Fin m → PolyQuot p (SimpleRoot.ofSquare p s hw hp) :=
-        fun i => compiled[i.val].value
-      let targetEntries := compiled.map (·.expression)
-      let fieldType ← mkAppM ``PolyQuot #[pExpr, rootExpr]
-      let zeroExpr := mkApp3 (mkConst ``PolyQuot.ofRat) pExpr rootExpr q((0 : Rat))
-      let targetExpr ← FieldLiteral.finiteExpr fieldType targetEntries zeroExpr
-      let formula ← FieldRuntime.evalFormula m source.formula
-      let some (quantifier, qf) := oneQuantifier formula |
-        throwError "rcf: expected one real quantifier over a matrix"
-      let formulaWhnf ← whnf source.formula
-      let matrixExpr ← whnf formulaWhnf.getAppArgs.back!
-      let qfExpr := matrixExpr.getAppArgs.back!
-      let targetFin := mkApp (mkConst ``Fin) (mkNatLit m)
-      let targetEqGoal ← withLocalDeclD `i targetFin fun i => do
-        let interpreted ← mkAppM ``Field.value #[repExpr, mkApp targetExpr i]
-        mkForallFVars #[i] (← mkEq interpreted (mkApp source.valuation i))
-      let pointwise ← FieldLiteral.proveFinCases targetEqGoal (compiled.map (·.proof))
-      let eqVal ← mkAppM ``funext #[pointwise]
-      let close (expression : Expr) : MetaM Expr := do
-        instantiateMVars expression
-      return {
-        source, polynomial := p, square := s, witness := hw, precision := hp,
-        checked := common.generator.checked, arity := m, values := targetValues,
-        formula := qf, quantifier, polynomialExpr := pExpr, rootExpr,
-        valuesExpr := ← close targetExpr, formulaExpr := qfExpr,
-        valuationProof := ← close eqVal, divisorProofs,
-        divisors := divisorValues, divisorExpressions, divisorIdentities
-      }
-    else throwError "rcf: common square has insufficient precision"
-  else throwError "rcf: common square failed its root witness"
+  let leafData := plans.map (·.leaf)
+  let prepared := profileit "rcf common field" (← getOptions) fun _ =>
+    CommonPrepare.prepare leafData
+  let .ok c := prepared |
+    throwError "rcf: common-field source presentation rejected"
+  let p := c.p
+  let s := c.s
+  let hw := c.hw
+  let hp := c.hp
+  let _ : ZPoly.CheckedIrreducible p := c.checked
+  let pExpr : Q(ZPoly) ← FieldLiteral.zpolyExpr p
+  let sExpr : Q(DyadicSquare) ← FieldLiteral.squareExpr s
+  let hwExpr ← mkDecideProof (q(atomWitness $pExpr $sExpr) : Q(Prop))
+  let hpExpr ← mkDecideProof
+    (q((mahlerPrec $pExpr : Int) ≤ ($sExpr).prec) : Q(Prop))
+  let rootExpr ← mkAppM ``SimpleRoot.ofSquare #[pExpr, sExpr, hwExpr, hpExpr]
+  let n := plans.size
+  let anchorCoordinates : Fin n → PolyQuot p (SimpleRoot.ofSquare p s hw hp) :=
+    fun i => FieldProgram.get c.coordinates i
+  let anchorExpr ← FieldLiteral.valuesExpr pExpr rootExpr anchorCoordinates
+  let leafValues := c.values leafData
+  let fieldEntries := plans.map (·.fieldExpr)
+  let fieldTy ← inferType fieldEntries[0]!
+  let fieldFn ← FieldLiteral.finiteExpr fieldTy fieldEntries fieldEntries[0]!
+  let valuesExpr ← withLocalDeclD `i (mkApp (mkConst ``Fin) (mkNatLit n))
+    fun i => do
+      let body ← mkAppM ``CommonPresentation.evalAt
+        #[mkApp fieldFn i, mkApp anchorExpr i]
+      mkLambdaFVars #[i] body
+  let mut sourcePExprs : Array Expr := #[]
+  let mut sourceSquareExprs : Array Expr := #[]
+  let mut sourceWitnesses : Array Expr := #[]
+  let mut sourcePrecisions : Array Expr := #[]
+  let mut selectedProofs : Array Expr := #[]
+  for plan in plans do
+    let sourceP := plan.sourcePolynomial
+    let sourceSquareExpr : Q(DyadicSquare) ← FieldLiteral.squareExpr plan.sourceSquare
+    let sourcePExpr : Q(ZPoly) ← match plan.kind with
+      | .radical radicand _ => do
+          unless sourceP == SquareRoot.polynomial radicand do
+            throwError "rcf: source radical has a different defining polynomial"
+          let nExpr : Q(ℕ) := mkNatLit radicand
+          pure q(SquareRoot.polynomial $nExpr)
+      | .root parameters _ => do
+          unless sourceP == RationalRoot.polynomial parameters.base parameters.degree do
+            throwError "rcf: source rational root has a different defining polynomial"
+          let (base, degree) ← rootArguments parameters
+          pure q(RationalRoot.polynomial $base $degree)
+      | .selected _ _ | .normalized _ _ => FieldLiteral.zpolyExpr sourceP
+    let sourceWitness ← mkDecideProof
+      (q(atomWitness $sourcePExpr $sourceSquareExpr) : Q(Prop))
+    let sourcePrecision ← mkDecideProof
+      (q((mahlerPrec $sourcePExpr : Int) ≤ ($sourceSquareExpr).prec) : Q(Prop))
+    let selected ← match plan.kind with
+      | .radical radicand aliasProof => do
+          let nExpr : Q(ℕ) := mkNatLit radicand
+          let hreal ← mkDecideProof
+            (q(($sourceSquareExpr).meetsRealAxis = true) : Q(Prop))
+          let hpositive ← Tactic.positiveLowerBound sourceSquareExpr
+          let selected ← mkAppM ``SquareRoot.selected
+            #[nExpr, sourceSquareExpr, sourceWitness, sourcePrecision,
+              hreal, hpositive]
+          mkEqTrans selected aliasProof
+      | .root parameters aliasProof => do
+          let (base, degree) ← rootArguments parameters
+          let hn ← mkDecideProof (q($degree ≠ 0) : Q(Prop))
+          let hreal ← mkDecideProof
+            (q(($sourceSquareExpr).meetsRealAxis = true) : Q(Prop))
+          let hpositive ← Tactic.positiveLowerBound sourceSquareExpr
+          let selected ← mkAppM ``RationalRoot.selected
+            #[base, degree, hn, sourceSquareExpr,
+              sourceWitness, sourcePrecision, hreal, hpositive]
+          mkEqTrans selected aliasProof
+      | .selected args _ => do
+          let sourceValue ← mkAppM ``Selected.real_toReal args
+          mkAppM ``Eq.symm #[sourceValue]
+      | .normalized selected _ => pure selected
+    sourcePExprs := sourcePExprs.push sourcePExpr
+    sourceSquareExprs := sourceSquareExprs.push sourceSquareExpr
+    sourceWitnesses := sourceWitnesses.push sourceWitness
+    sourcePrecisions := sourcePrecisions.push sourcePrecision
+    selectedProofs := selectedProofs.push selected
+  let sourcePFn ← FieldLiteral.finiteExpr (mkConst ``ZPoly) sourcePExprs sourcePExprs[0]!
+  let sourceSquareFn ← FieldLiteral.finiteExpr (mkConst ``DyadicSquare)
+    sourceSquareExprs sourceSquareExprs[0]!
+  let sourcePolyFn ← withLocalDeclD `i (mkApp (mkConst ``Fin) (mkNatLit n))
+    fun i => do
+      let body ← mkAppM ``ZPoly.toRatPoly #[mkApp sourcePFn i]
+      mkLambdaFVars #[i] body
+  let table ← FieldLiteral.prepareSigns c.table
+  let signTable ← FieldLiteral.signTableExpr pExpr rootExpr table
+  let checked ← mkAppM ``CommonPresentation.checkPresentation
+    #[hwExpr, hpExpr, signTable, sourcePolyFn, sourceSquareFn, anchorExpr]
+  let checkedGoal ← mkAppM ``Eq #[checked, mkConst ``Bool.true]
+  let checkedProof ← kernelDecide checkedGoal
+  let sourceValues ← FieldLiteral.finiteExpr (mkConst ``Real) leafSources leafSources[0]!
+  let finType := mkApp (mkConst ``Fin) (mkNatLit n)
+  let anchorReals := plans.map (·.anchorReal)
+  let anchorValues ← FieldLiteral.finiteExpr (mkConst ``Real)
+    anchorReals anchorReals[0]!
+  let hwGoal ← withLocalDeclD `i finType fun i => do
+    let pAt := mkApp sourcePFn i
+    let sAt := mkApp sourceSquareFn i
+    mkForallFVars #[i] (← mkAppM ``atomWitness #[pAt, sAt])
+  let hpGoal ← withLocalDeclD `i finType fun i => do
+    let pAt : Q(ZPoly) := mkApp sourcePFn i
+    let sAt : Q(DyadicSquare) := mkApp sourceSquareFn i
+    let body : Q(Prop) := q((mahlerPrec $pAt : Int) ≤ ($sAt).prec)
+    mkForallFVars #[i] body
+  let hwProof ← FieldLiteral.proveFinCases hwGoal sourceWitnesses
+  let hpProof ← FieldLiteral.proveFinCases hpGoal sourcePrecisions
+  let hpolyProof ← withLocalDeclD `i finType fun i => do
+    let pAt := mkApp sourcePFn i
+    let body ← mkAppM ``ZPoly.toRatPoly #[pAt]
+    let eq ← mkEqRefl body
+    mkLambdaFVars #[i] eq
+  let hselectedGoal ← withLocalDeclD `i finType fun i => do
+    let pAt := mkApp sourcePFn i
+    let sAt := mkApp sourceSquareFn i
+    let hwAt := mkApp hwProof i
+    let hpAt := mkApp hpProof i
+    let rep ← mkAppM ``Field.literalRep #[pAt, sAt, hwAt, hpAt]
+    let root ← mkAppM ``HexRootsTheory.RefinedIsolation.root #[rep]
+    let realPart ← mkAppM ``Complex.re #[root]
+    let valueAt := mkApp anchorValues i
+    let body ← mkAppM ``Eq #[realPart, valueAt]
+    mkForallFVars #[i] body
+  let hselectedProof ← FieldLiteral.proveFinCases hselectedGoal selectedProofs
+  let hvalueGoal ← withLocalDeclD `i finType fun i => do
+    let fieldAt := mkApp fieldFn i
+    let anchorAt := mkApp anchorValues i
+    let polynomial ← mkAppM ``LiteralSign.realPoly #[fieldAt]
+    let evaluated ← mkAppM ``Polynomial.eval #[anchorAt, polynomial]
+    let body ← mkAppM ``Eq #[evaluated, mkApp sourceValues i]
+    mkForallFVars #[i] body
+  let hvalueProof ← FieldLiteral.proveFinCases hvalueGoal
+    (plans.map (·.sourceProof))
+  let eqVal ← mkAppM ``CommonPresentation.checkPolynomials_sound
+    #[hwExpr, hpExpr, signTable, sourcePolyFn, sourceSquareFn, anchorExpr,
+      sourcePFn, hwProof, hpProof, hpolyProof, anchorValues,
+      hselectedProof, fieldFn, sourceValues, hvalueProof, checkedProof]
+  let leaf (e : Expr) : MetaM (Option (Nat × FieldCompile.Result p
+      (SimpleRoot.ofSquare p s hw hp))) := do
+    let some index := leafSources.idxOf? e | return none
+    let indexExpr ← mkAppM ``Fin.mk #[mkNatLit index,
+      ← mkDecideProof (← mkAppM ``LT.lt #[mkNatLit index, mkNatLit n])]
+    let proof ← mkAppM ``congrFun #[eqVal, indexExpr]
+    return some (index, ⟨FieldProgram.get leafValues index, mkApp valuesExpr indexExpr, proof⟩)
+  let repExpr ← mkAppM ``Field.literalRep #[pExpr, sExpr, hwExpr, hpExpr]
+  let hrepExpr ← mkAppM ``Field.literalRep_mk #[pExpr, sExpr, hwExpr, hpExpr]
+  let hrealExpr ← mkDecideProof (q(($sExpr).meetsRealAxis = true) : Q(Prop))
+  let hrExpr ← mkAppM ``Field.literalRep_real
+    #[pExpr, sExpr, hwExpr, hpExpr, hrealExpr]
+  -- The core has checked that the value is nonzero; the singleton sign table
+  -- always exists on a real field and records it.
+  let nonzero (value : FieldCompile.Result p (SimpleRoot.ofSquare p s hw hp)) :
+      MetaM Expr := do
+    let (table, observed) := c.signEntry value.value
+    let table ← FieldLiteral.prepareSigns table
+    let tableExpr ← FieldLiteral.signTableExpr pExpr rootExpr table
+    let check ← mkAppM ``Field.checkSignTable
+      #[pExpr, sExpr, hwExpr, hpExpr, tableExpr]
+    let checked ← kernelDecide (← mkEq check q(true))
+    let lookup ← mkAppM ``LiteralSign.Table.lookup? #[tableExpr, value.expression]
+    let hit ← mkDecideProof (← mkEq lookup (← mkAppM ``Option.some #[mkIntLit observed]))
+    let hn ← mkDecideProof (← mkAppM ``Ne #[mkIntLit observed, mkIntLit 0])
+    mkAppM ``FieldTransport.nonzero
+      #[tableExpr, checked, value.expression, mkIntLit observed, hit, hn]
+  let nonzero ← FieldCompile.memoNonzero repExpr nonzero
+  let mut lowered : Array (Expr × Expr) := #[]
+  for divisor in source.divisors do
+    lowered := lowered.push (← Reify.lowerWithProof #[] divisor)
+  -- Original divisors are compiled first and checked as soon as each is
+  -- compiled, so a zero divisor is reported before any coefficient's guards.
+  let (results, _, programValues) ← FieldCompile.compileProgram pExpr rootExpr repExpr
+    hrepExpr hrExpr leafValues leaf nonzero (lowered.map (·.1) ++ source.coefficients)
+    fun i result => do
+      if i < lowered.size && Decidable.decide (result.value = 0) then
+        throwError Hex.RCF.Reify.zeroDivisor
+  let divisorResults := results.extract 0 lowered.size
+  let coefficientResults := results.extract lowered.size results.size
+  let coefficientNodes := coefficientResults.map (·.2)
+  let m := coefficientNodes.size
+  let formula ← FieldRuntime.evalFormula m source.formula
+  let some (quantifier, qf) := oneQuantifier formula |
+    throwError "rcf: expected one real quantifier over a matrix"
+  let .ok input := c.input programValues coefficientNodes (divisorResults.map (·.2)).toList
+      qf quantifier |
+    throwError Hex.RCF.Reify.zeroDivisor
+  let mut divisorProofs : Array Expr := #[]
+  let mut divisorExpressions : Array Expr := #[]
+  let mut divisorIdentities : Array Expr := #[]
+  for ((compiled, _), divisor, equality) in divisorResults.zip (source.divisors.zip
+      (lowered.map (·.2))) do
+    let originalProof ← mkEqTrans compiled.proof (← mkEqSymm equality)
+    let coordinateValue : Q(ℝ) ← mkAppM ``Field.value #[repExpr, compiled.expression]
+    let divisorQ : Q(ℝ) ← pure divisor
+    let equality : Q($coordinateValue = $divisorQ) ← pure originalProof
+    let nonvanishing : Q($coordinateValue ≠ 0) ← nonzero compiled
+    let proof := q(fun h : $divisorQ = 0 => $nonvanishing (Eq.trans $equality h))
+    divisorProofs := divisorProofs.push proof
+    divisorExpressions := divisorExpressions.push compiled.expression
+    divisorIdentities := divisorIdentities.push originalProof
+  let targetEntries := coefficientResults.map (·.1.expression)
+  let fieldType ← mkAppM ``PolyQuot #[pExpr, rootExpr]
+  let zeroExpr := mkApp3 (mkConst ``PolyQuot.ofRat) pExpr rootExpr q((0 : Rat))
+  let targetExpr ← FieldLiteral.finiteExpr fieldType targetEntries zeroExpr
+  let formulaWhnf ← whnf source.formula
+  let matrixExpr ← whnf formulaWhnf.getAppArgs.back!
+  let qfExpr := matrixExpr.getAppArgs.back!
+  let targetFin := mkApp (mkConst ``Fin) (mkNatLit m)
+  let targetEqGoal ← withLocalDeclD `i targetFin fun i => do
+    let interpreted ← mkAppM ``Field.value #[repExpr, mkApp targetExpr i]
+    mkForallFVars #[i] (← mkEq interpreted (mkApp source.valuation i))
+  let pointwise ← FieldLiteral.proveFinCases targetEqGoal (coefficientResults.map (·.1.proof))
+  let eqVal ← mkAppM ``funext #[pointwise]
+  let close (expression : Expr) : MetaM Expr := do
+    instantiateMVars expression
+  return {
+    source, polynomial := p, square := s, witness := hw, precision := hp,
+    checked := c.checked, arity := m, values := input.values,
+    formula := qf, quantifier, polynomialExpr := pExpr, rootExpr,
+    valuesExpr := ← close targetExpr, formulaExpr := qfExpr,
+    valuationProof := ← close eqVal, divisorProofs,
+    divisors := input.divisors, divisorExpressions, divisorIdentities
+  }
 
 private meta def prepareField (source : Reify.Source) (leafSources : Array Expr)
     (plans : Array SourcePlan) : MetaM Coefficients.Environment := do

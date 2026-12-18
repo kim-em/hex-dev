@@ -113,6 +113,18 @@ private partial def castGuards (e : Expr) : ScanM Unit := do
 /-- Lowered results of converted values, shared by every nested lowering. -/
 private abbrev LowerM := StateRefT (Array Expr) (StateRefT (Std.HashMap ExprStructEq Expr) MetaM)
 
+/-- Whether `e` has a subterm that is one of the registered whole subjects. -/
+private def mentionsRegistered (registered : Array Expr) (e : Expr) : MetaM Bool := do
+  if registered.isEmpty then return false
+  let found ← IO.mkRef false
+  Meta.forEachExpr' e fun s => do
+    if ← found.get then return false
+    if ← registered.anyM (Registration.sameSubject s) then
+      found.set true
+      return false
+    return true
+  found.get
+
 /-- Lower visible rational and checked algebraic constructors using their
 proved interpretations, preserving exact registered whole subjects. A converted
 value is lowered once: `Conversion.step?` rebuilds its operands as fresh nodes,
@@ -123,6 +135,23 @@ private partial def lowerGo (registered : Array Expr) (source : Expr) : LowerM E
     if ← registered.anyM (fun value => liftM (Registration.sameSubject e value)) then
       return .done e
     if ← isProof e then return .done e
+    -- `c ^ 0 = 1` whatever `c` is (`pow_zero`), so a closed base under a
+    -- literal zero exponent is pruned before leaf collection and is never
+    -- evaluated. Its original divisors were inventoried before lowering. A base
+    -- with a registered subject is kept, so the handler that encloses that
+    -- subject still sees its occurrence.
+    if isClosed e && e.isAppOfArity ``HPow.hPow 6 then
+      let args := e.getAppArgs
+      if (← isReal args[4]!) && (← isNatExponent args[5]!) &&
+          (← natExponent? args[5]!) == some 0 &&
+          !(← liftM (mentionsRegistered registered args[4]!)) then
+        let base : Q(ℝ) := args[4]!
+        let exponent : Q(ℕ) := args[5]!
+        if ← isDefEq e q($base ^ $exponent) then
+          -- The general law, since the checked equality may rewrite inside
+          -- the base before it reaches this power.
+          modify (·.push q(@pow_zero ℝ _))
+          return .done q((1 : ℝ))
     if let some (value, proof) ← Conversion.step? e then
       let expected ← mkAppM ``Eq #[e, value]
       unless ← isDefEq (← inferType proof) expected do
