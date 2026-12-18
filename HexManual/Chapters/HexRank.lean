@@ -317,12 +317,15 @@ The `rank` tactic closes `M.rank = r`, `r = M.rank`, `M.rank ≤ r` and
 definitions, whose entries are closed integer or rational expressions that
 evaluate to numerals. It produces a {name Hex.Matrix.RankWitness}`RankWitness`
 at elaboration time, after scaling rational rows to integer rows. By default
-the kernel evaluates the packed checker `checkRankListPacked`, whose dot
-products use one multiplication on Kronecker-packed rows, and derives
+the kernel evaluates the packed checker `checkRankListPacked`, which computes
+dot products on Kronecker-packed rows (one packed multiplication for each
+modular dot product, four for each signed integer one), and derives
 {name Hex.Matrix.checkRankList}`checkRankList` from it; `rank -packing`
 evaluates `checkRankList` directly. Either way
 {name HexMatrixTheory.rank_eq_of_checkList}`rank_eq_of_checkList` gives the
-rank.
+rank; for a rational matrix,
+{name HexMatrixTheory.rank_eq_of_scaledRows}`rank_eq_of_scaledRows` transfers
+it from the scaled integer rows.
 
 ```lean
 example :
@@ -357,7 +360,7 @@ integer would not bound the rank in characteristic zero.
 passing check into the rank over a characteristic-zero domain containing a
 root `x` of `f`, given a homomorphism to a nontrivial commutative ring in which
 the modulus vanishes. For the quadratic carrier that domain is `Zsqrtd d`
-itself. A number field has no homomorphism to a ring of positive
+itself. A number field has no homomorphism to a nontrivial ring of positive
 characteristic, so the number-field handler applies the theorem to the
 integral quotient `ℤ[X]/(f)` and transfers the rank to the field along its
 injective embedding, which irreducibility and primitivity of `f` provide. The
