@@ -22,6 +22,7 @@ public import HexNumberField.Order
 public import HexNumberField.Radical
 
 public import HexNumberField.RealSign
+public import HexNumberField.Ticked
 
 public section
 

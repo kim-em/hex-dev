@@ -112,7 +112,16 @@ open Ticked
 
 variable {m : Type → Type} [Monad m]
 
-/-- `coarseGraeffeLoop` with `tick` before each Graeffe level. -/
+/-- `graeffe` with `tick` before each output coefficient's convolution. -/
+@[expose] def graeffeM (tick : m Unit) (bits : Nat) (cs : Array CoeffBall) :
+    m {r : Array CoeffBall // r = graeffe bits cs} := do
+  let r ← Ticked.arrayMap tick (fun k =>
+    if k = 0 then graeffeEven bits cs 0
+    else CoeffBall.sub bits (graeffeEven bits cs k) (graeffeOdd bits cs (k - 1)))
+    (Array.range cs.size)
+  pure ⟨r.1, by rw [r.2, graeffe]⟩
+
+/-- `coarseGraeffeLoop` with `tick` before each Graeffe level and through `graeffeM`. -/
 @[expose] def coarseGraeffeLoopM (tick : m Unit) (bits : Nat) :
     (rounds : Nat) → (cs : Array CoeffBall) → (rlo rhi : Dyadic) →
       m {b : Bool // b = coarseGraeffeLoop bits rounds cs rlo rhi}
@@ -123,8 +132,9 @@ variable {m : Type → Type} [Monad m]
       pure ⟨false, by simp [coarseGraeffeLoop, h, hc]⟩
     else do
       tick
-      let r ← coarseGraeffeLoopM tick bits rounds (graeffe bits cs) (rlo * rlo) (rhi * rhi)
-      pure ⟨r.1, by simp [coarseGraeffeLoop, h, hc, r.2]⟩
+      let g ← graeffeM tick bits cs
+      let r ← coarseGraeffeLoopM tick bits rounds g.1 (rlo * rlo) (rhi * rhi)
+      pure ⟨r.1, by simp [coarseGraeffeLoop, h, hc, r.2, g.2]⟩
 
 /-- `coarseRootFree` on the Taylor shift `cs` of `p` to the centre of `s`. -/
 @[expose] def coarseRootFreeAtM (tick : m Unit) (p : ZPoly) (s : DyadicSquare)
@@ -431,5 +441,78 @@ end IsolationLoop
     m {r : Option (Array (DyadicRootIsolation p)) //
       r = p.isolateComplexRoots? h atom_prec strategy} :=
   ZPoly.isolateWithM? tick p h atom_prec Seed.approx strategy
+
+namespace Ticked
+
+/-- `l.foldl f b` with `tick` before each element. -/
+@[expose] def listFoldl {α β : Type} (tick : m Unit) (f : β → α → β) :
+    (l : List α) → (b : β) → m {r : β // r = l.foldl f b}
+  | [], b => pure ⟨b, rfl⟩
+  | a :: l, b => do
+    tick
+    let r ← listFoldl tick f l (f b a)
+    pure ⟨r.1, r.2⟩
+
+end Ticked
+
+/-- `taylor`, as its compiled implementation `taylorInt`, with `tick` before each
+synthetic-division pass. -/
+@[expose] def taylorM (tick : m Unit) (p : ZPoly) (z : GaussDyadic) :
+    m {r : Array GaussDyadic // r = taylor p z} := do
+  let e := Nat.max (Taylor.dyadicExp z.1) (Taylor.dyadicExp z.2)
+  let r ← Ticked.listFoldl tick
+    (Taylor.intPass p.size (Taylor.scaleInt z.1 e, Taylor.scaleInt z.2 e))
+    (List.range p.size) (Taylor.intInit p e)
+  tick
+  pure ⟨Taylor.unscaleAll p.size e r.1, by rw [← taylorInt_eq, taylorInt, r.2]⟩
+
+/-- `TaylorShift.compute` through `taylorM`. -/
+@[expose] def TaylorShift.computeM (tick : m Unit) (p : ZPoly) (center : GaussDyadic) :
+    m {s : TaylorShift p center // s = TaylorShift.compute p center} := do
+  let r ← taylorM tick p center
+  pure ⟨⟨r.1, r.2⟩, Subsingleton.elim _ _⟩
+
+/-- `TaylorShift.combinedWitnessCheck` with `tick` between its soft and exact tests. -/
+@[expose] def TaylorShift.combinedWitnessCheckM {p : ZPoly} (tick : m Unit) (s : DyadicSquare)
+    (shift : TaylorShift p s.center) (k : Nat) :
+    m {b : Bool // b = shift.combinedWitnessCheck s k} :=
+  if h : s.prec < 32 then
+    if hw : TaylorShift.witnessCheck s shift k = true then
+      pure ⟨true, by simp [TaylorShift.combinedWitnessCheck, h, hw]⟩
+    else do
+      tick
+      pure ⟨shift.softWitnessCheck s k, by simp [TaylorShift.combinedWitnessCheck, h, hw]⟩
+  else
+    if hw : shift.softWitnessCheck s k = true then
+      pure ⟨true, by simp [TaylorShift.combinedWitnessCheck, h, hw]⟩
+    else do
+      tick
+      pure ⟨TaylorShift.witnessCheck s shift k, by
+        simp [TaylorShift.combinedWitnessCheck, h, hw]⟩
+
+/-- `certifyAtom?` through `TaylorShift.computeM`, with a tick before each witness test. -/
+@[expose] def certifyAtomM? (tick : m Unit) (p : ZPoly) (s : DyadicSquare) :
+    m {r : Option (DyadicRootIsolation p) // r = certifyAtom? p s} := do
+  let sh ← TaylorShift.computeM tick p s.center
+  tick
+  if hnk : sh.1.nkWitnessCheck s = true then
+    pure ⟨some ⟨s, .nk (by simpa only [nkWitness, TaylorShift.nkWitnessCheck_eq] using hnk)⟩, by
+      have h := hnk; rw [sh.2] at h
+      unfold certifyAtom?; simp only [h, dite_true]⟩
+  else do
+    tick
+    let c ← TaylorShift.combinedWitnessCheckM tick s sh.1 1
+    if hp : c.1 = true then
+      pure ⟨some ⟨s, .pellet (by
+        have h := hp; rw [c.2] at h
+        simpa only [witness, TaylorShift.combinedWitnessCheck_eq] using h)⟩, by
+        have h := hnk; rw [sh.2] at h
+        have h' := hp; rw [c.2, sh.2] at h'
+        unfold certifyAtom?; simp only [h, h', dite_true, dite_false, Bool.false_eq_true]⟩
+    else
+      pure ⟨none, by
+        have h := hnk; rw [sh.2] at h
+        have h' := hp; rw [c.2, sh.2] at h'
+        unfold certifyAtom?; simp only [h, h', dite_false, Bool.false_eq_true]⟩
 
 end Hex
