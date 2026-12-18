@@ -15,7 +15,7 @@ public meta section
 
 namespace Hex.RealFormula.Reify
 
-open Lean Meta
+open Lean Meta Qq
 
 inductive BooleanOp where
   | and | or | imp | iff
@@ -109,6 +109,68 @@ private def withReals (names : Array Name) (k : Array Expr → ReifyM α) : Reif
   | .error e => abort e
   | .ok (a, state) => set state; return a
 
+/-- The valuation of the empty scope. -/
+def emptyValuation : Expr := q((Fin.elim0 : Fin 0 → ℝ))
+
+/-- The valuation `append ρ x` of a scope of `width + 1` coordinates, from the valuation `ρ` of
+its first `width`. The width is a literal, so no width is a nested `+ 1` term. -/
+def appendAt (width : Nat) (ρ x : Expr) : Expr :=
+  mkApp3 (mkConst ``append) (mkNatLit width) ρ x
+
+/-- The valuation used while closing binders follows the public append convention. -/
+def valuation (scope : Array Expr) : MetaM Expr := do
+  let mut ρ := emptyValuation
+  for h : i in [:scope.size] do ρ := appendAt i ρ scope[i]
+  return ρ
+
+/-- The valuation of `scope`, built once per scope by extending the valuation of its longest
+prefix already built, so the valuations of a chain of scopes share their common prefix and each
+scope adds one `append`. A scope opened by `collect` has a local definition for its valuation,
+registered when the scope is opened, and that local is returned. Otherwise the result is
+definitionally `valuation scope`, and syntactically so when no prefix has a local. Like every
+cache keyed by `scopeKey`, this relies on scopes extending by pushing fresh binders, so that a
+prefix's size and last coordinate determine it. The cache is taken out of the state while it is
+extended, so that it is updated in place. -/
+def scopeValuation (scope : Array Expr) : ReifyM Expr := do
+  let key (k : Nat) : ScopeKey := (k, if k = 0 then none else scope[k - 1]?.map (·.fvarId!))
+  if let some ρ := (← get).valuations[key scope.size]? then return ρ
+  let mut valuations ← modifyGet fun s => (s.valuations, { s with valuations := {} })
+  let mut k := scope.size
+  let mut ρ := emptyValuation
+  repeat
+    if k = 0 then break
+    k := k - 1
+    if let some base := valuations[key k]? then ρ := base; break
+  for h : i in [k:scope.size] do
+    ρ := appendAt i ρ scope[i]
+    valuations := valuations.insert (key (i + 1)) ρ
+  modify fun s => { s with valuations }
+  return ρ
+
+/-- The type `Fin width → ℝ` of a valuation of `width` coordinates. -/
+def valuationType (width : Nat) : Expr :=
+  mkForall `i .default (mkApp (mkConst ``Fin) (mkNatLit width)) (mkConst ``Real)
+
+/-- Run `k` with one local definition for the valuation of the scope that a run of binders
+`xs` opens: `append` of `base`, the valuation of the `width` coordinates before the run, at each
+binder in turn. It is registered as that scope's valuation, so the scope's proofs mention its
+valuation as one local. `closeRun` binds the local of the scope below the last binder of the run
+it closes, which may span several runs that `collect` opened. -/
+def withValuation (width : Nat) (base : Expr) (xs : Array Expr) (k : ReifyM α) : ReifyM α := do
+  if xs.isEmpty then return ← k
+  let mut chain := base
+  for h : i in [:xs.size] do chain := appendAt (width + i) chain xs[i]
+  let id ← mkFreshFVarId
+  let lctx := (← getLCtx).mkLetDecl id `ρ (valuationType (width + xs.size)) chain
+  modify fun s => { s with
+    valuations := s.valuations.insert (width + xs.size, xs.back?.map (·.fvarId!)) (.fvar id) }
+  let state ← get
+  have : Inhabited (Except Error (α × State)) := ⟨.error (.internal "no valuation local")⟩
+  let outcome ← liftM <| withLCtx lctx (← getLocalInstances) do (k.run state).run
+  match outcome with
+  | .error e => abort e
+  | .ok (a, state) => set state; return a
+
 /-- The real quantifiers directly below the binder of a real quantifier, whose body is `body`:
 the run continues through `∀ x : ℝ` and `∃ x : ℝ` with closed real domains, and ends at the
 first other node. Returns the run's kinds and names, outermost first, and the body below it,
@@ -194,6 +256,7 @@ partial def collect (source : Expr) (scope : Array Expr) (k : Tree → ReifyM α
         ids := ids.push (← get).binders.size
         modify fun s => { s with binders := s.binders.push xs[i] }
         place xs[i] (scope.size + i)
+      withValuation scope.size (← scopeValuation scope) xs do
       collect (inner.instantiateRev xs) (scope ++ xs) fun p => do
         let mut t := p
         for ((kind, _), x, id) in (run.zip (xs.zip ids)).reverse do
