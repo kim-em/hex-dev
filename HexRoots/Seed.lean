@@ -59,9 +59,45 @@ private abbrev C := Float × Float
     let x := a.1 / m
     let y := a.2 / m
     m * Float.sqrt (x * x + y * y)
+/-- Smith's complex division. It never squares a component of `b`. -/
 @[inline] private def div (a b : C) : C :=
+  if b.2.abs ≤ b.1.abs then
+    let r := b.2 / b.1
+    let t := b.1 + b.2 * r
+    ((a.1 + a.2 * r) / t, (a.2 - a.1 * r) / t)
+  else
+    let r := b.1 / b.2
+    let t := b.1 * r + b.2
+    ((a.1 * r + a.2) / t, (a.2 * r - a.1) / t)
+
+/-- Smith's complex reciprocal `1 / b`, with two real divisions. -/
+@[inline] private def inv (b : C) : C :=
+  if b.2.abs ≤ b.1.abs then
+    let r := b.2 / b.1
+    let t := 1 / (b.1 + b.2 * r)
+    (t, -(r * t))
+  else
+    let r := b.1 / b.2
+    let t := 1 / (b.1 * r + b.2)
+    (r * t, -t)
+
+/-- `1 / b` by the textbook formula `conj b / |b|²`, with no branch. It loses
+accuracy when `|b|²` leaves the normal binary64 range, so `approx` reruns with
+Smith's reciprocal when an output is not finite or an estimate is tiny. -/
+@[inline] private def recip (b : C) : C :=
   let d := b.1 * b.1 + b.2 * b.2
-  ((a.1 * b.1 + a.2 * b.2) / d, (a.2 * b.1 - a.1 * b.2) / d)
+  (b.1 / d, -b.2 / d)
+
+/-- `z` with a component set to zero when its modulus is below `2^-500` and
+at most `2^-200` times the other one, so far below the binary64 spacing at
+`|z|`. The iteration would otherwise carry such a component into the range
+where its products are subnormal, and so slow. -/
+@[inline] private def flush (z : C) : C :=
+  let t := Float.scaleB 1 (-200)
+  let tiny := Float.scaleB 1 (-500)
+  if z.2.abs < tiny && z.2.abs ≤ t * z.1.abs then (z.1, 0)
+  else if z.1.abs < tiny && z.1.abs ≤ t * z.2.abs then (0, z.2)
+  else z
 
 /-- `c · 2^(-shift)` in binary64, keeping the top 60 bits of `c`. -/
 private def scaled (c : Int) (shift : Nat) : Float :=
@@ -84,49 +120,99 @@ private def eval (cs : Array Float) (z : C) : C × C × Float := Id.run do
     b := b * az + c.abs
   return (v, d, b)
 
-/-- Number of Aberth iterations. Convergence is cubic near simple roots, so
-the cap only matters for inputs whose estimates are later discarded. -/
+/-- Machine epsilon of binary64, `2^-52`. -/
+private def eps : Float := 2.220446049250313e-16
+
+/-- The Newton quotient `q(w)/q′(w)` of the polynomial `q` with coefficients
+`cs` (and reversed coefficients `rs`) as a numerator and denominator, together
+with the rounding slack `ε·Σ|qⱼ||w|ʲ` of the numerator. For `|w| > 1` the
+values come from the reversed polynomial `q̃(u) = uⁿ q(1/u)` at `u = 1/w`, using
+`q(w) = wⁿ q̃(u)` and `q′(w) = wⁿ⁻¹ (n q̃(u) − u q̃′(u))`, so in exact arithmetic
+the Horner values are bounded by `n·Σ|qⱼ|` on both sides of the unit circle. -/
+private def newton (cs rs : Array Float) (w : C) : C × C × Float :=
+  if w.1 * w.1 + w.2 * w.2 ≤ 1 then
+    let (v, d, b) := eval cs w
+    (v, d, eps * b)
+  else
+    let nf := Float.ofNat (cs.size - 1)
+    let u := inv w
+    let (v, d, b) := eval rs u
+    (mul w v, sub (nf * v.1, nf * v.2) (mul u d), abs w * eps * b)
+
+/-- Cap on Aberth iterations. The loop stops earlier once the computed maximum
+over the iterates of `|w| / (2^-R + |z|)` is below `10⁻¹⁵`, where `w` is the
+Aberth correction and `z` the new iterate in the scaled coordinates. -/
 private def iterations : Nat := 400
 
-/-- Aberth–Ehrlich estimates for the roots of `p`, or `#[]` when `p` is
-constant, when normalising by the leading coefficient loses a nonzero
-coefficient, or when some value is not finite. The heuristic error radius is
-`n·|p(z)|/|p′(z)|` (a root lies within it in exact arithmetic) with `|p(z)|`
-raised by `ε·Σ |cⱼ| |z|ʲ`, the scale of the evaluation's rounding error. -/
-def approx (p : ZPoly) : Array Approx := Id.run do
-  let n := p.natDegree
-  if n = 0 then return #[]
-  let shift := p.leadingCoeff.natAbs.log2
-  let lead := scaled p.leadingCoeff shift
-  let cs : Array Float := (Array.range p.size).map fun i => scaled (p.coeff i) shift / lead
-  let r : Float := Float.scaleB 1 ((rootBoundExp p : Int) - 1)
-  let lost := (Array.range p.size).any fun i =>
-    let c := cs[i]!
-    !c.isFinite || (c == 0 && p.coeff i != 0)
-  if lost || !r.isFinite then return #[]
-  let mut z : Array C := (Array.range n).map fun i =>
-    let t := 6.283185307179586 * (Float.ofNat i + 0.25) / Float.ofNat n + 0.4
-    (r * Float.cos t, r * Float.sin t)
+/-- Aberth–Ehrlich estimates for the roots of the polynomial with coefficients
+`cs` (constant term first, reversed coefficients `rs`, degree `n`) from the
+start points `z`, as scaled estimates and their error radii. The sum over the
+other iterates uses the reciprocal `rcp`; the step test is relative to
+`unit + |z|`. -/
+@[specialize] private def aberth (rcp : C → C) (cs rs : Array Float) (n : Nat)
+    (unit : Float) (z : Array C) : Array (C × Float) := Id.run do
+  let mut z := z
   for _ in [0:iterations] do
     let mut step : Float := 0
     let mut z' := z
     for i in [0:n] do
-      let (v, d, _) := eval cs z[i]!
+      let (v, d, _) := newton cs rs z[i]!
       let ratio := div v d
       let mut s : C := (0, 0)
       for j in [0:n] do
-        if j != i then s := add s (div (1, 0) (sub z[i]! z[j]!))
+        if j != i then s := add s (rcp (sub z[i]! z[j]!))
       let w := div ratio (sub (1, 0) (mul ratio s))
-      let zi := sub z[i]! w
-      step := max step (abs w / (1 + abs zi))
+      let zi := flush (sub z[i]! w)
+      step := max step (abs w / (unit + abs zi))
       z' := z'.set! i zi
     z := z'
     if step < 1e-15 then break
-  let nf := Float.ofNat n
-  let out := z.map fun zi =>
-    let (v, d, b) := eval cs zi
-    { re := zi.1, im := zi.2, err := nf * (abs v + 2.220446049250313e-16 * b) / abs d }
-  if out.all (fun a => a.re.isFinite && a.im.isFinite && a.err.isFinite) then out else #[]
+  return z.map fun wi =>
+    let (v, d, slack) := newton cs rs wi
+    (wi, Float.ofNat n * (abs v + slack) / abs d)
+
+/-- Aberth–Ehrlich estimates for the roots of `p`, or `#[]` when `p` is
+constant, when a converted coefficient is not finite, or when an output field
+is not finite. The iteration runs on `q(w) = p(2^R w) / (lc p · 2^{nR})` with
+`R = rootBoundExp p`, whose roots lie in the unit disc and whose coefficients
+have modulus at most one up to rounding, so the conversion does not overflow
+for any coefficient size; a coefficient near or below the bottom of the
+binary64 range is rounded, possibly to zero. Points outside the unit disc are
+evaluated through the reversed polynomial. The estimates and radii are scaled
+back by `2^R`. The heuristic error radius is `n·|q(w)|/|q′(w)|` for the
+polynomial with the stored binary64 coefficients (a root of that polynomial
+lies within it in exact arithmetic), with `|q(w)|` raised by `ε·Σ |qⱼ| |w|ʲ`,
+the scale of the evaluation's rounding error. Nothing about the estimates or
+radii is trusted. The iteration first uses the textbook reciprocal on
+differences of iterates, and is rerun with Smith's reciprocal when an output
+field is not finite or a scaled estimate has modulus below `2^-450`. The
+modulus test is a heuristic for iterates whose differences have squares near
+or below the bottom of the normal range; it looks only at the final
+estimates. -/
+def approx (p : ZPoly) : Array Approx := Id.run do
+  let n := p.natDegree
+  if n = 0 then return #[]
+  let bound := rootBoundExp p
+  let shift := p.leadingCoeff.natAbs.log2
+  let lead := scaled p.leadingCoeff shift
+  let cs : Array Float := (Array.range p.size).map fun i =>
+    scaled (p.coeff i) (shift + (n - i) * bound) / lead
+  if !(cs.all Float.isFinite) then return #[]
+  let rs := cs.reverse
+  let unit : Float := Float.scaleB 1 (-(bound : Int))
+  let z : Array C := (Array.range n).map fun i =>
+    let t := 6.283185307179586 * (Float.ofNat i + 0.25) / Float.ofNat n + 0.4
+    (0.5 * Float.cos t, 0.5 * Float.sin t)
+  let finish (ws : Array (C × Float)) : Array Approx :=
+    let out := ws.map fun (wi, err) =>
+      { re := Float.scaleB wi.1 bound, im := Float.scaleB wi.2 bound,
+        err := Float.scaleB err bound }
+    if out.all (fun a => a.re.isFinite && a.im.isFinite && a.err.isFinite) then out else #[]
+  let ws := aberth recip cs rs n unit z
+  let fast := finish ws
+  if fast.isEmpty || ws.any (fun (wi, _) => abs wi < Float.scaleB 1 (-450)) then
+    finish (aberth inv cs rs n unit z)
+  else fast
 
 /-- A dyadic as a binary64 value. -/
 private def toFloat : Dyadic → Float
