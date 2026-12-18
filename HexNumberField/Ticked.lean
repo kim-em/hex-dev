@@ -8,13 +8,15 @@ module
 
 public import HexNumberField.IntegerRoots
 public import HexRoots.Ticked
+public import HexNumberField.TickedExact
 
 public section
 
 /-!
 Ticked twin of `ZPoly.algebraicRoots?`. The isolation runs through
-`ZPoly.isolateComplexRootsM?`; the squarefree reduction, each root's conversion to a refined
-isolation, each root's exactification and the final sort run between two ticks. The twin
+`ZPoly.isolateComplexRootsM?` and each root's exactification through
+`AlgebraicRoot.exactM?`; the squarefree reduction, each root's conversion to a refined
+isolation and the final sort each run whole after a tick. The twin
 returns the value of `ZPoly.algebraicRoots?` together with the equation identifying them.
 -/
 
@@ -44,9 +46,7 @@ variable {m : Type → Type} [Monad m]
     | some reps =>
       let roots ← Ticked.arrayMapOpt
         (f := fun rep => (AlgebraicRoot.ofRefined q hprim hpos hdeg hsimple rep).exact?)
-        (fun rep => do
-          tick
-          pure ⟨(AlgebraicRoot.ofRefined q hprim hpos hdeg hsimple rep).exact?, rfl⟩) reps
+        (fun rep => (AlgebraicRoot.ofRefined q hprim hpos hdeg hsimple rep).exactM? tick) reps
       match hx : roots.1 with
       | none => pure ⟨none, by simp [← iso.2, hi, ← refined.2, hr, ← roots.2, hx]⟩
       | some rs => do
@@ -55,7 +55,8 @@ variable {m : Type → Type} [Monad m]
           simp [← iso.2, hi, ← refined.2, hr, ← roots.2, hx]⟩
 
 /-- `algebraicRoots?` through `ZPoly.isolateComplexRootsM?`, with ticks around the
-squarefree reduction and before each root's conversion and exactification. -/
+squarefree reduction and before each root's conversion, and each root's exactification through
+`AlgebraicRoot.exactM?`. -/
 @[expose] def algebraicRootsM? (tick : m Unit) (p : ZPoly) :
     m {r : Option (Array AlgebraicNumber) // r = p.algebraicRoots?} :=
   if h0 : p.natDegree = 0 then pure ⟨some #[], by rw [algebraicRoots?, ite_eq_left h0]⟩

@@ -17,6 +17,8 @@ roots of committed polynomials — the number of roots (fundamental theorem of
 algebra), the exact rational roots, roots of unity on the unit circle,
 Chebyshev roots on the real axis, the closed-form separation and Cauchy
 precisions — never a value obtained by re-running the operation under test.
+The one exception is the ticked twin check, which compares
+`DyadicRootIsolation.refineToM?` with the pure `refineTo?` it is proved equal to.
 Disc containment and geometry are checked in exact `Rat` arithmetic via
 `Dyadic.toRat` of the stored centres and radii.
 
@@ -870,6 +872,24 @@ private def conjSquare : DyadicSquare :=
 set_option maxRecDepth 100000 in
 theorem conjThreshold_conj_witness :
     witness conjThreshold conjSquare.conj 1 := by decide +kernel
+
+
+/-! The ticked refinement returns the pure refinement: counting ticks in `StateM Nat`, every
+root of the isolation reaches `target`, agrees with `refineTo?`, and ticks more than twice. -/
+
+/-- Every root's `refineToM?` agrees with `refineTo?`, reaches `target`, and ticks at least
+three times. -/
+private def refineTicks (p : ZPoly) (target : Int) : Bool :=
+  if h : HasOnlySimpleRoots p then
+    match ZPoly.isolateComplexRoots? p h 0 with
+    | some isos => isos.size == p.natDegree && isos.all fun iso =>
+      let (r, n) := (iso.refineToM? (modify (· + 1) : StateM Nat Unit) target).run 0
+      r.1.map (·.square) == (iso.refineTo? target).map (·.square) &&
+        r.1.any (fun i => decide (target ≤ i.square.prec)) && decide (2 < n)
+    | none => false
+  else false
+
+#guard refineTicks phi5 2000 && refineTicks phi12 2000
 
 end RootsConformance
 end Hex

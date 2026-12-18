@@ -649,7 +649,8 @@ pure functions and assume no monad laws.
 The chain runs from `ZPoly.isolateComplexRootsM?` through `ZPoly.isolateWithM?`,
 `Seed.atomsM?`, `exactAtomsM?`, `isolateAllM?` and `isolateLoopM` to the round
 steps (`IsolationLoop.attemptsM`, `nextM`, `finishAtomsM?`). It then reaches the
-refinement loop (`refineLoopM`, `refineAtomM?`) and the `T₀` discard
+refinement loops (`refineFastLoopM`, `refineFastAtomM?`, `refineLoopM`,
+`refineAtomM?`) and the `T₀` discard
 (`rootFreeM`, `coarseRootFreeM`, which computes its Taylor shift through
 `taylorM`). Ticks fall between components of a
 certification round, before each child's `T₀` test, before each Graeffe level,
@@ -671,6 +672,11 @@ Pellet witness through
 each Graeffe level and each term of a Pellet comparison, and before each Taylor
 ball when the balls are built from `p` (`taylorBallsM`); balls rounded from an
 already computed shift are built after a single tick.
+`DyadicRootIsolation.refineToM?` and `RefinedIsolation.refineToM?` refine one
+root through the same loops, ticking before each round of the lineage-local
+pass and, if that pass fails, of the full driver. In the refined form, the
+result's precision check and the `Intersects` re-check run whole after a final
+tick.
 
 The seeded run computes its Aberth estimates through `Seed.approxM`, which
 ticks before each Aberth sweep and, on each attempt, before the final error
@@ -680,7 +686,6 @@ frozen test and guided step. `ZPoly.isolateWithM?` takes the estimator's twin
 alongside the estimator.
 
 Each of the following runs to completion with no tick inside it:
-- `refineFastAtom?`, a fuelled loop of pure certification rounds;
 - the deep-square soft and exact `T₀` tests, and the exact `T₀` test of a
   coarse square of a polynomial with fewer than `coarseSoftSize` coefficients;
 - the computation of one coefficient of one Taylor ball;
