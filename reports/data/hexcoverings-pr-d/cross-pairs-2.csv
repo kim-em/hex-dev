@@ -1,0 +1,1705 @@
+trial,order,arm,case,ns,result
+0,AB,A,search-shared-3,1801026,unsat
+0,AB,A,certify-shared-3,11766713,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,AB,A,search-shared-4,2939270,unsat
+0,AB,A,certify-shared-4,111581096,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,AB,A,search-shared-5,11534884,unsat
+0,AB,A,certify-shared-5,3105473901,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,AB,A,search-sharedLift-3,2650190,unsat
+0,AB,A,certify-sharedLift-3,30189844,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,AB,A,search-sharedLift-4,4398586,unsat
+0,AB,A,certify-sharedLift-4,326473056,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,AB,A,search-lines-8,3402783,unsat
+0,AB,A,certify-lines-8,3225892,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,AB,A,search-lines-16,5326740,unsat
+0,AB,A,certify-lines-16,4273835,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,AB,A,search-lines-32,9384645,unsat
+0,AB,A,certify-lines-32,6476784,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,AB,A,search-quintics-4,6845365,unsat
+0,AB,A,certify-quintics-4,377942548,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+0,AB,A,search-quintics-8,8242030,unsat
+0,AB,A,certify-quintics-8,455880219,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+0,AB,A,search-quintics-16,11512873,unsat
+0,AB,A,certify-quintics-16,538680946,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+0,AB,A,search-corpus/square-negative,1484715,unsat
+0,AB,A,certify-corpus/square-negative,3154402,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+0,AB,A,search-corpus/sum-squares-negative,1027474,unsat
+0,AB,A,certify-corpus/sum-squares-negative,2111677,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+0,AB,A,search-corpus/hyperbola-quadrant,1316084,unsat
+0,AB,A,certify-corpus/hyperbola-quadrant,1751437,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+0,AB,A,search-corpus/nlsat-example5,7182406,sat
+0,AB,A,certify-corpus/nlsat-example5,30490,sat
+0,AB,A,search-corpus/circle-parabola,4421857,unsat
+0,AB,A,certify-corpus/circle-parabola,6384114,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,AB,A,search-corpus/circle-parabola-model,18672180,sat
+0,AB,A,certify-corpus/circle-parabola-model,8915502,sat
+0,AB,A,search-corpus/two-circles,9458455,unsat
+0,AB,A,certify-corpus/two-circles,14361864,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,AB,A,search-corpus/two-circles-model,5306000,sat
+0,AB,A,certify-corpus/two-circles-model,1129504,sat
+0,AB,A,search-corpus/kahan-specialization,8310922,unsat
+0,AB,A,certify-corpus/kahan-specialization,26228136,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,AB,A,search-corpus/kahan-specialization-model,2593920,sat
+0,AB,A,certify-corpus/kahan-specialization-model,1203414,sat
+0,AB,A,search-corpus/tower4,10818552,unsat
+0,AB,A,certify-corpus/tower4,20416836,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 4
+0,AB,A,search-corpus/tower4-model,10300517,sat
+0,AB,A,certify-corpus/tower4-model,5966452,sat
+0,AB,A,search-corpus/tower8,38538314,unsat
+0,AB,A,certify-corpus/tower8,105009741,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 4
+0,AB,A,search-corpus/disjunction,1181324,sat
+0,AB,A,certify-corpus/disjunction,27090,sat
+0,AB,A,search-corpus/negated-implication,2236629,unsat
+0,AB,A,certify-corpus/negated-implication,3525293,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+0,AB,A,search-corpus/sphere-section,16800633,sat
+0,AB,A,certify-corpus/sphere-section,65851684,sat
+0,AB,A,search-corpus/sphere-product,39800839,unsat
+0,AB,A,certify-corpus/sphere-product,99315299,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 3
+0,AB,A,search-corpus/constant-false,16900,unsat
+0,AB,A,certify-corpus/constant-false,24810,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+0,AB,A,search-corpus/constant-true,2700,sat
+0,AB,A,certify-corpus/constant-true,5860,sat
+0,AB,A,search-corpus/lower-factor,1895597,sat
+0,AB,A,certify-corpus/lower-factor,20110,sat
+0,AB,A,search-corpus/narrow-gap,1472925,sat
+0,AB,A,certify-corpus/narrow-gap,29001,sat
+0,AB,A,search-corpus/octic,33086494,unsat
+0,AB,A,certify-corpus/octic,757595809,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 5
+0,AB,A,search-corpus/octic-model,31452978,sat
+0,AB,A,certify-corpus/octic-model,50306627,sat
+0,AB,A,search-corpus/quartic,5192249,unsat
+0,AB,A,certify-corpus/quartic,11196991,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 3
+0,AB,A,search-corpus/quartic-model,2715620,sat
+0,AB,A,certify-corpus/quartic-model,5949082,sat
+0,AB,A,search-corpus/random2-0,840304,unsat
+0,AB,A,certify-corpus/random2-0,614092,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+0,AB,A,search-corpus/random2-1,1282465,sat
+0,AB,A,certify-corpus/random2-1,25230,sat
+0,AB,A,search-corpus/random2-2,1345145,sat
+0,AB,A,certify-corpus/random2-2,915404,sat
+0,AB,A,search-corpus/random2-3,1110994,unsat
+0,AB,A,certify-corpus/random2-3,667423,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+0,AB,A,search-corpus/random2-4,468992,sat
+0,AB,A,certify-corpus/random2-4,23460,sat
+0,AB,A,search-corpus/random2-5,587992,sat
+0,AB,A,certify-corpus/random2-5,22950,sat
+0,AB,A,search-corpus/random2-6,1087974,sat
+0,AB,A,certify-corpus/random2-6,22470,sat
+0,AB,A,search-corpus/random2-7,363521,unsat
+0,AB,A,certify-corpus/random2-7,422732,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+0,AB,A,search-corpus/random2-8,705832,sat
+0,AB,A,certify-corpus/random2-8,18080,sat
+0,AB,A,search-corpus/random2-9,586543,sat
+0,AB,A,certify-corpus/random2-9,16910,sat
+0,AB,A,search-corpus/random2-10,884943,unsat
+0,AB,A,certify-corpus/random2-10,621203,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+0,AB,A,search-corpus/random2-11,1342855,sat
+0,AB,A,certify-corpus/random2-11,21920,sat
+0,AB,A,search-corpus/random2-12,3129762,sat
+0,AB,A,certify-corpus/random2-12,28670,sat
+0,AB,A,search-corpus/random2-13,1273205,sat
+0,AB,A,certify-corpus/random2-13,25490,sat
+0,AB,A,search-corpus/random2-14,903013,sat
+0,AB,A,certify-corpus/random2-14,25070,sat
+0,AB,A,search-corpus/random2-15,9321084,unsat
+0,AB,A,certify-corpus/random2-15,11136191,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,AB,A,search-corpus/random2-16,1885567,sat
+0,AB,A,certify-corpus/random2-16,26010,sat
+0,AB,A,search-corpus/random2-17,2502999,sat
+0,AB,A,certify-corpus/random2-17,25730,sat
+0,AB,A,search-corpus/random2-18,2541279,sat
+0,AB,A,certify-corpus/random2-18,27770,sat
+0,AB,A,search-corpus/random2-19,2010748,sat
+0,AB,A,certify-corpus/random2-19,24260,sat
+0,AB,A,search-corpus/random2-20,415862,sat
+0,AB,A,certify-corpus/random2-20,19580,sat
+0,AB,A,search-corpus/random2-21,752103,sat
+0,AB,A,certify-corpus/random2-21,22100,sat
+0,AB,A,search-corpus/random2-22,1933987,unsat
+0,AB,A,certify-corpus/random2-22,2776241,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+0,AB,A,search-corpus/random2-23,1224635,sat
+0,AB,A,certify-corpus/random2-23,23230,sat
+0,AB,A,search-corpus/random3-0,810083,sat
+0,AB,A,certify-corpus/random3-0,24680,sat
+0,AB,A,search-corpus/random3-1,642533,unsat
+0,AB,A,certify-corpus/random3-1,341721,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+0,AB,A,search-corpus/random3-2,1957017,sat
+0,AB,A,certify-corpus/random3-2,27581,sat
+0,AB,A,search-corpus/random3-3,415061,sat
+0,AB,A,certify-corpus/random3-3,20060,sat
+0,AB,A,search-corpus/random3-4,628103,sat
+0,AB,A,certify-corpus/random3-4,24010,sat
+0,AB,A,search-corpus/random3-5,549682,sat
+0,AB,A,certify-corpus/random3-5,22920,sat
+0,AB,A,search-corpus/random3-6,2665090,unsat
+0,AB,A,certify-corpus/random3-6,5160609,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+0,AB,A,search-corpus/random3-7,250060,unsat
+0,AB,A,certify-corpus/random3-7,30070,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+0,AB,A,search-corpus/nullified-plane,1045893,unsat
+0,AB,A,certify-corpus/nullified-plane,2042737,unsat:Hex.Coverings.Covering.Operator.collins:chain 1
+0,AB,A,search-corpus/quintic-line,6189523,unsat
+0,AB,A,certify-corpus/quintic-line,258250611,unsat:Hex.Coverings.Covering.Operator.collins:chain 3
+0,AB,A,search-corpus/quintic-squares,8223681,unsat
+0,AB,A,certify-corpus/quintic-squares,27699523,unsat:Hex.Coverings.Covering.Operator.collins:chain 1
+0,AB,B,search-shared-3,1863627,unsat
+0,AB,B,certify-shared-3,11785165,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,AB,B,search-shared-4,2907981,unsat
+0,AB,B,certify-shared-4,111784675,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,AB,B,search-shared-5,11629204,unsat
+0,AB,B,certify-shared-5,3107854111,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,AB,B,search-sharedLift-3,2695679,unsat
+0,AB,B,certify-sharedLift-3,30214014,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,AB,B,search-sharedLift-4,4420976,unsat
+0,AB,B,certify-sharedLift-4,326878776,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,AB,B,search-lines-8,3533734,unsat
+0,AB,B,certify-lines-8,3224662,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,AB,B,search-lines-16,5350830,unsat
+0,AB,B,certify-lines-16,4297946,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,AB,B,search-lines-32,9435225,unsat
+0,AB,B,certify-lines-32,6509094,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,AB,B,search-quintics-4,6796315,unsat
+0,AB,B,certify-quintics-4,378395963,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+0,AB,B,search-quintics-8,8194440,unsat
+0,AB,B,certify-quintics-8,457145236,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+0,AB,B,search-quintics-16,11426212,unsat
+0,AB,B,certify-quintics-16,541402573,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+0,AB,B,search-corpus/square-negative,1517726,unsat
+0,AB,B,certify-corpus/square-negative,3210842,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+0,AB,B,search-corpus/sum-squares-negative,1047584,unsat
+0,AB,B,certify-corpus/sum-squares-negative,2127127,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+0,AB,B,search-corpus/hyperbola-quadrant,1338985,unsat
+0,AB,B,certify-corpus/hyperbola-quadrant,1761757,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+0,AB,B,search-corpus/nlsat-example5,7138796,sat
+0,AB,B,certify-corpus/nlsat-example5,32430,sat
+0,AB,B,search-corpus/circle-parabola,4413366,unsat
+0,AB,B,certify-corpus/circle-parabola,6364173,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,AB,B,search-corpus/circle-parabola-model,18554060,sat
+0,AB,B,certify-corpus/circle-parabola-model,8838622,sat
+0,AB,B,search-corpus/two-circles,9416125,unsat
+0,AB,B,certify-corpus/two-circles,14309305,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,AB,B,search-corpus/two-circles-model,5269980,sat
+0,AB,B,certify-corpus/two-circles-model,1124944,sat
+0,AB,B,search-corpus/kahan-specialization,8257940,unsat
+0,AB,B,certify-corpus/kahan-specialization,26101898,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,AB,B,search-corpus/kahan-specialization-model,2526169,sat
+0,AB,B,certify-corpus/kahan-specialization-model,1228085,sat
+0,AB,B,search-corpus/tower4,10656339,unsat
+0,AB,B,certify-corpus/tower4,20196824,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 4
+0,AB,B,search-corpus/tower4-model,10094399,sat
+0,AB,B,certify-corpus/tower4-model,5954012,sat
+0,AB,B,search-corpus/tower8,38364582,unsat
+0,AB,B,certify-corpus/tower8,103705369,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 4
+0,AB,B,search-corpus/disjunction,1254365,sat
+0,AB,B,certify-corpus/disjunction,26960,sat
+0,AB,B,search-corpus/negated-implication,2201838,unsat
+0,AB,B,certify-corpus/negated-implication,3537663,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+0,AB,B,search-corpus/sphere-section,16644531,sat
+0,AB,B,certify-corpus/sphere-section,65410884,sat
+0,AB,B,search-corpus/sphere-product,39416737,unsat
+0,AB,B,certify-corpus/sphere-product,99938843,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 3
+0,AB,B,search-corpus/constant-false,20030,unsat
+0,AB,B,certify-corpus/constant-false,21740,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+0,AB,B,search-corpus/constant-true,2430,sat
+0,AB,B,certify-corpus/constant-true,6010,sat
+0,AB,B,search-corpus/lower-factor,1945618,sat
+0,AB,B,certify-corpus/lower-factor,19500,sat
+0,AB,B,search-corpus/narrow-gap,1466955,sat
+0,AB,B,certify-corpus/narrow-gap,26700,sat
+0,AB,B,search-corpus/octic,32811963,unsat
+0,AB,B,certify-corpus/octic,754963618,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 5
+0,AB,B,search-corpus/octic-model,31206755,sat
+0,AB,B,certify-corpus/octic-model,50318947,sat
+0,AB,B,search-corpus/quartic,5157030,unsat
+0,AB,B,certify-corpus/quartic,11278863,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 3
+0,AB,B,search-corpus/quartic-model,2771940,sat
+0,AB,B,certify-corpus/quartic-model,5898961,sat
+0,AB,B,search-corpus/random2-0,841543,unsat
+0,AB,B,certify-corpus/random2-0,603613,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+0,AB,B,search-corpus/random2-1,1295424,sat
+0,AB,B,certify-corpus/random2-1,24270,sat
+0,AB,B,search-corpus/random2-2,1375455,sat
+0,AB,B,certify-corpus/random2-2,901513,sat
+0,AB,B,search-corpus/random2-3,1106864,unsat
+0,AB,B,certify-corpus/random2-3,634222,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+0,AB,B,search-corpus/random2-4,453452,sat
+0,AB,B,certify-corpus/random2-4,22420,sat
+0,AB,B,search-corpus/random2-5,583222,sat
+0,AB,B,certify-corpus/random2-5,23050,sat
+0,AB,B,search-corpus/random2-6,1074253,sat
+0,AB,B,certify-corpus/random2-6,22071,sat
+0,AB,B,search-corpus/random2-7,369011,unsat
+0,AB,B,certify-corpus/random2-7,414081,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+0,AB,B,search-corpus/random2-8,686862,sat
+0,AB,B,certify-corpus/random2-8,18110,sat
+0,AB,B,search-corpus/random2-9,570252,sat
+0,AB,B,certify-corpus/random2-9,16630,sat
+0,AB,B,search-corpus/random2-10,871194,unsat
+0,AB,B,certify-corpus/random2-10,619492,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+0,AB,B,search-corpus/random2-11,1366595,sat
+0,AB,B,certify-corpus/random2-11,22020,sat
+0,AB,B,search-corpus/random2-12,3074122,sat
+0,AB,B,certify-corpus/random2-12,27490,sat
+0,AB,B,search-corpus/random2-13,1269445,sat
+0,AB,B,certify-corpus/random2-13,25950,sat
+0,AB,B,search-corpus/random2-14,902104,sat
+0,AB,B,certify-corpus/random2-14,24530,sat
+0,AB,B,search-corpus/random2-15,9219945,unsat
+0,AB,B,certify-corpus/random2-15,11189772,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+0,AB,B,search-corpus/random2-16,1885197,sat
+0,AB,B,certify-corpus/random2-16,26250,sat
+0,AB,B,search-corpus/random2-17,2537939,sat
+0,AB,B,certify-corpus/random2-17,26230,sat
+0,AB,B,search-corpus/random2-18,2470329,sat
+0,AB,B,certify-corpus/random2-18,26931,sat
+0,AB,B,search-corpus/random2-19,1986197,sat
+0,AB,B,certify-corpus/random2-19,24160,sat
+0,AB,B,search-corpus/random2-20,416042,sat
+0,AB,B,certify-corpus/random2-20,19690,sat
+0,AB,B,search-corpus/random2-21,752272,sat
+0,AB,B,certify-corpus/random2-21,21741,sat
+0,AB,B,search-corpus/random2-22,1931567,unsat
+0,AB,B,certify-corpus/random2-22,2792290,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+0,AB,B,search-corpus/random2-23,1129444,sat
+0,AB,B,certify-corpus/random2-23,22040,sat
+0,AB,B,search-corpus/random3-0,799143,sat
+0,AB,B,certify-corpus/random3-0,23760,sat
+0,AB,B,search-corpus/random3-1,646833,unsat
+0,AB,B,certify-corpus/random3-1,342171,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+0,AB,B,search-corpus/random3-2,1949017,sat
+0,AB,B,certify-corpus/random3-2,27720,sat
+0,AB,B,search-corpus/random3-3,414022,sat
+0,AB,B,certify-corpus/random3-3,19720,sat
+0,AB,B,search-corpus/random3-4,630422,sat
+0,AB,B,certify-corpus/random3-4,22920,sat
+0,AB,B,search-corpus/random3-5,541872,sat
+0,AB,B,certify-corpus/random3-5,23470,sat
+0,AB,B,search-corpus/random3-6,2712770,unsat
+0,AB,B,certify-corpus/random3-6,5156169,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+0,AB,B,search-corpus/random3-7,253971,unsat
+0,AB,B,certify-corpus/random3-7,28701,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+0,AB,B,search-corpus/nullified-plane,1045734,unsat
+0,AB,B,certify-corpus/nullified-plane,2069988,unsat:Hex.Coverings.Covering.Operator.collins:chain 1
+0,AB,B,search-corpus/quintic-line,6162903,unsat
+0,AB,B,certify-corpus/quintic-line,257131130,unsat:Hex.Coverings.Covering.Operator.collins:chain 3
+0,AB,B,search-corpus/quintic-squares,8230730,unsat
+0,AB,B,certify-corpus/quintic-squares,27523234,unsat:Hex.Coverings.Covering.Operator.collins:chain 1
+1,BA,B,search-shared-3,1869507,unsat
+1,BA,B,certify-shared-3,11852695,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,BA,B,search-shared-4,2902211,unsat
+1,BA,B,certify-shared-4,111884958,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,BA,B,search-shared-5,11640053,unsat
+1,BA,B,certify-shared-5,3109286048,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,BA,B,search-sharedLift-3,3013781,unsat
+1,BA,B,certify-sharedLift-3,31055255,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,BA,B,search-sharedLift-4,4401776,unsat
+1,BA,B,certify-sharedLift-4,328193116,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,BA,B,search-lines-8,3495714,unsat
+1,BA,B,certify-lines-8,3210251,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,BA,B,search-lines-16,5307450,unsat
+1,BA,B,certify-lines-16,4281076,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,BA,B,search-lines-32,9390654,unsat
+1,BA,B,certify-lines-32,6409234,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,BA,B,search-quintics-4,6883646,unsat
+1,BA,B,certify-quintics-4,379402016,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+1,BA,B,search-quintics-8,8213511,unsat
+1,BA,B,certify-quintics-8,458408351,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+1,BA,B,search-quintics-16,11410793,unsat
+1,BA,B,certify-quintics-16,540435687,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+1,BA,B,search-corpus/square-negative,1491916,unsat
+1,BA,B,certify-corpus/square-negative,3163862,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+1,BA,B,search-corpus/sum-squares-negative,1079464,unsat
+1,BA,B,certify-corpus/sum-squares-negative,2128178,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+1,BA,B,search-corpus/hyperbola-quadrant,1315095,unsat
+1,BA,B,certify-corpus/hyperbola-quadrant,1755787,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+1,BA,B,search-corpus/nlsat-example5,7072597,sat
+1,BA,B,certify-corpus/nlsat-example5,31740,sat
+1,BA,B,search-corpus/circle-parabola,4376087,unsat
+1,BA,B,certify-corpus/circle-parabola,6386323,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,BA,B,search-corpus/circle-parabola-model,18425707,sat
+1,BA,B,certify-corpus/circle-parabola-model,8797394,sat
+1,BA,B,search-corpus/two-circles,9348896,unsat
+1,BA,B,certify-corpus/two-circles,14435203,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,BA,B,search-corpus/two-circles-model,5176709,sat
+1,BA,B,certify-corpus/two-circles-model,1149154,sat
+1,BA,B,search-corpus/kahan-specialization,8224061,unsat
+1,BA,B,certify-corpus/kahan-specialization,26142627,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,BA,B,search-corpus/kahan-specialization-model,2509109,sat
+1,BA,B,certify-corpus/kahan-specialization-model,1193675,sat
+1,BA,B,search-corpus/tower4,10629068,unsat
+1,BA,B,certify-corpus/tower4,20202547,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 4
+1,BA,B,search-corpus/tower4-model,10009798,sat
+1,BA,B,certify-corpus/tower4-model,5938722,sat
+1,BA,B,search-corpus/tower8,38673824,unsat
+1,BA,B,certify-corpus/tower8,104550619,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 4
+1,BA,B,search-corpus/disjunction,1245805,sat
+1,BA,B,certify-corpus/disjunction,27820,sat
+1,BA,B,search-corpus/negated-implication,2193848,unsat
+1,BA,B,certify-corpus/negated-implication,3566813,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+1,BA,B,search-corpus/sphere-section,16710084,sat
+1,BA,B,certify-corpus/sphere-section,65837346,sat
+1,BA,B,search-corpus/sphere-product,39581438,unsat
+1,BA,B,certify-corpus/sphere-product,100191705,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 3
+1,BA,B,search-corpus/constant-false,20990,unsat
+1,BA,B,certify-corpus/constant-false,25550,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+1,BA,B,search-corpus/constant-true,2520,sat
+1,BA,B,certify-corpus/constant-true,5890,sat
+1,BA,B,search-corpus/lower-factor,1921217,sat
+1,BA,B,certify-corpus/lower-factor,18941,sat
+1,BA,B,search-corpus/narrow-gap,1439135,sat
+1,BA,B,certify-corpus/narrow-gap,26220,sat
+1,BA,B,search-corpus/octic,32799441,unsat
+1,BA,B,certify-corpus/octic,756943306,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 5
+1,BA,B,search-corpus/octic-model,31444738,sat
+1,BA,B,certify-corpus/octic-model,50694529,sat
+1,BA,B,search-corpus/quartic,5183530,unsat
+1,BA,B,certify-corpus/quartic,11391443,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 3
+1,BA,B,search-corpus/quartic-model,2708450,sat
+1,BA,B,certify-corpus/quartic-model,5882182,sat
+1,BA,B,search-corpus/random2-0,865773,unsat
+1,BA,B,certify-corpus/random2-0,620462,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+1,BA,B,search-corpus/random2-1,1320885,sat
+1,BA,B,certify-corpus/random2-1,32520,sat
+1,BA,B,search-corpus/random2-2,1332975,sat
+1,BA,B,certify-corpus/random2-2,891104,sat
+1,BA,B,search-corpus/random2-3,1097044,unsat
+1,BA,B,certify-corpus/random2-3,642652,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+1,BA,B,search-corpus/random2-4,459632,sat
+1,BA,B,certify-corpus/random2-4,22880,sat
+1,BA,B,search-corpus/random2-5,588352,sat
+1,BA,B,certify-corpus/random2-5,23810,sat
+1,BA,B,search-corpus/random2-6,1078424,sat
+1,BA,B,certify-corpus/random2-6,22990,sat
+1,BA,B,search-corpus/random2-7,373592,unsat
+1,BA,B,certify-corpus/random2-7,420911,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+1,BA,B,search-corpus/random2-8,730283,sat
+1,BA,B,certify-corpus/random2-8,18750,sat
+1,BA,B,search-corpus/random2-9,585362,sat
+1,BA,B,certify-corpus/random2-9,17650,sat
+1,BA,B,search-corpus/random2-10,899894,unsat
+1,BA,B,certify-corpus/random2-10,619692,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+1,BA,B,search-corpus/random2-11,1365115,sat
+1,BA,B,certify-corpus/random2-11,22240,sat
+1,BA,B,search-corpus/random2-12,3077832,sat
+1,BA,B,certify-corpus/random2-12,28170,sat
+1,BA,B,search-corpus/random2-13,1292204,sat
+1,BA,B,certify-corpus/random2-13,25801,sat
+1,BA,B,search-corpus/random2-14,924233,sat
+1,BA,B,certify-corpus/random2-14,25070,sat
+1,BA,B,search-corpus/random2-15,9209595,unsat
+1,BA,B,certify-corpus/random2-15,11284823,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,BA,B,search-corpus/random2-16,1895018,sat
+1,BA,B,certify-corpus/random2-16,27090,sat
+1,BA,B,search-corpus/random2-17,2533079,sat
+1,BA,B,certify-corpus/random2-17,25690,sat
+1,BA,B,search-corpus/random2-18,2473369,sat
+1,BA,B,certify-corpus/random2-18,26860,sat
+1,BA,B,search-corpus/random2-19,1974138,sat
+1,BA,B,certify-corpus/random2-19,24910,sat
+1,BA,B,search-corpus/random2-20,422842,sat
+1,BA,B,certify-corpus/random2-20,19660,sat
+1,BA,B,search-corpus/random2-21,810653,sat
+1,BA,B,certify-corpus/random2-21,22020,sat
+1,BA,B,search-corpus/random2-22,1938717,unsat
+1,BA,B,certify-corpus/random2-22,2802150,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+1,BA,B,search-corpus/random2-23,1113864,sat
+1,BA,B,certify-corpus/random2-23,22430,sat
+1,BA,B,search-corpus/random3-0,798423,sat
+1,BA,B,certify-corpus/random3-0,24420,sat
+1,BA,B,search-corpus/random3-1,636992,unsat
+1,BA,B,certify-corpus/random3-1,347941,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+1,BA,B,search-corpus/random3-2,2023018,sat
+1,BA,B,certify-corpus/random3-2,28700,sat
+1,BA,B,search-corpus/random3-3,405001,sat
+1,BA,B,certify-corpus/random3-3,20680,sat
+1,BA,B,search-corpus/random3-4,624922,sat
+1,BA,B,certify-corpus/random3-4,23520,sat
+1,BA,B,search-corpus/random3-5,545862,sat
+1,BA,B,certify-corpus/random3-5,23760,sat
+1,BA,B,search-corpus/random3-6,2668360,unsat
+1,BA,B,certify-corpus/random3-6,5167069,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+1,BA,B,search-corpus/random3-7,252981,unsat
+1,BA,B,certify-corpus/random3-7,79840,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+1,BA,B,search-corpus/nullified-plane,1088594,unsat
+1,BA,B,certify-corpus/nullified-plane,2065028,unsat:Hex.Coverings.Covering.Operator.collins:chain 1
+1,BA,B,search-corpus/quintic-line,6168403,unsat
+1,BA,B,certify-corpus/quintic-line,258842147,unsat:Hex.Coverings.Covering.Operator.collins:chain 3
+1,BA,B,search-corpus/quintic-squares,8250040,unsat
+1,BA,B,certify-corpus/quintic-squares,27604815,unsat:Hex.Coverings.Covering.Operator.collins:chain 1
+1,BA,A,search-shared-3,1812697,unsat
+1,BA,A,certify-shared-3,11793253,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,BA,A,search-shared-4,2926910,unsat
+1,BA,A,certify-shared-4,112175290,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,BA,A,search-shared-5,11907374,unsat
+1,BA,A,certify-shared-5,3105516234,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,BA,A,search-sharedLift-3,2705810,unsat
+1,BA,A,certify-sharedLift-3,30260962,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,BA,A,search-sharedLift-4,4460187,unsat
+1,BA,A,certify-sharedLift-4,327705633,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,BA,A,search-lines-8,3392163,unsat
+1,BA,A,certify-lines-8,3184792,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,BA,A,search-lines-16,5350131,unsat
+1,BA,A,certify-lines-16,4263626,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,BA,A,search-lines-32,9470886,unsat
+1,BA,A,certify-lines-32,6492244,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,BA,A,search-quintics-4,6829945,unsat
+1,BA,A,certify-quintics-4,379057535,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+1,BA,A,search-quintics-8,8102760,unsat
+1,BA,A,certify-quintics-8,457992629,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+1,BA,A,search-quintics-16,11374673,unsat
+1,BA,A,certify-quintics-16,540828708,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+1,BA,A,search-corpus/square-negative,1510275,unsat
+1,BA,A,certify-corpus/square-negative,3086831,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+1,BA,A,search-corpus/sum-squares-negative,1031034,unsat
+1,BA,A,certify-corpus/sum-squares-negative,2096718,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+1,BA,A,search-corpus/hyperbola-quadrant,1302395,unsat
+1,BA,A,certify-corpus/hyperbola-quadrant,1810507,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+1,BA,A,search-corpus/nlsat-example5,7039526,sat
+1,BA,A,certify-corpus/nlsat-example5,32840,sat
+1,BA,A,search-corpus/circle-parabola,4409376,unsat
+1,BA,A,certify-corpus/circle-parabola,6304044,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,BA,A,search-corpus/circle-parabola-model,18422327,sat
+1,BA,A,certify-corpus/circle-parabola-model,8877244,sat
+1,BA,A,search-corpus/two-circles,9361846,unsat
+1,BA,A,certify-corpus/two-circles,14222983,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,BA,A,search-corpus/two-circles-model,5204129,sat
+1,BA,A,certify-corpus/two-circles-model,1117594,sat
+1,BA,A,search-corpus/kahan-specialization,8202050,unsat
+1,BA,A,certify-corpus/kahan-specialization,25923768,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,BA,A,search-corpus/kahan-specialization-model,2561960,sat
+1,BA,A,certify-corpus/kahan-specialization-model,1186844,sat
+1,BA,A,search-corpus/tower4,10717421,unsat
+1,BA,A,certify-corpus/tower4,20235744,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 4
+1,BA,A,search-corpus/tower4-model,10098838,sat
+1,BA,A,certify-corpus/tower4-model,6026423,sat
+1,BA,A,search-corpus/tower8,38893095,unsat
+1,BA,A,certify-corpus/tower8,104338980,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 4
+1,BA,A,search-corpus/disjunction,1193774,sat
+1,BA,A,certify-corpus/disjunction,27480,sat
+1,BA,A,search-corpus/negated-implication,2196069,unsat
+1,BA,A,certify-corpus/negated-implication,3507433,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+1,BA,A,search-corpus/sphere-section,16415390,sat
+1,BA,A,certify-corpus/sphere-section,65428635,sat
+1,BA,A,search-corpus/sphere-product,39220736,unsat
+1,BA,A,certify-corpus/sphere-product,99472170,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 3
+1,BA,A,search-corpus/constant-false,18520,unsat
+1,BA,A,certify-corpus/constant-false,22640,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+1,BA,A,search-corpus/constant-true,2650,sat
+1,BA,A,certify-corpus/constant-true,5700,sat
+1,BA,A,search-corpus/lower-factor,1906737,sat
+1,BA,A,certify-corpus/lower-factor,19770,sat
+1,BA,A,search-corpus/narrow-gap,1476895,sat
+1,BA,A,certify-corpus/narrow-gap,27500,sat
+1,BA,A,search-corpus/octic,33074724,unsat
+1,BA,A,certify-corpus/octic,757266163,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 5
+1,BA,A,search-corpus/octic-model,31415537,sat
+1,BA,A,certify-corpus/octic-model,50335157,sat
+1,BA,A,search-corpus/quartic,5164960,unsat
+1,BA,A,certify-corpus/quartic,11150372,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 3
+1,BA,A,search-corpus/quartic-model,2669021,sat
+1,BA,A,certify-corpus/quartic-model,5923042,sat
+1,BA,A,search-corpus/random2-0,835873,unsat
+1,BA,A,certify-corpus/random2-0,603702,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+1,BA,A,search-corpus/random2-1,1280725,sat
+1,BA,A,certify-corpus/random2-1,24580,sat
+1,BA,A,search-corpus/random2-2,1323085,sat
+1,BA,A,certify-corpus/random2-2,911823,sat
+1,BA,A,search-corpus/random2-3,1109864,unsat
+1,BA,A,certify-corpus/random2-3,628413,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+1,BA,A,search-corpus/random2-4,455252,sat
+1,BA,A,certify-corpus/random2-4,22810,sat
+1,BA,A,search-corpus/random2-5,619302,sat
+1,BA,A,certify-corpus/random2-5,25130,sat
+1,BA,A,search-corpus/random2-6,1078394,sat
+1,BA,A,certify-corpus/random2-6,22430,sat
+1,BA,A,search-corpus/random2-7,377212,unsat
+1,BA,A,certify-corpus/random2-7,422741,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+1,BA,A,search-corpus/random2-8,707913,sat
+1,BA,A,certify-corpus/random2-8,18030,sat
+1,BA,A,search-corpus/random2-9,566722,sat
+1,BA,A,certify-corpus/random2-9,17040,sat
+1,BA,A,search-corpus/random2-10,876103,unsat
+1,BA,A,certify-corpus/random2-10,605223,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+1,BA,A,search-corpus/random2-11,1318464,sat
+1,BA,A,certify-corpus/random2-11,22600,sat
+1,BA,A,search-corpus/random2-12,3037901,sat
+1,BA,A,certify-corpus/random2-12,28590,sat
+1,BA,A,search-corpus/random2-13,1296375,sat
+1,BA,A,certify-corpus/random2-13,25430,sat
+1,BA,A,search-corpus/random2-14,903744,sat
+1,BA,A,certify-corpus/random2-14,24620,sat
+1,BA,A,search-corpus/random2-15,9094194,unsat
+1,BA,A,certify-corpus/random2-15,11112023,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+1,BA,A,search-corpus/random2-16,1847026,sat
+1,BA,A,certify-corpus/random2-16,26421,sat
+1,BA,A,search-corpus/random2-17,2493189,sat
+1,BA,A,certify-corpus/random2-17,25320,sat
+1,BA,A,search-corpus/random2-18,2489859,sat
+1,BA,A,certify-corpus/random2-18,26470,sat
+1,BA,A,search-corpus/random2-19,1980197,sat
+1,BA,A,certify-corpus/random2-19,23831,sat
+1,BA,A,search-corpus/random2-20,410831,sat
+1,BA,A,certify-corpus/random2-20,19400,sat
+1,BA,A,search-corpus/random2-21,750443,sat
+1,BA,A,certify-corpus/random2-21,21950,sat
+1,BA,A,search-corpus/random2-22,1907127,unsat
+1,BA,A,certify-corpus/random2-22,2743980,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+1,BA,A,search-corpus/random2-23,1104524,sat
+1,BA,A,certify-corpus/random2-23,22580,sat
+1,BA,A,search-corpus/random3-0,794033,sat
+1,BA,A,certify-corpus/random3-0,23990,sat
+1,BA,A,search-corpus/random3-1,634513,unsat
+1,BA,A,certify-corpus/random3-1,364131,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+1,BA,A,search-corpus/random3-2,1944407,sat
+1,BA,A,certify-corpus/random3-2,28981,sat
+1,BA,A,search-corpus/random3-3,400471,sat
+1,BA,A,certify-corpus/random3-3,20050,sat
+1,BA,A,search-corpus/random3-4,616082,sat
+1,BA,A,certify-corpus/random3-4,22631,sat
+1,BA,A,search-corpus/random3-5,537222,sat
+1,BA,A,certify-corpus/random3-5,22850,sat
+1,BA,A,search-corpus/random3-6,2647729,unsat
+1,BA,A,certify-corpus/random3-6,5142329,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+1,BA,A,search-corpus/random3-7,254201,unsat
+1,BA,A,certify-corpus/random3-7,29510,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+1,BA,A,search-corpus/nullified-plane,1055654,unsat
+1,BA,A,certify-corpus/nullified-plane,2001327,unsat:Hex.Coverings.Covering.Operator.collins:chain 1
+1,BA,A,search-corpus/quintic-line,6167564,unsat
+1,BA,A,certify-corpus/quintic-line,258790884,unsat:Hex.Coverings.Covering.Operator.collins:chain 3
+1,BA,A,search-corpus/quintic-squares,8221002,unsat
+1,BA,A,certify-corpus/quintic-squares,27719153,unsat:Hex.Coverings.Covering.Operator.collins:chain 1
+2,AB,A,search-shared-3,1785327,unsat
+2,AB,A,certify-shared-3,11733345,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,AB,A,search-shared-4,2903031,unsat
+2,AB,A,certify-shared-4,111815085,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,AB,A,search-shared-5,11394553,unsat
+2,AB,A,certify-shared-5,3107713294,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,AB,A,search-sharedLift-3,2632440,unsat
+2,AB,A,certify-sharedLift-3,30288813,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,AB,A,search-sharedLift-4,4439117,unsat
+2,AB,A,certify-sharedLift-4,327978342,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,AB,A,search-lines-8,3393173,unsat
+2,AB,A,certify-lines-8,3213072,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,AB,A,search-lines-16,5315551,unsat
+2,AB,A,certify-lines-16,4299056,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,AB,A,search-lines-32,9383945,unsat
+2,AB,A,certify-lines-32,6556834,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,AB,A,search-quintics-4,6844635,unsat
+2,AB,A,certify-quintics-4,378990974,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+2,AB,A,search-quintics-8,8161391,unsat
+2,AB,A,certify-quintics-8,457979167,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+2,AB,A,search-quintics-16,11391643,unsat
+2,AB,A,certify-quintics-16,540699175,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+2,AB,A,search-corpus/square-negative,1462796,unsat
+2,AB,A,certify-corpus/square-negative,3129182,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+2,AB,A,search-corpus/sum-squares-negative,1025563,unsat
+2,AB,A,certify-corpus/sum-squares-negative,2087357,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+2,AB,A,search-corpus/hyperbola-quadrant,1303925,unsat
+2,AB,A,certify-corpus/hyperbola-quadrant,1727766,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+2,AB,A,search-corpus/nlsat-example5,7048786,sat
+2,AB,A,certify-corpus/nlsat-example5,31660,sat
+2,AB,A,search-corpus/circle-parabola,4350736,unsat
+2,AB,A,certify-corpus/circle-parabola,6334374,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,AB,A,search-corpus/circle-parabola-model,18425729,sat
+2,AB,A,certify-corpus/circle-parabola-model,8774893,sat
+2,AB,A,search-corpus/two-circles,9265013,unsat
+2,AB,A,certify-corpus/two-circles,14229213,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,AB,A,search-corpus/two-circles-model,5195170,sat
+2,AB,A,certify-corpus/two-circles-model,1127594,sat
+2,AB,A,search-corpus/kahan-specialization,8190221,unsat
+2,AB,A,certify-corpus/kahan-specialization,26049915,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,AB,A,search-corpus/kahan-specialization-model,2536139,sat
+2,AB,A,certify-corpus/kahan-specialization-model,1174044,sat
+2,AB,A,search-corpus/tower4,10580001,unsat
+2,AB,A,certify-corpus/tower4,20136205,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 4
+2,AB,A,search-corpus/tower4-model,10064287,sat
+2,AB,A,certify-corpus/tower4-model,5961763,sat
+2,AB,A,search-corpus/tower8,38430502,unsat
+2,AB,A,certify-corpus/tower8,103803007,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 4
+2,AB,A,search-corpus/disjunction,1205745,sat
+2,AB,A,certify-corpus/disjunction,26450,sat
+2,AB,A,search-corpus/negated-implication,2145538,unsat
+2,AB,A,certify-corpus/negated-implication,3455273,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+2,AB,A,search-corpus/sphere-section,16546041,sat
+2,AB,A,certify-corpus/sphere-section,65131613,sat
+2,AB,A,search-corpus/sphere-product,39282915,unsat
+2,AB,A,certify-corpus/sphere-product,99419582,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 3
+2,AB,A,search-corpus/constant-false,16160,unsat
+2,AB,A,certify-corpus/constant-false,24940,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+2,AB,A,search-corpus/constant-true,2480,sat
+2,AB,A,certify-corpus/constant-true,5880,sat
+2,AB,A,search-corpus/lower-factor,1867247,sat
+2,AB,A,certify-corpus/lower-factor,18790,sat
+2,AB,A,search-corpus/narrow-gap,1468526,sat
+2,AB,A,certify-corpus/narrow-gap,26530,sat
+2,AB,A,search-corpus/octic,32715031,unsat
+2,AB,A,certify-corpus/octic,754582544,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 5
+2,AB,A,search-corpus/octic-model,31375755,sat
+2,AB,A,certify-corpus/octic-model,50046488,sat
+2,AB,A,search-corpus/quartic,5098339,unsat
+2,AB,A,certify-corpus/quartic,11192292,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 3
+2,AB,A,search-corpus/quartic-model,2697140,sat
+2,AB,A,certify-corpus/quartic-model,5913842,sat
+2,AB,A,search-corpus/random2-0,822273,unsat
+2,AB,A,certify-corpus/random2-0,599742,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+2,AB,A,search-corpus/random2-1,1287015,sat
+2,AB,A,certify-corpus/random2-1,25430,sat
+2,AB,A,search-corpus/random2-2,1346225,sat
+2,AB,A,certify-corpus/random2-2,918533,sat
+2,AB,A,search-corpus/random2-3,1095324,unsat
+2,AB,A,certify-corpus/random2-3,637533,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+2,AB,A,search-corpus/random2-4,464161,sat
+2,AB,A,certify-corpus/random2-4,22750,sat
+2,AB,A,search-corpus/random2-5,592922,sat
+2,AB,A,certify-corpus/random2-5,24180,sat
+2,AB,A,search-corpus/random2-6,1057854,sat
+2,AB,A,certify-corpus/random2-6,22440,sat
+2,AB,A,search-corpus/random2-7,367481,unsat
+2,AB,A,certify-corpus/random2-7,418372,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+2,AB,A,search-corpus/random2-8,684562,sat
+2,AB,A,certify-corpus/random2-8,17691,sat
+2,AB,A,search-corpus/random2-9,561142,sat
+2,AB,A,certify-corpus/random2-9,16940,sat
+2,AB,A,search-corpus/random2-10,885003,unsat
+2,AB,A,certify-corpus/random2-10,600772,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+2,AB,A,search-corpus/random2-11,1320775,sat
+2,AB,A,certify-corpus/random2-11,22960,sat
+2,AB,A,search-corpus/random2-12,3072082,sat
+2,AB,A,certify-corpus/random2-12,28320,sat
+2,AB,A,search-corpus/random2-13,1266355,sat
+2,AB,A,certify-corpus/random2-13,25320,sat
+2,AB,A,search-corpus/random2-14,907924,sat
+2,AB,A,certify-corpus/random2-14,25800,sat
+2,AB,A,search-corpus/random2-15,9150935,unsat
+2,AB,A,certify-corpus/random2-15,11127961,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,AB,A,search-corpus/random2-16,1838667,sat
+2,AB,A,certify-corpus/random2-16,26380,sat
+2,AB,A,search-corpus/random2-17,2476349,sat
+2,AB,A,certify-corpus/random2-17,25661,sat
+2,AB,A,search-corpus/random2-18,2505229,sat
+2,AB,A,certify-corpus/random2-18,27130,sat
+2,AB,A,search-corpus/random2-19,1979437,sat
+2,AB,A,certify-corpus/random2-19,25320,sat
+2,AB,A,search-corpus/random2-20,428212,sat
+2,AB,A,certify-corpus/random2-20,19910,sat
+2,AB,A,search-corpus/random2-21,755793,sat
+2,AB,A,certify-corpus/random2-21,22190,sat
+2,AB,A,search-corpus/random2-22,1918457,unsat
+2,AB,A,certify-corpus/random2-22,2743010,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+2,AB,A,search-corpus/random2-23,1152805,sat
+2,AB,A,certify-corpus/random2-23,22750,sat
+2,AB,A,search-corpus/random3-0,795643,sat
+2,AB,A,certify-corpus/random3-0,23850,sat
+2,AB,A,search-corpus/random3-1,650062,unsat
+2,AB,A,certify-corpus/random3-1,345981,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+2,AB,A,search-corpus/random3-2,1980247,sat
+2,AB,A,certify-corpus/random3-2,27671,sat
+2,AB,A,search-corpus/random3-3,407581,sat
+2,AB,A,certify-corpus/random3-3,20070,sat
+2,AB,A,search-corpus/random3-4,632293,sat
+2,AB,A,certify-corpus/random3-4,22600,sat
+2,AB,A,search-corpus/random3-5,545472,sat
+2,AB,A,certify-corpus/random3-5,22900,sat
+2,AB,A,search-corpus/random3-6,2624370,unsat
+2,AB,A,certify-corpus/random3-6,5132140,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+2,AB,A,search-corpus/random3-7,260891,unsat
+2,AB,A,certify-corpus/random3-7,29310,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+2,AB,A,search-corpus/nullified-plane,1053034,unsat
+2,AB,A,certify-corpus/nullified-plane,2034688,unsat:Hex.Coverings.Covering.Operator.collins:chain 1
+2,AB,A,search-corpus/quintic-line,6205583,unsat
+2,AB,A,certify-corpus/quintic-line,257346218,unsat:Hex.Coverings.Covering.Operator.collins:chain 3
+2,AB,A,search-corpus/quintic-squares,8065481,unsat
+2,AB,A,certify-corpus/quintic-squares,27379491,unsat:Hex.Coverings.Covering.Operator.collins:chain 1
+2,AB,B,search-shared-3,1846047,unsat
+2,AB,B,certify-shared-3,11707163,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,AB,B,search-shared-4,2888230,unsat
+2,AB,B,certify-shared-4,111268725,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,AB,B,search-shared-5,11688564,unsat
+2,AB,B,certify-shared-5,3105913505,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,AB,B,search-sharedLift-3,2697640,unsat
+2,AB,B,certify-sharedLift-3,30179832,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,AB,B,search-sharedLift-4,4394247,unsat
+2,AB,B,certify-sharedLift-4,326585208,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,AB,B,search-lines-8,3484233,unsat
+2,AB,B,certify-lines-8,3233632,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,AB,B,search-lines-16,5355440,unsat
+2,AB,B,certify-lines-16,4298916,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,AB,B,search-lines-32,9477615,unsat
+2,AB,B,certify-lines-32,6550364,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,AB,B,search-quintics-4,6841765,unsat
+2,AB,B,certify-quintics-4,376685894,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+2,AB,B,search-quintics-8,8213791,unsat
+2,AB,B,certify-quintics-8,456025299,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+2,AB,B,search-quintics-16,11490654,unsat
+2,AB,B,certify-quintics-16,539938932,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+2,AB,B,search-corpus/square-negative,1534196,unsat
+2,AB,B,certify-corpus/square-negative,3160412,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+2,AB,B,search-corpus/sum-squares-negative,1038494,unsat
+2,AB,B,certify-corpus/sum-squares-negative,2120398,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+2,AB,B,search-corpus/hyperbola-quadrant,1310645,unsat
+2,AB,B,certify-corpus/hyperbola-quadrant,1810417,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+2,AB,B,search-corpus/nlsat-example5,7107956,sat
+2,AB,B,certify-corpus/nlsat-example5,31270,sat
+2,AB,B,search-corpus/circle-parabola,4407506,unsat
+2,AB,B,certify-corpus/circle-parabola,6356254,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,AB,B,search-corpus/circle-parabola-model,18415800,sat
+2,AB,B,certify-corpus/circle-parabola-model,8609782,sat
+2,AB,B,search-corpus/two-circles,9324714,unsat
+2,AB,B,certify-corpus/two-circles,14316883,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,AB,B,search-corpus/two-circles-model,5211719,sat
+2,AB,B,certify-corpus/two-circles-model,1067584,sat
+2,AB,B,search-corpus/kahan-specialization,8203011,unsat
+2,AB,B,certify-corpus/kahan-specialization,26217867,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,AB,B,search-corpus/kahan-specialization-model,2526230,sat
+2,AB,B,certify-corpus/kahan-specialization-model,1145104,sat
+2,AB,B,search-corpus/tower4,10636331,unsat
+2,AB,B,certify-corpus/tower4,20209555,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 4
+2,AB,B,search-corpus/tower4-model,10122327,sat
+2,AB,B,certify-corpus/tower4-model,5794251,sat
+2,AB,B,search-corpus/tower8,38448894,unsat
+2,AB,B,certify-corpus/tower8,104558429,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 4
+2,AB,B,search-corpus/disjunction,1227194,sat
+2,AB,B,certify-corpus/disjunction,26890,sat
+2,AB,B,search-corpus/negated-implication,2190589,unsat
+2,AB,B,certify-corpus/negated-implication,3558583,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+2,AB,B,search-corpus/sphere-section,16645432,sat
+2,AB,B,certify-corpus/sphere-section,65413593,sat
+2,AB,B,search-corpus/sphere-product,39380757,unsat
+2,AB,B,certify-corpus/sphere-product,99483121,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 3
+2,AB,B,search-corpus/constant-false,20290,unsat
+2,AB,B,certify-corpus/constant-false,24290,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+2,AB,B,search-corpus/constant-true,2530,sat
+2,AB,B,certify-corpus/constant-true,5900,sat
+2,AB,B,search-corpus/lower-factor,1887907,sat
+2,AB,B,certify-corpus/lower-factor,18580,sat
+2,AB,B,search-corpus/narrow-gap,1481896,sat
+2,AB,B,certify-corpus/narrow-gap,25170,sat
+2,AB,B,search-corpus/octic,32796592,unsat
+2,AB,B,certify-corpus/octic,749998505,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 5
+2,AB,B,search-corpus/octic-model,31202566,sat
+2,AB,B,certify-corpus/octic-model,49175973,sat
+2,AB,B,search-corpus/quartic,5187419,unsat
+2,AB,B,certify-corpus/quartic,11262743,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 3
+2,AB,B,search-corpus/quartic-model,2720751,sat
+2,AB,B,certify-corpus/quartic-model,5806461,sat
+2,AB,B,search-corpus/random2-0,828563,unsat
+2,AB,B,certify-corpus/random2-0,604782,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+2,AB,B,search-corpus/random2-1,1307035,sat
+2,AB,B,certify-corpus/random2-1,25010,sat
+2,AB,B,search-corpus/random2-2,1341685,sat
+2,AB,B,certify-corpus/random2-2,864753,sat
+2,AB,B,search-corpus/random2-3,1134464,unsat
+2,AB,B,certify-corpus/random2-3,654433,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+2,AB,B,search-corpus/random2-4,470121,sat
+2,AB,B,certify-corpus/random2-4,22181,sat
+2,AB,B,search-corpus/random2-5,596452,sat
+2,AB,B,certify-corpus/random2-5,22830,sat
+2,AB,B,search-corpus/random2-6,1072744,sat
+2,AB,B,certify-corpus/random2-6,22190,sat
+2,AB,B,search-corpus/random2-7,374901,unsat
+2,AB,B,certify-corpus/random2-7,419822,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+2,AB,B,search-corpus/random2-8,706233,sat
+2,AB,B,certify-corpus/random2-8,18270,sat
+2,AB,B,search-corpus/random2-9,565992,sat
+2,AB,B,certify-corpus/random2-9,16750,sat
+2,AB,B,search-corpus/random2-10,866803,unsat
+2,AB,B,certify-corpus/random2-10,614892,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+2,AB,B,search-corpus/random2-11,1345855,sat
+2,AB,B,certify-corpus/random2-11,22120,sat
+2,AB,B,search-corpus/random2-12,3091682,sat
+2,AB,B,certify-corpus/random2-12,27840,sat
+2,AB,B,search-corpus/random2-13,1276695,sat
+2,AB,B,certify-corpus/random2-13,24750,sat
+2,AB,B,search-corpus/random2-14,899864,sat
+2,AB,B,certify-corpus/random2-14,23680,sat
+2,AB,B,search-corpus/random2-15,9169575,unsat
+2,AB,B,certify-corpus/random2-15,11224562,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+2,AB,B,search-corpus/random2-16,1848007,sat
+2,AB,B,certify-corpus/random2-16,25970,sat
+2,AB,B,search-corpus/random2-17,2532509,sat
+2,AB,B,certify-corpus/random2-17,25031,sat
+2,AB,B,search-corpus/random2-18,2511629,sat
+2,AB,B,certify-corpus/random2-18,27300,sat
+2,AB,B,search-corpus/random2-19,1952737,sat
+2,AB,B,certify-corpus/random2-19,24190,sat
+2,AB,B,search-corpus/random2-20,417502,sat
+2,AB,B,certify-corpus/random2-20,18960,sat
+2,AB,B,search-corpus/random2-21,748363,sat
+2,AB,B,certify-corpus/random2-21,21500,sat
+2,AB,B,search-corpus/random2-22,1902987,unsat
+2,AB,B,certify-corpus/random2-22,2788750,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+2,AB,B,search-corpus/random2-23,1147684,sat
+2,AB,B,certify-corpus/random2-23,22860,sat
+2,AB,B,search-corpus/random3-0,797803,sat
+2,AB,B,certify-corpus/random3-0,23451,sat
+2,AB,B,search-corpus/random3-1,642612,unsat
+2,AB,B,certify-corpus/random3-1,343271,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+2,AB,B,search-corpus/random3-2,1964627,sat
+2,AB,B,certify-corpus/random3-2,27421,sat
+2,AB,B,search-corpus/random3-3,404231,sat
+2,AB,B,certify-corpus/random3-3,19580,sat
+2,AB,B,search-corpus/random3-4,629563,sat
+2,AB,B,certify-corpus/random3-4,22120,sat
+2,AB,B,search-corpus/random3-5,542852,sat
+2,AB,B,certify-corpus/random3-5,23530,sat
+2,AB,B,search-corpus/random3-6,2646019,unsat
+2,AB,B,certify-corpus/random3-6,5159559,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+2,AB,B,search-corpus/random3-7,261601,unsat
+2,AB,B,certify-corpus/random3-7,28780,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+2,AB,B,search-corpus/nullified-plane,1053874,unsat
+2,AB,B,certify-corpus/nullified-plane,2044398,unsat:Hex.Coverings.Covering.Operator.collins:chain 1
+2,AB,B,search-corpus/quintic-line,6193404,unsat
+2,AB,B,certify-corpus/quintic-line,256721996,unsat:Hex.Coverings.Covering.Operator.collins:chain 3
+2,AB,B,search-corpus/quintic-squares,8175101,unsat
+2,AB,B,certify-corpus/quintic-squares,27518063,unsat:Hex.Coverings.Covering.Operator.collins:chain 1
+3,BA,B,search-shared-3,1887417,unsat
+3,BA,B,certify-shared-3,11834114,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,BA,B,search-shared-4,2907551,unsat
+3,BA,B,certify-shared-4,112010028,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,BA,B,search-shared-5,11653092,unsat
+3,BA,B,certify-shared-5,3107410939,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,BA,B,search-sharedLift-3,2683350,unsat
+3,BA,B,certify-sharedLift-3,30293483,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,BA,B,search-sharedLift-4,4422646,unsat
+3,BA,B,certify-sharedLift-4,327299350,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,BA,B,search-lines-8,3424833,unsat
+3,BA,B,certify-lines-8,3189501,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,BA,B,search-lines-16,5324310,unsat
+3,BA,B,certify-lines-16,4249405,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,BA,B,search-lines-32,9366324,unsat
+3,BA,B,certify-lines-32,6445704,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,BA,B,search-quintics-4,6812836,unsat
+3,BA,B,certify-quintics-4,376518621,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+3,BA,B,search-quintics-8,8156639,unsat
+3,BA,B,certify-quintics-8,456393288,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+3,BA,B,search-quintics-16,11512254,unsat
+3,BA,B,certify-quintics-16,540387320,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+3,BA,B,search-corpus/square-negative,1486545,unsat
+3,BA,B,certify-corpus/square-negative,3113992,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+3,BA,B,search-corpus/sum-squares-negative,1033364,unsat
+3,BA,B,certify-corpus/sum-squares-negative,2153639,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+3,BA,B,search-corpus/hyperbola-quadrant,1295095,unsat
+3,BA,B,certify-corpus/hyperbola-quadrant,1760346,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+3,BA,B,search-corpus/nlsat-example5,7086647,sat
+3,BA,B,certify-corpus/nlsat-example5,30070,sat
+3,BA,B,search-corpus/circle-parabola,4360166,unsat
+3,BA,B,certify-corpus/circle-parabola,6369904,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,BA,B,search-corpus/circle-parabola-model,18420477,sat
+3,BA,B,certify-corpus/circle-parabola-model,8541953,sat
+3,BA,B,search-corpus/two-circles,9436496,unsat
+3,BA,B,certify-corpus/two-circles,14322663,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,BA,B,search-corpus/two-circles-model,5192079,sat
+3,BA,B,certify-corpus/two-circles-model,1072684,sat
+3,BA,B,search-corpus/kahan-specialization,8219920,unsat
+3,BA,B,certify-corpus/kahan-specialization,26167219,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,BA,B,search-corpus/kahan-specialization-model,2542359,sat
+3,BA,B,certify-corpus/kahan-specialization-model,1141395,sat
+3,BA,B,search-corpus/tower4,10679259,unsat
+3,BA,B,certify-corpus/tower4,20221095,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 4
+3,BA,B,search-corpus/tower4-model,10119159,sat
+3,BA,B,certify-corpus/tower4-model,5819701,sat
+3,BA,B,search-corpus/tower8,38368613,unsat
+3,BA,B,certify-corpus/tower8,104927781,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 4
+3,BA,B,search-corpus/disjunction,1240555,sat
+3,BA,B,certify-corpus/disjunction,26550,sat
+3,BA,B,search-corpus/negated-implication,2242258,unsat
+3,BA,B,certify-corpus/negated-implication,3504283,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+3,BA,B,search-corpus/sphere-section,16448631,sat
+3,BA,B,certify-corpus/sphere-section,64881141,sat
+3,BA,B,search-corpus/sphere-product,39159906,unsat
+3,BA,B,certify-corpus/sphere-product,99837151,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 3
+3,BA,B,search-corpus/constant-false,20610,unsat
+3,BA,B,certify-corpus/constant-false,24540,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+3,BA,B,search-corpus/constant-true,2700,sat
+3,BA,B,certify-corpus/constant-true,5570,sat
+3,BA,B,search-corpus/lower-factor,1913917,sat
+3,BA,B,certify-corpus/lower-factor,18840,sat
+3,BA,B,search-corpus/narrow-gap,1479385,sat
+3,BA,B,certify-corpus/narrow-gap,23921,sat
+3,BA,B,search-corpus/octic,33004723,unsat
+3,BA,B,certify-corpus/octic,751590317,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 5
+3,BA,B,search-corpus/octic-model,31422167,sat
+3,BA,B,certify-corpus/octic-model,49394874,sat
+3,BA,B,search-corpus/quartic,5220580,unsat
+3,BA,B,certify-corpus/quartic,11209011,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 3
+3,BA,B,search-corpus/quartic-model,2715520,sat
+3,BA,B,certify-corpus/quartic-model,5771022,sat
+3,BA,B,search-corpus/random2-0,850033,unsat
+3,BA,B,certify-corpus/random2-0,608592,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+3,BA,B,search-corpus/random2-1,1300515,sat
+3,BA,B,certify-corpus/random2-1,24480,sat
+3,BA,B,search-corpus/random2-2,1330735,sat
+3,BA,B,certify-corpus/random2-2,852173,sat
+3,BA,B,search-corpus/random2-3,1091704,unsat
+3,BA,B,certify-corpus/random2-3,642792,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+3,BA,B,search-corpus/random2-4,462372,sat
+3,BA,B,certify-corpus/random2-4,21960,sat
+3,BA,B,search-corpus/random2-5,594023,sat
+3,BA,B,certify-corpus/random2-5,22140,sat
+3,BA,B,search-corpus/random2-6,1052824,sat
+3,BA,B,certify-corpus/random2-6,22930,sat
+3,BA,B,search-corpus/random2-7,370581,unsat
+3,BA,B,certify-corpus/random2-7,411372,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+3,BA,B,search-corpus/random2-8,716162,sat
+3,BA,B,certify-corpus/random2-8,28180,sat
+3,BA,B,search-corpus/random2-9,565702,sat
+3,BA,B,certify-corpus/random2-9,16770,sat
+3,BA,B,search-corpus/random2-10,855843,unsat
+3,BA,B,certify-corpus/random2-10,604932,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+3,BA,B,search-corpus/random2-11,1305345,sat
+3,BA,B,certify-corpus/random2-11,22190,sat
+3,BA,B,search-corpus/random2-12,3094231,sat
+3,BA,B,certify-corpus/random2-12,27341,sat
+3,BA,B,search-corpus/random2-13,1284175,sat
+3,BA,B,certify-corpus/random2-13,25020,sat
+3,BA,B,search-corpus/random2-14,923403,sat
+3,BA,B,certify-corpus/random2-14,24800,sat
+3,BA,B,search-corpus/random2-15,9185125,unsat
+3,BA,B,certify-corpus/random2-15,11197361,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,BA,B,search-corpus/random2-16,1878047,sat
+3,BA,B,certify-corpus/random2-16,25190,sat
+3,BA,B,search-corpus/random2-17,2494199,sat
+3,BA,B,certify-corpus/random2-17,25000,sat
+3,BA,B,search-corpus/random2-18,2448499,sat
+3,BA,B,certify-corpus/random2-18,26160,sat
+3,BA,B,search-corpus/random2-19,2000508,sat
+3,BA,B,certify-corpus/random2-19,24260,sat
+3,BA,B,search-corpus/random2-20,423301,sat
+3,BA,B,certify-corpus/random2-20,19450,sat
+3,BA,B,search-corpus/random2-21,770612,sat
+3,BA,B,certify-corpus/random2-21,22060,sat
+3,BA,B,search-corpus/random2-22,1938407,unsat
+3,BA,B,certify-corpus/random2-22,2776110,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+3,BA,B,search-corpus/random2-23,1107464,sat
+3,BA,B,certify-corpus/random2-23,22170,sat
+3,BA,B,search-corpus/random3-0,796783,sat
+3,BA,B,certify-corpus/random3-0,23510,sat
+3,BA,B,search-corpus/random3-1,639162,unsat
+3,BA,B,certify-corpus/random3-1,342711,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+3,BA,B,search-corpus/random3-2,1961567,sat
+3,BA,B,certify-corpus/random3-2,28130,sat
+3,BA,B,search-corpus/random3-3,426712,sat
+3,BA,B,certify-corpus/random3-3,19510,sat
+3,BA,B,search-corpus/random3-4,620442,sat
+3,BA,B,certify-corpus/random3-4,22060,sat
+3,BA,B,search-corpus/random3-5,543003,sat
+3,BA,B,certify-corpus/random3-5,22870,sat
+3,BA,B,search-corpus/random3-6,2665360,unsat
+3,BA,B,certify-corpus/random3-6,5139120,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+3,BA,B,search-corpus/random3-7,266201,unsat
+3,BA,B,certify-corpus/random3-7,28760,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+3,BA,B,search-corpus/nullified-plane,1067394,unsat
+3,BA,B,certify-corpus/nullified-plane,2025668,unsat:Hex.Coverings.Covering.Operator.collins:chain 1
+3,BA,B,search-corpus/quintic-line,6164333,unsat
+3,BA,B,certify-corpus/quintic-line,258125641,unsat:Hex.Coverings.Covering.Operator.collins:chain 3
+3,BA,B,search-corpus/quintic-squares,8230020,unsat
+3,BA,B,certify-corpus/quintic-squares,27523123,unsat:Hex.Coverings.Covering.Operator.collins:chain 1
+3,BA,A,search-shared-3,1807677,unsat
+3,BA,A,certify-shared-3,11760044,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,BA,A,search-shared-4,2878500,unsat
+3,BA,A,certify-shared-4,111398564,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,BA,A,search-shared-5,11638573,unsat
+3,BA,A,certify-shared-5,3100360238,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,BA,A,search-sharedLift-3,2679880,unsat
+3,BA,A,certify-sharedLift-3,30159143,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,BA,A,search-sharedLift-4,4371396,unsat
+3,BA,A,certify-sharedLift-4,325938134,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,BA,A,search-lines-8,3387723,unsat
+3,BA,A,certify-lines-8,3184032,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,BA,A,search-lines-16,5362000,unsat
+3,BA,A,certify-lines-16,4265366,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,BA,A,search-lines-32,9411234,unsat
+3,BA,A,certify-lines-32,6480594,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,BA,A,search-quintics-4,6802485,unsat
+3,BA,A,certify-quintics-4,376021231,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+3,BA,A,search-quintics-8,8127860,unsat
+3,BA,A,certify-quintics-8,454772442,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+3,BA,A,search-quintics-16,11330311,unsat
+3,BA,A,certify-quintics-16,537302871,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+3,BA,A,search-corpus/square-negative,1493285,unsat
+3,BA,A,certify-corpus/square-negative,3130562,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+3,BA,A,search-corpus/sum-squares-negative,1012664,unsat
+3,BA,A,certify-corpus/sum-squares-negative,2110687,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+3,BA,A,search-corpus/hyperbola-quadrant,1302125,unsat
+3,BA,A,certify-corpus/hyperbola-quadrant,1771717,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+3,BA,A,search-corpus/nlsat-example5,7049216,sat
+3,BA,A,certify-corpus/nlsat-example5,30590,sat
+3,BA,A,search-corpus/circle-parabola,4408336,unsat
+3,BA,A,certify-corpus/circle-parabola,6292054,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,BA,A,search-corpus/circle-parabola-model,18405559,sat
+3,BA,A,certify-corpus/circle-parabola-model,8564161,sat
+3,BA,A,search-corpus/two-circles,9351424,unsat
+3,BA,A,certify-corpus/two-circles,14229314,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,BA,A,search-corpus/two-circles-model,5196970,sat
+3,BA,A,certify-corpus/two-circles-model,1071274,sat
+3,BA,A,search-corpus/kahan-specialization,8211891,unsat
+3,BA,A,certify-corpus/kahan-specialization,25944165,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,BA,A,search-corpus/kahan-specialization-model,2547829,sat
+3,BA,A,certify-corpus/kahan-specialization-model,1162034,sat
+3,BA,A,search-corpus/tower4,10713521,unsat
+3,BA,A,certify-corpus/tower4,20271065,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 4
+3,BA,A,search-corpus/tower4-model,10085297,sat
+3,BA,A,certify-corpus/tower4-model,5764391,sat
+3,BA,A,search-corpus/tower8,38188083,unsat
+3,BA,A,certify-corpus/tower8,103595966,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 4
+3,BA,A,search-corpus/disjunction,1176534,sat
+3,BA,A,certify-corpus/disjunction,26290,sat
+3,BA,A,search-corpus/negated-implication,2215608,unsat
+3,BA,A,certify-corpus/negated-implication,3503933,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+3,BA,A,search-corpus/sphere-section,16631274,sat
+3,BA,A,certify-corpus/sphere-section,65271332,sat
+3,BA,A,search-corpus/sphere-product,39199896,unsat
+3,BA,A,certify-corpus/sphere-product,98564737,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 3
+3,BA,A,search-corpus/constant-false,18180,unsat
+3,BA,A,certify-corpus/constant-false,22630,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+3,BA,A,search-corpus/constant-true,2640,sat
+3,BA,A,certify-corpus/constant-true,5530,sat
+3,BA,A,search-corpus/lower-factor,1905308,sat
+3,BA,A,certify-corpus/lower-factor,18810,sat
+3,BA,A,search-corpus/narrow-gap,1427125,sat
+3,BA,A,certify-corpus/narrow-gap,23970,sat
+3,BA,A,search-corpus/octic,32669980,unsat
+3,BA,A,certify-corpus/octic,749093837,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 5
+3,BA,A,search-corpus/octic-model,31044436,sat
+3,BA,A,certify-corpus/octic-model,49059632,sat
+3,BA,A,search-corpus/quartic,5154298,unsat
+3,BA,A,certify-corpus/quartic,11171610,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 3
+3,BA,A,search-corpus/quartic-model,2740210,sat
+3,BA,A,certify-corpus/quartic-model,5742912,sat
+3,BA,A,search-corpus/random2-0,813903,unsat
+3,BA,A,certify-corpus/random2-0,664893,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+3,BA,A,search-corpus/random2-1,1287135,sat
+3,BA,A,certify-corpus/random2-1,24780,sat
+3,BA,A,search-corpus/random2-2,1327815,sat
+3,BA,A,certify-corpus/random2-2,871273,sat
+3,BA,A,search-corpus/random2-3,1121845,unsat
+3,BA,A,certify-corpus/random2-3,638412,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+3,BA,A,search-corpus/random2-4,458232,sat
+3,BA,A,certify-corpus/random2-4,22160,sat
+3,BA,A,search-corpus/random2-5,586212,sat
+3,BA,A,certify-corpus/random2-5,21870,sat
+3,BA,A,search-corpus/random2-6,1069314,sat
+3,BA,A,certify-corpus/random2-6,21820,sat
+3,BA,A,search-corpus/random2-7,362381,unsat
+3,BA,A,certify-corpus/random2-7,424032,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+3,BA,A,search-corpus/random2-8,681972,sat
+3,BA,A,certify-corpus/random2-8,17871,sat
+3,BA,A,search-corpus/random2-9,589982,sat
+3,BA,A,certify-corpus/random2-9,16740,sat
+3,BA,A,search-corpus/random2-10,865903,unsat
+3,BA,A,certify-corpus/random2-10,604112,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+3,BA,A,search-corpus/random2-11,1325015,sat
+3,BA,A,certify-corpus/random2-11,21270,sat
+3,BA,A,search-corpus/random2-12,3064202,sat
+3,BA,A,certify-corpus/random2-12,27540,sat
+3,BA,A,search-corpus/random2-13,1261024,sat
+3,BA,A,certify-corpus/random2-13,25381,sat
+3,BA,A,search-corpus/random2-14,894653,sat
+3,BA,A,certify-corpus/random2-14,23780,sat
+3,BA,A,search-corpus/random2-15,9118303,unsat
+3,BA,A,certify-corpus/random2-15,11186151,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+3,BA,A,search-corpus/random2-16,1894017,sat
+3,BA,A,certify-corpus/random2-16,26040,sat
+3,BA,A,search-corpus/random2-17,2484909,sat
+3,BA,A,certify-corpus/random2-17,25300,sat
+3,BA,A,search-corpus/random2-18,2451920,sat
+3,BA,A,certify-corpus/random2-18,26340,sat
+3,BA,A,search-corpus/random2-19,1944157,sat
+3,BA,A,certify-corpus/random2-19,23300,sat
+3,BA,A,search-corpus/random2-20,413011,sat
+3,BA,A,certify-corpus/random2-20,18980,sat
+3,BA,A,search-corpus/random2-21,756123,sat
+3,BA,A,certify-corpus/random2-21,21480,sat
+3,BA,A,search-corpus/random2-22,1956598,unsat
+3,BA,A,certify-corpus/random2-22,2767370,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+3,BA,A,search-corpus/random2-23,1116135,sat
+3,BA,A,certify-corpus/random2-23,21930,sat
+3,BA,A,search-corpus/random3-0,795163,sat
+3,BA,A,certify-corpus/random3-0,22950,sat
+3,BA,A,search-corpus/random3-1,636722,unsat
+3,BA,A,certify-corpus/random3-1,352201,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+3,BA,A,search-corpus/random3-2,1971467,sat
+3,BA,A,certify-corpus/random3-2,27591,sat
+3,BA,A,search-corpus/random3-3,399051,sat
+3,BA,A,certify-corpus/random3-3,19400,sat
+3,BA,A,search-corpus/random3-4,623593,sat
+3,BA,A,certify-corpus/random3-4,21660,sat
+3,BA,A,search-corpus/random3-5,561932,sat
+3,BA,A,certify-corpus/random3-5,30890,sat
+3,BA,A,search-corpus/random3-6,2676420,unsat
+3,BA,A,certify-corpus/random3-6,5081299,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+3,BA,A,search-corpus/random3-7,260171,unsat
+3,BA,A,certify-corpus/random3-7,29440,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+3,BA,A,search-corpus/nullified-plane,1030023,unsat
+3,BA,A,certify-corpus/nullified-plane,2041087,unsat:Hex.Coverings.Covering.Operator.collins:chain 1
+3,BA,A,search-corpus/quintic-line,6161763,unsat
+3,BA,A,certify-corpus/quintic-line,257198476,unsat:Hex.Coverings.Covering.Operator.collins:chain 3
+3,BA,A,search-corpus/quintic-squares,8139800,unsat
+3,BA,A,certify-corpus/quintic-squares,27260562,unsat:Hex.Coverings.Covering.Operator.collins:chain 1
+4,AB,A,search-shared-3,1766937,unsat
+4,AB,A,certify-shared-3,11730734,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+4,AB,A,search-shared-4,2929782,unsat
+4,AB,A,certify-shared-4,111639916,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+4,AB,A,search-shared-5,11586112,unsat
+4,AB,A,certify-shared-5,3102351736,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+4,AB,A,search-sharedLift-3,2688860,unsat
+4,AB,A,certify-sharedLift-3,30249184,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+4,AB,A,search-sharedLift-4,4382036,unsat
+4,AB,A,certify-sharedLift-4,326375043,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+4,AB,A,search-lines-8,3409222,unsat
+4,AB,A,certify-lines-8,3184742,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+4,AB,A,search-lines-16,5338990,unsat
+4,AB,A,certify-lines-16,4255846,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+4,AB,A,search-lines-32,9413415,unsat
+4,AB,A,certify-lines-32,6518104,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+4,AB,A,search-quintics-4,6852625,unsat
+4,AB,A,certify-quintics-4,376062819,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+4,AB,A,search-quintics-8,8169312,unsat
+4,AB,A,certify-quintics-8,455509824,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+4,AB,A,search-quintics-16,11387073,unsat
+4,AB,A,certify-quintics-16,537860731,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+4,AB,A,search-corpus/square-negative,1477516,unsat
+4,AB,A,certify-corpus/square-negative,3115052,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+4,AB,A,search-corpus/sum-squares-negative,1010654,unsat
+4,AB,A,certify-corpus/sum-squares-negative,2107528,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+4,AB,A,search-corpus/hyperbola-quadrant,1312095,unsat
+4,AB,A,certify-corpus/hyperbola-quadrant,1785847,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+4,AB,A,search-corpus/nlsat-example5,7031016,sat
+4,AB,A,certify-corpus/nlsat-example5,40030,sat
+4,AB,A,search-corpus/circle-parabola,4442676,unsat
+4,AB,A,certify-corpus/circle-parabola,6321993,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+4,AB,A,search-corpus/circle-parabola-model,18497199,sat
+4,AB,A,certify-corpus/circle-parabola-model,8660023,sat
+4,AB,A,search-corpus/two-circles,9390175,unsat
+4,AB,A,certify-corpus/two-circles,14403353,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+4,AB,A,search-corpus/two-circles-model,5188429,sat
+4,AB,A,certify-corpus/two-circles-model,1084184,sat
+4,AB,A,search-corpus/kahan-specialization,8194351,unsat
+4,AB,A,certify-corpus/kahan-specialization,25904507,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+4,AB,A,search-corpus/kahan-specialization-model,2529400,sat
+4,AB,A,certify-corpus/kahan-specialization-model,1148364,sat
+4,AB,A,search-corpus/tower4,10657169,unsat
+4,AB,A,certify-corpus/tower4,20155665,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 4
+4,AB,A,search-corpus/tower4-model,10083328,sat
+4,AB,A,certify-corpus/tower4-model,5846592,sat
+4,AB,A,search-corpus/tower8,38270732,unsat
+4,AB,A,certify-corpus/tower8,103553036,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 4
+4,AB,A,search-corpus/disjunction,1184865,sat
+4,AB,A,certify-corpus/disjunction,37040,sat
+4,AB,A,search-corpus/negated-implication,2184738,unsat
+4,AB,A,certify-corpus/negated-implication,3546354,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+4,AB,A,search-corpus/sphere-section,16631191,sat
+4,AB,A,certify-corpus/sphere-section,65185942,sat
+4,AB,A,search-corpus/sphere-product,39379327,unsat
+4,AB,A,certify-corpus/sphere-product,98730877,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 3
+4,AB,A,search-corpus/constant-false,16460,unsat
+4,AB,A,certify-corpus/constant-false,23340,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+4,AB,A,search-corpus/constant-true,2750,sat
+4,AB,A,certify-corpus/constant-true,5540,sat
+4,AB,A,search-corpus/lower-factor,1870967,sat
+4,AB,A,certify-corpus/lower-factor,18440,sat
+4,AB,A,search-corpus/narrow-gap,1467905,sat
+4,AB,A,certify-corpus/narrow-gap,23910,sat
+4,AB,A,search-corpus/octic,32661903,unsat
+4,AB,A,certify-corpus/octic,746989019,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 5
+4,AB,A,search-corpus/octic-model,31167285,sat
+4,AB,A,certify-corpus/octic-model,49289243,sat
+4,AB,A,search-corpus/quartic,5154778,unsat
+4,AB,A,certify-corpus/quartic,11245513,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 3
+4,AB,A,search-corpus/quartic-model,2711531,sat
+4,AB,A,certify-corpus/quartic-model,5755572,sat
+4,AB,A,search-corpus/random2-0,825513,unsat
+4,AB,A,certify-corpus/random2-0,641982,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+4,AB,A,search-corpus/random2-1,1274295,sat
+4,AB,A,certify-corpus/random2-1,24340,sat
+4,AB,A,search-corpus/random2-2,1323625,sat
+4,AB,A,certify-corpus/random2-2,864573,sat
+4,AB,A,search-corpus/random2-3,1104574,unsat
+4,AB,A,certify-corpus/random2-3,626633,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+4,AB,A,search-corpus/random2-4,451341,sat
+4,AB,A,certify-corpus/random2-4,22501,sat
+4,AB,A,search-corpus/random2-5,582602,sat
+4,AB,A,certify-corpus/random2-5,22380,sat
+4,AB,A,search-corpus/random2-6,1044464,sat
+4,AB,A,certify-corpus/random2-6,23130,sat
+4,AB,A,search-corpus/random2-7,360641,unsat
+4,AB,A,certify-corpus/random2-7,418132,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+4,AB,A,search-corpus/random2-8,687622,sat
+4,AB,A,certify-corpus/random2-8,18430,sat
+4,AB,A,search-corpus/random2-9,594213,sat
+4,AB,A,certify-corpus/random2-9,17150,sat
+4,AB,A,search-corpus/random2-10,864773,unsat
+4,AB,A,certify-corpus/random2-10,606822,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+4,AB,A,search-corpus/random2-11,1315455,sat
+4,AB,A,certify-corpus/random2-11,21860,sat
+4,AB,A,search-corpus/random2-12,3036911,sat
+4,AB,A,certify-corpus/random2-12,27591,sat
+4,AB,A,search-corpus/random2-13,1268174,sat
+4,AB,A,certify-corpus/random2-13,25290,sat
+4,AB,A,search-corpus/random2-14,899334,sat
+4,AB,A,certify-corpus/random2-14,24310,sat
+4,AB,A,search-corpus/random2-15,9160873,unsat
+4,AB,A,certify-corpus/random2-15,11166973,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+4,AB,A,search-corpus/random2-16,1909187,sat
+4,AB,A,certify-corpus/random2-16,25440,sat
+4,AB,A,search-corpus/random2-17,2499280,sat
+4,AB,A,certify-corpus/random2-17,24720,sat
+4,AB,A,search-corpus/random2-18,2498669,sat
+4,AB,A,certify-corpus/random2-18,26380,sat
+4,AB,A,search-corpus/random2-19,1954087,sat
+4,AB,A,certify-corpus/random2-19,23180,sat
+4,AB,A,search-corpus/random2-20,414702,sat
+4,AB,A,certify-corpus/random2-20,18980,sat
+4,AB,A,search-corpus/random2-21,756373,sat
+4,AB,A,certify-corpus/random2-21,22020,sat
+4,AB,A,search-corpus/random2-22,1955737,unsat
+4,AB,A,certify-corpus/random2-22,2753841,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+4,AB,A,search-corpus/random2-23,1107364,sat
+4,AB,A,certify-corpus/random2-23,22250,sat
+4,AB,A,search-corpus/random3-0,793933,sat
+4,AB,A,certify-corpus/random3-0,23120,sat
+4,AB,A,search-corpus/random3-1,653362,unsat
+4,AB,A,certify-corpus/random3-1,344602,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+4,AB,A,search-corpus/random3-2,2001507,sat
+4,AB,A,certify-corpus/random3-2,27910,sat
+4,AB,A,search-corpus/random3-3,414922,sat
+4,AB,A,certify-corpus/random3-3,19870,sat
+4,AB,A,search-corpus/random3-4,664592,sat
+4,AB,A,certify-corpus/random3-4,22600,sat
+4,AB,A,search-corpus/random3-5,553152,sat
+4,AB,A,certify-corpus/random3-5,23451,sat
+4,AB,A,search-corpus/random3-6,2663629,unsat
+4,AB,A,certify-corpus/random3-6,5088689,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+4,AB,A,search-corpus/random3-7,253481,unsat
+4,AB,A,certify-corpus/random3-7,29640,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+4,AB,A,search-corpus/nullified-plane,1040624,unsat
+4,AB,A,certify-corpus/nullified-plane,2064248,unsat:Hex.Coverings.Covering.Operator.collins:chain 1
+4,AB,A,search-corpus/quintic-line,6130622,unsat
+4,AB,A,certify-corpus/quintic-line,256731936,unsat:Hex.Coverings.Covering.Operator.collins:chain 3
+4,AB,A,search-corpus/quintic-squares,8164821,unsat
+4,AB,A,certify-corpus/quintic-squares,27379742,unsat:Hex.Coverings.Covering.Operator.collins:chain 1
+4,AB,B,search-shared-3,1876997,unsat
+4,AB,B,certify-shared-3,11755605,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+4,AB,B,search-shared-4,2881261,unsat
+4,AB,B,certify-shared-4,111567215,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+4,AB,B,search-shared-5,11545693,unsat
+4,AB,B,certify-shared-5,3107712645,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+4,AB,B,search-sharedLift-3,2676900,unsat
+4,AB,B,certify-sharedLift-3,30133661,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+4,AB,B,search-sharedLift-4,4389526,unsat
+4,AB,B,certify-sharedLift-4,326898158,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+4,AB,B,search-lines-8,3420693,unsat
+4,AB,B,certify-lines-8,3203961,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+4,AB,B,search-lines-16,5335160,unsat
+4,AB,B,certify-lines-16,4288756,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+4,AB,B,search-lines-32,9340994,unsat
+4,AB,B,certify-lines-32,6487904,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+4,AB,B,search-quintics-4,6785046,unsat
+4,AB,B,certify-quintics-4,377047714,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+4,AB,B,search-quintics-8,8124890,unsat
+4,AB,B,certify-quintics-8,454449961,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+4,AB,B,search-quintics-16,11470732,unsat
+4,AB,B,certify-quintics-16,540308391,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+4,AB,B,search-corpus/square-negative,1503995,unsat
+4,AB,B,certify-corpus/square-negative,3163642,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+4,AB,B,search-corpus/sum-squares-negative,1042664,unsat
+4,AB,B,certify-corpus/sum-squares-negative,2125518,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+4,AB,B,search-corpus/hyperbola-quadrant,1342755,unsat
+4,AB,B,certify-corpus/hyperbola-quadrant,1766536,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+4,AB,B,search-corpus/nlsat-example5,7055677,sat
+4,AB,B,certify-corpus/nlsat-example5,30370,sat
+4,AB,B,search-corpus/circle-parabola,4441426,unsat
+4,AB,B,certify-corpus/circle-parabola,6354984,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+4,AB,B,search-corpus/circle-parabola-model,18456847,sat
+4,AB,B,certify-corpus/circle-parabola-model,8591142,sat
+4,AB,B,search-corpus/two-circles,9333175,unsat
+4,AB,B,certify-corpus/two-circles,14381825,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+4,AB,B,search-corpus/two-circles-model,5179139,sat
+4,AB,B,certify-corpus/two-circles-model,1083964,sat
+4,AB,B,search-corpus/kahan-specialization,8228730,unsat
+4,AB,B,certify-corpus/kahan-specialization,26175208,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+4,AB,B,search-corpus/kahan-specialization-model,2547420,sat
+4,AB,B,certify-corpus/kahan-specialization-model,1146564,sat
+4,AB,B,search-corpus/tower4,10640380,unsat
+4,AB,B,certify-corpus/tower4,20251184,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 4
+4,AB,B,search-corpus/tower4-model,10046577,sat
+4,AB,B,certify-corpus/tower4-model,5827392,sat
+4,AB,B,search-corpus/tower8,38271663,unsat
+4,AB,B,certify-corpus/tower8,103898176,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 4
+4,AB,B,search-corpus/disjunction,1199065,sat
+4,AB,B,certify-corpus/disjunction,26730,sat
+4,AB,B,search-corpus/negated-implication,2150808,unsat
+4,AB,B,certify-corpus/negated-implication,3594123,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+4,AB,B,search-corpus/sphere-section,16441343,sat
+4,AB,B,certify-corpus/sphere-section,64739520,sat
+4,AB,B,search-corpus/sphere-product,39250117,unsat
+4,AB,B,certify-corpus/sphere-product,98875308,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 3
+4,AB,B,search-corpus/constant-false,16130,unsat
+4,AB,B,certify-corpus/constant-false,23830,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+4,AB,B,search-corpus/constant-true,2500,sat
+4,AB,B,certify-corpus/constant-true,6050,sat
+4,AB,B,search-corpus/lower-factor,1886117,sat
+4,AB,B,certify-corpus/lower-factor,19060,sat
+4,AB,B,search-corpus/narrow-gap,1447155,sat
+4,AB,B,certify-corpus/narrow-gap,23980,sat
+4,AB,B,search-corpus/octic,32657691,unsat
+4,AB,B,certify-corpus/octic,746788039,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 5
+4,AB,B,search-corpus/octic-model,31109927,sat
+4,AB,B,certify-corpus/octic-model,49188273,sat
+4,AB,B,search-corpus/quartic,5110949,unsat
+4,AB,B,certify-corpus/quartic,11292281,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 3
+4,AB,B,search-corpus/quartic-model,2692410,sat
+4,AB,B,certify-corpus/quartic-model,5672651,sat
+4,AB,B,search-corpus/random2-0,860163,unsat
+4,AB,B,certify-corpus/random2-0,623233,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+4,AB,B,search-corpus/random2-1,1282855,sat
+4,AB,B,certify-corpus/random2-1,25170,sat
+4,AB,B,search-corpus/random2-2,1320395,sat
+4,AB,B,certify-corpus/random2-2,852273,sat
+4,AB,B,search-corpus/random2-3,1110994,unsat
+4,AB,B,certify-corpus/random2-3,644113,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+4,AB,B,search-corpus/random2-4,449742,sat
+4,AB,B,certify-corpus/random2-4,22680,sat
+4,AB,B,search-corpus/random2-5,579562,sat
+4,AB,B,certify-corpus/random2-5,22230,sat
+4,AB,B,search-corpus/random2-6,1060164,sat
+4,AB,B,certify-corpus/random2-6,22140,sat
+4,AB,B,search-corpus/random2-7,385722,unsat
+4,AB,B,certify-corpus/random2-7,414342,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+4,AB,B,search-corpus/random2-8,688772,sat
+4,AB,B,certify-corpus/random2-8,17860,sat
+4,AB,B,search-corpus/random2-9,596963,sat
+4,AB,B,certify-corpus/random2-9,17880,sat
+4,AB,B,search-corpus/random2-10,858623,unsat
+4,AB,B,certify-corpus/random2-10,613112,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+4,AB,B,search-corpus/random2-11,1314716,sat
+4,AB,B,certify-corpus/random2-11,21520,sat
+4,AB,B,search-corpus/random2-12,3011191,sat
+4,AB,B,certify-corpus/random2-12,26580,sat
+4,AB,B,search-corpus/random2-13,1272715,sat
+4,AB,B,certify-corpus/random2-13,24670,sat
+4,AB,B,search-corpus/random2-14,897184,sat
+4,AB,B,certify-corpus/random2-14,25630,sat
+4,AB,B,search-corpus/random2-15,9119564,unsat
+4,AB,B,certify-corpus/random2-15,11226591,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+4,AB,B,search-corpus/random2-16,1892187,sat
+4,AB,B,certify-corpus/random2-16,25770,sat
+4,AB,B,search-corpus/random2-17,2482769,sat
+4,AB,B,certify-corpus/random2-17,26410,sat
+4,AB,B,search-corpus/random2-18,2474799,sat
+4,AB,B,certify-corpus/random2-18,26920,sat
+4,AB,B,search-corpus/random2-19,1953368,sat
+4,AB,B,certify-corpus/random2-19,23460,sat
+4,AB,B,search-corpus/random2-20,418451,sat
+4,AB,B,certify-corpus/random2-20,19320,sat
+4,AB,B,search-corpus/random2-21,738233,sat
+4,AB,B,certify-corpus/random2-21,22370,sat
+4,AB,B,search-corpus/random2-22,1919477,unsat
+4,AB,B,certify-corpus/random2-22,2786490,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+4,AB,B,search-corpus/random2-23,1106134,sat
+4,AB,B,certify-corpus/random2-23,22020,sat
+4,AB,B,search-corpus/random3-0,794363,sat
+4,AB,B,certify-corpus/random3-0,26650,sat
+4,AB,B,search-corpus/random3-1,667772,unsat
+4,AB,B,certify-corpus/random3-1,340022,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+4,AB,B,search-corpus/random3-2,1977147,sat
+4,AB,B,certify-corpus/random3-2,26970,sat
+4,AB,B,search-corpus/random3-3,398611,sat
+4,AB,B,certify-corpus/random3-3,19390,sat
+4,AB,B,search-corpus/random3-4,693333,sat
+4,AB,B,certify-corpus/random3-4,22550,sat
+4,AB,B,search-corpus/random3-5,550552,sat
+4,AB,B,certify-corpus/random3-5,22630,sat
+4,AB,B,search-corpus/random3-6,2615490,unsat
+4,AB,B,certify-corpus/random3-6,5130430,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+4,AB,B,search-corpus/random3-7,254031,unsat
+4,AB,B,certify-corpus/random3-7,28940,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+4,AB,B,search-corpus/nullified-plane,1057164,unsat
+4,AB,B,certify-corpus/nullified-plane,2020048,unsat:Hex.Coverings.Covering.Operator.collins:chain 1
+4,AB,B,search-corpus/quintic-line,6129532,unsat
+4,AB,B,certify-corpus/quintic-line,257278097,unsat:Hex.Coverings.Covering.Operator.collins:chain 3
+4,AB,B,search-corpus/quintic-squares,8169870,unsat
+4,AB,B,certify-corpus/quintic-squares,27340714,unsat:Hex.Coverings.Covering.Operator.collins:chain 1
+5,BA,B,search-shared-3,1824796,unsat
+5,BA,B,certify-shared-3,11870423,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+5,BA,B,search-shared-4,2902441,unsat
+5,BA,B,certify-shared-4,111810577,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+5,BA,B,search-shared-5,11777265,unsat
+5,BA,B,certify-shared-5,3110786754,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+5,BA,B,search-sharedLift-3,2794551,unsat
+5,BA,B,certify-sharedLift-3,30360804,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+5,BA,B,search-sharedLift-4,4392046,unsat
+5,BA,B,certify-sharedLift-4,327751999,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+5,BA,B,search-lines-8,3450373,unsat
+5,BA,B,certify-lines-8,3243233,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+5,BA,B,search-lines-16,5328450,unsat
+5,BA,B,certify-lines-16,4329086,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+5,BA,B,search-lines-32,9423564,unsat
+5,BA,B,certify-lines-32,6492144,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+5,BA,B,search-quintics-4,6899685,unsat
+5,BA,B,certify-quintics-4,377506627,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+5,BA,B,search-quintics-8,8115290,unsat
+5,BA,B,certify-quintics-8,457149721,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+5,BA,B,search-quintics-16,11450922,unsat
+5,BA,B,certify-quintics-16,540069580,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+5,BA,B,search-corpus/square-negative,1564965,unsat
+5,BA,B,certify-corpus/square-negative,3125781,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+5,BA,B,search-corpus/sum-squares-negative,1016884,unsat
+5,BA,B,certify-corpus/sum-squares-negative,2135938,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+5,BA,B,search-corpus/hyperbola-quadrant,1292244,unsat
+5,BA,B,certify-corpus/hyperbola-quadrant,1740387,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+5,BA,B,search-corpus/nlsat-example5,7041556,sat
+5,BA,B,certify-corpus/nlsat-example5,31960,sat
+5,BA,B,search-corpus/circle-parabola,4401126,unsat
+5,BA,B,certify-corpus/circle-parabola,6356824,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+5,BA,B,search-corpus/circle-parabola-model,18345469,sat
+5,BA,B,certify-corpus/circle-parabola-model,8509051,sat
+5,BA,B,search-corpus/two-circles,9293154,unsat
+5,BA,B,certify-corpus/two-circles,14328824,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+5,BA,B,search-corpus/two-circles-model,5239380,sat
+5,BA,B,certify-corpus/two-circles-model,1071844,sat
+5,BA,B,search-corpus/kahan-specialization,8243011,unsat
+5,BA,B,certify-corpus/kahan-specialization,26002055,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+5,BA,B,search-corpus/kahan-specialization-model,2559390,sat
+5,BA,B,certify-corpus/kahan-specialization-model,1152534,sat
+5,BA,B,search-corpus/tower4,10657840,unsat
+5,BA,B,certify-corpus/tower4,20240745,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 4
+5,BA,B,search-corpus/tower4-model,10102096,sat
+5,BA,B,certify-corpus/tower4-model,5766561,sat
+5,BA,B,search-corpus/tower8,38389693,unsat
+5,BA,B,certify-corpus/tower8,103908707,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 4
+5,BA,B,search-corpus/disjunction,1211315,sat
+5,BA,B,certify-corpus/disjunction,27340,sat
+5,BA,B,search-corpus/negated-implication,2174088,unsat
+5,BA,B,certify-corpus/negated-implication,3547843,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+5,BA,B,search-corpus/sphere-section,16435972,sat
+5,BA,B,certify-corpus/sphere-section,64999752,sat
+5,BA,B,search-corpus/sphere-product,39092376,unsat
+5,BA,B,certify-corpus/sphere-product,99162349,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 3
+5,BA,B,search-corpus/constant-false,17290,unsat
+5,BA,B,certify-corpus/constant-false,23230,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+5,BA,B,search-corpus/constant-true,2420,sat
+5,BA,B,certify-corpus/constant-true,5930,sat
+5,BA,B,search-corpus/lower-factor,1931197,sat
+5,BA,B,certify-corpus/lower-factor,19800,sat
+5,BA,B,search-corpus/narrow-gap,1433986,sat
+5,BA,B,certify-corpus/narrow-gap,23520,sat
+5,BA,B,search-corpus/octic,32468989,unsat
+5,BA,B,certify-corpus/octic,749183809,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 5
+5,BA,B,search-corpus/octic-model,31355557,sat
+5,BA,B,certify-corpus/octic-model,49300214,sat
+5,BA,B,search-corpus/quartic,5125449,unsat
+5,BA,B,certify-corpus/quartic,11245461,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 3
+5,BA,B,search-corpus/quartic-model,2708530,sat
+5,BA,B,certify-corpus/quartic-model,5674832,sat
+5,BA,B,search-corpus/random2-0,854803,unsat
+5,BA,B,certify-corpus/random2-0,618693,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+5,BA,B,search-corpus/random2-1,1301125,sat
+5,BA,B,certify-corpus/random2-1,24390,sat
+5,BA,B,search-corpus/random2-2,1330025,sat
+5,BA,B,certify-corpus/random2-2,874444,sat
+5,BA,B,search-corpus/random2-3,1095684,unsat
+5,BA,B,certify-corpus/random2-3,634212,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+5,BA,B,search-corpus/random2-4,452352,sat
+5,BA,B,certify-corpus/random2-4,22720,sat
+5,BA,B,search-corpus/random2-5,582742,sat
+5,BA,B,certify-corpus/random2-5,22501,sat
+5,BA,B,search-corpus/random2-6,1060474,sat
+5,BA,B,certify-corpus/random2-6,22850,sat
+5,BA,B,search-corpus/random2-7,370091,unsat
+5,BA,B,certify-corpus/random2-7,416142,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+5,BA,B,search-corpus/random2-8,725523,sat
+5,BA,B,certify-corpus/random2-8,18620,sat
+5,BA,B,search-corpus/random2-9,566992,sat
+5,BA,B,certify-corpus/random2-9,18100,sat
+5,BA,B,search-corpus/random2-10,861363,unsat
+5,BA,B,certify-corpus/random2-10,613472,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+5,BA,B,search-corpus/random2-11,1324915,sat
+5,BA,B,certify-corpus/random2-11,22850,sat
+5,BA,B,search-corpus/random2-12,3063942,sat
+5,BA,B,certify-corpus/random2-12,26920,sat
+5,BA,B,search-corpus/random2-13,1262794,sat
+5,BA,B,certify-corpus/random2-13,25881,sat
+5,BA,B,search-corpus/random2-14,892993,sat
+5,BA,B,certify-corpus/random2-14,24070,sat
+5,BA,B,search-corpus/random2-15,9166194,unsat
+5,BA,B,certify-corpus/random2-15,11244421,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+5,BA,B,search-corpus/random2-16,1882797,sat
+5,BA,B,certify-corpus/random2-16,25800,sat
+5,BA,B,search-corpus/random2-17,2494790,sat
+5,BA,B,certify-corpus/random2-17,25260,sat
+5,BA,B,search-corpus/random2-18,2466089,sat
+5,BA,B,certify-corpus/random2-18,26540,sat
+5,BA,B,search-corpus/random2-19,1954568,sat
+5,BA,B,certify-corpus/random2-19,24720,sat
+5,BA,B,search-corpus/random2-20,431242,sat
+5,BA,B,certify-corpus/random2-20,20280,sat
+5,BA,B,search-corpus/random2-21,751633,sat
+5,BA,B,certify-corpus/random2-21,21530,sat
+5,BA,B,search-corpus/random2-22,1928287,unsat
+5,BA,B,certify-corpus/random2-22,2768061,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+5,BA,B,search-corpus/random2-23,1113474,sat
+5,BA,B,certify-corpus/random2-23,22090,sat
+5,BA,B,search-corpus/random3-0,802403,sat
+5,BA,B,certify-corpus/random3-0,23501,sat
+5,BA,B,search-corpus/random3-1,651682,unsat
+5,BA,B,certify-corpus/random3-1,345611,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+5,BA,B,search-corpus/random3-2,1952217,sat
+5,BA,B,certify-corpus/random3-2,27800,sat
+5,BA,B,search-corpus/random3-3,401072,sat
+5,BA,B,certify-corpus/random3-3,19210,sat
+5,BA,B,search-corpus/random3-4,678462,sat
+5,BA,B,certify-corpus/random3-4,22950,sat
+5,BA,B,search-corpus/random3-5,545282,sat
+5,BA,B,certify-corpus/random3-5,23200,sat
+5,BA,B,search-corpus/random3-6,2638539,unsat
+5,BA,B,certify-corpus/random3-6,5180139,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+5,BA,B,search-corpus/random3-7,253891,unsat
+5,BA,B,certify-corpus/random3-7,28950,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+5,BA,B,search-corpus/nullified-plane,1109655,unsat
+5,BA,B,certify-corpus/nullified-plane,2086647,unsat:Hex.Coverings.Covering.Operator.collins:chain 1
+5,BA,B,search-corpus/quintic-line,6082203,unsat
+5,BA,B,certify-corpus/quintic-line,257592258,unsat:Hex.Coverings.Covering.Operator.collins:chain 3
+5,BA,B,search-corpus/quintic-squares,8211291,unsat
+5,BA,B,certify-corpus/quintic-squares,27512693,unsat:Hex.Coverings.Covering.Operator.collins:chain 1
+5,BA,A,search-shared-3,1754006,unsat
+5,BA,A,certify-shared-3,11730345,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+5,BA,A,search-shared-4,2894911,unsat
+5,BA,A,certify-shared-4,111681796,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+5,BA,A,search-shared-5,11491472,unsat
+5,BA,A,certify-shared-5,3103585591,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+5,BA,A,search-sharedLift-3,2637810,unsat
+5,BA,A,certify-sharedLift-3,30016293,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+5,BA,A,search-sharedLift-4,4371836,unsat
+5,BA,A,certify-sharedLift-4,326175855,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+5,BA,A,search-lines-8,3408092,unsat
+5,BA,A,certify-lines-8,3209442,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+5,BA,A,search-lines-16,5287689,unsat
+5,BA,A,certify-lines-16,4268816,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+5,BA,A,search-lines-32,9356034,unsat
+5,BA,A,certify-lines-32,6465425,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+5,BA,A,search-quintics-4,6819346,unsat
+5,BA,A,certify-quintics-4,376679492,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+5,BA,A,search-quintics-8,8129709,unsat
+5,BA,A,certify-quintics-8,455850156,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+5,BA,A,search-quintics-16,11326684,unsat
+5,BA,A,certify-quintics-16,538615643,unsat:Hex.Coverings.Covering.Operator.collins:chain 2
+5,BA,A,search-corpus/square-negative,1473686,unsat
+5,BA,A,certify-corpus/square-negative,3100362,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+5,BA,A,search-corpus/sum-squares-negative,1024164,unsat
+5,BA,A,certify-corpus/sum-squares-negative,2111918,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+5,BA,A,search-corpus/hyperbola-quadrant,1298325,unsat
+5,BA,A,certify-corpus/hyperbola-quadrant,1751077,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+5,BA,A,search-corpus/nlsat-example5,7020596,sat
+5,BA,A,certify-corpus/nlsat-example5,28860,sat
+5,BA,A,search-corpus/circle-parabola,4354016,unsat
+5,BA,A,certify-corpus/circle-parabola,6352503,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+5,BA,A,search-corpus/circle-parabola-model,18369287,sat
+5,BA,A,certify-corpus/circle-parabola-model,8565803,sat
+5,BA,A,search-corpus/two-circles,9312166,unsat
+5,BA,A,certify-corpus/two-circles,14227262,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+5,BA,A,search-corpus/two-circles-model,5186519,sat
+5,BA,A,certify-corpus/two-circles-model,1083284,sat
+5,BA,A,search-corpus/kahan-specialization,8194430,unsat
+5,BA,A,certify-corpus/kahan-specialization,25931938,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+5,BA,A,search-corpus/kahan-specialization-model,2504060,sat
+5,BA,A,certify-corpus/kahan-specialization-model,1139314,sat
+5,BA,A,search-corpus/tower4,10582569,unsat
+5,BA,A,certify-corpus/tower4,20034254,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 4
+5,BA,A,search-corpus/tower4-model,10024088,sat
+5,BA,A,certify-corpus/tower4-model,5810002,sat
+5,BA,A,search-corpus/tower8,38240432,unsat
+5,BA,A,certify-corpus/tower8,103869418,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 4
+5,BA,A,search-corpus/disjunction,1204324,sat
+5,BA,A,certify-corpus/disjunction,26910,sat
+5,BA,A,search-corpus/negated-implication,2179258,unsat
+5,BA,A,certify-corpus/negated-implication,3519623,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+5,BA,A,search-corpus/sphere-section,16640441,sat
+5,BA,A,certify-corpus/sphere-section,64924643,sat
+5,BA,A,search-corpus/sphere-product,39189875,unsat
+5,BA,A,certify-corpus/sphere-product,99182519,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 3
+5,BA,A,search-corpus/constant-false,17280,unsat
+5,BA,A,certify-corpus/constant-false,24630,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+5,BA,A,search-corpus/constant-true,2540,sat
+5,BA,A,certify-corpus/constant-true,5600,sat
+5,BA,A,search-corpus/lower-factor,1871117,sat
+5,BA,A,certify-corpus/lower-factor,18520,sat
+5,BA,A,search-corpus/narrow-gap,1443606,sat
+5,BA,A,certify-corpus/narrow-gap,24380,sat
+5,BA,A,search-corpus/octic,32718342,unsat
+5,BA,A,certify-corpus/octic,752538400,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 5
+5,BA,A,search-corpus/octic-model,31429438,sat
+5,BA,A,certify-corpus/octic-model,49643755,sat
+5,BA,A,search-corpus/quartic,5127619,unsat
+5,BA,A,certify-corpus/quartic,11233701,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 3
+5,BA,A,search-corpus/quartic-model,2767360,sat
+5,BA,A,certify-corpus/quartic-model,5759891,sat
+5,BA,A,search-corpus/random2-0,827523,unsat
+5,BA,A,certify-corpus/random2-0,611433,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+5,BA,A,search-corpus/random2-1,1331724,sat
+5,BA,A,certify-corpus/random2-1,24410,sat
+5,BA,A,search-corpus/random2-2,1350455,sat
+5,BA,A,certify-corpus/random2-2,872943,sat
+5,BA,A,search-corpus/random2-3,1098174,unsat
+5,BA,A,certify-corpus/random2-3,635663,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+5,BA,A,search-corpus/random2-4,462112,sat
+5,BA,A,certify-corpus/random2-4,22130,sat
+5,BA,A,search-corpus/random2-5,584772,sat
+5,BA,A,certify-corpus/random2-5,22630,sat
+5,BA,A,search-corpus/random2-6,1086004,sat
+5,BA,A,certify-corpus/random2-6,22421,sat
+5,BA,A,search-corpus/random2-7,361511,unsat
+5,BA,A,certify-corpus/random2-7,411842,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+5,BA,A,search-corpus/random2-8,698762,sat
+5,BA,A,certify-corpus/random2-8,17970,sat
+5,BA,A,search-corpus/random2-9,577863,sat
+5,BA,A,certify-corpus/random2-9,17210,sat
+5,BA,A,search-corpus/random2-10,900843,unsat
+5,BA,A,certify-corpus/random2-10,639733,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+5,BA,A,search-corpus/random2-11,1358905,sat
+5,BA,A,certify-corpus/random2-11,22210,sat
+5,BA,A,search-corpus/random2-12,3075532,sat
+5,BA,A,certify-corpus/random2-12,27660,sat
+5,BA,A,search-corpus/random2-13,1283865,sat
+5,BA,A,certify-corpus/random2-13,24350,sat
+5,BA,A,search-corpus/random2-14,923914,sat
+5,BA,A,certify-corpus/random2-14,24020,sat
+5,BA,A,search-corpus/random2-15,9258814,unsat
+5,BA,A,certify-corpus/random2-15,11159041,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 2
+5,BA,A,search-corpus/random2-16,1876507,sat
+5,BA,A,certify-corpus/random2-16,26250,sat
+5,BA,A,search-corpus/random2-17,2556640,sat
+5,BA,A,certify-corpus/random2-17,25910,sat
+5,BA,A,search-corpus/random2-18,2475189,sat
+5,BA,A,certify-corpus/random2-18,27000,sat
+5,BA,A,search-corpus/random2-19,1983447,sat
+5,BA,A,certify-corpus/random2-19,24010,sat
+5,BA,A,search-corpus/random2-20,418622,sat
+5,BA,A,certify-corpus/random2-20,19390,sat
+5,BA,A,search-corpus/random2-21,775703,sat
+5,BA,A,certify-corpus/random2-21,21480,sat
+5,BA,A,search-corpus/random2-22,1921597,unsat
+5,BA,A,certify-corpus/random2-22,2819271,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+5,BA,A,search-corpus/random2-23,1117334,sat
+5,BA,A,certify-corpus/random2-23,22210,sat
+5,BA,A,search-corpus/random3-0,807153,sat
+5,BA,A,certify-corpus/random3-0,23201,sat
+5,BA,A,search-corpus/random3-1,639312,unsat
+5,BA,A,certify-corpus/random3-1,347881,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+5,BA,A,search-corpus/random3-2,1971348,sat
+5,BA,A,certify-corpus/random3-2,27210,sat
+5,BA,A,search-corpus/random3-3,404872,sat
+5,BA,A,certify-corpus/random3-3,19280,sat
+5,BA,A,search-corpus/random3-4,626012,sat
+5,BA,A,certify-corpus/random3-4,21910,sat
+5,BA,A,search-corpus/random3-5,543322,sat
+5,BA,A,certify-corpus/random3-5,22671,sat
+5,BA,A,search-corpus/random3-6,2712380,unsat
+5,BA,A,certify-corpus/random3-6,5127440,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 1
+5,BA,A,search-corpus/random3-7,250271,unsat
+5,BA,A,certify-corpus/random3-7,29500,unsat:Hex.Coverings.Covering.Operator.mcCallum:chain 0
+5,BA,A,search-corpus/nullified-plane,1067674,unsat
+5,BA,A,certify-corpus/nullified-plane,2073348,unsat:Hex.Coverings.Covering.Operator.collins:chain 1
+5,BA,A,search-corpus/quintic-line,6121422,unsat
+5,BA,A,certify-corpus/quintic-line,257708279,unsat:Hex.Coverings.Covering.Operator.collins:chain 3
+5,BA,A,search-corpus/quintic-squares,8218400,unsat
+5,BA,A,certify-corpus/quintic-squares,27475174,unsat:Hex.Coverings.Covering.Operator.collins:chain 1
