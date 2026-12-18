@@ -20,6 +20,8 @@ in a theorem. -/
 
 namespace Hex.RealTactic.Async
 
+set_option rcf.times false
+
 public theorem univariate : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf (method := .rcf)
 
 public theorem psatz (a b c d x u v : ℝ) (ab : a ≤ b) (cd : c ≤ d) (xac : x ≤ a * c)
@@ -64,8 +66,8 @@ run_meta do
 /-! The same split without `x < 2` is false at `0`: `checkLinear` replays the false
 verdict, which is final. -/
 /--
-error: rcf: the goal is false, so no other method was tried.
-rcf: failed: rcf: real-coefficient statement is false
+error: rcf: the goal is false, so no further method was tried.
+  univariate  real-coefficient statement is false
 -/
 #guard_msgs in
 private theorem falseLinear : ∀ x : ℝ, x ^ 2 - Real.pi > 0 ∨ x = 1 / 7 ∨ x = 2 / 7 ∨
@@ -78,15 +80,16 @@ at `0`. -/
 
 /--
 error: rcf: no method proved the goal.
-rcf: failed: rcf: remainder-chain work 15893401500 of one pseudo-division exceeds the limit 10000000000
-psatz: not applicable: the goal is not polynomial: it contains Real.pi
-virtual_subst: not applicable: the goal is not polynomial: it contains Real.pi
-nra: not applicable: the goal is not polynomial: it contains Real.pi
-cad: not applicable: the goal is not polynomial: it contains Real.pi
-purified: ρ₁ := Real.pi (opaque terms generalized)
-virtual_subst after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal
-nra after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal
-cad after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal
+  univariate     remainder-chain work 15893401500 of one pseudo-division exceeds the limit 10000000000
+  psatz          not applicable: the goal is not polynomial: it contains Real.pi
+  virtual_subst  not applicable: the goal is not polynomial: it contains Real.pi
+  nra            not applicable: the goal is not polynomial: it contains Real.pi
+  cad            not applicable: the goal is not polynomial: it contains Real.pi
+After purification (ρ₁ := Real.pi (opaque terms generalized)):
+  virtual_subst  the formula it read from the purified goal is false, which does not decide the goal
+  nra            the formula it read from the purified goal is false, which does not decide the goal
+  cad            the formula it read from the purified goal is false, which does not decide the goal
+Try: state what the proof needs about the purified terms as hypotheses, with `have`, and run `rcf` again without hints: the methods then use them, purified with the goal.
 -/
 #guard_msgs in
 private theorem chainWork : ∀ x : ℝ, x ^ 2 - Real.pi > 0 ∨ x ^ 3 = 1 / 7 ∨ x ^ 3 = 2 / 7 ∨

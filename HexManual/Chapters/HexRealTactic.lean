@@ -318,9 +318,9 @@ The common reasons are:
   export reached the named limit `L` at its value `v`.
 * `stopped at maxHeartbeats N, in <stage>`: the method ran out of time;
   raise `maxHeartbeats` (see {ref "hex-real-tactic-hard-goals"}[hard goals]).
-* `<limit> (fixed limit) … exceeded`: a single step that heartbeats cannot interrupt
-  would be too large, so the method declined before starting it. No option
-  raises a fixed limit.
+* `<limit> (fixed limit) … exceeded`: a single step that heartbeats cannot
+  interrupt would be too large, so the method declined before starting it.
+  No option raises a fixed limit.
 * a refusal of the formula language, such as `division by a non-constant
   expression is unsupported` followed by the term: the goal contains
   something outside the language, such as `p / q` with `q` a variable.
