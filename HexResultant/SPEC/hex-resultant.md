@@ -552,6 +552,19 @@ constructor. It does not alter the resultant or discriminant contracts.
   stopped at the first chain polynomial of degree at most `j`, with no
   pseudo-division below degree `j`. `coeffMinor_above` gives the coefficient
   above the smaller degree, `0` for a nonempty matrix (a zero last column).
+- `HexResultant/PscsWith.lean`: `pscsWithM`, `pscAtWithM` and `resultantWithM`
+  run the recurrences of `pscsM`, `pscAtM` and `resultant` with every
+  coefficient product and exact quotient, the swap signs of reversed inputs
+  included, through a caller's monadic `mul` and `div` (`powNatWith`,
+  `divExpWith`, `divScalarWith`, `scaleWith`) and the pseudo-division through
+  `pseudoDivModWith`, so a caller with polynomial coefficients polls inside each
+  Brown step; additions, subtractions and linear passes over a coefficient array
+  stay between two polls. `SubresultantMinor.detWith` is `det` with the products
+  of its first-row Laplace expansion through `mul` (`detWith_pure`). With `mul a b = pure (a * b)` and
+  `div a b = pure (a / b)` in `Id` each is its pure counterpart (`_pure`).
+  `resultantM tick` is `resultantWithM` over polynomial coefficients with
+  `DensePoly.mulM tick` and the quotient of `DensePoly.divModM tick`
+  (`resultantM_id`). The pure definitions and their compiled code are unchanged.
 - `HexResultantTheory/Discriminant.lean`: discriminant correspondence and
   the algebraic identities needed downstream. In characteristic zero, for
   positive-degree `f` and `g`, this includes
