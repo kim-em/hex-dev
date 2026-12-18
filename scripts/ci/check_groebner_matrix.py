@@ -1360,7 +1360,10 @@ LEAN_EXPORT lean_obj_res hex_test_avx2(lean_obj_arg world) {
 '''.replace("RUNTIME_HEADER", json.dumps(str(source.parent / "matrix_runtime.h"))).replace("STATECODE", json.dumps(str(ROOT / "HexGroebner/ffi/matrix_state.c"))).replace("WHOLECODE", json.dumps(str(ROOT / "HexGroebner/ffi/matrix_eliminate.c"))).replace("HITCODE", json.dumps(str(ROOT / "HexGroebner/ffi/monomial_hit.c"))).replace("ROW_SOURCE", json.dumps(str(ROOT / "HexGroebner/ffi/row_update.c"))).replace("SOURCE", json.dumps(str(source))).replace("HEADER", json.dumps(str(source.parent / "matrix_simd.h"))))
         config = '''import Lake
 open Lake DSL System
-package GroebnerMatrixChecks
+-- Single-use probe: keep its own outputs out of a shared Lake artifact cache,
+-- while `Hex` still follows the caller's cache setting.
+package GroebnerMatrixChecks where
+  enableArtifactCache := false
 require Hex from ROOT
 
 def probeO (pkg : Package) (name : String) (flags : Array String) : FetchM (Job FilePath) := do
