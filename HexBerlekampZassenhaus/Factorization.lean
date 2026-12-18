@@ -1285,8 +1285,35 @@ private theorem latticeCoreLoopM_id
     repeat' split
     all_goals first | rfl | exact ih _
 
+/-- `bhksSingleAllOnesPartition f d`, with the lattice built by `bhksLatticeBasisM`
+and reduced by `bhksProjectedRowsM`. -/
+def bhksSingleAllOnesPartitionM (tick : M Unit) (f : ZPoly) (d : LiftData) : M Bool := do
+  let L ← bhksLatticeBasisM tick f d.p d.k d.liftedFactors
+  if hrows : 1 ≤ L.factorCount + L.coeffWidth then
+    let projected ← bhksProjectedRowsM tick L hrows
+    tick
+    let indicators := bhksEquivalenceClassIndicators projected
+    pure (!indicators.isEmpty && !projected.projectedRows.isEmpty &&
+      indicators.size == 1 && bhksIndicatorAllOnes projected.factorCount (indicators.getD 0 #[]))
+  else
+    pure false
+
+theorem bhksSingleAllOnesPartitionM_id (f : ZPoly) (d : LiftData) :
+    Id.run (bhksSingleAllOnesPartitionM (pure ()) f d) = bhksSingleAllOnesPartition f d := by
+  unfold bhksSingleAllOnesPartitionM bhksSingleAllOnesPartition
+  rw [show bhksLatticeBasisM (pure ()) f d.p d.k d.liftedFactors =
+      (pure (bhksLatticeBasis f d.p d.k d.liftedFactors) : Id _) from
+    bhksLatticeBasisM_id f d.p d.k d.liftedFactors]
+  simp only [pure_bind]
+  split
+  · rename_i hrows
+    rw [show bhksProjectedRowsM (pure ()) _ hrows =
+        (pure (bhksProjectedRows _ hrows) : Id _) from bhksProjectedRowsM_id _ hrows]
+    rfl
+  · rfl
+
 /-- `latticeCoreFactorsWithBound`, through `latticeCoreLoopM` and, for the cap
-check, `bhksRecoverClassifiedWithAllOnesM`. -/
+check, `bhksSingleAllOnesPartitionM`. -/
 def latticeCoreFactorsWithBoundM (tick : M Unit)
     (core : ZPoly) (B : Nat) (primeData : PrimeChoiceData) : M (Option (Array ZPoly)) := do
   if primeData.factorsModP.size ≤ 1 then
@@ -1298,8 +1325,8 @@ def latticeCoreFactorsWithBoundM (tick : M Unit)
     | none =>
         if bhksRecoveryThreshold core ≤ B then
           tick
-          if (← bhksRecoverClassifiedWithAllOnesM tick core
-              (ZPoly.directLiftData core B primeData)).2 then
+          if ← bhksSingleAllOnesPartitionM tick core
+              (ZPoly.directLiftData core B primeData) then
             pure (some #[core])
           else
             pure none
@@ -1311,10 +1338,10 @@ theorem latticeCoreFactorsWithBoundM_id (core : ZPoly) (B : Nat) (primeData : Pr
       latticeCoreFactorsWithBound core B primeData := by
   have h₁ := latticeCoreLoopM_id core B (bhksRecoveryThreshold core) primeData
     (initialHenselPrecision B) (ZPoly.quadraticDoublingSteps B + 2)
-  have h₂ := bhksRecoverClassifiedWithAllOnesM_id core (ZPoly.directLiftData core B primeData)
+  have h₂ := bhksSingleAllOnesPartitionM_id core (ZPoly.directLiftData core B primeData)
   simp only [Id.run] at h₁ h₂
   simp only [latticeCoreFactorsWithBoundM, latticeCoreFactorsWithBound, latticeCoreWithBound,
-    Id.run, bind, h₁, h₂, bhksRecoverClassifiedWithAllOnes_snd]
+    Id.run, bind, h₁, h₂]
   rfl
 
 /-- `factorLatticeFactorsWithPlan`, through `latticeCoreFactorsWithBoundM`. -/
