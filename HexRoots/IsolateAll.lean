@@ -23,7 +23,8 @@ fuel from the worklist's coarsest prec so the loop reaches
 `stopDepth p target` before giving up. `ZPoly.isolateComplexRoots?` is the all-atoms driver for
 polynomials with only simple roots, with
 `target := max atom_prec (separationDepth p)`. It first tries the
-floating-point-seeded run `Seed.atoms?`, kept only when the executable check
+seeded run `Seed.atoms?` (floating-point estimates, or the exact rational root of a linear
+polynomial; none for the NK-only strategy), kept only when the executable check
 `Seed.accepts` passes, and otherwise starts the exact driver from
 `Component.cauchy` and requires every result to be an atom. The degenerate
 inputs are pinned: a nonzero constant to `some #[]`, the zero polynomial to
@@ -67,20 +68,38 @@ Every atom certifies one root in its disc, so a passing family contains
   atoms.size == p.natDegree && atoms.all (target ≤ ·.square.prec) &&
     pairwiseDisjoint (atoms.map (·.square))
 
+/-- The atom of a linear polynomial `a·x + b`, at precision `target`: the
+square of half-width `2^{−target}` centred at `−b/a` rounded down to
+`target + 2` bits, kept only when it certifies: by
+{name}`Hex.certifyPelletAtom?` for the Pellet-only strategy, and by
+{name}`Hex.certifyAtom?` otherwise. The rounding error is below a quarter of
+the half-width, so the check passes in one Taylor shift. For a root far from
+the origin, subdividing down from the root-bound square would instead take
+about `rootBoundExp p + target` levels on integers of that many bits. -/
+@[expose] def Seed.linear? (p : ZPoly) (target : Int) (strategy : AtomStrategy) :
+    Option (Array (DyadicRootIsolation p)) :=
+  let s : DyadicSquare :=
+    ⟨(-(p.coeff 0 : Rat) / (p.coeff 1 : Rat)).toDyadic (target + 2), 0, target⟩
+  (match strategy with
+    | .pellet => certifyPelletAtom? p s
+    | .nk | .nkThenPellet => certifyAtom? p s).map (#[·])
+
 /-- Floating-point-seeded isolation: run {name}`Hex.isolateAll?` separately
 from each component of the guided coarse worklist {name}`Hex.Seed.work?`
 built from `estimate p` down to {name}`Hex.Seed.depth` of the target, and
 collect the atoms, giving up as soon as a result
 is a cluster or there are more atoms than the degree. Nothing here is
 trusted; the caller accepts the result only through
-{name}`Hex.Seed.accepts`. The NK-only strategy is not seeded and does not
-evaluate the estimator. -/
+{name}`Hex.Seed.accepts`. A linear polynomial is seeded by
+{name}`Hex.Seed.linear?` instead, without the estimator. The NK-only strategy
+is not seeded and does not evaluate the estimator. -/
 @[expose] def Seed.atoms? (p : ZPoly) (target : Int) (strategy : AtomStrategy)
     (hd : 0 < p.natDegree) (estimate : ZPoly → Array Seed.Approx) :
     Option (Array (DyadicRootIsolation p)) :=
   match strategy with
   | .nk => none
-  | .pellet | .nkThenPellet => do
+  | .pellet | .nkThenPellet =>
+    if p.natDegree = 1 then Seed.linear? p target strategy else do
     let work ← Seed.work? p hd (estimate p) (Seed.depth target)
     work.foldlM (init := #[]) fun acc c => do
       let rs ← isolateAll? p target #[c] strategy
@@ -118,7 +137,8 @@ evaluate the estimator. -/
 
 /-- All-atoms output for polynomials with only simple roots:
     {name}`Hex.ZPoly.isolateWith?` seeded by the Aberth estimates
-    {name}`Hex.Seed.approx`. Every result is an atom at precision at least
+    {name}`Hex.Seed.approx` (a linear polynomial is seeded by its rational root
+    instead). Every result is an atom at precision at least
     `max atom_prec (separationDepth p)`; a nonzero constant returns `some #[]`
     and the zero polynomial returns `none`. -/
 @[expose] def ZPoly.isolateComplexRoots? (p : ZPoly) (h : HasOnlySimpleRoots p) (atom_prec : Int)
