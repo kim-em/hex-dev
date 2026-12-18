@@ -823,8 +823,9 @@ bounds establish termination without a user threshold.
 The Mathlib audit refers to revision
 `1cf325a0cf67aca2b04d76b5380ff6a9e410aefa` in `lake-manifest.json`.
 `Mathlib.FieldTheory.IsRealClosed.Basic` supplies the class and
-`IsRealClosed.of_linearOrderedField`, and `Mathlib.FieldTheory.IsRealClosed.Real`
-supplies `IsRealClosed ℝ`; neither supplies generic polynomial IVT/Rolle/Sturm–Tarski. `Mathlib.Analysis.Polynomial.Order`
+`IsRealClosed.of_linearOrderedField`, but not generic polynomial
+IVT/Rolle/Sturm–Tarski. `Mathlib.FieldTheory.IsRealClosed.Real`, present at the
+current pin `b19a33db3379b26e9dd8e640ee93c4f0548fca0a`, supplies `IsRealClosed ℝ`. `Mathlib.Analysis.Polynomial.Order`
 states its sign results over `ℝ`; those cannot be cited over arbitrary `R`.
 The existing local `Sturm.IsSturmChain` likewise remains a structure over `ℝ`
 with derivative root flanks and a root-free tail, not this signed theorem.

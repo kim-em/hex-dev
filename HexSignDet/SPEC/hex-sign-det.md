@@ -411,7 +411,7 @@ at Mathlib `1cf325a0cf67aca2b04d76b5380ff6a9e410aefa`:
 | Row selection and invertibility | Existing HexRank/HexRankTheory certificates and row/column rank results. HexSignDet proves the permutation and inverse-format adapters. Square row-basis existence is linear algebra, not an additional Tau Ceti real-algebra import. |
 | Reduced moments | HexSignDet extracts the checked literal identities through `ReductionStep.check_eq`. HexSignDetTheory proves sign preservation at roots through `ReductionStep.check_sign` and `Reduction.check_sign`, then applies hex-sturm's query semantics to obtain the specified unreduced moments. |
 | Thom injectivity and order | Tau Ceti to hex-sign-det-theory: full derivative encodings at roots are injective and satisfy the largest-differing-index rule above. Hex proves completion, count-one validity, joint re-encoding and comparison correspondence. |
-| Ambient real closed field | Ordered real-closure existence requested from Tau Ceti by the family, consumed by hex-real-closure-theory. Tau Ceti supplies that theorem, and Mathlib supplies `IsRealClosed ℝ` (re-exported by hex-real-roots-theory). Rational-base semantics can use Hex's existing `IsRealClosed RealAlgebraicNumber`. |
+| Ambient real closed field | Ordered real-closure existence requested from Tau Ceti by the family, consumed by hex-real-closure-theory. Tau Ceti supplies that theorem, and Mathlib at the current pin `b19a33db3379b26e9dd8e640ee93c4f0548fca0a` supplies `IsRealClosed ℝ` (re-exported by hex-real-roots-theory). Rational-base semantics can use Hex's existing `IsRealClosed RealAlgebraicNumber`. |
 
 These are explicit import contracts, including those requested by
 [#10300](https://github.com/kim-em/hex-dev/issues/10300), not assumed existing
