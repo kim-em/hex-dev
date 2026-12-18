@@ -7,8 +7,9 @@
    reference run of `build`: the insertion loop, `priorities` and `encode`.
    It reads the counters, limits and table arenas through the exported
    `buildInputs`. On its fast range it builds the nodes and the packed payload
-   directly and returns the exported `buildCommit` of them, which checks the
-   view and sets the two counters a successful reference run changes. Everywhere
+   directly, with their `leafMap` (the last node holding each reducer, written
+   while the nodes are), and returns the exported `buildCommit` of them, which
+   checks the view and sets the two counters a successful reference run changes. Everywhere
    else it passes all of its arguments to the exported `buildPortable`.
 
    Fast range: scalar inputs, a width of 1, 2 or 4 bytes, exponents of exactly
@@ -25,7 +26,9 @@
 
    Layouts (all object fields): BasisElement (polynomial, sugar); Polynomial
    (support, coefficients); DivisorNode (edges, reducer, depth); BuildInputs as
-   declared. No pointer is retained and no borrowed object is mutated. */
+   declared. No pointer is retained and no borrowed object is mutated.
+
+   `lean_hex_groebner_leaf_map` (at the end) computes `ReducerIndex.leafMap`. */
 #include <lean/lean.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -34,13 +37,14 @@
 extern lean_object *lean_hex_groebner_build_inputs(lean_obj_arg context, lean_obj_arg limits,
     lean_obj_arg s);
 extern lean_object *lean_hex_groebner_build_commit(lean_obj_arg variables, lean_obj_arg nodes,
-    uint8_t encoded, lean_obj_arg data, lean_obj_arg links, uint64_t maximum, lean_obj_arg work,
-    lean_obj_arg allocated, lean_obj_arg s);
+    uint8_t encoded, lean_obj_arg data, lean_obj_arg links, uint64_t maximum, lean_obj_arg leaves,
+    lean_obj_arg work, lean_obj_arg allocated, lean_obj_arg s);
 extern lean_object *lean_hex_groebner_build_portable(lean_obj_arg context, lean_obj_arg limits,
     lean_obj_arg basis, lean_obj_arg s);
 extern lean_object *lean_hex_groebner_collect_portable(lean_obj_arg variables, lean_obj_arg index,
     lean_obj_arg table, lean_obj_arg monomial, lean_obj_arg max_work, lean_obj_arg work);
 extern lean_object *lean_hex_groebner_collect_table(lean_obj_arg table);
+extern lean_object *lean_hex_groebner_leaf_map_portable(lean_obj_arg nodes);
 
 #define TB_NONE UINT32_MAX
 #define TB_FORMAT_NODES 1048576u
@@ -205,7 +209,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_build_trie(b_lean_obj_arg context, b_
     if(!tb_grow((void**)&st.nodes,&st.node_cap,1,sizeof(struct tb_node))) goto portable;
     st.nodes[0]=(struct tb_node){TB_NONE,TB_NONE,0,0,TB_NONE};
     st.n=1;
-    uint64_t leaves=0;
+    uint64_t leaves=0,leaf_words=0;
     for(size_t r=0;r<nb;++r) {
         lean_object *support=tb_support(lean_array_get_core(basis,r));
         size_t size=lean_sarray_size(support)/4;
@@ -239,6 +243,8 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_build_trie(b_lean_obj_arg context, b_
         if(x->reducer==TB_NONE) {x->reducer=(uint32_t)r; ++leaves;}
         else if(size<lean_sarray_size(tb_support(lean_array_get_core(basis,x->reducer)))/4)
             x->reducer=(uint32_t)r;
+        /* Reducers ascend with r, so the last one held is the largest. */
+        if(x->reducer==(uint32_t)r) leaf_words=r+1;
     }
     uint8_t encoded=0;
     lean_object *data=NULL,*links=NULL;
@@ -254,6 +260,9 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_build_trie(b_lean_obj_arg context, b_
     if(!encoded) {data=lean_alloc_sarray(1,0,0); links=lean_alloc_sarray(1,0,0); maximum=0;}
     array=lean_alloc_array(n,n);
     lean_object **out=lean_array_cptr(array);
+    lean_object *leaf_map=lean_alloc_sarray(1,(size_t)leaf_words*4,(size_t)leaf_words*4);
+    uint8_t *words=lean_sarray_cptr(leaf_map);
+    memset(words,0,(size_t)leaf_words*4);
     for(size_t i=0;i<n;++i) {
         const struct tb_node *x=&st.nodes[i];
         lean_object *edges=lean_alloc_sarray(1,(size_t)x->count*8,(size_t)x->count*8);
@@ -262,14 +271,17 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_build_trie(b_lean_obj_arg context, b_
             tb_write32(p,st.edges[j].exponent); tb_write32(p+4,st.edges[j].child);
         }
         lean_object *reducer=lean_box(0);
-        if(x->reducer!=TB_NONE) {reducer=lean_alloc_ctor(1,1,0); lean_ctor_set(reducer,0,lean_box(x->reducer));}
+        if(x->reducer!=TB_NONE) {
+            reducer=lean_alloc_ctor(1,1,0); lean_ctor_set(reducer,0,lean_box(x->reducer));
+            tb_write32(words+4*(size_t)x->reducer,(uint32_t)i);
+        }
         lean_object *node=lean_alloc_ctor(0,3,0);
         lean_ctor_set(node,0,edges); lean_ctor_set(node,1,reducer); lean_ctor_set(node,2,lean_box(x->depth));
         out[i]=node;
     }
     free(st.nodes); free(st.edges);
     lean_dec(inputs);
-    return lean_hex_groebner_build_commit(lean_box(variables),array,encoded,data,links,maximum,
+    return lean_hex_groebner_build_commit(lean_box(variables),array,encoded,data,links,maximum,leaf_map,
         lean_uint64_to_nat(work),lean_uint64_to_nat(allocated),s);
 portable:
     free(st.nodes); free(st.edges);
@@ -382,4 +394,40 @@ portable:
     lean_inc(variables_obj); lean_inc(index); lean_inc(table);
     lean_inc(monomial_obj); lean_inc(max_obj); lean_inc(work_obj);
     return lean_hex_groebner_collect_portable(variables_obj,index,table,monomial_obj,max_obj,work_obj);
+}
+
+/* Native `ReducerIndex.leafMap`: the little-endian u32 word `leaves[r]` is the
+   last node whose reducer is `r`, or zero, for every `r` up to the largest
+   reducer. One pass over the borrowed nodes finds that size, a zeroed
+   ByteArray of four bytes per identifier is allocated, and a second pass
+   writes each reducer's node, in node order so a later node wins as in
+   `leafMapFrom`. Node identifiers are written modulo 2^32, as `Packed.set .u32`
+   does. Every reducer below 2^32 is in range; any other reducer (a larger or
+   big natural) passes the nodes to the exported `leafMap` reference.
+   Layouts (object fields): DivisorNode (edges, reducer, depth); Option Nat is
+   `lean_box(0)` or a one-field constructor. */
+__attribute__((noinline))
+LEAN_EXPORT lean_obj_res lean_hex_groebner_leaf_map(b_lean_obj_arg nodes) {
+    size_t n=lean_array_size(nodes);
+    lean_object **cell=lean_array_cptr(nodes);
+    uint64_t size=0;
+    for(size_t i=0;i<n;++i) {
+        lean_object *reducer=lean_ctor_get(cell[i],1);
+        if(lean_is_scalar(reducer)) continue;
+        lean_object *value=lean_ctor_get(reducer,0);
+        if(!lean_is_scalar(value) || lean_unbox(value)>=((uint64_t)1<<32)) {
+            lean_inc(nodes);
+            return lean_hex_groebner_leaf_map_portable(nodes);
+        }
+        uint64_t r=lean_unbox(value);
+        if(r>=size) size=r+1;
+    }
+    lean_object *words=lean_alloc_sarray(1,(size_t)size*4,(size_t)size*4);
+    uint8_t *p=lean_sarray_cptr(words);
+    memset(p,0,(size_t)size*4);
+    for(size_t i=0;i<n;++i) {
+        lean_object *reducer=lean_ctor_get(cell[i],1);
+        if(!lean_is_scalar(reducer)) tb_write32(p+4*lean_unbox(lean_ctor_get(reducer,0)),(uint32_t)i);
+    }
+    return words;
 }
