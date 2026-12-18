@@ -914,6 +914,79 @@ theorem divMod_eq_heap (f g : MvPoly n R cmp) : divMod f g = divModHeap f g := b
     exact (divModLoop_eq hg none 0 f 0 (wf_init g) (Nat.le_refl _) (remainder_init g f) rfl rfl
       (fun _ _ _ h => by cases h) (fun _ h => by simp at h) (fun _ => rfl)).symm
 
+section Ticked
+
+universe v
+
+variable {m : Type u → Type v} [Monad m]
+
+/-- `divModLoop` in a monad, reading the running remainder through `nextLeadM`,
+which runs `tick` before each monomial it reads. -/
+def divModLoopM [IsMonomialOrder cmp] (tick : m PUnit) (f g : MvPoly n R cmp) (mg : Mono n)
+    (cg : R) (F : Option (Mono n)) (fi : Nat) (H : Heap (Entry n)) (susp : List Nat)
+    (qs ss : Array (Mono n × R)) : m (MvPoly n R cmp × MvPoly n R cmp) := do
+  match ← nextLeadM tick qs g f fi H susp with
+  | (none, _) => pure (ofTerms qs.toList.reverse, ofTerms ss.toList.reverse)
+  | (some (M, c), fi', H', s') =>
+      if _hF : below (cmp := cmp) F M then
+        match Mono.div mg M with
+        | none => divModLoopM tick f g mg cg (some M) fi' H' s' qs (ss.push (M, c))
+        | some mq =>
+            let cq := GcdOps.exactDiv c cg
+            if cq * cg = c then
+              let k := qs.size
+              let qs' := qs.push (mq, cq)
+              divModLoopM tick f g mg cg (some M) fi' (resume qs' g k s' H') [] qs' ss
+            else divModLoopM tick f g mg cg (some M) fi' H' s' qs (ss.push (M, c))
+      else pure (0, 0)
+termination_by Frontier.mk (cmp := cmp) F
+decreasing_by all_goals exact frontierLt_of_below _hF
+
+omit [Dvd R] in
+/-- With the trivial tick in `Id`, `divModLoopM` is `divModLoop`. -/
+theorem divModLoopM_id (f g : MvPoly n R cmp) (mg : Mono n) (cg : R)
+    (F : Option (Mono n)) (fi : Nat) (H : Heap (Entry n)) (susp : List Nat)
+    (qs ss : Array (Mono n × R)) :
+    Id.run (divModLoopM (pure PUnit.unit) f g mg cg F fi H susp qs ss) =
+      divModLoop f g mg cg F fi H susp qs ss := by
+  rw [divModLoopM, divModLoop, ← nextLeadM_id, Id.run_bind]
+  generalize Id.run (nextLeadM (pure PUnit.unit) qs g f fi H susp) = r
+  obtain ⟨_ | ⟨M, c⟩, fi', H', s'⟩ := r
+  · rfl
+  · dsimp only
+    split
+    · split
+      · exact divModLoopM_id ..
+      · split
+        · exact divModLoopM_id ..
+        · exact divModLoopM_id ..
+    · rfl
+termination_by Frontier.mk (cmp := cmp) F
+decreasing_by all_goals exact frontierLt_of_below ‹_›
+
+/-- `divModHeap` in a monad (`divModLoopM`). -/
+def divModHeapM (tick : m PUnit) (f g : MvPoly n R cmp) :
+    m (MvPoly n R cmp × MvPoly n R cmp) :=
+  match g.leadingTerm with
+  | none => pure (0, f)
+  | some (mg, cg) =>
+      if f.terms.size = 0 then pure (0, 0)
+      else divModLoopM tick f g mg cg none f.terms.size .leaf (List.range (g.terms.size - 1))
+        #[] #[]
+
+omit [Dvd R] in
+/-- With the trivial tick in `Id`, `divModHeapM` is `divModHeap`. -/
+theorem divModHeapM_id (f g : MvPoly n R cmp) :
+    Id.run (divModHeapM (pure PUnit.unit) f g) = divModHeap f g := by
+  unfold divModHeapM divModHeap
+  split
+  · rfl
+  · split
+    · rfl
+    · exact divModLoopM_id ..
+
+end Ticked
+
 end HeapDiv
 
 /-- Compile `divExact?` as heap division. -/
@@ -927,6 +1000,26 @@ end HeapDiv
     @divMod = @HeapDiv.divModHeap := by
   repeat (apply funext; intro)
   exact HeapDiv.divMod_eq_heap _ _
+
+section Ticked
+
+universe v
+
+variable {m : Type u → Type v} [Monad m]
+
+/-- `divMod f g` in a monad, running `tick` before each monomial of the running
+remainder that the heap division reads (`HeapDiv.divModHeapM`), as `divM` does. -/
+def divModM (tick : m PUnit) (f g : MvPoly n R cmp) : m (MvPoly n R cmp × MvPoly n R cmp) :=
+  HeapDiv.divModHeapM tick f g
+
+omit [Dvd R] in
+/-- With the trivial tick in `Id`, `divModM` is `divMod`. -/
+theorem divModM_id (f g : MvPoly n R cmp) :
+    Id.run (divModM (pure PUnit.unit) f g) = divMod f g := by
+  rw [HeapDiv.divMod_eq_heap, ← HeapDiv.divModHeapM_id]
+  rfl
+
+end Ticked
 
 /-- No term of `r` is cancellable by the leading term of `g`. -/
 def ReducedBy (r g : MvPoly n R cmp) : Prop :=

@@ -1,0 +1,6 @@
+{
+  "path": "HexPoly/PseudoGcd.lean",
+  "baseline_blob": "b90f4c215e414bcfd2f1cd304a478ccee5551a31",
+  "current_blob": "97c9a416c34d3a7ad6701c43adb75e0701644082",
+  "reason": "Adds `npowM`, `pseudoDivM`, `positivePseudoDivM` and their `With` variants taking a monadic coefficient product and sign, monadic twins of `npowRec`, `pseudoDiv` and `positivePseudoDiv` that run a caller's tick between coefficient products, their `_pure` lemmas, and the universe `v` they need; the bodies of `pseudoDiv`, `positivePseudoDiv` and the gcd sequence are byte-identical, their generated C is unchanged, and nothing in the factor service calls the twins, so the measured code is unchanged."
+}

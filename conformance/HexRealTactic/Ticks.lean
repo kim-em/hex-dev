@@ -6,6 +6,8 @@ Authors: Kim Morrison
 import Lean
 import HexMvGcd.Divide
 import HexMvGcd.Instances
+import HexPolyZ.IntegerPolynomial
+import HexRealCoefficients.PolynomialBounds
 
 open Lean Meta
 
@@ -102,5 +104,51 @@ def monomialFactor : Poly :=
 -- four for `3 ^ 3`, and two more go into the accumulator.
 #guard countTicks (fun t => Mono.prodM t (fun i : Fin 2 => ((i.val + 2 : Nat) : Rat)) #v[5, 3]) ==
   (864, 11)
+
+
+/-! Tick counts of the square-free part (per Euclidean and elimination step of the rational
+gcd and the exact division), of a chain pseudo-division whose coefficient products tick per
+row (`positivePseudoDivWith` with `MvPoly.mulM`, against `positivePseudoDivM`'s one tick per
+product), and of an enclosure sign (per term and per interval multiplication). -/
+
+-- `(x - 1) ^ 2 * (x + 2)` has square-free part `(x - 1) * (x + 2)`.
+#guard countTicks (fun t => ZPoly.squareFreeCoreM t (DensePoly.ofCoeffs #[2, -3, 0, 1])) ==
+  (ZPoly.squareFreeCore (DensePoly.ofCoeffs #[2, -3, 0, 1]), 12)
+
+#guard
+  let prev : DensePoly Poly := DensePoly.ofCoeffs #[0, 1]
+  let cur : DensePoly Poly := DensePoly.ofCoeffs #[denseFactor]
+  let r := countTicks fun t => DensePoly.positivePseudoDivWith t (MvPoly.mulM t)
+    (fun _ => pure (ULift.up 1)) prev cur
+  let pure := DensePoly.positivePseudoDiv (fun _ => 1) prev cur
+  r.1.multiplier == pure.multiplier && r.1.quotient == pure.quotient &&
+    r.1.remainder == pure.remainder && r.2 == 95 &&
+    (countTicks fun t => DensePoly.positivePseudoDivM t (fun _ => 1) prev cur).2 == 9
+
+-- An odd pseudo-exponent with a negative leading coefficient runs the sign callback, which
+-- ticks here, and negates the results.
+#guard
+  let x : Poly := MvPoly.ofTerms [(#v[1], 1)]
+  let prev : DensePoly Poly := DensePoly.ofCoeffs #[1, x]
+  let cur : DensePoly Poly := DensePoly.ofCoeffs #[x + 1, -x]
+  let r := countTicks fun t => DensePoly.positivePseudoDivWith t (MvPoly.mulM t)
+    (fun _ => do t; pure (ULift.up (-1))) prev cur
+  let pure := DensePoly.positivePseudoDiv (fun _ => -1) prev cur
+  r.1.multiplier == pure.multiplier && r.1.quotient == pure.quotient &&
+    r.1.remainder == pure.remainder && r.2 == 16
+
+-- Integer division with remainder: `2x` divides the term `2x` of `3x² + 2x + 1` and neither
+-- of the others (one by its coefficient, one by its monomial), so the quotient is `1` and the
+-- remainder `3x² + 1`; one tick per monomial read and one when none is left.
+#guard
+  let f : MvPoly 1 Int Mono.lex := MvPoly.ofTerms [(#v[2], 3), (#v[1], 2), (#v[0], 1)]
+  let g : MvPoly 1 Int Mono.lex := MvPoly.ofTerms [(#v[1], 2)]
+  countTicks (fun t => MvPoly.divModM t f g) == (MvPoly.divMod f g, 4) &&
+    MvPoly.divMod f g == (1, MvPoly.ofTerms [(#v[2], 3), (#v[0], 1)])
+
+#guard
+  let bounds : Fin 1 → Hex.OrderedFn.Oracle.Bounds := fun _ => .singleton 2
+  countTicks (fun t => Hex.RCF.RealCoefficients.PolynomialBounds.sign?M t bounds denseFactor) ==
+    (Hex.RCF.RealCoefficients.PolynomialBounds.sign? bounds denseFactor, 357)
 
 end Hex.RealTactic.Ticks

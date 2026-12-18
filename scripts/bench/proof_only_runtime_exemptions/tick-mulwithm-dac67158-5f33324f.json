@@ -1,0 +1,6 @@
+{
+  "path": "HexPoly/Tick.lean",
+  "baseline_blob": "dac671586143f39be6884295fb3a523da1046ca1",
+  "current_blob": "5f33324f81c0e88968c89359b6941fd9c3e37c98",
+  "reason": "Adds `DensePoly.mulWithM`, a ticked schoolbook product whose coefficient products run through a caller's monadic `mul`, and its `mulWithM_pure` lemma; the change only adds lines. Every benchmarked runtime path is byte-identical: the file's generated C differs from the baseline's only by the new `mulWithM` functions (all 91 pre-existing functions are identical up to local variable numbering), and the factor and graphiso benches call no tick twin from this file. `mulWithM` is reached only through the monadic tick twin `PolynomialBuild.chainM` in HexRealCoefficients, which no bench calls, so the measured code is unchanged."
+}
