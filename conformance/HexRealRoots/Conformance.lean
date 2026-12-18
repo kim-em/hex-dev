@@ -11,9 +11,10 @@ import HexRealRoots.TarskiTests
 Core conformance checks for `HexRealRoots`.
 
 Oracle: core uses Lean-only checks (Sturm counts, exact dyadic evaluation, and
-cross-engine agreement are their own algebraic oracle); the CI oracle profile
-uses `python-flint` (`fmpz_poly` real-root isolation) via
-`scripts/oracle/realroots_flint.py`, landing in the parallel oracle PR.
+agreement of the Sturm engine's isolation count with the driver's are their own
+algebraic oracle); the CI oracle profile uses `python-flint`
+(`fmpz_poly.factor()` and `fmpz_poly.complex_roots()`) via
+`scripts/oracle/realroots_flint.py`.
 Mode: always for core, `if_available` for the `python-flint` oracle profile.
 
 Covered operations:

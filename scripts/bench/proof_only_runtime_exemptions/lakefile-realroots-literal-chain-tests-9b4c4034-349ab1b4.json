@@ -1,0 +1,6 @@
+{
+  "path": "lakefile.lean",
+  "baseline_blob": "9b4c4034f4c919a993592fb69f844709ddad9e4c",
+  "current_blob": "349ab1b45b2b484e2a8f0ad23ff58d910b5978fa",
+  "reason": "Baseline is the lakefile of the recorded factor sweep (7dabacc6). Of the declarations the factorization binary is built from (factorization_blocks), only lean_lib HexReleaseTests differs between the two blobs, and relative to the current main lakefile (3022cfcb) the sole change is one added entry, HexRealRootsTheory.LiteralChainTests, in its existing literal glob list. That module holds proof-level literal-replay regression examples for the real-root theory companion and is not imported by HexBench.FactorService or any factorization library. The checker keeps HexReleaseTests among the factor-relevant blocks because its glob recognizer does not parse the `|>.map Glob.one` list form; none of the modules it lists is in the import closure of HexBench.FactorService. No package option, dependency, native archive, executable, linker input or factorization-library build setting changes."
+}

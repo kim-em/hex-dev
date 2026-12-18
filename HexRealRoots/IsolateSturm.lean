@@ -107,7 +107,7 @@ private def sturmVisit (p : ZPoly) (chain : Array ZPoly)
 A `none` from this engine on square-free positive-degree input has one precise
 meaning: an interval at separation depth still reported two or more roots, or
 the emitted total disagreed with `ZPoly.rootCount p`. The companion proves both
-impossible for square-free input (`isolateSturm?_isSome`), so on that input
+impossible for nonzero square-free input (`isolateSturm?_isSome`), so on that input
 the engine is total in the sense that matters. -/
 def ZPoly.isolateSturm? (p : ZPoly) : Option (RealRootIsolations p) :=
   match p.degree? with

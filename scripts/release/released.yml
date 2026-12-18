@@ -357,7 +357,7 @@ repos:
 
   - repo: leanprover/hex-real-roots-theory
     lib: HexRealRootsTheory
-    test_modules: [HexRealRootsTheory.IsolateRootsTests, HexRealRootsTheory.IsolateRootsElabTests, HexRealRootsTheory.SturmTests, HexRealRootsTheory.RealRootCountTests, HexRealRootsTheory.TarskiTests]
+    test_modules: [HexRealRootsTheory.IsolateRootsTests, HexRealRootsTheory.IsolateRootsElabTests, HexRealRootsTheory.SturmTests, HexRealRootsTheory.RealRootCountTests, HexRealRootsTheory.TarskiTests, HexRealRootsTheory.LiteralChainTests]
     umbrella: true
     spec: hex-real-roots-theory
     pins: [hex-basic, hex-arith, hex-poly, hex-mod-arith, hex-poly-z, hex-poly-fp, hex-hensel, hex-poly-theory, hex-mod-arith-theory, hex-poly-z-theory, hex-real-roots, hex-matrix, hex-matrix-theory, hex-truncated-series, hex-modular, hex-poly-fast]

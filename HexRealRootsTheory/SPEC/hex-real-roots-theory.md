@@ -13,10 +13,10 @@ Theory companion for [hex-real-roots](https://github.com/leanprover/hex-real-roo
 **soundness** of the certified isolations (a `RealRootIsolation`
 witness implies a unique real root in its half-open interval, and a
 `RealRootIsolations` value captures every real root exactly once) and
-**completeness** of the driver (`ZPoly.isolateRealRoots? p ≠ none` for squarefree
-`p`, through the Sturm engine). One theorem is deferred: that the
-Descartes engine alone never falls back. It is stated here, its
-prerequisite is named, and nothing else depends on it.
+**completeness** of the driver (`ZPoly.isolateRealRoots? p ≠ none` for nonzero
+squarefree `p`, through the Sturm engine), and termination of the
+Descartes engine alone (the two-circle theorem), on which nothing else
+depends.
 
 **Scope.** The theorem everything rests on is **Sturm's theorem**,
 which Mathlib does not have (it is on the 1000+-theorems target
@@ -30,11 +30,14 @@ organised as a self-contained slice over `Polynomial ℝ` with no
 `HexRealRoots` dependence, so it can be contributed to Mathlib once
 exercised here.
 
-Mathlib's Descartes material
-(`Mathlib.Algebra.Polynomial.RuleOfSigns`) is deliberately **not**
-cited: the Descartes engine is an uncertified search wrapped in Sturm
+The Descartes engine is an uncertified search wrapped in Sturm
 certificates, so no Descartes soundness statement is an obligation of
-this library.
+this library. Mathlib's Descartes material
+(`Mathlib.Algebra.Polynomial.RuleOfSigns`) is cited only by the
+termination proof: `DescartesParity.lean` uses Mathlib's bound
+`Polynomial.roots_countP_pos_le_signVariations` for the zero-variation
+case, and combines it with its own proof of the parity half of the rule
+of signs for the one-variation case.
 
 ## What we cite from Mathlib (no work)
 
@@ -434,38 +437,47 @@ import Mathlib; the ℝ-valued statements above necessarily live here.
 ## Bounds and depths
 
 ```lean
-theorem rootBound_bounds_roots (p : ZPoly) :
-    ∀ r : ℝ, (toPolyℝ p).IsRoot r → |r| < (Hex.rootBound p : ℝ)
+theorem rootBound_bounds_roots (p : ZPoly) (hp : toPolyℝ p ≠ 0) :
+    ∀ r : ℝ, (toPolyℝ p).IsRoot r → |r| < Dyadic.toReal (Hex.rootBound p)
   -- via Polynomial.IsRoot.norm_lt_cauchyBound and the power-of-two
   -- rounding.
 
-theorem sepPrec_separates (p : ZPoly) (hp : SquareFreeRat p) :
+theorem sepPrec_separates (p : ZPoly)
+    (hsep : ((toPolynomial p).map (Int.castRingHom ℚ)).Separable) :
     ∀ z₁ z₂ : ℂ, (toPolyℂ p).IsRoot z₁ → (toPolyℂ p).IsRoot z₂ →
       z₁ ≠ z₂ → (2 : ℝ)^(−(Hex.sepPrec p : ℤ)) < ‖z₁ − z₂‖ / 4
   -- Pairwise, hence vacuous for degree ≤ 1, where no consumer needs
   -- it. Mahler's bound with |disc p| ≥ 1 and Landau's inequality.
   -- toPolyℂ is the ℂ-cast analogue of toPolyℝ.
+
+theorem sepPrec_separates' (p : ZPoly) (hp : p ≠ 0)
+    (hsq : SquareFreeRat p) :
+    ∀ z₁ z₂ : ℂ, (toPolyℂ p).IsRoot z₁ → (toPolyℂ p).IsRoot z₂ →
+      z₁ ≠ z₂ → (2 : ℝ)^(−(Hex.sepPrec p : ℤ)) < ‖z₁ − z₂‖ / 4
+  -- the SquareFreeRat form, in ChainCorrespond.lean.
 ```
 
-The separation development is the same closed form as
-hex-roots-theory's (§"Discriminant / separation development" there),
-and like the Sturm slice it has no dependence on the executable
-library. When both root libraries are active the proof should be
-hosted once, in hex-poly-z-theory (a dependency of both companions),
-and cited from each. Neither companion should carry a private copy.
+The analytic Mahler bound is shared with hex-roots-theory
+(§"Discriminant / separation development" there) and, like the Sturm
+slice, has no dependence on the executable library. It is hosted once, in hex-poly-z-theory
+(`HexPolyZTheory.MahlerSeparation` and `HexPolyZTheory.Discriminant`,
+a dependency of both companions), and cited from each. The estimate for
+the executable `sepPrec` (its degree and coefficient-bound
+calculations) is proved here, in `Separation.lean`, against
+`HexRealRoots.Prec`.
 
 ## Driver completeness
 
 ```lean
-/-- The Sturm engine succeeds on squarefree input: at
+/-- The Sturm engine succeeds on nonzero squarefree input: at
     `isolationDepth p` every interval is narrower than `sep(p)/4`,
     hence narrower than any gap between real roots, hence has Sturm
     count 0 or 1, so the worklist drains and the totals match. -/
-theorem isolateSturm?_isSome (p : ZPoly) (hp : SquareFreeRat p) :
-    (Hex.ZPoly.isolateSturm? p).isSome
+theorem isolateSturm?_isSome (p : ZPoly) (hp0 : p ≠ 0)
+    (hp : SquareFreeRat p) : (Hex.ZPoly.isolateSturm? p).isSome
 
-theorem isolateRealRoots?_isSome (p : ZPoly) (hp : SquareFreeRat p) :
-    (Hex.ZPoly.isolateRealRoots? p).isSome
+theorem isolateRealRoots?_isSome (p : ZPoly) (hp0 : p ≠ 0)
+    (hp : SquareFreeRat p) : (Hex.ZPoly.isolateRealRoots? p).isSome
 ```
 
 Note this argument needs only the real-pair instances of
@@ -473,7 +485,7 @@ Note this argument needs only the real-pair instances of
 `4 · 2^{−sepPrec p}` apart). Exact
 counts are what make the real-gap quantity sufficient. The Descartes
 engine's variation counts are also disturbed by nearby non-real
-roots, which is why its termination statement (deferred, below) needs
+roots, which is why its termination statement (below) needs
 the two-circle theorem rather than this argument.
 
 ## Refinement and root identity
@@ -527,10 +539,10 @@ coefficient sequence has at most `λ` sign variations. The naive count
 bound "variation count ≤ number of roots in the two-circle region" is
 **false** — `(X²+X+1)·(X²−(3/2)X+1)` has four sign variations while
 only two of its roots lie outside the sector (the counterexample is
-recorded in `TwoCircleSector.lean`). We use only the two lowest graded
-cases, `λ ∈ {0, 1}`: `Polynomial.signVariations_le_one_of_sector`
-(`TwoCircleSector.lean`, the `λ = 1` bound via Hoggar log-concavity)
-and its `λ = 0` corollary.
+recorded in `TwoCircleSector.lean`). The termination proof uses only
+the `λ = 1` case over the `π/3` sector,
+`Polynomial.signVariations_le_one_of_sector` (`TwoCircleSector.lean`,
+via Hoggar log-concavity).
 
 Route (`TwoCircle.lean`): at each node the Descartes count `V` equals
 `signVariations` of the Möbius transform; the Descartes parity exports
@@ -548,19 +560,17 @@ via `roots_mobiusPoly`/`not_inTwoCircle_iff_mem_sector` to two distinct
 
 Status and boundaries:
 
-- The two-circle theorem is now formalised here (the sector core
+- The two-circle theorem is formalised here (the sector core
   `signVariations_le_one_of_sector`, the region geometry
   `TwoCircleRegion.lean`, and the Descartes parity). The classical
   proof (Obreschkoff 1963; Krandick-Mehlhorn 2006, Eigenwillig 2008)
   runs by induction on multiplying in linear and conjugate-quadratic
   factors, with sector inequalities on coefficient sequences.
-- **Nothing else waited for it.** `isolateRealRoots?_isSome`, all soundness
-  theorems, and hex-rcf's decision procedure were complete without it;
+- **Nothing else depends on it.** `isolateRealRoots?_isSome`, all soundness
+  theorems, and hex-rcf's decision procedure are proved without it;
   its value is to retire the Sturm fallback path from the trusted
-  runtime story. The executable conformance stand-ins for this
-  theorem (`ZPoly.isolateDescartes?` succeeds and agrees with `ZPoly.isolateRealRoots?` per
-  fixture) are retired in the same change now that the theorem carries
-  the claim.
+  runtime story. The conformance suite does not re-test it per
+  fixture.
 - Like the Sturm slice, the sector/region/parity development is stated
   against `Polynomial ℝ`/`ℂ` with no `HexRealRoots` dependence, ready
   as a Mathlib contribution in its own right.
@@ -900,7 +910,7 @@ HexRealRootsTheory/
   Drivers.lean         -- isolateSturm?_isSome, isolateRealRoots?_isSome,
                           refine1_isolates_same
   SimpleRealRoot.lean  -- overlaps_iff_same_root, toReal, sameRoot_iff
-  TwoCircle.lean       -- the deferred development
+  TwoCircle.lean       -- isolateDescartes?_isSome (the two-circle theorem)
 ```
 
 `conformance/HexRealRootsTheory/Conformance.lean`: `#guard`-style

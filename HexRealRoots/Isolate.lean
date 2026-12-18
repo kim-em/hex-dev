@@ -31,12 +31,11 @@ search on its `none`. Both emit `RealRootIsolations p` — pairwise-disjoint,
 ordered, Sturm-count-certified isolations, one per real root — so the driver
 is a one-liner that keeps whichever engine's certified output arrives first.
 
-The companion `HexRealRootsTheory` proves `ZPoly.isolateRealRoots? p ≠ none` for squarefree
-`p` (`isolateRealRoots?_isSome`), routed through the Sturm engine's completeness
-(`isolateSturm?_isSome`); the Descartes engine's own completeness waits on the
-unformalised two-circle theorem and no driver-level fact depends on it.
-Downstream libraries that need a total function (hex-rcf) combine `ZPoly.isolateRealRoots?`
-with `isolateRealRoots?_isSome`.
+The companion `HexRealRootsTheory` proves `ZPoly.isolateRealRoots? p ≠ none` for nonzero
+squarefree `p` (`isolateRealRoots?_isSome`), routed through the Sturm engine's completeness
+(`isolateSturm?_isSome`); the Descartes engine's own completeness
+(`isolateDescartes?_isSome`, the two-circle theorem) is proved separately and no
+driver-level fact depends on it.
 -/
 namespace Hex
 
@@ -44,8 +43,8 @@ namespace Hex
 back to the Sturm engine on its `none`. Both engines produce the same
 certified `RealRootIsolations p`, so the result carries a full Sturm-count
 witness regardless of which one found it. Returns `none` only when both
-engines decline (e.g. non-squarefree input); the companion proves this never
-happens for squarefree `p`. -/
+engines decline (e.g. zero or non-squarefree input); the companion proves this
+never happens for nonzero squarefree `p`. -/
 def ZPoly.isolateRealRoots? (p : ZPoly) : Option (RealRootIsolations p) :=
   ZPoly.isolateDescartes? p <|> ZPoly.isolateSturm? p
 

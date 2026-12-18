@@ -2262,6 +2262,7 @@ lean_lib HexReleaseTests where
     `HexRealRootsTheory.SturmTests,
     `HexRealRootsTheory.RealRootCountTests,
     `HexRealRootsTheory.TarskiTests,
+    `HexRealRootsTheory.LiteralChainTests,
     `HexRootsTheory.Examples,
     `HexPrimality.Examples.Curve25519,
     `HexModular.KernelTests, `HexModular.LoopTests,
