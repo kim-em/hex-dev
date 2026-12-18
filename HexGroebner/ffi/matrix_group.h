@@ -139,6 +139,15 @@
 #ifndef HEX_GROEBNER_GROUP_EXTENDED
 #define HEX_GROEBNER_GROUP_EXTENDED(n,moved) ((void)(n),(void)(moved))
 #endif
+/* Test hook: a delayed job's head search stopped at column col (high + 1
+   when no touched head remains) with `rank` known heads below it. */
+#ifndef HEX_GROEBNER_GROUP_HEAD
+#define HEX_GROEBNER_GROUP_HEAD(frame,col,rank) ((void)(frame),(void)(col),(void)(rank))
+#endif
+/* Test hook: a delayed job starts on a zero touched map of `bytes` bytes. */
+#ifndef HEX_GROEBNER_GROUP_CLEAN
+#define HEX_GROEBNER_GROUP_CLEAN(map,bytes) ((void)(map),(void)(bytes))
+#endif
 /* Test hook: zero keeps the known pivots fixed for the whole frame. */
 #ifndef HEX_GROEBNER_GROUP_EXTEND
 #define HEX_GROEBNER_GROUP_EXTEND 1
@@ -191,7 +200,8 @@ typedef struct {
     uint64_t first,last,sugar,reductions,updates;
 } group_lane;
 
-/* Delayed jobs use acc and touched. F2 jobs use bits (words per column) and,
+/* Delayed jobs use acc and touched, a byte per column during reduction and
+   then a bit map of the live columns (group_pack). F2 jobs use bits (words per column) and,
    after reduction, the sorted nonzero non-known columns nz[0..nnz). Their
    cells are transposed by 64x64 bit blocks: lane r's bit t of packed[r*blocks+b]
    is its entry at column nz[64*b+t], so a remainder's columns are read
@@ -892,10 +902,71 @@ static void group_apply(const group_frame *f,group_job *g,const delayed_pivot *p
     group_update_scalar(acc,g->touched,piv,a,m,p,width);
 }
 
+/* Eight map bytes as a word with byte i in bits 8i..8i+7. */
+static inline uint64_t group_load8(const uint8_t *v) {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    uint64_t x;memcpy(&x,v,8);return x;
+#else
+    uint64_t x=0;
+    for(unsigned i=0;i<8;++i) x|=(uint64_t)v[i]<<(8*i);
+    return x;
+#endif
+}
+
+/* The first column c in [*col,high] that is touched and known, or high+1 if
+   there is none, into *col, adding the known columns in [*col,c) to *h. The
+   maps hold 0 or 1 per column and have 8 readable bytes from every column
+   up to high. */
+static inline void group_next_head(const uint8_t *t,const uint8_t *k,uint64_t *col,uint64_t high,uint64_t *h) {
+    uint64_t c=*col,n=*h;
+    while(c<=high) {
+        uint64_t base=c&~(uint64_t)7,keep=~UINT64_C(0)<<(8*(c-base));
+        if(high+1-base<8) keep&=~(~UINT64_C(0)<<(8*(high+1-base)));
+        uint64_t known=group_load8(k+base)&keep,x=group_load8(t+base)&known;
+        if(x) {
+            unsigned b=(unsigned)__builtin_ctzll(x)>>3;
+            *h=n+(uint64_t)__builtin_popcountll(known&~(~UINT64_C(0)<<(8*b)));
+            *col=base+b;
+            return;
+        }
+        n+=(uint64_t)__builtin_popcountll(known);
+        c=base+8;
+    }
+    *col=high+1;*h=n;
+}
+
+/* The touched bytes of 8 columns, without the known ones, as 8 bits. Both
+   maps hold 0 or 1 per column. */
+static inline uint64_t group_live8(const uint8_t *t,const uint8_t *k) {
+    /* Byte i of the difference is bit 8i; the product gathers bit 8i to bit 56+i. */
+    return ((group_load8(t)&~group_load8(k))*UINT64_C(0x0102040810204080))>>56;
+}
+
+/* Pack the reduced job's live columns, touched and not known, into a bit map
+   at the front of its touched map: column col is bit col&63 of the word at
+   byte 8*(col>>6). Lane takes then visit only live columns. Word b covers
+   columns 64b..64b+63 and is stored after they are read at bytes 8b..8b+7,
+   whose columns lie in word b/8 <= b, so packing the words in increasing
+   order reads every byte before it is overwritten. Bytes outside the job's
+   columns are zero, and reads stay below high+8 <= the map's cols+8 bytes. */
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((noinline))
+#endif
+static void group_pack(const group_frame *f,group_job *g) {
+    uint8_t *t=g->touched;
+    for(uint64_t b=g->low>>6;b<=g->high>>6;++b) {
+        uint64_t word=0;
+        for(unsigned q=0;q<8 && 64*b+8*q<=g->high;++q)
+            word|=group_live8(t+64*b+8*q,f->known+64*b+8*q)<<(8*q);
+        memcpy(t+8*b,&word,8);
+    }
+}
+
 /* Reduce job j (targets lanes*j..lanes*j+lanes-1) by the known pivots and publish it. */
 static void group_reduce(group_frame *f,uint64_t j) {
     if(f->binary) {group_reduce_binary(f,j);return;}
     group_job *g=&f->slots[j%f->ring];
+    HEX_GROEBNER_GROUP_CLEAN(g->touched,f->columns+8);
     unsigned width=f->width,lanes=(unsigned)f->lanes;
     uint64_t low=UINT64_MAX,high=0,used=0,lease=group_lease(f);
     g->count=0;g->taken=0;g->failed=!lease;
@@ -925,12 +996,22 @@ static void group_reduce(group_frame *f,uint64_t j) {
     /* First known head at or after the lowest first column. */
     uint64_t lo=0,hi=f->nheads;
     while(lo<hi) {uint64_t mid=(lo+hi)/2;if(f->heads[mid]<low) lo=mid+1;else hi=mid;}
-    for(uint64_t h=lo;h<f->nheads && f->heads[h]<=g->high;++h) {
-        /* One unit per visited known head. */
-        if(used==lease) {g->failed=1;goto publish;}
-        ++used;
-        uint32_t k=f->heads[h];
-        if(!g->touched[k]) continue;
+    /* Visit the known heads from lo up to the (growing) high column, one
+       unit each, in order. Heads are exactly the known columns, so the next
+       touched one is found on the byte maps, and the units of the untouched
+       heads before it are charged together: the lease fails exactly where
+       the head-by-head visit would. charged is the next uncharged head. */
+    uint64_t charged=lo,next=lo,col=low;
+    for(;;) {
+        group_next_head(g->touched,f->known,&col,g->high,&next);
+        HEX_GROEBNER_GROUP_HEAD(f,col,next);
+        uint64_t units=next-charged+(col<=g->high);
+        if(units>lease-used) {used=lease;g->failed=1;goto publish;}
+        used+=units;
+        if(col>g->high) break;
+        uint64_t h=next++;
+        uint32_t k=(uint32_t)col++;
+        charged=next;
 #if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
         if(f->narrow && group_avx512bw_available()) {
             /* The lanes of the head as one vector; the same reductions,
@@ -981,6 +1062,7 @@ static void group_reduce(group_frame *f,uint64_t j) {
         if(scan>lease-used) {g->failed=1;goto publish;}
         used+=scan;
     }
+    group_pack(f,g);
 publish:
     HEX_GROEBNER_PARALLEL_SPENT(used);
     if(!g->failed) atomic_fetch_add_explicit(&f->budget,lease-used,memory_order_relaxed);
@@ -1268,11 +1350,20 @@ static void group_extend(group_frame *f,matrix_context *c) {
         nh[k]=(uint32_t)(key>>32);f->known[nh[k]]=1;
         memcpy(&np[k],meta+(size_t)(f->seen+(uint32_t)key)*sizeof(delayed_pivot),sizeof(delayed_pivot));
     }
-    /* Merge downwards into the reserved space after the current heads. */
+    /* Merge downwards into the reserved space after the current heads. The
+       current heads above each fresh head move up as one block. */
     uint64_t i=f->nheads,k=add,o=f->nheads+add;
     while(k) {
-        if(i && f->heads[i-1]>nh[k-1]) {--o;--i;f->heads[o]=f->heads[i];f->pivots[o]=f->pivots[i];}
-        else {--o;--k;f->heads[o]=nh[k];f->pivots[o]=np[k];}
+        uint32_t head=nh[--k];
+        uint64_t lo=0,hi=i;
+        while(lo<hi) {uint64_t mid=(lo+hi)/2;if(f->heads[mid]>head) hi=mid;else lo=mid+1;}
+        if(lo<i) {
+            uint64_t run=i-lo;o-=run;
+            memmove(f->heads+o,f->heads+lo,(size_t)run*4);
+            memmove(f->pivots+o,f->pivots+lo,(size_t)run*sizeof(delayed_pivot));
+            i=lo;
+        }
+        --o;f->heads[o]=head;memcpy(&f->pivots[o],&np[k],sizeof(delayed_pivot));
     }
     HEX_GROEBNER_GROUP_EXTENDED(add,f->nheads-i);
     f->nheads+=add;f->seen=total;
@@ -1329,12 +1420,13 @@ static uint64_t group_take(group_frame *f,group_job *g,matrix_context *c,
         }
         lead=l->first+1;
     } else
-    for(uint64_t col=l->first;col<=l->last;) {
-        if(!(col&7) && col+8<=l->last+1) {
-            uint64_t t,k;memcpy(&t,g->touched+col,8);memcpy(&k,f->known+col,8);
-            if(!(t&~k)) {col+=8;continue;}
-        }
-        if(g->touched[col] && !f->known[col]) {
+    for(uint64_t w=l->first>>6,e=l->last>>6;w<=e;++w) {
+        /* The live columns of the lane's range, from the job's packed map. */
+        uint64_t x;memcpy(&x,g->touched+8*w,8);
+        if(w==l->first>>6) x&=~UINT64_C(0)<<(l->first&63);
+        if(w==e) x&=~UINT64_C(0)>>(63-(l->last&63));
+        for(;x;x&=x-1) {
+            uint64_t col=64*w+(uint64_t)__builtin_ctzll(x);
             uint32_t cell=group_get(f,g,col,r);
             group_set(f,g,col,r,0);
             if(cell) {
@@ -1342,9 +1434,12 @@ static uint64_t group_take(group_frame *f,group_job *g,matrix_context *c,
                 if(!lead) lead=col+1;
             }
         }
-        ++col;
     }
-    if(++g->taken==g->count) memset(g->touched+g->low,0,(size_t)(g->high+1-g->low));
+    if(++g->taken==g->count) {
+        uint64_t from=8*(g->low>>6),to=8*(g->high>>6)+8;
+        if(to<g->high+1) to=g->high+1;
+        memset(g->touched+from,0,(size_t)(to-from));
+    }
     return lead;
 }
 
