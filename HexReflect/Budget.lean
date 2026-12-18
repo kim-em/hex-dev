@@ -174,4 +174,14 @@ runs without a limit. -/
 def effectiveMaxHeartbeats (max : Nat) : Nat :=
   if max == 0 then defaultMaxHeartbeats * 1000 else max
 
+/-- The limit on the number of dense coefficients that one translation of a polynomial
+allocates, an *uninterruptible-evaluation guard*: the translation allocates the dense
+coefficients in one step, which neither heartbeats nor cancellation can stop, and an
+out-of-memory allocation would end the Lean process. The limit is a coefficient count set to
+the heartbeat limit in Core's units, `maxHeartbeats * 1000`; an unlimited `maxHeartbeats` of
+`0` counts as the default limit (`effectiveMaxHeartbeats`), so the limit stays finite. A tactic
+whose input needs more declines by name before it allocates, and a front end that tries
+several methods goes on to the next one. -/
+def denseLimit (maxHeartbeats : Nat) : Nat := effectiveMaxHeartbeats maxHeartbeats
+
 end Hex.Reflect
