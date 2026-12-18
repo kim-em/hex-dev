@@ -72,7 +72,7 @@ theorem Live.Request.gatherConstructed?_success (request : Live.Request registry
     (ready : BaseContext.RealPrefix.Ready read parent.context request.providerKeys)
     (distinct : ∀ owner ∈ request.owners, owner.origin.base.signature.constants.Nodup) :
     (request.gatherConstructed? catalog read parent.context).isSome = true := by
-  have built := parent.extend?_success read request.providerKeys ready
+  have built := BaseContext.RealPrefix.extend?_success read parent.context request.providerKeys ready
   have install := catalog.construct?_success read parent.context request.providerKeys built
   obtain ⟨packet, constructed⟩ := Option.isSome_iff_exists.mp install
   obtain ⟨following⟩ := packet.realization read parent request.providerKeys valid

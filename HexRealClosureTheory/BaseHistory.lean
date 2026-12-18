@@ -22,8 +22,8 @@ from the provider's analytic premises.
 `RealPrefix.Model.Valid` states these premises along the actual path of constructed predecessors.
 Under it, `RealPrefix.Model.extend?_model` gives every accepted result a provider model and
 `RealPrefix.Model.extend?_embedding` shows the native inclusion of the predecessor preserves old
-values. `RealPrefix.Model.extend?_success` shows `RealPrefix.Ready` suffices for construction to
-succeed.
+values. `RealPrefix.extend?_success` shows `RealPrefix.Ready` over the native prefix suffices for
+construction to succeed.
 -/
 
 namespace Hex.RealClosure.BaseContext
@@ -152,14 +152,14 @@ theorem RealPrefix.Model.progress_correct {registry : Registry}
     parent.StepCorrect key (parent.progress key present τ contained width transcendental) := by
   exact ⟨τ, contained, transcendental⟩
 
-/-- Progress along this request's actual predecessors suffices for native
-construction. Semantic validity is needed separately to interpret the result. -/
-theorem RealPrefix.Model.extend?_success {registry : Registry}
+/-- Progress along this request's actual predecessors of the native prefix suffices for
+native construction. Semantic validity is needed separately to interpret the result. -/
+theorem RealPrefix.extend?_success {registry : Registry}
     (read : (parent : RealPrefix registry) → (key : ConstantKey) → Option (parent.Step key))
-    (parent : RealPrefix.Model registry) (keys : List ConstantKey)
-    (ready : RealPrefix.Ready read parent.context keys) :
-    (RealPrefix.extend? read parent.context keys).isSome = true :=
-  (RealPrefix.extend?_isSome read parent.context keys).mpr ready
+    (parent : RealPrefix registry) (keys : List ConstantKey)
+    (ready : RealPrefix.Ready read parent keys) :
+    (RealPrefix.extend? read parent keys).isSome = true :=
+  (RealPrefix.extend?_isSome read parent keys).mpr ready
 
 /-- The native predecessor inclusion into the constructed history preserves
 every old coefficient. Both interpretations are constructed from the same
