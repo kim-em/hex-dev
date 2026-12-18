@@ -62,5 +62,33 @@
   "lean_toolchain": "leanprover/lean4:v4.37.0-rc2",
   "sha256": "1b5cc0e4edc292abdaaf95c2deb6d30c78db61deb438937e45859d9645426174",
   "note": "campaign candidate"
+ },
+ {
+  "arm": "head-check-candidate",
+  "commit": "9486e4a757",
+  "executable": "hexrank_bench",
+  "sha256": "18d93fa52ae693787c76d31b5526de135e6dd17dcd6ef2ed72117c33b4fce3ef",
+  "note": "campaign candidate, rebuilt for the head check"
+ },
+ {
+  "arm": "head-check-deps",
+  "commit": "b15d552164",
+  "executable": "hexrank_bench",
+  "sha256": "760d58c532958f0514392cc8c717facd4214011b14dcdd21c6065a85e339c62c",
+  "note": "#11747; every dependency and HexRank change before the Lean v4.37.0 bump, Lean v4.37.0-rc2"
+ },
+ {
+  "arm": "head-check-lean",
+  "commit": "d67fba118d",
+  "executable": "hexrank_bench",
+  "sha256": "5feb4d6156cadf27db79aeb8eef0cee5b59d4ebc97d3c1d7bf16103987141ab9",
+  "note": "Lean v4.37.0 bump"
+ },
+ {
+  "arm": "head-check-head",
+  "commit": "b040219037",
+  "executable": "hexrank_bench",
+  "sha256": "b588f080a7b4869056d6a3f37bcadff085534e316962ec34e160f351e6286a5e",
+  "note": "the bump head; HexRank differs from d67fba118d by a docstring"
  }
 ]

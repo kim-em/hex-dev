@@ -36,7 +36,7 @@ namespace Decomposition
 
 /-- A sum over `Fin n` of terms supported on the first `r` indices is a sum
 over `Fin r`. -/
-theorem sum_lt {R : Type*} [AddCommMonoid R] (h : r ≤ n) (f : Fin r → R) :
+theorem sum_dite_lt {R : Type*} [AddCommMonoid R] (h : r ≤ n) (f : Fin r → R) :
     (∑ k : Fin n, if hk : k.val < r then f ⟨k.val, hk⟩ else 0) = ∑ k : Fin r, f k := by
   rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.map (Fin.castLEEmb h)))
     (fun k _ hk => ?_), Finset.sum_map]
@@ -87,8 +87,12 @@ theorem perm_lt (hinj : Function.Injective rows) (k : Fin n) (hk : k.val < r) :
 def pivot (cols : Fin r → Fin m) (k : Fin n) : WithTop (Fin m) :=
   if hk : k.val < r then (cols ⟨k.val, hk⟩ : WithTop (Fin m)) else ⊤
 
-/-- The transform: `T` on the pivot rows, and `d • M[σ i, :] - M[σ i, cols] * adj * P`
-on every other row. -/
+/-- The transform: the block `T` on the pivot positions `i, k < r`, zero for
+`i < r ≤ k`, and for a position `i ≥ r` the row `-(M[σ i, cols] * adj)` on the
+pivot positions and `d` on the diagonal. Its product with `M.submatrix σ id`
+has the rows of `T * P` at the pivot positions (`mul_lt`), and elsewhere the
+rows `d • M[σ i, :] - M[σ i, cols] * adj * P`, which vanish by the
+certificate's third identity (`mul_ge`). -/
 noncomputable def transform (σ : Equiv.Perm (Fin n)) (cols : Fin r → Fin m) (d : R)
     (adj : Matrix (Fin r) (Fin r) R) (T : Matrix (Fin r) (Fin r) R) : Matrix (Fin n) (Fin n) R :=
   Matrix.of fun i k =>
@@ -130,7 +134,7 @@ theorem mul_lt {σ : Equiv.Perm (Fin n)} {T : Matrix (Fin r) (Fin r) R} (hr : r 
     (transform M σ cols d adj T * M.submatrix σ id) i j =
       (T * M.submatrix rows id) ⟨i.val, hi⟩ j := by
   rw [Matrix.mul_apply, Matrix.mul_apply,
-    ← sum_lt hr (fun k => T ⟨i.val, hi⟩ k * M.submatrix rows id k j)]
+    ← sum_dite_lt hr (fun k => T ⟨i.val, hi⟩ k * M.submatrix rows id k j)]
   refine Finset.sum_congr rfl fun k _ => ?_
   by_cases hk : k.val < r
   · rw [transform_lt_lt hi hk]
@@ -158,7 +162,7 @@ theorem mul_ge {σ : Equiv.Perm (Fin n)} {T : Matrix (Fin r) (Fin r) R} (hr : r 
     · rw [transform_ge_ge hi hk]
       by_cases hik : i = k <;> simp [hk, hik]
   rw [Matrix.mul_apply, Finset.sum_congr rfl fun k _ => hsplit k, Finset.sum_add_distrib,
-    sum_lt hr (fun k => -(∑ l, M (σ i) (cols l) * adj l k) * M (rows k) j),
+    sum_dite_lt hr (fun k => -(∑ l, M (σ i) (cols l) * adj l k) * M (rows k) j),
     Finset.sum_ite_eq Finset.univ i]
   simp only [Finset.mem_univ, ↓reduceIte]
   rw [h3']

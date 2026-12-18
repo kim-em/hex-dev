@@ -475,6 +475,113 @@ attributed to HexRank source. One attribution-split result has no identified
 cause: the two-block `Certify.dense` regression in y4→candidate
 (1.1016/1.1795@96), which passes there in four blocks.
 
+## Head check
+
+The comparison above ends at the candidate `9486e4a75`, built with Lean
+v4.37.0-rc2. The Phase 6 head is on Lean v4.37.0 with updated package pins,
+so the candidate was compared with the head executable on the same schedule
+and verdict rule ([head-check/](head-check/)). The arms are `head-check-candidate`
+and `head-check-head` in [binaries.json](binaries.json). Both were rebuilt on
+the measurement host and are statically linked to the Lean runtime
+([head-check/ldd.txt](head-check/ldd.txt)). The head executable reports a
+dirty tree because an untracked audit module was present; no tracked file
+differed.
+
+The 68 registrations ran in four two-block shards, one CPU each (140, 177,
+148, 179); the one-minute host load at the start of each run (`runs.json`)
+was 44–114 ([head-check/campaign/merged.json](head-check/campaign/merged.json)): 62 pass,
+2 regressions, 2 inconclusive, 2 incomplete. The polynomial-carrier
+registrations (`RatPoly`, `Mv`) all pass; the median of their 60 rung medians
+is 0.963. The 64 `Certify` rungs have median 1.002. The non-pass set is
+`Certify.deficientHalfShifted` (regression, 1.2551/1.2527 at 128),
+`Certify.lowRank8At64` (regression, 1.1878/1.2009 at 128),
+`Certify.deficientMinusOne` and `Certify.deficientHalf` (inconclusive), and
+`Certify.dense` and `Certify.lowRank2At64` (incomplete).
+
+These six were split in four blocks at `b15d55216` (`head-check-deps`: every
+dependency change and the HexRank changes before the toolchain bump, still on
+Lean v4.37.0-rc2) and `d67fba118` (`head-check-lean`: the Lean v4.37.0 bump),
+one CPU per pair, with a one-minute load of 58–152 at the start of each run
+([head-check/attribution/](head-check/attribution/)). The HexRank changes in
+the first step are docstrings and the removal of the unused `nthInt` from
+`HexRank/Kernel.lean`; from `d67fba118` to the head HexRank gains one
+docstring. Rung medians at the head and in the two steps, for every rung
+with a head median above 1.10 and every rung a step flags (– where a step has
+no eligible pair at that rung):
+
+| registration | rung | head | candidate → `b15d55216` | `b15d55216` → `d67fba118` |
+|---|---|---|---|---|
+| deficientHalfShifted | 128 | 1.254 regression | 1.265 regression | 0.960 pass |
+| deficientHalfShifted | 64 | 1.127 regression | – | 1.011 pass |
+| deficientHalfShifted | 256 | 1.114 inconclusive | 0.997 pass | 0.954 pass |
+| lowRank8At64 | 128 | 1.194 regression | 1.105 inconclusive | – |
+| lowRank8At64 | 256 | 1.135 inconclusive | 1.130 regression | 0.916 pass (rerun) |
+| lowRank8At64 | 32 | 1.184 regression | – | – |
+| deficientMinusOne | 32 | 1.143 inconclusive | 0.983 pass | – |
+| deficientMinusOne | 48 | 0.885 pass | 1.192 regression | – |
+| deficientMinusOne | 128 | 1.104 inconclusive | 0.864 pass | 1.060 pass |
+| deficientHalf | 256 | 1.105 inconclusive | 1.026 pass | 0.982 pass |
+| deficientHalf | 128 | 1.013 pass | 1.109 inconclusive | 1.124 regression |
+| dense | 64 | 1.216 inconclusive | – | – |
+| dense | 96 | 1.122 inconclusive | 0.991 pass | 0.916 pass |
+| lowRank2At64 | 192 | 1.152 inconclusive | – | 1.001 pass (rerun) |
+
+The `deficientHalfShifted` regression at 128 reproduces in the dependency
+step (1.265, regression) and not in the toolchain step (0.960). For
+`lowRank8At64` the dependency step is inconclusive at 128 (1.105) and
+regresses at 256 (1.130), where the toolchain step passes (0.916, rerun); the
+toolchain step has no eligible pair at 128, and the dependency step passes at
+64 (1.014), where the head pair has none. The other
+flags do not reproduce at the same rung in either step, and two step results
+(`deficientMinusOne` at 48, 1.192, and `deficientHalf` at 128, 1.124) flag
+rungs that pass at the head. At this load many rungs fell below the signal
+floor and have no eligible pair: the first `b15d55216` → `d67fba118` pairs of
+`lowRank2At64` and `lowRank8At64` were invalid for that reason (no eligible
+row), and their unchanged reruns left one rung each. No flag lands on a HexRank
+code change: the HexRank changes over the span are documentation and the
+removal of a definition no executable used.
+
+For the two head regressions, every eligible rung of the head pair (median,
+then the AB and BA ratios) and of the first step (four-block median, then the
+four ratios):
+
+`Certify.deficientHalfShifted`:
+
+| rung | head | candidate → `b15d55216` |
+|---|---|---|
+| 24 | 0.911 (0.83, 0.99) | 0.734 (0.74, 0.73, 0.71, 1.01) |
+| 32 | 0.992 (1.03, 0.95) | – |
+| 64 | 1.127 (1.12, 1.14) | – |
+| 128 | 1.254 (1.26, 1.25) | 1.265 (0.97, 1.28, 1.25, 1.28) |
+| 192 | 0.964 (0.93, 1.00) | 1.000 (0.96, 1.04, 0.92, 1.19) |
+| 256 | 1.114 (1.09, 1.13) | 0.997 (0.91, 0.91, 1.13, 1.08) |
+
+`Certify.lowRank8At64`:
+
+| rung | head | candidate → `b15d55216` |
+|---|---|---|
+| 16 | 0.939 (0.87, 1.01) | – |
+| 24 | 0.988 (0.99, 0.98) | 0.980 (0.99, 0.97, 0.95, 0.99) |
+| 32 | 1.184 (1.12, 1.25) | – |
+| 48 | 1.050 (1.10, 1.00) | – |
+| 64 | – | 1.014 (0.97, 1.25, 1.03, 1.00) |
+| 96 | 0.993 (0.89, 1.09) | 1.085 (0.97, 1.18, 1.21, 0.99) |
+| 128 | 1.194 (1.19, 1.20) | 1.105 (1.13, 1.08, 1.14, 1.05) |
+| 192 | 1.000 (1.00, 1.00) | 1.003 (1.00, 0.99, 1.01, 1.01) |
+| 256 | 1.135 (1.09, 1.18) | 1.130 (1.15, 1.11, 1.22, 0.97) |
+
+The excess is at the power-of-two sizes (32, 64, 128, 256) and is worst at
+128 in both registrations; the neighbouring sizes 24, 96 and 192 read
+0.91–1.00, and 256 is no worse than 128, so the excess does not grow with
+size. It is attributed to the first step, whose executable changes are in the
+dependencies (`HexPoly/Dense.lean`, `HexPoly/Tick.lean`, `HexBasic/Sort.lean`
+and small changes in `HexPoly/Euclid/Content.lean`, `HexPoly/Interpret.lean`
+and `HexPoly/Operations.lean`); the first step reproduces it clearly only at 128, and has no
+eligible pair at 32 or 64 at this load. It was not profiled, so the mechanism
+is not established. The coordinator accepted it as a constant factor
+attributed to the dependency step, not a HexRank change (coordinator ruling,
+2026-12-18 00:27Z); the dependency step is followed up in #11843.
+
 ## Data
 
 | path | collection | blocks |
@@ -489,6 +596,8 @@ cause: the two-block `Certify.dense` regression in y4→candidate
 | [fixed-floor/](fixed-floor/) | 23 names, base→candidate, floor 1.0 | 2 |
 | [attribution/open-four-block/](attribution/open-four-block/) | 2 names, base→candidate and every adjacent span, floor 1.0 | 4 |
 | [raised-cap/](raised-cap/) | 2 Rat native256 names, base→candidate, cap 1800 s, 1 repeat | 2 |
+| [head-check/campaign/](head-check/campaign/) | 68 names, candidate→head | 2 |
+| [head-check/attribution/](head-check/attribution/) | 6 names, candidate→`b15d55216` and `b15d55216`→`d67fba118`, with the rerun of two | 4 |
 
 The ASLR sweeps (`layout-y1-y2.txt`, `layout-all-arms.txt`), the `perf stat`
 counters (`perf/stat.tsv`), the benchmark stdout of the profiled runs

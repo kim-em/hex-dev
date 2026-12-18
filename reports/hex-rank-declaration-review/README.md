@@ -3,7 +3,7 @@
 The [computational assessment](computational.md) covers fraction-free elimination, rank certificates and witness replay. The Theory assessment covers the Mathlib rank correspondence, profile laws, scalar extension and rank tactics.
 See the [Theory assessment](theory-acceptance.md) and [Phase 6 findings](findings.md).
 
-The review covers source commit `f765ec884`. The module hashes in
+The review covers source commit `b04021903`. The module hashes in
 [manifest.json](manifest.json) identify the reviewed sources.
 
 The [compiled inventory](declaration-use.json) comes from `UsageAudit.lean`,
@@ -15,15 +15,15 @@ named constants across the imported environment, including test and generated
 declarations, and collects the transitive kernel axioms of each inventoried
 constant.
 
-The shared capture contains 2,011 constants, of which 702 are classified
-as handwritten and 108 handwritten declarations have zero named users.
+The shared capture contains 2,129 constants, of which 754 are classified
+as handwritten and 116 handwritten declarations have zero named users.
 The counts for this pair are below.
 
 | Library | Constants | Handwritten | Handwritten with zero named users |
 | --- | ---: | ---: | ---: |
 | `HexRank` | 708 | 166 | 22 |
-| `HexRankTheory` | 704 | 200 | 18 |
-| Total | 1,412 | 366 | 40 |
+| `HexRankTheory` | 783 | 241 | 23 |
+| Total | 1,491 | 407 | 45 |
 
 The [zero-reference dispositions](zero-references.md) include evidence
 from source uses and exported contracts. The counts depend on the import

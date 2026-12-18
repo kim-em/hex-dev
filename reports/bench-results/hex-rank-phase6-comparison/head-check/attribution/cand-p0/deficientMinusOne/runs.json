@@ -1,0 +1,122 @@
+[
+ {
+  "exit": 0,
+  "cpu": "133",
+  "load_start": [
+   89.8,
+   78.43,
+   75.87
+  ],
+  "wall_seconds": 769.619,
+  "name": "Hex.RankBench.Certify.deficientMinusOne",
+  "block": 0,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-0-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "133",
+  "load_start": [
+   91.18,
+   103.5,
+   98.0
+  ],
+  "wall_seconds": 739.232,
+  "name": "Hex.RankBench.Certify.deficientMinusOne",
+  "block": 0,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-0-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "133",
+  "load_start": [
+   63.2,
+   80.58,
+   90.8
+  ],
+  "wall_seconds": 753.38,
+  "name": "Hex.RankBench.Certify.deficientMinusOne",
+  "block": 1,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-1-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "133",
+  "load_start": [
+   96.4,
+   96.81,
+   91.03
+  ],
+  "wall_seconds": 740.498,
+  "name": "Hex.RankBench.Certify.deficientMinusOne",
+  "block": 1,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-1-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "133",
+  "load_start": [
+   124.33,
+   116.2,
+   102.57
+  ],
+  "wall_seconds": 787.602,
+  "name": "Hex.RankBench.Certify.deficientMinusOne",
+  "block": 2,
+  "order": "AB",
+  "role": "baseline",
+  "stem": "0000-2-baseline"
+ },
+ {
+  "exit": 0,
+  "cpu": "133",
+  "load_start": [
+   81.33,
+   102.2,
+   106.43
+  ],
+  "wall_seconds": 772.098,
+  "name": "Hex.RankBench.Certify.deficientMinusOne",
+  "block": 2,
+  "order": "AB",
+  "role": "candidate",
+  "stem": "0000-2-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "133",
+  "load_start": [
+   95.88,
+   92.91,
+   97.52
+  ],
+  "wall_seconds": 770.362,
+  "name": "Hex.RankBench.Certify.deficientMinusOne",
+  "block": 3,
+  "order": "BA",
+  "role": "candidate",
+  "stem": "0000-3-candidate"
+ },
+ {
+  "exit": 0,
+  "cpu": "133",
+  "load_start": [
+   76.05,
+   83.17,
+   90.45
+  ],
+  "wall_seconds": 784.46,
+  "name": "Hex.RankBench.Certify.deficientMinusOne",
+  "block": 3,
+  "order": "BA",
+  "role": "baseline",
+  "stem": "0000-3-baseline"
+ }
+]

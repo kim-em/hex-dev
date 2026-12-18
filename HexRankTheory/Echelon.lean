@@ -506,7 +506,7 @@ theorem augment_denom_adj (hquot : ∀ a b : R, b ≠ 0 → quot (a * b) b = a) 
       Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
 /-- Every leading block of the producer's pivot block is nonsingular. -/
-theorem selectedSubmatrix_lead (hquot : ∀ a b : R, b ≠ 0 → quot (a * b) b = a)
+theorem det_selectedSubmatrix_lead_ne_zero (hquot : ∀ a b : R, b ≠ 0 → quot (a * b) b = a)
     (h1 : (1 : R) ≠ 0) (A : Hex.Matrix R n m) (a : Nat)
     (ha : a ≤ (Hex.Matrix.rowReduceWith quot A).profile.rank) :
     ((matrixEquiv (Hex.Matrix.selectedSubmatrix A (Hex.Matrix.rowReduceWith quot A).profile.rows
@@ -551,7 +551,7 @@ theorem rankCertWith_denom {quot : R → R → R} (hquot : ∀ a b : R, b ≠ 0 
     (Hex.Matrix.rankCertWith quot A).denom =
       (matrixEquiv (Hex.Matrix.selectedSubmatrix A (Hex.Matrix.rankCertWith quot A).rows
         (Hex.Matrix.rankCertWith quot A).cols)).det :=
-  (augment_denom_adj hquot h1 _ (selectedSubmatrix_lead hquot h1 A)).1
+  (augment_denom_adj hquot h1 _ (det_selectedSubmatrix_lead_ne_zero hquot h1 A)).1
 
 /-- With an exact quotient over a nontrivial ring, the certificate's `adj` is
 exactly the adjugate of
@@ -561,6 +561,6 @@ theorem rankCertWith_adj {quot : R → R → R} (hquot : ∀ a b : R, b ≠ 0 �
     matrixEquiv (Hex.Matrix.rankCertWith quot A).adj =
       (matrixEquiv (Hex.Matrix.selectedSubmatrix A (Hex.Matrix.rankCertWith quot A).rows
         (Hex.Matrix.rankCertWith quot A).cols)).adjugate :=
-  (augment_denom_adj hquot h1 _ (selectedSubmatrix_lead hquot h1 A)).2
+  (augment_denom_adj hquot h1 _ (det_selectedSubmatrix_lead_ne_zero hquot h1 A)).2
 
 end HexMatrixTheory

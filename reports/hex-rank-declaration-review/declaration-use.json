@@ -291,7 +291,7 @@
   ],
   "name": "Hex.Matrix.scale",
   "module": "HexRank.Cert",
-  "line": 69,
+  "line": 71,
   "kind": "definition",
   "generated": false,
   "axioms": [
@@ -526,6 +526,7 @@
    "Hex.Matrix.adjugateOf.eq_1",
    "Hex.Matrix.adjugateOf",
    "HexMatrixTheory.RowReduce.pivotRowAt_eq",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rankCertOf_check"
   ],
   "name": "Hex.Matrix.pivotRowAt",
@@ -608,7 +609,7 @@
   ],
   "name": "Hex.Matrix.checkRank_iff",
   "module": "HexRank.Cert",
-  "line": 96,
+  "line": 98,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -807,14 +808,20 @@
    "HexMatrixTheory.checkRank_sound_map",
    "HexMatrixTheory.checkRank_sound_at",
    "HexMatrixTheory.checkRank_iff_matrixEquiv",
+   "HexMatrixTheory.rankCertWith_adj",
+   "HexMatrixTheory.RankCert.transform",
+   "HexMatrixTheory.RankCert.rows_injective",
+   "HexMatrixTheory.RankCert.decomposition",
    "HexMatrixTheory.checkRank_sound",
    "HexMatrixTheory.rankCertOf_check",
    "_private.HexSignDet.Codec.NodeLaws.0.Hex.SignDet.Codec.basis.eq_1",
+   "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.RankCert.rows_injective.match_1_1",
+   "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.RankCert.decomposition.match_1_1",
    "_private.HexRank.Kernel.0.Hex.Matrix.witnessData"
   ],
   "name": "Hex.Matrix.RankCert.adj",
   "module": "HexRank.Cert",
-  "line": 53,
+  "line": 55,
   "kind": "definition",
   "generated": false,
   "axioms": []
@@ -859,7 +866,7 @@
   ],
   "name": "Hex.Matrix.RankCert.mk.noConfusion",
   "module": "HexRank.Cert",
-  "line": 41,
+  "line": 43,
   "kind": "definition",
   "generated": true,
   "axioms": []
@@ -896,11 +903,13 @@
    "Hex.Matrix.instDecidableEqRankCert",
    "HexGenericRankTheory.PolyWitness.decode",
    "HexMatrixTheory.rankCertOf_check",
+   "_private.HexRankTheory.Tests.0.rankRowCert",
+   "_private.HexRankTheory.Tests.0.dualCert",
    "_private.HexRankTheory.Tests.0.rankTestCert"
   ],
   "name": "Hex.Matrix.RankCert.mk",
   "module": "HexRank.Cert",
-  "line": 41,
+  "line": 43,
   "kind": "constructor",
   "generated": true,
   "axioms": []
@@ -1022,14 +1031,20 @@
    "HexMatrixTheory.checkRank_sound_map",
    "HexMatrixTheory.checkRank_sound_at",
    "HexMatrixTheory.checkRank_iff_matrixEquiv",
+   "HexMatrixTheory.RankCert.transform",
+   "HexMatrixTheory.RankCert.rows_injective",
+   "HexMatrixTheory.RankCert.decomposition",
+   "HexMatrixTheory.rankCertWith_denom",
    "HexMatrixTheory.checkRank_sound",
    "HexMatrixTheory.rankCertOf_check",
    "_private.HexSignDet.Codec.NodeLaws.0.Hex.SignDet.Codec.basis.eq_1",
+   "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.RankCert.rows_injective.match_1_1",
+   "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.RankCert.decomposition.match_1_1",
    "_private.HexRank.Kernel.0.Hex.Matrix.witnessData"
   ],
   "name": "Hex.Matrix.RankCert.denom",
   "module": "HexRank.Cert",
-  "line": 50,
+  "line": 52,
   "kind": "definition",
   "generated": false,
   "axioms": []
@@ -1112,12 +1127,23 @@
    "HexMatrixTheory.checkRank_sound_map",
    "HexMatrixTheory.checkRank_sound_at",
    "HexMatrixTheory.checkRank_iff_matrixEquiv",
+   "HexMatrixTheory.rankCertWith_adj",
+   "HexMatrixTheory.RankCert.transform",
+   "HexMatrixTheory.RankCert.rows_injective",
+   "HexMatrixTheory.RankCert.decomposition_pivot_card",
+   "HexMatrixTheory.RankCert.decomposition",
+   "HexMatrixTheory.RankCert.perm",
+   "HexMatrixTheory.rankCertWith_denom",
    "HexMatrixTheory.rank_map_eq",
+   "HexMatrixTheory.exists_rankCert_of_decomposition",
    "HexMatrixTheory.rank_map_of_injective",
    "HexMatrixTheory.checkRank_sound",
+   "HexMatrixTheory.exists_decomposition_of_checkRank",
    "HexMatrixTheory.rankCertOf_check",
    "_private.HexSignDet.Codec.NodeLaws.0.Hex.SignDet.Codec.basis.eq_1",
    "_private.HexSignDet.Codec.GraphLaws.0.Hex.SignDet.Codec.Shape.of_check._proof_1_2",
+   "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.RankCert.rows_injective.match_1_1",
+   "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.RankCert.decomposition.match_1_1",
    "_private.HexGenericRankTheory.Tests.0.univariateIntegerAudit",
    "_private.HexGenericRankTheory.Tests.0.integerAudit",
    "_private.HexSignDetTheory.ParentSystem.0.Hex.SignDet.rows_valid",
@@ -1137,7 +1163,7 @@
   ],
   "name": "Hex.Matrix.RankCert.rank",
   "module": "HexRank.Cert",
-  "line": 43,
+  "line": 45,
   "kind": "definition",
   "generated": false,
   "axioms": []
@@ -1200,9 +1226,17 @@
    "HexMatrixTheory.checkRank_sound_map",
    "HexMatrixTheory.checkRank_sound_at",
    "HexMatrixTheory.checkRank_iff_matrixEquiv",
+   "HexMatrixTheory.rankCertWith_adj",
+   "HexMatrixTheory.RankCert.transform",
+   "HexMatrixTheory.RankCert.rows_injective",
+   "HexMatrixTheory.RankCert.decomposition_pivot_card",
+   "HexMatrixTheory.RankCert.decomposition",
+   "HexMatrixTheory.rankCertWith_denom",
    "HexMatrixTheory.checkRank_sound",
    "HexMatrixTheory.rankCertOf_check",
    "_private.HexSignDet.Codec.NodeLaws.0.Hex.SignDet.Codec.basis.eq_1",
+   "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.RankCert.rows_injective.match_1_1",
+   "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.RankCert.decomposition.match_1_1",
    "_private.HexSignDetTheory.NodeBasis.0.Hex.SignDet.Node.basisCols.eq_1",
    "_private.HexSignDetTheory.NodeBasis.0.Hex.SignDet.Node.basis_width._proof_1_3",
    "_private.HexSignDetTheory.NodeBasis.0.Hex.SignDet.Node.basis_width._proof_1_2",
@@ -1210,7 +1244,7 @@
   ],
   "name": "Hex.Matrix.RankCert.cols",
   "module": "HexRank.Cert",
-  "line": 47,
+  "line": 49,
   "kind": "definition",
   "generated": false,
   "axioms": []
@@ -1259,9 +1293,17 @@
    "HexMatrixTheory.checkRank_sound_map",
    "HexMatrixTheory.checkRank_sound_at",
    "HexMatrixTheory.checkRank_iff_matrixEquiv",
+   "HexMatrixTheory.rankCertWith_adj",
+   "HexMatrixTheory.RankCert.rows_injective",
+   "HexMatrixTheory.RankCert.decomposition_pivot_card",
+   "HexMatrixTheory.RankCert.decomposition",
+   "HexMatrixTheory.RankCert.perm",
+   "HexMatrixTheory.rankCertWith_denom",
    "HexMatrixTheory.checkRank_sound",
    "HexMatrixTheory.rankCertOf_check",
    "_private.HexSignDet.Codec.NodeLaws.0.Hex.SignDet.Codec.basis.eq_1",
+   "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.RankCert.rows_injective.match_1_1",
+   "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.RankCert.decomposition.match_1_1",
    "_private.HexSignDetTheory.ParentSystem.0.Hex.SignDet.rows_valid",
    "_private.HexSignDetTheory.NodeBasis.0.Hex.SignDet.Node.basis_width._proof_1_1",
    "_private.HexSignDetTheory.NodeBasis.0.Hex.SignDet.Node.basisRows.eq_1",
@@ -1269,7 +1311,7 @@
   ],
   "name": "Hex.Matrix.RankCert.rows",
   "module": "HexRank.Cert",
-  "line": 45,
+  "line": 47,
   "kind": "definition",
   "generated": false,
   "axioms": []
@@ -1429,11 +1471,22 @@
    "HexMatrixTheory.checkRank_sound_map",
    "HexMatrixTheory.checkRank_sound_at",
    "HexMatrixTheory.checkRank_iff_matrixEquiv",
+   "HexMatrixTheory.RankCert.transform",
+   "HexMatrixTheory.RankCert.rows_injective",
+   "HexMatrixTheory.RankCert.decomposition_pivot_card",
+   "HexMatrixTheory.RankCert.decomposition",
+   "HexMatrixTheory.RankCert.perm",
    "HexMatrixTheory.rank_map_eq",
+   "HexMatrixTheory.exists_rankCert_of_decomposition",
    "HexMatrixTheory.rank_map_of_injective",
    "HexMatrixTheory.checkRank_sound",
+   "HexMatrixTheory.exists_decomposition_of_checkRank",
    "HexMatrixTheory.exists_rankCert",
    "_private.HexSignDet.Codec.NodeLaws.0.Hex.SignDet.Codec.basis.eq_1",
+   "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.RankCert.rows_injective.match_1_1",
+   "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.RankCert.decomposition.match_1_1",
+   "_private.HexRankTheory.Tests.0.rankRowCert",
+   "_private.HexRankTheory.Tests.0.dualCert",
    "_private.HexRankTheory.Tests.0.rankTestCert",
    "_private.HexRealClosureTheory.CoefficientReplay.0.Hex.SignDet.Node.check_map._proof_1_3",
    "_private.HexRealClosureTheory.SpecializeReplay.0.Hex.SignDet.Node.check_specialize._proof_1_3",
@@ -1551,7 +1604,7 @@
   ],
   "name": "Hex.Matrix.certifyRankWith",
   "module": "HexRank.Produce",
-  "line": 90,
+  "line": 91,
   "kind": "definition",
   "generated": false,
   "axioms": [
@@ -1573,7 +1626,7 @@
   ],
   "name": "Hex.Matrix.scale_eq_smul",
   "module": "HexRank.Cert",
-  "line": 77,
+  "line": 79,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -1657,16 +1710,22 @@
    "HexMatrixTheory.RowReduce.Inv.col_identity",
    "HexMatrixTheory.RowReduce.Inv.mk._flat_ctor",
    "HexMatrixTheory.RowReduce.Inv.mk",
+   "HexMatrixTheory.RowReduce.Inv.entry_eq_det",
    "HexMatrixTheory.RowReduce.Inv.denom_eq",
    "HexMatrixTheory.RowReduce.Inv.rank_take",
    "HexMatrixTheory.RowReduce.Inv.recOn",
    "HexMatrixTheory.RowReduce.Inv.casesOn",
    "HexMatrixTheory.RowReduce.inv_initial",
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero_of_eq",
    "HexMatrixTheory.RowReduce.col_skipped_dependent",
    "HexMatrixTheory.RowReduce.augment_col_mem_cols",
    "HexMatrixTheory.RowReduce.prefixRank_succ_of_pivot",
+   "HexMatrixTheory.RowReduce.exists_lower",
    "HexMatrixTheory.RowReduce.inv_step_pivot",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rowReduceWith_spec",
+   "HexMatrixTheory.rankCertWith_adj",
+   "HexMatrixTheory.rankCertWith_denom",
    "HexMatrixTheory.rankCertOf_check",
    "HexMatrixTheory.rowReduceWith_identity"
   ],
@@ -1711,6 +1770,7 @@
    "HexMatrixTheory.RowReduce.Inv.col_identity",
    "HexMatrixTheory.RowReduce.Inv.mk._flat_ctor",
    "HexMatrixTheory.RowReduce.Inv.mk",
+   "HexMatrixTheory.RowReduce.Inv.entry_eq_det",
    "HexMatrixTheory.RowReduce.Inv.denom_eq",
    "HexMatrixTheory.RowReduce.Inv.rank_take",
    "HexMatrixTheory.RowReduce.Inv.cleared",
@@ -1724,14 +1784,24 @@
    "HexMatrixTheory.RowReduce.coeff.eq_1",
    "HexMatrixTheory.RowReduce.coeff",
    "HexMatrixTheory.RowReduce.mem_cols_iff_pivot",
+   "HexMatrixTheory.RowReduce.augment_profile",
    "HexMatrixTheory.RowReduce.inv_initial",
    "HexMatrixTheory.RowReduce.cols_subset_foldl",
    "HexMatrixTheory.RowReduce.reduceCols_prefix",
+   "HexMatrixTheory.RowReduce.det_selectedSubmatrix_lead_ne_zero",
+   "HexMatrixTheory.RowReduce.reduceCols_cols_get",
+   "HexMatrixTheory.RowReduce.rank_reduceCols_cols",
+   "HexMatrixTheory.RowReduce.exists_decomposition",
+   "HexMatrixTheory.RowReduce.rank_reduceCols_le",
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero_of_eq",
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero",
    "HexMatrixTheory.RowReduce.col_skipped_dependent",
    "HexMatrixTheory.RowReduce.augment_col_mem_cols",
+   "HexMatrixTheory.RowReduce.reduceCols_rows_get",
    "HexMatrixTheory.RowReduce.reduceCols_cols_subset",
    "HexMatrixTheory.RowReduce.reduceCols_cols_mono",
    "HexMatrixTheory.RowReduce.prefixRank_succ_of_pivot",
+   "HexMatrixTheory.RowReduce.exists_lower",
    "HexMatrixTheory.RowReduce.mem_cols_reduceStep",
    "HexMatrixTheory.RowReduce.inv_step_skip",
    "HexMatrixTheory.RowReduce.inv_step_pivot",
@@ -1739,14 +1809,35 @@
    "HexMatrixTheory.RowReduce.inv_step",
    "HexMatrixTheory.RowReduce.mem_reduceCols_cols_of_lt",
    "HexMatrixTheory.RowReduce.block_mul_coeff",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rowReduceWith_spec",
    "HexMatrixTheory.rowReduceWith_rows_injective",
    "HexMatrixTheory.rankWith_eq",
+   "HexMatrixTheory.rankCertWith_adj",
+   "HexMatrixTheory.rankCertWith_denom",
    "HexMatrixTheory.rowReduceWith_rows_eq_rowProfile",
    "HexMatrixTheory.rankCertOf_check",
    "HexMatrixTheory.rowReduceWith_identity",
    "HexMatrixTheory.rowReduceWith_cols_eq_colProfile",
-   "_private.HexRankTheory.Cert.0.HexMatrixTheory.RowReduce.augment_col_mem_cols._proof_1_3"
+   "_private.HexRankTheory.Cert.0.HexMatrixTheory.RowReduce.augment_col_mem_cols._proof_1_3",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_3",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_1",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_4",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_5",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_2",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.det_prefix_ne_zero._proof_1_1",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_7",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_3",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_5",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_6",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_4",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_2",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_8",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_1",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.exists_decomposition._proof_1_1",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.exists_decomposition._proof_1_4",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.exists_decomposition._proof_1_3",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.exists_decomposition._proof_1_2"
   ],
   "name": "Hex.Matrix.ReducedForm.profile",
   "module": "HexRank.Reduce",
@@ -1773,6 +1864,7 @@
    "HexMatrixTheory.RowReduce.Inv.col_identity",
    "HexMatrixTheory.RowReduce.Inv.mk._flat_ctor",
    "HexMatrixTheory.RowReduce.Inv.mk",
+   "HexMatrixTheory.RowReduce.Inv.entry_eq_det",
    "HexMatrixTheory.RowReduce.Inv.rank_take",
    "HexMatrixTheory.RowReduce.Inv.cleared",
    "HexMatrixTheory.RowReduce.Inv.recOn",
@@ -1780,17 +1872,21 @@
    "HexMatrixTheory.RowReduce.findPivotRow?_reduceCols_eq",
    "HexMatrixTheory.RowReduce.cols_subset_reduceStep",
    "HexMatrixTheory.RowReduce.mem_cols_iff_pivot",
+   "HexMatrixTheory.RowReduce.augment_profile",
    "HexMatrixTheory.RowReduce.inv_initial",
    "HexMatrixTheory.RowReduce.reduceCols_prefix",
+   "HexMatrixTheory.RowReduce.exists_decomposition",
    "HexMatrixTheory.RowReduce.col_skipped_dependent",
    "HexMatrixTheory.RowReduce.augment_col_mem_cols",
    "HexMatrixTheory.RowReduce.prefixRank_succ_of_pivot",
+   "HexMatrixTheory.RowReduce.exists_lower",
    "HexMatrixTheory.RowReduce.mem_cols_reduceStep",
    "HexMatrixTheory.RowReduce.inv_step_skip",
    "HexMatrixTheory.RowReduce.inv_step_pivot",
    "HexMatrixTheory.RowReduce.rank_reduceCols_succ",
    "HexMatrixTheory.RowReduce.inv_step",
    "HexMatrixTheory.RowReduce.mem_reduceCols_cols_of_lt",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rowReduceWith_spec",
    "HexMatrixTheory.rowReduceWith_rows_eq_rowProfile",
    "HexMatrixTheory.rankCertOf_check",
@@ -1909,8 +2005,10 @@
    "Hex.Matrix.initialForm",
    "Hex.Matrix.reduceStep_pivot_profile",
    "HexMatrixTheory.RowReduce.pivotRowAt_eq",
+   "HexMatrixTheory.RowReduce.augment_profile",
    "HexMatrixTheory.RowReduce.inv_initial",
    "HexMatrixTheory.RowReduce.inv_step_pivot",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rankCertOf_check"
   ],
   "name": "Hex.Matrix.ReducedForm.mk",
@@ -1936,7 +2034,9 @@
    "Hex.Matrix.toForm_reduceStepImpl",
    "Hex.Matrix.ReducedForm.noConfusion",
    "Hex.Matrix.ReducedForm.noConfusionType",
+   "HexMatrixTheory.RowReduce.augment_profile",
    "HexMatrixTheory.RowReduce.inv_step_pivot",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rankCertOf_check"
   ],
   "name": "Hex.Matrix.ReducedForm.casesOn",
@@ -2013,6 +2113,7 @@
    "HexMatrixTheory.RowReduce.Inv.col_identity",
    "HexMatrixTheory.RowReduce.Inv.mk._flat_ctor",
    "HexMatrixTheory.RowReduce.Inv.mk",
+   "HexMatrixTheory.RowReduce.Inv.entry_eq_det",
    "HexMatrixTheory.RowReduce.Inv.denom_eq",
    "HexMatrixTheory.RowReduce.Inv.rank_take",
    "HexMatrixTheory.RowReduce.Inv.cleared",
@@ -2028,18 +2129,26 @@
    "HexMatrixTheory.RowReduce.coeff.eq_1",
    "HexMatrixTheory.RowReduce.coeff",
    "HexMatrixTheory.RowReduce.mem_cols_iff_pivot",
+   "HexMatrixTheory.RowReduce.augment_profile",
    "HexMatrixTheory.RowReduce.reduceCols_succ",
    "HexMatrixTheory.RowReduce.cols_subset_foldl",
    "HexMatrixTheory.RowReduce.reduceCols_prefix",
+   "HexMatrixTheory.RowReduce.reduceCols_cols_get",
+   "HexMatrixTheory.RowReduce.rank_reduceCols_cols",
+   "HexMatrixTheory.RowReduce.exists_decomposition",
    "HexMatrixTheory.RowReduce.inv_rowReduceWith",
+   "HexMatrixTheory.RowReduce.rank_reduceCols_le",
    "HexMatrixTheory.RowReduce.rowReduceWith_eq_reduceCols",
    "HexMatrixTheory.RowReduce.inv_foldl",
    "HexMatrixTheory.RowReduce.inv_reduceCols",
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero",
    "HexMatrixTheory.RowReduce.col_skipped_dependent",
    "HexMatrixTheory.RowReduce.augment_col_mem_cols",
+   "HexMatrixTheory.RowReduce.reduceCols_rows_get",
    "HexMatrixTheory.RowReduce.reduceCols_cols_subset",
    "HexMatrixTheory.RowReduce.reduceCols_cols_mono",
    "HexMatrixTheory.RowReduce.prefixRank_succ_of_pivot",
+   "HexMatrixTheory.RowReduce.exists_lower",
    "HexMatrixTheory.RowReduce.mem_cols_reduceStep",
    "HexMatrixTheory.RowReduce.inv_step_skip",
    "HexMatrixTheory.RowReduce.inv_step_pivot",
@@ -2047,6 +2156,7 @@
    "HexMatrixTheory.RowReduce.inv_step",
    "HexMatrixTheory.RowReduce.mem_reduceCols_cols_of_lt",
    "HexMatrixTheory.RowReduce.block_mul_coeff",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rowReduceWith_spec",
    "HexMatrixTheory.rowReduceWith_rows_eq_rowProfile",
    "HexMatrixTheory.rankCertOf_check",
@@ -2624,7 +2734,7 @@
   ],
   "name": "Hex.Matrix.PolyWitness.produce",
   "module": "HexRank.PolyProduce",
-  "line": 162,
+  "line": 171,
   "kind": "definition",
   "generated": false,
   "axioms": [
@@ -4735,7 +4845,7 @@
   ],
   "name": "Hex.Matrix.rankWith",
   "module": "HexRank.Produce",
-  "line": 101,
+  "line": 102,
   "kind": "definition",
   "generated": false,
   "axioms": [
@@ -4803,18 +4913,48 @@
    "HexMatrixTheory.rowReduceWith_cols_strictMono",
    "HexMatrixTheory.RowReduce.findPivotRow?_reduceCols_eq",
    "HexMatrixTheory.RowReduce.mem_cols_iff_pivot",
+   "HexMatrixTheory.RowReduce.augment_profile",
+   "HexMatrixTheory.RowReduce.det_selectedSubmatrix_lead_ne_zero",
+   "HexMatrixTheory.RowReduce.reduceCols_cols_get",
+   "HexMatrixTheory.RowReduce.rank_reduceCols_cols",
+   "HexMatrixTheory.RowReduce.exists_decomposition",
    "HexMatrixTheory.RowReduce.inv_rowReduceWith",
+   "HexMatrixTheory.RowReduce.rank_reduceCols_le",
    "HexMatrixTheory.RowReduce.rowReduceWith_eq_reduceCols",
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero_of_eq",
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero",
    "HexMatrixTheory.RowReduce.augment_col_mem_cols",
+   "HexMatrixTheory.RowReduce.reduceCols_rows_get",
    "HexMatrixTheory.RowReduce.reduceCols_cols_subset",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rowReduceWith_spec",
    "HexMatrixTheory.rowReduceWith_rows_injective",
    "HexMatrixTheory.rankWith_eq",
+   "HexMatrixTheory.rankCertWith_adj",
+   "HexMatrixTheory.rankCertWith_denom",
    "HexMatrixTheory.rankCertWith_check",
    "HexMatrixTheory.rowReduceWith_rows_eq_rowProfile",
    "HexMatrixTheory.rankCertOf_check",
    "HexMatrixTheory.rowReduceWith_identity",
-   "HexMatrixTheory.rowReduceWith_cols_eq_colProfile"
+   "HexMatrixTheory.rowReduceWith_cols_eq_colProfile",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_3",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_1",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_4",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_5",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_2",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.det_prefix_ne_zero._proof_1_1",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_7",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_3",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_5",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_6",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_4",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_2",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_8",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_1",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.exists_decomposition._proof_1_1",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.exists_decomposition._proof_1_4",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.exists_decomposition._proof_1_3",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.exists_decomposition._proof_1_2"
   ],
   "name": "Hex.Matrix.rowReduceWith",
   "module": "HexRank.Reduce",
@@ -5187,16 +5327,23 @@
    "HexMatrixTheory.checkRank_sound_map",
    "HexMatrixTheory.checkRank_sound_at",
    "HexMatrixTheory.checkRank_iff_matrixEquiv",
+   "HexMatrixTheory.RankCert.transform",
+   "HexMatrixTheory.RankCert.rows_injective",
+   "HexMatrixTheory.RankCert.decomposition_pivot_card",
+   "HexMatrixTheory.RankCert.decomposition",
+   "HexMatrixTheory.RankCert.perm",
    "HexMatrixTheory.rank_map_eq",
+   "HexMatrixTheory.exists_rankCert_of_decomposition",
    "HexMatrixTheory.rankCertWith_check",
    "HexMatrixTheory.rank_map_of_injective",
    "HexMatrixTheory.checkRank_sound",
+   "HexMatrixTheory.exists_decomposition_of_checkRank",
    "HexMatrixTheory.exists_rankCert",
    "HexMatrixTheory.rankCertOf_check"
   ],
   "name": "Hex.Matrix.checkRank",
   "module": "HexRank.Cert",
-  "line": 84,
+  "line": 86,
   "kind": "definition",
   "generated": false,
   "axioms": [
@@ -5280,6 +5427,8 @@
    "Hex.Matrix.reduceStep_skip",
    "Hex.Matrix.reduceStep_pivot_profile",
    "Hex.Matrix.findPivotRow?_some",
+   "HexMatrixTheory.RowReduce.augment_profile",
+   "HexMatrixTheory.RowReduce.exists_decomposition",
    "HexMatrixTheory.RowReduce.prefixRank_succ_of_pivot",
    "HexMatrixTheory.RowReduce.inv_step_skip",
    "HexMatrixTheory.RowReduce.inv_step_pivot"
@@ -5339,6 +5488,7 @@
    "HexMatrixTheory.RowReduce.cols_subset_reduceStep",
    "HexMatrixTheory.RowReduce.mem_cols_iff_pivot",
    "HexMatrixTheory.RowReduce.reduceCols_prefix",
+   "HexMatrixTheory.RowReduce.exists_decomposition",
    "HexMatrixTheory.RowReduce.col_skipped_dependent",
    "HexMatrixTheory.RowReduce.augment_col_mem_cols",
    "HexMatrixTheory.RowReduce.prefixRank_succ_of_pivot",
@@ -5623,7 +5773,7 @@
   ],
   "name": "Hex.Matrix.instDecidableEqRankCert",
   "module": "HexRank.Cert",
-  "line": 55,
+  "line": 57,
   "kind": "definition",
   "generated": false,
   "axioms": [
@@ -5685,6 +5835,7 @@
    "HexMatrixTheory.RowReduce.Inv.col_identity",
    "HexMatrixTheory.RowReduce.Inv.mk._flat_ctor",
    "HexMatrixTheory.RowReduce.Inv.mk",
+   "HexMatrixTheory.RowReduce.Inv.entry_eq_det",
    "HexMatrixTheory.RowReduce.Inv.denom_eq",
    "HexMatrixTheory.RowReduce.Inv.rank_take",
    "HexMatrixTheory.RowReduce.Inv.cleared",
@@ -5698,14 +5849,24 @@
    "HexMatrixTheory.RowReduce.coeff.eq_1",
    "HexMatrixTheory.RowReduce.coeff",
    "HexMatrixTheory.RowReduce.mem_cols_iff_pivot",
+   "HexMatrixTheory.RowReduce.augment_profile",
    "HexMatrixTheory.RowReduce.inv_initial",
    "HexMatrixTheory.RowReduce.cols_subset_foldl",
    "HexMatrixTheory.RowReduce.reduceCols_prefix",
+   "HexMatrixTheory.RowReduce.det_selectedSubmatrix_lead_ne_zero",
+   "HexMatrixTheory.RowReduce.reduceCols_cols_get",
+   "HexMatrixTheory.RowReduce.rank_reduceCols_cols",
+   "HexMatrixTheory.RowReduce.exists_decomposition",
+   "HexMatrixTheory.RowReduce.rank_reduceCols_le",
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero_of_eq",
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero",
    "HexMatrixTheory.RowReduce.col_skipped_dependent",
    "HexMatrixTheory.RowReduce.augment_col_mem_cols",
+   "HexMatrixTheory.RowReduce.reduceCols_rows_get",
    "HexMatrixTheory.RowReduce.reduceCols_cols_subset",
    "HexMatrixTheory.RowReduce.reduceCols_cols_mono",
    "HexMatrixTheory.RowReduce.prefixRank_succ_of_pivot",
+   "HexMatrixTheory.RowReduce.exists_lower",
    "HexMatrixTheory.RowReduce.mem_cols_reduceStep",
    "HexMatrixTheory.RowReduce.inv_step_skip",
    "HexMatrixTheory.RowReduce.inv_step_pivot",
@@ -5713,14 +5874,35 @@
    "HexMatrixTheory.RowReduce.inv_step",
    "HexMatrixTheory.RowReduce.mem_reduceCols_cols_of_lt",
    "HexMatrixTheory.RowReduce.block_mul_coeff",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rowReduceWith_spec",
    "HexMatrixTheory.rowReduceWith_rows_injective",
    "HexMatrixTheory.rankWith_eq",
+   "HexMatrixTheory.rankCertWith_adj",
+   "HexMatrixTheory.rankCertWith_denom",
    "HexMatrixTheory.rowReduceWith_rows_eq_rowProfile",
    "HexMatrixTheory.rankCertOf_check",
    "HexMatrixTheory.rowReduceWith_identity",
    "HexMatrixTheory.rowReduceWith_cols_eq_colProfile",
-   "_private.HexRankTheory.Cert.0.HexMatrixTheory.RowReduce.augment_col_mem_cols._proof_1_3"
+   "_private.HexRankTheory.Cert.0.HexMatrixTheory.RowReduce.augment_col_mem_cols._proof_1_3",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_3",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_1",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_4",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_5",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_2",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.det_prefix_ne_zero._proof_1_1",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_7",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_3",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_5",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_6",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_4",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_2",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_8",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_1",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.exists_decomposition._proof_1_1",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.exists_decomposition._proof_1_4",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.exists_decomposition._proof_1_3",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.exists_decomposition._proof_1_2"
   ],
   "name": "Hex.Matrix.RankProfile.rank",
   "module": "HexRank.Reduce",
@@ -5761,6 +5943,7 @@
    "HexMatrixTheory.RowReduce.Inv.col_identity",
    "HexMatrixTheory.RowReduce.Inv.mk._flat_ctor",
    "HexMatrixTheory.RowReduce.Inv.mk",
+   "HexMatrixTheory.RowReduce.Inv.entry_eq_det",
    "HexMatrixTheory.RowReduce.Inv.rank_take",
    "HexMatrixTheory.RowReduce.Inv.recOn",
    "HexMatrixTheory.RowReduce.Inv.casesOn",
@@ -5769,25 +5952,50 @@
    "HexMatrixTheory.RowReduce.findPivotRow?_reduceCols_eq",
    "HexMatrixTheory.RowReduce.cols_subset_reduceStep",
    "HexMatrixTheory.RowReduce.mem_cols_iff_pivot",
+   "HexMatrixTheory.RowReduce.augment_profile",
    "HexMatrixTheory.RowReduce.inv_initial",
    "HexMatrixTheory.RowReduce.cols_subset_foldl",
    "HexMatrixTheory.RowReduce.reduceCols_prefix",
+   "HexMatrixTheory.RowReduce.det_selectedSubmatrix_lead_ne_zero",
+   "HexMatrixTheory.RowReduce.reduceCols_cols_get",
+   "HexMatrixTheory.RowReduce.rank_reduceCols_cols",
+   "HexMatrixTheory.RowReduce.exists_decomposition",
+   "HexMatrixTheory.RowReduce.rank_reduceCols_le",
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero_of_eq",
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero",
    "HexMatrixTheory.RowReduce.col_skipped_dependent",
    "HexMatrixTheory.RowReduce.augment_col_mem_cols",
+   "HexMatrixTheory.RowReduce.reduceCols_rows_get",
    "HexMatrixTheory.RowReduce.reduceCols_cols_subset",
    "HexMatrixTheory.RowReduce.reduceCols_cols_mono",
    "HexMatrixTheory.RowReduce.prefixRank_succ_of_pivot",
+   "HexMatrixTheory.RowReduce.exists_lower",
    "HexMatrixTheory.RowReduce.mem_cols_reduceStep",
    "HexMatrixTheory.RowReduce.inv_step_skip",
    "HexMatrixTheory.RowReduce.inv_step_pivot",
    "HexMatrixTheory.RowReduce.rank_reduceCols_succ",
    "HexMatrixTheory.RowReduce.mem_reduceCols_cols_of_lt",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rowReduceWith_spec",
+   "HexMatrixTheory.rankCertWith_adj",
+   "HexMatrixTheory.rankCertWith_denom",
    "HexMatrixTheory.rowReduceWith_rows_eq_rowProfile",
    "HexMatrixTheory.rankCertOf_check",
    "HexMatrixTheory.rowReduceWith_identity",
    "HexMatrixTheory.rowReduceWith_cols_eq_colProfile",
-   "_private.HexRankTheory.Cert.0.HexMatrixTheory.RowReduce.augment_col_mem_cols._proof_1_3"
+   "_private.HexRankTheory.Cert.0.HexMatrixTheory.RowReduce.augment_col_mem_cols._proof_1_3",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_3",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_1",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_4",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_5",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_2",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_7",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_3",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_5",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_6",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_4",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_8",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.exists_decomposition._proof_1_3"
   ],
   "name": "Hex.Matrix.RankProfile.cols",
   "module": "HexRank.Reduce",
@@ -5811,7 +6019,9 @@
   "users": [
    "Hex.Matrix.RankProfile.noConfusionType",
    "Hex.Matrix.RankProfile.noConfusion",
+   "HexMatrixTheory.RowReduce.augment_profile",
    "HexMatrixTheory.RowReduce.inv_step_pivot",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rankCertOf_check"
   ],
   "name": "Hex.Matrix.RankProfile.casesOn",
@@ -5899,12 +6109,14 @@
    "HexMatrixTheory.RowReduce.pivotRowAt_eq",
    "HexMatrixTheory.RowReduce.findPivotRow?_reduceCols_eq",
    "HexMatrixTheory.RowReduce.cols_subset_reduceStep",
+   "HexMatrixTheory.RowReduce.augment_profile",
    "HexMatrixTheory.RowReduce.inv_initial",
    "HexMatrixTheory.RowReduce.reduceCols_prefix",
    "HexMatrixTheory.RowReduce.mem_cols_reduceStep",
    "HexMatrixTheory.RowReduce.inv_step_pivot",
    "HexMatrixTheory.RowReduce.rank_reduceCols_succ",
    "HexMatrixTheory.RowReduce.mem_reduceCols_cols_of_lt",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rankCertOf_check"
   ],
   "name": "Hex.Matrix.RankProfile.mk",
@@ -5974,6 +6186,7 @@
    "HexMatrixTheory.RowReduce.Inv.col_identity",
    "HexMatrixTheory.RowReduce.Inv.mk._flat_ctor",
    "HexMatrixTheory.RowReduce.Inv.mk",
+   "HexMatrixTheory.RowReduce.Inv.entry_eq_det",
    "HexMatrixTheory.RowReduce.Inv.rank_take",
    "HexMatrixTheory.RowReduce.Inv.cleared",
    "HexMatrixTheory.RowReduce.Inv.recOn",
@@ -5986,11 +6199,20 @@
    "HexMatrixTheory.RowReduce.coeff.eq_1",
    "HexMatrixTheory.RowReduce.coeff",
    "HexMatrixTheory.RowReduce.mem_cols_iff_pivot",
+   "HexMatrixTheory.RowReduce.augment_profile",
    "HexMatrixTheory.RowReduce.inv_initial",
    "HexMatrixTheory.RowReduce.reduceCols_prefix",
+   "HexMatrixTheory.RowReduce.det_selectedSubmatrix_lead_ne_zero",
+   "HexMatrixTheory.RowReduce.reduceCols_cols_get",
+   "HexMatrixTheory.RowReduce.exists_decomposition",
+   "HexMatrixTheory.RowReduce.rank_reduceCols_le",
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero_of_eq",
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero",
    "HexMatrixTheory.RowReduce.col_skipped_dependent",
    "HexMatrixTheory.RowReduce.augment_col_mem_cols",
+   "HexMatrixTheory.RowReduce.reduceCols_rows_get",
    "HexMatrixTheory.RowReduce.prefixRank_succ_of_pivot",
+   "HexMatrixTheory.RowReduce.exists_lower",
    "HexMatrixTheory.RowReduce.mem_cols_reduceStep",
    "HexMatrixTheory.RowReduce.inv_step_skip",
    "HexMatrixTheory.RowReduce.inv_step_pivot",
@@ -5998,12 +6220,20 @@
    "HexMatrixTheory.RowReduce.inv_step",
    "HexMatrixTheory.RowReduce.mem_reduceCols_cols_of_lt",
    "HexMatrixTheory.RowReduce.block_mul_coeff",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rowReduceWith_spec",
    "HexMatrixTheory.rowReduceWith_rows_injective",
+   "HexMatrixTheory.rankCertWith_adj",
+   "HexMatrixTheory.rankCertWith_denom",
    "HexMatrixTheory.rowReduceWith_rows_eq_rowProfile",
    "HexMatrixTheory.rankCertOf_check",
    "HexMatrixTheory.rowReduceWith_identity",
-   "HexMatrixTheory.rowReduceWith_cols_eq_colProfile"
+   "HexMatrixTheory.rowReduceWith_cols_eq_colProfile",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_7",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_5",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_6",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_8",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.exists_decomposition._proof_1_1"
   ],
   "name": "Hex.Matrix.RankProfile.rows",
   "module": "HexRank.Reduce",
@@ -6078,11 +6308,13 @@
    "Hex.Matrix.reduceStep_pivot_profile",
    "HexMatrixTheory.RowReduce.findPivotRow?_reduceCols_eq",
    "HexMatrixTheory.RowReduce.cols_subset_reduceStep",
+   "HexMatrixTheory.RowReduce.augment_profile",
    "HexMatrixTheory.RowReduce.reduceCols_prefix",
    "HexMatrixTheory.RowReduce.mem_cols_reduceStep",
    "HexMatrixTheory.RowReduce.inv_step_pivot",
    "HexMatrixTheory.RowReduce.rank_reduceCols_succ",
    "HexMatrixTheory.RowReduce.mem_reduceCols_cols_of_lt",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rankCertOf_check",
    "_private.HexRank.ReduceImpl.0.Hex.Matrix.reduceStepImpl.match_3.splitter",
    "_private.HexRank.ReduceImpl.0.Hex.Matrix.reduceStepImpl.match_3.eq_1"
@@ -6215,7 +6447,7 @@
   "users": [],
   "name": "Hex.Matrix.rankCertWith_rank",
   "module": "HexRank.Produce",
-  "line": 107,
+  "line": 108,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -6264,6 +6496,7 @@
    "Hex.Matrix.adjugateOf.eq_1",
    "Hex.Matrix.adjugateOf",
    "HexMatrixTheory.RowReduce.matrixEquiv_augmentIdentity",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rankCertOf_check"
   ],
   "name": "Hex.Matrix.augmentIdentity._proof_1",
@@ -6291,12 +6524,24 @@
    "Hex.Matrix.rankCertOf",
    "Hex.Matrix.augmentIdentity.eq_1",
    "HexMatrixTheory.RowReduce.matrixEquiv_augmentIdentity_natAdd",
+   "HexMatrixTheory.RowReduce.augment_profile",
    "HexMatrixTheory.RowReduce.augment_col_mem_cols",
    "HexMatrixTheory.RowReduce.matrixEquiv_augmentIdentity_castAdd",
    "HexMatrixTheory.RowReduce.matrixEquiv_augmentIdentity",
    "HexMatrixTheory.RowReduce.rank_augmentIdentity",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
+   "HexMatrixTheory.rankCertWith_adj",
+   "HexMatrixTheory.rankCertWith_denom",
    "HexMatrixTheory.rankCertOf_check",
-   "_private.HexRankTheory.Cert.0.HexMatrixTheory.RowReduce.augment_col_mem_cols._proof_1_3"
+   "_private.HexRankTheory.Cert.0.HexMatrixTheory.RowReduce.augment_col_mem_cols._proof_1_3",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_7",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_3",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_5",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_6",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_4",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_2",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_8",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_1"
   ],
   "name": "Hex.Matrix.augmentIdentity",
   "module": "HexRank.Produce",
@@ -6354,6 +6599,7 @@
   "users": [
    "Hex.Matrix.adjugateOf.eq_1",
    "Hex.Matrix.adjugateOf",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rankCertOf_check"
   ],
   "name": "Hex.Matrix.adjugateOf._proof_2",
@@ -6369,6 +6615,7 @@
  },
  {
   "users": [
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rankCertOf_check"
   ],
   "name": "Hex.Matrix.adjugateOf.eq_1",
@@ -6386,6 +6633,9 @@
   "users": [
    "Hex.Matrix.rankCertOf",
    "Hex.Matrix.adjugateOf.eq_1",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
+   "HexMatrixTheory.rankCertWith_adj",
+   "HexMatrixTheory.rankCertWith_denom",
    "HexMatrixTheory.rankCertOf_check"
   ],
   "name": "Hex.Matrix.adjugateOf",
@@ -9993,6 +10243,8 @@
    "Hex.Matrix.getElem_reduceStep_pivot",
    "Hex.Matrix.reduceStep_pivot_denom",
    "Hex.Matrix.findPivotRow?_some",
+   "HexMatrixTheory.RowReduce.augment_profile",
+   "HexMatrixTheory.RowReduce.exists_decomposition",
    "HexMatrixTheory.RowReduce.prefixRank_succ_of_pivot",
    "HexMatrixTheory.RowReduce.inv_step_skip",
    "HexMatrixTheory.RowReduce.inv_step_pivot"
@@ -10010,6 +10262,8 @@
  },
  {
   "users": [
+   "HexMatrixTheory.RowReduce.augment_profile",
+   "HexMatrixTheory.RowReduce.exists_decomposition",
    "HexMatrixTheory.RowReduce.prefixRank_succ_of_pivot",
    "HexMatrixTheory.RowReduce.inv_step_pivot"
   ],
@@ -10031,6 +10285,8 @@
    "Hex.Matrix.certifyRankWith",
    "Hex.Matrix.rankCert",
    "Hex.Matrix.rankCertWith_rank",
+   "HexMatrixTheory.rankCertWith_adj",
+   "HexMatrixTheory.rankCertWith_denom",
    "HexMatrixTheory.rankCertWith_check",
    "HexMatrixTheory.exists_rankCert"
   ],
@@ -10181,6 +10437,9 @@
   "users": [
    "HexMatrixTheory.rowReduceWith_cols_strictMono",
    "HexMatrixTheory.RowReduce.findPivotRow?_reduceCols_eq",
+   "HexMatrixTheory.RowReduce.augment_profile",
+   "HexMatrixTheory.RowReduce.rank_reduceCols_cols",
+   "HexMatrixTheory.RowReduce.exists_decomposition",
    "HexMatrixTheory.RowReduce.inv_step_skip",
    "HexMatrixTheory.RowReduce.inv_step_pivot",
    "HexMatrixTheory.rankCertOf_check"
@@ -10217,8 +10476,11 @@
   "users": [
    "HexMatrixTheory.RowReduce.Inv.rows_injective",
    "HexMatrixTheory.RowReduce.Inv.rank_eq",
+   "HexMatrixTheory.RowReduce.Inv.entry_eq_det",
    "HexMatrixTheory.RowReduce.Inv.rank_take",
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero_of_eq",
    "HexMatrixTheory.RowReduce.augment_col_mem_cols",
+   "HexMatrixTheory.RowReduce.exists_lower",
    "HexMatrixTheory.RowReduce.inv_step_skip",
    "HexMatrixTheory.RowReduce.inv_step_pivot",
    "HexMatrixTheory.rankCertOf_check"
@@ -10255,8 +10517,10 @@
   "users": [
    "HexMatrixTheory.RowReduce.Inv.identity",
    "HexMatrixTheory.RowReduce.Inv.col_identity",
+   "HexMatrixTheory.RowReduce.Inv.entry_eq_det",
    "HexMatrixTheory.RowReduce.col_skipped_dependent",
    "HexMatrixTheory.RowReduce.prefixRank_succ_of_pivot",
+   "HexMatrixTheory.RowReduce.exists_lower",
    "HexMatrixTheory.RowReduce.inv_step_skip",
    "HexMatrixTheory.RowReduce.inv_step_pivot"
   ],
@@ -10275,6 +10539,7 @@
   "users": [
    "HexMatrixTheory.RowReduce.Inv.rank_take",
    "HexMatrixTheory.RowReduce.mem_cols_iff_pivot",
+   "HexMatrixTheory.RowReduce.rank_reduceCols_cols",
    "HexMatrixTheory.RowReduce.augment_col_mem_cols",
    "HexMatrixTheory.RowReduce.inv_step_skip",
    "HexMatrixTheory.RowReduce.inv_step_pivot"
@@ -10307,6 +10572,7 @@
   "users": [
    "HexMatrixTheory.RowReduce.inv_step_skip",
    "HexMatrixTheory.RowReduce.inv_step_pivot",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rowReduceWith_spec",
    "HexMatrixTheory.rankCertOf_check"
   ],
@@ -10323,6 +10589,7 @@
  },
  {
   "users": [
+   "HexMatrixTheory.RowReduce.augment_profile",
    "HexMatrixTheory.rankWith_eq",
    "HexMatrixTheory.rowReduceWith_rows_eq_rowProfile",
    "HexMatrixTheory.rankCertOf_check"
@@ -10390,15 +10657,33 @@
  },
  {
   "users": [
+   "HexMatrixTheory.RowReduce.augment_profile"
+  ],
+  "name": "HexMatrixTheory.RowReduce.Inv.entry_eq_det",
+  "module": "HexRankTheory.Echelon",
+  "line": 151,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
    "HexMatrixTheory.RowReduce.Inv.identity",
    "HexMatrixTheory.RowReduce.Inv.rows_injective",
    "HexMatrixTheory.RowReduce.Inv.rank_eq",
    "HexMatrixTheory.RowReduce.Inv.col_identity",
+   "HexMatrixTheory.RowReduce.Inv.entry_eq_det",
    "HexMatrixTheory.RowReduce.Inv.rank_take",
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero_of_eq",
    "HexMatrixTheory.RowReduce.col_skipped_dependent",
    "HexMatrixTheory.RowReduce.prefixRank_succ_of_pivot",
    "HexMatrixTheory.RowReduce.inv_step_skip",
    "HexMatrixTheory.RowReduce.inv_step_pivot",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rowReduceWith_spec",
    "HexMatrixTheory.rankCertOf_check"
   ],
@@ -10432,6 +10717,7 @@
   "users": [
    "HexMatrixTheory.RowReduce.Inv.identity",
    "HexMatrixTheory.RowReduce.Inv.rank_take",
+   "HexMatrixTheory.RowReduce.exists_decomposition",
    "HexMatrixTheory.RowReduce.inv_step_skip",
    "HexMatrixTheory.RowReduce.inv_step_pivot",
    "HexMatrixTheory.rowReduceWith_spec"
@@ -10489,6 +10775,7 @@
    "HexMatrixTheory.RowReduce.Inv.col_identity",
    "HexMatrixTheory.RowReduce.Inv.mk._flat_ctor",
    "HexMatrixTheory.RowReduce.Inv.mk",
+   "HexMatrixTheory.RowReduce.Inv.entry_eq_det",
    "HexMatrixTheory.RowReduce.Inv.denom_eq",
    "HexMatrixTheory.RowReduce.Inv.rank_take",
    "HexMatrixTheory.RowReduce.Inv.cleared",
@@ -10496,16 +10783,22 @@
    "HexMatrixTheory.RowReduce.Inv.casesOn",
    "HexMatrixTheory.RowReduce.findPivotRow?_reduceCols_eq",
    "HexMatrixTheory.RowReduce.mem_cols_iff_pivot",
+   "HexMatrixTheory.RowReduce.augment_profile",
    "HexMatrixTheory.RowReduce.inv_initial",
+   "HexMatrixTheory.RowReduce.rank_reduceCols_cols",
+   "HexMatrixTheory.RowReduce.exists_decomposition",
    "HexMatrixTheory.RowReduce.inv_rowReduceWith",
    "HexMatrixTheory.RowReduce.inv_foldl",
    "HexMatrixTheory.RowReduce.inv_reduceCols",
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero_of_eq",
    "HexMatrixTheory.RowReduce.col_skipped_dependent",
    "HexMatrixTheory.RowReduce.augment_col_mem_cols",
    "HexMatrixTheory.RowReduce.prefixRank_succ_of_pivot",
+   "HexMatrixTheory.RowReduce.exists_lower",
    "HexMatrixTheory.RowReduce.inv_step_skip",
    "HexMatrixTheory.RowReduce.inv_step_pivot",
    "HexMatrixTheory.RowReduce.inv_step",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rowReduceWith_spec",
    "HexMatrixTheory.rowReduceWith_rows_eq_rowProfile",
    "HexMatrixTheory.rankCertOf_check"
@@ -10523,6 +10816,7 @@
  },
  {
   "users": [
+   "HexMatrixTheory.RowReduce.augment_profile",
    "HexMatrixTheory.rankCertOf_check"
   ],
   "name": "HexMatrixTheory.RowReduce.strictMono_eq_castAdd",
@@ -10600,18 +10894,36 @@
    "HexMatrixTheory.RowReduce.reduceCols.eq_1",
    "HexMatrixTheory.RowReduce.findPivotRow?_reduceCols_eq",
    "HexMatrixTheory.RowReduce.mem_cols_iff_pivot",
+   "HexMatrixTheory.RowReduce.augment_profile",
    "HexMatrixTheory.RowReduce.reduceCols_succ",
    "HexMatrixTheory.RowReduce.reduceCols_prefix",
+   "HexMatrixTheory.RowReduce.reduceCols_cols_get",
+   "HexMatrixTheory.RowReduce.rank_reduceCols_cols",
+   "HexMatrixTheory.RowReduce.exists_decomposition",
+   "HexMatrixTheory.RowReduce.rank_reduceCols_le",
    "HexMatrixTheory.RowReduce.rowReduceWith_eq_reduceCols",
    "HexMatrixTheory.RowReduce.inv_reduceCols",
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero_of_eq",
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero",
    "HexMatrixTheory.RowReduce.augment_col_mem_cols",
+   "HexMatrixTheory.RowReduce.reduceCols_rows_get",
    "HexMatrixTheory.RowReduce.reduceCols_cols_subset",
    "HexMatrixTheory.RowReduce.reduceCols_cols_mono",
    "HexMatrixTheory.RowReduce.rank_reduceCols_succ",
    "HexMatrixTheory.RowReduce.mem_reduceCols_cols_of_lt",
    "HexMatrixTheory.rowReduceWith_rows_eq_rowProfile",
    "HexMatrixTheory.rowReduceWith_cols_eq_colProfile",
-   "_private.HexRankTheory.Cert.0.HexMatrixTheory.RowReduce.augment_col_mem_cols._proof_1_3"
+   "_private.HexRankTheory.Cert.0.HexMatrixTheory.RowReduce.augment_col_mem_cols._proof_1_3",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_1",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_5",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_2",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_7",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_3",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_5",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_6",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_4",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_8",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.exists_decomposition._proof_1_3"
   ],
   "name": "HexMatrixTheory.RowReduce.reduceCols",
   "module": "HexRankTheory.Invariant",
@@ -10645,6 +10957,7 @@
    "HexMatrixTheory.RowReduce.Inv.col_identity",
    "HexMatrixTheory.RowReduce.Inv.mk._flat_ctor",
    "HexMatrixTheory.RowReduce.Inv.mk",
+   "HexMatrixTheory.RowReduce.Inv.entry_eq_det",
    "HexMatrixTheory.RowReduce.Inv.denom_eq",
    "HexMatrixTheory.RowReduce.Inv.rank_take",
    "HexMatrixTheory.RowReduce.Inv.recOn",
@@ -10653,10 +10966,13 @@
    "HexMatrixTheory.RowReduce.coeff.eq_1",
    "HexMatrixTheory.RowReduce.coeff",
    "HexMatrixTheory.RowReduce.inv_initial",
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero_of_eq",
    "HexMatrixTheory.RowReduce.col_skipped_dependent",
    "HexMatrixTheory.RowReduce.prefixRank_succ_of_pivot",
+   "HexMatrixTheory.RowReduce.exists_lower",
    "HexMatrixTheory.RowReduce.inv_step_pivot",
    "HexMatrixTheory.RowReduce.block_mul_coeff",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rankCertOf_check"
   ],
   "name": "HexMatrixTheory.RowReduce.block",
@@ -10687,6 +11003,7 @@
  },
  {
   "users": [
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rankCertOf_check"
   ],
   "name": "HexMatrixTheory.RowReduce.pivotRowAt_eq",
@@ -10700,6 +11017,8 @@
  },
  {
   "users": [
+   "HexMatrixTheory.RowReduce.augment_profile",
+   "HexMatrixTheory.RowReduce.exists_decomposition",
    "HexMatrixTheory.rowReduceWith_rows_eq_rowProfile"
   ],
   "name": "HexMatrixTheory.RowReduce.findPivotRow?_reduceCols_eq",
@@ -10765,6 +11084,7 @@
  {
   "users": [
    "HexMatrixTheory.RowReduce.rank_augmentIdentity",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rankCertOf_check"
   ],
   "name": "HexMatrixTheory.RowReduce.matrixEquiv_augmentIdentity_natAdd",
@@ -10780,6 +11100,7 @@
  },
  {
   "users": [
+   "HexMatrixTheory.RowReduce.exists_lower",
    "HexMatrixTheory.RowReduce.block_mul_coeff"
   ],
   "name": "HexMatrixTheory.RowReduce.coeff.eq_1",
@@ -10802,6 +11123,7 @@
    "HexMatrixTheory.RowReduce.Inv.col_identity",
    "HexMatrixTheory.RowReduce.Inv.mk._flat_ctor",
    "HexMatrixTheory.RowReduce.Inv.mk",
+   "HexMatrixTheory.RowReduce.Inv.entry_eq_det",
    "HexMatrixTheory.RowReduce.Inv.rank_take",
    "HexMatrixTheory.RowReduce.Inv.recOn",
    "HexMatrixTheory.RowReduce.Inv.casesOn",
@@ -10810,8 +11132,10 @@
    "HexMatrixTheory.RowReduce.col_skipped_dependent",
    "HexMatrixTheory.RowReduce.augment_col_mem_cols",
    "HexMatrixTheory.RowReduce.prefixRank_succ_of_pivot",
+   "HexMatrixTheory.RowReduce.exists_lower",
    "HexMatrixTheory.RowReduce.inv_step_pivot",
    "HexMatrixTheory.RowReduce.block_mul_coeff",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rankCertOf_check"
   ],
   "name": "HexMatrixTheory.RowReduce.coeff",
@@ -10833,6 +11157,21 @@
   "name": "HexMatrixTheory.RowReduce.mem_cols_iff_pivot",
   "module": "HexRankTheory.Profile",
   "line": 144,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.augment_denom_adj"
+  ],
+  "name": "HexMatrixTheory.RowReduce.augment_profile",
+  "module": "HexRankTheory.Echelon",
+  "line": 341,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -10930,7 +11269,10 @@
  },
  {
   "users": [
-   "HexMatrixTheory.RowReduce.findPivotRow?_reduceCols_eq"
+   "HexMatrixTheory.RowReduce.findPivotRow?_reduceCols_eq",
+   "HexMatrixTheory.RowReduce.reduceCols_cols_get",
+   "HexMatrixTheory.RowReduce.rank_reduceCols_le",
+   "HexMatrixTheory.RowReduce.reduceCols_rows_get"
   ],
   "name": "HexMatrixTheory.RowReduce.reduceCols_prefix",
   "module": "HexRankTheory.RowProfile",
@@ -10949,8 +11291,12 @@
    "HexMatrixTheory.RowReduce.Inv.col_identity",
    "HexMatrixTheory.RowReduce.findPivotRow?_reduceCols_eq",
    "HexMatrixTheory.RowReduce.mem_cols_iff_pivot",
+   "HexMatrixTheory.RowReduce.augment_profile",
+   "HexMatrixTheory.RowReduce.rank_reduceCols_cols",
+   "HexMatrixTheory.RowReduce.exists_decomposition",
    "HexMatrixTheory.RowReduce.col_skipped_dependent",
    "HexMatrixTheory.RowReduce.prefixRank_succ_of_pivot",
+   "HexMatrixTheory.RowReduce.exists_lower",
    "HexMatrixTheory.RowReduce.inv_step_pivot",
    "HexMatrixTheory.rowReduceWith_rows_eq_rowProfile",
    "HexMatrixTheory.rankCertOf_check"
@@ -10966,8 +11312,77 @@
  },
  {
   "users": [
+   "HexMatrixTheory.rankCertWith_adj",
+   "HexMatrixTheory.rankCertWith_denom"
+  ],
+  "name": "HexMatrixTheory.RowReduce.det_selectedSubmatrix_lead_ne_zero",
+  "module": "HexRankTheory.Echelon",
+  "line": 508,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.augment_profile",
+   "HexMatrixTheory.RowReduce.rank_reduceCols_cols",
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero_of_eq"
+  ],
+  "name": "HexMatrixTheory.RowReduce.reduceCols_cols_get",
+  "module": "HexRankTheory.Echelon",
+  "line": 68,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.augment_profile",
+   "HexMatrixTheory.RowReduce.exists_decomposition",
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero"
+  ],
+  "name": "HexMatrixTheory.RowReduce.rank_reduceCols_cols",
+  "module": "HexRankTheory.Echelon",
+  "line": 81,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.exists_decomposition"
+  ],
+  "name": "HexMatrixTheory.RowReduce.exists_decomposition",
+  "module": "HexRankTheory.Echelon",
+  "line": 212,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
    "HexMatrixTheory.rowReduceWith_cols_strictMono",
    "HexMatrixTheory.RowReduce.findPivotRow?_reduceCols_eq",
+   "HexMatrixTheory.RowReduce.augment_profile",
+   "HexMatrixTheory.RowReduce.rank_reduceCols_cols",
+   "HexMatrixTheory.RowReduce.exists_decomposition",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rowReduceWith_spec",
    "HexMatrixTheory.rowReduceWith_rows_injective",
    "HexMatrixTheory.rankWith_eq",
@@ -11004,8 +11419,34 @@
  },
  {
   "users": [
+   "HexMatrixTheory.RowReduce.augment_profile",
+   "HexMatrixTheory.RowReduce.reduceCols_cols_get",
+   "HexMatrixTheory.RowReduce.rank_reduceCols_cols",
+   "HexMatrixTheory.RowReduce.exists_decomposition",
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero_of_eq",
+   "HexMatrixTheory.RowReduce.reduceCols_rows_get",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_5"
+  ],
+  "name": "HexMatrixTheory.RowReduce.rank_reduceCols_le",
+  "module": "HexRankTheory.Echelon",
+  "line": 50,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
    "HexMatrixTheory.RowReduce.findPivotRow?_reduceCols_eq",
-   "HexMatrixTheory.RowReduce.mem_cols_iff_pivot"
+   "HexMatrixTheory.RowReduce.mem_cols_iff_pivot",
+   "HexMatrixTheory.RowReduce.reduceCols_cols_get",
+   "HexMatrixTheory.RowReduce.rank_reduceCols_cols",
+   "HexMatrixTheory.RowReduce.rank_reduceCols_le",
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero",
+   "HexMatrixTheory.RowReduce.reduceCols_rows_get"
   ],
   "name": "HexMatrixTheory.RowReduce.rowReduceWith_eq_reduceCols",
   "module": "HexRankTheory.Invariant",
@@ -11038,6 +11479,10 @@
   "users": [
    "HexMatrixTheory.RowReduce.findPivotRow?_reduceCols_eq",
    "HexMatrixTheory.RowReduce.mem_cols_iff_pivot",
+   "HexMatrixTheory.RowReduce.augment_profile",
+   "HexMatrixTheory.RowReduce.rank_reduceCols_cols",
+   "HexMatrixTheory.RowReduce.exists_decomposition",
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero_of_eq",
    "HexMatrixTheory.RowReduce.augment_col_mem_cols",
    "HexMatrixTheory.rowReduceWith_rows_eq_rowProfile",
    "HexMatrixTheory.rowReduceWith_cols_eq_colProfile"
@@ -11070,6 +11515,36 @@
  },
  {
   "users": [
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero"
+  ],
+  "name": "HexMatrixTheory.RowReduce.det_prefix_ne_zero_of_eq",
+  "module": "HexRankTheory.Echelon",
+  "line": 112,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.det_selectedSubmatrix_lead_ne_zero"
+  ],
+  "name": "HexMatrixTheory.RowReduce.det_prefix_ne_zero",
+  "module": "HexRankTheory.Echelon",
+  "line": 135,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
    "HexMatrixTheory.RowReduce.augment_col_mem_cols"
   ],
   "name": "HexMatrixTheory.RowReduce.col_skipped_dependent",
@@ -11085,11 +11560,29 @@
  },
  {
   "users": [
+   "HexMatrixTheory.RowReduce.augment_profile",
    "HexMatrixTheory.rankCertOf_check"
   ],
   "name": "HexMatrixTheory.RowReduce.augment_col_mem_cols",
   "module": "HexRankTheory.Cert",
   "line": 114,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.augment_profile",
+   "HexMatrixTheory.RowReduce.exists_decomposition",
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero_of_eq"
+  ],
+  "name": "HexMatrixTheory.RowReduce.reduceCols_rows_get",
+  "module": "HexRankTheory.Echelon",
+  "line": 57,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -11145,12 +11638,29 @@
  },
  {
   "users": [
+   "HexMatrixTheory.RowReduce.augment_profile",
    "HexMatrixTheory.RowReduce.augment_col_mem_cols",
+   "HexMatrixTheory.RowReduce.augment_denom_adj",
    "HexMatrixTheory.rankCertOf_check"
   ],
   "name": "HexMatrixTheory.RowReduce.matrixEquiv_augmentIdentity_castAdd",
   "module": "HexRankTheory.Cert",
   "line": 47,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.exists_decomposition"
+  ],
+  "name": "HexMatrixTheory.RowReduce.exists_lower",
+  "module": "HexRankTheory.Echelon",
+  "line": 168,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -11284,7 +11794,8 @@
  },
  {
   "users": [
-   "HexMatrixTheory.RowReduce.mem_cols_iff_pivot"
+   "HexMatrixTheory.RowReduce.mem_cols_iff_pivot",
+   "HexMatrixTheory.RowReduce.rank_reduceCols_cols"
   ],
   "name": "HexMatrixTheory.RowReduce.mem_reduceCols_cols_of_lt",
   "module": "HexRankTheory.Profile",
@@ -11321,6 +11832,7 @@
  },
  {
   "users": [
+   "HexMatrixTheory.RowReduce.augment_profile",
    "HexMatrixTheory.rankCertOf_check"
   ],
   "name": "HexMatrixTheory.RowReduce.rank_augmentIdentity",
@@ -11345,6 +11857,22 @@
   "name": "HexMatrixTheory.RowReduce.block_mul_coeff",
   "module": "HexRankTheory.Invariant",
   "line": 95,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.rankCertWith_adj",
+   "HexMatrixTheory.rankCertWith_denom"
+  ],
+  "name": "HexMatrixTheory.RowReduce.augment_denom_adj",
+  "module": "HexRankTheory.Echelon",
+  "line": 473,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -11421,6 +11949,8 @@
    "HexGenericRankTheory.checkRankPolyList_sound",
    "HexMatrixTheory.checkRank_sound_map",
    "HexMatrixTheory.checkRank_sound_at",
+   "HexMatrixTheory.RankCert.rows_injective",
+   "HexMatrixTheory.RankCert.decomposition",
    "HexMatrixTheory.checkRank_sound",
    "HexMatrixTheory.rankCertOf_check"
   ],
@@ -11436,7 +11966,9 @@
   ]
  },
  {
-  "users": [],
+  "users": [
+   "HexMatrixTheory.RowReduce.exists_decomposition"
+  ],
   "name": "HexMatrixTheory.rowReduceWith_rows_injective",
   "module": "HexRankTheory.Produce",
   "line": 125,
@@ -11523,6 +12055,7 @@
  },
  {
   "users": [
+   "HexMatrixTheory.RowReduce.Inv.entry_eq_det",
    "HexMatrixTheory.RowReduce.inv_step_pivot"
   ],
   "name": "HexMatrixTheory.det_submatrix_snoc",
@@ -12579,6 +13112,19 @@
   ]
  },
  {
+  "users": [],
+  "name": "HexMatrixTheory.rankCertWith_adj",
+  "module": "HexRankTheory.Echelon",
+  "line": 556,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
   "users": [
    "HexMatrixTheory.checkRankList_of_packed"
   ],
@@ -12641,6 +13187,79 @@
  },
  {
   "users": [
+   "HexMatrixTheory.RankCert.decomposition"
+  ],
+  "name": "HexMatrixTheory.RankCert.transform",
+  "module": "HexRankTheory.Decomposition",
+  "line": 268,
+  "kind": "definition",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RankCert.decomposition_pivot_card",
+   "HexMatrixTheory.RankCert.perm"
+  ],
+  "name": "HexMatrixTheory.RankCert.rows_injective",
+  "module": "HexRankTheory.Decomposition",
+  "line": 258,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [],
+  "name": "HexMatrixTheory.RankCert.decomposition_pivot_card",
+  "module": "HexRankTheory.Decomposition",
+  "line": 287,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [],
+  "name": "HexMatrixTheory.RankCert.decomposition",
+  "module": "HexRankTheory.Decomposition",
+  "line": 274,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RankCert.transform",
+   "HexMatrixTheory.RankCert.decomposition"
+  ],
+  "name": "HexMatrixTheory.RankCert.perm",
+  "module": "HexRankTheory.Decomposition",
+  "line": 263,
+  "kind": "definition",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
    "HexMatrixTheory.block_getElem"
   ],
   "name": "HexMatrixTheory.pickCols_eq",
@@ -12662,6 +13281,19 @@
   "name": "HexMatrixTheory.rank_eq_of_checkListPacked'",
   "module": "HexRankTheory.Kernel",
   "line": 675,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [],
+  "name": "HexMatrixTheory.rankCertWith_denom",
+  "module": "HexRankTheory.Echelon",
+  "line": 546,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -12736,6 +13368,19 @@
  },
  {
   "users": [],
+  "name": "HexMatrixTheory.exists_rankCert_of_decomposition",
+  "module": "HexRankTheory.Decomposition",
+  "line": 295,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [],
   "name": "HexMatrixTheory.rank_eq_ratFunc_rank'",
   "module": "HexRankTheory.Extension",
   "line": 49,
@@ -12771,6 +13416,320 @@
   "axioms": [
    "propext",
    "Classical.choice"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RankCert.decomposition"
+  ],
+  "name": "HexMatrixTheory.Decomposition.of_identities",
+  "module": "HexRankTheory.Decomposition",
+  "line": 189,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.Decomposition.perm",
+   "HexMatrixTheory.Decomposition.perm_lt"
+  ],
+  "name": "HexMatrixTheory.Decomposition.firstEquiv",
+  "module": "HexRankTheory.Decomposition",
+  "line": 64,
+  "kind": "definition",
+  "generated": false,
+  "axioms": []
+ },
+ {
+  "users": [
+   "HexMatrixTheory.Decomposition.of_identities",
+   "HexMatrixTheory.Decomposition.card_pivot"
+  ],
+  "name": "HexMatrixTheory.Decomposition.lt_of_pivot_ne_top",
+  "module": "HexRankTheory.Decomposition",
+  "line": 182,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.Decomposition.mul_ge",
+   "HexMatrixTheory.Decomposition.mul_lt"
+  ],
+  "name": "HexMatrixTheory.Decomposition.sum_dite_lt",
+  "module": "HexRankTheory.Decomposition",
+  "line": 37,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.Decomposition.of_identities",
+   "HexMatrixTheory.Decomposition.mul_lt"
+  ],
+  "name": "HexMatrixTheory.Decomposition.transform_lt_ge",
+  "module": "HexRankTheory.Decomposition",
+  "line": 113,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RankCert.decomposition_pivot_card",
+   "HexMatrixTheory.RankCert.decomposition",
+   "HexMatrixTheory.Decomposition.of_identities",
+   "HexMatrixTheory.Decomposition.lt_of_pivot_ne_top",
+   "HexMatrixTheory.Decomposition.card_pivot",
+   "HexMatrixTheory.Decomposition.pivot_lt",
+   "HexMatrixTheory.Decomposition.pivot_ge",
+   "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.Decomposition.pivot.eq_1"
+  ],
+  "name": "HexMatrixTheory.Decomposition.pivot",
+  "module": "HexRankTheory.Decomposition",
+  "line": 86,
+  "kind": "definition",
+  "generated": false,
+  "axioms": []
+ },
+ {
+  "users": [
+   "HexMatrixTheory.Decomposition.mul_ge"
+  ],
+  "name": "HexMatrixTheory.Decomposition.transform_ge_lt",
+  "module": "HexRankTheory.Decomposition",
+  "line": 118,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.Decomposition.of_identities"
+  ],
+  "name": "HexMatrixTheory.Decomposition.mul_ge",
+  "module": "HexRankTheory.Decomposition",
+  "line": 145,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.Decomposition.of_identities"
+  ],
+  "name": "HexMatrixTheory.Decomposition.mul_lt",
+  "module": "HexRankTheory.Decomposition",
+  "line": 130,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.Decomposition.of_identities",
+   "HexMatrixTheory.Decomposition.mul_ge"
+  ],
+  "name": "HexMatrixTheory.Decomposition.transform_ge_ge",
+  "module": "HexRankTheory.Decomposition",
+  "line": 124,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RankCert.decomposition_pivot_card"
+  ],
+  "name": "HexMatrixTheory.Decomposition.card_pivot",
+  "module": "HexRankTheory.Decomposition",
+  "line": 237,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [],
+  "name": "HexMatrixTheory.Decomposition.perm.congr_simp",
+  "module": "HexRankTheory.Decomposition",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RankCert.perm",
+   "HexMatrixTheory.Decomposition.of_identities",
+   "HexMatrixTheory.Decomposition.perm.congr_simp",
+   "HexMatrixTheory.Decomposition.perm_lt"
+  ],
+  "name": "HexMatrixTheory.Decomposition.perm",
+  "module": "HexRankTheory.Decomposition",
+  "line": 75,
+  "kind": "definition",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.Decomposition.of_identities",
+   "HexMatrixTheory.Decomposition.card_pivot"
+  ],
+  "name": "HexMatrixTheory.Decomposition.pivot_lt",
+  "module": "HexRankTheory.Decomposition",
+  "line": 174,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RankCert.decomposition_pivot_card",
+   "HexMatrixTheory.Decomposition.of_identities",
+   "HexMatrixTheory.Decomposition.perm",
+   "HexMatrixTheory.Decomposition.perm_lt"
+  ],
+  "name": "HexMatrixTheory.Decomposition.le_of_injective",
+  "module": "HexRankTheory.Decomposition",
+  "line": 71,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RankCert.transform",
+   "HexMatrixTheory.Decomposition.of_identities",
+   "HexMatrixTheory.Decomposition.transform_lt_ge",
+   "HexMatrixTheory.Decomposition.transform_ge_lt",
+   "HexMatrixTheory.Decomposition.mul_ge",
+   "HexMatrixTheory.Decomposition.mul_lt",
+   "HexMatrixTheory.Decomposition.transform_ge_ge",
+   "HexMatrixTheory.Decomposition.transform_lt_lt",
+   "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.Decomposition.transform.eq_1"
+  ],
+  "name": "HexMatrixTheory.Decomposition.transform",
+  "module": "HexRankTheory.Decomposition",
+  "line": 90,
+  "kind": "definition",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.Decomposition.of_identities",
+   "HexMatrixTheory.Decomposition.mul_lt"
+  ],
+  "name": "HexMatrixTheory.Decomposition.transform_lt_lt",
+  "module": "HexRankTheory.Decomposition",
+  "line": 107,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.Decomposition.of_identities"
+  ],
+  "name": "HexMatrixTheory.Decomposition.perm_lt",
+  "module": "HexRankTheory.Decomposition",
+  "line": 79,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.Decomposition.of_identities",
+   "HexMatrixTheory.Decomposition.lt_of_pivot_ne_top"
+  ],
+  "name": "HexMatrixTheory.Decomposition.pivot_ge",
+  "module": "HexRankTheory.Decomposition",
+  "line": 178,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RankCert.rows_injective",
+   "HexMatrixTheory.Decomposition.of_identities"
+  ],
+  "name": "HexMatrixTheory.Decomposition.rows_injective",
+  "module": "HexRankTheory.Decomposition",
+  "line": 51,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
   ]
  },
  {
@@ -13767,11 +14726,26 @@
   "users": [
    "Hex.SignDet.System.basis_rank",
    "HexMatrixTheory.rank_map_eq",
-   "HexMatrixTheory.rank_map_of_injective"
+   "HexMatrixTheory.exists_rankCert_of_decomposition",
+   "HexMatrixTheory.rank_map_of_injective",
+   "HexMatrixTheory.exists_decomposition_of_checkRank"
   ],
   "name": "HexMatrixTheory.checkRank_sound",
   "module": "HexRankTheory.Sound",
   "line": 80,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [],
+  "name": "HexMatrixTheory.exists_decomposition_of_checkRank",
+  "module": "HexRankTheory.Echelon",
+  "line": 536,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -13863,6 +14837,7 @@
  {
   "users": [
    "HexMatrixTheory.rank_map_eq",
+   "HexMatrixTheory.exists_rankCert_of_decomposition",
    "HexMatrixTheory.rank_map_of_injective"
   ],
   "name": "HexMatrixTheory.exists_rankCert",
@@ -13883,6 +14858,21 @@
   "name": "HexMatrixTheory.rank_eq_of_checkListPacked",
   "module": "HexRankTheory.Kernel",
   "line": 670,
+  "kind": "theorem",
+  "generated": false,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.exists_decomposition_of_checkRank"
+  ],
+  "name": "HexMatrixTheory.exists_decomposition",
+  "module": "HexRankTheory.Echelon",
+  "line": 522,
   "kind": "theorem",
   "generated": false,
   "axioms": [
@@ -17183,6 +18173,532 @@
   ]
  },
  {
+  "users": [
+   "HexMatrixTheory.RankCert.rows_injective"
+  ],
+  "name": "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.RankCert.rows_injective.match_1_1",
+  "module": "HexRankTheory.Decomposition",
+  "line": 0,
+  "kind": "definition",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RankCert.decomposition"
+  ],
+  "name": "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.RankCert.decomposition.match_1_1",
+  "module": "HexRankTheory.Decomposition",
+  "line": 0,
+  "kind": "definition",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.Decomposition.mul_ge"
+  ],
+  "name": "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.Decomposition.mul_ge._simp_1_1",
+  "module": "HexRankTheory.Decomposition",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.Decomposition.perm",
+   "HexMatrixTheory.Decomposition.perm_lt"
+  ],
+  "name": "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.Decomposition.perm._proof_1",
+  "module": "HexRankTheory.Decomposition",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.Decomposition.firstEquiv._proof_7"
+  ],
+  "name": "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.Decomposition.firstEquiv._proof_6",
+  "module": "HexRankTheory.Decomposition",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": []
+ },
+ {
+  "users": [
+   "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.Decomposition.firstEquiv._proof_5"
+  ],
+  "name": "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.Decomposition.firstEquiv._proof_3",
+  "module": "HexRankTheory.Decomposition",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": []
+ },
+ {
+  "users": [
+   "HexMatrixTheory.Decomposition.firstEquiv",
+   "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.Decomposition.firstEquiv._proof_3",
+   "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.Decomposition.firstEquiv._proof_4",
+   "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.Decomposition.firstEquiv._proof_5"
+  ],
+  "name": "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.Decomposition.firstEquiv._proof_1",
+  "module": "HexRankTheory.Decomposition",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": []
+ },
+ {
+  "users": [
+   "HexMatrixTheory.Decomposition.firstEquiv"
+  ],
+  "name": "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.Decomposition.firstEquiv._proof_7",
+  "module": "HexRankTheory.Decomposition",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": []
+ },
+ {
+  "users": [
+   "HexMatrixTheory.Decomposition.firstEquiv",
+   "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.Decomposition.firstEquiv._proof_6",
+   "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.Decomposition.firstEquiv._proof_7"
+  ],
+  "name": "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.Decomposition.firstEquiv._proof_2",
+  "module": "HexRankTheory.Decomposition",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": []
+ },
+ {
+  "users": [
+   "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.Decomposition.firstEquiv._proof_5"
+  ],
+  "name": "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.Decomposition.firstEquiv._proof_4",
+  "module": "HexRankTheory.Decomposition",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": []
+ },
+ {
+  "users": [
+   "HexMatrixTheory.Decomposition.firstEquiv"
+  ],
+  "name": "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.Decomposition.firstEquiv._proof_5",
+  "module": "HexRankTheory.Decomposition",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": []
+ },
+ {
+  "users": [
+   "HexMatrixTheory.Decomposition.card_pivot"
+  ],
+  "name": "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.Decomposition.card_pivot._simp_1_1",
+  "module": "HexRankTheory.Decomposition",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.Decomposition.card_pivot"
+  ],
+  "name": "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.Decomposition.card_pivot._simp_1_2",
+  "module": "HexRankTheory.Decomposition",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.Decomposition.card_pivot"
+  ],
+  "name": "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.Decomposition.card_pivot._simp_1_3",
+  "module": "HexRankTheory.Decomposition",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [],
+  "name": "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.Decomposition.pivot.eq_1",
+  "module": "HexRankTheory.Decomposition",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": []
+ },
+ {
+  "users": [],
+  "name": "_private.HexRankTheory.Decomposition.0.HexMatrixTheory.Decomposition.transform.eq_1",
+  "module": "HexRankTheory.Decomposition",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.rank_reduceCols_cols",
+   "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_5"
+  ],
+  "name": "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_3",
+  "module": "HexRankTheory.Echelon",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.rank_reduceCols_cols"
+  ],
+  "name": "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_1",
+  "module": "HexRankTheory.Echelon",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.rank_reduceCols_cols"
+  ],
+  "name": "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_4",
+  "module": "HexRankTheory.Echelon",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.rank_reduceCols_cols"
+  ],
+  "name": "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_5",
+  "module": "HexRankTheory.Echelon",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.rank_reduceCols_cols"
+  ],
+  "name": "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.rank_reduceCols_cols._proof_1_2",
+  "module": "HexRankTheory.Echelon",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.det_prefix_ne_zero"
+  ],
+  "name": "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.det_prefix_ne_zero._proof_1_1",
+  "module": "HexRankTheory.Echelon",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.exists_lower"
+  ],
+  "name": "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.exists_lower._simp_1_1",
+  "module": "HexRankTheory.Echelon",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.augment_profile"
+  ],
+  "name": "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_7",
+  "module": "HexRankTheory.Echelon",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.augment_profile"
+  ],
+  "name": "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_3",
+  "module": "HexRankTheory.Echelon",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.augment_profile"
+  ],
+  "name": "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_5",
+  "module": "HexRankTheory.Echelon",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.augment_profile"
+  ],
+  "name": "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_6",
+  "module": "HexRankTheory.Echelon",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.augment_profile"
+  ],
+  "name": "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_4",
+  "module": "HexRankTheory.Echelon",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.augment_profile"
+  ],
+  "name": "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_2",
+  "module": "HexRankTheory.Echelon",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.augment_profile"
+  ],
+  "name": "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_8",
+  "module": "HexRankTheory.Echelon",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.augment_profile"
+  ],
+  "name": "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_profile._proof_1_1",
+  "module": "HexRankTheory.Echelon",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.augment_denom_adj"
+  ],
+  "name": "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_denom_adj._proof_1_1",
+  "module": "HexRankTheory.Echelon",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.augment_denom_adj"
+  ],
+  "name": "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.augment_denom_adj._simp_1_2",
+  "module": "HexRankTheory.Echelon",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.exists_decomposition"
+  ],
+  "name": "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.exists_decomposition._proof_1_1",
+  "module": "HexRankTheory.Echelon",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.exists_decomposition"
+  ],
+  "name": "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.exists_decomposition._proof_1_4",
+  "module": "HexRankTheory.Echelon",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.exists_decomposition"
+  ],
+  "name": "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.exists_decomposition._proof_1_3",
+  "module": "HexRankTheory.Echelon",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
+  "users": [
+   "HexMatrixTheory.RowReduce.exists_decomposition"
+  ],
+  "name": "_private.HexRankTheory.Echelon.0.HexMatrixTheory.RowReduce.exists_decomposition._proof_1_2",
+  "module": "HexRankTheory.Echelon",
+  "line": 0,
+  "kind": "theorem",
+  "generated": true,
+  "axioms": [
+   "propext",
+   "Classical.choice",
+   "Quot.sound"
+  ]
+ },
+ {
   "users": [],
   "name": "_private.HexRankTheory.RowProfile.0.HexMatrixTheory.RowReduce.prefixRank.eq_1",
   "module": "HexRankTheory.RowProfile",
@@ -19047,7 +20563,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.rank",
   "module": "HexRank.PolyProduce",
-  "line": 93,
+  "line": 102,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -19062,7 +20578,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.vt",
   "module": "HexRank.PolyProduce",
-  "line": 96,
+  "line": 105,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -19077,7 +20593,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.lowerQuot",
   "module": "HexRank.PolyProduce",
-  "line": 97,
+  "line": 106,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -19122,7 +20638,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.rows",
   "module": "HexRank.PolyProduce",
-  "line": 94,
+  "line": 103,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -19135,7 +20651,7 @@
   "users": [],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.recOn",
   "module": "HexRank.PolyProduce",
-  "line": 87,
+  "line": 96,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -19150,7 +20666,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.cols",
   "module": "HexRank.PolyProduce",
-  "line": 95,
+  "line": 104,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -19165,7 +20681,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.denom",
   "module": "HexRank.PolyProduce",
-  "line": 98,
+  "line": 107,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -19180,7 +20696,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.noConfusion",
   "module": "HexRank.PolyProduce",
-  "line": 87,
+  "line": 96,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -19221,7 +20737,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.mk.noConfusion",
   "module": "HexRank.PolyProduce",
-  "line": 92,
+  "line": 101,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -19273,7 +20789,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.mk",
   "module": "HexRank.PolyProduce",
-  "line": 92,
+  "line": 101,
   "kind": "constructor",
   "generated": true,
   "axioms": [
@@ -19289,7 +20805,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.casesOn",
   "module": "HexRank.PolyProduce",
-  "line": 87,
+  "line": 96,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -19304,7 +20820,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.upperQuot",
   "module": "HexRank.PolyProduce",
-  "line": 100,
+  "line": 109,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -19321,7 +20837,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.rec",
   "module": "HexRank.PolyProduce",
-  "line": 87,
+  "line": 96,
   "kind": "recursor",
   "generated": true,
   "axioms": [
@@ -19349,7 +20865,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data.z",
   "module": "HexRank.PolyProduce",
-  "line": 99,
+  "line": 108,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -19392,7 +20908,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Data",
   "module": "HexRank.PolyProduce",
-  "line": 87,
+  "line": 96,
   "kind": "inductive",
   "generated": true,
   "axioms": [
@@ -19489,7 +21005,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Elimination.matrix",
   "module": "HexRank.PolyProduce",
-  "line": 32,
+  "line": 39,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -19504,7 +21020,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Elimination.mk.noConfusion",
   "module": "HexRank.PolyProduce",
-  "line": 31,
+  "line": 37,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -19582,7 +21098,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Elimination.mk",
   "module": "HexRank.PolyProduce",
-  "line": 31,
+  "line": 37,
   "kind": "constructor",
   "generated": true,
   "axioms": [
@@ -19641,7 +21157,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Elimination.rows",
   "module": "HexRank.PolyProduce",
-  "line": 33,
+  "line": 41,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -19688,7 +21204,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.Elimination.cols",
   "module": "HexRank.PolyProduce",
-  "line": 34,
+  "line": 43,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -19751,7 +21267,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.inverseMatrix",
   "module": "HexRank.PolyProduce",
-  "line": 65,
+  "line": 74,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -19781,7 +21297,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.dotPoly",
   "module": "HexRank.PolyProduce",
-  "line": 84,
+  "line": 93,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -19827,7 +21343,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.eliminate",
   "module": "HexRank.PolyProduce",
-  "line": 36,
+  "line": 45,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -19853,7 +21369,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.prepare",
   "module": "HexRank.PolyProduce",
-  "line": 102,
+  "line": 111,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -19868,7 +21384,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.reduceRat",
   "module": "HexRank.PolyProduce",
-  "line": 141,
+  "line": 150,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -19884,7 +21400,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.finish",
   "module": "HexRank.PolyProduce",
-  "line": 148,
+  "line": 157,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -19915,7 +21431,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.asInt",
   "module": "HexRank.PolyProduce",
-  "line": 76,
+  "line": 85,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -19930,7 +21446,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.asRat",
   "module": "HexRank.PolyProduce",
-  "line": 74,
+  "line": 83,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -20013,7 +21529,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.produce.tryModuli",
   "module": "HexRank.PolyProduce",
-  "line": 172,
+  "line": 181,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -20028,7 +21544,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.quotient",
   "module": "HexRank.PolyProduce",
-  "line": 80,
+  "line": 89,
   "kind": "definition",
   "generated": true,
   "axioms": [
@@ -20059,7 +21575,7 @@
   ],
   "name": "_private.HexRank.PolyProduce.0.Hex.Matrix.PolyWitness.reducePoly",
   "module": "HexRank.PolyProduce",
-  "line": 145,
+  "line": 154,
   "kind": "definition",
   "generated": true,
   "axioms": [
