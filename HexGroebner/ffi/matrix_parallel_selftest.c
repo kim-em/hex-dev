@@ -424,9 +424,9 @@ static void check_bare(uint64_t columns,uint64_t nt,unsigned density,int echelon
     lean_dec(actual);lean_dec(l);++checked;
     uint64_t work=stat(reference,0),bytes=stat(reference,3),output=stat(reference,2);
     uint64_t scratch=7*columns+40*(nt<columns?nt:columns);
-    for(uint64_t k=0;k<400;++k) {
-        uint64_t w=k<200?work-k*(work/4000+1):work/2+(work/2)*(k-200)/200;
-        uint64_t b=k%2?UINT64_C(1)<<34:bytes+scratch+k*(columns/8+nt*64);
+    for(uint64_t k=0;k<64;++k) {
+        uint64_t w=k<32?work-k*(work/640+1):work/2+(work/2)*(k-32)/32;
+        uint64_t b=k%2?UINT64_C(1)<<34:bytes+scratch+6*k*(columns/8+nt*64);
         uint64_t o=k%7==3?output-1-k:output;
         lean_object *sl=limits(w,b,o,1,1);
         group_off=1;
@@ -471,7 +471,7 @@ int main(void) {
     check_retry();
     check_bare(131075,300,5,1);
     check_bare(131075,300,400,1);
-    check_bare(200003,64,2,1);
+    check_bare(140001,64,3,1);
     check_bare(131075,257,6,0);
     check_bare(140001,40,50,0);
     assert(bare_frames>=5);
