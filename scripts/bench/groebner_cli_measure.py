@@ -64,6 +64,29 @@ def atomic_json(path, value):
         pending.unlink(missing_ok=True)
 
 
+def canonical_in_place(basis):
+    """`canonical(basis)`, reusing `basis`'s list: each polynomial is replaced by
+    its sorted terms as it is reached, so the original and canonical forms are
+    not both held whole."""
+    for i, f in enumerate(basis):
+        basis[i] = sorted((tuple(powers), c) for powers, c in f) if f else None
+    basis[:] = [f for f in basis if f is not None]
+    basis.sort()
+    return basis
+
+
+def basis_digest(basis):
+    """SHA-256 of `json.dumps(basis, separators=(",", ":"))`, encoded one
+    polynomial at a time instead of as one string."""
+    digest = hashlib.sha256(b"[")
+    for i, f in enumerate(basis):
+        if i:
+            digest.update(b",")
+        digest.update(json.dumps(f, separators=(",", ":")).encode())
+    digest.update(b"]")
+    return digest.hexdigest()
+
+
 def checkpoint_sample(directory, metadata, record):
     """Journal exact completed timings before publishing their updated context."""
     metadata["samples"].append(record)
@@ -886,7 +909,7 @@ def main():
                                 elif "delayedReduction" in payload:
                                     # The default policy depends on the driver's revision.
                                     assert isinstance(payload["delayedReduction"], bool), "invalid delayed reduction policy"
-                                bases[arm] = canonical(payload["basis"])
+                                bases[arm] = canonical_in_place(payload.pop("basis"))
                                 results[arm] = {
                                     k: v
                                     for k, v in payload.items()
@@ -912,6 +935,7 @@ def main():
                                     **payload["statistics"],
                                     "candidate_nanos": payload["candidateNanos"],
                                 }
+                                del payload  # not held while the next run's output is parsed
                         except (
                             ValueError,
                             TypeError,
@@ -926,10 +950,11 @@ def main():
                             results.pop(arm, None)
                     if arm in bases:
                         # Same canonical encoding on both arms, so equality stays checkable
-                        # when the raw outputs are later omitted from a capsule.
-                        record["canonical_basis_sha256"] = hashlib.sha256(
-                            json.dumps(bases[arm], separators=(",", ":")).encode()).hexdigest()
+                        # when the raw outputs are later omitted from a capsule. Only the
+                        # digest is kept: the pair's bases are compared by it.
+                        record["canonical_basis_sha256"] = basis_digest(bases[arm])
                         record["basis_polynomials"] = len(bases[arm])
+                        bases[arm] = record["canonical_basis_sha256"]
                     checkpoint_sample(out, m, record)
                     if args.omit_outputs:
                         # Parsed and hashed above; the capsule keeps only digests of large outputs.
