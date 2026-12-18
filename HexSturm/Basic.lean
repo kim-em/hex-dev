@@ -378,6 +378,7 @@ endpoints. The head need not be squarefree. -/
     (p f : DensePoly E) (a b : Endpoint E) (value : Int) (cert : TarskiCertificate E E Ctx) : Bool :=
   TarskiCertificate.checkRootSum sign (EndpointSigns.ofSign sign) context p f a b value cert
 
+/-- Root-sum certification with any literal context has the root-sum query's value. -/
 theorem certifyRootSum_value [Neg E] [Inv E] {Ctx : Type v} (sign : E → Int) (context : Ctx)
     (p f : DensePoly E) (a b : Endpoint E) :
     (certifyRootSum sign context p f a b).map TarskiCertificate.value = queryRootSum sign p f a b := by
