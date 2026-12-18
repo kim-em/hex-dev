@@ -234,7 +234,7 @@ def batchResult (A : Expr) (lit : HexMatrixTheory.Literal.Recognized)
   let mut entryProofs := #[]
   for idx in [:batch.entries.size] do
     let e := batch.entries[idx]?.getD first
-    let ts := Hex.Reflect.quoteTerms e.conversion.sealed.n e.conversion.terms
+    let ts := e.result.value.appArg!
     let raw := toExpr (e.conversion.terms.map fun t => (t.1.toList, t.2))
     let rawProof ← mkEqRefl raw
     let proof ← match modulus with

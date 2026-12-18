@@ -652,6 +652,26 @@ def quoteTermsM (n : Nat) (ts : List (Mono n × Int)) : MetaM Expr := do
       acc
   return acc
 
+/-- Quote a Grind normal form as `ToExpr` does, polling `Core.checkSystem` at
+every term and without recursion over the terms. -/
+def quoteNormalM (p : Lean.Grind.CommRing.Poly) : MetaM Expr := do
+  let mut terms : Array (Int × Lean.Grind.CommRing.Mon) := #[]
+  let mut q := p
+  let mut last : Int := 0
+  repeat
+    match q with
+    | .num k => last := k; break
+    | .add k mon rest =>
+      Core.checkSystem "hex-reflect quotation"
+      terms := terms.push (k, mon)
+      q := rest
+  let mut acc := mkApp (mkConst ``Lean.Grind.CommRing.Poly.num) (Lean.Meta.Sym.Arith.mkIntLitK last)
+  for (k, mon) in terms.reverse do
+    Core.checkSystem "hex-reflect quotation"
+    acc := mkApp3 (mkConst ``Lean.Grind.CommRing.Poly.add) (Lean.Meta.Sym.Arith.mkIntLitK k)
+      (toExpr mon) acc
+  return acc
+
 /-- The denotation context of a sealed environment as an `RArray` literal. An
 empty environment uses the ring's zero, which no variable reads. -/
 def contextExpr (ring : Arith.CommRing) (s : Sealed) : m Expr := do
@@ -697,7 +717,7 @@ private def Conversion.mkProofWith (c : Conversion) (input : Expr) (cfg : Config
   -- and checks its variables against `n`, and the term list is
   -- `(polyTerms? n p).getD []` rather than a literal of exponent vectors.
   let eE := toExpr c.reflected.expr
-  let pE := toExpr c.normal
+  let pE ← (quoteNormalM c.normal : MetaM Expr)
   let listTy := mkApp (mkConst ``List [.zero]) (termType n)
   let tsE := mkApp3 (mkConst ``Option.getD [.zero]) listTy
     (mkApp2 (mkConst ``polyTerms?) (mkNatLit n) pE) (mkApp (mkConst ``List.nil [.zero]) (termType n))

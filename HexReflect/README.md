@@ -76,11 +76,14 @@ theorem eval₂_convertTerms [Lean.Grind.CommRing α] (laws : CoeffLaws ofInt in
 ```
 
 `eval₂_convertTermsC` is the characteristic-aware arm. The Meta proof returned
-to a caller applies these theorems to the quoted reflected syntax, sealed
-context, and term list; the equality between the pure conversion and the
-quoted term list is a kernel reduction of concrete reflected data, and the
-result is related to the caller's source by definitional equality. No kernel
-decision of symbolic evaluation is involved.
+to a caller applies their sparse forms, `eval₂_normalize_ctx` and
+`eval₂_normalizeC_ctx`, to the quoted reflected syntax, sealed context, and
+Grind normal form: the equality between `normalize` and the quoted normal form
+and the check that its variables are below the sealed size are kernel
+reductions of concrete reflected data, the term list is read off the normal
+form by `polyTerms?`, and the result is related to the caller's source by
+definitional equality. No exponent vector is built while checking the proof,
+and no kernel decision of symbolic evaluation is involved.
 
 # Contributing
 

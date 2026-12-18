@@ -152,8 +152,8 @@ theorem eval₂_convertC [Lean.Grind.CommRing α] {c : Nat} [Lean.Grind.IsCharP 
 abbrev ctxValuation (ctx : Lean.RArray α) (n : Nat) : Fin n → α :=
   fun i => ctx.get i.val
 
-/-- `eval₂_convertTerms` at the context valuation, the form used by proof
-reconstruction. -/
+/-- `eval₂_convertTerms` at the context valuation, with the term list as the
+certificate. -/
 theorem eval₂_convertTerms_ctx [Lean.Grind.CommRing α] (laws : CoeffLaws ofInt interp)
     (ctx : Lean.RArray α) {e : RingExpr} {ts : List (Mono n × Int)}
     (h : convertTerms? n none e = some ts) :
@@ -161,8 +161,8 @@ theorem eval₂_convertTerms_ctx [Lean.Grind.CommRing α] (laws : CoeffLaws ofIn
       e.denote ctx :=
   eval₂_convertTerms laws ctx _ (fun _ => rfl) h
 
-/-- `eval₂_convertTermsC` at the context valuation, the form used by proof
-reconstruction. -/
+/-- `eval₂_convertTermsC` at the context valuation, with the term list as the
+certificate. -/
 theorem eval₂_convertTermsC_ctx [Lean.Grind.CommRing α] {c : Nat} [Lean.Grind.IsCharP α c]
     (laws : CoeffLaws ofInt interp)
     (ctx : Lean.RArray α) {e : RingExpr} {ts : List (Mono n × Int)}

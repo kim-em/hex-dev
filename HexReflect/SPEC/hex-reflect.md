@@ -386,11 +386,13 @@ arm uses `Expr.denote_toPolyC`; the other arm uses `Expr.denote_toPoly`.
 
 The Meta proof returned to a caller is assembled as follows:
 
-1. Quote the concrete reflected syntax, sealed environment, and converted
-   polynomial.
-2. Establish that running the pure conversion on that concrete syntax gives
-   the quoted polynomial. This is a kernel equality of finite reflected data,
-   discharged by reduction or by kernel `decide`.
+1. Quote the concrete reflected syntax, sealed environment, and Grind normal
+   form of the converted polynomial.
+2. Establish that `normalize` on that concrete syntax gives the quoted normal
+   form, and that its variables are below the sealed size. These are kernel
+   equalities of finite reflected data, discharged by reduction. The term list
+   is `(polyTerms? n p).getD []` of the normal form `p`, so checking the proof
+   builds no exponent vector.
 3. Apply the general conversion soundness theorem.
 4. Use `denoteRingExpr'` (the explicit-atoms form) and definitional equality to relate the reflected
    syntax and atom array to the canonical source expression.

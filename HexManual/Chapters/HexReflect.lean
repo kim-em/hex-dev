@@ -131,11 +131,14 @@ The value-level soundness theorem is proved from the public
 
 {docstring Hex.Reflect.eval₂_convertTermsC}
 
-The Meta proof returned to a caller applies these theorems to the quoted
-reflected syntax, sealed context, and term list. The equality between the
-pure conversion and the quoted term list is left to reduction of concrete
-reflected data, and the result is related to the caller's source by
-definitional equality. No symbolic evaluation is decided by the kernel.
+The Meta proof returned to a caller applies their sparse forms to the quoted
+reflected syntax, sealed context, and Grind normal form. The equality between
+`normalize` and the quoted normal form, and the bound on its variables, are
+left to reduction of concrete reflected data; the term list is read off the
+normal form by `polyTerms?`; and the result is related to the caller's source
+by definitional equality. No symbolic evaluation is decided by the kernel.
+
+{docstring Hex.Reflect.eval₂_normalize_ctx}
 
 {docstring Hex.Reflect.Conversion.mkProof}
 

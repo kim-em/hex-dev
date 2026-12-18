@@ -106,7 +106,7 @@ opaque prepSession (n : Nat) : SessionInput
 
 /-- Reflect the batch: reify every input, seal once, convert every entry and
 reconstruct its interpretation proof. Returns a hash of the atom count and of
-every entry's term count and proof; the proof contains the quoted term list,
+every entry's term count and proof; the proof contains the quoted normal form,
 so the hash depends on every entry's terms. -/
 unsafe def runSessionImpl (input : SessionInput) : UInt64 := unsafeBaseIO do
   let some (env, lctx, inputs) := input.setup | die "no session input"
