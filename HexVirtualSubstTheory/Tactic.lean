@@ -234,8 +234,7 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
   let ρ := mkApp (mkConst ``Fin.elim0 [1]) (mkConst ``Real)
   let rhs ← mkAppM ``Option.some #[mkConst ``Bool.true]
   let iff := mkApp r.proof ρ
-  let finish (route : String) (lhs : Expr) (sentence : Expr → Expr) (size : Expr) := do
-    let nodes ← evalSize size
+  let finish (route : String) (lhs : Expr) (sentence : Expr → Expr) (nodes : Nat) := do
     let hEq ← addClosedProof (← mkEq lhs rhs) (← mkEqRefl rhs)
     let closed ← mkExpectedTypeHint (← mkAppM ``Iff.mp #[iff, sentence hEq]) source
     return (mkAppN closed (params ++ hyps),
@@ -265,7 +264,7 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
     let parts ← mkAppM ``kernelParts #[r.formula]
     let qs ← mkAppM ``Prod.fst #[parts]
     let φ ← mkAppM ``Prod.snd #[parts]
-    let (qsV, φV) ← evalParts parts
+    let (qsV, φV) := kernelParts r.formulaValue
     let rows := cfg.maxReplay
     let some cert ← produceEIO (← tickEIO) 0 qsV φV budget rows
       | match ← qeEIO (← tickEIO) 0 qsV φV { budget with reorder := false } with
@@ -289,12 +288,12 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
     return ← finish "certificate" lhs
       (fun h => mkApp6 (mkConst ``decideCert_correct) r.formula certE (quoteBudget budget)
         (mkNatLit rows) h ρ)
-      (mkNatLit (cert.foldl (· + Formula.nodeCount ·.output) 0))
+      (cert.foldl (· + Formula.nodeCount ·.output) 0)
   if cfg.mode == .refute then
     let parts ← mkAppM ``kernelParts #[r.formula]
     let qs ← mkAppM ``Prod.fst #[parts]
     let φ ← mkAppM ``Prod.snd #[parts]
-    let (qsV, φV) ← evalParts parts
+    let (qsV, φV) := kernelParts r.formulaValue
     unless qsV.all (· == .forallReal) do
       throwError "virtual_subst: the refutation route needs a universal sentence"
     let some ref ← produceRefuteEIO (← tickEIO) budget qsV.length (expand [nnf false φV])
@@ -314,18 +313,19 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
     return (mkAppN closed (params ++ hyps), ⟨"refute", params.size, r.binders.size, 0⟩)
   -- Nested route: eliminate each quantified subformula over the variables in scope.
   let tree ← mkAppM ``toTree #[r.scopedFormula]
-  let nestedReason ← match ← nestedValEIO (← tickEIO) 0 (← evalTree tree) budget with
+  let treeV := toTree r.scopedValue
+  let nestedReason ← match ← nestedValEIO (← tickEIO) 0 treeV budget with
     | .success (_, v) =>
       unless v do return ← falseVerdict
       return ← finish "reflect (nested)" (mkApp2 (mkConst ``Kernel.decideTree) tree (quoteBudget budget))
         (fun h => mkApp4 (mkConst ``decideScoped_correct) r.scopedFormula
           (quoteBudget budget) h ρ)
-        (mkApp (mkConst ``Kernel.Tree.nodeCount) tree)
+        treeV.nodeCount
     | .declined reason => pure reason
   -- Prenex route, whose residuals name the source binder of a failing coordinate.
   -- The parts are literals computed once by `hp`, and the kernel replays the
   -- elimination order the compiled run took.
-  let (hp, qs, φ, qsV, φV) ← literalParts r.formula
+  let (hp, qs, φ, qsV, φV) ← literalParts r.formula (kernelParts r.formulaValue)
   -- A decline is returned, so that a ranked order can fall back to the reified one.
   let prenex (budget : Budget) : MetaM (Except MessageData (Expr × Report)) := do
     let (outcome, steps) ← qeTraced 0 qsV φV budget
@@ -381,7 +381,7 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
       return .ok (← finish "reflect (prenex)" lhs
         (fun h => mkAppN (mkConst ``decideLit_correct)
           #[r.formula, qs, φ, quoteBudget budget, plan, hp, h, ρ])
-        (← mkAppM ``Formula.nodeCount #[φ]))
+        (Formula.nodeCount φV))
   match ← prenex budget with
   | .ok res => return res
   | .error why =>
@@ -410,7 +410,7 @@ def provePsatz (stx : Syntax) (target : Expr) (hyps : Array Expr)
   let parts ← mkAppM ``kernelParts #[r.formula]
   let qs ← mkAppM ``Prod.fst #[parts]
   let φ ← mkAppM ``Prod.snd #[parts]
-  let (qsV, φV) ← evalParts parts
+  let (qsV, φV) := kernelParts r.formulaValue
   unless qsV.all (· == .forallReal) do
     throwError "psatz: the goal is not a universal sentence"
   let tick ← Reify.tickEIO "psatz"

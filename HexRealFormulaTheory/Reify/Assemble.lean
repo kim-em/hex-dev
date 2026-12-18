@@ -152,6 +152,11 @@ structure ScopedResult where
   qf? : Option Expr
   /-- A proof of `Scoped.toQF? expr = some qf`, built alongside `qf?`. -/
   qfEq? : Option Expr
+  /-- The executable formula that `expr` denotes, with its scope width. It is
+  built alongside `expr` from the same parts, so consumers compute with it
+  rather than evaluating `expr`; the kernel check of every proof that mentions
+  `expr` still ties the two together. -/
+  value : (k : Nat) × Scoped k
 
 /-- A proof of `stated' ↔ source`, where `stated'` is `stated` over the source's
 carrier, when the two comparisons have the same operands and differ only in
@@ -180,6 +185,21 @@ private def instanceBridge (stated source : Expr) : ReifyM (Option Expr) := do
   let h ← mkExpectedTypeHint (← mkCongrArg motive hInst)
     (← mkEq (mkAppN f #[α, i₀, xs[2]!, xs[3]!]) source)
   return some (← mkAppM ``Iff.of_eq #[h])
+
+/-- The executable polynomial of the atom `entry` in `scope`: the entry's
+converted terms over the sealed atoms, projected into the scope as
+`Poly.project` projects the quoted polynomial. -/
+private def atomPoly (batch : Reflect.RingBatch) (entry : Reflect.RingEntry)
+    (scope : Array Expr) : ReifyM (Poly scope.size) := do
+  let c := entry.conversion
+  let m := batch.sealed.n
+  let ts : List (Mono m × Int) ← if h : c.sealed.n = m then pure (h ▸ c.terms) else
+    abort (.internal "a ring entry was converted over a different sealed environment")
+  let poly : Poly m := Reflect.ofIntTerms id ts
+  let index := indexMap scope
+  let targets : Array (Option (Fin scope.size)) := batch.sealed.atoms.map fun x =>
+    index[x]?.bind fun i => if hi : i < scope.size then some ⟨i, hi⟩ else none
+  return Poly.project (fun i => targets[i.val]?.join) poly
 
 private def atom (batch : Reflect.RingBatch) (source : Expr) (scope : Array Expr)
     (cmp : Cmp) (view : Arithmetic) (id : Nat) : ReifyM ScopedResult := do
@@ -223,7 +243,8 @@ private def atom (batch : Reflect.RingBatch) (source : Expr) (scope : Array Expr
   unless ← isDefEq (← inferType proof) target do
     abort (.unsupported source "comparison or arithmetic instances differ from real arithmetic")
   return ⟨expr, ← mkExpectedTypeHint proof target, some qf,
-    some (mkApp2 (mkConst ``Scoped.toQF?_matrix) n qf)⟩
+    some (mkApp2 (mkConst ``Scoped.toQF?_matrix) n qf),
+    ⟨scope.size, .matrix (.atom ⟨← atomPoly batch entry scope, cmp⟩)⟩⟩
 
 /-- The two sides of an equivalence proof, read from its type. Every proof
 `assemble` builds is an application whose type is instantiated from the
@@ -252,14 +273,16 @@ private def leaf (batch : Reflect.RingBatch) : Tree → ReifyM ScopedResult
     let expr ← mkAppM ``Scoped.matrix #[qf]
     let proposition := mkConst (if value then ``True else ``False)
     return ⟨expr, mkApp (mkConst ``Iff.rfl) proposition, some qf,
-      some (mkApp2 (mkConst ``Scoped.toQF?_matrix) (mkNatLit scope.size) qf)⟩
+      some (mkApp2 (mkConst ``Scoped.toQF?_matrix) (mkNatLit scope.size) qf),
+      ⟨scope.size, .matrix (if value then .tt else .ff)⟩⟩
   | _ => abort (.internal "a connective reached the leaf assembler")
 
 private def negate (p : ScopedResult) : ReifyM ScopedResult := do
   let (l, r) ← iffSides p.proof
   let qf? ← p.qf?.mapM fun q => mkAppM ``QF.not #[q]
   let qfEq? ← p.qfEq?.mapM fun h => mkAppM ``Scoped.toQF?_not #[h]
-  return ⟨← mkAppM ``Scoped.not #[p.expr], mkApp3 (mkConst ``not_congr) l r p.proof, qf?, qfEq?⟩
+  return ⟨← mkAppM ``Scoped.not #[p.expr], mkApp3 (mkConst ``not_congr) l r p.proof, qf?, qfEq?,
+    ⟨p.value.1, .not p.value.2⟩⟩
 
 private def combine (scope : Array Expr) (op : BooleanOp) (p q : ScopedResult) :
     ReifyM ScopedResult := do
@@ -296,7 +319,13 @@ private def combine (scope : Array Expr) (op : BooleanOp) (p q : ScopedResult) :
   let qfEq? ← match p.qfEq?, q.qfEq? with
     | some hp, some hq => pure (some (← mkAppM qfRule #[hp, hq]))
     | _, _ => pure none
-  return ⟨expr, proof, qf?, qfEq?⟩
+  let ⟨k, a⟩ := p.value
+  let ⟨k', b⟩ := q.value
+  let b : Scoped k ← if h : k' = k then pure (h ▸ b) else
+    abort (.internal "the operands of a connective have different scopes")
+  let value : Scoped k := match op with
+    | .and => .and a b | .or => .or a b | .imp => .imp a b | .iff => .iff a b
+  return ⟨expr, proof, qf?, qfEq?, ⟨k, value⟩⟩
 
 /-- Close `body`, assembled in `scope` extended by the binders of `run`, under
 the run's quantifiers. The body proof and its two sides are abstracted over all
@@ -311,6 +340,7 @@ private def closeRun (scope : Array Expr) (run : Array (Quantifier × Expr))
   let mut l := lhs.abstract xs
   let mut r := rhs.abstract xs
   let mut expr := body.expr
+  let mut value := body.value
   for h : k in [0:run.size] do
     let j := run.size - 1 - k
     let (kind, x) := run[j]'(by have := h.upper; simp at this; omega)
@@ -329,7 +359,10 @@ private def closeRun (scope : Array Expr) (run : Array (Quantifier × Expr))
       l := .forallE name ty l .default
       r := .forallE name ty r .default
     expr := mkApp3 (mkConst ``Scoped.quant) (mkNatLit (scope.size + j)) (quoteQuantifier kind) expr
-  return ⟨expr, proof, none, none⟩
+    value ← match value with
+      | ⟨w + 1, s⟩ => pure ⟨w, .quant kind s⟩
+      | ⟨0, _⟩ => abort (.internal "a quantified body has no binder in scope")
+  return ⟨expr, proof, none, none, value⟩
 
 /-- Assemble `tree`, whose binder scope is `scope`. The traversal keeps its own
 stack, so no Lean or elaborator recursion grows with the depth of the formula;

@@ -40,6 +40,11 @@ structure Result where
   sealedMap : Array Nat
   scopedFormula : Expr
   formula : Expr
+  /-- The executable formula that `scopedFormula` denotes, built alongside it.
+  Consumers compute with this value rather than evaluating `scopedFormula`; a
+  proof they build about `scopedFormula` is checked by the kernel, which ties
+  the value they computed with to the term. -/
+  scopedValue : Scoped parameters.size
   /-- A function from `Fin parameters.size → ℝ` to the source proposition. -/
   source : Expr
   /-- `∀ ρ, Prenex.toProp formula ρ ↔ source ρ`. -/
@@ -48,6 +53,9 @@ structure Result where
   /-- The same contract with QF semantics, available for quantifier-free inputs. -/
   qfProof? : Option Expr
   usage : Reflect.BudgetUsage
+
+/-- The executable prenex formula that `formula` denotes. -/
+def Result.formulaValue (r : Result) : Prenex r.parameters.size := r.scopedValue.toPrenex
 
 /-- Structured declines carry the caller's source location. -/
 structure Diagnostic where
@@ -130,6 +138,9 @@ private def finish (params : Array Expr) (source : Expr) (tree : Tree) : ReifyM 
   let r ← assemble batch params tree
   if r.expr.hasFVar || r.expr.hasMVar then
     abort (.internal "reified syntax contains an escaped local constant or metavariable")
+  let ⟨k, value⟩ := r.value
+  let value : Scoped params.size ← if h : k = params.size then pure (h ▸ value) else
+    abort (.internal "the reified formula's scope differs from the parameters")
   let u ← universal params source r
   let u : Universal := {
     source := ← instantiateMVars u.source
@@ -143,7 +154,7 @@ private def finish (params : Array Expr) (source : Expr) (tree : Tree) : ReifyM 
     pure { id, name := (← x.fvarId!.getDecl).userName : Binder }
   return {
     parameters := params, binders, prefixMap := tree.prefix false, sealedMap
-    scopedFormula := r.expr, formula := ← mkAppM ``Scoped.toPrenex #[r.expr]
+    scopedFormula := r.expr, scopedValue := value, formula := ← mkAppM ``Scoped.toPrenex #[r.expr]
     source := u.source, proof := u.proof, qf? := r.qf?, qfProof? := u.qfProof?
     usage := (← get).budget.consumed }
 

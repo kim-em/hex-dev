@@ -171,30 +171,9 @@ def quoteReason : Reason → Expr
   | .certificateRejected => mkConst ``Reason.certificateRejected
   | .backendUnavailable => mkConst ``Reason.backendUnavailable
 
-private unsafe def evalTreeUnsafe (e : Expr) : MetaM Kernel.Tree :=
-  evalExpr Kernel.Tree (mkConst ``Kernel.Tree) e
-
-/-- Compiled evaluation of an elimination tree. -/
-@[implemented_by evalTreeUnsafe]
-opaque evalTree (e : Expr) : MetaM Kernel.Tree
-
 /-- The interruption point of the compiled eliminators, passed to their `EIO` entry points:
 heartbeats and cancellation are checked between elimination steps. -/
 def tickEIO : CoreM (EIO Exception Unit) := Reify.tickEIO "virtual_subst"
-
-private unsafe def evalNatUnsafe (e : Expr) : MetaM Nat := evalExpr Nat (mkConst ``Nat) e
-
-/-- Compiled evaluation of a size. -/
-@[implemented_by evalNatUnsafe]
-opaque evalSize (e : Expr) : MetaM Nat
-
-private unsafe def evalPartsUnsafe (e : Expr) : MetaM (List Quantifier × Formula) := do
-  evalExpr (List Quantifier × Formula)
-    (← mkAppM ``Prod #[← mkAppM ``List #[mkConst ``Quantifier], mkConst ``Kernel.Body]) e
-
-/-- Compiled evaluation of a kernel prefix and matrix. -/
-@[implemented_by evalPartsUnsafe]
-opaque evalParts (e : Expr) : MetaM (List Quantifier × Formula)
 
 /-- Add a closed proof as an auxiliary lemma, checked by the kernel exactly once. -/
 def addClosedProof (target proof : Expr) : MetaM Expr := do
@@ -205,12 +184,14 @@ def addClosedProof (target proof : Expr) : MetaM Expr := do
   return mkConst name
 
 /-- The parts of a reified prenex formula `p` as literals, with a lemma
-`kernelParts p = (qs, φ)`, so that a kernel replay computes them once. Returns
-the lemma, the literal prefix and matrix, and their values. -/
-def literalParts (p : Expr) :
+`kernelParts p = (qs, φ)`, so that a kernel replay computes them once. `values`
+are the parts of the executable formula `p` denotes; the lemma's kernel check
+ties them to `p`. Returns the lemma, the literal prefix and matrix, and their
+values. -/
+def literalParts (p : Expr) (values : List Quantifier × Formula) :
     MetaM (Expr × Expr × Expr × List Quantifier × Formula) := do
   let parts ← mkAppM ``kernelParts #[p]
-  let (qsV, φV) ← evalParts parts
+  let (qsV, φV) := values
   let qsE := quoteList (mkConst ``Quantifier) (qsV.map quoteQuantifier)
   let φE := quoteFormula φV
   let lit ← mkAppM ``Prod.mk #[qsE, φE]
@@ -540,13 +521,13 @@ def eliminate (source : Expr) (params : Array Expr := #[]) (budget : Budget := {
   -- Nested route.
   let tree ← mkAppM ``toTree #[r.scopedFormula]
   let lhs := mkApp3 (mkConst ``Kernel.nested) n tree B
-  if let .success ψ ← nestedEIO (← tickEIO) params.size (← evalTree tree) budget then
+  if let .success ψ ← nestedEIO (← tickEIO) params.size (toTree r.scopedValue) budget then
     let rhs ← mkAppM ``ElimResult.success #[quoteFormula ψ]
     let h ← addClosedProof (← mkEq lhs rhs) (← mkEqRefl rhs)
     let proof ← compose r (fun h ρ => mkAppM ``nestedScoped_correct #[h, ρ]) h
     return { reified := r, formula := ψ, quantifiers := [], reason := none, route := "nested", proof }
   -- Prenex route.
-  let (hp, qsE, φE, qsV, φV) ← literalParts r.formula
+  let (hp, qsE, φE, qsV, φV) ← literalParts r.formula (kernelParts r.formulaValue)
   let (outcome, steps) ← qeTraced params.size qsV φV budget
   if trace then
     let (outcome, items) ← traceItems params.size budget qsV φV outcome steps.toList

@@ -228,12 +228,6 @@ end Quote
 
 /-! ## Running the procedure -/
 
-private unsafe def evalQFUnsafe (n : Nat) (e : Expr) : MetaM (QF n) :=
-  evalExpr (QF n) (mkApp (mkConst ``QF) (toExpr n)) e
-
-@[implemented_by evalQFUnsafe]
-private opaque evalQF (n : Nat) (e : Expr) : MetaM (QF n)
-
 /-- A kernel-checked proof of `check = true` for a closed Boolean `check`. -/
 def kernelCheck (check : Expr) : MetaM Expr := do
   let type ← mkEq check (mkConst ``Bool.true)
@@ -246,7 +240,11 @@ def reifyQF (target : Expr) (params hyps : Array Expr) :
   let r ← Reify.reify! target params hyps
   let some qf := r.qf? | throwError "nra: the goal body is not quantifier-free"
   let some h := r.qfProof? | throwError "nra: the goal body is not quantifier-free"
-  return (qf, h, ← evalQF params.size qf)
+  -- The executable formula `qf` denotes; the kernel check of `h` ties the two.
+  let value : Option (QF params.size) :=
+    if hn : r.parameters.size = params.size then (hn ▸ r.scopedValue).toQF? else none
+  let some value := value | throwError "nra: the goal body is not quantifier-free"
+  return (qf, h, value)
 
 /-! ## Reporting a counterexample -/
 
