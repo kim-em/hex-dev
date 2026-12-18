@@ -139,9 +139,10 @@ published packages:
   prerequisites; reuse [#10358](https://github.com/kim-em/hex-dev/issues/10358)'s manual and ordinary-import examples.
 
 This proposal isolates the tower installation cost. It does **not** revise
-`libraries.yml`'s existing `HexRCF -> HexRealFormulaTheory` dependency or the
-Tau Ceti impact above. The current released RCF manifest pins only the
-published part of that dependency closure. Removing those pins or splitting the already published
+the `HexRCF -> HexRealFormulaMathlib` (now `HexRealFormulaTheory`) dependency
+that `libraries.yml` listed at the inventoried revision, or the Tau Ceti impact above. The released RCF
+manifest at that revision pinned only the published part of that dependency
+closure. Removing those pins or splitting the already published
 real-roots companion would be a separate architecture decision and SPEC change.
 The optional package is not silently included in the aggregate; that surface
 also needs an explicit decision.
