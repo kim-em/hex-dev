@@ -19,9 +19,8 @@ import HexReflect.TestProviders
 * budgets: `BudgetState.charge`, `BudgetState.check`, and exhaustion reports;
 * conditions: `Conditions.add`, `dedupConditions`, and `dischargeConditions`;
 * result records: `PropertyResult` with each `PropertyEvidence` form;
-* pure conversion: `RingExpr.size`, `RingExpr.varBound`, `RingExpr.termBound`,
-  `RingExpr.satPow`, `normalizeM`, `monoOfMon?`, `polyTerms?`, `convertTerms?`,
-  `convert?`, and `ofIntTerms`;
+* pure conversion: `RingExpr.size`, `RingExpr.varBound`, `RingExpr.sizeBound`, `RingExpr.satPow`,
+  `normalizeM`, `monoOfMon?`, `polyTerms?`, `convertTerms?`, and `ofIntTerms`;
 * sessions: `run`, `reifyCommRing`, `reifyCommSemiring`, `getAtom`, `sealAtoms`,
   `sealSemiring`, `selectProvider`, `convert`, `Conversion.mkProof`,
   `reflectRingBatch`, and `reflectRing`.
@@ -128,9 +127,9 @@ private def e5 : RingExpr := .neg (.natCast 3)
 -- bases 0 and 1 never reach the cap and are answered without the loop
 #guard RingExpr.satPow (2 ^ 20) 0 (10 ^ 18) == 0
 #guard RingExpr.satPow (2 ^ 20) 1 (10 ^ 18) == 1
-#guard RingExpr.termBound 100 e2 == 4
-#guard RingExpr.termBound 100 (.pow e1 5) == 32
-#guard RingExpr.termBound 10 (.pow e1 5) == 10
+#guard (RingExpr.sizeBound 100 e2).1 == 4
+#guard (RingExpr.sizeBound 100 (.pow e1 5)).1 == 32
+#guard (RingExpr.sizeBound 10 (.pow e1 5)).1 == 10
 
 /-- The literal powers `normalizeM` passes to its guard. -/
 private def steps (char? : Option Nat) (e : RingExpr) : List LiteralPower :=
@@ -232,12 +231,12 @@ example : convertTerms? 2 (some 5) (.pow e1 5) = some [(m2 5 0, 1), (m2 0 5, 1)]
 #guard (ofIntTerms (cmp := Mono.lex) id [(m2 1 0, 1), (m2 1 0, -1)]).termsList == []
 #guard (ofIntTerms (cmp := Mono.lex) (fun k => (k % 2 : Int))
   [(m2 1 0, 2), (m2 0 1, 3)]).termsList == [(m2 0 1, 1)]
-#guard (convert? 2 none Mono.lex (C := Int) id e1).map (·.termsList) ==
+#guard ((convertTerms? 2 none e1).map (ofIntTerms (cmp := Mono.lex) (C := Int) id)).map (·.termsList) ==
   some [(m2 0 1, 1), (m2 1 0, 1)]
-#guard (convert? 1 none Mono.lex (C := Int) id e1).isNone
-#guard (convert? 2 (some 7) Mono.lex (C := Int) id (.pow e1 7)).map (·.termsList) ==
+#guard ((convertTerms? 1 none e1).map (ofIntTerms (cmp := Mono.lex) (C := Int) id)).isNone
+#guard ((convertTerms? 2 (some 7) (.pow e1 7)).map (ofIntTerms (cmp := Mono.lex) (C := Int) id)).map (·.termsList) ==
   some [(m2 0 7, 1), (m2 7 0, 1)]
-#guard (convert? 2 none Mono.lex (C := Int) id (.sub e1 e1)).map (·.termsList) == some []
+#guard ((convertTerms? 2 none (.sub e1 e1)).map (ofIntTerms (cmp := Mono.lex) (C := Int) id)).map (·.termsList) == some []
 
 /-! # Conditions -/
 

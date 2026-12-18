@@ -69,7 +69,9 @@ coefficient produced by expansion, in one pass, saturating at `cap`. Sums add
 term counts and products multiply them; a literal power raises the count to
 that power. Collecting `t` like products grows a coefficient by `⌈log2 t⌉`
 bits, nothing for a single term; the bit bound charges one bit per addition,
-sums bits across products, and multiplies bits by a literal exponent. -/
+sums bits across products, and multiplies bits by a literal exponent. Each
+component is `min cap bound`: it is an upper bound only while it is below
+`cap`, and equals `cap` otherwise. -/
 def sizeBound (cap : Nat) : RingExpr → Nat × Nat
   | .num k | .intCast k => (Nat.min 1 cap, Nat.min (Nat.log2 k.natAbs + 1) cap)
   | .natCast k => (Nat.min 1 cap, Nat.min (Nat.log2 k + 1) cap)
@@ -92,11 +94,9 @@ where
   coefficients below `2 ^ b` is below `2 ^ (b + ⌈log2 t⌉)`. -/
   growth (t : Nat) : Nat := if t ≤ 1 then 0 else Nat.log2 (t - 1) + 1
 
-/-- An upper bound on the number of monomials produced by expansion. -/
-def termBound (cap : Nat) (e : RingExpr) : Nat := (sizeBound cap e).1
-
-/-- An upper bound on the bit size of any coefficient produced by expansion,
-saturating at `cap`. -/
+/-- The bit size of any coefficient produced by expansion is at most
+`coeffBitBound cap e` whenever that value is below `cap`; the result saturates,
+so it is `min cap bound` for the structural bound `bound`. -/
 def coeffBitBound (cap : Nat) (e : RingExpr) : Nat := (sizeBound cap e).2
 
 end RingExpr
@@ -575,13 +575,5 @@ def ofIntTerms {n : Nat} {C : Type} [Zero C] [Add C] [BEq C] [LawfulBEq C]
     {cmp : Mono n → Mono n → Ordering} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     (ofInt : Int → C) (ts : List (Mono n × Int)) : MvPoly n C cmp :=
   MvPoly.ofTerms (ts.map fun t => (t.1, ofInt t.2))
-
-/-- Direct conversion of reflected syntax to a polynomial over a sealed
-environment of size `n`. -/
-def convert? {C : Type} [Zero C] [Add C] [BEq C] [LawfulBEq C]
-    (n : Nat) (char? : Option Nat) (cmp : Mono n → Mono n → Ordering)
-    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
-    (ofInt : Int → C) (e : RingExpr) : Option (MvPoly n C cmp) :=
-  (convertTerms? n char? e).map (ofIntTerms ofInt)
 
 end Hex.Reflect

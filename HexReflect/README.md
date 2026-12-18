@@ -55,7 +55,7 @@ run_meta withLocalDeclD `x (mkConst ``Int) fun x => do
 - `reifyCommRing`, `reifyCommSemiring`, `sealAtoms`, `convert`, and
   `Conversion.mkProof` expose the same steps to a session over any monad that
   lifts `SymM`, with `MonadMkVar` and `MonadGetVar` supplied for the batch.
-- `convertTerms?`, `convert?`, and `ofIntTerms` are the pure conversion
+- `convertTerms?` and `ofIntTerms` are the pure conversion
   functions; the polynomial is built with `Hex.MvPoly.ofTerms` under an
   explicitly requested comparator.
 - `Budget`, `BudgetState`, `Decline`, `Failure`, `ProviderOutcome`,
