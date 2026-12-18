@@ -118,9 +118,9 @@ def prepPolys (k : Nat) : List ListPoly :=
 def prepEquations (k : Nat) : Formula :=
   (List.range k).foldl (fun φ (i : Nat) => .and φ (.atom [([i + 1], 1)] .eq)) .tt
 
-/-- The block size `k` and the conjunction of `x = 0` with `k` copies of `x > 0`: many
-atoms and one equation, over a block of `k + 1` coordinates of which only the first
-occurs. -/
+/-- The last coordinate `k` of the block and the conjunction of `x = 0` with `k` copies of
+`x > 0`: `k + 1` atoms over one polynomial, one of them an equation, in a block of
+`k + 1` coordinates of which only the first occurs. -/
 def prepCandidates (k : Nat) : Nat × Formula :=
   (k, conj (.atom [([1], 1)] .eq :: List.replicate k (.atom [([1], 1)] .gt)))
 
@@ -302,9 +302,10 @@ setup_benchmark equations k => k with prep := prepEquations
 
 /- Cost model: ranking the `k + 1` coordinates of the block reads the restricting
 equations of the formula's `k + 1` atoms once (`Gauss.equations`, `Θ(k)`), not once per
-coordinate ranked and candidate tested, which would be `Θ(k²)`. Each coordinate's pivot test
-and point bound then cover the one equation and the two distinct atom polynomials in
-`O(1)`, and sorting the ranks is `Θ(k log k)`. -/
+coordinate ranked and candidate tested, which would be `Θ(k²)`. The atoms share one
+polynomial, whose exponent vector is shorter than the block, so for `k > 0` every pivot
+test misses and every candidate reaches the point bound, each in `O(1)`; sorting the
+ranks is `Θ(k log k)`. -/
 setup_benchmark candidates k => k * Nat.log2 (k + 1) with prep := prepCandidates
   where {
     paramSchedule := .custom #[256, 512, 1024, 2048, 4096]

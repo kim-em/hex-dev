@@ -927,7 +927,7 @@ theorem getD_degrees (ps : List ListPoly) (j : Nat) : (degrees ps).getD j 0 = de
 
 /-- Whether eliminating coordinate `j` of the normalized matrix `φ` as
 coordinate `m` is worth an attempt: it has a Gauss pivot, whose work is
-capped; or its degree exceeds two, a cheap decline; or `pointBound` times
+capped; or its degree exceeds two, a cheap decline; or `pointBoundOf` times
 the size of `φ`, `size = (Formula.nodeCount φ, Formula.termCount φ)`, fits the
 node and term budgets. A size decline still builds
 output up to the budget, so a predicted one is not attempted. `ps` lists the
