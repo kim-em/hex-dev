@@ -1235,7 +1235,9 @@ section Ticked
 variable {M : Type → Type} [Monad M]
 
 /-- `latticeCoreLoop`, running `tick` before each precision step and through
-`bhksRecoverClassifiedWithAllOnesM` inside each lattice step. -/
+`bhksRecoverClassifiedWithAllOnesM` inside each lattice step. As for `latticeCoreLoop`,
+`floor` must be `bhksRecoveryThreshold core`: below it an all-ones partition does not
+certify irreducibility. -/
 def latticeCoreLoopM (tick : M Unit)
     (core : ZPoly) (B floor : Nat) (primeData : PrimeChoiceData) :
     Nat → Nat → M (Option (Array ZPoly))

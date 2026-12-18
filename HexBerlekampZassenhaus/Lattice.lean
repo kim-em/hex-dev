@@ -1207,7 +1207,8 @@ def bhksLatticeBasisM (tick : M Unit) (f : ZPoly) (p a : Nat) (liftedFactors : A
       cldRows
       basis := Matrix.ofFn (bhksLatticeEntry r n p a thresholds cldRows) }
 
-/-- `cldCoeffs` reads its cut thresholds from `bhksCutThresholds`. -/
+/-- Reading the cut thresholds from `bhksCutThresholds` gives the coefficients of
+`cldCoeffs`. -/
 theorem cldCoeffs_eq_cutThresholds (f : ZPoly) (p a : Nat) (g : ZPoly) :
     ((List.range f.natDegree).map (fun j => psiCut p a ((bhksCutThresholds f p).getD j 0)
       ((cldQuotientMod f g p a).coeff j))).toArray = cldCoeffs f p a g := by
