@@ -1230,6 +1230,162 @@ def runLatticePlan
           factorTrialFactorsWithBound f (ZPoly.defaultFactorCoeffBound f)
         trace := { trace with method := .trial } }
 
+section Ticked
+
+variable {M : Type → Type} [Monad M]
+
+/-- `latticeCoreLoop`, running `tick` before each precision step and through
+`bhksRecoverClassifiedWithAllOnesM` inside each lattice step. -/
+def latticeCoreLoopM (tick : M Unit)
+    (core : ZPoly) (B floor : Nat) (primeData : PrimeChoiceData) :
+    Nat → Nat → M (Option (Array ZPoly))
+  | _k, 0 => pure none
+  | k, fuel + 1 => do
+      tick
+      if k < floor then
+        if k ≥ B then
+          pure none
+        else
+          latticeCoreLoopM tick core B floor primeData (nextHenselPrecision k B) fuel
+      else
+        let step ← bhksRecoverClassifiedWithAllOnesM tick core
+          (ZPoly.directLiftData core k primeData)
+        match step.1 with
+        | .success factors =>
+          pure (some factors)
+        | .candidateFailure =>
+          if k ≥ B then
+            pure none
+          else
+            latticeCoreLoopM tick core B floor primeData (nextHenselPrecision k B) fuel
+        | .productMismatch _ =>
+          if k ≥ B then
+            pure none
+          else
+            latticeCoreLoopM tick core B floor primeData (nextHenselPrecision k B) fuel
+        | .degenerate =>
+          if step.2 then
+            pure (some #[core])
+          else if k ≥ B then
+            pure none
+          else
+            latticeCoreLoopM tick core B floor primeData (nextHenselPrecision k B) fuel
+
+private theorem latticeCoreLoopM_id
+    (core : ZPoly) (B floor : Nat) (primeData : PrimeChoiceData) (k fuel : Nat) :
+    Id.run (latticeCoreLoopM (pure ()) core B floor primeData k fuel) =
+      latticeCoreLoop core B floor primeData k fuel := by
+  induction fuel generalizing k with
+  | zero => rfl
+  | succ fuel ih =>
+    rw [latticeCoreLoopM, latticeCoreLoop]
+    have h := bhksRecoverClassifiedWithAllOnesM_id core (ZPoly.directLiftData core k primeData)
+    simp only [Id.run] at h ih
+    simp only [Id.run, bind, h]
+    repeat' split
+    all_goals first | rfl | exact ih _
+
+/-- `latticeCoreFactorsWithBound`, through `latticeCoreLoopM` and, for the cap
+check, `bhksRecoverClassifiedWithAllOnesM`. -/
+def latticeCoreFactorsWithBoundM (tick : M Unit)
+    (core : ZPoly) (B : Nat) (primeData : PrimeChoiceData) : M (Option (Array ZPoly)) := do
+  if primeData.factorsModP.size ≤ 1 then
+    pure (some #[core])
+  else
+    match ← latticeCoreLoopM tick core B (bhksRecoveryThreshold core) primeData
+        (initialHenselPrecision B) (ZPoly.quadraticDoublingSteps B + 2) with
+    | some coreFactors => pure (some coreFactors)
+    | none =>
+        if bhksRecoveryThreshold core ≤ B then
+          tick
+          if (← bhksRecoverClassifiedWithAllOnesM tick core
+              (ZPoly.directLiftData core B primeData)).2 then
+            pure (some #[core])
+          else
+            pure none
+        else
+          pure none
+
+theorem latticeCoreFactorsWithBoundM_id (core : ZPoly) (B : Nat) (primeData : PrimeChoiceData) :
+    Id.run (latticeCoreFactorsWithBoundM (pure ()) core B primeData) =
+      latticeCoreFactorsWithBound core B primeData := by
+  have h₁ := latticeCoreLoopM_id core B (bhksRecoveryThreshold core) primeData
+    (initialHenselPrecision B) (ZPoly.quadraticDoublingSteps B + 2)
+  have h₂ := bhksRecoverClassifiedWithAllOnesM_id core (ZPoly.directLiftData core B primeData)
+  simp only [Id.run] at h₁ h₂
+  simp only [latticeCoreFactorsWithBoundM, latticeCoreFactorsWithBound, latticeCoreWithBound,
+    Id.run, bind, h₁, h₂, bhksRecoverClassifiedWithAllOnes_snd]
+  rfl
+
+/-- `factorLatticeFactorsWithPlan`, through `latticeCoreFactorsWithBoundM`. -/
+@[expose]
+def factorLatticeFactorsWithPlanM (tick : M Unit)
+    (normalized : FactorNormalizationData) (B : Nat)
+    (modular : DirectPrimePlan (SquareFreeInput.ofNormalized normalized)) :
+    M (Option (Array ZPoly)) :=
+  if normalized.squareFreeCore.natDegree = 0 then
+    pure (some (reassemblePolynomialFactors normalized #[normalized.squareFreeCore]))
+  else if B = 0 then
+    pure none
+  else
+    match quadraticIntegerRootFactors? normalized.squareFreeCore with
+    | some coreFactors => pure (some (reassemblePolynomialFactors normalized coreFactors))
+    | none => do
+        let core ← latticeCoreFactorsWithBoundM tick normalized.squareFreeCore B modular.data
+        pure (core.map fun coreFactors => reassemblePolynomialFactors normalized coreFactors)
+
+theorem factorLatticeFactorsWithPlanM_id
+    (normalized : FactorNormalizationData) (B : Nat)
+    (modular : DirectPrimePlan (SquareFreeInput.ofNormalized normalized)) :
+    Id.run (factorLatticeFactorsWithPlanM (pure ()) normalized B modular) =
+      factorLatticeFactorsWithPlan normalized B modular := by
+  have h := latticeCoreFactorsWithBoundM_id normalized.squareFreeCore B modular.data
+  simp only [Id.run] at h
+  unfold factorLatticeFactorsWithPlanM factorLatticeFactorsWithPlan
+  split
+  · rfl
+  · split
+    · rfl
+    · split
+      · rfl
+      · simp only [Id.run, bind, h]
+        rfl
+
+/-- `runLatticePlan`, through `factorLatticeFactorsWithPlanM`; `tick` also runs
+before the trial-division backstop, which runs unticked. -/
+@[expose]
+def runLatticePlanM (tick : M Unit)
+    (f : ZPoly) (trace : DirectFactorTrace)
+    (modular : DirectPrimePlan
+      (SquareFreeInput.ofNormalized (normalizeForFactor f))) : M FactorRun := do
+  match ← factorLatticeFactorsWithPlanM tick
+      (normalizeForFactor f) (latticePrecisionCap f) modular with
+  | some factors =>
+      let φ := factorizationOfFactors f factors
+      if Factorization.product φ = f then
+        pure { factors, trace := { trace with method := .lattice } }
+      else
+        tick
+        pure { factors :=
+                 factorTrialFactorsWithBound f (ZPoly.defaultFactorCoeffBound f)
+               trace := { trace with method := .trial } }
+  | none =>
+      tick
+      pure { factors :=
+               factorTrialFactorsWithBound f (ZPoly.defaultFactorCoeffBound f)
+             trace := { trace with method := .trial } }
+
+theorem runLatticePlanM_id (f : ZPoly) (trace : DirectFactorTrace)
+    (modular : DirectPrimePlan
+      (SquareFreeInput.ofNormalized (normalizeForFactor f))) :
+    Id.run (runLatticePlanM (pure ()) f trace modular) = runLatticePlan f trace modular := by
+  have h := factorLatticeFactorsWithPlanM_id (normalizeForFactor f) (latticePrecisionCap f) modular
+  simp only [Id.run] at h
+  simp only [runLatticePlanM, runLatticePlan, Id.run, bind, h]
+  split <;> (try split) <;> rfl
+
+end Ticked
+
 /-- Total integer-polynomial factorization with bounded fast paths.
 
 Small modular supports use the proved size-ordered classical search directly.

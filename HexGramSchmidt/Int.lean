@@ -12,6 +12,7 @@ public import HexGramSchmidt.Int.Canonical
 public import HexGramSchmidt.Int.Invariant
 public import HexGramSchmidt.Int.Correspondence
 public import HexGramSchmidt.Int.Combination
+public import HexGramSchmidt.Int.Tick
 
 public section
 

@@ -121,10 +121,17 @@ theorem bhksIndicatorCandidates?_getD_candidate
     array_toList_getD indicators i #[]
   simpa [hindicator] using hcandidate
 
-private inductive BhksRecoveryResult where
+/-- Outcome of one fixed-precision BHKS recovery step: recovered factors, a
+degenerate indicator partition, a candidate that fails to reconstruct, or
+candidates whose product differs from the input. -/
+inductive BhksRecoveryResult where
+  /-- The candidates reconstruct and multiply back to the input. -/
   | success (candidates : Array ZPoly)
+  /-- The indicator partition does not split the lifted factors. -/
   | degenerate
+  /-- Some indicated candidate fails to reconstruct. -/
   | candidateFailure
+  /-- The reconstructed candidates multiply to something other than the input. -/
   | productMismatch (candidates : Array ZPoly)
 deriving DecidableEq
 
@@ -218,6 +225,45 @@ private def bhksRecoverClassifiedWithAllOnes (f : ZPoly) (d : LiftData) :
     (result, allOnes)
   else
     (.degenerate, false)
+
+/-- `bhksRecoverClassifiedWithAllOnes f d`, with the LLL reduction and the
+Gram-Schmidt cut through `bhksProjectedRowsM`, which runs `tick` before each Gram
+row, each Schur entry, each size reduction and each swap. -/
+def bhksRecoverClassifiedWithAllOnesM {M : Type → Type} [Monad M] (tick : M Unit)
+    (f : ZPoly) (d : LiftData) : M (BhksRecoveryResult × Bool) := do
+  let L := bhksLatticeBasis f d.p d.k d.liftedFactors
+  if hrows : 1 ≤ L.factorCount + L.coeffWidth then
+    let projected ← bhksProjectedRowsM tick L hrows
+    tick
+    let indicators := bhksEquivalenceClassIndicators projected
+    let allOnes := !indicators.isEmpty && !projected.projectedRows.isEmpty &&
+      indicators.size == 1 && bhksIndicatorAllOnes projected.factorCount (indicators.getD 0 #[])
+    let result :=
+      if bhksDegenerateIndicatorPartition projected indicators then
+        BhksRecoveryResult.degenerate
+      else
+        match bhksIndicatorCandidates? f d indicators with
+        | none => .candidateFailure
+        | some candidates =>
+            if Array.polyProduct candidates == f then
+              .success candidates
+            else
+              .productMismatch candidates
+    pure (result, allOnes)
+  else
+    pure (.degenerate, false)
+
+private theorem bhksRecoverClassifiedWithAllOnesM_id (f : ZPoly) (d : LiftData) :
+    Id.run (bhksRecoverClassifiedWithAllOnesM (pure ()) f d) =
+      bhksRecoverClassifiedWithAllOnes f d := by
+  unfold bhksRecoverClassifiedWithAllOnesM bhksRecoverClassifiedWithAllOnes
+  dsimp only
+  split
+  · rename_i hrows
+    rw [show bhksProjectedRowsM (pure ()) _ hrows =
+        (pure (bhksProjectedRows _ hrows) : Id _) from bhksProjectedRowsM_id _ hrows]
+    rfl
+  · rfl
 
 /-- The fused recovery step's classification equals the standalone classifier:
 the control flow is identical, only the paired all-ones flag is extra. -/
