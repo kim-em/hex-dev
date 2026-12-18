@@ -390,6 +390,26 @@ private def unityTwo : ZPoly := DensePoly.ofCoeffs #[-1, 0, 1]
         ((0 : AlgebraicNumber)⁻¹).isZero && (a / 0).isZero
   | _, _ => false
 
+-- The ticked canonical operations agree with the pure ones and tick inside the pipeline:
+-- counting ticks in `StateM Nat`, `addM` and `mulM` return the pure sum and product (both
+-- minimal polynomial and selected root) after more than 50 ticks each, and a tick that
+-- aborts at a budget of 20 stops each run there. A zero operand takes `mulM`'s zero branch.
+#guard
+  match sqrtTwoExact?, sqrtThreeExact? with
+  | some a, some b =>
+      let tk : StateM Nat Unit := modify (· + 1)
+      let (s, ns) := (AlgebraicNumber.addM tk a b).run 0
+      let (pr, np) := (AlgebraicNumber.mulM tk a b).run 0
+      let budget : ExceptT Unit (StateM Nat) Unit := do
+        let n ← get
+        if 20 ≤ n then throw () else set (n + 1)
+      let (sa, na) := ((AlgebraicNumber.addM budget a b).run).run 0
+      let (pa, npa) := ((AlgebraicNumber.mulM budget a b).run).run 0
+      s == a + b && pr == a * b && decide (50 < ns) && decide (50 < np) &&
+        sa matches .error _ && na == 20 && pa matches .error _ && npa == 20 &&
+        ((AlgebraicNumber.mulM tk a 0).run' 0).isZero
+  | _, _ => false
+
 -- Canonical rational construction supplies the ordinary executable field
 -- surface used by the companion's law-bearing instance.
 #guard

@@ -19,8 +19,10 @@ each candidate's refinement to the enclosing polynomial's Mahler precision throu
 and irreducibility checks (the latter factors `q`), the simple-roots check, each candidate's
 conversion to a refined isolation, and the disc comparison with the final packaging each run
 whole after a tick. `exactM?` runs the factorization of the enclosing polynomial whole after
-a tick and then tries each factor through `exactFactorM?`. Each twin returns the value of its
-pure function together with the equation identifying them.
+a tick and then tries each factor through `exactFactorM?`; `exactInM?` does the same, but
+handles the enclosing polynomial itself through `exactParentM?`, which reuses its producer's
+isolation. Each twin returns the value of its pure function together with the equation
+identifying them.
 -/
 
 namespace Hex
@@ -107,7 +109,7 @@ variable {m : Type → Type} [Monad m]
       rw [exactFactor?_eq, ite_eq_right (free.2 ▸ hfree)]
       simp only [hprim, dite_false]⟩
 
-/-- The selection step of `exact?`: keep the first success, otherwise try `f`. -/
+/-- The selection step of `exact?` and `exactIn?`: keep the first success, otherwise try `f`. -/
 @[expose] def firstSome {β : Type} (f : β → Option AlgebraicNumber)
     (found : Option AlgebraicNumber) (e : β) : Option AlgebraicNumber :=
   match found with
@@ -141,6 +143,64 @@ runs whole after a tick. -/
   let r ← firstSomeM (fun e : ZPoly × Nat => a.exactFactorM? tick e.1)
     (ZPoly.factorize a.p).factors.toList
   pure ⟨r.1, by rw [r.2, exact?, ← Array.foldl_toList]; rfl⟩
+
+/-- `exactParent?` through `RefinedIsolation.refineToM?` per candidate. The irreducibility
+check, and the disc comparison with the final packaging, each run whole after a tick. -/
+@[expose] def exactParentM? (tick : m Unit) (a : AlgebraicRoot)
+    (isolations : Array (DyadicRootIsolation a.p))
+    (refined : Array (RefinedIsolation a.p))
+    (hisolate : ZPoly.isolateComplexRoots? a.p a.squarefree
+      (separationDepth a.p : Int) = some isolations)
+    (hrefine : isolations.mapM DyadicRootIsolation.toRefined? = some refined) :
+    m {r : Option AlgebraicNumber // r = a.exactParent? isolations refined hisolate hrefine} := do
+  tick
+  if hirred : ZPoly.isIrreducible a.p = true then do
+    let comparable ← Ticked.arrayMapOpt
+      (f := fun r => (r.refineTo? (mahlerPrec a.p : Int)).unattach)
+      (fun r => do
+        let x ← r.refineToM? tick (mahlerPrec a.p : Int)
+        pure ⟨x.1.unattach, by rw [x.2]⟩) refined
+    tick
+    pure ⟨do
+      let comparable ← comparable.1
+      let matching ← comparable.toList.find? fun r =>
+        decide ((mahlerPrec a.p : Int) ≤ r.1.square.prec) &&
+          r.1.square.discsMeet a.rep.1.square
+      AlgebraicNumber.ofNormalizedIn? a.p a.prim a.pos_lc a.pos_degree
+        ⟨hirred, a.pos_degree⟩ a.squarefree matching isolations refined hisolate hrefine,
+      by rw [exactParent?, dite_eq_left hirred, comparable.2]⟩
+  else pure ⟨none, by rw [exactParent?, dite_eq_right hirred]⟩
+
+/-- `exactIn?` through `exactParentM?` and `exactFactorM?` per factor. The factorization of
+the enclosing polynomial runs whole after a tick. -/
+@[expose] def exactInM? (tick : m Unit) (a : AlgebraicRoot)
+    (isolations : Array (DyadicRootIsolation a.p))
+    (refined : Array (RefinedIsolation a.p))
+    (hisolate : ZPoly.isolateComplexRoots? a.p a.squarefree
+      (separationDepth a.p : Int) = some isolations)
+    (hrefine : isolations.mapM DyadicRootIsolation.toRefined? = some refined) :
+    m {r : Option AlgebraicNumber // r = a.exactIn? isolations refined hisolate hrefine} := do
+  tick
+  let r ← firstSomeM
+    (f := fun e : ZPoly × Nat =>
+      if e.1 = a.p then exactParent? a isolations refined hisolate hrefine
+      else exactFactor? a e.1)
+    (fun e =>
+      if h : e.1 = a.p then do
+        let x ← a.exactParentM? tick isolations refined hisolate hrefine
+        pure ⟨x.1, by rw [ite_eq_left h, x.2]⟩
+      else do
+        let x ← a.exactFactorM? tick e.1
+        pure ⟨x.1, by rw [ite_eq_right h, x.2]⟩)
+    (ZPoly.factorize a.p).factors.toList
+  pure ⟨r.1, by rw [r.2, exactIn?, ← Array.foldl_toList]; rfl⟩
+
+/-- `exact` through `exactM?`. -/
+@[expose] def exactM (tick : m Unit) (a : AlgebraicRoot) :
+    m {r : AlgebraicNumber // r = a.exact} := do
+  let r ← a.exactM? tick
+  pure ⟨r.1.getD (Hex.panicWith 0 "AlgebraicRoot.exact: certification failed"), by
+    rw [exact, r.2]⟩
 
 end AlgebraicRoot
 
