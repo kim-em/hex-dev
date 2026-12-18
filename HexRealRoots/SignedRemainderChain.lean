@@ -52,6 +52,10 @@ instance {E : Type u} [Zero E] [DecidableEq E] : DecidableEq (SignedRemainderCha
       exact decidable_of_iff (ac = bc ∧ ad = bd ∧ ai = bi ∧ ast = bst ∧ atr = bt)
         (by simp only [SignedRemainderChain.mk.injEq])
 
+/-- The chain with no entries. Every replay check rejects it, so it serves as
+the placeholder for evidence a certificate does not carry. -/
+@[expose] def SignedRemainderChain.empty {D : Type u} [Zero D] [DecidableEq D] : SignedRemainderChain D :=
+  ⟨#[], #[], ⟨0, 0, 0⟩, #[], none⟩
 
 namespace SignedRemainderChain
 

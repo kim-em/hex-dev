@@ -101,6 +101,29 @@ run_cmd do
 #guard TarskiCertificate.query Int.sign EndpointSigns.intDyadic ZPoly.normalizeContent p 0
   (.finite interval.upper) (.finite interval.lower) == none
 
+-- The root-sum layer accepts a repeated root of the head; complete replay
+-- rejects its squarefree placeholder.
+#guard match IntTarskiCertificate.certifyRootSum (natPow (x - 1) 2) 1 interval with
+  | none => false
+  | some cert => cert.value == 1 &&
+    IntTarskiCertificate.checkRootSum (natPow (x - 1) 2) 1 interval 1 cert &&
+    !IntTarskiCertificate.checkRootSum (natPow (x - 1) 2) 1 interval 0 cert &&
+    !IntTarskiCertificate.check (natPow (x - 1) 2) 1 interval 1 cert
+
+#guard match IntTarskiCertificate.certifyRootSum p (x - 1) interval with
+  | none => false
+  | some cert => IntTarskiCertificate.checkRootSum p (x - 1) interval (-1) cert &&
+    !IntTarskiCertificate.check p (x - 1) interval (-1) cert
+
+#guard TarskiCertificate.queryRootSum Int.sign EndpointSigns.intDyadic ZPoly.normalizeContent
+  (natPow (x - 1) 2) (x + 1) .negInf .posInf == some 1
+#guard TarskiCertificate.queryRootSum Int.sign EndpointSigns.intDyadic ZPoly.normalizeContent
+  p 1 .negInf .posInf == some 2
+#guard TarskiCertificate.queryRootSum Int.sign EndpointSigns.intDyadic ZPoly.normalizeContent
+  0 1 .negInf .posInf == none
+#guard TarskiCertificate.squarefree? Int.sign ZPoly.normalizeContent (natPow (x - 1) 2) |>.isNone
+#guard TarskiCertificate.squarefree? Int.sign ZPoly.normalizeContent p |>.isSome
+
 /-- Literal certificate: replay does not regenerate a remainder chain. -/
 @[expose] def literalChain : SignedRemainderChain Int where
   chain := #[p, x, 1]
@@ -129,6 +152,13 @@ run_cmd do
 
 theorem literal_checks : IntTarskiCertificate.check p 1 interval 2 literal = true := by
   simp only [IntTarskiCertificate.check, TarskiCertificate.check_eq, SignedRemainderChain.check,
+    ← Array.all_toList, Array.toList_range]
+  decide +kernel
+
+theorem literal_checkRootSum :
+    IntTarskiCertificate.checkRootSum p 1 interval 2 { literal with squarefree := .empty } = true := by
+  simp only [IntTarskiCertificate.checkRootSum, TarskiCertificate.checkRootSum,
+    TarskiCertificate.checkBindings, TarskiCertificate.checkQuery, SignedRemainderChain.checkList,
     ← Array.all_toList, Array.toList_range]
   decide +kernel
 

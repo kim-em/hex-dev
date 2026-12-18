@@ -284,6 +284,17 @@ acceptance predicate. The certificate contains:
   certificate), non-root endpoint tests, and exact endpoint evaluation/sign
   data whose recomputed variation difference equals the claimed integer.
 
+The squarefree witness is separate from the query evidence. The root-sum
+layer `TarskiCertificate.checkRootSum`, `certifyRootSum` and `queryRootSum`
+checks and produces the signed root sum for any nonzero `p` with strictly
+ordered, root-free endpoints, without the squarefree chain; `certifyRootSum`
+stores the placeholder `SignedRemainderChain.empty`, which `check` rejects.
+`checkSquarefree` and `squarefree?` check and produce the squarefree witness
+alone. `check` is `checkRootSum` together with `checkSquarefree`, and
+`certify` is `certifyRootSum` with the `squarefree?` chain attached; the
+certificate format is shared. `IntTarskiCertificate.certifyRootSum` and
+`checkRootSum` are the integer/dyadic specializations.
+
 The checker walks bounded literal arrays and checks multiplication identities;
 it does not search for chains or roots in the kernel. Bound accepted chain
 length by `deg p + 1`; degree checks reject oversized chains. Singleton,

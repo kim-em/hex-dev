@@ -673,11 +673,16 @@ distinct-root set under squarefreeness and endpoint nonvanishing.
 query-one identity with the mathematical root sum; the rational companion
 transports this identity through positive denominator clearing.
 `TarskiFoundation.lean` connects accepted positive-scaled remainder chains to
-Tau Ceti’s abstract Sturm–Tarski identity. `Tarski.check_rootSum` proves the
-shared checker’s semantics for arbitrary coefficient and endpoint
-representations over an ordered real closed field. `TarskiReal.lean` specializes
+Tau Ceti’s abstract Sturm–Tarski identity. `Tarski.checkRootSum_rootSum` proves the
+root-sum checker’s semantics for arbitrary coefficient and endpoint
+representations over an ordered real closed field, with no squarefree
+hypothesis; `Tarski.check_rootSum` is its consequence for the full checker.
+`Tarski.checkSquarefree_squarefree` proves the separate squarefree witness
+sound, and `Tarski.squarefree?_isSome` characterizes its producer. `TarskiReal.lean` specializes
 it to integer coefficients and dyadic endpoints, including the query producer
-and unique-root sign theorem. The existing derivative-Sturm proofs remain
+and unique-root sign theorem, and gives
+`IntTarskiCertificate.checkRootSum_sound`, `certifyRootSum_checks` and
+`certifyRootSum_isSome` for the integer root-sum layer. The existing derivative-Sturm proofs remain
 available independently.
 
 ### Shared foundation and proof ownership

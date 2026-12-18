@@ -28,6 +28,22 @@ theorem check_value {D : Type v} {A : Type w} {Ctx : Type u}
   obtain ⟨_, _, _, _, _, _, _, _, _, hr, hl, hu, _, _, hvl, hvu, hv⟩ := h
   exact ⟨hr, by simpa only [hvl, hvu, hl, hu] using hv⟩
 
+/-- Accepted root-sum replay fixes its value to the endpoint variations of its
+supplied remainder chain. -/
+theorem checkRootSum_value {D : Type v} {A : Type w} {Ctx : Type u}
+    [Zero D] [DecidableEq D] [One D] [Add D] [Sub D] [Mul D] [NatCast D]
+    [DecidableEq A] [DecidableEq Ctx]
+    (sign : D → Int) (endpointSigns : EndpointSigns D A) (context : Ctx)
+    (p g : DensePoly D) (a b : Endpoint A) (value : Int) (cert : TarskiCertificate D A Ctx)
+    (h : TarskiCertificate.checkRootSum sign endpointSigns context p g a b value cert = true) :
+    SignedRemainderChain.check sign p g cert.remainders = true ∧
+      value = (signVar (TarskiCertificate.signs sign endpointSigns cert.remainders.chain a).toList : Int) -
+        signVar (TarskiCertificate.signs sign endpointSigns cert.remainders.chain b).toList := by
+  simp only [TarskiCertificate.checkRootSum, TarskiCertificate.checkQuery,
+    SignedRemainderChain.checkList_eq_check, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨_, ⟨⟨⟨⟨⟨⟨⟨hr, hl⟩, hu⟩, _⟩, _⟩, hvl⟩, hvu⟩, hv⟩⟩ := h
+  exact ⟨hr, by simpa only [hvl, hvu, hl, hu] using hv⟩
+
 
 /-- A checked singleton chain has zero variation at both endpoints. -/
 theorem check_singleton {D : Type v} {A : Type w} {Ctx : Type u}

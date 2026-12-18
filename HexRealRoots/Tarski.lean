@@ -213,6 +213,119 @@ theorem check_eq [DecidableEq E] [DecidableEq Ctx]
   simp only [check, checkBindings, checkDomain, checkQuery, SignedRemainderChain.checkList_eq_check,
     Array.all_toList, Bool.and_assoc]
 
+/-! The root-sum layer: the query value needs only a nonzero head with
+root-free finite endpoints. Squarefreeness is separate, reusable evidence. -/
+
+/-- Replay a derivative chain whose terminal gcd is a nonzero constant, the
+squarefree part of `checkDomain`. -/
+@[expose] def checkSquarefree (sign : D → Int) (p : DensePoly D)
+    (squarefree : SignedRemainderChain D) : Bool :=
+  SignedRemainderChain.checkList sign p 1 squarefree && SignedRemainderChain.lastIsConstant squarefree
+
+/-- The derivative chain of `p`, when its terminal gcd shows `p` squarefree. -/
+@[expose] def squarefree? [Neg D] (sign : D → Int) (normalize : DensePoly D → D × DensePoly D)
+    (p : DensePoly D) : Option (SignedRemainderChain D) :=
+  let chain := SignedRemainderChain.build sign normalize p 1
+  if SignedRemainderChain.lastIsConstant chain then some chain else none
+
+/-- Check literal bindings, the endpoint guards and the query evidence. The
+`squarefree` field is not read. -/
+@[expose] def checkRootSum [DecidableEq E] [DecidableEq Ctx]
+    (sign : D → Int) (endpointSigns : EndpointSigns D E) (context : Ctx)
+    (p f : DensePoly D) (a b : Endpoint E) (value : Int) (cert : TarskiCertificate D E Ctx) : Bool :=
+  checkBindings context p f a b value cert && checkEndpoints endpointSigns p a b &&
+    checkQuery sign endpointSigns p f a b value cert
+
+/-- Produce a root-sum certificate without a squarefree chain. Its
+`squarefree` field is the placeholder `SignedRemainderChain.empty`, which
+`checkRootSum` never reads and `check` always rejects. -/
+@[expose] def certifyRootSum [Neg D] (sign : D → Int) (endpointSigns : EndpointSigns D E)
+    (normalize : DensePoly D → D × DensePoly D) (context : Ctx)
+    (p f : DensePoly D) (a b : Endpoint E) : Option (TarskiCertificate D E Ctx) :=
+  if !checkEndpoints endpointSigns p a b then none else
+    some (fromChains sign endpointSigns context p f a b .empty
+      (SignedRemainderChain.build sign normalize p f))
+
+/-- The signed root sum over a nonzero head with root-free finite endpoints. -/
+@[expose] def queryRootSum [Neg D] (sign : D → Int) (endpointSigns : EndpointSigns D E)
+    (normalize : DensePoly D → D × DensePoly D)
+    (p f : DensePoly D) (a b : Endpoint E) : Option Int :=
+  (certifyRootSum sign endpointSigns normalize () p f a b).map TarskiCertificate.value
+
+theorem checkDomain_eq (sign : D → Int) (endpointSigns : EndpointSigns D E)
+    (p : DensePoly D) (a b : Endpoint E) (squarefree : SignedRemainderChain D) :
+    checkDomain sign endpointSigns p a b squarefree =
+      (checkEndpoints endpointSigns p a b && checkSquarefree sign p squarefree) := by
+  simp only [checkDomain, checkSquarefree, Bool.and_assoc]
+
+/-- Complete replay is root-sum replay plus the squarefree witness. -/
+theorem check_eq_checkRootSum [DecidableEq E] [DecidableEq Ctx]
+    (sign : D → Int) (endpointSigns : EndpointSigns D E) (context : Ctx)
+    (p f : DensePoly D) (a b : Endpoint E) (value : Int) (cert : TarskiCertificate D E Ctx) :
+    check sign endpointSigns context p f a b value cert =
+      (checkRootSum sign endpointSigns context p f a b value cert &&
+        checkSquarefree sign p cert.squarefree) := by
+  simp only [check, checkRootSum, checkDomain_eq]
+  cases checkBindings context p f a b value cert <;> cases checkEndpoints endpointSigns p a b <;>
+    cases checkSquarefree sign p cert.squarefree <;>
+    cases checkQuery sign endpointSigns p f a b value cert <;> rfl
+
+theorem checkRootSum_of_check [DecidableEq E] [DecidableEq Ctx]
+    {sign : D → Int} {endpointSigns : EndpointSigns D E} {context : Ctx}
+    {p f : DensePoly D} {a b : Endpoint E} {value : Int} {cert : TarskiCertificate D E Ctx}
+    (h : check sign endpointSigns context p f a b value cert = true) :
+    checkRootSum sign endpointSigns context p f a b value cert = true := by
+  rw [check_eq_checkRootSum, Bool.and_eq_true] at h
+  exact h.1
+
+/-- The complete producer is the root-sum producer with the squarefree chain attached. -/
+theorem certify_eq [Neg D] (sign : D → Int) (endpointSigns : EndpointSigns D E)
+    (normalize : DensePoly D → D × DensePoly D) (context : Ctx)
+    (p f : DensePoly D) (a b : Endpoint E) :
+    certify sign endpointSigns normalize context p f a b =
+      (squarefree? sign normalize p).bind fun squarefree =>
+        (certifyRootSum sign endpointSigns normalize context p f a b).map
+          fun cert => { cert with squarefree := squarefree } := by
+  simp only [certify, certifyRootSum, squarefree?]
+  cases checkEndpoints endpointSigns p a b <;>
+    cases SignedRemainderChain.lastIsConstant (SignedRemainderChain.build sign normalize p 1) <;> rfl
+
+theorem certifyRootSum_isSome [Neg D] (sign : D → Int) (endpointSigns : EndpointSigns D E)
+    (normalize : DensePoly D → D × DensePoly D) (context : Ctx)
+    (p f : DensePoly D) (a b : Endpoint E) :
+    (certifyRootSum sign endpointSigns normalize context p f a b).isSome =
+      checkEndpoints endpointSigns p a b := by
+  simp only [certifyRootSum]
+  cases checkEndpoints endpointSigns p a b <;> rfl
+
+theorem queryRootSum_isSome [Neg D] (sign : D → Int) (endpointSigns : EndpointSigns D E)
+    (normalize : DensePoly D → D × DensePoly D)
+    (p f : DensePoly D) (a b : Endpoint E) :
+    (queryRootSum sign endpointSigns normalize p f a b).isSome =
+      checkEndpoints endpointSigns p a b := by
+  simp only [queryRootSum, Option.isSome_map, certifyRootSum_isSome]
+
+theorem checkSquarefree_empty (sign : D → Int) (p : DensePoly D) :
+    checkSquarefree sign p .empty = false := by
+  have h : SignedRemainderChain.lastIsConstant (SignedRemainderChain.empty : SignedRemainderChain D) = false := rfl
+  simp only [checkSquarefree, h, Bool.and_false]
+
+/-- A root-sum certificate never passes complete replay: its squarefree
+placeholder is rejected whatever the head. -/
+theorem check_certifyRootSum [Neg D] [DecidableEq E] [DecidableEq Ctx]
+    (sign : D → Int) (endpointSigns : EndpointSigns D E)
+    (normalize : DensePoly D → D × DensePoly D) (context : Ctx)
+    (p f : DensePoly D) (a b : Endpoint E) (value : Int) (cert : TarskiCertificate D E Ctx)
+    (hcert : certifyRootSum sign endpointSigns normalize context p f a b = some cert) :
+    check sign endpointSigns context p f a b value cert = false := by
+  have hsf : cert.squarefree = .empty := by
+    simp only [certifyRootSum] at hcert
+    split at hcert
+    · contradiction
+    · cases Option.some.inj hcert
+      rfl
+  rw [check_eq_checkRootSum, hsf, checkSquarefree_empty, Bool.and_false]
+
 end TarskiCertificate
 
 /-- Exact dyadic endpoints for integer coefficients. -/
@@ -245,6 +358,15 @@ namespace IntTarskiCertificate
 
 @[expose] def check (p f : ZPoly) (I : DyadicInterval) (value : Int) (cert : IntTarskiCertificate) : Bool :=
   TarskiCertificate.check Int.sign EndpointSigns.intDyadic () p f (.finite I.lower) (.finite I.upper) value cert
+
+@[expose] def certifyRootSum (p f : ZPoly) (I : DyadicInterval) : Option IntTarskiCertificate :=
+  TarskiCertificate.certifyRootSum Int.sign EndpointSigns.intDyadic ZPoly.normalizeContent () p f
+    (.finite I.lower) (.finite I.upper)
+
+@[expose] def checkRootSum (p f : ZPoly) (I : DyadicInterval) (value : Int)
+    (cert : IntTarskiCertificate) : Bool :=
+  TarskiCertificate.checkRootSum Int.sign EndpointSigns.intDyadic () p f (.finite I.lower)
+    (.finite I.upper) value cert
 
 end IntTarskiCertificate
 end Hex
