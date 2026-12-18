@@ -454,7 +454,7 @@ theorem kleene_spec {n : Nat} (ρ : Fin n → ℝ) (φ : Kernel.Body) (os rest :
       ∀ b, (Cert.kleene φ (os ++ rest)).1 = some b → (φ.toProp ρ ↔ b = true) := by
   induction φ generalizing os rest with
   | atom p c =>
-    simp only [Kernel.atomPolys] at hos
+    simp only [Kernel.atomPolys_atom] at hos
     obtain ⟨o, rfl⟩ : ∃ o, os = [o] := by
       cases hos with
       | cons h t => cases t; exact ⟨_, rfl⟩
@@ -464,9 +464,10 @@ theorem kleene_spec {n : Nat} (ρ : Fin n → ℝ) (φ : Kernel.Body) (os rest :
     obtain ⟨s, hs, rfl⟩ := hb
     rw [ho s hs, Cmp.holds_sgn]
     rfl
-  | tt => cases hos; exact ⟨rfl, by simp [Cert.kleene, Kernel.Body.toProp]⟩
-  | ff => cases hos; exact ⟨rfl, by simp [Cert.kleene, Kernel.Body.toProp]⟩
+  | tt => rw [Kernel.atomPolys_tt] at hos; cases hos; exact ⟨rfl, by simp [Cert.kleene, Kernel.Body.toProp]⟩
+  | ff => rw [Kernel.atomPolys_ff] at hos; cases hos; exact ⟨rfl, by simp [Cert.kleene, Kernel.Body.toProp]⟩
   | not p ih =>
+    rw [Kernel.atomPolys_not] at hos
     obtain ⟨h1, h2⟩ := ih os rest hos
     refine ⟨h1, fun b hb ↦ ?_⟩
     simp only [Cert.kleene, Option.map_eq_some_iff] at hb
@@ -474,7 +475,7 @@ theorem kleene_spec {n : Nat} (ρ : Fin n → ℝ) (φ : Kernel.Body) (os rest :
     simp only [Kernel.Body.toProp, h2 a ha]
     cases a <;> simp
   | and p q ihp ihq | or p q ihp ihq =>
-    simp only [Kernel.atomPolys] at hos
+    simp only [Kernel.atomPolys_and, Kernel.atomPolys_or] at hos
     have hp := List.forall₂_take_append _ _ _ hos
     have hq := List.forall₂_drop_append _ _ _ hos
     have hsplit : os ++ rest = os.take (Kernel.atomPolys p).length ++

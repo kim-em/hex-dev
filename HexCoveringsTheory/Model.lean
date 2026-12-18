@@ -330,11 +330,13 @@ theorem LiteralSample.checkSign_sound {s : LiteralSample} {I : DyadicInterval}
 theorem atomPolys_valid {n : Nat} {φ : Kernel.Body} (h : φ.Valid n) :
     ∀ f ∈ Kernel.atomPolys φ, ∀ t ∈ f, t.1.length = n := by
   induction φ with
-  | atom p c => simpa [Kernel.atomPolys, Kernel.Body.Valid] using h
-  | tt | ff => simp [Kernel.atomPolys]
-  | not p ih => exact ih h
+  | atom p c => simpa [Kernel.Body.Valid] using h
+  | tt | ff => simp
+  | not p ih => simpa only [Kernel.atomPolys_not] using ih h
   | and p q ihp ihq | or p q ihp ihq =>
     intro f hf
+    have hf : f ∈ Kernel.atomPolys p ++ Kernel.atomPolys q := by
+      simpa only [Kernel.atomPolys_and, Kernel.atomPolys_or] using hf
     rcases List.mem_append.1 hf with hf | hf
     exacts [ihp h.1 f hf, ihq h.2 f hf]
 
@@ -345,21 +347,21 @@ theorem evalSigns_spec {n : Nat} (ρ : Fin n → ℝ) (φ : Kernel.Body) (rest :
         (fun f ↦ sgn (Kernel.evalPoly (List.ofFn ρ) f)) ++ rest)).1 = true ↔ φ.toProp ρ) := by
   induction φ generalizing rest with
   | atom p c =>
-    simp only [Kernel.atomPolys, List.map_cons, List.map_nil, List.cons_append, List.nil_append,
-      Kernel.evalSigns, Kernel.Body.toProp, true_and]
+    simp only [Kernel.atomPolys_atom, List.map_cons, List.map_nil, List.cons_append,
+      List.nil_append, Kernel.evalSigns, Kernel.Body.toProp, true_and]
     exact Cmp.holds_sgn c _
-  | tt => simp [Kernel.atomPolys, Kernel.evalSigns, Kernel.Body.toProp]
-  | ff => simp [Kernel.atomPolys, Kernel.evalSigns, Kernel.Body.toProp]
+  | tt => simp [Kernel.evalSigns, Kernel.Body.toProp]
+  | ff => simp [Kernel.evalSigns, Kernel.Body.toProp]
   | not p ih =>
     obtain ⟨h1, h2⟩ := ih rest
-    simp only [Kernel.atomPolys, Kernel.evalSigns, Kernel.Body.toProp] at h1 h2 ⊢
+    simp only [Kernel.atomPolys_not, Kernel.evalSigns, Kernel.Body.toProp] at h1 h2 ⊢
     exact ⟨h1, by rw [Bool.not_eq_true', ← Bool.not_eq_true, h2]⟩
   | and p q ihp ihq | or p q ihp ihq =>
     obtain ⟨hp1, hp2⟩ := ihp ((Kernel.atomPolys q).map
       (fun f ↦ sgn (Kernel.evalPoly (List.ofFn ρ) f)) ++ rest)
     obtain ⟨hq1, hq2⟩ := ihq rest
-    simp only [Kernel.atomPolys, List.map_append, List.append_assoc, Kernel.evalSigns,
-      Kernel.Body.toProp] at hp1 hp2 hq1 hq2 ⊢
+    simp only [Kernel.atomPolys_and, Kernel.atomPolys_or, List.map_append, List.append_assoc,
+      Kernel.evalSigns, Kernel.Body.toProp] at hp1 hp2 hq1 hq2 ⊢
     rw [hp1]
     first
     | exact ⟨hq1, by rw [Bool.and_eq_true, hp2, hq2]⟩
