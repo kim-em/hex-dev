@@ -534,18 +534,19 @@ def exportCoverM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : 
     let members := List.range fam.length
     -- Below the root, McCallum and Lazard covers show that every member's fibre is nonzero;
     -- Lazard covers replace a nullified member by its Lazard evaluation.
-    let fibres : List (Fibre × Poly N × KPoly) ← Cert.need (match parent, op with
+    let fibres : List (Fibre × Poly N × KPoly) ← Cert.needM (m := m) (match parent, op with
       | some Ps, .mcCallum | some Ps, .lazard =>
         (fam.zip famK).mapM fun (p, f) => do
-          if (specialize s p).all (· == 0) then
+          tick
+          if (← specializeM tick s p).all (· == 0) then
             guard (op = .lazard)
-            let (exps, gP) := lazardExps s p
-            let (e, g) ← fibreOf Ps k f exps
+            let (exps, gP) ← lazardExpsM tick s p
+            let some (e, g) := fibreOf Ps k f exps | failure
             return (e, gP, g)
           else
-            let (e, g) ← fibreOf Ps k f []
+            let some (e, g) := fibreOf Ps k f [] | failure
             return (e, p, g)
-      | _, _ => some [])
+      | _, _ => pure [])
       "no fibre evidence for a member over the parent sample"
     let famL : List (Poly N × KPoly) :=
       if fibres.isEmpty then fam.zip famK else fibres.map (·.2)
@@ -732,10 +733,10 @@ def proveM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit
         if !c.canonical 0 then return (run, .unexported nonCanonical)
         tick
         return (run, if ← ExceptT.lift (checkQEM tick S c) then ok S c else .rejected)
-    let cells := freeCells n run.tree (Coverings.holdsAt #[] run.result.formula)
-    for c in cells do
+    for c in run.cells do
       tick
-      unless Coverings.holdsAt c.sample ψ == c.truth do
+      let vψ ← Coverings.holdsAtM tick c.sample ψ
+      unless vψ == c.truth do
         -- A false verdict is reported only once the run's own answer is certified. That answer
         -- has value `c.truth` at every free sample (`qeRunM` checks it), so it differs from `ψ`
         -- at this one.
