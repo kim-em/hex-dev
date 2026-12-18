@@ -827,7 +827,22 @@ between two of its checkpoints (a zero input returns its closed form without
 one); `Poly.pscM` ticks before its Brown resultant sequence and inside it
 before each step, coefficient product and exact division other than sign changes (`Poly.resultantM`), before
 each step of a run stopped at `j`, and not at all for a matrix it expands
-directly, a closed form, or an index above the smaller degree. The
+directly, a closed form, or an index above the smaller degree.
+`pscsWithM`, `pairPscsWithM` and `Poly.pscWithM` are the same runs with the
+coefficient products and exact quotients through `MvPoly.mulM tick` and
+`MvPoly.divM tick` (`DensePoly.pscsWithM`, `DensePoly.pscAtWithM`,
+`DensePoly.resultantOrderedWithM`), so they also tick inside each Brown step, and so do
+the swap signs of reversed inputs, the repeated squaring of `topPsc`
+(`DensePoly.powNatWith`) and the direct expansions of matrices of at most `3 × 3`
+(`SubresultantMinor.detWith`). Between two ticks there remain one coefficient operation
+within the bounds of `MvPoly.mulM` and `MvPoly.divM`, one coefficient addition or
+subtraction, and linear passes over a coefficient array. `pscsWithM_id`,
+`pairPscsWithM_id` and `Poly.pscWithM_id` state the same values. Observed on one fixture,
+`Res(x⁶⁴ + y·x + z, (y² + yz + z² + y + z + 1)·x² + x + 1)` over `ℤ[y, z]`, compiled on the
+shared host: `pscsM` has 76–78 s between two of its 3 ticks and `pscsWithM` at most 61 ms
+between two of its 336814, and in adjacent ABBA runs the totals are 81.8 and 83.5 s against
+84.1 and 85.4 s.
+The
 closed-form self pairs of a Collins projection (`DensePoly.selfPscs`) run neither
 and no tick. In paired
 AB/BA runs on one leased CPU (data in `reports/data/hexcoverings-producer`),

@@ -9,6 +9,7 @@ module
 public import HexCoverings.Basic
 public import HexResultant.Collins
 public import HexResultant.Pscs
+public import HexResultant.PscsWith
 public import HexResultant.Subresultant
 public import HexResultant.BlockDeterminant
 public import HexMvGcd.Divide
@@ -477,6 +478,71 @@ theorem pscAt_eq (f g : DensePoly (Poly n)) (j : Nat) :
     pscAt f g j = psc f g f.natDegree g.natDegree j :=
   pscM_id f g j
 
+private theorem mulM_pure :
+    (MvPoly.mulM (m := Id) (pure PUnit.unit) : Poly n → Poly n → Id (Poly n)) =
+      fun a b => pure (a * b) :=
+  funext fun a => funext fun b => MvPoly.mulM_id a b
+
+private theorem divM_pure :
+    (MvPoly.divM (m := Id) (pure PUnit.unit) : Poly n → Poly n → Id (Poly n)) =
+      fun a b => pure (a / b) :=
+  funext fun a => funext fun b => MvPoly.divM_id a b
+
+/-- `pscM` with the coefficient products and exact quotients of its Brown runs through
+`MvPoly.mulM tick` and `MvPoly.divM tick` (`DensePoly.resultantOrderedWithM`,
+`DensePoly.pscAtWithM`), so it polls inside each Brown step, the power of the closed form
+`topPsc` through `DensePoly.powNatWith`, and the direct expansions of matrices of at most
+`3 × 3` through `SubresultantMinor.detWith`. Between two polls there remain the bounds of
+`MvPoly.mulM` and `MvPoly.divM` and the additions of the expansions and of each
+pseudo-division. -/
+def pscWithM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly n)) (j : Nat) :
+    m (Poly n) :=
+  if (f.natDegree - j) + (g.natDegree - j) ≤ 2 then
+    SubresultantMinor.detWith (MvPoly.mulM tick)
+      (DensePoly.Subresultant.coeffMatrixAt f.natDegree g.natDegree j j f g)
+  else if j = min f.natDegree g.natDegree ∧ f ≠ 0 ∧ g ≠ 0 then
+    if g.size ≤ f.size then DensePoly.powNatWith (MvPoly.mulM tick) g.leadingCoeff (f.size - g.size)
+    else DensePoly.powNatWith (MvPoly.mulM tick) f.leadingCoeff (g.size - f.size)
+  else if j = 0 ∧ f ≠ 0 ∧ g ≠ 0 then do
+    tick
+    if g.size ≤ f.size then
+      DensePoly.resultantOrderedWithM tick (MvPoly.mulM tick) (MvPoly.divM tick) f g
+    else
+      let r ← DensePoly.resultantOrderedWithM tick (MvPoly.mulM tick) (MvPoly.divM tick) g f
+      MvPoly.mulM tick (SubresultantMinor.sign (f.natDegree * g.natDegree)) r
+  else if j ≤ min f.natDegree g.natDegree then
+    if 0 < j ∧ (f.natDegree - j) + (g.natDegree - j) ≤ 3 then
+      SubresultantMinor.detWith (MvPoly.mulM tick)
+        (DensePoly.Subresultant.coeffMatrixAt f.natDegree g.natDegree j j f g)
+    else DensePoly.pscAtWithM tick (MvPoly.mulM tick) (MvPoly.divM tick) f g j
+  else pure 0
+
+/-- With the trivial tick in `Id`, `pscWithM` is `pscAt`. -/
+theorem pscWithM_id (f g : DensePoly (Poly n)) (j : Nat) :
+    Id.run (pscWithM (pure ()) f g j) = pscAt f g j := by
+  rw [pscAt]
+  unfold pscWithM pscM
+  simp only [mulM_pure, divM_pure]
+  split
+  · exact SubresultantMinor.detWith_pure _
+  · split
+    · unfold topPsc
+      split
+      · exact DensePoly.powNatWith_pure _ _
+      · exact DensePoly.powNatWith_pure _ _
+    · split
+      · simp only [Id.run_bind, resultantM_pure]
+        unfold resultant
+        split
+        · exact DensePoly.resultantOrderedWithM_pure f g
+        · exact congrArg (SubresultantMinor.sign (f.natDegree * g.natDegree) * ·)
+            (DensePoly.resultantOrderedWithM_pure g f)
+      · split
+        · split
+          · exact SubresultantMinor.detWith_pure _
+          · exact DensePoly.pscAtWithM_pure f g j
+        · rfl
+
 end Poly
 
 /-- `DensePoly.Subresultant.pscsWith Poly.detSquare` in a monad: every principal
@@ -506,6 +572,36 @@ theorem pairPscsM_id (T : List (DensePoly (Poly n))) :
   | cons r rest ih =>
     simp only [pairPscsM, DensePoly.pairPscsWith, Id.run_bind, Id.run_pure, idRun_flatMapM,
       pscsM_id, ih]
+
+/-- `pscsM` with the coefficient products and exact quotients of the Brown run through
+`MvPoly.mulM tick` and `MvPoly.divM tick` (`DensePoly.pscsWithM`): it runs `tick` before every
+Brown step, before every coefficient product of a pseudo-division, and within coefficient
+products and quotients as `MvPoly.mulM` (rows or heap batches, once for a small product or a
+single-term factor) and `MvPoly.divM` (each monomial of the remainder) do. -/
+def pscsWithM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly n)) :
+    m (List (Poly n)) :=
+  DensePoly.pscsWithM tick (MvPoly.mulM tick) (MvPoly.divM tick) f g
+
+theorem pscsWithM_id (f g : DensePoly (Poly n)) :
+    Id.run (pscsWithM (pure ()) f g) = DensePoly.Subresultant.pscsWith Poly.detSquare f g := by
+  rw [pscsWithM, Poly.mulM_pure, Poly.divM_pure, DensePoly.pscsWithM_pure, ← pscsM_id]
+  rfl
+
+/-- `pairPscsM` through `pscsWithM`. -/
+def pairPscsWithM {m : Type → Type} [Monad m] (tick : m Unit) :
+    List (DensePoly (Poly n)) → m (List (Poly n))
+  | [] => pure []
+  | r :: rest => do
+    let here ← rest.flatMapM (pscsWithM tick r)
+    return DensePoly.selfPscs r ++ here ++ (← pairPscsWithM tick rest)
+
+theorem pairPscsWithM_id (T : List (DensePoly (Poly n))) :
+    Id.run (pairPscsWithM (pure ()) T) = DensePoly.pairPscsWith Poly.detSquare T := by
+  induction T with
+  | nil => rfl
+  | cons r rest ih =>
+    simp only [pairPscsWithM, DensePoly.pairPscsWith, Id.run_bind, Id.run_pure, idRun_flatMapM,
+      pscsWithM_id, ih]
 
 /-- The coefficient term lists of a dense view, a hashable key for its `==`. -/
 def viewKey (r : DensePoly (Poly n)) : List (List (Mono n × Int)) :=
