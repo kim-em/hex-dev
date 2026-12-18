@@ -140,27 +140,12 @@ theorem Valid.addSyzygy (hv : Valid context T f lab state) {q : ByteArray}
     · rw [Array.getElem!_set!_ne _ _ _ _ hji]
       exact hv.syzygy j hj
 
-/-- Writing the entries of `l`, keyed by distinct positions, into `a`: each
-entry's position holds it, and every other position is unchanged. -/
-private theorem foldl_set {β : Type} (l : List (ℕ × β)) (hl : (l.map (·.1)).Nodup) (a : Array (Option β)) :
-    (∀ e ∈ l, e.1 < a.size → (l.foldl (fun a e => a.set! e.1 (some e.2)) a)[e.1]! = some e.2) ∧
-      (∀ k, (∀ e ∈ l, e.1 ≠ k) → (l.foldl (fun a e => a.set! e.1 (some e.2)) a)[k]! = a[k]!) ∧
-      (l.foldl (fun a e => a.set! e.1 (some e.2)) a).size = a.size := by
-  induction l generalizing a with
-  | nil => simp
-  | cons x l ih =>
-    simp only [List.map_cons, List.nodup_cons, List.mem_map, not_exists, not_and] at hl
-    obtain ⟨h1, h2, h3⟩ := ih hl.2 (a.set! x.1 (some x.2))
-    simp only [List.foldl_cons, List.mem_cons, forall_eq_or_imp]
-    refine ⟨⟨fun hx => ?_, fun e he hlt => h1 e he (by simpa using hlt)⟩, fun k hk => ?_, by simpa using h3⟩
-    · rw [h2 x.1 fun e he hex => hl.1 e he hex]
-      exact Array.getElem!_set!_self _ _ _ hx
-    · rw [h2 k hk.2, Array.getElem!_set!_ne _ _ _ _ hk.1]
-    -- the size is preserved by `set!`
-
-private theorem getElem!_replicate_none {β : Type} (n k : ℕ) :
-    (Array.replicate n (none : Option β))[k]! = none := by
-  rw [getElem!_def, Array.getElem?_replicate]; split <;> simp_all <;> rfl
+/-- Strictly increasing first components: an earlier position holds a smaller one. -/
+private theorem sorted_lt {pivots : Array (ℕ × ℕ × Option Hex.Groebner.Polynomial)}
+    (hsort : (pivots.toList.map (·.1)).Pairwise (· < ·)) {i j : ℕ} (hij : i < j)
+    (hj : j < pivots.size) : pivots[i]!.1 < pivots[j]!.1 := by
+  have := List.pairwise_iff_getElem.1 hsort i j (by simp; omega) (by simpa using hj) hij
+  simpa [getElem!_pos pivots i (by omega), getElem!_pos pivots j hj] using this
 
 /-- The labelled outcome of a non-duplicate row without a pivot: its stored
 signature represents a syzygy signature. -/
@@ -182,65 +167,130 @@ private theorem classify_spec (hT : TableValid s.table context.variables)
   unfold Signature.F4.classify at h
   simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.sub_zero,
     Nat.add_sub_cancel, Nat.div_one, bind_ok, pure_ok] at h
-  obtain ⟨_, s₁, hsp, at_, s₂, hat, b, s₃, hloop, hres, rfl⟩ := h
+  obtain ⟨_, s₁, hsp, b, s₃, hloop, hres, rfl⟩ := h
   simp only [Prod.mk.injEq] at hres
   obtain ⟨rfl, rfl⟩ := hres
   obtain ⟨-, hs₁⟩ := spend_ok.1 hsp
-  simp only [Array.forIn_pure_yield_eq_foldl] at hat
-  rw [pure_ok] at hat
-  obtain ⟨rfl, rfl⟩ := hat
-  have hnd : (pivots.toList.map (·.1)).Nodup := hsort.imp (fun h => Nat.ne_of_lt h)
-  have hset := foldl_set (pivots.toList.map fun x => (x.1, x.2)) (by simpa [List.map_map]) (Array.replicate rows.size none)
-  simp only [List.foldl_map, List.mem_map, forall_exists_index, and_imp,
-    forall_apply_eq_imp_iff₂, Array.size_replicate] at hset
-  generalize hA : pivots.toList.foldl _ _ = A at hset
-  rw [Array.foldl_toList] at hA
-  rw [hA] at hloop
-  obtain ⟨hA1, hA2, hA3⟩ := hset
-  have hsome : ∀ k v, A[k]! = some v → ∃ e ∈ pivots, e.1 = k ∧ e.2 = v := by
-    intro k v hk
-    by_contra hne
-    have : A[k]! = (Array.replicate rows.size (none : Option (ℕ × Option Hex.Groebner.Polynomial)))[k]! :=
-      hA2 k fun e he hek => hne ⟨e, Array.mem_toList_iff.mp he, hek, by
-        have := hA1 e he (by
-          by_contra hge
-          rw [← hek, getElem!_neg A _ (by omega)] at hk
-          exact absurd hk (by simp))
-        rw [hek] at this; rw [this] at hk; exact Option.some.inj hk⟩
-    rw [hk, getElem!_replicate_none] at this
-    exact absurd this (by simp)
-  have hat : ∀ e ∈ pivots, e.1 < rows.size → A[e.1]! = some e.2 :=
-    fun e he hlt => hA1 e (Array.mem_toList_iff.mpr he) hlt
-  have inv := forIn_inv (fun pref (b : State × Array (Hex.Groebner.Polynomial × Sig)) w =>
+  have hlt := fun {i j : ℕ} (hij : i < j) (hj : j < pivots.size) => sorted_lt hsort hij hj
+  -- every pivot is the entry of some position
+  have hpos : ∀ e ∈ pivots, ∃ i < pivots.size, pivots[i]! = e := fun e he => by
+    obtain ⟨i, hi, rfl⟩ := Array.mem_iff_getElem.1 he
+    exact ⟨i, hi, getElem!_pos pivots i hi⟩
+  have inv := forIn_inv (fun pref b w =>
       w.table = s.table ∧ w.support = s.support ∧ Valid context s.table f lab b.1 ∧
       b.1 = { state with syzygies := b.1.syzygies } ∧
-      (∀ x ∈ b.2, ∃ e ∈ pivots, e.1 < rows.size ∧ rows[e.1]!.duplicate = false ∧
+      (∀ x ∈ b.2.1, ∃ e ∈ pivots, e.1 < rows.size ∧ rows[e.1]!.duplicate = false ∧
         e.2.2 = some x.1 ∧ x.2 = rows[e.1]!.sig) ∧
       (∀ e ∈ pivots, e.1 < pref.length → rows[e.1]!.duplicate = false → ∀ p, e.2.2 = some p →
-        (p, rows[e.1]!.sig) ∈ b.2)) ?_ (init := (state, #[])) (hrun := hloop)
-    (h0 := ⟨by rw [hs₁], by rw [hs₁], hv, rfl, by simp, fun e _ h => absurd h (by simp)⟩)
-  · obtain ⟨h1, h2, h3, h4, h5, h6⟩ := inv
+        (p, rows[e.1]!.sig) ∈ b.2.1) ∧
+      b.2.2 ≤ pivots.size ∧ (∀ i < b.2.2, pivots[i]!.1 < pref.length) ∧
+      (∀ i, b.2.2 ≤ i → i < pivots.size → pref.length ≤ pivots[i]!.1)) ?_ (init := (state, #[], 0))
+    (hrun := hloop)
+    (h0 := ⟨by rw [hs₁], by rw [hs₁], hv, rfl, by simp, fun e _ h => absurd h (by simp),
+      Nat.zero_le _, fun i hi => absurd hi (Nat.not_lt_zero _), fun i _ _ => Nat.zero_le _⟩)
+  · obtain ⟨h1, h2, h3, h4, h5, h6, -⟩ := inv
     simp only [List.length_range'] at h6
     exact ⟨h1, h2, h3, h4, h5, h6⟩
-  rintro pref x suff hxs ⟨st, fr⟩ w res w' ⟨hw1, hw2, hw3, hw4, hw5, hw6⟩ hbody
+  rintro pref x suff hxs ⟨st, fr, nx⟩ w res w' ⟨hw1, hw2, hw3, hw4, hw5, hw6, hn1, hn2, hn3⟩ hbody
   obtain ⟨rfl, hxlt⟩ := range_split hxs
   have hlen : (pref ++ [pref.length]).length = pref.length + 1 := by simp
-  dsimp only at hbody hw3 hw4 hw5 hw6
-  split at hbody
-  · rename_i hdup
-    rw [pure_ok] at hbody
-    obtain ⟨rfl, rfl⟩ := hbody
-    refine ⟨hw1, hw2, hw3, hw4, hw5, fun e he hlt hd p hp => ?_⟩
-    rw [hlen] at hlt
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hlt with hlt | heq
-    · exact hw6 e he hlt hd p hp
-    · rw [heq, hdup] at hd; exact absurd hd (by simp)
-  rename_i hdup
-  simp only [Bool.not_eq_true] at hdup
-  split at hbody
-  · rename_i hnone
+  dsimp only at hbody hw3 hw4 hw5 hw6 hn1 hn2 hn3
+  -- the cursor: whether row `pref.length` has the pivot at `nx`
+  by_cases hhit : nx < pivots.size ∧ pivots[nx]!.1 = pref.length
+  · have hhit' : (decide (nx < pivots.size) && pivots[nx]!.1 == pref.length) = true := by
+      simp only [hhit.1, decide_true, Bool.true_and, beq_iff_eq]; exact hhit.2
+    simp only [hhit', ↓reduceIte] at hbody
+    -- the cursor advances past exactly the pivot of this row
+    have hc1 : nx + 1 ≤ pivots.size := hhit.1
+    have hc2 : ∀ i < nx + 1, pivots[i]!.1 < (pref ++ [pref.length]).length := fun i hi => by
+      rw [hlen]
+      rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hi | rfl
+      · exact Nat.lt_succ_of_lt (hn2 i hi)
+      · omega
+    have hc3 : ∀ i, nx + 1 ≤ i → i < pivots.size → (pref ++ [pref.length]).length ≤ pivots[i]!.1 :=
+      fun i hi hs => by rw [hlen]; have := hlt (show nx < i by omega) hs; omega
+    -- a pivot of this row is the one at the cursor
+    have huniq : ∀ e ∈ pivots, e.1 = pref.length → e = pivots[nx]! := fun e he he1 => by
+      obtain ⟨i, hi, rfl⟩ := hpos e he
+      rcases Nat.lt_trichotomy i nx with h | rfl | h
+      · have := hn2 i h; omega
+      · rfl
+      · have := hlt h hi; omega
+    have hnx : pivots[nx]! ∈ pivots := by
+      rw [getElem!_pos pivots nx hhit.1]; exact Array.getElem_mem _
+    split at hbody
+    · rename_i hdup
+      rw [pure_ok] at hbody
+      obtain ⟨rfl, rfl⟩ := hbody
+      refine ⟨hw1, hw2, hw3, hw4, hw5, fun e he hlt' hd p hp => ?_, hc1, hc2, hc3⟩
+      rw [hlen] at hlt'
+      rcases Nat.lt_succ_iff_lt_or_eq.mp hlt' with hlt' | heq
+      · exact hw6 e he hlt' hd p hp
+      · rw [heq, hdup] at hd; exact absurd hd (by simp)
+    rename_i hdup
+    simp only [Bool.not_eq_true] at hdup
+    simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hbody
+    split at hbody
+    · rename_i p hp
+      rw [pure_ok] at hbody
+      obtain ⟨rfl, rfl⟩ := hbody
+      refine ⟨hw1, hw2, hw3, hw4, fun y hy => ?_, fun e' he' hlt' hd p' hp' => ?_, hc1, hc2, hc3⟩
+      · rcases Array.mem_push.mp hy with hy | rfl
+        · exact hw5 y hy
+        · exact ⟨pivots[nx]!, hnx, hhit.2 ▸ hxlt, hhit.2 ▸ hdup, hp, by rw [hhit.2]⟩
+      · rw [hlen] at hlt'
+        rcases Nat.lt_succ_iff_lt_or_eq.mp hlt' with hlt' | heq
+        · exact Array.mem_push_of_mem _ (hw6 e' he' hlt' hd p' hp')
+        · rw [huniq e' he' heq] at hp'
+          rw [hp] at hp'
+          obtain rfl := Option.some.inj hp'
+          rw [heq]; exact Array.mem_push_self
+    · rename_i hp
+      rw [pure_ok] at hbody
+      obtain ⟨rfl, rfl⟩ := hbody
+      refine ⟨hw1, hw2, hw3, hw4, hw5, fun e' he' hlt' hd p' hp' => ?_, hc1, hc2, hc3⟩
+      rw [hlen] at hlt'
+      rcases Nat.lt_succ_iff_lt_or_eq.mp hlt' with hlt' | heq
+      · exact hw6 e' he' hlt' hd p' hp'
+      · rw [huniq e' he' heq] at hp'
+        exact absurd hp' (hp p')
+  · have hhit' : (decide (nx < pivots.size) && pivots[nx]!.1 == pref.length) = false := by
+      by_cases h1 : nx < pivots.size
+      · have h2 : ¬ pivots[nx]!.1 = pref.length := fun h2 => hhit ⟨h1, h2⟩
+        simp only [h1, decide_true, Bool.true_and, beq_eq_false_iff_ne, ne_eq]; exact h2
+      · simp [h1]
+    simp only [hhit', Bool.false_eq_true, ↓reduceIte] at hbody
+    -- no pivot belongs to this row, and the cursor stays
+    have hc3 : ∀ i, nx ≤ i → i < pivots.size → (pref ++ [pref.length]).length ≤ pivots[i]!.1 :=
+      fun i hi hs => by
+        rw [hlen]
+        rcases Nat.lt_or_ge nx i with h | h
+        · have h0 := hn3 nx (Nat.le_refl _) (by omega)
+          have := hlt h hs
+          omega
+        · obtain rfl : i = nx := by omega
+          have h0 := hn3 i (Nat.le_refl _) hs
+          have h2 : ¬ pivots[i]!.1 = pref.length := fun h2 => hhit ⟨hs, h2⟩
+          omega
+    have hc2 : ∀ i < nx, pivots[i]!.1 < (pref ++ [pref.length]).length :=
+      fun i hi => by rw [hlen]; exact Nat.lt_succ_of_lt (hn2 i hi)
     have hno : ∀ e ∈ pivots, e.1 ≠ pref.length := fun e he heq => by
-      have := hat e he (heq ▸ hxlt); rw [heq, hnone] at this; exact absurd this (by simp)
+      obtain ⟨i, hi, rfl⟩ := hpos e he
+      rcases Nat.lt_or_ge i nx with h | h
+      · have := hn2 i h; omega
+      · have := hc3 i h hi; rw [hlen] at this; omega
+    split at hbody
+    · rename_i hdup
+      rw [pure_ok] at hbody
+      obtain ⟨rfl, rfl⟩ := hbody
+      refine ⟨hw1, hw2, hw3, hw4, hw5, fun e he hlt' hd p hp => ?_, hn1, hc2, hc3⟩
+      rw [hlen] at hlt'
+      rcases Nat.lt_succ_iff_lt_or_eq.mp hlt' with hlt' | heq
+      · exact hw6 e he hlt' hd p hp
+      · exact absurd heq (hno e he)
+    rename_i hdup
+    simp only [Bool.not_eq_true] at hdup
+    simp only [Bool.not_false, ↓reduceIte] at hbody
     obtain ⟨t, ht, hsyz⟩ := hzero pref.length hxlt hdup hno
     obtain ⟨_, w₁, hb, h⟩ := bind_ok.1 hbody
     simp only [Signature.F4.bump, modify_ok] at hb
@@ -260,37 +310,11 @@ private theorem classify_spec (hT : TableValid s.table context.variables)
       rw [ht.2, hw1, ← mono_apply]
     obtain ⟨hv', hst'⟩ := hw3.addSyzygy hqv hsyz hadd
     obtain ⟨hf1, hf2⟩ := addSyzygy_frame' hadd
-    refine ⟨hf1.trans hw1, hf2.trans hw2, hv', ?_, hw5, fun e he hlt hd p hp => ?_⟩
+    refine ⟨hf1.trans hw1, hf2.trans hw2, hv', ?_, hw5, fun e he hlt' hd p hp => ?_, hn1, hc2, hc3⟩
     · rw [hst', hw4]
-    · rw [hlen] at hlt
-      rcases Nat.lt_succ_iff_lt_or_eq.mp hlt with hlt | heq
-      · exact hw6 e he hlt hd p hp
+    · rw [hlen] at hlt'
+      rcases Nat.lt_succ_iff_lt_or_eq.mp hlt' with hlt' | heq
+      · exact hw6 e he hlt' hd p hp
       · exact absurd heq (hno e he)
-  · rename_i fst p hp
-    rw [pure_ok] at hbody
-    obtain ⟨rfl, rfl⟩ := hbody
-    obtain ⟨e, he, he1, he2⟩ := hsome _ _ hp
-    refine ⟨hw1, hw2, hw3, hw4, fun y hy => ?_, fun e' he' hlt hd p' hp' => ?_⟩
-    · rcases Array.mem_push.mp hy with hy | rfl
-      · exact hw5 y hy
-      · exact ⟨e, he, he1 ▸ hxlt, he1 ▸ hdup, by rw [he2], by rw [he1]⟩
-    · rw [hlen] at hlt
-      rcases Nat.lt_succ_iff_lt_or_eq.mp hlt with hlt | heq
-      · exact Array.mem_push_of_mem _ (hw6 e' he' hlt hd p' hp')
-      · have h2 : e'.2 = (fst, some p) :=
-          Option.some.inj ((hat e' he' (heq ▸ hxlt)).symm.trans (heq ▸ hp))
-        have hpp : p' = p := by
-          rw [h2] at hp'; exact (Option.some.inj hp').symm
-        rw [heq, hpp]; exact Array.mem_push_self
-  · rename_i fst hp
-    rw [pure_ok] at hbody
-    obtain ⟨rfl, rfl⟩ := hbody
-    refine ⟨hw1, hw2, hw3, hw4, hw5, fun e' he' hlt hd p' hp' => ?_⟩
-    rw [hlen] at hlt
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hlt with hlt | heq
-    · exact hw6 e' he' hlt hd p' hp'
-    · have h2 : e'.2 = (fst, none) :=
-        Option.some.inj ((hat e' he' (heq ▸ hxlt)).symm.trans (heq ▸ hp))
-      rw [h2] at hp'; exact absurd hp' (by simp)
 
 end HexGroebnerTheory.Refines.Signature

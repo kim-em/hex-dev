@@ -478,6 +478,61 @@ def queueSupport (limits : Limits) (support : ByteArray) : Computation Unit := d
         Native.Support.queue count.toUInt64 support start terms bits queue
       else Native.Support.queuePortable count.toUInt64 support start terms bits queue
 
+/-- One `queueSupport` slice of `terms` identifiers from the start of `support`,
+with no bitmap growth, on an owned workspace: no closure, and the support
+buffers are moved through the native queue. -/
+@[noinline] def queueSlice (native : Bool) (count : Nat) (support : @& ByteArray) (terms : Nat)
+    (s : Workspace) : Except ComputeError Unit × Workspace :=
+  match s with
+  | ⟨table, statistics, ⟨bits, queue⟩⟩ =>
+    let result := if native then Native.Support.queue count.toUInt64 support 0 terms bits queue
+      else Native.Support.queuePortable count.toUInt64 support 0 terms bits queue
+    match result with
+    | some (bits, queue) => (.ok (), ⟨table, statistics, ⟨bits, queue⟩⟩)
+    | none => (.error (.representation .index), ⟨table, statistics, .empty⟩)
+
+/-- Compiled `queueSupport` (`queueSupport_eq_queueSupportFast`): a nonempty
+support of at most one slice that needs no bitmap growth is queued by
+`queueSlice`. -/
+@[inline] def queueSupportFast (limits : Limits) (support : ByteArray) : Computation Unit :=
+  ExceptT.mk fun s =>
+    let count := s.table.count
+    if support.size % 4 == 0 && !support.isEmpty && support.size / 4 ≤ 4096 &&
+        (count + 7) / 8 < USize.size && (count + 7) / 8 ≤ s.support.bits.size then
+      queueSlice limits.nativeMonomials count support (support.size / 4) s
+    else (queueSupport limits support).run s
+
+private theorem run_bind' {α β : Type} (x : Computation α) (f : α → Computation β) (s : Workspace) :
+    ExceptT.run (x >>= f) s = match ExceptT.run x s with
+      | (.ok a, s') => ExceptT.run (f a) s'
+      | (.error e, s') => (.error e, s') :=
+  run_bind x f s
+
+private theorem run_get' (s : Workspace) : ExceptT.run (get : Computation Workspace) s = (.ok s, s) := rfl
+
+private theorem run_mk' {α : Type} (f : Workspace → Except ComputeError α × Workspace) (s : Workspace) :
+    ExceptT.run (ExceptT.mk f : Computation α) s = f s := rfl
+
+@[csimp] theorem queueSupport_eq_queueSupportFast : @queueSupport = @queueSupportFast := by
+  funext limits support s
+  show (queueSupport limits support).run.run s = (queueSupportFast limits support).run.run s
+  simp only [queueSupportFast, ExceptT.run_mk, StateT.run]
+  split
+  · rename_i h
+    simp only [Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true', decide_eq_true_eq] at h
+    obtain ⟨⟨⟨⟨h4, hne⟩, hn⟩, hus⟩, hbits⟩ := h
+    obtain ⟨table, statistics, ⟨bits, queue⟩⟩ := s
+    simp only at hbits hus
+    have hpos : 0 < support.size := by
+      simp only [ByteArray.isEmpty, beq_eq_false_iff_ne, ne_eq] at hne; omega
+    have hn1 : (support.size / 4 + 4095) / 4096 = 1 := by omega
+    have hmin : min 4096 (support.size / 4) = support.size / 4 := by omega
+    unfold queueSupport
+    simp [run_bind', run_get', run_mk', h4, hne, hn1, hmin, Nat.not_le.mpr hus,
+      Nat.not_lt.mpr hbits, supportStep, queueSlice]
+    rfl
+  · rfl
+
 @[inline] private def tableError : MonomialError → ComputeError
   | .work => .exhausted .work
   | .monomials => .exhausted .monomials

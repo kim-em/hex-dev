@@ -251,8 +251,8 @@ theorem grow {limits : Limits} {state st₁ st₂ st₃ : State}
 /-- The matrix of a round's rows, as `round` passes it to the ordered elimination. -/
 private def matrix (R : Hex.Groebner.Signature.Round) : SymbolicMatrix :=
   { columns := R.columns
-    reducers := R.rows.zipIdx.map fun x =>
-      { basis := x.1.source, multiplier := x.1.multiplier, polynomial := x.1.polynomial, sugar := x.2 }
+    reducers := R.rows.mapIdx fun i r =>
+      { basis := r.source, multiplier := r.multiplier, polynomial := r.polynomial, sugar := i }
     targets := #[], cache := R.cache }
 
 /-- The row modes of a round, as `round` passes them to the ordered elimination. -/

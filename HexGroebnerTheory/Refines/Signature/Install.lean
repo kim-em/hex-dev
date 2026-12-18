@@ -557,17 +557,60 @@ def Pending.add (arity : Nat) (plan : Install) (e : Hex.Groebner.Signature.Pendi
   { e with index := e.index ++ plan.pendingIndex.extract (4 * k) (4 * k + 4)
            exps := e.exps ++ plan.pendingExps.extract (4 * arity * k) (4 * arity * k + 4 * arity) }
 
+/-- Entry `a` of `plan` appended to the pending class `e` by `copySlice`, as
+`State.install` appends it. -/
+def Pending.copy (arity : Nat) (plan : Install) (a : Nat) (e : Hex.Groebner.Signature.Pending) :
+    Hex.Groebner.Signature.Pending :=
+  { e with index := plan.pendingIndex.copySlice (4 * a) e.index e.index.size 4 false
+           exps := plan.pendingExps.copySlice (4 * arity * a) e.exps e.exps.size (4 * arity) false }
+
 /-- One step of the queueing loop of `State.install`: entry `a` of `plan` joins
-the class of its degree. -/
+the class of its degree, modified in place when the class exists. -/
 def enqueue (arity : Nat) (plan : Install) (b : Std.TreeMap Nat Hex.Groebner.Signature.Pending)
     (a : Nat) : Std.TreeMap Nat Hex.Groebner.Signature.Pending :=
-  (b.erase (degree arity plan.pendingExps a)).insert (degree arity plan.pendingExps a)
-    { index := plan.pendingIndex.copySlice (4 * a) (b.getD (degree arity plan.pendingExps a) {}).index
-        (b.getD (degree arity plan.pendingExps a) {}).index.size 4 false
-      exps := plan.pendingExps.copySlice (4 * arity * a)
-        (b.getD (degree arity plan.pendingExps a) {}).exps
-        (b.getD (degree arity plan.pendingExps a) {}).exps.size (4 * arity) false
-      sigs := (b.getD (degree arity plan.pendingExps a) {}).sigs }
+  if degree arity plan.pendingExps a ∈ b then
+    b.modify (degree arity plan.pendingExps a) (Pending.copy arity plan a)
+  else b.insert (degree arity plan.pendingExps a) (Pending.copy arity plan a {})
+
+/-- One `enqueue` step changes only the class of the entry's degree, which gains
+the entry, and adds that class when it was absent. -/
+theorem enqueue_getD (arity : Nat) (plan : Install) (q : Std.TreeMap Nat Hex.Groebner.Signature.Pending)
+    (k d : Nat) :
+    (enqueue arity plan q k).getD d {} =
+        (if degree arity plan.pendingExps k = d then Pending.copy arity plan k (q.getD d {})
+          else q.getD d {}) ∧
+      (d ∈ enqueue arity plan q k ↔ d ∈ q ∨ degree arity plan.pendingExps k = d) := by
+  unfold enqueue
+  split
+  · rename_i hm
+    refine ⟨?_, ?_⟩
+    · rw [Std.TreeMap.getD_modify]
+      by_cases hk : degree arity plan.pendingExps k = d
+      · subst hk
+        simp only [Nat.compare_eq_eq, ↓reduceIte]
+        rw [Std.TreeMap.getElem?_eq_some_getD (fallback := {}) hm]
+        rfl
+      · simp [hk]
+    · rw [Std.TreeMap.mem_modify]
+      by_cases hk : degree arity plan.pendingExps k = d
+      · subst hk; simp [hm]
+      · simp [hk]
+  · rename_i hm
+    refine ⟨?_, ?_⟩
+    · rw [Std.TreeMap.getD_insert]
+      by_cases hk : degree arity plan.pendingExps k = d
+      · subst hk
+        simp [Std.TreeMap.getD_eq_fallback hm]
+      · simp [hk]
+    · rw [Std.TreeMap.mem_insert]
+      simp only [Nat.compare_eq_eq]
+      constructor
+      · rintro (h | h)
+        · exact .inr h
+        · exact .inl h
+      · rintro (h | h)
+        · exact .inr h
+        · exact .inl h
 
 /-- The queueing loop of `State.install` over the entries `ks`: each degree class
 gains, in order, the entries of its degree. -/
@@ -581,17 +624,16 @@ theorem queue_fold (arity : Nat) (plan : Install) (ks : List Nat)
   | cons k ks ih =>
     simp only [List.foldl_cons]
     obtain ⟨h1, h2⟩ := ih (enqueue arity plan q k)
+    obtain ⟨e1, e2⟩ := enqueue_getD arity plan q k d
     refine ⟨h1.trans ?_, h2.trans ?_⟩
-    · rw [enqueue, Std.TreeMap.getD_insert, Std.TreeMap.getD_erase]
+    · rw [e1]
       by_cases hk : degree arity plan.pendingExps k = d
-      · simp only [hk, Nat.compare_eq_eq, ↓reduceIte, List.filter_cons, decide_true,
-          List.foldl_cons]
+      · simp only [hk, ↓reduceIte, List.filter_cons, decide_true, List.foldl_cons]
         congr 1
-        simp only [Pending.add, copySlice_end, Nat.add_comm (4 * k), Nat.add_comm (4 * arity * k)]
-      · simp only [hk, Nat.compare_eq_eq, ↓reduceIte, List.filter_cons, decide_false,
-          Bool.false_eq_true]
-    · rw [enqueue, Std.TreeMap.mem_insert, Std.TreeMap.mem_erase]
-      simp only [Nat.compare_eq_eq, ne_eq]
+        simp only [Pending.copy, Pending.add, copySlice_end, Nat.add_comm (4 * k),
+          Nat.add_comm (4 * arity * k)]
+      · simp only [hk, ↓reduceIte, List.filter_cons, decide_false, Bool.false_eq_true]
+    · rw [e2]
       by_cases hk : degree arity plan.pendingExps k = d
       · simp [hk]
       · simp [hk]
@@ -646,7 +688,7 @@ theorem State.install_spec {context : Context} {limits : Limits}
   subst hb
   refine ⟨hst, (Normalize.allocate_ok hal).1, ?_⟩
   simp only [degree_eq, List.range_eq_range']
-  rfl
+  congr 2
 
 theorem Pending.add_sigs (arity : Nat) (plan : Install) (e : Hex.Groebner.Signature.Pending)
     (ks : List Nat) : (ks.foldl (Pending.add arity plan) e).sigs = e.sigs := by

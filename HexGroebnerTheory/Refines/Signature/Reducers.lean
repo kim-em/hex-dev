@@ -753,8 +753,12 @@ theorem findAll_spec {context : Context} {limits : Limits} {R : Hex.Groebner.Sig
         mono s.table context.variables (Native.read queries 4 (4 * j))) (R.leads.size / 4) k ∧
       r[j]! = if k = 0 then none else some R.elements[k - 1]! := by
   unfold Hex.Groebner.Signature.Reducers.findAll at h
-  simp only [bind_ok, get_ok] at h
-  obtain ⟨_, _, ⟨rfl, rfl⟩, h⟩ := h
+  obtain ⟨found₀, s₁, hfp, h⟩ := bind_ok.1 h
+  rw [pure_ok] at h
+  obtain ⟨rfl, rfl⟩ := h
+  unfold Hex.Groebner.Signature.Reducers.findPacked at hfp
+  simp only [bind_ok, get_ok] at hfp
+  obtain ⟨_, _, ⟨rfl, rfl⟩, h⟩ := hfp
   generalize hres : (if (limits.nativeRows && decide (0 < context.variables) &&
       decide (context.variables ≤ maxArity)) = true then
       Native.Signature.reducers s.table.width.bytes.toUInt8 context.variables s.table.exponents R.leads queries
@@ -780,7 +784,8 @@ theorem findAll_spec {context : Context} {limits : Limits} {R : Hex.Groebner.Sig
     rw [Scan.bytes_toUInt8] at this
     simpa only [divides_iff_mono s.table hT] using this
   · simp only [Array.getElem!_eq_getD, Array.getD_eq_getD_getElem?, Array.getElem?_map,
-      Array.getElem?_range, hj, ite_true, Option.map_some, Option.getD_some]
+      Array.getElem?_range, hj, ite_true, Option.map_some, Option.getD_some,
+      Hex.Groebner.Signature.Reducers.entry]
     rw [read_toNat]
     simp only [Width.bytes, Nat.mul_comm j 4, beq_iff_eq]
 
@@ -888,6 +893,31 @@ theorem findAll_wave {context : Context} {limits : Limits} {state : Hex.Groebner
     change Native.read (wave.foldl push32 ByteArray.empty) 4 (4 * j) = _
     rw [this, Nat.mod_eq_of_lt (hw j hj)]
   rwa [e] at this
+
+/-- `prepare`'s batch lookup through the packed result: `findPacked` on the
+packed wave names, for each monomial, an element of least rank among those whose
+leading monomial divides it (`Reducers.entry`). -/
+theorem findPacked_wave {context : Context} {limits : Limits} {state : Hex.Groebner.Signature.State}
+    {R : Hex.Groebner.Signature.Reducers} {wave : Array Nat} {s₀ s₁ s s' : Workspace}
+    {found : ByteArray}
+    (hb : (Hex.Groebner.Signature.Reducers.build context limits state).run.run s₀ = (.ok R, s₁))
+    (hT : s.table.arity = context.variables) (hw : ∀ j < wave.size, wave[j]! < 2 ^ 32)
+    (h : (Hex.Groebner.Signature.Reducers.findPacked context limits R
+      (wave.foldl push32 {})).run.run s = (.ok found, s')) :
+    WorkOnly s s' ∧ ∀ j < wave.size,
+      Least state s.table context.variables wave[j]! (R.entry found j) := by
+  have hall : (Hex.Groebner.Signature.Reducers.findAll context limits R
+      (wave.foldl push32 {})).run.run s =
+        (.ok ((Array.range ((wave.foldl push32 {}).size / 4)).map (R.entry found)), s') := by
+    unfold Hex.Groebner.Signature.Reducers.findAll
+    exact bind_ok.2 ⟨found, s', h, pure_ok.2 ⟨rfl, rfl⟩⟩
+  obtain ⟨ht, hr, hl⟩ := findAll_wave hb hT hw hall
+  refine ⟨ht, fun j hj => ?_⟩
+  have := hl j hj
+  have hj' : j < ((Array.range ((wave.foldl push32 {}).size / 4)).map (R.entry found)).size := by
+    rw [hr]; exact hj
+  rwa [getElem!_pos ((Array.range ((wave.foldl push32 {}).size / 4)).map (R.entry found)) j hj',
+    Array.getElem_map, Array.getElem_range] at this
 
 /-- `Reducers.find` returns an element of least rank among those whose leading
 monomial divides `monomial`, or `none` when no element's does. -/
