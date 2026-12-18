@@ -533,9 +533,11 @@ These need raised `maxHeartbeats` and `maxRecDepth`
 syntax and the registered bounds before any search. An explicit equality witness
 always keeps direct containment. Otherwise cells are used for an atom of degree
 above two, a quadratic existential whose matrix has a nonlinear
-equation or disequation atom and a source equation, not necessarily the same
-one, that does not hold definitionally at its designated registered witness
-(with no designated witness, the nonlinear atom alone suffices), and a quadratic existential
+equation or disequation atom and a source equation `a = b` in the bound
+variable, not necessarily the same one and found through `¬`, `∧`, `∨`, `↔`
+and nondependent implications, whose sides are not definitionally equal at
+reducible transparency at its designated registered witness (with no
+designated witness, the nonlinear atom alone suffices), and a quadratic existential
 refuted at that witness, either by the bounds (`∃ x, x ^ 2 < π - 3`) or by a
 strict inequality whose sides agree definitionally there (`∃ x, x ^ 2 < π ^ 2`),
 and a universal goal whose normalized matrix has exactly one atom occurrence,
