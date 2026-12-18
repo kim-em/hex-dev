@@ -97,6 +97,13 @@ private def sample (i : Fin 3) : Rat := (#[1 / 2, 1, -1] : Array Rat)[i.val]!
 #guard (f.toKernel.validate.map (fun p => p.evalRat sample)) == some true
 #guard (({ arity := 3, body := .tt } : Kernel.QF).validate.map (fun p => p.evalRat sample)) ==
   some true
+-- Compiled validation rejects an exponent list longer than the arity after at
+-- most arity + 1 cells. Deciding it by reduction therefore touches three cells
+-- of this 10⁷-entry list; the whole-length check of the reference instance
+-- `instDecidableValid` exceeds the maximum recursion depth on the same input.
+private def longBody : Kernel.Body := .atom [(List.replicate 10000000 0, 1)] .gt
+set_option maxHeartbeats 1000 in
+example : (Kernel.decideValidFast 2 longBody).decide = false := by decide
 -- List evaluation powers by repeated squaring, so 2^40-sized exponents are cheap:
 -- `x^(2^40) - 1 = 0` at `x = 1`, and `x^(2^40 + 1) + 1 = 0` at `x = -1`.
 #guard (Kernel.Body.atom [([2 ^ 40], 1), ([0], -1)] .eq).evalRat [1]

@@ -43,9 +43,26 @@ instance instDecidableValid (n : Nat) (p : Body) : Decidable (p.Valid n) :=
     letI := instDecidableValid n q
     inferInstanceAs (Decidable (p.Valid n ∧ q.Valid n))
 
-/-- Compiled validity: a failing left branch decides without visiting the right. -/
+/-- Whether `l` has exactly `n` entries, reading at most `n + 1` cells. -/
+def hasLength : List α → Nat → Bool
+  | [], n => n == 0
+  | _ :: _, 0 => false
+  | _ :: l, n + 1 => hasLength l n
+
+theorem hasLength_iff : ∀ (l : List α) (n : Nat), hasLength l n = true ↔ l.length = n
+  | [], n => by cases n <;> simp [hasLength]
+  | _ :: _, 0 => by simp [hasLength]
+  | _ :: l, n + 1 => by simp [hasLength, hasLength_iff l n]
+
+/-- Compiled validity: each exponent list is checked against the arity by
+`hasLength`, so a malformed list is rejected after at most `n + 1` cells, and
+a failing left branch decides without visiting the right. -/
 def decideValidFast (n : Nat) : (p : Body) → Decidable (p.Valid n)
-  | .atom ts _ => inferInstanceAs (Decidable (∀ t ∈ ts, t.1.length = n))
+  | .atom ts _ =>
+    if h : ts.all (fun t => hasLength t.1 n) then
+      isTrue fun t ht => (hasLength_iff _ _).1 (List.all_eq_true.1 h t ht)
+    else
+      isFalse fun hv => h (List.all_eq_true.2 fun t ht => (hasLength_iff _ _).2 (hv t ht))
   | .tt | .ff => isTrue trivial
   | .not p => decideValidFast n p
   | .and p q =>
