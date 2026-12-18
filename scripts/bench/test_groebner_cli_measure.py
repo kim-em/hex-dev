@@ -322,3 +322,115 @@ class RecordedOutputTests(unittest.TestCase):
                     basis, _ = c.msolve_compact(path, entry["variables"], entry["p"])
                 self.assertIsInstance(basis, c.CompactBasis, name)
                 self.assertEqual((basis_digest(basis), len(basis)), (entry["sha256"], entry["polynomials"]), name)
+
+
+class CaptureTests(unittest.TestCase):
+    """Outputs read from pipes are the files the processes would have written."""
+
+    def test_pipe_keeps_the_whole_output(self):
+        import hashlib, os, threading
+        from scripts.bench.groebner_cli_measure import capture_pipe
+        data = ("0123456789abc\r\n" * 300000 + "é\r").encode()
+        with tempfile.TemporaryDirectory() as d:
+            stops = []
+            capture, write = capture_pipe(Path(d) / "out.stdout", 1 << 30, lambda: stops.append(1))
+            def writer():
+                with os.fdopen(write, "wb") as stream:
+                    for i in range(0, len(data), 4099):
+                        stream.write(data[i:i + 4099])
+            threading.Thread(target=writer).start()
+            capture.thread.join()
+            self.assertEqual((capture.size, capture.capped, stops), (len(data), False, []))
+            self.assertEqual(capture.sha256(), hashlib.sha256(data).hexdigest())
+            capture.write()
+            self.assertEqual(capture.path.read_bytes(), data)
+            with capture.text() as text:
+                self.assertEqual(text.read(), capture.path.read_text())
+
+    def test_fifo_sees_every_open_and_ends_without_one(self):
+        import os, subprocess
+        from scripts.bench.groebner_cli_measure import capture_fifo
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "out.basis"
+            for script, expected in [('printf ab > "$0"; printf cd >> "$0"', b"abcd"), ("true", b"")]:
+                capture, keeper = capture_fifo(path, 1 << 20, lambda: None)
+                subprocess.run(["sh", "-c", script, str(path)], check=True, timeout=30)
+                os.close(keeper)
+                capture.thread.join(30)
+                self.assertFalse(capture.thread.is_alive())
+                self.assertEqual(capture.buffer.getvalue(), expected)
+                path.unlink()
+
+    def test_output_limit_matches_the_file_limit(self):
+        """The cap stops a writer as RLIMIT_FSIZE does: same GNU-time status, same kept bytes."""
+        import resource, shutil, signal, subprocess
+        from scripts.bench.groebner_cli_measure import capture_pipe, stop_child
+        gnu_time, yes = shutil.which("time"), shutil.which("yes")
+        if not gnu_time or not yes:
+            self.skipTest("needs GNU time and yes")
+        cap = 300_000
+        with tempfile.TemporaryDirectory() as d:
+            command = [gnu_time, "-f", "%M", "-o", str(Path(d) / "rss"), yes, "0123456789"]
+            def limited():
+                resource.setrlimit(resource.RLIMIT_FSIZE, (cap, cap))
+                resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+            with (Path(d) / "file.stdout").open("wb") as stdout:
+                filed = subprocess.run(command, stdout=stdout, preexec_fn=limited, timeout=60)
+            def no_core():
+                resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+            pid = {}
+            capture, write = capture_pipe(Path(d) / "pipe.stdout", cap, lambda: stop_child(pid["pid"]))
+            proc = subprocess.Popen(command, stdout=write, preexec_fn=no_core)
+            pid["pid"] = proc.pid
+            import os
+            os.close(write)
+            proc.wait(60)
+            capture.thread.join(60)
+            self.assertEqual(filed.returncode, 128 + signal.SIGXFSZ)
+            self.assertEqual(proc.returncode, filed.returncode)
+            self.assertTrue(capture.capped)
+            self.assertEqual(capture.buffer.getvalue(), (Path(d) / "file.stdout").read_bytes())
+
+    def test_recorded_digests_replace_earlier_ones(self):
+        from scripts.bench import groebner_comparator_capsule as packer
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            packer.record_omitted(root, [(root / "a/x.stdout", "1" * 64), (root / "b.basis", "2" * 64)])
+            packer.record_omitted(root, [(root / "a/x.stdout", "3" * 64)])
+            self.assertEqual((root / packer.OMITTED).read_text(),
+                             f"{'2' * 64}  b.basis\n{'3' * 64}  a/x.stdout\n")
+
+
+class DiagnosticsTests(unittest.TestCase):
+    def test_schedstat_of_the_wrapped_process(self):
+        import shutil, subprocess, time
+        from scripts.bench.groebner_cli_measure import schedstat
+        gnu_time = shutil.which("time")
+        if not gnu_time:
+            self.skipTest("needs GNU time")
+        with tempfile.TemporaryDirectory() as d:
+            proc = subprocess.Popen([gnu_time, "-f", "%M", "-o", str(Path(d) / "rss"), "sh", "-c",
+                                     "i=0; while [ $i -lt 200000 ]; do i=$((i+1)); done; sleep 30"],
+                                    start_new_session=True)
+            try:
+                sample = None
+                for _ in range(100):
+                    sample = schedstat(proc.pid)
+                    if sample and sample[0] > 0:
+                        break
+                    time.sleep(0.05)
+                self.assertEqual(len(sample), 3)
+                self.assertGreater(sample[0], 0)
+            finally:
+                import os, signal
+                os.killpg(proc.pid, signal.SIGKILL)
+                proc.wait()
+            self.assertIsNone(schedstat(proc.pid))
+
+    def test_cgroup_counters(self):
+        from scripts.bench.groebner_cli_measure import cgroup_cpu
+        counters = cgroup_cpu()
+        if counters is None:
+            self.skipTest("no cgroup v2 cpu.stat")
+        self.assertIn("usage_usec", counters)
+        self.assertTrue(all(isinstance(v, int) for v in counters.values()))

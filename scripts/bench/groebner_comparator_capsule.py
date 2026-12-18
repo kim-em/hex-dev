@@ -35,28 +35,45 @@ MAX_OUTPUT = 64 * 1024  # default --max-output: larger outputs are hashed, then 
 OMITTED = ".omitted-outputs.sha256"
 
 
+def record_omitted(directory, entries):
+    """Add `(path, sha256)` digests of outputs under `directory` that a capsule
+    omits to `directory`'s sidecar, replacing an earlier digest of the same path.
+    The packer folds sidecars into `omitted-outputs.sha256`."""
+    directory = Path(directory)
+    if not entries:
+        return
+    side = directory / OMITTED
+    lines = {}
+    for line in (side.read_text().splitlines() if side.exists() else []):
+        lines[line.split("  ", 1)[1]] = line
+    for path, digest in entries:
+        name = str(Path(path).relative_to(directory))
+        lines[name] = f"{digest}  {name}"
+    temporary = side.with_name(side.name + ".tmp")
+    temporary.write_text("\n".join(sorted(lines.values())) + "\n")
+    temporary.replace(side)
+
+
+def omitted(path, size):
+    """Whether a capsule omits an output at `path` of `size` bytes."""
+    return Path(path).suffix in OUTPUTS and size > MAX_OUTPUT
+
+
 def omit(directory, paths):
     """Hash, then delete, the outputs among `paths` (files under `directory`)
     that a capsule omits: the packer's suffixes, over its default size limit.
     The digests go to `directory`'s sidecar before any output is removed; the
     packer folds sidecars into `omitted-outputs.sha256`, so the capsule is the
     same as when it hashes the outputs itself."""
-    directory = Path(directory)
     found = []
     for path in sorted(Path(p) for p in paths):
-        if path.suffix in OUTPUTS and path.is_file() and path.stat().st_size > MAX_OUTPUT:
+        if path.is_file() and omitted(path, path.stat().st_size):
             digest = hashlib.sha256()
             with path.open("rb") as stream:
                 for chunk in iter(lambda: stream.read(1 << 20), b""):
                     digest.update(chunk)
-            found.append((path, f"{digest.hexdigest()}  {path.relative_to(directory)}"))
-    if not found:
-        return
-    side = directory / OMITTED
-    lines = side.read_text().splitlines() if side.exists() else []
-    temporary = side.with_name(side.name + ".tmp")
-    temporary.write_text("\n".join(sorted(set(lines + [line for _, line in found]))) + "\n")
-    temporary.replace(side)
+            found.append((path, digest.hexdigest()))
+    record_omitted(directory, found)
     for path, _ in found:
         path.unlink()
 
