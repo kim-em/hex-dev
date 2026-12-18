@@ -152,6 +152,59 @@ private meta def identifyBase (source : Expr)
     cache.modify (·.insert source authenticated)
   return authenticated
 
+/-- `Real.sqrt` of a nonpositive authenticated base is zero
+(`Real.sqrt_eq_zero_of_nonpos`). The sign is a checked literal sign of the base's
+selected generator, and the zero is authenticated as `base * 0`, so the base's
+original divisor obligations are retained. -/
+private meta def sqrtZero (source base : Expr) (authenticated : Identity)
+    (prepareBase : Expr → MetaM (Except Hex.RealFormula.Reify.Error Coefficients.Coordinates))
+    (degreeLimit : Nat) (cache : Option (IO.Ref (ExprMap Identity))) :
+    ExceptT Hex.RealFormula.Reify.Error MetaM Identity := do
+  let p := authenticated.value.toAlgebraic.p
+  let s := authenticated.value.toAlgebraic.rep.1.square
+  let fail {α : Type} (reason : String) : ExceptT Hex.RealFormula.Reify.Error MetaM α :=
+    throwThe Hex.RealFormula.Reify.Error (.providerFailure (.internal reason) #[])
+  if hw : atomWitness p s then
+    if hp : (mahlerPrec p : Int) ≤ s.prec then
+      let v := PolyQuot.ofSquare p s (DensePoly.ofList [0, 1]) hw hp
+      let some table := FieldBuild.buildTable p s hw hp [v] |
+        fail "nonpositive base sign production failed"
+      unless CommonPresentation.checkNonpos table v do
+        fail "square-root base has no nonpositive sign"
+      let witnessArgs := (← inferType authenticated.witness).getAppArgs
+      unless witnessArgs.size == 2 do fail "authenticated base has no literal witness"
+      let pe : Q(ZPoly) := witnessArgs[0]!
+      let se : Q(DyadicSquare) := witnessArgs[1]!
+      let hwe := authenticated.witness
+      let hpe := authenticated.precision
+      let root ← mkAppM ``SimpleRoot.ofSquare #[pe, se, hwe, hpe]
+      let tableExpr ← FieldLiteral.signTableExpr pe root table
+      let ve ← FieldLiteral.fieldExpr pe root v
+      let checked ← kernelDecide
+        (← mkEq (← mkAppM ``Field.checkSignTable #[pe, se, hwe, hpe, tableExpr]) q(true))
+      let accepted ← mkDecideProof
+        (← mkEq (← mkAppM ``CommonPresentation.checkNonpos #[tableExpr, ve]) q(true))
+      let hre ← mkAppM ``CommonPresentation.signTable_real #[hwe, hpe, tableExpr, checked]
+      let generator ← mkAppM ``CommonPresentation.literalGenerator #[hwe, hpe, hre]
+      -- The literal `ve` is the reduced generator; the kernel checks this in `checkProof`.
+      let identity := mkApp6 (mkConst ``Eq.trans [1]) (mkConst ``Real)
+        (← mkAppM ``Field.value #[← mkAppM ``Field.literalRep #[pe, se, hwe, hpe], ve])
+        (← mkAppM ``Complex.re #[← mkAppM ``HexRootsTheory.RefinedIsolation.root
+          #[← mkAppM ``Field.literalRep #[pe, se, hwe, hpe]]])
+        base generator authenticated.proof
+      let vanish := mkAppN (mkConst ``CommonPresentation.sqrt_eq_zero_of_checkNonpos)
+        #[pe, se, hwe, hpe, tableExpr, checked, ve, base, identity, accepted]
+      let x : Q(ℝ) := base
+      let zero ← identifyBase q($x * 0) prepareBase 1 degreeLimit cache
+      let identity ← mkEqTrans zero.proof (← mkAppM ``mul_zero #[base])
+      let identity ← mkEqTrans identity (← mkEqSymm vanish)
+      let selected : Q(ℝ) ← pure zero.expression
+      let source : Q(ℝ) ← pure source
+      let proof ← Hex.RCF.checkProof `Hex.RCF.RealCoefficients.AlgebraicRoot.sqrtZero
+        q($selected = $source) identity
+      return {zero with proof}
+  fail "algebraic base has no literal selected-root witness"
+
 /-- Authenticate the selected root of an algebraic base using only recorded
 polynomial, power and sign evidence in the quoted ordinary proof. -/
 meta def identifyCoordinates (source base : Expr) (degree : Nat)
@@ -174,6 +227,9 @@ meta def identifyCoordinates (source base : Expr) (degree : Nat)
     let proof ← Hex.RCF.checkProof `Hex.RCF.RealCoefficients.AlgebraicRoot.degreeOne
       q($selected = $source) proof
     return {authenticated with proof}
+  if !(0 ≤ authenticated.value) && degree == 2 &&
+      source.consumeMData.isAppOfArity ``Real.sqrt 1 then
+    return ← sqrtZero source base authenticated prepareBase degreeLimit cache
   let value ← if 0 ≤ authenticated.value then do
       let generator := authenticated.value.toAlgebraic
       let _ : ZPoly.CheckedIrreducible generator.p := generator.checked

@@ -115,7 +115,10 @@ The algebraic handler (`CommonTactic.lean`) proceeds as follows.
    generators. `Real.sqrt c` and
    `c ^ (1 / n : ℝ)` with `c ≥ 0` are identified with the nonnegative root of
    `X^n - c` from the power equation (`Real.rpow_inv_natCast_pow`) and
-   nonnegativity. For `n > 1`, negative bases get no signed-root reading.
+   nonnegativity. `Real.sqrt c` of a nonpositive algebraic `c` is `0`
+   (`Real.sqrt_eq_zero_of_nonpos`), from a checked nonpositive sign of `c`'s
+   selected root; the guards of `c` are kept. For `n > 1`, negative bases of
+   `c ^ (1 / n : ℝ)` get no signed-root reading.
 2. **Common field.** `QAdjoin.common` proposes one generator and expresses
    each coordinate as a rational polynomial in it. Each coordinate is checked
    against its source value at the selected root.

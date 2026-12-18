@@ -198,7 +198,24 @@ run_elab do
     throwError "inner subterm refusal was not preserved"
   unless subject == q(Real.sin 0) do throwError "precise inner subject was replaced"
 
-example : ∀ x : ℝ, x ^ 2 + Real.sqrt (-Real.sqrt 2) ≥ 0 := by
+-- `Real.sqrt` of a nonpositive algebraic is zero.
+theorem sqrtNegative : ∀ x : ℝ, x + Real.sqrt (-Real.sqrt 2) = x := by rcf
+
+theorem sqrtNegativeNested : ∀ x : ℝ,
+    x ^ 2 + Real.sqrt (Real.sqrt 2 - Real.sqrt 3) + Real.sqrt 2 > x ^ 2 := by rcf
+
+run_elab do
+  let .ok guarded ← Coefficients.prepareField q(∀ x : ℝ,
+      x + Real.sqrt (-(1 / (4 + Real.sqrt 2))) = x) |
+    throwError "guarded nonpositive square root failed preparation"
+  let _ ← guarded.proveReplay
+  let mut found := false
+  for i in [:guarded.source.divisors.size] do
+    if ← isDefEq guarded.source.divisors[i]! q((4 : ℝ) + Real.sqrt 2) then
+      found := true
+  unless found do throwError "nonpositive square root omitted its original divisor"
+
+example : ∀ x : ℝ, x ^ 2 + (-(3 + Real.sqrt 2)) ^ (1 / 3 : ℝ) * 0 ≥ 0 := by
   run_tac do
     let original ← Lean.Elab.Tactic.getGoals
     let before ← getMCtx
@@ -217,6 +234,7 @@ example : ∀ x : ℝ, x ^ 2 + Real.sqrt (-Real.sqrt 2) ≥ 0 := by
         (← (← getEnv).getLocalConstantInfos).map (·.name) == names do
       throwError "negative-base final decline changed caller state"
   intro x
+  rw [mul_zero, add_zero]
   positivity
 
 run_elab do
@@ -259,8 +277,8 @@ run_elab do
     q(∀ x : ℝ, x ^ 2 + Real.sqrt (Real.sin 0 + Real.sqrt 2) ≥ 0),
     q(∀ x : ℝ, x ^ 2 + Real.sqrt (x + Real.sqrt 2) ≥ 0)]
   let negativeTargets := #[
-    q(∀ x : ℝ, x ^ 2 + Real.sqrt (-Real.sqrt 2) ≥ 0),
-    q(∀ x : ℝ, x ^ 2 + (-(3 + Real.sqrt 2)) ^ (1 / 3 : ℝ) ≥ 0)]
+    q(∀ x : ℝ, x ^ 2 + (-(3 + Real.sqrt 2)) ^ (1 / 3 : ℝ) ≥ 0),
+    q(∀ x : ℝ, x ^ 2 + (-Real.sqrt 2) ^ (1 / 2 : ℝ) ≥ 0)]
   for target in zeroTargets ++ unsupportedTargets ++ negativeTargets do
     let before ← getMCtx
     let names := (← (← getEnv).getLocalConstantInfos).map (·.name)
