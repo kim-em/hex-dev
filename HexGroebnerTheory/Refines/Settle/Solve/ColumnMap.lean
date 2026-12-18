@@ -258,6 +258,7 @@ cap) depends only on the columns and the flags, and so do its charges. -/
 theorem build_fixed (f : Flags) (columns : Array Nat) :
     Fixed f (fun L => ColumnMap.build L columns) := by
   unfold ColumnMap.build
+  simp only [Native.Columns.direct_native]
   fixed_walk [index_fixed f columns, buildHash_fixed f columns, zeros_fixed f _ _]
 
 end HexGroebnerTheory.Refines.Settle

@@ -114,7 +114,7 @@ private def index (limits : Limits) (columns : Array Nat) : Computation ColumnMa
     if !inserted then return ← buildHash limits columns
   return .indexed slots probes
 
-/-- Build a column map with at most eight packed slots per column. Geometry
+/-- Build a column map with at most 1024 packed slots per column. Geometry
 alone selects the layout; initialization and packed payload are charged before
 allocation. Increasing an allowance cannot change the chosen layout or charges. Layout
 and counters can differ between 32-bit and 64-bit address widths.
@@ -127,13 +127,11 @@ the final position, as for `HashMap.insert`. -/
 def build (limits : Limits) (columns : Array Nat) : Computation ColumnMap := do
   Computation.spend limits columns.size
   let count := columns.foldl (fun count id => max count (id + 1)) 0
-  if columns.size < 4294967296 && count <= columns.size * 8 && count * 4 < USize.size then
+  if columns.size < 4294967296 && count <= columns.size * 1024 && count * 4 < USize.size then
     Computation.spend limits (count + columns.size)
     Computation.allocate limits (count * 4)
-    let mut positions ← zeros (count*4) limits.nativeRows
-    for i in [:columns.size] do
-      positions := Packed.set .u32 positions columns[i]! (i + 1).toUInt64
-    return .packed positions
+    return .packed (if limits.nativeRows then Native.Columns.direct count columns
+      else Native.Columns.directPortable count columns)
   else if columns.size < 4294967296 && count <= 4294967296 then
     index limits columns
   else buildHash limits columns

@@ -26,7 +26,7 @@ def prepareColumns (n : Nat) : ColumnInput := columns n 1
 
 /-- Widely spaced u32 IDs select the packed exact hash layout. Verification
 parameters zero and one use two entries so they exercise the indexed route. -/
-def prepareColumnIndex (n : Nat) : ColumnInput := columns (max 2 n) 997
+def prepareColumnIndex (n : Nat) : ColumnInput := columns (max 2 n) 2053
 
 private def columnMap (input : ColumnInput) (indexed : Bool) :
     Bool × Nat × ByteArray × ByteArray := Id.run do

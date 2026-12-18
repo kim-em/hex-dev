@@ -81,10 +81,8 @@ private theorem build (columns : Array Nat) :
   refine Stable.ite (fun _ => ?_) fun _ => Stable.ite (fun _ => index_stable _) fun _ => buildHash_stable _
   refine Stable.bind (Stable.spend (Q := fun _ _ => True) _ fun _ _ => trivial) fun _ => ?_
   refine Stable.bind (Stable.allocate (Q := fun _ _ => True) _ fun _ _ => trivial) fun _ => ?_
-  refine Stable.bind (zeros_stable _) fun _ => ?_
-  refine Stable.bind (Stable.forIn_range (Nat.zero_le _) (fun _ _ _ => True) (fun _ _ => True) ?_
-    (fun _ _ _ => trivial)) fun _ => Stable.pure _ fun _ _ => trivial
-  exact fun _ _ _ _ => Stable.pure _ fun _ _ => trivial
+  simp only [Native.Columns.direct_native]
+  exact Stable.pure _ fun _ _ => trivial
 
 @[expose] public section
 

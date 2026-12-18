@@ -95,4 +95,33 @@ end RowBatch
 
 end SymbolicMatrix
 
+namespace Native.Columns
+
+/-- Direct column positions: `count` zero u32 words, then word `columns[i]` set
+to `i + 1` in order, so a repeated identifier keeps its final position.
+Identifiers at least `count` are skipped, as by the total `Packed.set`. -/
+@[expose] def directPortable (count : @& Nat) (columns : @& Array Nat) : ByteArray := Id.run do
+  let mut positions := ByteArray.emptyWithCapacity (count * 4)
+  for _ in [:count * 4] do positions := positions.push 0
+  for i in [:columns.size] do
+    positions := Packed.set .u32 positions columns[i]! (i + 1).toUInt64
+  return positions
+
+/-- Native direct positions in `ffi/row_update.c`, equal to `directPortable`.
+The provider keeps one thread-local buffer that is zero except at the
+identifiers its previous call wrote; it clears exactly those words, so a call
+costs one write per column once the buffer has grown. It reuses the buffer
+only while it holds the sole reference, and otherwise allocates a zeroed one. -/
+@[expose, extern "lean_hex_groebner_direct_columns"]
+def direct (count : @& Nat) (columns : @& Array Nat) : ByteArray :=
+  directPortable count columns
+
+/-- Either provider of the direct positions is the portable reference. -/
+theorem direct_native (count : Nat) (columns : Array Nat) (b : Bool) :
+    (if b = true then direct count columns else directPortable count columns) =
+      directPortable count columns := by
+  split <;> rfl
+
+end Native.Columns
+
 end Hex.Groebner

@@ -8,6 +8,7 @@
 #endif
 #include <stdint.h>
 #include <stddef.h>
+#include <stdlib.h>
 #include <string.h>
 
 /* Implements Native.subtractPortable exactly. Logical arrays are byte arrays,
@@ -476,6 +477,65 @@ invalid:
     lean_to_array(rows)->m_size=done;lean_to_array(sugars)->m_size=done;
     lean_dec(rows);lean_dec(sugars);
     return lean_box(0);
+}
+
+/* Native.Columns.directPortable through one thread-local buffer. Between
+   calls the whole buffer capacity is zero except at the identifiers recorded
+   by the previous call, so a reusable buffer is cleared at exactly those words
+   and costs one write per column. It is reused only while this cache holds
+   its sole reference: a buffer still referenced by Lean, or marked for
+   sharing, is released to its holders and replaced by a fresh zeroed buffer
+   with a quarter of headroom. Identifiers that are not scalars or are at
+   least `count` are skipped, as the total byte update leaves them out. */
+static _Thread_local lean_object *direct_buffer;
+static _Thread_local size_t *direct_ids;
+static _Thread_local size_t direct_written,direct_room;
+
+static __attribute__((noinline)) lean_object *direct_reserve(size_t bytes,size_t columns) {
+    lean_object *buffer=direct_buffer;
+    if(buffer && lean_is_exclusive(buffer)) {
+        uint8_t *p=lean_sarray_cptr(buffer);
+        for(size_t i=0;i<direct_written;++i) memset(p+direct_ids[i]*4,0,4);
+        direct_written=0;
+        if(lean_sarray_capacity(buffer)<bytes) {lean_dec(buffer);buffer=NULL;}
+    } else if(buffer) {lean_dec(buffer);buffer=NULL;}
+    direct_written=0;
+    if(!buffer) {
+        size_t capacity=bytes<=SIZE_MAX-bytes/4-4096?bytes+bytes/4+4096:bytes;
+        buffer=lean_alloc_sarray(1,0,capacity);
+        memset(lean_sarray_cptr(buffer),0,capacity);
+    }
+    direct_buffer=buffer;
+    if(direct_room<columns) {
+        size_t *ids=columns<=SIZE_MAX/sizeof(size_t)?realloc(direct_ids,columns*sizeof(size_t)):NULL;
+        if(!ids) lean_internal_panic_out_of_memory();
+        direct_ids=ids;direct_room=columns;
+    }
+    if(lean_sarray_capacity(buffer)<bytes) lean_internal_panic("direct column buffer capacity");
+    lean_sarray_set_size(buffer,bytes);
+    return buffer;
+}
+
+LEAN_EXPORT lean_obj_res lean_hex_groebner_direct_columns(b_lean_obj_arg count_arg,
+        b_lean_obj_arg columns) {
+    size_t n=lean_array_size(columns),count;
+    if(!lean_is_scalar(count_arg) || (count=lean_unbox(count_arg))>SIZE_MAX/4-4096)
+        lean_internal_panic_out_of_memory();
+    lean_object *buffer=direct_reserve(count*4,n);
+    lean_object *const *src=lean_array_cptr(columns);
+    uint8_t *p=lean_sarray_cptr(buffer);
+    size_t written=0;
+    for(size_t i=0;i<n;++i) {
+        lean_object *id=src[i];
+        if(!lean_is_scalar(id)) continue;
+        size_t v=lean_unbox(id);
+        if(v>=count) continue;
+        write_le(p+v*4,4,(uint64_t)(i+1)&UINT32_MAX);
+        direct_ids[written++]=v;
+    }
+    direct_written=written;
+    lean_inc(buffer);
+    return buffer;
 }
 
 static uint64_t column_hash(uint64_t h) {
