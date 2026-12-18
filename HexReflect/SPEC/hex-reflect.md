@@ -288,8 +288,8 @@ large coefficients. Measured as one kernel check of the conversion of
 `x ^ 2 + 3 ^ k` over `ℝ`: `Expr.toPolyC` takes about 100 ms at `k = 500` and
 exceeds the kernel's recursion limit at `k = 2000` (3170 bits), while
 `Expr.toPoly` takes about 3 ms at every `k` up to 41348. The two modes treat
-literal powers differently: both evaluate a power of a numeral as one native
-call charged to the coefficient-bits guard, and `toPoly` does the same for
+literal powers differently: both evaluate a power of a numeral natively
+(`natPow`), charged to the coefficient-bits guard, and `toPoly` does the same for
 a power of an `Int` or `Nat` cast literal, which `toPolyC` reduces modulo the
 characteristic and squares as a one-term base. A conversion's key therefore records the characteristic and its
 evidence only when the characteristic is positive (`Conversion.char?` is
@@ -311,9 +311,16 @@ power, checked against the coefficient-bit guard before it runs, and so is a
 power of an `Int` or `Nat` cast literal under `toPoly`. A power of `0`, `1` or
 `-1` is computed without `Int.pow` (`litPow`): at a nonzero exponent a power of
 `0` or `1` is the base itself, and a power of `-1` follows the parity of the
-exponent. The kernel, which replays it, refuses `Nat.pow` once the exponent
-reaches `2 ^ 32`, even at base `1`, and the guard charges such a power one bit
-at every nonzero exponent. Any other power `a ^ k`,
+exponent. Any other literal base uses `Nat.pow` up to the exponent `2 ^ 24` and
+squaring by `Nat.mul` above it (`natPow`). The kernel, which replays the power,
+evaluates `Nat.pow` of a base above `1` only while the base's size in bytes
+times the exponent is at most `2 ^ 27` (the exponent `2 ^ 24` for a one-word base; the guard below keeps a
+larger base within it) and refuses it from `2 ^ 32` even at base `1`, and
+Lean's native `Nat.pow` aborts the process from the exponent `2 ^ 32` at a base
+above `1`; `Nat.mul` has neither limit
+([probes](../../reports/bench-results/hex-reflect-kernel-limits/)). The guard
+charges a power of `0`, `1` or `-1` one bit at every nonzero exponent. Any
+other power `a ^ k`,
 including a cast-literal power under `toPolyC`, is computed by `powPoly` from
 the normal form `p` of `a`:
 
@@ -659,9 +666,11 @@ it runs core's own `Poly` operations (`combine`, `mulConst`, `mulMon` and their
 characteristic forms) in core's order, polls `Core.checkSystem` at every term
 of every product, at every step of every power (a product by a base with
 several terms, or one bit of the exponent of a base with one term) and before
-every power it evaluates natively or by squaring, and computes every power by a
-loop rather than by recursive descent, so neither its time
-nor its stack depth is unbounded between polls. With a pure tick and guard it
+every power it evaluates natively or by squaring, and computes every power of a
+polynomial by a loop rather than by recursive descent (a literal power of a
+base other than `0`, `1` or `-1` above the exponent `2 ^ 24` squares
+recursively, one level per bit of the exponent),
+so neither its time nor its stack depth is unbounded between polls. With a pure tick and guard it
 is `normalize` (`normalizeM_pure`), and the kernel replays `normalize` on the
 quoted result in every proof. Lean's own interruptible mirror,
 `Lean.Meta.Sym.Arith.toPoly?`, is not usable here: it recurses with
@@ -673,7 +682,8 @@ Each remaining native call (one `combine`, `mulConst` or `mulMon`, or the
 final product of a power step) takes time proportional to its operands, which
 earlier polled steps built, so the polls bound it. The exception is a power of
 a numeral literal, or under `toPoly` of an `Int` or `Nat` cast literal:
-`n ^ k` is one GMP call whose result is exponentially larger than the syntax
+`n ^ k` is one GMP power (or, above the exponent `2 ^ 24`, a squaring chain of
+GMP products) whose result is exponentially larger than the syntax
 that requests it, computed in full before `toPolyC` reduces it, except at a
 base of `0`, `1` or `-1`, which `litPow` computes without exponentiation. The
 squaring of a base with one term is the same unless a positive characteristic
@@ -684,11 +694,13 @@ The common budget has one dimension, `coefficientBits`, a named
 in bits of such a result, checked on its operands before it runs:
 
 - in normalization, every literal power `n ^ k` evaluated natively, charged
-  `bits n * k` bits (one bit when `|n| ≤ 1`, and `max (2 ^ 64) (bits n * k)`
-  when `|n| ≥ 2` and `k ≥ 2 ^ 32`, where Lean's native `Nat.pow` aborts), and
-  every power `k ≥ 2` of a base with one term
-  and coefficient `n`, bounded the same way, except modulo a positive
-  characteristic;
+  `bits n * k` bits (one bit when `|n| ≤ 1`), and every power `k ≥ 2` of a base
+  with one term and coefficient `n`, bounded the same way, except modulo a
+  positive characteristic. Such a power is also declined by name above
+  `kernelNumeralBits = 2 ^ 29` bits, whatever the limit: the kernel replays it
+  and, at the default `LEAN_NAT_MAX_SIZE` of Lean 4.37, refuses a numeral of
+  `2 ^ 30 + 1` bits, so no proof of it could be checked. The charge bounds the
+  result from above, so a power of somewhat fewer bits can be declined;
 - in a consumer, a rational it evaluates (a scalar, a denominator, or a power of
   either), as the real-formula reifier charges before Lean's `Rat` arithmetic
   runs.
@@ -861,8 +873,13 @@ amount and, when the caller names it, the operation and its operand sizes.
 
 Lean's `Sym.Arith.State.exp` and `getExpThreshold`, `setExpThreshold`, and
 `withExpThreshold` govern numeral evaluation during classification and
-reification. Hex configures that threshold explicitly, but does not mistake it
-for a polynomial-expansion limit. Normalization is bounded by heartbeats and by
+reification. Hex configures that threshold explicitly, at most `2 ^ 24`, since
+that evaluation is native `Nat.pow`, which aborts the process from the exponent
+`2 ^ 32` at a base above `1`, but does not mistake it for a polynomial-expansion limit. The cap
+bounds the exponent only: the kernel, replaying such a power of a base of more
+than one word, can still refuse it below `2 ^ 24`. A caller that runs the entry
+points inside its own `SymM` keeps its own threshold, whose default `2 ^ 20` is
+within the cap, and must not raise it above `2 ^ 24`. Normalization is bounded by heartbeats and by
 the coefficient-bit guard on each literal power.
 
 Shared decline reasons distinguish at least unsupported view, unsupported

@@ -52,7 +52,11 @@ structure Config where
   /-- The limits of the session. -/
   budget : Budget := Budget.default
   /-- The `Lean.Meta.Sym.Arith` numeral-evaluation threshold. It governs
-  classification and reification only, not polynomial expansion. -/
+  classification and reification only, not polynomial expansion. A value above
+  `2 ^ 24` is used as `2 ^ 24`: that evaluation is native `Nat.pow`, which aborts
+  the process from the exponent `2 ^ 32` at a base above `1`, and the kernel
+  evaluates `Nat.pow` of a one-word base above `1` only up to the exponent
+  `2 ^ 24`. -/
   expThreshold : Nat := 8
   /-- Kernel-check every generated proof with `kernelCheck` and report a
   rejected proof as a failure. -/
@@ -556,6 +560,20 @@ def selectProvider (cap : Capability) (ring : Arith.CommRing) :
 
 /-! # Conversion -/
 
+/-- Check a power that normalization is about to evaluate against the
+coefficient-bit guard: within the budget, and at most `kernelNumeralBits`,
+since the kernel replays it and may refuse a larger numeral whatever the
+budget. -/
+def guardPower (power : LiteralPower) : m Unit := do
+  let s ← getThe State
+  if power.bits > kernelNumeralBits && s.budget.fits .coefficientBits power.bits then
+    declineWith (.budgetExhausted {
+      dimension := .coefficientBits, limit := kernelNumeralBits,
+      consumed := s.budget.consumed.get .coefficientBits, requested := power.bits,
+      step := s!"{power.describe}: its size bound exceeds {kernelNumeralBits} bits, \
+        past which the kernel may refuse the numeral (its LEAN_NAT_MAX_SIZE limit)" })
+  charge .coefficientBits power.bits power.describe
+
 /-- Convert a reified ring input against a sealed environment under the
 requested order. An explicit coefficient provider is validated against the
 classified ring and included in the conversion cache key; it does not alter
@@ -602,7 +620,7 @@ def convert (r : ReifiedRing) (s : Sealed) (order : MonoOrder)
   -- every product and at every step of every power, and checks every power of
   -- a numeral literal against the coefficient-bits guard before it runs.
   let poly ← normalizeM (liftM (Core.checkSystem "hex-reflect normalization" : MetaM Unit))
-    (fun power => charge .coefficientBits power.bits power.describe) key.char? r.expr
+    guardPower key.char? r.expr
   let some ts ← (polyTermsM s.n poly : MetaM _)
     | failWith (.internal "conversion failed after the variable bound check")
   let usage := (← consumed)
@@ -874,7 +892,7 @@ def dischargeConditions (cs : Array Condition) (policy : ConditionPolicy := {}) 
 /-- Run a standalone session, entering `SymM.run` exactly once. -/
 def run (x : ReflectM α) (cfg : Config := {}) : MetaM α :=
   SymM.run do
-    withExpThreshold cfg.expThreshold do
+    withExpThreshold (min cfg.expThreshold (2 ^ 24)) do
       x.run' (State.init cfg.budget)
 
 /-- One converted batch entry together with its proof. -/
