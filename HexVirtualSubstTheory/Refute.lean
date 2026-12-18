@@ -366,7 +366,7 @@ theorem refute_sound {budget : Budget} :
       · exact refute_sound h.1 ρ ((holds_expand _ _).mpr (hset _ ⟨hp, hiff.mp hp⟩))
       · refine refute_sound h.2 ρ ((holds_expand _ _).mpr (hset _ ?_))
         simp only [holds, holds_nnf, Bool.false_eq_true, ↓reduceIte]
-        exact ⟨hp, fun hq => hp (hiff.mpr hq)⟩
+        exact ⟨fun hq => hp (hiff.mpr hq), hp⟩
     · rename_i p hi
       simp only [Bool.and_eq_true] at h
       intro hcs

@@ -32,10 +32,13 @@ apart from its biconditionals:
 
 A biconditional `p ↔ q` stays one node over its simplified operands, a negation moving into
 the right one (`joinIff`); an operand that is constant, as given or once simplified, folds
-it. When neither operand has a biconditional, its conjunctive and disjunctive expansions are
-simplified too, and so is every chain with such a child with each such child expanded the
-same way; the result with the fewest nodes is kept, an expansion on a tie, since its
-sign conditions are visible to the enclosing chain and to equation pivots. An
+it. When neither operand has a biconditional and the two share an atom polynomial
+(`expandable`), its conjunctive and disjunctive expansions are simplified too. So is a chain
+that had a biconditional among its children before simplification, has such an `expandable`
+child after it, and has no simplified child that is a chain of its own connective: each
+such child is expanded the same way. The result with the fewest nodes is kept, an expansion
+on a tie, since its sign conditions are visible to the enclosing chain and to equation
+pivots. An
 expansion copies only biconditional-free operands, so it at most doubles their size, and it
 is kept only when it is no larger: sign conditions then merge across the two sides and with
 the enclosing chain. A chain of biconditionals keeps every level above its lowest one, and
@@ -1850,11 +1853,18 @@ theorem leafKey_good (φ : Formula) :
   | atom => intro h; simp [leafKey, isAtom] at h
   | _ => intro _; rfl
 
-/-- `Formula.nodeCount` of `build conj l` from the node counts of `l`. -/
+/-- `Formula.nodeCount` of `build conj l` from the node counts of `l`, read in order. -/
 def countBuild : List Nat → Nat
   | [] => 1
-  | [x] => x
-  | x :: y :: xs => 1 + x + countBuild (y :: xs)
+  | x :: xs => xs.foldl (fun a y => a + 1 + y) x
+
+theorem foldl_count (c : Nat) :
+    ∀ (xs : List Nat) (b : Nat),
+      xs.foldl (fun a y => a + 1 + y) (c + b) = c + xs.foldl (fun a y => a + 1 + y) b
+  | [], _ => rfl
+  | x :: xs, b => by
+    simp only [List.foldl_cons]
+    rw [show c + b + 1 + x = c + (b + 1 + x) by omega, foldl_count c xs]
 
 theorem countBuild_map (conj : Bool) :
     ∀ l : List Formula, countBuild (l.map Formula.nodeCount) = Formula.nodeCount (build conj l)
@@ -1862,9 +1872,10 @@ theorem countBuild_map (conj : Bool) :
   | [_] => rfl
   | φ :: ψ :: l => by
     have ih := countBuild_map conj (ψ :: l)
-    simp only [List.map_cons] at ih ⊢
-    rw [countBuild, ih, build]
-    cases conj <;> rfl
+    simp only [List.map_cons, countBuild, List.foldl_cons] at ih ⊢
+    rw [show Formula.nodeCount φ + 1 + Formula.nodeCount ψ =
+      (Formula.nodeCount φ + 1) + Formula.nodeCount ψ from rfl, foldl_count, ih, build]
+    cases conj <;> simp [node, Formula.nodeCount] <;> omega
 
 /-- `hashFormula` of `build conj l` from the hashes of `l`. -/
 def hashBuild (conj : Bool) : List UInt64 → UInt64
@@ -2146,8 +2157,13 @@ def Res.expand (dnf : Bool) : Res → Res
     if Simplify.expandable k.f then .done (key (Simplify.expand dnf k.f)) else .done k
   | r => r
 
-/-- `smaller` of two results, compared by the node counts of their keys. -/
-def Res.smaller (a b : Res) : Res := if b.keyOf.n ≤ a.keyOf.n then b else a
+/-- The node count of a result's formula, without building a collect state's chain. -/
+def Res.count : Res → Nat
+  | .done k => if isAtom k.f then Formula.nodeCount k.f else k.n
+  | .pend _ s => countBuild s.counts
+
+/-- `smaller` of two results, compared by their node counts. -/
+def Res.smaller (a b : Res) : Res := if b.count ≤ a.count then b else a
 
 /-- The chain of the connective `conj` from its simplified children `rs`, `iff` telling
 whether a child was a biconditional: `expandChain` on the collect states of the chain and of
@@ -2854,8 +2870,13 @@ theorem Res.expand_spec (dnf : Bool) {r : Res} (h : r.Good) :
 
 theorem Res.smaller_spec {a b : Res} (ha : a.Good) (hb : b.Good) :
     (a.smaller b).Good ∧ (a.smaller b).toF = Simplify.smaller a.toF b.toF := by
-  have hn : ∀ r : Res, r.Good → r.keyOf.n = Formula.nodeCount r.toF := fun r h => by
-    rw [Res.keyOf_eq h]; rfl
+  have hn : ∀ r : Res, r.Good → r.count = Formula.nodeCount r.toF := by
+    intro r h
+    have hc : r.count = r.keyOf.n := by
+      cases r with
+      | done k => simp only [Res.keyOf, Res.count]; split <;> rfl
+      | pend c s => rfl
+    rw [hc, Res.keyOf_eq h]; rfl
   unfold Res.smaller Simplify.smaller
   rw [hn a ha, hn b hb]
   split

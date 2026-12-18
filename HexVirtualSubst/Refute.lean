@@ -23,7 +23,7 @@ normal form). A refutation either
 - eliminates the last coordinate exactly and refutes the output (`elim`),
 - exchanges a coordinate with the last one in every conjunct (`swap`),
 - splits a disjunctive conjunct, a biconditional `p ↔ q` into `p ∧ q` and
-  `¬p ∧ ¬q`, or a comparison, and refutes both cases (`branch`), or
+  `¬q ∧ ¬p`, or a comparison, and refutes both cases (`branch`), or
 - closes the branch with a leaf rule on a chosen subset of the conjuncts:
   a `false` conjunct, a failing constant comparison, two comparisons of the same normalized polynomial that
   no sign satisfies, or a linear combination
@@ -734,7 +734,7 @@ noncomputable def refute (budget : Budget) : (n : Nat) → List Formula → Refu
       refute budget n (expand (cs.set i p)) left && refute budget n (expand (cs.set i q)) right
     | some (.iff p q) =>
       refute budget n (expand (cs.set i (.and p q))) left &&
-        refute budget n (expand (cs.set i (.and (nnf false p) (nnf false q)))) right
+        refute budget n (expand (cs.set i (.and (nnf false q) (nnf false p)))) right
     | some (.atom p .ne) =>
       refute budget n (cs.set i (.atom p .lt)) left &&
         refute budget n (cs.set i (.atom p .gt)) right
@@ -930,7 +930,7 @@ def refuteLoop {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget) :
       | some (.iff p q) => do
         tick
         refuteLoop tick budget (⟨n, .pure (expandAt cs.get flat i (.and p q)), true, left⟩ ::
-          ⟨n, .mk fun _ => expandAt cs.get flat i (.and (nnf false p) (nnf false q)), true, right⟩ ::
+          ⟨n, .mk fun _ => expandAt cs.get flat i (.and (nnf false q) (nnf false p)), true, right⟩ ::
             rest)
       | some (.atom p .ne) => do
         tick
@@ -1019,7 +1019,7 @@ theorem refuteLoop_id (budget : Budget) (ps : List Pending) (hp : ∀ p ∈ ps, 
     have hi : cs.get.toList[i]? = some (.iff p q) := Seq.get?_eq hs i ▸ h
     have hlt : i < cs.get.toList.length := (List.getElem?_eq_some_iff.mp hi).1
     obtain ⟨sp, ep⟩ := expandAt_spec (flat := flat) (.and p q) hs hf hlt
-    obtain ⟨sq, eq⟩ := expandAt_spec (flat := flat) (.and (nnf false p) (nnf false q)) hs hf hlt
+    obtain ⟨sq, eq⟩ := expandAt_spec (flat := flat) (.and (nnf false q) (nnf false p)) hs hf hlt
     rw [refuteLoop]
     simp only [h, pure_bind]
     rw [ih ?_]
@@ -1106,7 +1106,7 @@ def refuteListM {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget) 
     | some (.iff p q) => do
       tick
       if ← refuteListM tick budget n (expand (cs.set i (.and p q))) left then
-        refuteListM tick budget n (expand (cs.set i (.and (nnf false p) (nnf false q)))) right
+        refuteListM tick budget n (expand (cs.set i (.and (nnf false q) (nnf false p)))) right
       else pure false
     | some (.atom p .ne) => do
       tick
@@ -1228,7 +1228,7 @@ def refuteList (budget : Budget) : (n : Nat) → List Formula → Refutation →
       refuteList budget n (expand (cs.set i p)) left && refuteList budget n (expand (cs.set i q)) right
     | some (.iff p q) =>
       refuteList budget n (expand (cs.set i (.and p q))) left &&
-        refuteList budget n (expand (cs.set i (.and (nnf false p) (nnf false q)))) right
+        refuteList budget n (expand (cs.set i (.and (nnf false q) (nnf false p)))) right
     | some (.atom p .ne) =>
       refuteList budget n (cs.set i (.atom p .lt)) left &&
         refuteList budget n (cs.set i (.atom p .gt)) right
@@ -1337,14 +1337,23 @@ def isSplit : Formula → Bool
 /-- Whether a conjunct closes a branch: `false`, or a constant comparison that fails. -/
 def closes (c : Formula) : Bool := c matches .ff || failsConstant c
 
-/-- Whether a case, its conjuncts flattened, closes its branch at once. -/
-def closesCase (p : Formula) : Bool := (conjuncts p).any closes
+/-- Whether `nnf pos φ`, its conjuncts flattened, has a conjunct that `closes`, read through
+at most `d` nested conjunctions. -/
+def closesAt : Nat → Bool → Formula → Bool
+  | _, true, .atom p c => failsConstant (.atom p c)
+  | _, false, .atom p c => failsConstant (.atom p c.complement)
+  | _, true, .ff | _, false, .tt => true
+  | d + 1, true, .and p q => closesAt d true p || closesAt d true q
+  | d + 1, false, .or p q => closesAt d false p || closesAt d false q
+  | d + 1, pos, .not p => closesAt d (!pos) p
+  | _, _, _ => false
 
-/-- Whether a split conjunct closes its branch in both cases at once: the disjuncts of
-`p ∨ q`, or `p ∧ q` and the negation normal form of `¬p ∧ ¬q` for `p ↔ q`. -/
+/-- Whether a split conjunct closes its branch in both cases at once, as far as `closesAt`
+reads its cases: the disjuncts of `p ∨ q`, or `p ∧ q` and `¬q ∧ ¬p` for `p ↔ q`. -/
 def closesSplit : Formula → Bool
-  | .or p q => closesCase p && closesCase q
-  | .iff p q => closesCase (.and p q) && closesCase (.and (nnf false p) (nnf false q))
+  | .or p q => closesAt 3 true p && closesAt 3 true q
+  | .iff p q =>
+    (closesAt 3 true p || closesAt 3 true q) && (closesAt 3 false q || closesAt 3 false p)
   | _ => false
 
 /-- The conjunct the producers split next: the first split conjunct that closes both of its
@@ -1540,7 +1549,7 @@ partial def produceRefuteLoop {m : Type → Type} [Monad m] (tick : m Unit) (bud
             tick
             produceRefuteLoop tick budget
               (.visit 0 (cs.expandAt (fun _ => false) i (.and p q)) ::
-                .expand 0 cs i (.and (nnf false p) (nnf false q)) :: .branch i :: ts) rs work
+                .expand 0 cs i (.and (nnf false q) (nnf false p)) :: .branch i :: ts) rs work
           | _ => pure none
         | none => pure none
 

@@ -689,7 +689,7 @@ partial def produceLoop {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) 
       | some (.or p q) => return ← both i (cs.expandAt neSplit i p) (.expand n cs i q) work splits
       | some (.iff p q) =>
         return ← both i (cs.expandAt neSplit i (.and p q))
-          (.expand n cs i (.and (nnf false p) (nnf false q))) work splits
+          (.expand n cs i (.and (nnf false q) (nnf false p))) work splits
       | _ => return none
     if let some i := nextNe cs then
       let some (.atom p .ne) := cs.get? i | return none

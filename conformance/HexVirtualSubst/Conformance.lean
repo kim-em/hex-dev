@@ -1568,7 +1568,7 @@ private partial def produceRefuteAuxM {m : Type → Type} [Monad m] (tick : m Un
       -- the two cases of a split conjunct
       let cases : Option (Formula × Formula) := match nextSplit cs >>= (cs[·]?) with
         | some (.or p q) => some (p, q)
-        | some (.iff p q) => some (.and p q, .and (nnf false p) (nnf false q))
+        | some (.iff p q) => some (.and p q, .and (nnf false q) (nnf false p))
         | _ => none
       match nextSplit cs, cases with
       | some i, some (p, q) =>
@@ -1622,7 +1622,7 @@ private partial def produceAux {M : Type → Type} [Monad M] (tick : M Unit) (n 
     | some (.or p q) => return ← both i (expand (cs.set i p)) (expand (cs.set i q)) work splits
     | some (.iff p q) =>
       return ← both i (expand (cs.set i (.and p q)))
-        (expand (cs.set i (.and (nnf false p) (nnf false q)))) work splits
+        (expand (cs.set i (.and (nnf false q) (nnf false p)))) work splits
     | _ => return none
   if let some i := splitNe cs then
     let some (.atom p .ne) := cs[i]? | return none
@@ -1734,6 +1734,13 @@ private def iffBuried : List Formula :=
   [.iff (.or .tt ((List.replicate 40 (Kernel.Body.or .tt .tt)).foldr .and .tt)) (.or .ff .ff)]
 #guard (produceRefute {} 0 iffBuried 6).isSome
 #guard (Psatz.produce 0 iffBuried { work := 6 }).isSome
+-- `¬(P ↔ Q)`, `P` a disjunction of 15 copies of `⊥ ∧ ⊥` and `Q = (⊥ ∨ ⊥) ∨ ⊥`: the case
+-- `¬q ∧ ¬p` reads `Q` before the 15 disjunctions `⊤ ∨ ⊤` of `¬P`.
+private def iffNeg : List Formula :=
+  let P := (List.replicate 14 (Kernel.Body.and .ff .ff)).foldr .or (.and .ff .ff)
+  expand [nnf true (.not (.iff P (.or (.or .ff .ff) .ff)))]
+#guard (produceRefute {} 0 iffNeg 80).isSome
+#guard (Psatz.produce 0 iffNeg { work := 80 }).isSome
 
 
 -- The certificate producer, before its quantifiers were kept on a list.

@@ -287,7 +287,10 @@ negations move to the atoms (a biconditional stays one node over its
 simplified operands, the negation moved into the right one, and a constant
 operand folds it; when both operands are biconditional-free and share an atom
 polynomial, the smallest of it and its two expansions is kept, an expansion on
-a tie, and so for a chain with such a child), the comparisons of one polynomial within a chain
+a tie; a chain that had a biconditional child before simplification, has such
+a child after it, and has no simplified child of its own connective likewise
+keeps the smallest of itself and its two chains with every such child
+expanded), the comparisons of one polynomial within a chain
 of conjunctions or disjunctions merge into one sign condition, and repeated
 children are removed. Its equivalence is proved (`holds_simplify`), so the
 kernel replays it, and the final node and term check applies to the simplified
@@ -419,7 +422,7 @@ refutation node either eliminates the last coordinate exactly and refutes the
 NNF of the output (`elim`), exchanges coordinate `j` of the current arity with
 the last one in every conjunct, after checking `j` is in range and every conjunct valid at
 that arity, and refutes the result (`swap`), splits a disjunctive conjunct, a biconditional
-`p ↔ q` as `p ∧ q` and the NNF of `¬p ∧ ¬q`, a `p ≠ 0`
+`p ↔ q` as `p ∧ q` and the NNF of `¬q ∧ ¬p`, a `p ≠ 0`
 conjunct as `p < 0` and `p > 0`, or a `p ≥ 0` (`p ≤ 0`) conjunct as `p > 0`
 (`p < 0`) and `p = 0`, into two refuted cases (`branch`), or closes
 with a leaf: a `false` conjunct, a failing
