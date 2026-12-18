@@ -220,8 +220,11 @@ factor multiplied by zero, an interval endpoint or a real exponent. The coeffici
 handlers refuse it the same way, including a divisor that is zero only exactly,
 such as `Real.pi - Real.pi`. This is a change of behaviour: the goal below was
 once proved by reading `7 / 0` as `0`. Rewriting the division away first, with
-`div_zero` or `inv_zero`, recovers that reading. The `rcf` front end of
-`HexRealTactic`, purification and `norm_num` keep `q / 0 = 0`.
+`div_zero` or `inv_zero`, recovers that reading. The refusal belongs to this
+univariate method only: under the `rcf` front end of `HexRealTactic` the later
+methods, purification and `norm_num` keep `q / 0 = 0`, so `rcf` there still
+proves such a goal when another method can, and reports the refusal only when
+every method fails.
 
 ```lean
 /--

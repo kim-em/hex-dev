@@ -58,8 +58,10 @@ denominators), and `Set.Icc` or `Set.Ioo` domains, where the message gives the
 whose rational value `norm_num` computes as zero (`x / 0`, `(1 / 0 : ℚ)` in a
 cast, `(1 - 1 : ℝ)⁻¹`, also when multiplied by zero) is refused with `rcf: original closed divisor is zero`, followed by a hint to
 rewrite it with `div_zero` or `inv_zero`, although Lean's
-division is total; the `rcf` front end of `HexRealTactic`, which overrides this
-tactic, follows Lean's total division instead. Non-rational closed coefficients (`Real.sqrt 2`,
+division is total. The refusal is this method's only: the later methods of the
+`rcf` front end of `HexRealTactic`, which overrides this tactic, run under Lean's
+total division, and the front end reports the refusal only when every method
+fails. Non-rational closed coefficients (`Real.sqrt 2`,
 `Real.pi`) go to the handlers of [Real coefficients](#real-coefficients) when
 `HexRealCoefficients.Basic` is imported (`Real.pi` also needs its registration,
 `HexRealCoefficients.Pi`, which the `HexRealCoefficients` umbrella imports), and

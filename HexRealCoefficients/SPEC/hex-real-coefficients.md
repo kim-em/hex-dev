@@ -54,8 +54,9 @@ zero, gives a guard `c ≠ 0` that must be proved before the goal is accepted.
 A zero divisor is refused (`rcf: original closed divisor is zero`, with a hint to
 rewrite it with `div_zero` or `inv_zero`) even though
 Lean's division is total. The refusal is this component's, and the univariate
-method's: the `rcf` front end follows Lean's total division, so another method,
-or the methods after purification, may prove the goal. A divisor is known to be zero when its
+method's only: the later methods of the `rcf` front end run under Lean's total
+division, directly or after purification, so one of them may prove the goal, and
+the refusal is reported only when every method fails. A divisor is known to be zero when its
 rational value is zero, when its exact algebraic value is zero, or when it is
 zero as a ring identity in its atoms (`π - (π + 1) + 1`); a divisor whose
 supplied bounds never exclude zero is otherwise unresolved. A divisor that is a

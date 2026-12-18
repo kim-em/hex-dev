@@ -238,10 +238,10 @@ run_meta do
   if ← Relations.zero? #[] #[odd] #[minusTwo] then
     throwError "a nonstandard power instance is expanded"
 
-/-! A closed divisor equal to zero. The univariate method refuses it, in the cast rational,
-real-algebraic and supplied-bound components alike, while the `rcf` front end follows Lean's
-total division, `q / 0 = 0`: another method, or the same ones after purification, proves the
-goal. -/
+/-! A closed divisor equal to zero. Only the univariate method refuses it, in the cast
+rational, real-algebraic and supplied-bound components alike. The later methods run under Lean's
+total division, `q / 0 = 0`, directly or after purification, and the refusal is reported only
+when every method fails. -/
 
 example : ∀ x : ℝ, x ^ 2 + ((1 / 0 : ℚ) : ℝ) ≥ 0 := by rcf
 example : ∀ x : ℝ, x ^ 2 + 1 / (0 : ℝ) ≥ 0 := by rcf
@@ -351,6 +351,27 @@ Try: state what the proof needs about the purified terms as hypotheses, with `ha
 -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + 1 / (1 / (Real.pi - Real.pi)) > 0 := by rcf
+
+-- Plain `rcf` proves these after the univariate refusal, as before it: purification reads the
+-- zero divisor as a variable (`ρ₁ := 0⁻¹`, `ρ₁ := 1 / 0`), under total division.
+example : ∀ x : ℝ, x + 1 / (0 : ℝ) + Real.sqrt 2 > x := by rcf
+
+-- When no method proves the goal, the univariate row is the zero-divisor refusal with its hint.
+/--
+error: rcf: no method proved the goal.
+  univariate     original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf
+  psatz          not applicable: the goal is not polynomial: it contains √2
+  virtual_subst  not applicable: the goal is not polynomial: it contains √2
+  nra            not applicable: the goal is not polynomial: it contains √2
+  cad            not applicable: the goal is not polynomial: it contains √2
+After purification (ρ₁ := 0⁻¹, ρ₂ := √2):
+  virtual_subst  the formula it read from the purified goal is false, which does not decide the goal
+  nra            the formula it read from the purified goal is false, which does not decide the goal
+  cad            the formula it read from the purified goal is false, which does not decide the goal
+Try: state what the proof needs about the purified terms as hypotheses, with `have`, and run `rcf` again without hints: the methods then use them, purified with the goal.
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x + (0 : ℝ)⁻¹ + Real.sqrt 2 < x := by rcf
 
 /-! A divisor that is a rational literal has its guard decided exactly, even when a provider is
 registered for the literal with bounds that do not separate it from zero; the rewrite into
