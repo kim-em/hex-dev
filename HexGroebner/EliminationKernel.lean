@@ -552,7 +552,8 @@ lease their work from the allowance remaining when they start, so speculative
 work never exceeds it even when the frame declines. Helpers never allocate or
 reference-count Lean objects.
 
-F2 frames with at least 32 nonempty targets reduce up to 512 consecutive
+Packed F2 frames with at least 32 nonempty targets, and sparse F2 frames with
+at least four, reduce up to 512 consecutive
 targets at a time by the known pivots as one bit-sliced matrix, one machine word
 per 64 targets in every column (`HexGroebner/ffi/matrix_group.h`), then finish
 them in input order. Rows and every counter equal the sequential frame's; the

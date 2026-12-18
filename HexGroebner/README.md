@@ -568,7 +568,8 @@ sorting them. To admit a whole degree class,
 delayed frames take up to `2^20` targets, with a `2^48` shape bound and a
 `2^40` charged-work cap.
 
-Packed and sparse F2 frames with at least 32 nonempty targets use the same grouped schedule
+Packed F2 frames with at least 32 nonempty targets, and sparse F2 frames with at
+least four (as msolve's `rows_per_group_gf2`), use the same grouped schedule
 with msolve's bit-sliced GF(2) layout (`neogb/la_gf2.c`). A job holds up to 512
 consecutive targets, one bit per target in each column's cell of one to eight
 UInt64 words (the fewest that hold every target of the frame). A known pivot
@@ -580,17 +581,21 @@ to every active lane with masked adds and maxima, in UInt32 lanes when the sum
 of the known pivot sizes and every sugar fit in 32 bits, otherwise in UInt64
 lanes. When the job's nonzero columns number at most `columns/64` blocks of 64,
 it transposes each block so that a target's remainder bits are contiguous, and
-the remainder pass visits only that target's set bits. The calling thread finishes
+the remainder pass visits only that target's set bits; a block whose columns
+are consecutive free columns moves into the remainder's bit vector by one
+shift instead. The calling thread finishes
 every remainder on a bit vector over the frame's free columns, those without a
 known leading column: it applies the earlier target pivots, kept as bit vectors
 over the same columns, in column order, and gathers and installs the result.
+Past the leading column it visits only the set bits that head a target pivot,
+found by a word-wise AND with a bit map of those heads.
 Remainders and target pivots vanish at every known column, so this visits
 exactly the columns where the sparse scan can apply a pivot or find the leading
 column; it applies the same pivots and charges the same scan, update and gather
 totals, so rows and counters equal the sequential frame's and any failure takes
 the sequential restart above. Besides the shared known-pivot copies, each job
-buffer reserves `16*words*columns+4*columns+63` bytes plus its lane records, and
-the dense remainders reserve `4*columns+8*free+(8*w+40)*min(targets,free)+8*w+128`
+buffer reserves `16*words*columns+4*columns+8*(floor(columns/64)+1)+63` bytes plus its lane records, and
+the dense remainders reserve `4*columns+8*free+(8*w+40)*min(targets,free)+16*w+128`
 bytes with `w = ceil(free/64)`; when they do not fit, remainders take the sparse
 scan, and when the jobs do not fit the frame runs sequentially. Packed frames
 move each job remainder into their bit accumulator and finish it with the packed

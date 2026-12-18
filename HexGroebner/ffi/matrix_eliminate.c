@@ -760,7 +760,8 @@ static lean_object *matrix_gather(matrix_context *c,uint64_t column,uint64_t las
    40*min(rows,columns). Duplicate heads decline during installation; no larger
    stack bitmap is allocated. A charged decline can discard a bounded prefix
    before the reference-equivalent matrix path runs.
-   F2 frames with at least 32 nonempty targets reduce them by the known pivots
+   Packed F2 frames with at least 32 nonempty targets, and sparse F2 frames
+   with at least four, reduce them by the known pivots
    in bit-sliced jobs (matrix_group.h), and sparse F2 frames without reducers
    finish their targets on dense support-column vectors; rows, counters and
    declines equal the sequential frame's.

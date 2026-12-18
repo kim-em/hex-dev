@@ -55,6 +55,11 @@ static int dense_off=0;
 static _Atomic uint64_t dense_targets=0;
 #define HEX_GROEBNER_GROUP_DENSE (!dense_off)
 #define HEX_GROEBNER_GROUP_DENSE_USED() atomic_fetch_add(&dense_targets,1)
+/* Remainder blocks of consecutive free columns, and dense scans past their
+   leading column that visit only headed bits. */
+static _Atomic uint64_t run_blocks=0,straddles=0,headed_scans=0;
+#define HEX_GROEBNER_GROUP_RUN_USED(straddle) (atomic_fetch_add(&run_blocks,1),atomic_fetch_add(&straddles,(straddle)))
+#define HEX_GROEBNER_GROUP_HEADED_USED() atomic_fetch_add(&headed_scans,1)
 /* Sparse F2 frames without known pivots on dense support vectors. */
 static uint64_t bare_frames=0;
 #define HEX_GROEBNER_GROUP_BARE(nfree) (++bare_frames,assert((nfree)>0))
@@ -325,9 +330,12 @@ static void check_singletons(uint64_t p) {
 /* Targets starting anywhere in a wide frame: each job's column range, and so
    the packed live-column map at the front of its touched map, moves between
    the jobs that reuse a ring slot, and lane ranges begin and end inside map
-   words. */
-static void check_offsets(uint64_t p) {
+   words. Over F2 with more than 131072 columns the frame is sparse and its
+   remainders are dense, so their blocks of consecutive free columns start
+   inside vector words. */
+static void check_offsets(uint64_t p,uint64_t frame) {
     const uint64_t columns=4000;
+    int binary=p==2;
     unsigned width=p<=256?1:p<=65536?2:4;
     uint32_t cols[420];uint64_t vals[420];
     lean_object *rs=matrix_empty(),*ts=matrix_empty(),*ss=matrix_empty();
@@ -347,10 +355,10 @@ static void check_offsets(uint64_t p) {
         ts=lean_array_push(ts,row(cols,vals,n,width));
     }
     for(size_t i=0;i<nr+700;++i) ss=lean_array_push(ss,lean_box(next()%97));
-    lean_object *cs=lean_box(columns);
+    lean_object *cs=lean_box(frame);
     for(uint8_t independent=0;independent<2;++independent) {
-        lean_object *l=limits(UINT64_C(1)<<40,UINT64_C(1)<<34,UINT64_C(1)<<32,1,0);
-        lean_object *pl=limits(UINT64_C(1)<<40,UINT64_C(1)<<34,UINT64_C(1)<<32,4,0);
+        lean_object *l=limits(UINT64_C(1)<<40,UINT64_C(1)<<34,UINT64_C(1)<<32,1,binary);
+        lean_object *pl=limits(UINT64_C(1)<<40,UINT64_C(1)<<34,UINT64_C(1)<<32,4,binary);
         group_off=1;
         lean_object *x=lean_hex_groebner_eliminate_matrix(p,l,cs,rs,ts,ss,independent);
         group_off=0;
@@ -453,7 +461,7 @@ int main(void) {
     dense_off=1;
     check(2,131073,200,130);
     dense_off=0;
-    assert(atomic_load(&dense_targets));
+    assert(atomic_load(&dense_targets) && atomic_load(&run_blocks) && atomic_load(&headed_scans));
     uint64_t packed[][2]={{97,40},{301,100},{700,220},{600,300},{1031,600}};
     for(unsigned j=0;j<sizeof(packed)/sizeof(packed[0]);++j) check(2,packed[j][0],400,packed[j][1]);
     empty_runs=1;
@@ -464,9 +472,12 @@ int main(void) {
     check_large(65521);
     check_large(2147483647);
     check_singletons(65521);
-    check_offsets(251);
-    check_offsets(65521);
-    check_offsets(2147483647);
+    check_offsets(251,4000);
+    check_offsets(65521,4000);
+    check_offsets(2147483647,4000);
+    uint64_t runs=atomic_load(&straddles);
+    check_offsets(2,131073);
+    assert(atomic_load(&straddles)>runs);
     check_chain();
     check_retry();
     check_bare(131075,300,5,1);
