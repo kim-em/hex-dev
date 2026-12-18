@@ -25,28 +25,28 @@ decline but never produce a wrong certificate. Products of up to `k` pool items
 of total degree at most `D` are tried along a ladder of `(k, D)` rungs, first
 with the premises alone and then with the squares `(xᵢ - xⱼ)²` of the
 differences of the variables, and for at most four variables the squares
-`(xᵢ + xⱼ - 2xₖ)²`. A shared work budget, counted in tableau entries updated,
-bounds the whole search.
+`(xᵢ + xⱼ - 2xₖ)²`. The search runs until the ladder is exhausted or a heartbeat check
+(`charge`) stops it; when it finds nothing it names the guard at which it stopped (`Decline`).
 -/
 
 namespace Hex.VirtualSubst.Psatz
 
 open Hex.RealFormula ListPoly
 
-/-- Search limits. They bound the search of an incomplete method: when they run out the
-producer finds nothing and `psatz` fails like any method that does not prove its goal. In
-dispatch the `rcf` front-end then goes on to the complete methods, so the limits never make
-`rcf` decline a goal; run alone, by `(method := .psatz)` or `(methods := [.psatz])`, the
-failure is the error. -/
+/-- The structural guards of the search. When the search ends at one, the producer finds nothing
+and names the guard and its value (`Decline`), and `psatz` fails like any method that does not
+prove its goal. In dispatch the `rcf` front-end then goes on to the complete methods, so the
+guards never make `rcf` decline a goal; run alone, by `(method := .psatz)` or
+`(methods := [.psatz])`, the failure is the error. Running time is bounded by the heartbeat
+checks of `charge`, not by an option. -/
 structure Options where
   /-- The `(k, D)` rungs: products of at most `k` pool items of total degree at most `D`. -/
   ladder : List (Nat × Nat) := [(1, 2), (2, 2), (2, 3), (3, 3), (2, 4), (3, 4), (4, 4)]
   /-- Columns of one linear program. -/
   maxColumns : Nat := 3000
-  /-- Work units over the whole search: one per floating-point tableau entry allocated or
-  updated by a pivot, `Scalar.entryCost` per exact one, as much per entry of an exact
-  reconstruction step, and one per refutation node. -/
-  work : Nat := 40000000
+  /-- Entries of the dense tableau of one linear program, which is allocated in one step that no
+  heartbeat check interrupts. -/
+  maxTableau : Nat := 40000000
   /-- Tableau entries up to which a linear program is solved again exactly when the vertex of
   the floating-point simplex does not reconstruct. -/
   exactSize : Nat := 60000
@@ -55,9 +55,83 @@ structure Options where
   /-- Degeneracy splits `p ≥ 0` into `p > 0` and `p = 0`, over the whole search, after the
   search without them fails. -/
   splits : Nat := 8
-  /-- Work units of the search with degeneracy splits. -/
-  splitWork : Nat := 40000000
   deriving Repr, Inhabited
+
+/-- The guard at which a search that found no certificate stopped, with the guard's value. -/
+inductive Decline where
+  /-- Every rung was tried; `top` is the last, or `none` for an empty ladder. -/
+  | ladder (top : Option (Nat × Nat))
+  /-- The last rung, `(k, D)`, has more columns than `maxColumns`. -/
+  | columns (limit k D : Nat)
+  /-- The last square family has `count` squares, more than `maxColumns`. -/
+  | squares (limit count : Nat)
+  /-- The centered squares are left out: the conjuncts have `vars` variables, more than
+  `centered`. -/
+  | centered (limit vars : Nat)
+  /-- The dense tableau of the last rung, `(k, D)`, has `size` entries, more than
+  `maxTableau`. -/
+  | tableau (limit size k D : Nat)
+  /-- The floating-point vertex of the last rung, `(k, D)`, did not reconstruct, and its
+  tableau of `size` entries is larger than `exactSize`, so it is not solved again exactly. -/
+  | exactSize (limit size k D : Nat)
+  /-- A branch with a non-strict linear conjunct was left when the degeneracy splits ran out. -/
+  | splits (limit : Nat)
+  /-- A malformed task list (implementation failure). -/
+  | internal
+  deriving Repr, Inhabited, BEq, DecidableEq
+
+/-- The guard and its value, as the tactic's error states them. -/
+def Decline.message : Decline → String
+  | .ladder (some (k, D)) => s!"ladder exhausted at (k, D) = ({k}, {D})"
+  | .ladder none => "ladder exhausted: ladder = []"
+  | .columns l k D => s!"column guard maxColumns = {l} reached at (k, D) = ({k}, {D})"
+  | .squares l c => s!"column guard maxColumns = {l} reached by a square family of {c} squares"
+  | .centered l v => s!"centered-squares guard centered = {l} reached by {v} variables"
+  | .tableau l s k D =>
+    s!"tableau guard maxTableau = {l} reached by a tableau of {s} entries at (k, D) = ({k}, {D})"
+  | .exactSize l s k D =>
+    s!"exact-retry guard exactSize = {l} reached by a tableau of {s} entries at \
+      (k, D) = ({k}, {D})"
+  | .splits l => s!"degeneracy-split guard splits = {l} exhausted"
+  | .internal => "malformed task list (implementation failure)"
+
+/-- A heartbeat check of the search for a step of `units` work units, at every refutation node,
+before every linear program and at every simplex and elimination pivot. Every check of the
+search goes through here, so that a weight for the size of the step would be added in this one
+place; the check is a plain `tick`. -/
+@[inline] def charge {M : Type → Type} (tick : M Unit) (_units : Nat) : M Unit := tick
+
+/-- The work units of the search without degeneracy splits, when a search with them follows. A
+strategy constant, not a limit: when the units run out, the search hands over to the one with
+splits, which has no such bound. Without it, that first search would run every rung of a large
+conjunct list before the splits are tried, as on the box goal of the `psatz` tests. -/
+def firstWork : Nat := 40000000
+
+/-- `charge` within the work left in the state: it ends the search, by the exception, at a step
+of more units than are left, or once none are. -/
+@[inline] def capped {M : Type → Type} [Monad M] (tick : M Unit) (units : Nat) :
+    StateT Nat (ExceptT Unit M) Unit := do
+  charge (StateT.lift (ExceptT.lift tick)) units
+  let w ← get
+  if w = 0 || w < units then throw ()
+  set (w - units)
+
+/-- How a search pays for its steps: `charge units` before a step of `units` work units, and
+`fits units`, whether an optional step of that many units still fits. -/
+structure Meter (M : Type → Type) where
+  charge : Nat → M Unit
+  fits : Nat → M Bool
+
+/-- The meter of a search with no work bound: each charge is a heartbeat check, and every step
+fits. -/
+@[inline] def Meter.plain {M : Type → Type} [Monad M] (tick : M Unit) : Meter M :=
+  ⟨Psatz.charge tick, fun _ => pure true⟩
+
+/-- The meter of a search within the work left in the state (`capped`); a step fits while it
+leaves some work. -/
+@[inline] def Meter.capped {M : Type → Type} [Monad M] (tick : M Unit) :
+    Meter (StateT Nat (ExceptT Unit M)) :=
+  ⟨Psatz.capped tick, fun units => return units < (← get)⟩
 
 /-- Total degree of a polynomial. -/
 def degree (p : ListPoly) : Nat := p.foldl (fun d t => max d (t.1.foldl (· + ·) 0)) 0
@@ -316,16 +390,15 @@ inductive Phase where
   | feasible (basis : Array Nat)
   /-- The artificial objective stays positive. -/
   | infeasible
-  /-- The work ran out, or the floating-point search broke down. -/
+  /-- The floating-point search broke down. -/
   | unsure
 
 /-- Phase one on `A x = b`, `x ≥ 0`, `b ≥ 0`, given as sparse columns over `m` rows: the
-structural columns basic at a feasible vertex, or why there is none, together with the
-remaining work. Entering columns follow
+structural columns basic at a feasible vertex, or why there is none. Entering columns follow
 Dantzig's rule, switching to Bland's rule after a run of degenerate pivots so that the exact
 search cannot cycle. -/
-def phaseOne {M : Type → Type} [Monad M] (tick : M Unit) (m : Nat) (cols : Array (List (Nat × α)))
-    (b : Array α) (work : Nat) : M (Phase × Nat) := do
+def phaseOne {M : Type → Type} [Monad M] (charge : Nat → M Unit) (m : Nat)
+    (cols : Array (List (Nat × α))) (b : Array α) : M Phase := do
   let n := cols.size
   let w := n + m + 1
   let z : α := Scalar.zero
@@ -343,11 +416,12 @@ def phaseOne {M : Type → Type} [Monad M] (tick : M Unit) (m : Nat) (cols : Arr
         cost := cost.set! j (cost[j]! - data[i * w + j]!)
   let mut t : Tableau α :=
     { rows := m, width := w, data, cost, basis := (Array.range m).map (n + ·) }
-  let mut work := work
   -- consecutive degenerate pivots; past 20, Bland's rule for the rest of the search
   let mut stalled := 0
   repeat
-    tick
+    -- a heartbeat check on every iteration, including the last, which finds no pivot; with no
+    -- work left a capped search ends here, since the reconstruction that would follow allocates
+    charge 0
     let mut q := n
     let mut best : α := -Scalar.eps
     for j in [0:n] do
@@ -367,25 +441,23 @@ def phaseOne {M : Type → Type} [Monad M] (tick : M Unit) (m : Nat) (cols : Arr
             (!Scalar.lt (ratio + Scalar.eps) v && t.basis[i]! < t.basis[r]!) then
           r := i; ratio := v
     -- no pivot: impossible in exact phase one, so a floating-point breakdown
-    if r == m then return (.unsure, work)
+    if r == m then return .unsure
     stalled := if stalled > 20 then stalled else if Scalar.lt Scalar.eps ratio then 0
       else stalled + 1
-    let step := Scalar.entryCost α * m * w
-    if work < step then return (.unsure, 0)
-    work := work - step
+    -- each tableau entry a pivot updates
+    charge (Scalar.entryCost α * m * w)
     t := t.pivot r q
-  if Scalar.lt Scalar.objTol (-t.cost[n + m]!) then return (.infeasible, work)
-  return (.feasible (t.basis.filter (· < n)), work)
+  if Scalar.lt Scalar.objTol (-t.cost[n + m]!) then return .infeasible
+  return .feasible (t.basis.filter (· < n))
 
 /-! # Exact reconstruction -/
 
 /-- Solve `A y = b` exactly for the columns `S`, by Gauss–Jordan elimination over `ℚ` on the
-rows those columns or `b` touch, within `work` units: `Scalar.entryCost` per entry allocated
-and per entry of each row update. Returns `none` if the system is inconsistent or the work runs
-out, with the work left. Free unknowns are zero. -/
-def solveExact {M : Type → Type} [Monad M] (tick : M Unit) (m : Nat)
-    (cols : Array (List (Nat × Int))) (b : Array Int) (S : Array Nat) (work : Nat) :
-    M (Option (Array Rat) × Nat) := do
+rows those columns or `b` touch. Returns `none` if the system is inconsistent. Free unknowns are
+zero. -/
+def solveExact {M : Type → Type} [Monad M] (charge : Nat → M Unit) (m : Nat)
+    (cols : Array (List (Nat × Int))) (b : Array Int) (S : Array Nat) :
+    M (Option (Array Rat)) := do
   -- the touched rows in order of first touch, and the position of each among them
   -- one more than the position of each touched row among them, densely below `m` (`0` while
   -- untouched) and in a map for any row index of a selected column past `m`
@@ -408,9 +480,7 @@ def solveExact {M : Type → Type} [Monad M] (tick : M Unit) (m : Nat)
   let k := S.size
   -- one row update, or the allocation of one row
   let rowCost := Scalar.entryCost Rat * (k + 1)
-  let alloc := rowCost * touched.size
-  if work < alloc then return (none, 0)
-  let mut work := work - alloc
+  charge (rowCost * touched.size)
   -- each selected column scattered into the touched rows; a row's first entry in a column is
   -- the one read, so the entries are written last to first
   let mut rows : Array (Array Rat) := touched.map fun i =>
@@ -430,9 +500,8 @@ def solveExact {M : Type → Type} [Monad M] (tick : M Unit) (m : Nat)
     match found with
     | none => pure ()
     | some p =>
-      tick
-      if work < rowCost then return (none, 0)
-      work := work - rowCost
+      -- the pivot row and the rows it updates
+      charge (rowCost * rows.foldl (fun t row => if row[c]! != 0 then t + 1 else t) 0)
       let tmp := rows[p]!
       rows := rows.set! p rows[r]!
       let pr := tmp.map (· / tmp[c]!)
@@ -441,17 +510,15 @@ def solveExact {M : Type → Type} [Monad M] (tick : M Unit) (m : Nat)
         if i != r then
           let f := rows[i]![c]!
           if f != 0 then
-            if work < rowCost then return (none, 0)
-            work := work - rowCost
             rows := rows.set! i ((rows[i]!.zip pr).map fun (a, b) => a - f * b)
       pivots := pivots.push (r, c)
       r := r + 1
   for i in [r:rows.size] do
-    if rows[i]![k]! != 0 then return (none, work)
+    if rows[i]![k]! != 0 then return none
   let mut y := Array.replicate k (0 : Rat)
   for (i, c) in pivots do
     y := y.set! c rows[i]![k]!
-  return (some y, work)
+  return some y
 
 /-- Least common multiple of the denominators. -/
 def denominators (ys : Array Rat) : Nat := ys.foldl (fun l y => Nat.lcm l y.den) 1
@@ -459,14 +526,16 @@ def denominators (ys : Array Rat) : Nat := ys.foldl (fun l y => Nat.lcm l y.den)
 /-! # The leaf search -/
 
 /-- One linear program at rung `(k, D)` over the pool `items`, with each equation of `eqs`
-given as its conjunct index, its normalized polynomial and that polynomial's `degree`. -/
-def attempt {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List Formula)
-    (items : Array Item) (eqs : Array (Nat × ListPoly × Nat)) (k D : Nat) (opts : Options)
-    (work : Nat) : M (Option Found × Nat) := do
+given as its conjunct index, its normalized polynomial and that polynomial's `degree`. When it
+finds nothing, the error is the guard that cut the rung short, if one did. -/
+def attempt {M : Type → Type} [Monad M] (meter : Meter M) (n : Nat) (cs : List Formula)
+    (items : Array Item) (eqs : Array (Nat × ListPoly × Nat)) (k D : Nat) (opts : Options) :
+    M (Except (Option Decline) Found) := do
+  let cut := Except.error (some (.columns opts.maxColumns k D))
   let multiples := eqs.foldl (fun c (_, _, de) =>
     if de ≤ D then c + 2 * monomialCount n (D - de) opts.maxColumns else c) 0
-  if opts.maxColumns < multiples + 1 then return (none, work)
-  let some prods := products items k D (opts.maxColumns - multiples - 1) | return (none, work)
+  if opts.maxColumns < multiples + 1 then return cut
+  let some prods := products items k D (opts.maxColumns - multiples - 1) | return cut
   let mut polys : Array ListPoly := #[]
   let mut kinds : Array Column := #[]
   for (is, p, st) in prods do
@@ -503,17 +572,18 @@ def attempt {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List F
   let floatB := (Array.range m).map fun i =>
     Float.ofInt b[i]! + 1e-7 * (1 + Float.ofNat (i * 7919 % 997) / 997)
   let size := m * (cols.size + m + 1)
-  if work < size then return (none, 0)
-  let (phase, work) ← phaseOne tick m floatCols floatB (work - size)
+  if opts.maxTableau < size then
+    -- a search whose work cannot pay for the tableau ends here, guard or not
+    unless ← meter.fits size do meter.charge size
+    return .error (some (.tableau opts.maxTableau size k D))
+  meter.charge size
+  let phase ← phaseOne meter.charge m floatCols floatB
   -- the exact solution on the floating-point basis, dropping columns that come out negative
   let mut y? : Option (Array Nat × Array Rat) := none
-  let mut work := work
   if let .feasible S := phase then
     let mut S := S
     for _ in [0:4] do
-      let (y?', w) ← solveExact tick m cols b S work
-      work := w
-      match y?' with
+      match ← solveExact meter.charge m cols b S with
       | some y =>
         if y.all (0 ≤ ·) then
           y? := some (S, y)
@@ -522,19 +592,22 @@ def attempt {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List F
       | none => break
   -- an exact retry when the floating-point vertex does not reconstruct; not after a
   -- floating-point infeasible verdict, since exact solves of the many infeasible low rungs would
-  -- spend the work the rung with the certificate needs
-  let retry := match phase with | .infeasible => false | _ => size ≤ opts.exactSize
+  -- spend the time the rung with the certificate needs
+  let retry := match phase with | .infeasible => false | _ => true
+  let mut guard : Option Decline := none
   let exactAlloc := Scalar.entryCost Rat * size
-  if y?.isNone && retry && exactAlloc < work then
-    let (phase, w) ← phaseOne tick m (cols.map fun c => c.map fun (i, v) => (i, ((v : Int) : Rat)))
-      (b.map fun v => ((v : Int) : Rat)) (work - exactAlloc)
-    work := w
-    if let .feasible S := phase then
-      let (y?', w) ← solveExact tick m cols b S work
-      work := w
-      if let some y := y?' then
-        if y.all (0 ≤ ·) then y? := some (S, y)
-  let some (S, y) := y? | return (none, work)
+  if y?.isNone && retry then
+    if opts.exactSize < size then
+      guard := some (.exactSize opts.exactSize size k D)
+    else if ← meter.fits exactAlloc then
+      meter.charge exactAlloc
+      let phase ← phaseOne meter.charge m
+        (cols.map fun c => c.map fun (i, v) => (i, ((v : Int) : Rat)))
+        (b.map fun v => ((v : Int) : Rat))
+      if let .feasible S := phase then
+        if let some y ← solveExact meter.charge m cols b S then
+          if y.all (0 ≤ ·) then y? := some (S, y)
+  let some (S, y) := y? | return .error guard
   let L := denominators y
   let scaled : Array Int := y.map fun v => (v * (L : Rat)).num
   let mut terms : Array Product := #[]
@@ -567,8 +640,10 @@ def attempt {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List F
   let leaf := Leaf.psatz terms.toList
     (mults.toList.map fun (j, rows) =>
       (j, MvPoly.Kernel.normalize (MvPoly.Kernel.mergeRows rows.size rows.toList)))
-  if leaf.check cs then return (some (.leaf leaf), work)
-  return (assumed.map .split, work)
+  if leaf.check cs then return .ok (.leaf leaf)
+  match assumed with
+  | some c => return .ok (.split c)
+  | none => return .error none
 
 /-- The pool of a conjunct list: its factors, and the squares of the given rung. With `assume`,
 the non-strict linear factors count as strict, marked as assumed. -/
@@ -607,12 +682,29 @@ def squareFamily (n : Nat) (vars : List Nat) (opts : Options) : Nat → Option (
         if k = i || k = j then none else some (linear n [(i, 1), (j, 1), (k, -2)])
   | _ => none
 
+/-- The guard that leaves out square family `f` of `squareFamily`, when one does rather than
+the family not applying to so few variables. -/
+def squareGuard (vars : List Nat) (opts : Options) : Nat → Option Decline
+  | 1 =>
+    let v := vars.length
+    let c := v * (v - 1) / 2
+    if 2 ≤ v && opts.maxColumns < c then some (.squares opts.maxColumns c) else none
+  | 2 =>
+    let v := vars.length
+    let c := v * (v - 1) / 2 + v * ((v - 1) * (v - 2) / 2)
+    if v < 3 then none
+    else if opts.centered < v then some (.centered opts.centered v)
+    else if opts.maxColumns < c then some (.squares opts.maxColumns c)
+    else none
+  | _ => none
+
 /-- Search for a `Leaf.psatz` refutation of `cs` over `n` coordinates, through at most `upto`
 linear programs, with the non-strict linear factors assumed strict if `assume`. Returns what
-was found and the index of the program that found it. -/
-def leaf {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List Formula)
-    (opts : Options) (work : Nat) (assume : Bool := false) (upto : Nat := 0) :
-    M (Option (Found × Nat) × Nat) := do
+was found and the index of the program that found it, or the guard at which the search ended:
+the one that cut the last rung or square family short, else the ladder. -/
+def leaf {M : Type → Type} [Monad M] (meter : Meter M) (n : Nat) (cs : List Formula)
+    (opts : Options) (assume : Bool := false) (upto : Nat := 0) :
+    M (Except Decline (Found × Nat)) := do
   -- each equation with its degree, which every rung reads
   let eqs := (cs.zipIdx.filterMap fun (c, i) => (equality c).map fun e =>
     let e := MvPoly.Kernel.normalize e
@@ -620,19 +712,22 @@ def leaf {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List Form
   let vars := (cs.foldl (fun acc c => match factor c, equality c with
     | some (p, _), _ | none, some p => supportInto p acc.1 acc.2
     | none, none => acc) (#[], #[])).2.toList
-  let mut work := work
+  if opts.ladder.isEmpty then return .error (.ladder none)
   let mut t := 0
+  let mut last : Decline := .ladder none
   for f in [0:3] do
-    let some squares := squareFamily n vars opts f | continue
+    let some squares := squareFamily n vars opts f
+      | if let some g := squareGuard vars opts f then last := g
+        continue
     let items := pool cs squares assume
     for (k, D) in opts.ladder do
-      if work = 0 || (0 < upto && upto ≤ t) then return (none, work)
-      tick
-      let (r, w) ← attempt tick n cs items eqs k D opts work
-      work := w
-      if let some r := r then return (some (r, t), work)
+      meter.charge 0
+      match ← attempt meter n cs items eqs k D opts with
+      | .ok r => return .ok (r, t)
+      | .error g => last := g.getD (.ladder (some (k, D)))
       t := t + 1
-  return (none, work)
+      if 0 < upto && upto ≤ t then return .error last
+  return .error last
 
 /-- Whether `c` is a `p ≠ 0` conjunct with `p` of degree at least two, which `splitNe` may
 split. -/
@@ -661,68 +756,6 @@ def splitNe (cs : List Formula) : Option Nat := Id.run do
 def nextNe : Pool → Option Nat
   | .list cs => splitNe cs
   | .seq cs => if cs.sum.nes ≤ 3 then cs.sum.ne else none
-
-/-- The steps of `produceAux`: run the tasks in order, with the refutations produced so far on
-the second list, newest first, the work left and the splits left, and end with exactly one
-refutation. The first visit skips the recheck if `skip`. The arity of a visit is `n`; no task
-eliminates. -/
-partial def produceLoop {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (opts : Options) :
-    List Task → List Refutation → Nat → Nat → Bool → M (Option (Refutation × Nat × Nat))
-  | [], [r], work, splits, _ => pure (some (r, work, splits))
-  | .branch i :: ts, r :: l :: rs, work, splits, _ =>
-    produceLoop tick n opts ts (.branch i l r :: rs) work splits false
-  | .branch _ :: _, _, _, _, _ | .elim _ :: _, _, _, _, _ | [], _, _, _, _ => pure none
-  | t :: ts, rs, work, splits, skip => do
-    -- every node costs one unit, so that splits are bounded by the work too
-    if work = 0 then return none
-    let work := work - 1
-    tick
-    let cs := (t.open neSplit).2
-    -- refute `cs` with conjunct `i` replaced by `a`, then as the task `b` says
-    let both (i : Nat) (a : Pool) (b : Task) (work splits : Nat) :
-        M (Option (Refutation × Nat × Nat)) :=
-      produceLoop tick n opts (.visit n a :: b :: .branch i :: ts) rs work splits false
-    if let some r := cs.closed then
-      return ← produceLoop tick n opts ts (.leaf r :: rs) work splits false
-    if let some i := cs.nextSplit then
-      match cs.get? i with
-      | some (.or p q) => return ← both i (cs.expandAt neSplit i p) (.expand n cs i q) work splits
-      | some (.iff p q) =>
-        return ← both i (cs.expandAt neSplit i (.and (nnf false p) (nnf false q)))
-          (.expand n cs i (.and q p)) work splits
-      | _ => return none
-    if let some i := nextNe cs then
-      let some (.atom p .ne) := cs.get? i | return none
-      return ← both i (cs.set neSplit i (.atom p .lt)) (.set n cs i (.atom p .gt)) work splits
-    let l := cs.toList
-    match ← leaf tick n l opts work (assume := 0 < splits) with
-    | (some (.leaf r, _), work) => produceLoop tick n opts ts (.leaf r :: rs) work splits false
-    | (some (.split i, t), work) =>
-      -- `skip`: the search without assumptions already failed on `cs`
-      let (g, work) ← if skip then pure (none, work) else
-        leaf tick n l opts work (upto := t + 1)
-      if let some (.leaf r, _) := g then
-        return ← produceLoop tick n opts ts (.leaf r :: rs) work splits false
-      match cs.get? i with
-      | some (.atom p .ge) =>
-        both i (cs.set neSplit i (.atom p .gt)) (.set n cs i (.atom p .eq)) work (splits - 1)
-      | some (.atom p .le) =>
-        both i (cs.set neSplit i (.atom p .lt)) (.set n cs i (.atom p .eq)) work (splits - 1)
-      | _ => return none
-    | (none, _) => return none
-
-/-- Produce a refutation of `cs` over `n` coordinates: split disjunctive and biconditional
-conjuncts and the `≠` conjuncts that `splitNe` picks, close constant branches, and search a
-Positivstellensatz leaf for each remaining branch. With `splits` left, a leaf is searched with the non-strict
-linear conjuncts assumed strict; a certificate that needs an assumption `p ≥ 0` to be strict,
-and that no ordinary program up to the same one replaces, splits it into `p > 0` and `p = 0`.
-Returns the refutation, the work left and the splits left. The pending cases wait on a list of
-tasks (`produceLoop`), and above 16 conjuncts on a tagged sequence (`Pool`). -/
-def produceAux {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List Formula)
-    (opts : Options) (work splits : Nat) (skipRecheck : Bool := false) :
-    M (Option (Refutation × Nat × Nat)) :=
-  produceLoop tick n opts [.start n cs]
-    [] work splits skipRecheck
 
 /-- Whether a formula in negation normal form has a linear atom that is non-strict, or, if
 `both`, strict: inside a biconditional an atom also occurs negated, as after splitting it. -/
@@ -768,28 +801,96 @@ theorem weakGo_cons : ∀ (both : Bool) (φ : Formula) (todo : List (Bool × For
 @[csimp] theorem weak_eq_weakImpl : @weak = @weakImpl := by
   funext φ; simp [weak, weakImpl, weakGo_cons, weakGo]
 
-/-- A Positivstellensatz refutation of the conjunct list `cs` of arity `n`, if one is found
-within the options' budget: first without degeneracy splits, then, if that fails and a
-conjunct has a non-strict linear atom, with up to `opts.splits` of them within
-`opts.splitWork`. `tick` runs at every node of the search, before every linear program and at
-every simplex and elimination pivot; a tactic passes `Core.checkSystem`, so heartbeat limits
-and cancellation stop the search. -/
+/-- The steps of `produceAux`: run the tasks in order, with the refutations produced so far on
+the second list, newest first, and the splits left, and end with exactly one refutation, or
+the guard at which the first branch without one stopped. The first visit skips the recheck if
+`skip`. The arity of a visit is `n`; no task eliminates. -/
+partial def produceLoop {M : Type → Type} [Monad M] (meter : Meter M) (n : Nat)
+    (opts : Options) :
+    List Task → List Refutation → Nat → Bool → M (Except Decline (Refutation × Nat))
+  | [], [r], splits, _ => pure (.ok (r, splits))
+  | .branch i :: ts, r :: l :: rs, splits, _ =>
+    produceLoop meter n opts ts (.branch i l r :: rs) splits false
+  | .branch _ :: _, _, _, _ | .elim _ :: _, _, _, _ | [], _, _, _ => pure (.error .internal)
+  | t :: ts, rs, splits, skip => do
+    -- one unit per node
+    meter.charge 1
+    let cs := (t.open neSplit).2
+    -- refute `cs` with conjunct `i` replaced by `a`, then as the task `b` says
+    let both (i : Nat) (a : Pool) (b : Task) (splits : Nat) :
+        M (Except Decline (Refutation × Nat)) :=
+      produceLoop meter n opts (.visit n a :: b :: .branch i :: ts) rs splits false
+    if let some r := cs.closed then
+      return ← produceLoop meter n opts ts (.leaf r :: rs) splits false
+    if let some i := cs.nextSplit then
+      match cs.get? i with
+      | some (.or p q) => return ← both i (cs.expandAt neSplit i p) (.expand n cs i q) splits
+      | some (.iff p q) =>
+        return ← both i (cs.expandAt neSplit i (.and (nnf false p) (nnf false q)))
+          (.expand n cs i (.and q p)) splits
+      | _ => return .error .internal
+    if let some i := nextNe cs then
+      let some (.atom p .ne) := cs.get? i | return .error .internal
+      return ← both i (cs.set neSplit i (.atom p .lt)) (.set n cs i (.atom p .gt)) splits
+    let l := cs.toList
+    match ← leaf meter n l opts (assume := 0 < splits) with
+    | .ok (.leaf r, _) => produceLoop meter n opts ts (.leaf r :: rs) splits false
+    | .ok (.split i, t) =>
+      -- `skip`: the search without assumptions already ran on `cs`, possibly cut short by
+      -- `firstWork`
+      if !skip then
+        if let .ok (.leaf r, _) ← leaf meter n l opts (upto := t + 1) then
+          return ← produceLoop meter n opts ts (.leaf r :: rs) splits false
+      match cs.get? i with
+      | some (.atom p .ge) =>
+        both i (cs.set neSplit i (.atom p .gt)) (.set n cs i (.atom p .eq)) (splits - 1)
+      | some (.atom p .le) =>
+        both i (cs.set neSplit i (.atom p .lt)) (.set n cs i (.atom p .eq)) (splits - 1)
+      | _ => return .error .internal
+    -- a search that ran its whole ladder with no split left, on a non-strict linear conjunct
+    -- that a split could have used, stopped at the split count
+    | .error g =>
+      return .error (match g with
+        | .ladder (some _) => if splits = 0 && l.any weak then .splits opts.splits else g
+        | _ => g)
+
+/-- Produce a refutation of `cs` over `n` coordinates: split disjunctive and biconditional
+conjuncts and the `≠` conjuncts that `splitNe` picks, close constant branches, and search a Positivstellensatz
+leaf for each remaining branch. With `splits` left, a leaf is searched with the non-strict
+linear conjuncts assumed strict; a certificate that needs an assumption `p ≥ 0` to be strict,
+and that no ordinary program up to the same one replaces, splits it into `p > 0` and `p = 0`.
+Returns the refutation and the splits left, or the guard at which the search stopped. The
+pending cases wait on a list of tasks (`produceLoop`), and above 16 conjuncts on a tagged
+sequence (`Pool`). -/
+def produceAux {M : Type → Type} [Monad M] (meter : Meter M) (n : Nat) (cs : List Formula)
+    (opts : Options) (splits : Nat) (skipRecheck : Bool := false) :
+    M (Except Decline (Refutation × Nat)) :=
+  produceLoop meter n opts [.start n cs] [] splits skipRecheck
+
+/-- A Positivstellensatz refutation of the conjunct list `cs` of arity `n`, or the guard at which
+the last search stopped. If a conjunct has a non-strict linear atom and `opts.splits` is
+positive, a search without degeneracy splits within `firstWork` units comes first, and then one
+with up to `opts.splits` of them; otherwise the search without splits is the only one. The last
+search has no work bound. `tick` runs at every `charge`; a tactic passes `Core.checkSystem`, so
+heartbeat limits and cancellation stop the search. -/
 def produceM {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List Formula)
-    (opts : Options := {}) : M (Option Refutation) := do
-  if let some (r, _) ← produceAux tick n cs opts opts.work 0 then return some r
+    (opts : Options := {}) : M (Except Decline Refutation) := do
   -- without a non-strict linear atom, the second search would repeat the first
-  if opts.splits = 0 || !cs.any weak then return none
-  return (← produceAux tick n cs opts opts.splitWork opts.splits (skipRecheck := true)).map (·.1)
+  if opts.splits = 0 || !cs.any weak then
+    return (← produceAux (.plain tick) n cs opts 0).map (·.1)
+  if let .ok (.ok (r, _), _) ← ((produceAux (.capped tick) n cs opts 0).run firstWork).run then
+    return .ok r
+  return (← produceAux (.plain tick) n cs opts opts.splits (skipRecheck := true)).map (·.1)
 
 /-- `produceM` without interruption. -/
-def produce (n : Nat) (cs : List Formula) (opts : Options := {}) : Option Refutation :=
+def produce (n : Nat) (cs : List Formula) (opts : Options := {}) : Except Decline Refutation :=
   Id.run (produceM (pure ()) n cs opts)
 
 /-- `produceM` in `EIO ε`, compiled in this library: a tactic calls this rather than
 `produceM` at its own monad, which would specialize the search into the tactic's module and run
 it in the interpreter (see `SPEC/benchmarking.md`, "Compiled solvers called from tactics"). -/
 @[noinline] def produceEIO {ε : Type} (tick : EIO ε Unit) (n : Nat) (cs : List Formula)
-    (opts : Options := {}) : EIO ε (Option Refutation) :=
+    (opts : Options := {}) : EIO ε (Except Decline Refutation) :=
   produceM tick n cs opts
 
 end Hex.VirtualSubst.Psatz

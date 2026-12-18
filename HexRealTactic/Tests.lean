@@ -123,9 +123,101 @@ example (x y z a b : ℝ) (h₀ : 0 < x ∧ 0 < y ∧ 0 < z) (h₁ : x ≠ y) (h
 #guard_msgs in
 example : ∃ x : ℝ, x * x = 2 := by rcf (method := .psatz)
 
-/-- error: psatz: no Positivstellensatz certificate within the search budget -/
+/-- error: psatz: ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate -/
 #guard_msgs in
 example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by rcf (method := .psatz)
+
+/-! ### The guards at which `psatz` stops
+
+Each error names the guard and its value. The options are set through `provePsatz`, which the
+front-end calls with the defaults. -/
+
+open Lean Elab Tactic in
+/-- `psatz` with the options `opts`, from the hypotheses of the local context. -/
+meta def psatzWith (opts : Hex.VirtualSubst.Psatz.Options) : TacticM Unit := withMainContext do
+  let g ← getMainGoal
+  let hs ← (← getLCtx).foldlM (init := #[]) fun acc d => do
+    if !d.isImplementationDetail && (← Meta.isProp d.type) then return acc.push d.toExpr
+    return acc
+  g.assign (← Hex.VirtualSubst.Tactic.provePsatz (← getRef) (← g.getType) hs opts)
+  replaceMainGoal []
+
+/-- error: psatz: column guard maxColumns = 3 reached at (k, D) = (4, 4); no Positivstellensatz certificate -/
+#guard_msgs in
+example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by run_tac psatzWith { maxColumns := 3 }
+
+/--
+error: psatz: column guard maxColumns = 0 reached by a square family of 1 squares; no Positivstellensatz certificate
+-/
+#guard_msgs in
+example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by run_tac psatzWith { maxColumns := 0 }
+
+/--
+error: psatz: tableau guard maxTableau = 10 reached by a tableau of 150 entries at (k, D) = (4, 4); no Positivstellensatz certificate
+-/
+#guard_msgs in
+example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by run_tac psatzWith { maxTableau := 10 }
+
+/--
+error: psatz: centered-squares guard centered = 2 reached by 3 variables; no Positivstellensatz certificate
+-/
+#guard_msgs in
+example : ∀ x y z : ℝ, x * y * z > 0 := by run_tac psatzWith { centered := 2 }
+
+-- The floating-point vertex of this badly scaled program does not reconstruct.
+/--
+error: psatz: exact-retry guard exactSize = 0 reached by a tableau of 60 entries at (k, D) = (4, 4); no Positivstellensatz certificate
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + 1000000000000 ≥ 2000000 * x := by
+  run_tac psatzWith { exactSize := 0 }
+
+-- A false goal: the search without splits runs its whole ladder on a non-strict linear
+-- conjunct, with no split allowed.
+/--
+error: psatz: degeneracy-split guard splits = 0 exhausted; no Positivstellensatz certificate
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ≥ 0 → x < 0 := by run_tac psatzWith { splits := 0 }
+
+-- In dispatch a `psatz` guard is a failed attempt like any other: here `psatz` stops at the
+-- top of its ladder, and `cad`, which runs after it, proves the goal.
+/-- error: psatz: ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 4 + 1 > 0 := by rcf (method := .psatz)
+/--
+trace: [rcf.limits] shape scan: limited
+[rcf.limits] psatz: limited
+[rcf.limits] cad: limited
+-/
+#guard_msgs in
+set_option trace.rcf.limits true in
+example : ∀ x : ℝ, x ^ 4 + 1 > 0 := by rcf (methods := [.psatz, .cad])
+
+-- Each method has its own heartbeat allowance, so a `psatz` that spends all of its own does
+-- not keep a later method from running: here the search with degeneracy splits runs until the
+-- heartbeat limit, and `nra` then proves the goal.
+/--
+error: (deterministic) timeout at `psatz`, maximum number of heartbeats (200000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs in
+example (K t1 t2 t3 t4 t5 x : ℝ) (hK₁ : 1 < K) (hKφ : K < t2) (hA₁ : t3 ≤ K * t4)
+    (hA₂ : t5 ≤ K * t4) (hKφ' : 0 < t2 - K) (ht3 : 0 ≤ t3) (ht4 : 0 ≤ t4) (ht5 : 0 ≤ t5) :
+    0 < K - t1 ∨ x ^ 4 + 1 > 0 := by rcf (method := .psatz)
+/--
+trace: [rcf.limits] shape scan: limited
+[rcf.limits] psatz: limited
+[rcf.limits] nra: limited
+-/
+#guard_msgs in
+set_option trace.rcf.limits true in
+example (K t1 t2 t3 t4 t5 x : ℝ) (hK₁ : 1 < K) (hKφ : K < t2) (hA₁ : t3 ≤ K * t4)
+    (hA₂ : t5 ≤ K * t4) (hKφ' : 0 < t2 - K) (ht3 : 0 ≤ t3) (ht4 : 0 ≤ t4) (ht5 : 0 ≤ t5) :
+    0 < K - t1 ∨ x ^ 4 + 1 > 0 := by rcf (methods := [.psatz, .nra])
 
 /-! ## Pinning and restricting the method
 
