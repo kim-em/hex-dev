@@ -10,6 +10,8 @@ public import HexNumberField.AlgebraicPoly
 public import HexResultant
 public meta import HexNumberField.AlgebraicPoly
 public meta import HexResultant
+public import HexPolyZGcd.SquareFree
+public meta import HexPolyZGcd.SquareFree
 
 public section
 

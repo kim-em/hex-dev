@@ -5,6 +5,7 @@ Authors: Kim Morrison
 -/
 module
 public import HexNumberField.Nearest
+public import HexPolyZGcd.SquareFree
 public section
 
 /-! Exact reference selection and certified lazy root selection. -/
