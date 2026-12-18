@@ -1294,6 +1294,19 @@
       "capsule": "raw/f4-cactus-3355f01fb-41a9bc144478.tar.xz",
       "capsule_sha256": "a46639854b3225038e5df5245cb11040268a639952300a62a499a531271c08cb",
       "note": "Covers #11826 and #11857, measured on the shared 192-core dev desktop with 8 concurrent campaigns; the 1-minute load average, sampled from 03:47Z on, was about 70-95. The previous arm is the kept freeze of frame 76's commit, a one-off rebuild with the shared Lake artifact cache on that is frame 76's recorded executable, so the chain continues; this frame's own executables were built with the cache off. Like for like on frame 76's 115 paired inputs: headline 0.945 (frame 76: 0.944), msolve >= 1 s 0.763 (0.785). On that set msolve's own median CPU is 0.895x frame 76's (0.923x on inputs >= 1 s) and this frame's previous arm runs 0.916x frame 76's Hex arm on inputs >= 1 s: the host was about 8-10% faster for every arm, and Hex/previous is 1.001. Memory scope: the frame ran in one systemd user scope (MemorySwapMax=0), started at MemoryMax=72G; at 03:03Z it was raised to 160G on the running scope (anon was 52.9G at 03:02Z, mostly two measurement runners holding parsed eco15 bases), with no OOM kill before or after. cyclic10-15: one Hex run stopped at the 8 GiB address-space limit at 263.9 s CPU and the other timed out; neither arm solves it."
+    },
+    {
+      "campaign": "msolve",
+      "harness": "7b520820d21943b1d991bc9d61a645632e677671",
+      "commit": "f68ee95b9ad55e64bf3b4f9d09f0a279533369de",
+      "pr": 11868,
+      "pr_commit": "f68ee95b9ad55e64bf3b4f9d09f0a279533369de",
+      "subject": "perf(groebner): grouped odd-prime elimination merges by blocks, finds touched heads on the byte maps and takes lanes from a live-column map (#11868)",
+      "date": "2026-12-18",
+      "order": 6014,
+      "capsule": "raw/f4-cactus-f68ee95b9-42ebe87a2be2.tar.xz",
+      "capsule_sha256": "da695b0d7d78a254db9506e4fcf3cfbd4d87d2882e3c0ad1ea12b21b04f3cbf4",
+      "note": "Covers #11864 and #11868, measured on the shared 192-core dev desktop with 8 concurrent campaigns; the 1-minute load average was about 70-230 during the frame. The previous arm is the kept freeze of frame 77's commit, frame 77's recorded executable, so the chain continues. Like for like on frame 77's 116 paired inputs: headline 0.931 (frame 77: 0.943), msolve >= 1 s 0.767 (0.763). On that set msolve's own median CPU is 1.046x frame 77's (1.056x on inputs >= 1 s) and this frame's previous arm runs 1.085x frame 77's Hex arm on inputs >= 1 s: the host was about 5-8% slower for every arm, and Hex/previous is 0.969. msolve timed out in all six runs on eco15-15 and kat15-15, so neither input has a Hex/msolve pair in this frame. Memory scope: the frame ran in one systemd user scope at MemoryMax=160G (MemorySwapMax=0), with anon at most about 82G in 15-minute samples and no OOM kill. cyclic10-15: one Hex run stopped at the 8 GiB address-space limit at 276.5 s CPU and the other timed out; neither arm solves it."
     }
   ],
   "comparators": {
