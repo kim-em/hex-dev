@@ -41,7 +41,7 @@ theorem integer_checkRootSum_sound {Ctx : Type*} [DecidableEq Ctx] (context : Ct
       norm_num at hs
       simpa using congrArg (fun s : SignType => (s : Int)) hs
   have h := checkRootSum_rootSum (fun z : Int => (z : ℝ)) (fun _ => Int.cast_eq_zero)
-    Int.cast_one Int.cast_add Int.cast_sub Int.cast_mul (fun n => Int.cast_natCast n)
+    Int.cast_add Int.cast_sub Int.cast_mul (fun n => Int.cast_natCast n)
     Int.sign hsign Dyadic.toReal EndpointSigns.intDyadic
     (fun x y => by simp only [EndpointSigns.intDyadic, hd, toReal_eq_cast_toRat, Dyadic.toRat_sub, Rat.cast_sub])
     (fun p x => by

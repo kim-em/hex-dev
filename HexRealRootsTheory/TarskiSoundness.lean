@@ -28,7 +28,7 @@ theorem checkRootSum_rootSum
     [DecidableEq E] [DecidableEq Ctx]
     [Field R] [DecidableEq R] [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R]
     (f : D → R) (hz : ∀ a, f a = 0 ↔ a = 0)
-    (h1 : f 1 = 1) (ha : ∀ a b, f (a + b) = f a + f b)
+    (ha : ∀ a b, f (a + b) = f a + f b)
     (hs : ∀ a b, f (a - b) = f a - f b)
     (hm : ∀ a b, f (a * b) = f a * f b)
     (hnat : ∀ n : Nat, f (n : D) = (n : R))
@@ -116,7 +116,7 @@ theorem check_rootSum
     (certificate : TarskiCertificate D E Ctx)
     (checked : TarskiCertificate.check sign ends context p q a b value certificate = true) :
     value = rootSum (interpret f hz p) (interpret f hz q) (a.map point) (b.map point) :=
-  checkRootSum_rootSum f hz h1 ha hs hm hnat sign hsign point ends hcompare heval context p q a b
+  checkRootSum_rootSum f hz ha hs hm hnat sign hsign point ends hcompare heval context p q a b
     value certificate (TarskiCertificate.checkRootSum_of_check checked)
 
 end HexRealRootsTheory.Tarski
