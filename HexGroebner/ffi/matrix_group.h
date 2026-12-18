@@ -116,7 +116,10 @@
    that the scan span through the pivot's head plus every update so far fits
    the remaining work allowance, so it never does more than the work it then
    charges; a pivot with fewer entries than vector words toggles its entries
-   instead of XORing the word range.
+   instead of XORing the word range. A sparse frame without known pivots
+   (the back-substitution among a round's new pivots) has no jobs; it
+   finishes every target the same way, on bit vectors over the columns of
+   the targets' supports (group_start_bare).
 
    Payload. The known-column map, copied known descriptors and `ring` job
    buffers (a 64-byte accumulator column per matrix column, 32 UInt16 or 16
@@ -158,6 +161,11 @@
 #endif
 #ifndef HEX_GROEBNER_GROUP_DENSE_USED
 #define HEX_GROEBNER_GROUP_DENSE_USED() ((void)0)
+#endif
+/* Test hook: a sparse F2 frame without known pivots finishes its targets on
+   dense vectors over `nfree` support columns (group_start_bare). */
+#ifndef HEX_GROEBNER_GROUP_BARE
+#define HEX_GROEBNER_GROUP_BARE(nfree) ((void)(nfree))
 #endif
 /* Test hook: zero keeps F2 remainders in the ordinary sparse scan. */
 #ifndef HEX_GROEBNER_GROUP_DENSE
@@ -1601,6 +1609,79 @@ static void group_store_dense(group_frame *f,const uint8_t *columns,uint64_t col
 
 static void group_clear_dense(group_frame *f) {
     memset(f->vector,0,(size_t)f->fwords*8);
+}
+
+/* Sparse F2 frames without known pivots. These are the back-substitution
+   among a round's new pivots (`SymbolicMatrix.interreduce`), msolve's
+   `interreduce_dense_matrix_gf2`: every target is reduced only by earlier
+   target pivots, so the frame has no jobs, and its free columns are those of
+   the targets' supports. They hold every remainder and target pivot, since
+   each is a sum of targets. Each target is moved into the dense vector
+   (group_load_dense) and finished exactly as a grouped F2 remainder whose
+   known-pivot phase is empty: the scan from its first column applies the
+   target pivots the sparse scan applies and charges the same span, updates,
+   gather and installation, so rows and counters are the sequential frame's.
+   The free-column maps, rows and vector are reserved against the packed-byte
+   allowance like a grouped frame's dense remainders; a frame where they do
+   not fit, and any failure, continue on the sequential sparse scan. */
+__attribute__((noinline))
+static int group_start_bare(group_frame *f,matrix_context *c,b_lean_obj_arg targets,uint64_t nt) {
+    memset(f,0,sizeof(*f));
+    atomic_init(&f->next,0);atomic_init(&f->done,0);atomic_init(&f->stop,0);
+    if(!HEX_GROEBNER_GROUP_ENABLED || !HEX_GROEBNER_GROUP_DENSE || !c->sparse_binary ||
+       c->rank || !c->columns) return 0;
+    uint64_t cols=c->columns,nonempty=0,mwords=(cols+63)/64;
+    for(uint64_t t=0;t<nt;++t) nonempty+=lean_sarray_size(lean_ctor_get(lean_array_cptr(targets)[t],0))!=0;
+    if(nonempty<HEX_GROEBNER_GROUP_MIN_TARGETS) return 0;
+    uint64_t *support=calloc((size_t)mwords,8);
+    if(!support) return 0;
+    for(uint64_t t=0;t<nt;++t) {
+        lean_object *cs=lean_ctor_get(lean_array_cptr(targets)[t],0);
+        const uint8_t *ids=lean_sarray_cptr(cs);
+        for(uint64_t j=0,n=lean_sarray_size(cs)/4;j<n;++j) {
+            uint64_t col=sparse_column(ids+4*j);
+            support[col>>6]|=UINT64_C(1)<<(col&63);
+        }
+    }
+    uint64_t nfree=0;
+    for(uint64_t w=0;w<mwords;++w) nfree+=(uint64_t)__builtin_popcountll(support[w]);
+    uint64_t fwords=(nfree+63)/64,capacity=nonempty<nfree?nonempty:nfree;
+    uint64_t bytes=8*mwords+4*cols+8*nfree+(8*fwords+sizeof(delayed_pivot))*capacity+8*fwords+128;
+    if(c->scratch>c->limits[4] || bytes>c->limits[4]-c->scratch ||
+       c->stats[3]>c->limits[4]-c->scratch-bytes) {free(support);return 0;}
+    f->nfree=nfree;f->fwords=fwords;f->capacity=capacity;f->columns=cols;f->binary=1;
+    f->free=malloc((size_t)nfree*4);f->index=malloc((size_t)cols*4);
+    f->slot=calloc((size_t)nfree,4);
+    f->rows_raw=malloc((size_t)(8*fwords*capacity+64));
+    f->vector_raw=calloc((size_t)(8*fwords+64),1);
+    f->stored_pivots=malloc((size_t)(capacity?capacity:1)*sizeof(delayed_pivot));
+    if(!f->free || !f->index || !f->slot || !f->rows_raw || !f->vector_raw || !f->stored_pivots) {
+        free(support);group_stop(f,c);return 0;
+    }
+    f->rows=(uint64_t *)(((uintptr_t)f->rows_raw+63)&~(uintptr_t)63);
+    f->vector=(uint64_t *)(((uintptr_t)f->vector_raw+63)&~(uintptr_t)63);
+    for(uint64_t col=0,k=0;col<cols;++col) {
+        f->index[col]=(uint32_t)k;
+        if((support[col>>6]>>(col&63))&1) f->free[k++]=(uint32_t)col;
+    }
+    free(support);
+    f->dense=1;f->bytes=bytes;c->scratch+=bytes;
+    HEX_GROEBNER_GROUP_BARE(nfree);
+    return 1;
+}
+
+/* Move a target of a frame without known pivots into the zero dense vector.
+   Returns the free position of its first column + 1. */
+__attribute__((noinline))
+static uint64_t group_load_dense(group_frame *f,const uint8_t *ids,uint64_t n) {
+    uint64_t *v=f->vector;
+    const uint32_t *index=f->index;
+    for(uint64_t j=0;j<n;++j) {
+        uint64_t k=index[sparse_column(ids+4*j)];
+        v[k>>6]|=UINT64_C(1)<<(k&63);
+    }
+    HEX_GROEBNER_GROUP_DENSE_USED();
+    return (uint64_t)index[sparse_column(ids)]+1;
 }
 
 #endif
