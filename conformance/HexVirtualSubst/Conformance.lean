@@ -1826,7 +1826,9 @@ private def orChain (k : Nat) : List Formula :=
     [(List.range k).foldr (fun _ φ => .or (.atom one .lt) φ) .ff]
 #guard (produceRefute {} 0 (orChain 100000) 1000000).isSome
 #guard (Psatz.produce 0 (orChain 100000)).toOption.isSome
-/-- Whether the search without degeneracy splits refutes `cs` within `work` units. -/
+/-- Whether the search without degeneracy splits refutes `cs` within `work` units. On the
+goals below, which have no non-strict linear atom, it is the only search `Psatz.produce` runs, so
+this bounds the nodes `Psatz.produce` visits. -/
 private def cappedRefutes (cs : List Formula) (work : Nat) : Bool :=
   (Id.run ((Psatz.produceAux (.capped (pure ())) 0 cs {} 0).run work).run) matches .ok (.ok _, _)
 -- A contradictory biconditional before 40 disjunctions is split first, in three nodes.
