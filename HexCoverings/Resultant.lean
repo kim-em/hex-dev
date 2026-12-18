@@ -201,9 +201,7 @@ def resultant (k : Nat) (w : Option Witness) (f g : List KPoly) : KPoly :=
 
 /-- `resultant` in a monad, running `tick` before the resultant, through the witness's check
 (`checkForM`) and as `laplaceM` in its fallback (Brown's sequence, ticked inside, when it runs).
-Native only: it is not proved equal to `resultant`, and serves the
-native pre-checks (`Hex.CAD.Cert.mcProjectionM`), whose verdicts only decide early rejection
-before the kernel evaluates `resultant` itself. -/
+With `tick = pure ()` in `Id` it is `resultant` (`resultantM_id`). -/
 def resultantM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (w : Option Witness)
     (f g : List KPoly) : m KPoly := do
   tick
@@ -216,6 +214,22 @@ def resultantM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (w : Opti
     match r with
     | some r => pure r
     | none => laplaceM tick (Fp (k := k) f) (Fp g)
+
+theorem laplaceM_id (f g : DensePoly (Poly k)) :
+    Id.run (laplaceM (pure ()) f g) = laplace f g := by
+  simp only [laplaceM, laplace, Id.run_bind, Id.run_pure, Poly.pscM_id]
+
+theorem resultantM_id (k : Nat) (w : Option Witness) (f g : List KPoly) :
+    Id.run (resultantM (pure ()) k w f g) = resultant k w f g := by
+  unfold resultantM resultant
+  simp only [pure_bind]
+  split
+  · rfl
+  · cases w with
+    | none => exact laplaceM_id ..
+    | some w =>
+      simp only [Id.run_bind, ← checkForM_id k w f g]
+      split <;> simp_all [laplaceM_id]
 
 /-- `Σ t²` over the coefficients of the polynomials of a certificate's chain, `t` their numbers
 of terms: a measure of the monomial products the packed check performs. -/

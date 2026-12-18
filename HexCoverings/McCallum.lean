@@ -398,11 +398,10 @@ def lzProjectionImpl (k : Nat) (family : List KPoly) (rc : ResCerts := {}) :
 
 /-! # Native pre-checks
 
-Ticked copies of the basis checks and projections, for a tactic's native pre-check. They are
-native only and are not proved equal to the pure functions: the kernel evaluates the pure
-checker independently, so these only decide whether a certificate is rejected early. -/
+Ticked copies of the basis checks and projections, for a tactic's native pre-check. With
+`tick = pure ()` in `Id` each is its pure function (`mcProjectionM_id`, `lzProjectionM_id`). -/
 
-/-- `anyNonzero` with `Hex.Coverings.Chain.resultantM`. Native only (see the section header). -/
+/-- `anyNonzero` with `Hex.Coverings.Chain.resultantM`. -/
 def anyNonzeroM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) :
     List (List KPoly × List KPoly) → List (Option Hex.Coverings.Chain.Witness) → m Bool
   | [], _ => pure false
@@ -410,7 +409,7 @@ def anyNonzeroM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) :
     if !(← Hex.Coverings.Chain.resultantM tick k cs.head?.join v w).isEmpty then return true
     anyNonzeroM tick k rest cs.tail
 
-/-- `primIn` with `anyNonzeroM`. Native only (see the section header). -/
+/-- `primIn` with `anyNonzeroM`. -/
 def primInM {m : Type → Type} [Monad m] (tick : m Unit) (k j : Nat) (cs : List KPoly)
     (ps : List (Option Hex.Coverings.Chain.Witness) := []) : m Bool := do
   if !(cs.all fun q => 2 * degIn j q ≤ replayDetSize) then return false
@@ -418,8 +417,7 @@ def primInM {m : Type → Type} [Monad m] (tick : m Unit) (k j : Nat) (cs : List
   if vs.any (·.length ≤ 1) then return true
   anyNonzeroM tick (k - 1) (pairs vs) ps
 
-/-- `basisOK` with `primInM`, running `tick` before each primitivity check. Native only (see
-the section header). -/
+/-- `basisOK` with `primInM`, running `tick` before each primitivity check. -/
 def basisOKM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (cs : List (List KPoly))
     (rc : ResCerts) : m Bool :=
   cs.zipIdx.allM fun (c, i) => do
@@ -428,8 +426,7 @@ def basisOKM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (cs : List 
       tick
       primInM tick k j (c.filter (!·.isEmpty)) ((rc.prim.getD i []).getD j [])
 
-/-- `nonzeroRes` with `Hex.Coverings.Chain.resultantM`. Native only (see the section
-header). -/
+/-- `nonzeroRes` with `Hex.Coverings.Chain.resultantM`. -/
 def nonzeroResM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) :
     List (List KPoly × List KPoly) → List (Option Hex.Coverings.Chain.Witness) →
       m (Option (List KPoly))
@@ -439,7 +436,7 @@ def nonzeroResM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) :
     if r.isEmpty then return none
     return (← nonzeroResM tick k rest cs.tail).map (r :: ·)
 
-/-- `mcProjection` with `basisOKM` and `nonzeroResM`. Native only (see the section header). -/
+/-- `mcProjection` with `basisOKM` and `nonzeroResM`. -/
 def mcProjectionM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (family : List KPoly)
     (rc : ResCerts := {}) : m (Option (List KPoly)) := do
   let cs := members k family
@@ -447,7 +444,7 @@ def mcProjectionM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (famil
   return (← nonzeroResM tick k (mcArgs cs) rc.args).map fun rs =>
     Coverings.eraseDupsOn id ((cs.flatten.filter (!·.isEmpty)) ++ rs)
 
-/-- `lzProjection` with `basisOKM` and `nonzeroResM`. Native only (see the section header). -/
+/-- `lzProjection` with `basisOKM` and `nonzeroResM`. -/
 def lzProjectionM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (family : List KPoly)
     (rc : ResCerts := {}) : m (Option (List KPoly)) := do
   let cs := members k family
@@ -456,6 +453,54 @@ def lzProjectionM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (famil
     Coverings.eraseDupsOn id
       ((cs.flatMap fun c => let c := c.filter (!·.isEmpty); c.head?.toList ++ c.getLast?.toList) ++
         rs)
+
+theorem anyNonzeroM_id (k : Nat) :
+    ∀ (ps : List (List KPoly × List KPoly)) (cs : List (Option Hex.Coverings.Chain.Witness)),
+      Id.run (anyNonzeroM (pure ()) k ps cs) = anyNonzero k ps cs
+  | [], _ => rfl
+  | (v, w) :: rest, cs => by
+    simp only [anyNonzeroM, anyNonzero, Id.run_bind, Hex.Coverings.Chain.resultantM_id]
+    cases (Hex.Coverings.Chain.resultant k cs.head?.join v w).isEmpty <;>
+      simp [anyNonzeroM_id k rest cs.tail]
+
+theorem primInM_id (k j : Nat) (cs : List KPoly) (ps : List (Option Hex.Coverings.Chain.Witness)) :
+    Id.run (primInM (pure ()) k j cs ps) = primIn k j cs ps := by
+  unfold primInM primIn
+  by_cases h₁ : (cs.all fun q => 2 * degIn j q ≤ replayDetSize) <;>
+    by_cases h₂ : (cs.map (splitIn k j)).any (·.length ≤ 1) <;>
+    simp [h₁, h₂, anyNonzeroM_id]
+
+theorem basisOKM_id (k : Nat) (cs : List (List KPoly)) (rc : ResCerts) :
+    Id.run (basisOKM (pure ()) k cs rc) = basisOK k cs rc := by
+  unfold basisOKM basisOK
+  rw [Hex.Coverings.idRun_allM]
+  congr 1
+  funext ⟨c, i⟩
+  by_cases h : 1 < c.length <;>
+    simp [h, Hex.Coverings.idRun_allM, primInM_id]
+
+theorem nonzeroResM_id (k : Nat) :
+    ∀ (ps : List (List KPoly × List KPoly)) (cs : List (Option Hex.Coverings.Chain.Witness)),
+      Id.run (nonzeroResM (pure ()) k ps cs) = nonzeroRes k ps cs
+  | [], _ => rfl
+  | (f, g) :: rest, cs => by
+    simp only [nonzeroResM, nonzeroRes, Id.run_bind, Hex.Coverings.Chain.resultantM_id]
+    cases (Hex.Coverings.Chain.resultant k cs.head?.join f g).isEmpty <;>
+      simp [nonzeroResM_id k rest cs.tail]
+
+theorem mcProjectionM_id (k : Nat) (family : List KPoly) (rc : ResCerts) :
+    Id.run (mcProjectionM (pure ()) k family rc) = mcProjection k family rc := by
+  rw [mcProjection_eq_impl]
+  unfold mcProjectionM mcProjectionImpl
+  cases h : basisOK k (members k family) rc <;>
+    simp [basisOKM_id, nonzeroResM_id, h]
+
+theorem lzProjectionM_id (k : Nat) (family : List KPoly) (rc : ResCerts) :
+    Id.run (lzProjectionM (pure ()) k family rc) = lzProjection k family rc := by
+  rw [lzProjection_eq_impl]
+  unfold lzProjectionM lzProjectionImpl
+  cases h : basisOK k (members k family) rc <;>
+    simp [basisOKM_id, nonzeroResM_id, h]
 
 /-! # Chain certificates -/
 

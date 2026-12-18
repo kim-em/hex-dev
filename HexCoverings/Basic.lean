@@ -132,6 +132,16 @@ theorem idRun_flatMapM {α β : Type} (f : α → Id (List β)) (l : List α) :
     rw [List.flatMapM_cons, List.flatMap_cons, ← ih]
     rfl
 
+/-- `List.allM` in `Id` is `List.all`. -/
+theorem idRun_allM {α : Type} (f : α → Id Bool) (l : List α) :
+    Id.run (l.allM f) = l.all (fun a => Id.run (f a)) := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    rw [List.allM_cons, List.all_cons, Id.run_bind, ← ih]
+    generalize Id.run (f a) = b
+    cases b <;> rfl
+
 /-- Insert `p` unless it is already present. -/
 def insertNew [BEq α] (xs : List α) (p : α) : List α :=
   if xs.contains p then xs else xs ++ [p]

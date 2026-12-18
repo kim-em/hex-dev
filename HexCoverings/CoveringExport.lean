@@ -49,51 +49,61 @@ def crossM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (f g : KPoly)
 projections (`Cert.projectionM` for a singleton, `crossM` for a pair). -/
 def requiredProjectionM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List KPoly)
     (fams : List (List Nat)) : m (List KPoly) := do
-  let mut out : Array KPoly := #[]
-  for q in fams do
+  let qss ← fams.mapM fun q => do
     tick
-    out := out ++ (← match q with
-      | [q] => match fam[q]? with
-        | some f => Cert.projectionM tick k [f]
-        | none => pure []
-      | [q, d] => match fam[q]?, fam[d]? with
-        | some f, some g => crossM tick k f g
-        | _, _ => pure []
-      | _ => pure [])
-  return eraseDupsOn id out.toList
+    match q with
+    | [q] => match fam[q]? with
+      | some f => Cert.projectionM tick k [f]
+      | none => pure []
+    | [q, d] => match fam[q]?, fam[d]? with
+      | some f, some g => crossM tick k f g
+      | _, _ => pure []
+    | _ => pure []
+  return eraseDupsOn id qss.flatten
 
 /-! # Native pre-check
 
 `checkRefutationWithM` is a ticked copy of `checkRefutationWith`, for the `nra` tactic's native
-pre-check. It is native only and is not proved equal to `checkRefutationWith`: the kernel
-evaluates `checkRefutationWith` independently, so these functions only decide whether a
-certificate is rejected before the kernel replay. -/
+pre-check. With `tick = pure ()` in `Id` it is `checkRefutationWith` (`checkRefutationWithM_id`),
+so a pre-check that runs to completion returns the kernel replay's verdict; a tick may still
+stop it first (on heartbeats or cancellation in the tactic). -/
 
-/-- `requiredMcProjection`, running `tick` before each required family and through its
-resultants (`Hex.CAD.Cert.mcProjectionM`). Native only (see the section header). -/
+/-- `mcProjectionOf`, by `Hex.CAD.Cert.mcProjectionM`. -/
+def mcProjectionOfM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List KPoly)
+    (F : List Nat) (rc : Hex.CAD.Cert.ResCerts) : m (Option (List KPoly)) :=
+  match F with
+  | [q] => match fam[q]? with
+    | some f => Hex.CAD.Cert.mcProjectionM tick k [f] rc
+    | none => pure (some [])
+  | [q, d] => match fam[q]?, fam[d]? with
+    | some f, some g => Hex.CAD.Cert.mcProjectionM tick k [f, g] rc
+    | _, _ => pure (some [])
+  | _ => pure (some [])
+
+/-- `mcProjectionsM` after the projections `acc`, as a tail-recursive loop. -/
+def mcProjectionsM.go {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List KPoly) :
+    List (List Nat) → List Hex.CAD.Cert.ResCerts → Array (List KPoly) →
+      m (Option (List (List KPoly)))
+  | [], _, acc => pure (some acc.toList)
+  | F :: fams, certs, acc => do
+    tick
+    let some qs ← mcProjectionOfM tick k fam F (certs.headD {}) | return none
+    mcProjectionsM.go tick k fam fams certs.tail (acc.push qs)
+
+/-- `mcProjections`, running `tick` before each required family and through its projection
+(`mcProjectionOfM`). -/
+def mcProjectionsM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List KPoly)
+    (fams : List (List Nat)) (certs : List Hex.CAD.Cert.ResCerts) :
+    m (Option (List (List KPoly))) :=
+  mcProjectionsM.go tick k fam fams certs #[]
+
+/-- `requiredMcProjection`, by `mcProjectionsM`. -/
 def requiredMcProjectionM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat)
     (fam : List KPoly) (fams : List (List Nat)) (certs : List Hex.CAD.Cert.ResCerts := []) :
     m (Option (List KPoly)) := do
-  let mut out : Array KPoly := #[]
-  let mut certs := certs
-  for F in fams do
-    tick
-    let rc := certs.headD {}
-    certs := certs.tail
-    let qs? ← match F with
-      | [q] => match fam[q]? with
-        | some f => Hex.CAD.Cert.mcProjectionM tick k [f] rc
-        | none => pure (some [])
-      | [q, d] => match fam[q]?, fam[d]? with
-        | some f, some g => Hex.CAD.Cert.mcProjectionM tick k [f, g] rc
-        | _, _ => pure (some [])
-      | _ => pure (some [])
-    let some qs := qs? | return none
-    out := out ++ qs
-  return some (eraseDupsOn id out.toList)
+  return (← mcProjectionsM tick k fam fams certs).map fun qss => eraseDupsOn id qss.flatten
 
-/-- `projOK`, running `tick` through the required projection and before each product check.
-Native only (see the section header). -/
+/-- `projOK`, running `tick` through the required projection and before each product check. -/
 def projOKM {m : Type → Type} [Monad m] (tick : m Unit) (op : Operator) (path : Path) (k : Nat)
     (fam : List KPoly) (fams : List (List Nat)) (req : List Prod)
     (certs : List Hex.CAD.Cert.ResCerts := []) : m Bool := do
@@ -108,9 +118,22 @@ def projOKM {m : Type → Type} [Monad m] (tick : m Unit) (op : Operator) (path 
   if qs.length != req.length then return false
   (qs.zip req).allM fun (q, pr) => do tick; pure (pr.check path k q)
 
+/-- The chain points with their counts (`chain.mapM` of `Point.counts`), running `tick` before
+each point, or `none` at the first point without counts. -/
+def countsM {m : Type → Type} [Monad m] (tick : m Unit) (chain : List Bound) :
+    m (Option (List (Bound × Counts))) :=
+  go chain #[]
+where
+  /-- `countsM` after the points `acc`, as a tail-recursive loop. -/
+  go : List Bound → Array (Bound × Counts) → m (Option (List (Bound × Counts)))
+    | [], acc => pure (some acc.toList)
+    | b :: bs, acc => do
+      tick
+      let some cs := b.point.counts | return none
+      go bs (acc.push (b, cs))
+
 mutual
-/-- `checkNode`, running `tick` at every node and through `checkCoverM`. Native only (see the
-section header). -/
+/-- `checkNode`, running `tick` at every node and through `checkCoverM`. -/
 def checkNodeM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (φ : Kernel.Body)
     (op : Operator) : Nat → Path → Nat → List KPoly → List Bound → List (Bound × Counts) →
     Node → m Bool
@@ -134,7 +157,7 @@ def checkNodeM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (φ : Ker
       checkCoverM tick n φ op fuel path' (k + 1) cover
 
 /-- `checkCover`, running `tick` at every cover and chain point and through `projOKM` and
-`checkNodeM`. Native only (see the section header). -/
+`checkNodeM`. -/
 def checkCoverM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (φ : Kernel.Body)
     (op : Operator) : Nat → Path → Nat → Cover → m Bool
   | 0, _, _, _ => pure false
@@ -142,12 +165,7 @@ def checkCoverM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (φ : Ke
     tick
     unless path.length == k && fam.all (fun f => f.all fun t => t.1.length == k + 1) do
       return false
-    let mut acc : Array (Bound × Counts) := #[]
-    for b in chain do
-      tick
-      let some cs := b.point.counts | return false
-      acc := acc.push (b, cs)
-    let pts := acc.toList
+    let some pts ← countsM tick chain | return false
     unless pts.all (fun (b, cs) => b.point.sample.coords.length == k + 1 && memPath cs path &&
           isRootOf cs (k + 1) fam b.member b.index) &&
         (pts.zip (pts.drop 1)).all (fun ((b, _), (_, cs')) =>
@@ -161,8 +179,7 @@ def checkCoverM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (φ : Ke
         | none => false
 end
 
-/-- `checkRefutationWith`, running `tick` through the replay (`checkCoverM`). Native only (see
-the section header). -/
+/-- `checkRefutationWith`, running `tick` through the replay (`checkCoverM`). -/
 def checkRefutationWithM {m : Type → Type} [Monad m] (tick : m Unit) (op : Operator) (n : Nat)
     (φ : Kernel.Body) (cert : RefutationCert) : m Bool := do
   if !decide (φ.Valid n) then return false
@@ -170,6 +187,166 @@ def checkRefutationWithM {m : Type → Type} [Monad m] (tick : m Unit) (op : Ope
     return (kleene φ ((Kernel.atomPolys φ).map fun f =>
       some (Int.sign (f.foldl (fun acc t => acc + t.2) 0)))).1 == some false
   checkCoverM tick n φ op (2 * n + 2) [] 0 cert
+
+theorem crossM_id (k : Nat) (f g : KPoly) : Id.run (crossM (pure ()) k f g) = cross k f g := by
+  rw [cross_eq_impl]
+  simp only [crossM, crossImpl, Id.run_bind, Id.run_pure, idRun_flatMapM]
+
+theorem requiredProjectionM_id (k : Nat) (fam : List KPoly) (fams : List (List Nat)) :
+    Id.run (requiredProjectionM (pure ()) k fam fams) = requiredProjection k fam fams := by
+  rw [requiredProjection_eq_impl]
+  simp only [requiredProjectionM, requiredProjectionImpl, Id.run_bind, Id.run_pure,
+    Chain.idRun_mapM, List.flatMap_def]
+  congr 2
+  apply List.map_congr_left
+  intro q _
+  match q with
+  | [q] => rcases h : fam[q]? with _ | f <;> simp [h, Cert.projectionM_id]
+  | [q, d] =>
+    rcases h : fam[q]? with _ | f <;> rcases h' : fam[d]? with _ | g <;> simp [h, h', crossM_id]
+  | [] => rfl
+  | _ :: _ :: _ :: _ => rfl
+
+theorem mcProjectionOfM_id (k : Nat) (fam : List KPoly) (F : List Nat)
+    (rc : Hex.CAD.Cert.ResCerts) :
+    Id.run (mcProjectionOfM (pure ()) k fam F rc) = mcProjectionOf k fam F rc := by
+  match F with
+  | [q] =>
+    rcases h : fam[q]? with _ | f <;>
+      simp [mcProjectionOfM, mcProjectionOf, h, Hex.CAD.Cert.mcProjectionM_id]
+  | [q, d] =>
+    rcases h : fam[q]? with _ | f <;> rcases h' : fam[d]? with _ | g <;>
+      simp [mcProjectionOfM, mcProjectionOf, h, h', Hex.CAD.Cert.mcProjectionM_id]
+  | [] => rfl
+  | _ :: _ :: _ :: _ => rfl
+
+theorem mcProjectionsM_go_id (k : Nat) (fam : List KPoly) :
+    ∀ (fams : List (List Nat)) (certs : List Hex.CAD.Cert.ResCerts) (acc : Array (List KPoly)),
+      Id.run (mcProjectionsM.go (pure ()) k fam fams certs acc) =
+        (mcProjections k fam fams certs).map (acc.toList ++ ·)
+  | [], _, acc => by simp [mcProjectionsM.go, mcProjections]
+  | F :: fams, certs, acc => by
+    simp only [mcProjectionsM.go, mcProjections, Id.run_bind, pure_bind]
+    rw [← mcProjectionOfM_id]
+    cases Id.run (mcProjectionOfM (pure ()) k fam F (certs.headD {})) with
+    | none => rfl
+    | some qs =>
+      rw [mcProjectionsM_go_id k fam fams certs.tail (acc.push qs)]
+      cases mcProjections k fam fams certs.tail <;> simp
+
+theorem mcProjectionsM_id (k : Nat) (fam : List KPoly) (fams : List (List Nat))
+    (certs : List Hex.CAD.Cert.ResCerts) :
+    Id.run (mcProjectionsM (pure ()) k fam fams certs) = mcProjections k fam fams certs := by
+  simp [mcProjectionsM, mcProjectionsM_go_id]
+
+theorem requiredMcProjectionM_id (k : Nat) (fam : List KPoly) (fams : List (List Nat))
+    (certs : List Hex.CAD.Cert.ResCerts) :
+    Id.run (requiredMcProjectionM (pure ()) k fam fams certs) =
+      requiredMcProjection k fam fams certs := by
+  rw [requiredMcProjection_eq_impl]
+  simp only [requiredMcProjectionM, requiredMcProjectionImpl, Id.run_bind, Id.run_pure,
+    mcProjectionsM_id, mcProjectionsArr_toArray]
+
+theorem projOKM_id (op : Operator) (path : Path) (k : Nat) (fam : List KPoly)
+    (fams : List (List Nat)) (req : List Prod) (certs : List Hex.CAD.Cert.ResCerts) :
+    Id.run (projOKM (pure ()) op path k fam fams req certs) =
+      projOK op path k fam fams req certs := by
+  cases op with
+  | collins =>
+    by_cases hk : k = 0
+    · simp [projOKM, projOK, hk]
+    · simp only [projOKM, projOK]
+      by_cases hl : (requiredProjection k fam fams).length = req.length <;>
+        simp [hk, hl, requiredProjectionM_id]
+  | mcCallum =>
+    simp only [projOKM, projOK, Id.run_bind]
+    rw [requiredMcProjectionM_id]
+    cases requiredMcProjection k fam fams certs with
+    | none => rfl
+    | some qs =>
+      by_cases hk : k = 0
+      · simp [hk]
+      · by_cases hl : qs.length = req.length <;> simp [hk, hl]
+
+theorem countsM_go_id : ∀ (chain : List Bound) (acc : Array (Bound × Counts)),
+    Id.run (countsM.go (pure ()) chain acc) =
+      (chain.mapM fun (b : Bound) => b.point.counts.map (b, ·)).map (acc.toList ++ ·)
+  | [], acc => by simp [countsM.go]
+  | b :: bs, acc => by
+    simp only [countsM.go, Id.run_bind, List.mapM_cons]
+    cases b.point.counts with
+    | none => rfl
+    | some cs =>
+      rw [countsM_go_id bs (acc.push (b, cs))]
+      cases bs.mapM (fun b => b.point.counts.map (b, ·)) <;> simp
+
+theorem countsM_id (chain : List Bound) :
+    Id.run (countsM (pure ()) chain) = chain.mapM fun b => b.point.counts.map (b, ·) := by
+  simp [countsM, countsM_go_id]
+
+mutual
+theorem checkNodeM_id (n : Nat) (φ : Kernel.Body) (op : Operator) :
+    ∀ (fuel : Nat) (path : Path) (k : Nat) (fam : List KPoly) (chain : List Bound)
+      (pts : List (Bound × Counts)) (node : Node),
+      Id.run (checkNodeM (pure ()) n φ op fuel path k fam chain pts node) =
+        checkNode n φ op fuel path k fam chain pts node
+  | 0, _, _, _, _, _, _ => rfl
+  | fuel + 1, path, k, fam, chain, pts, node => by
+    simp only [checkNodeM, checkNode, pure_bind]
+    rcases hh : node.head with ⟨cell, members, point⟩
+    cases cell.resolve chain with
+    | none => rfl
+    | some rc =>
+      cases point.counts with
+      | none => cases rc <;> rfl
+      | some cs =>
+        simp only
+        cases (point.sample.coords.length == k + 1 && members.all (· < fam.length) &&
+            memPath cs path && rc.mem cs (k + 1) fam &&
+            checkSectorWalk cs (k + 1) fam pts members cell &&
+            childOK op fam members cs (k + 1)) with
+        | false => rfl
+        | true =>
+          cases node with
+          | conflict => rfl
+          | split _ _ _ cover =>
+            by_cases h : k + 2 ≤ n <;>
+              simp [h, checkCoverM_id n φ op fuel]
+
+theorem checkCoverM_id (n : Nat) (φ : Kernel.Body) (op : Operator) :
+    ∀ (fuel : Nat) (path : Path) (k : Nat) (cover : Cover),
+      Id.run (checkCoverM (pure ()) n φ op fuel path k cover) = checkCover n φ op fuel path k cover
+  | 0, _, _, _ => rfl
+  | fuel + 1, path, k, .mk fam req chain children assign certs => by
+    simp only [checkCoverM, checkCover, Id.run_bind, Chain.idRun_ite, Id.run_pure, countsM_id]
+    cases (path.length == k && fam.all fun f => f.all fun t => t.1.length == k + 1) with
+    | false => rfl
+    | true =>
+      simp only [ite_true, Bool.true_and]
+      cases chain.mapM (fun b => b.point.counts.map (b, ·)) with
+      | none => rfl
+      | some pts =>
+        simp only [Id.run_bind, Chain.idRun_ite, Id.run_pure, projOKM_id, idRun_allM,
+          checkNodeM_id n φ op fuel]
+        cases ((pts.all fun (b, cs) => b.point.sample.coords.length == k + 1 &&
+            memPath cs path && isRootOf cs (k + 1) fam b.member b.index) &&
+          (pts.zip (pts.drop 1)).all fun ((b, _), (_, cs')) =>
+            aboveLo cs' (k + 1) fam (some (b.member, b.index))) <;>
+          cases projOK op path k fam (required k fam pts children) req certs <;>
+          cases children.all (checkNode n φ op fuel path k fam chain pts) <;> rfl
+end
+
+theorem checkRefutationWithM_id (op : Operator) (n : Nat) (φ : Kernel.Body)
+    (cert : RefutationCert) :
+    Id.run (checkRefutationWithM (pure ()) op n φ cert) = checkRefutationWith op n φ cert := by
+  unfold checkRefutationWithM checkRefutationWith
+  by_cases h : φ.Valid n <;> cases n <;> simp [h, checkCoverM_id]
+
+/--
+info: 'Hex.Coverings.Covering.checkRefutationWithM_id' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms checkRefutationWithM_id
 
 /-- Export a covering over the prefix `s` with the projection of `op`, running `tick` before
 each chain point, child, atom and required family. The error says why export failed, naming

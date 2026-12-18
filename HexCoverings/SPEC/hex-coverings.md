@@ -537,9 +537,10 @@ and exact division of Brown's sequence other than sign changes, `Chain.produceM`
 sign checks (`checkModelM`).
 The refutation check is `Covering.checkRefutationWithM`, a copy of
 `checkRefutationWith` with a tick at every cover, node, chain point, projection
-member and resultant; it is not proved equal to `checkRefutationWith`, which the
-kernel evaluates independently, so it only decides whether a certificate is
-rejected early. The pure `search` and `solve` use `Id` and do nothing. The `nra` tactic's tick is
+member and resultant. With `tick = pure ()` in `Id` it is
+`checkRefutationWith` (`checkRefutationWithM_id`), so a native pre-check that
+runs to completion returns the kernel replay's verdict; the tactic's tick may
+still stop it first. The pure `search` and `solve` use `Id` and do nothing. The `nra` tactic's tick is
 `Core.checkSystem "nra"`, so a long search stops at the heartbeat limit or on
 cancellation instead of after it returns. The tactic
 calls the compiled entry point `solveEIO` at `EIO`, not `solveM` at `MetaM`,
