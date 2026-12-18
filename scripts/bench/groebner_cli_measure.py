@@ -67,7 +67,9 @@ def atomic_json(path, value):
 def canonical_in_place(basis):
     """`canonical(basis)`, reusing `basis`'s list: each polynomial is replaced by
     its sorted terms as it is reached, so the original and canonical forms are
-    not both held whole."""
+    not both held whole. A `CompactBasis` is already canonical."""
+    if isinstance(basis, comparators.CompactBasis):
+        return basis
     for i, f in enumerate(basis):
         basis[i] = sorted((tuple(powers), c) for powers, c in f) if f else None
     basis[:] = [f for f in basis if f is not None]
@@ -78,6 +80,8 @@ def canonical_in_place(basis):
 def basis_digest(basis):
     """SHA-256 of `json.dumps(basis, separators=(",", ":"))`, encoded one
     polynomial at a time instead of as one string."""
+    if isinstance(basis, comparators.CompactBasis):
+        return basis.digest()
     digest = hashlib.sha256(b"[")
     for i, f in enumerate(basis):
         if i:
@@ -85,6 +89,92 @@ def basis_digest(basis):
         digest.update(json.dumps(f, separators=(",", ":")).encode())
     digest.update(b"]")
     return digest.hexdigest()
+
+
+BASIS_FIELD = ',"basis":['
+HEAD_LIMIT = 1 << 20  # the metadata before the basis is a few hundred bytes
+
+
+def read_candidate(path, chunk=1 << 24):
+    """Hex's candidate output with its `basis` streamed into a `CompactBasis`.
+
+    The driver writes one JSON object whose `basis` array follows the other
+    metadata fields (`emitCandidate`). The fields before and after the array are
+    parsed as JSON, and the array one polynomial at a time, so neither the text
+    nor the parsed basis is held whole. Returns None for any output this layout
+    does not cover; the caller then parses the whole object, which also gives
+    an invalid output its usual error."""
+    decoder = json.JSONDecoder()
+    try:
+        with open(path) as stream:
+            text = stream.read(chunk)
+            at = text.find(BASIS_FIELD)
+            while at < 0 and len(text) < HEAD_LIMIT:
+                data = stream.read(chunk)
+                if not data:
+                    return None
+                text += data
+                at = text.find(BASIS_FIELD)
+            if at < 0:
+                return None
+            head = json.loads(text[:at] + "}")
+            if not isinstance(head, dict) or "basis" in head:
+                return None
+            basis = comparators.CompactBasis(head.get("variables"))
+            text, at, done, first = text[at + len(BASIS_FIELD):], 0, False, True
+
+            def skip():
+                nonlocal text, at, done
+                while True:
+                    while at < len(text) and text[at] in " \t\n\r":
+                        at += 1
+                    if at < len(text) or done:
+                        return at < len(text)
+                    data = stream.read(chunk)
+                    done = not data
+                    text, at = text[at:] + data, 0
+
+            while True:
+                if not skip():
+                    return None
+                if text[at] == "]":
+                    at += 1
+                    break
+                if not first:
+                    if text[at] != ",":
+                        return None
+                    at += 1
+                    if not skip():
+                        return None
+                first = False
+                while True:
+                    try:
+                        f, end = decoder.raw_decode(text, at)
+                        break
+                    except json.JSONDecodeError:
+                        if done:
+                            return None
+                        data = stream.read(chunk)
+                        done = not data
+                        text, at = text[at:] + data, 0
+                if not isinstance(f, list):
+                    return None
+                basis.add(f)
+                at = end
+                if at > chunk:
+                    text, at = text[at:], 0
+            rest = (text[at:] + stream.read()).strip(" \t\n\r")
+        if rest == "}":
+            tail = {}
+        elif rest.startswith(","):
+            tail = json.loads("{" + rest[1:])
+        else:
+            return None
+        if not isinstance(tail, dict) or "basis" in tail:
+            return None
+    except (ValueError, TypeError, KeyError, IndexError):
+        return None
+    return {**head, **tail, "basis": basis}
 
 
 def checkpoint_sample(directory, metadata, record):
@@ -860,11 +950,11 @@ def main():
                     if proc.returncode == 0:
                         try:
                             if arm in engines:
-                                bases[arm], extras = comparators.parse(
+                                bases[arm], extras = comparators.parse_compact(
                                     engines[arm], out / (prefix + ".stdout"), basisfile, case, args.threads)
                                 record.update(extras)
                             else:
-                                payload = json.loads(
+                                payload = read_candidate(out / (prefix + ".stdout")) or json.loads(
                                     (out / (prefix + ".stdout")).read_text()
                                 )
                                 assert payload["kind"] == "unchecked_candidate"

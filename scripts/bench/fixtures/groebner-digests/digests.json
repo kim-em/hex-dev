@@ -1,0 +1,44 @@
+{
+  "positive-dimensional6-15-hex.stdout": {
+    "arm": "hex",
+    "p": 32003,
+    "variables": 6,
+    "sha256": "e0a9827752a85a14732804279b6663a137ec0ca76cf9183c13cb00d7af392133",
+    "polynomials": 7
+  },
+  "positive-dimensional6-15-msolve.basis": {
+    "arm": "msolve",
+    "p": 32003,
+    "variables": 6,
+    "sha256": "e0a9827752a85a14732804279b6663a137ec0ca76cf9183c13cb00d7af392133",
+    "polynomials": 7
+  },
+  "dense-quadratic6-2-hex.stdout": {
+    "arm": "hex",
+    "p": 2,
+    "variables": 6,
+    "sha256": "2d3d2c852ca3d26b5449d487919c52ff1b37ed3d9bc9d5b23697c9e313f3ff24",
+    "polynomials": 40
+  },
+  "dense-quadratic6-2-msolve.basis": {
+    "arm": "msolve",
+    "p": 2,
+    "variables": 6,
+    "sha256": "2d3d2c852ca3d26b5449d487919c52ff1b37ed3d9bc9d5b23697c9e313f3ff24",
+    "polynomials": 40
+  },
+  "noon5-31-hex.stdout": {
+    "arm": "hex",
+    "p": 2147483647,
+    "variables": 5,
+    "sha256": "11da45c61022873d47c15ce75cb63ae33bd1a89788fcda3b5d86d932a25e9e23",
+    "polynomials": 72
+  },
+  "noon5-31-msolve.basis": {
+    "arm": "msolve",
+    "p": 2147483647,
+    "variables": 5,
+    "sha256": "11da45c61022873d47c15ce75cb63ae33bd1a89788fcda3b5d86d932a25e9e23",
+    "polynomials": 72
+  }
+}
