@@ -804,12 +804,19 @@ theorem cofactor_map (a : Element context) :
 set_option maxHeartbeats 800000 in
 include hi in
 /-- The actual gcd split keeps the selected root in the complementary factor,
-which is squarefree and relatively prime to the nonzero operand. -/
+which is squarefree and relatively prime to the nonzero operand. The stored gcd
+does not vanish at the selected root, and when it is nonconstant the stored
+complementary factor is nonconstant of smaller degree than the defining
+polynomial. -/
 theorem cofactor_spec (a : Element context)
     (hne : a.denote f hz h1 ha hs hm hnat hsign ≠ 0) :
     context.evalPoly f hz h1 ha hs hm hnat hsign a.inverseFactor.2 = 0 ∧
       Squarefree (interpret f hz a.inverseFactor.2) ∧
-        IsRelPrime (interpret f hz a.inverseFactor.2) (interpret f hz a.polynomial) := by
+        IsRelPrime (interpret f hz a.inverseFactor.2) (interpret f hz a.polynomial) ∧
+          context.evalPoly f hz h1 ha hs hm hnat hsign a.inverseFactor.1 ≠ 0 ∧
+            (0 < a.inverseFactor.1.natDegree →
+              1 ≤ a.inverseFactor.2.natDegree ∧
+                a.inverseFactor.2.natDegree < context.root.raw.head.natDegree) := by
   let p := DensePoly.Interpret.map f hz context.root.raw.head
   let q := DensePoly.Interpret.map f hz a.polynomial
   let g := DensePoly.monicize (DensePoly.gcd p q)
@@ -867,8 +874,36 @@ theorem cofactor_spec (a : Element context)
     exact hrel hz_h hz_g
   have hh : interpret f hz a.inverseFactor.2 = toPolynomial h := by
     rw [interpret_map, a.cofactor_map f hz hs hm hi]
-  rw [Context.evalPoly, hh, interpret_map]
-  exact ⟨hhzero, hsq.of_mul_left, hcoprime⟩
+  have hgstored : interpret f hz a.inverseFactor.1 = toPolynomial g := by
+    have h1g : a.inverseFactor.1 = DensePoly.monicize (Scaled.gcd context.root.raw.head
+        a.polynomial) := by
+      simp only [inverseFactor, inverseFactors_eq]
+      split <;> rfl
+    rw [interpret_map, h1g, DensePoly.Interpret.map_monicize f hz hm hi,
+      Scaled.map_gcd f hz hs hm hi]
+  have hprod0 : toPolynomial h * toPolynomial g ≠ 0 := hsq.ne_zero
+  have hh0 : toPolynomial h ≠ 0 := left_ne_zero_of_mul hprod0
+  have hg0 : toPolynomial g ≠ 0 := right_ne_zero_of_mul hprod0
+  have hdeg : context.root.raw.head.natDegree =
+      a.inverseFactor.2.natDegree + a.inverseFactor.1.natDegree := by
+    rw [← natDegree_interpret f hz context.root.raw.head, ← natDegree_interpret f hz
+      a.inverseFactor.2, ← natDegree_interpret f hz a.inverseFactor.1, hh, hgstored,
+      interpret_map, hpoly, Polynomial.natDegree_mul hh0 hg0]
+  have hhpos : 1 ≤ a.inverseFactor.2.natDegree := by
+    rw [← natDegree_interpret f hz a.inverseFactor.2, hh]
+    refine Nat.one_le_iff_ne_zero.mpr fun hzdeg => hh0 ?_
+    rw [Polynomial.eq_C_of_natDegree_eq_zero hzdeg] at hhzero ⊢
+    rw [Polynomial.eval_C] at hhzero
+    rw [hhzero, Polynomial.C_0]
+  refine ⟨?_, ?_, ?_, ?_, fun hgpos => ⟨hhpos, by omega⟩⟩
+  · rw [Context.evalPoly, hh]
+    exact hhzero
+  · rw [hh]
+    exact hsq.of_mul_left
+  · rw [hh, interpret_map]
+    exact hcoprime
+  · rw [Context.evalPoly, hgstored]
+    exact hgval
 
 set_option maxHeartbeats 800000 in
 include hi in
@@ -881,7 +916,7 @@ theorem cofactor_constant (a : Element context)
   let q := a.polynomial
   let h := a.inverseFactor.2
   let eg := Scaled.xgcdLeft q h
-  have hcoprime := (a.cofactor_spec f hz h1 ha hs hm hnat hsign hi hne).2.2
+  have hcoprime := (a.cofactor_spec f hz h1 ha hs hm hnat hsign hi hne).2.2.1
   have hunit : IsUnit (EuclideanDomain.gcd (interpret f hz q) (interpret f hz h)) :=
     EuclideanDomain.gcd_isUnit_iff.mpr hcoprime.symm.isCoprime
   have hge : eg.gcd = Scaled.gcd q h := Scaled.xgcdLeft_gcd q h
