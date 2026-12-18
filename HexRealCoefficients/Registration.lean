@@ -161,8 +161,11 @@ def used (entries : Array (Name × Expr)) (sources : Array Expr) :
   return result
 
 /-- Whether `e` is within the resource guards of rational recognition
-(`Reify.checkClosed`), so `norm_num` may evaluate it. -/
+(`Reify.checkClosed`) and fully modelled by its bit bound
+(`Reify.closedModelled`), so `norm_num` may evaluate it. An unmodelled head
+declines. -/
 private def withinGuards (e : Expr) : MetaM Bool := do
+  unless Hex.RCF.Reify.closedModelled e do return false
   try
     Hex.RCF.Reify.checkClosed e
     return true

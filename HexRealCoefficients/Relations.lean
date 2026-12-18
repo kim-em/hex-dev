@@ -299,11 +299,26 @@ def congruence (key : Name) (marked original : Expr)
 private def mark (key : Name) (i : Nat) (e : Expr) : Expr :=
   mkMData (KVMap.empty.insert key (.ofNat i)) e
 
-/-- Prove `lhs = rhs` as a commutative ring identity. -/
-private def ringEq (lhs rhs : Expr) : MetaM Expr := do
+/-- Whether `ring` replay can take the expression `d`: its `norm_num` atom
+evaluation walks terms as trees, so an expression beyond the tree-size guard of
+rational recognition is declined. The bit guard remains an error. -/
+private def fitsTree (d : Expr) : MetaM Bool := do
+  Hex.RCF.Reify.checkClosedBits d
+  try
+    Hex.RCF.Reify.checkClosed d
+    return true
+  catch error =>
+    if error.isInterrupt || error.isRuntime then throw error
+    return false
+
+/-- Prove `lhs = rhs` as a commutative ring identity, or decline when either
+side, original or synthesized, is beyond the tree-size guard (`fitsTree`). -/
+private def ringEq (lhs rhs : Expr) : MetaM (Option Expr) := do
+  unless ← fitsTree lhs do return none
+  unless ← fitsTree rhs do return none
   let goal ← mkFreshExprMVar (← mkEq lhs rhs)
   Mathlib.Tactic.AtomM.run .reducible (Mathlib.Tactic.Ring.proveEq goal.mvarId!)
-  instantiateMVars goal
+  return some (← instantiateMVars goal)
 
 /-- Exact rational coefficients, memoized across the target. -/
 private abbrev Memo := IO.Ref (ExprMap (Option (Expr × Expr)))
@@ -356,7 +371,7 @@ private def coefficients (memo : Memo) (p : Poly) (atoms : Atoms) (require : Boo
   -- Each rational coefficient equals its literal.
   let some (literalExpr, first) ← congruence key markedExpr collectedExpr holes | return none
   -- Dropping zero terms is a ring identity.
-  let second ← ringEq literalExpr finalExpr
+  let some second ← ringEq literalExpr finalExpr | return none
   return some (collectedExpr, finalExpr, ← mkEqTrans first second)
 
 /-- Whether every polynomial of `values` over the closed real `coordinates`, each
@@ -406,7 +421,7 @@ private def normalize (entries : Array (Name × Expr)) (x : Option Expr) (memo :
   let some (p, atoms) ← (collect entries x d |>.run {}).run | return none
   let some (collected, final, reduction) ← coefficients memo p atoms | return none
   -- `d = Σ cᵢ · mᵢ` is a ring identity in the atoms.
-  let expansion ← ringEq d collected
+  let some expansion ← ringEq d collected | return none
   return some (final, ← mkEqTrans expansion reduction)
 
 /-- Complete the square of a difference `d` that is quadratic in the variable
@@ -444,7 +459,8 @@ private def square (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
   let mut shiftExpr ← shift.toExpr atoms.exprs
   -- Reuse an equal shift already emitted, so both squares share one coordinate.
   if let some other := preferred then
-    try discard <| ringEq other shiftExpr; shiftExpr := other
+    try
+      if (← ringEq other shiftExpr).isSome then shiftExpr := other
     catch error => if error.isInterrupt || error.isRuntime then throw error
   -- The shift is new syntax; its registered subjects must validate, so a
   -- duplicate or invalid provider never displaces the rest of the rewrite.
@@ -457,7 +473,8 @@ private def square (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
   let completed ← if leading == 1 then pure squared
     else mkAppM ``HMul.hMul #[coefficient, squared]
   -- `d = A (x + β)² + (C - A β²)` is a ring identity in the atoms.
-  let expansion ← ringEq d (← mkAppM ``HAdd.hAdd #[completed, collected])
+  let some expansion ← ringEq d (← mkAppM ``HAdd.hAdd #[completed, collected])
+    | return none
   let add ← withLocalDeclD `t (mkConst ``Real) fun t => do
     mkLambdaFVars #[t] (← mkAppM ``HAdd.hAdd #[completed, t])
   let congr ← mkCongrArg add reduction
@@ -465,7 +482,8 @@ private def square (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
   -- A zero residue is dropped.
   unless (← rationalValue? final) == some 0 do
     return some (← mkAppM ``HAdd.hAdd #[completed, final], equality)
-  let dropped ← ringEq (← mkAppM ``HAdd.hAdd #[completed, final]) completed
+  let some dropped ← ringEq (← mkAppM ``HAdd.hAdd #[completed, final]) completed
+    | return none
   return some (completed, ← mkEqTrans equality dropped)
 
 /-- Complete the square twice in a difference `d` that is quartic in the
@@ -519,13 +537,15 @@ private def quartic (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
     else mkAppM ``HMul.hMul #[← literal leading, squared]
   let zero := (← rationalValue? rest) == some 0
   -- `d = A (x² + a x)² + r` is a ring identity in the atoms.
-  let expansion ← ringEq d (← mkAppM ``HAdd.hAdd #[completed, collected])
+  let some expansion ← ringEq d (← mkAppM ``HAdd.hAdd #[completed, collected])
+    | return none
   let add ← withLocalDeclD `t (mkConst ``Real) fun t => do
     mkLambdaFVars #[t] (← mkAppM ``HAdd.hAdd #[completed, t])
   let equality ← mkEqTrans expansion
     (← mkEqTrans (← mkCongrArg add reduction) (← mkCongrArg add restEq))
   unless zero do return some (← mkAppM ``HAdd.hAdd #[completed, rest], equality)
-  let dropped ← ringEq (← mkAppM ``HAdd.hAdd #[completed, rest]) completed
+  let some dropped ← ringEq (← mkAppM ``HAdd.hAdd #[completed, rest]) completed
+    | return none
   return some (completed, ← mkEqTrans equality dropped)
 
 /-- The comparison lemma and arguments for a real comparison, if any. -/
@@ -568,18 +588,6 @@ private def body (rewrite : Expr → MetaM (Option (Expr × Expr)))
   let holes ← holes.get
   if holes.isEmpty then return none
   congruence key marked b holes
-
-/-- Whether `ring` replay can take the difference `d`: its `norm_num` atom
-evaluation walks terms as trees, so a difference beyond the tree-size guard of
-rational recognition is declined. The bit guard remains an error. -/
-private def fitsTree (d : Expr) : MetaM Bool := do
-  Hex.RCF.Reify.checkClosedBits d
-  try
-    Hex.RCF.Reify.checkClosed d
-    return true
-  catch error =>
-    if error.isInterrupt || error.isRuntime then throw error
-    return false
 
 /-- The reduced target and the map from its proofs back to proofs of `target`,
 or `none` when no comparison has an algebraic coefficient with a rational value.

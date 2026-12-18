@@ -296,23 +296,27 @@ So in `π * (√2 * √2 - 2)` and `(√2 * √3 - √6) * π` the algebraic fac
 exactly zero rather than enclosed.
 
 If that reduced target also fails, or no subterm qualifies, the handler tries
-the coefficients of each comparison (`Relations.reduce?`). A comparison
-`a ⋈ b` without the bound variable of an inner binder is collected as the
-polynomial `a - b` in the quantified variable and the registered subjects (and
-other closed non-algebraic terms, such as `Real.sin 1`), with closed algebraic
-expressions in the exact frontend's syntax (`Registration.exactSyntax`) as
-coefficients. A closed term containing a real power is an algebraic coefficient
-only when the exact frontend's value of each such base is computed and is
-nonnegative (`AlgebraicBounds.nonnegative?`, a decision aid without a proof);
-otherwise, as for `(-√2) ^ (1 / 2 : ℝ)`, or when that computation fails, as
-for the base `Real.sqrt 0`, the term is an opaque atom. Opaque atoms may still
-cancel formally. The bit guard of rational recognition applies to every
+the coefficients of each comparison (`Relations.reduce?`). A comparison `a ⋈ b`
+without the bound variable of an inner binder is collected as the polynomial
+`a - b` in the quantified variable and the registered subjects (and other closed
+non-algebraic terms, such as `Real.sin 1`), with closed algebraic expressions in
+the exact frontend's syntax (`Registration.exactSyntax`) as coefficients. A
+closed leaf containing a registered subject, other than the whole subject
+itself, is an opaque atom. A closed term containing a real power is an algebraic
+coefficient only when the exact frontend's value of each such base is computed
+and is nonnegative (`AlgebraicBounds.nonnegative?`, a decision aid without a
+proof); otherwise, as for `(-√2) ^ (1 / 2 : ℝ)`, or when that computation fails,
+as for the base `Real.sqrt 0`, the term is an opaque atom. Opaque atoms may
+still cancel formally. The bit guard of rational recognition applies to every
 collected subterm and is an error, not a decline; a comparison whose difference
-exceeds its tree-size guard is not rewritten, since `ring` replay would walk it
-as a tree. In collection, ring operations, natural powers with literal
-exponents (of type `ℕ` up to reducible unfolding, under the standard real power
-instance) and division by nonzero rational literals are expanded, and whole registered
-subjects are matched before descending. Each coefficient with a rational exact
+exceeds its tree-size guard, or whose `ring` replay would receive a synthesized
+operand that exceeds it, is not rewritten, since `ring` replay walks its
+operands as trees. Exact-syntax classification evaluates a literal or root
+degree only when the bit bound models every head in it. In collection, ring
+operations, natural powers with literal exponents (of type `ℕ` up to reducible
+unfolding, under the standard real power instance) and division by nonzero
+rational literals are expanded, and whole registered subjects are matched before
+descending. Each coefficient with a rational exact
 value (`AlgebraicBounds.rational?`) is replaced by it and zero terms are
 dropped; the comparison becomes the reduced collected sum compared with
 zero, whose equality to `a - b` is proved by ring normalization and the exact

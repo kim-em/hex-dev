@@ -259,8 +259,10 @@ run_meta do
 -- root degree `((2 ^ 64) ^ 64 …) ^ 64` is never evaluated.
 open Lean Meta Qq in
 run_meta do
-  let real : Q(ℝ) := q(RatCast.ratCast (2 : ℚ))
-  for two in #[q((2 : ℝ)), real] do
+  let ratCast : Q(ℝ) := q(RatCast.ratCast (2 : ℚ))
+  let negative : Q(ℝ) := q(IntCast.intCast (Int.negOfNat 2))
+  let quotient : Q(ℝ) := q(RatCast.ratCast (mkRat 2 1))
+  for two in #[q((2 : ℝ)), ratCast, negative, quotient] do
     let b : Q(ℝ) := q((((((($two ^ 64) ^ 64) ^ 64) ^ 64) ^ 64) ^ 64) ^ 64)
     let target := q(∀ x : ℝ, x ^ 2 + (2 : ℝ) ^ (1 / $b) ≥ 0)
     let outcome ← try
@@ -271,6 +273,13 @@ run_meta do
     unless message.startsWith
         "rcf: coefficient bits (uninterruptible-evaluation guard) exceeded" do
       throwError "an oversized root degree gave another error: {message}"
+    -- Exact-syntax classification never evaluates it, so it is not exact syntax.
+    if ← Registration.exactSyntax q((2 : ℝ) ^ (1 / $b)) then
+      throwError "an oversized root degree was read as exact syntax"
+  -- A root degree with a head the bit bound does not model is not evaluated.
+  let choose : Q(ℝ) := q(((Nat.choose 100000 50000 : ℕ) : ℝ))
+  if ← Registration.exactSyntax q((2 : ℝ) ^ (1 / $choose)) then
+    throwError "an unmodelled root degree was read as exact syntax"
 theorem relationHalf : ∀ x : ℝ,
     x ^ 2 + Real.pi * Real.sqrt 2 * Real.sqrt 2 / 2 - Real.pi ≥ 0 := by rcf
 theorem relationVacuous : ∀ _ : ℝ,

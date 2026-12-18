@@ -327,8 +327,13 @@ where
       | (``Inv.inv, #[_, _, a]) => return (← closedBits cap a).map fun (n, d) => (d, n)
       | (``Nat.cast, #[_, _, a]) | (``Int.cast, #[_, _, a]) | (``Rat.cast, #[_, _, a])
       | (``NatCast.natCast, #[_, _, a]) | (``IntCast.intCast, #[_, _, a])
-      | (``RatCast.ratCast, #[_, _, a]) | (``Int.ofNat, #[a]) =>
+      | (``RatCast.ratCast, #[_, _, a]) | (``Int.ofNat, #[a]) | (``Int.negOfNat, #[a])
+      | (``Rat.ofInt, #[a]) =>
         closedBits cap a
+      | (``Int.negSucc, #[a]) => return (← closedBits cap a).map fun (n, _) => (sat (n + 1), 0)
+      | (``mkRat, #[a, b]) | (``Rat.divInt, #[a, b]) => do
+        let (some (na, _), some (nb, _)) ← two a b | return none
+        return some (na, nb)
       | (``Nat.succ, #[a]) => return (← closedBits cap a).map fun (n, _) => (sat (n + 1), 0)
       | (`Nat.factorial, #[a]) =>
         return (← closedBits cap a).map fun (n, _) => (sat (natMax a n * n), 0)
@@ -370,6 +375,13 @@ private meta def closedBitsMax (cap : Nat) (e : Expr) : Nat :=
   bounds.fold (init := 0) fun acc _ b => match b with
     | some (n, d) => max acc (max n d + 1)
     | none => acc
+
+/-- Whether `closedBits` models `e` and every subterm it reaches, so its bound
+covers every value `norm_num` may compute for `e`. A caller that evaluates
+syntax with `norm_num` only when this holds never meets an unbounded head. -/
+meta def closedModelled (e : Expr) : Bool :=
+  let (top, bounds) := ((closedBits maxClosedBits e).run {}).run
+  top.isSome && bounds.fold (init := true) fun ok _ b => ok && b.isSome
 
 /-- Decline `e` by name when a value `norm_num` may compute for it, or for any of
 its subterms, could have more than `maxClosedBits` bits. -/

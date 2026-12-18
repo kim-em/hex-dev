@@ -178,4 +178,18 @@ run_meta do
     return (← RealCoefficients.Relations.reduce? #[] target).isSome
   logInfo m!"{outcomes.toList}"
 
+-- Ring replay also declines synthesized operands beyond the tree-size guard:
+-- `(x + A) ^ 32`, for a registered `A = √T` that fits once, expands to 33
+-- copies of `A` in the collected sum.
+/-- info: false -/
+#guard_msgs in
+set_option maxHeartbeats 200000 in
+open Qq in
+run_meta do
+  let mut t : Q(ℝ) := q((0 : ℝ))
+  for _ in [0:10] do t := q($t + $t)
+  let a : Q(ℝ) := q(Real.sqrt $t)
+  let target := q(∀ x : ℝ, (x + $a) ^ 32 + x * (Real.sqrt 2 * Real.sqrt 2 - 2) ≥ 0)
+  logInfo m!"{(← RealCoefficients.Relations.reduce? #[(`A, a)] target).isSome}"
+
 end Hex.RCF.DagWalksTests
