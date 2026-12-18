@@ -1,0 +1,6 @@
+{
+  "path": "HexGramSchmidt/Int.lean",
+  "baseline_blob": "824dd6673526eb33d26be459d42345cb8257ea73",
+  "current_blob": "984a85ec9119aa4a546f97b3534a6fd0915b0984",
+  "reason": "Adds `public import HexGramSchmidt.Int.Tick` to the umbrella. The imported module only adds ticked twins; no definition reached by hexbz_factor_service changes, so the compiled code the hex-factor sweep times is unchanged."
+}
