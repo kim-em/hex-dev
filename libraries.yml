@@ -743,8 +743,7 @@ libraries:
     done_through: 7
     status: active
   HexRCF:
-    # The existing shared-formula dependency and pins are retained for compatibility.
-    deps: [HexRealRoots, HexRealRootsTheory, HexPolyZ, HexPolyZTheory, HexRealFormulaTheory]
+    deps: [HexRealRoots, HexRealRootsTheory, HexPolyZ, HexPolyZTheory]
     mathlib: true
     done_through: 7
     status: active
