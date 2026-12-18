@@ -2458,7 +2458,7 @@ target hexgroebnerInitialize pkg : FilePath := do
 target hexgroebnerDriverMemory pkg : FilePath := do
   let source ← inputTextFile (pkg.dir / "HexGroebner" / "ffi" / "driver_memory.c")
   buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "driver_memory.o") source
-    #[] #["-O2", "-fPIC"]
+    #["-I", (← getLeanIncludeDir).toString] #["-O2", "-fPIC"]
 
 -- ci: none
 lean_lib HexGroebnerDriverSupport where

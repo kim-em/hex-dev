@@ -3,55 +3,35 @@
    Authors: Kim Morrison */
 /* Process memory policy for the standalone F4 driver executables only.
 
-   The Lean runtime's allocator reserves its arena with MADV_HUGEPAGE, so
-   under the `transparent_hugepage/enabled=madvise` kernel setting nearly all
-   of the driver's memory is huge-page eligible. A 2 MiB fault zeroes the
-   whole page and, under `defrag=madvise`, may compact memory synchronously.
-   For runs of a few milliseconds that fixed cost is a large share of the
-   process time. For long runs, huge pages save the 4 KiB faults and TLB
-   misses on the multi-GiB working set.
+   The Lean runtime's allocator (mimalloc) reserves its arena with
+   MADV_HUGEPAGE, so under the `transparent_hugepage/enabled=madvise` kernel
+   setting the arena is huge-page eligible. On the measurement host
+   (`defrag=defer`) a huge-page fault never compacts synchronously, and huge
+   pages save 4 KiB faults and TLB misses for runs of every length, so the
+   drivers keep the inherited policy. `HEX_GROEBNER_THP=0` disables huge
+   pages for the whole process, for comparisons.
 
-   The driver therefore starts with transparent huge pages disabled and lets
-   a detached thread clear the flag after `HUGE_PAGE_DELAY_NS` of wall time.
-   The kernel consults the flag at each page fault, so a process that is
-   still running then takes huge pages for every later fault in the arena.
-   Pages touched before then stay 4 KiB pages.
+   mimalloc also purges (decommits) free arena pages one second after they
+   become free. F4 frees and reallocates its matrices, rows and caches every
+   round, so purged pages are faulted in again almost at once; that refault
+   traffic is most of the drivers' system time. The drivers therefore disable
+   purging, unless `MIMALLOC_PURGE_DELAY` is set. Pages freed by one round
+   are reused by the next; peak RSS can rise by the free pages the process
+   holds at its peak.
 
-   The constructor runs before `main` and Lean module initialization.
-   `HEX_GROEBNER_THP=1` keeps the inherited policy from the start, and
-   `HEX_GROEBNER_THP=0` keeps huge pages disabled throughout, for comparisons.
-   Library code never changes process state; only the driver executables link
-   this object. Other platforms are unaffected. */
+   The constructor runs before `main` and Lean module initialization, after
+   mimalloc's own initialization has read its environment options, so it sets
+   the option directly. Library code never changes process state; only the
+   driver executables link this object. Other platforms are unaffected. */
 #if defined(__linux__)
-#include <pthread.h>
+#include <lean/mimalloc.h>
 #include <stdlib.h>
 #include <sys/prctl.h>
-#include <time.h>
-
-#define HUGE_PAGE_DELAY_NS 50000000L
-
-static void *hex_groebner_enable_huge_pages(void *unused) {
-    (void)unused;
-    struct timespec delay = {0, HUGE_PAGE_DELAY_NS};
-    while (nanosleep(&delay, &delay) != 0) {
-    }
-    (void)prctl(PR_SET_THP_DISABLE, 0L, 0L, 0L, 0L);
-    return NULL;
-}
 
 __attribute__((constructor)) static void hex_groebner_driver_memory(void) {
     const char *mode = getenv("HEX_GROEBNER_THP");
-    int keep = mode && mode[0] == '1' && mode[1] == 0;
-    int never = mode && mode[0] == '0' && mode[1] == 0;
-    if (keep) return;
-    if (prctl(PR_SET_THP_DISABLE, 1L, 0L, 0L, 0L) != 0 || never) return;
-    pthread_attr_t attr;
-    pthread_t thread;
-    if (pthread_attr_init(&attr) != 0) return;
-    (void)pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
-    (void)pthread_attr_setstacksize(&attr, 65536);
-    (void)pthread_create(&thread, &attr, hex_groebner_enable_huge_pages, NULL);
-    (void)pthread_attr_destroy(&attr);
+    if (mode && mode[0] == '0' && mode[1] == 0) (void)prctl(PR_SET_THP_DISABLE, 1L, 0L, 0L, 0L);
+    if (!getenv("MIMALLOC_PURGE_DELAY")) mi_option_set(mi_option_purge_delay, -1);
 }
 #endif
 
