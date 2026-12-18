@@ -190,48 +190,66 @@ the balanced textbook recurrence does not satisfy this contract.
 
 ### Schönhage
 
-Write `K = 3^k`. For any valid `SchoenhageSchedule N`, the triadic worker
-satisfies a recurrence of the form
+Write `σ.K = 3 ^ σ.k`, and let `T(N)` be the weighted cost of the counted
+worker at half-length `N`, with base case the counted Karatsuba worker at
+cutoff `c`. The proof closes the recurrence from the following hypotheses,
+each of which is a theorem of this library or of hex-poly-fast.
+
+1. **Per-schedule recurrence.** For every `σ : SchoenhageSchedule N` used by
+   the worker,
+
+   ```text
+   T(N) ≤ 2 * σ.K * T(σ.L) + (A * σ.k + B) * σ.K * σ.L + D * N
+   ```
+
+   where `A`, `B`, and `D` are explicit functions of `c_add` and `c_mul`. The
+   term `A * σ.k * σ.K * σ.L` counts the radix-3 transforms and their
+   inverses. `B` counts splitting, twisting, and recombination, and `D`
+   counts the outer embedding and fold.
+2. **Exact product.** The chooser of
+   [hex-poly-fast §Schönhage's radix-3 algorithm](../../HexPolyFast/SPEC/hex-poly-fast.md)
+   returns `σ` only for `N = 3^m` with `2 ≤ m`, and then `σ.k = ⌊m/2⌋`,
+   `σ.L = 3^⌈m/2⌉`, and `σ.K * σ.L = N`.
+3. **Recursive completeness.** The worker at `N = 3^m` either stops because
+   `N ≤ max 3 c` or uses `schedule? N = some σ`. Its recursive calls are at
+   `σ.L = 3^⌈m/2⌉`, so the same alternative holds at every level.
+4. **Base cost.** When `N ≤ max 3 c`, `T(N) ≤ E * N`. Here `E` depends on `c`,
+   `c_add`, and `c_mul` and bounds the counted Karatsuba product of two length
+   `2N` operands followed by the triadic fold.
+5. **Bounded padding.** `s ≤ 2 * pad s ≤ max 18 (3 * s)` for `s > 0`, and the
+   plan's embedding and truncation cost at most `F * pad s` for an explicit
+   `F`.
+
+From 1 and 2, `U(m) = T(3^m) / 3^m` satisfies
 
 ```text
-T(N) ≤ 2 * K * T(L) + A * K * L * k + B * K * L + D * N
+U(m) ≤ 2 * U(⌈m/2⌉) + A * ⌊m/2⌋ + B + D        (3^m > max 3 c)
+U(m) ≤ E                                        (3^m ≤ max 3 c)
 ```
 
-where `A`, `B`, and `D` are explicit functions of `c_add` and `c_mul`. The
-term `K * L * k` counts the coefficient operations in the two radix-3
-transforms and their inverse transforms. This term cannot be replaced by
-`N * k` for an arbitrary value of `SchoenhageSchedule N`.
-
-The chooser supplies the facts needed to solve the recurrence. There are
-positive constants `C0`, `cK0`, `cK1`, `cL0`, and `cL1`, and a threshold
-`s0`, such that every requested product length `s ≥ s0` has a padded
-half-length `N` and schedule `σ` satisfying:
+The multiplier is exactly 2 because `σ.K * σ.L = N`. By 3, the exponents
+`m_i` with `m_0 = m` and `m_(i+1) = ⌈m_i/2⌉` stay on this recurrence until the
+base, after `d ≤ Nat.clog 2 m + 1` scheduled levels. Since
+`m_i ≤ m / 2^i + 1`, unrolling gives
 
 ```text
-s ≤ 2 * N ≤ C0 * s
-schedule? N = some σ
-N ≤ cK0 * σ.K * σ.K
-σ.K * σ.K ≤ cK1 * N
-N ≤ cL0 * σ.L * σ.L
-σ.L * σ.L ≤ cL1 * N
+U(m) ≤ Σ_{i<d} 2^i * (A * (m / 2^(i+1) + 1) + B + D) + 2^d * E
+     ≤ (A / 2) * m * d + 2^d * (A + B + D + E)
 ```
 
-Thus `K` and `L` are within constant factors of `sqrt N`, and the transform
-term is bounded by a constant multiple of `N * k`. The chooser also proves
-recursive completeness: whenever a generated `L` remains above the
-Karatsuba cutoff, `schedule? L` returns a schedule satisfying the same
-balance inequalities. These facts bound the number of schedule steps by an
-explicit constant multiple of
-`Nat.clog 3 (Nat.clog 3 N + 1) + 1`.
+and `2^d ≤ 4 * m` for `m ≥ 1`. Hence `T(3^m) ≤ C1 * 3^m * (m + 1) *
+(Nat.clog 2 (m + 1) + 1)` for an explicit `C1`. Hypothesis 2 is essential. A
+multiplier `2 * σ.K * σ.L / N ≥ 4` at every level gives `U(m) = Ω(m²)`, so
+constant-factor balance of `K` and `L` around `sqrt N` would not suffice.
 
-The global theorem will fix the base case to the counted Karatsuba worker with
-cutoff `c`. For inputs whose two lengths are at most `n`, it supplies an
-explicit constant `C` depending on `c`, `c_add`, `c_mul`, and the chooser
-constants such that the cost is at most
+The global theorem takes the counted Karatsuba worker with cutoff `c` as its
+base case. Hypothesis 5 gives `pad s ≤ max 9 (3 * n)` for inputs whose two
+lengths are at most `n`. The theorem supplies an explicit constant `C`,
+depending on `c`, `c_add`, and `c_mul`, such that the cost is at most
 
 ```text
-C * n * (Nat.clog 3 n + 1) *
-  (Nat.clog 3 (Nat.clog 3 n + 1) + 1)
+C * (n + 1) * (Nat.clog 3 n + 1) *
+  (Nat.clog 2 (Nat.clog 3 n + 1) + 1)
 ```
 
 for every `n`. The added ones cover zero, constant, and other small inputs.
@@ -280,8 +298,9 @@ monorepo only.
    `karatsubaWorker`, then prove specialization, obliviousness, and the
    dispatcher bound.
 2. **Schönhage.** Prove specialization and obliviousness for
-   `schoenhageWorker`. Prove the per-schedule recurrence, bounded padding,
-   chooser balance, recursive completeness, and the global bound with the
+   `schoenhageWorker`. Prove the per-schedule recurrence and the base cost,
+   solve the recurrence using hex-poly-fast's exact-product, recursive
+   completeness, and padding theorems, and prove the global bound with the
    counted Karatsuba base.
 3. **cslib update.** Propose `CostOblivious` and `WeightedBound` upstream if
    they are useful outside Hex. Replace local definitions with accepted cslib
