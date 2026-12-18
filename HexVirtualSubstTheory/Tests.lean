@@ -100,6 +100,26 @@ error: real-formula: coefficient bits (uninterruptible-evaluation guard) exceede
 -/
 #guard_msgs in
 example : ∃ x y : ℝ, (x / 2) ^ 10000000000 + y < 0 := by virtual_subst
+-- A power of the literal `1` or `-1` to an exponent of `2 ^ 32` or more: normalization
+-- computes it without `Nat.pow`, so the kernel is not asked for one.
+#guard_msgs in
+example : ∃ y : ℝ, (1 : ℝ) ^ 10000000000 + y < 0 := by virtual_subst
+#guard_msgs in
+example : ∃ y : ℝ, (-1 : ℝ) ^ 10000000001 + y < 0 := by virtual_subst
+#guard_msgs in
+example : ∃ x y : ℝ, (-x) ^ 10000000000 + y < 0 := by virtual_subst
+-- A base with a coefficient above one bit is charged to `coefficientBits` before it is
+-- squared, and a product of variables to that exponent is declined by degree.
+/--
+error: real-formula: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 18446744073709551616 by a power of a 2-bit literal to the exponent 10000000000
+-/
+#guard_msgs in
+example : ∃ x y : ℝ, (2 * x) ^ 10000000000 + y < 0 := by virtual_subst
+/--
+error: virtual_subst: degreeExceeded: `y` has degree 10000000000, above the quadratic bound 2; residual prefix `∃ ∃`. The nested route also declined: degreeExceeded: the binder at depth 1 has degree 10000000000, above the quadratic bound 2. The rcf fallback declined: it needs exactly one remaining quantifier.
+-/
+#guard_msgs in
+example : ∃ x y : ℝ, (x * y) ^ 10000000000 - 1 < 0 := by virtual_subst
 -- The dense-residual guard counts `e + 1` coefficients per term of exponent `e`.
 run_meta do
   let n := Hex.VirtualSubst.Tactic.denseCount (.atom [([1000000000], 1), ([], -2)] .eq)

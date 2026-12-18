@@ -308,7 +308,12 @@ Only literal natural exponents recognized by `reifyRing?` are polynomial
 powers. A symbolic exponent makes the whole power application an atom. A power of a
 variable is one monomial at any exponent; a power of a numeral is one bignum
 power, checked against the coefficient-bit guard before it runs, and so is a
-power of an `Int` or `Nat` cast literal under `toPoly`. Any other power `a ^ k`,
+power of an `Int` or `Nat` cast literal under `toPoly`. A power of `0`, `1` or
+`-1` is computed without `Int.pow` (`litPow`): at a nonzero exponent a power of
+`0` or `1` is the base itself, and a power of `-1` follows the parity of the
+exponent. The kernel, which replays it, refuses `Nat.pow` once the exponent
+reaches `2 ^ 32`, even at base `1`, and the guard charges such a power one bit
+at every nonzero exponent. Any other power `a ^ k`,
 including a cast-literal power under `toPolyC`, is computed by `powPoly` from
 the normal form `p` of `a`:
 
@@ -669,7 +674,8 @@ final product of a power step) takes time proportional to its operands, which
 earlier polled steps built, so the polls bound it. The exception is a power of
 a numeral literal, or under `toPoly` of an `Int` or `Nat` cast literal:
 `n ^ k` is one GMP call whose result is exponentially larger than the syntax
-that requests it, computed in full before `toPolyC` reduces it. The
+that requests it, computed in full before `toPolyC` reduces it, except at a
+base of `0`, `1` or `-1`, which `litPow` computes without exponentiation. The
 squaring of a base with one term is the same unless a positive characteristic
 reduces it: its last product is one GMP call of the size of its coefficient's
 power.
@@ -677,9 +683,10 @@ The common budget has one dimension, `coefficientBits`, a named
 *uninterruptible-evaluation guard* (decision 21(d), issue #11435) on the size
 in bits of such a result, checked on its operands before it runs:
 
-- in normalization, every literal power `n ^ k` evaluated natively, at most
-  `bits n * k` bits
-  (one bit when `|n| ≤ 1`), and every power `k ≥ 2` of a base with one term
+- in normalization, every literal power `n ^ k` evaluated natively, charged
+  `bits n * k` bits (one bit when `|n| ≤ 1`, and `max (2 ^ 64) (bits n * k)`
+  when `|n| ≥ 2` and `k ≥ 2 ^ 32`, where Lean's native `Nat.pow` aborts), and
+  every power `k ≥ 2` of a base with one term
   and coefficient `n`, bounded the same way, except modulo a positive
   characteristic;
 - in a consumer, a rational it evaluates (a scalar, a denominator, or a power of
@@ -1010,8 +1017,9 @@ An implementation is accepted only when all of the following hold:
   positive characteristic, and nothing else, `normalize` gives core's normal form on powers past `powRun` and on
   one-term bases, proofs of powers past core's kernel recursion limit
   (`(x₀ * x₁) ^ 1000` over `Int`, `(x₀ * x₁) ^ 600` over `ZMod64 2`, and
-  `(1 + x₀) ^ 128` over `ZMod64 2` at `maxRecDepth` 128) are kernel-checked,
-  and a large power of a sum
+  `(1 + x₀) ^ 128` over `ZMod64 2` at `maxRecDepth` 128) and of literal
+  `1` and `-1` past the kernel's `Nat.pow` limit (`1 ^ 10000000000`) are
+  kernel-checked, and a large power of a sum
   stops at `maxHeartbeats` during normalization;
 - importing a provider changes provider selection only, never the
   `Sym.Arith` view;
