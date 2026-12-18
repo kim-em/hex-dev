@@ -1,0 +1,147 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+module
+
+public import HexNumberField.Convert
+public import HexRoots.Ticked
+
+public section
+
+/-!
+Ticked twins of `AlgebraicRoot.exactFactor?` and `AlgebraicRoot.exact?`. The root-free
+rejection runs through `rootFreeM`, the isolation through `ZPoly.isolateComplexRootsM?`, and
+each candidate's refinement to the enclosing polynomial's Mahler precision through
+`RefinedIsolation.refineToM?`. The normalization
+and irreducibility checks (the latter factors `q`), the simple-roots check, each candidate's
+conversion to a refined isolation, and the disc comparison with the final packaging each run
+whole after a tick. `exactM?` runs the factorization of the enclosing polynomial whole after
+a tick and then tries each factor through `exactFactorM?`. Each twin returns the value of its
+pure function together with the equation identifying them.
+-/
+
+namespace Hex
+
+namespace AlgebraicRoot
+
+variable {m : Type → Type} [Monad m]
+
+/-- `exactFactor?` through the ticked root-free test, isolation and refinement. -/
+@[expose] def exactFactorM? (tick : m Unit) (a : AlgebraicRoot) (q : ZPoly) :
+    m {r : Option AlgebraicNumber // r = a.exactFactor? q} := do
+  let free : {b : Bool // b = (q != a.p && rootFree q a.rep.1.square)} ←
+    if hq : (q != a.p) = true then do
+      tick
+      let r ← rootFreeM tick q a.rep.1.square
+      pure ⟨r.1, by rw [hq, r.2, Bool.true_and]⟩
+    else pure ⟨false, by simp only [Bool.not_eq_true] at hq; rw [hq, Bool.false_and]⟩
+  if hfree : free.1 = true then
+    pure ⟨none, by unfold exactFactor?; rw [ite_eq_left (free.2 ▸ hfree)]⟩
+  else
+  tick
+  if hprim : ZPoly.content q = 1 then
+    if hpos : 0 < q.leadingCoeff then
+      if hdegree : 0 < q.natDegree then
+        if hirred : ZPoly.isIrreducible q = true then do
+          tick
+          if hsquarefree : HasOnlySimpleRoots q then do
+            let iso ← ZPoly.isolateComplexRootsM? tick q hsquarefree (separationDepth q : Int)
+            match hi : iso.1 with
+            | none =>
+              have h0 : ZPoly.isolateComplexRoots? q hsquarefree (separationDepth q : Int) = none :=
+                iso.2 ▸ hi
+              pure ⟨none, by
+                rw [exactFactor?_eq, ite_eq_right (free.2 ▸ hfree)]
+                simp only [hprim, hpos, hdegree, hirred, hsquarefree, h0, dite_true,
+                  Option.bind_eq_bind, Option.bind_none]⟩
+            | some isolations =>
+              have hisolate : ZPoly.isolateComplexRoots? q hsquarefree
+                  (separationDepth q : Int) = some isolations := iso.2 ▸ hi
+              let refined ← Ticked.arrayMapOpt (f := DyadicRootIsolation.toRefined?)
+                (fun i => do tick; pure ⟨i.toRefined?, rfl⟩) isolations
+              match hr : refined.1 with
+              | none =>
+                have h1 : isolations.mapM DyadicRootIsolation.toRefined? = none := refined.2 ▸ hr
+                pure ⟨none, by
+                  rw [exactFactor?_eq, ite_eq_right (free.2 ▸ hfree)]
+                  simp only [hprim, hpos, hdegree, hirred, hsquarefree, hisolate, h1, dite_true,
+                    Option.bind_eq_bind, Option.bind_some, Option.bind_none]⟩
+              | some reps =>
+                have hrefine : isolations.mapM DyadicRootIsolation.toRefined? = some reps :=
+                  refined.2 ▸ hr
+                let comparable ← Ticked.arrayMapOpt
+                  (f := fun r => (r.refineTo? (mahlerPrec a.p : Int)).unattach)
+                  (fun r => do
+                    let x ← r.refineToM? tick (mahlerPrec a.p : Int)
+                    pure ⟨x.1.unattach, by rw [x.2]⟩) reps
+                tick
+                pure ⟨do
+                  let comparable ← comparable.1
+                  let matching ← comparable.toList.find? fun r =>
+                    decide ((mahlerPrec a.p : Int) ≤ r.1.square.prec) &&
+                      r.1.square.discsMeet a.rep.1.square
+                  AlgebraicNumber.ofNormalizedIn? q hprim hpos hdegree
+                    ⟨hirred, hdegree⟩ hsquarefree matching isolations reps hisolate hrefine,
+                  by
+                    rw [exactFactor?_eq, ite_eq_right (free.2 ▸ hfree)]
+                    simp only [hprim, hpos, hdegree, hirred, hsquarefree, hisolate, hrefine,
+                      ← comparable.2, dite_true, Option.bind_eq_bind, Option.bind_some]
+                    congr 1; funext c; congr 1; funext r
+                    exact AlgebraicNumber.ofNormalizedIn?_eq _ _ _ _ _ _ _ _ _ _ _⟩
+          else pure ⟨none, by
+              rw [exactFactor?_eq, ite_eq_right (free.2 ▸ hfree)]
+              simp only [hprim, hpos, hdegree, hirred, hsquarefree, dite_true, dite_false]⟩
+        else pure ⟨none, by
+            rw [exactFactor?_eq, ite_eq_right (free.2 ▸ hfree)]
+            simp only [hprim, hpos, hdegree, hirred, Bool.false_eq_true, dite_true, dite_false]⟩
+      else pure ⟨none, by
+          rw [exactFactor?_eq, ite_eq_right (free.2 ▸ hfree)]
+          simp only [hprim, hpos, hdegree, dite_true, dite_false]⟩
+    else pure ⟨none, by
+        rw [exactFactor?_eq, ite_eq_right (free.2 ▸ hfree)]
+        simp only [hprim, hpos, dite_true, dite_false]⟩
+  else pure ⟨none, by
+      rw [exactFactor?_eq, ite_eq_right (free.2 ▸ hfree)]
+      simp only [hprim, dite_false]⟩
+
+/-- The selection step of `exact?`: keep the first success, otherwise try `f`. -/
+@[expose] def firstSome {β : Type} (f : β → Option AlgebraicNumber)
+    (found : Option AlgebraicNumber) (e : β) : Option AlgebraicNumber :=
+  match found with
+  | some b => some b
+  | none => f e
+
+theorem foldl_firstSome_some {β : Type} (f : β → Option AlgebraicNumber) (b : AlgebraicNumber) :
+    (l : List β) → l.foldl (firstSome f) (some b) = some b
+  | [] => rfl
+  | _ :: l => foldl_firstSome_some f b l
+
+/-- `l.foldl (firstSome f) none` through the twin `g`, stopping at the first success. -/
+@[expose] def firstSomeM {β : Type} {f : β → Option AlgebraicNumber}
+    (g : (e : β) → m {r : Option AlgebraicNumber // r = f e}) :
+    (l : List β) → m {r : Option AlgebraicNumber // r = l.foldl (firstSome f) none}
+  | [] => pure ⟨none, rfl⟩
+  | e :: l => do
+    let r ← g e
+    match h : r.1 with
+    | some b => pure ⟨some b, by
+        simp only [List.foldl_cons, firstSome, ← r.2, h, foldl_firstSome_some]⟩
+    | none => do
+      let rest ← firstSomeM g l
+      pure ⟨rest.1, by simp only [List.foldl_cons, firstSome, ← r.2, h, rest.2]⟩
+
+/-- `exact?` through `exactFactorM?` per factor. The factorization of the enclosing polynomial
+runs whole after a tick. -/
+@[expose] def exactM? (tick : m Unit) (a : AlgebraicRoot) :
+    m {r : Option AlgebraicNumber // r = a.exact?} := do
+  tick
+  let r ← firstSomeM (fun e : ZPoly × Nat => a.exactFactorM? tick e.1)
+    (ZPoly.factorize a.p).factors.toList
+  pure ⟨r.1, by rw [r.2, exact?, ← Array.foldl_toList]; rfl⟩
+
+end AlgebraicRoot
+
+end Hex
