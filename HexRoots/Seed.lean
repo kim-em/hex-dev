@@ -70,6 +70,34 @@ private abbrev C := Float × Float
     let t := b.1 * r + b.2
     ((a.1 * r + a.2) / t, (a.2 * r - a.1) / t)
 
+/-- Smith's complex reciprocal `1 / b`, with two real divisions. -/
+@[inline] private def inv (b : C) : C :=
+  if b.2.abs ≤ b.1.abs then
+    let r := b.2 / b.1
+    let t := 1 / (b.1 + b.2 * r)
+    (t, -(r * t))
+  else
+    let r := b.1 / b.2
+    let t := 1 / (b.1 * r + b.2)
+    (r * t, -t)
+
+/-- `1 / b` by the textbook formula `conj b / |b|²`, with no branch. For use
+on differences of points of the scaled iteration, whose moduli stay far from
+`2^±511`, where `|b|²` would overflow or underflow. -/
+@[inline] private def recip (b : C) : C :=
+  let d := b.1 * b.1 + b.2 * b.2
+  (b.1 / d, -b.2 / d)
+
+/-- `z` with a component set to zero when it is at most `2^-200` times the
+other one. Such a component is far below binary64 precision relative to `|z|`,
+and the iteration would otherwise drive it into the subnormal range, where
+floating-point arithmetic is slow. -/
+@[inline] private def flush (z : C) : C :=
+  let t := Float.scaleB 1 (-200)
+  if z.2.abs ≤ t * z.1.abs then (z.1, 0)
+  else if z.1.abs ≤ t * z.2.abs then (0, z.2)
+  else z
+
 /-- `c · 2^(-shift)` in binary64, keeping the top 60 bits of `c`. -/
 private def scaled (c : Int) (shift : Nat) : Float :=
   let a := c.natAbs
@@ -94,24 +122,25 @@ private def eval (cs : Array Float) (z : C) : C × C × Float := Id.run do
 /-- Machine epsilon of binary64, `2^-52`. -/
 private def eps : Float := 2.220446049250313e-16
 
-/-- The Newton correction `q(w)/q′(w)` of the polynomial `q` with coefficients
-`cs`, and the error radius `n·(|q(w)| + ε·Σ|qⱼ||w|ʲ)/|q′(w)|`. For `|w| > 1`
-both come from the reversed polynomial `q̃(u) = uⁿ q(1/u)` at `u = 1/w`, using
+/-- The Newton quotient `q(w)/q′(w)` of the polynomial `q` with coefficients
+`cs` (and reversed coefficients `rs`) as a numerator and denominator, together
+with the rounding slack `ε·Σ|qⱼ||w|ʲ` of the numerator. For `|w| > 1` the
+values come from the reversed polynomial `q̃(u) = uⁿ q(1/u)` at `u = 1/w`, using
 `q(w) = wⁿ q̃(u)` and `q′(w) = wⁿ⁻¹ (n q̃(u) − u q̃′(u))`, so in exact arithmetic
 the Horner values are bounded by `n·Σ|qⱼ|` on both sides of the unit circle. -/
-private def newton (cs : Array Float) (w : C) : C × Float :=
-  let nf := Float.ofNat (cs.size - 1)
-  if abs w ≤ 1 then
+private def newton (cs rs : Array Float) (w : C) : C × C × Float :=
+  if w.1 * w.1 + w.2 * w.2 ≤ 1 then
     let (v, d, b) := eval cs w
-    (div v d, nf * (abs v + eps * b) / abs d)
+    (v, d, eps * b)
   else
-    let u := div (1, 0) w
-    let (v, d, b) := eval cs.reverse u
-    let e := sub (nf * v.1, nf * v.2) (mul u d)
-    (div (mul w v) e, nf * abs w * (abs v + eps * b) / abs e)
+    let nf := Float.ofNat (cs.size - 1)
+    let u := inv w
+    let (v, d, b) := eval rs u
+    (mul w v, sub (nf * v.1, nf * v.2) (mul u d), abs w * eps * b)
 
-/-- Number of Aberth iterations. Convergence is cubic near simple roots, so
-the cap only matters for inputs whose estimates are later discarded. -/
+/-- Cap on Aberth iterations. The loop also stops once every relative step
+is below `1e-15`, but rounding usually keeps the step above that, so the loop
+typically runs to the cap. -/
 private def iterations : Nat := 400
 
 /-- Aberth–Ehrlich estimates for the roots of `p`, or `#[]` when `p` is
@@ -136,6 +165,7 @@ def approx (p : ZPoly) : Array Approx := Id.run do
   let cs : Array Float := (Array.range p.size).map fun i =>
     scaled (p.coeff i) (shift + (n - i) * bound) / lead
   if !(cs.all Float.isFinite) then return #[]
+  let rs := cs.reverse
   let unit : Float := Float.scaleB 1 (-(bound : Int))
   let mut z : Array C := (Array.range n).map fun i =>
     let t := 6.283185307179586 * (Float.ofNat i + 0.25) / Float.ofNat n + 0.4
@@ -144,18 +174,20 @@ def approx (p : ZPoly) : Array Approx := Id.run do
     let mut step : Float := 0
     let mut z' := z
     for i in [0:n] do
-      let ratio := (newton cs z[i]!).1
+      let (v, d, _) := newton cs rs z[i]!
+      let ratio := div v d
       let mut s : C := (0, 0)
       for j in [0:n] do
-        if j != i then s := add s (div (1, 0) (sub z[i]! z[j]!))
+        if j != i then s := add s (recip (sub z[i]! z[j]!))
       let w := div ratio (sub (1, 0) (mul ratio s))
-      let zi := sub z[i]! w
+      let zi := flush (sub z[i]! w)
       step := max step (abs w / (unit + abs zi))
       z' := z'.set! i zi
     z := z'
     if step < 1e-15 then break
   let out := z.map fun wi =>
-    let err := (newton cs wi).2
+    let (v, d, slack) := newton cs rs wi
+    let err := Float.ofNat n * (abs v + slack) / abs d
     { re := Float.scaleB wi.1 bound, im := Float.scaleB wi.2 bound,
       err := Float.scaleB err bound }
   if out.all (fun a => a.re.isFinite && a.im.isFinite && a.err.isFinite) then out else #[]
