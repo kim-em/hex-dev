@@ -180,8 +180,7 @@ theorem literal_checks : IntTarskiCertificate.check p 1 interval 2 literal = tru
 theorem literal_checkRootSum :
     IntTarskiCertificate.checkRootSum p 1 interval 2 { literal with squarefree := .empty } = true := by
   simp only [IntTarskiCertificate.checkRootSum, TarskiCertificate.checkRootSum,
-    TarskiCertificate.checkBindings, TarskiCertificate.checkQuery, SignedRemainderChain.checkList,
-    ← Array.all_toList, Array.toList_range]
+    TarskiCertificate.checkBindings, TarskiCertificate.checkQuery, SignedRemainderChain.checkList]
   decide +kernel
 
 #guard !IntTarskiCertificate.check p 1 interval 2
