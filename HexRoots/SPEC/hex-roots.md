@@ -650,8 +650,9 @@ Pellet-bearing strategies (the NK-only strategy is not seeded):
    uses Smith's formula. The Horner values and derivatives are then bounded
    by `n` times the sum of the coefficient moduli, whatever the degree, root
    bound or coefficient size. Each estimate `z` carries the error radius
-   `n·(|p(z)| + ε·Σ|cⱼ||z|ʲ)/|p′(z)|`. The result is empty if any value is
-   not finite.
+   `n·(|p(z)| + ε·Σ|cⱼ||z|ʲ)/|p′(z)|`, computed for the binary64-rounded
+   polynomial. The result is empty if a converted coefficient or an output
+   value is not finite.
 2. `Seed.work?` descends from the root-bound square to depth
    `Seed.depth target`. Each level splits every
    square and keeps a child when some estimate `z` lies within

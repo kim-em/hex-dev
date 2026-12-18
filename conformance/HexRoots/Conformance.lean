@@ -313,12 +313,12 @@ private def fallsBack (p : ZPoly) (estimate : ZPoly → Array Seed.Approx) : Boo
   seedAccepted p 32 Seed.approx
 
 /-! Seeding stays finite for large degree and root bound. Aberth starts on the
-circle of radius `2^(rootBoundExp p − 1)`, where `|p|` and `|p′|` are about
-`2^(n·(rootBoundExp p − 1))`; these fixtures put that exponent above 511, where
-the square of `|p′|` exceeds the binary64 range. -/
+circle of radius `2^(rootBoundExp p − 1)`, where `|p′|` is about
+`2^((n − 1)·(rootBoundExp p − 1))`; these fixtures put that exponent above 511,
+where the square of `|p′|` exceeds the binary64 range. -/
 
 /-- `x²⁰ − 2⁶⁰⁰`: twenty roots of modulus `2³⁰`, root bound exponent 31, so
-`n·(rootBoundExp − 1) = 600`. -/
+`(n − 1)·(rootBoundExp − 1) = 570`. -/
 private def wideRoots : ZPoly :=
   DensePoly.ofCoeffs (#[-(2 ^ 600 : Int)] ++ Array.replicate 19 0 ++ #[1])
 
@@ -331,7 +331,7 @@ private def wideRoots : ZPoly :=
     (Float.sqrt (a.re * a.re + a.im * a.im) / Float.scaleB 1 30 - 1).abs < 1e-9
 
 /-- A degree-78 squarefree core from a number-field eliminant, coefficients up
-to 137 bits, root bound exponent 10 (`n·(rootBoundExp − 1) = 702`). -/
+to 137 bits, root bound exponent 10 (`(n − 1)·(rootBoundExp − 1) = 693`). -/
 private def eliminantCore : ZPoly := DensePoly.ofCoeffs #[
   20282409603651670423947251286016, -507060240091291760598681282150400,
   5207508665737566381348456767684608, -25550765498200191816567549807558656,

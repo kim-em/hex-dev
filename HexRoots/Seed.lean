@@ -115,15 +115,17 @@ the cap only matters for inputs whose estimates are later discarded. -/
 private def iterations : Nat := 400
 
 /-- Aberth–Ehrlich estimates for the roots of `p`, or `#[]` when `p` is
-constant or when some value is not finite. The iteration runs on
-`q(w) = p(2^R w) / (lc p · 2^{nR})` with `R = rootBoundExp p`, whose roots lie
-in the unit disc and whose coefficients have modulus at most one up to
-rounding, so the conversion does not overflow for any coefficient size (a
-coefficient below the binary64 range becomes zero, which only perturbs the
-untrusted estimates). Points outside the unit disc are evaluated through the
-reversed polynomial. The estimates and radii are scaled back by `2^R`. The heuristic error radius is `n·|p(z)|/|p′(z)|` (a root lies
-within it in exact arithmetic) with `|p(z)|` raised by `ε·Σ |cⱼ| |z|ʲ`, the
-scale of the evaluation's rounding error. -/
+constant, when a converted coefficient is not finite, or when an output field
+is not finite. The iteration runs on `q(w) = p(2^R w) / (lc p · 2^{nR})` with
+`R = rootBoundExp p`, whose roots lie in the unit disc and whose coefficients
+have modulus at most one up to rounding, so the conversion does not overflow
+for any coefficient size; a coefficient below the binary64 range becomes zero.
+Points outside the unit disc are evaluated through the reversed polynomial.
+The estimates and radii are scaled back by `2^R`. The heuristic error radius
+is `n·|q(w)|/|q′(w)|` for the binary64-rounded `q` (a root of that polynomial
+lies within it in exact arithmetic) with `|q(w)|` raised by `ε·Σ |qⱼ| |w|ʲ`,
+the scale of the evaluation's rounding error. Nothing about the estimates or
+radii is trusted. -/
 def approx (p : ZPoly) : Array Approx := Id.run do
   let n := p.natDegree
   if n = 0 then return #[]
