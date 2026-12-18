@@ -58,9 +58,12 @@ Lean's division is total. No inverse is silently cleared from an inequality.
 
 `Reify.prepare` uses the shared reifier of
 [hex-real-formula](../../HexRealFormula/SPEC/hex-real-formula.md). A quotient
-of a variable-bearing term by a closed coefficient is first rewritten to a
-product with the reciprocal, using `1 / b` for a rational divisor `b`; a closed
-quotient keeps its original syntax and lies inside one coordinate. Each
+`a / b` that is not closed is first rewritten syntactically: to `a * b⁻¹` when
+`b` contains a named source (a registered subject, `a.toReal`, `Real.sqrt`, a
+real power, `Real.pi` or `Real.exp`), and to `a * (1 / b)` otherwise. A closed
+quotient keeps its original syntax; coordinate collection absorbs it when it
+contains a named source, and otherwise it stays rational arithmetic of the
+shared reifier. Each
 maximal closed subterm containing a non-rational constant becomes one
 parameter, so `Real.sqrt 2 + Real.sqrt 3` and `(4 - Real.pi)⁻¹` are single
 coordinates. When these coordinates fail, the registered-constant handler (see
@@ -136,12 +139,15 @@ The algebraic handler (`CommonTactic.lean`) proceeds as follows.
 4. **Finite cell certificate.** Build a squarefree carrier over the field,
    isolate its real roots with Sturm–Tarski queries at dyadic endpoints, and
    record every atom's sign at every root and at a dyadic sample of every
-   sector. Signs of field elements come from exact Horner evaluation on the
-   authenticated generator interval (`rcf.algebraic.intervalSigns`, refined at
-   most `rcf.algebraic.signRefinements` times), with an exact Sturm–Tarski
-   query when the interval does not decide the sign;
-   `rcf.algebraic.maxDoublings` bounds the precision doublings that refine
-   carrier-root intervals.
+   sector. The search decides field-element signs by prepared Sturm–Tarski
+   queries on the authenticated generator interval. The replayed sign table
+   carries exact Horner evidence on that interval when
+   `rcf.algebraic.intervalSigns` is set (the default), with at most
+   `rcf.algebraic.signRefinements` checked refinements of the generator
+   interval for an inconclusive Horner sign and a full query otherwise, and
+   full queries for every entry when it is unset. When the direct isolation
+   proposal fails, `rcf.algebraic.maxDoublings` bounds the fixed-field
+   carrier-root enclosure attempts, at precisions of 1, 2, 4, … bits.
 5. **Replay.** The kernel decides `FieldCells.check … = true`.
    `FieldCells.forall_formula` and `FieldCells.exists_formula` turn this into
    `∀ x, formula.toProp (valuation x)` or `∃ x, …` at the authenticated real
@@ -153,9 +159,9 @@ common defining polynomial: a native field instance is used only to produce
 the candidate. `Coefficients.prepare` returns the authenticated coordinates;
 their `build` produces a frozen certificate for either verdict, and `check`
 revalidates the source and divisor guards before replaying it, so a false
-certificate stays a diagnostic. The legacy fixed-field API
+certificate stays a diagnostic. The fixed-field API
 (`Coefficients.prepareField`, `Replay.check`, `Replay.check_sound`), which
-still requires common-polynomial irreducibility, and the packet interfaces expose checks to callers that build certificates
+requires common-polynomial irreducibility, and the packet interfaces expose checks to callers that build certificates
 themselves: `CellReplay` and `CompleteReplay` check the full cell decomposition,
 while `SectionReplay` checks one selected algebraic section and `PointReplay`
 one supplied point, each with the original divisor guards, so their accepted
@@ -270,9 +276,9 @@ coefficients: ring operations, natural powers with literal exponents (of type
 division by nonzero rational literals are expanded, and whole registered
 subjects are matched before descending. Each coefficient with a rational exact
 value (`AlgebraicBounds.rational?`) is replaced by it and zero terms are
-dropped; the comparison becomes the reduced collected sum compared with zero, whose
-equality to `a - b` is proved by ring normalization and the exact frontend's
-coefficient equalities. Only comparisons where some coefficient was
+dropped; the comparison becomes the reduced collected sum compared with
+zero, whose equality to `a - b` is proved by ring normalization and the exact
+frontend's coefficient equalities. Only comparisons where some coefficient was
 replaced are rewritten, and a target with an original divisor other than a
 rational literal (counting carrier divisions as above) is not rewritten, nor is
 a comparison dividing by a registered subject, so no guard is removed. The
@@ -345,13 +351,16 @@ bounds included. The handler shows the repeated root on the signed remainder
 chain of the radical and its derivative at the current bounds: the elements up
 to one of positive degree have leading coefficients of known nonzero sign, and
 every coefficient of the next element is exactly zero, coefficients already certified zero
-by their enclosures are accepted, and at least one coefficient left
-unresolved by its enclosure is closed algebraic with exact value zero
-(`Relations.zero?`, which builds no proof of that zero; its exact evaluation
-may authenticate a selected-root representation). Zeros shown only by registered providers, such as singleton bounds, do
+by their enclosures are accepted, and the others are shown zero by
+`Relations.zero?`: it groups each such coefficient's terms by monomials in the
+non-algebraic atoms, every group's algebraic coefficient must evaluate exactly
+to zero, and at least one such group must occur. It builds no proof of that
+zero, though its exact evaluation may authenticate a selected-root
+representation. Zeros shown only by registered providers, such as singleton bounds, do
 not stop the pass, though the same argument would apply. The tangent
-`x ^ 2 - 2 * √2 * π * x + 2 * π ^ 2` ends its chain in such a constant, so the
-extended pass, whose cell route it takes, stops after its first request; the failure reported for the pass is that
+`x ^ 2 - 2 * √2 * π * x + 2 * π ^ 2` ends its chain in such a constant (its
+`π²` coefficient vanishes through `(√2)² = 2`), so the extended pass, whose
+cell route it takes, stops after its first request; the failure reported for the pass is that
 request's. When every request fails with the maximal
 coordinates, the whole schedule is repeated once in an *extended pass*: shared
 registered subjects are split (see [Frontend](#frontend)), square roots of
@@ -525,8 +534,8 @@ direct-containment fallback (described above); every
 other goal keeps direct containment, including a rational tangent such as `x ^ 2 ≥ 0`. Direct
 containment proves a universal quadratic only when nonlinear arithmetic finds
 the square, as in `∀ x, x ^ 2 + π > 0`, and emits no root-isolation or multiplicity certificate, so it cannot
-certify a double root by isolation; a proposition at a specified witness, such
-as `(x - π) ^ 2 = 0` at `x = π`, is still proved after substitution. A
+certify a double root by isolation. For an equality witness it substitutes the
+witness, so `∃ x : ℝ, x = π ∧ (x - π) ^ 2 = 0` is proved at `x = π`. A
 failed search reports `rcf: supplied bounds did not establish the goal`. A witness that is a source coefficient is substituted
 exactly, so `x - π` at `x = π` is zero. A witness the bounds leave undecided is
 not refuted, since direct bounds may still prove it. Apart from that disjunction
@@ -588,6 +597,7 @@ arithmetic, root isolation and sign determination of the Mathlib-free libraries
 HexRealAlgebraic, HexSturm, HexNumberField, HexOrderedFn and HexRealClosure,
 none of which depends on `HexRealCoefficients`. Isolation of the carrier roots
 over the fixed field from Sturm–Tarski query results (`FieldIsolate.fromQuery?`)
-and the assembly of the cell sign tables (`FieldRootSigns.Table.buildFrom`)
+and the assembly of the atom sign rows at those roots
+(`FieldRootSigns.Table.buildFrom`)
 belong to `HexRealCoefficients`.
 
