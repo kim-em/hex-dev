@@ -64,7 +64,7 @@ noncomputable def field : Field RealAlgebraicNumber := by
     norm_cast
   · exact ofRat_toReal
 
-/-- Canonical algebraic numbers form a field without replacing any executable
+/-- Real algebraic numbers, in canonical form, form a field without replacing any executable
 arithmetic operation. The instance is computable: every data field is the
 executable operation, written out, and every law is the corresponding law
 of `field`. Code elaborated through the field structure, such as `a ^ n`
