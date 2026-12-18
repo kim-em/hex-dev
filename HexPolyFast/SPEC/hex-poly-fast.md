@@ -81,7 +81,9 @@ In scope:
 - explicit lawful multiplication plans;
 - schoolbook and Karatsuba full products, squaring, unbalanced products, and
   arbitrary clipped products;
-- cyclic and negacyclic products with positive length;
+- positive-length cyclic, negacyclic, and triadic products;
+- fixed-length triadic arithmetic, radix-3 transforms, checked parameter
+  schedules, and the Schönhage multiplication plan;
 - reversal and fixed-precision `TSeries` bridges;
 - Newton reciprocal precomputation and fast monic/field division;
 - half-gcd, gcd, full extended gcd, and one-sided extended gcd;
@@ -104,8 +106,15 @@ Out of scope:
 - changing `DensePoly.mul`, its `Mul` instance, or its minimal typeclass
   requirements;
 - a `PolyOps` abstraction over dense and sparse representations;
-- Toom-Cook before a measured gap remains between Karatsuba and the
-  coefficient-specific kernels;
+- Toom-Cook before measurements show a remaining gap between Karatsuba and
+  the coefficient-specific kernels. This deferral does not include the
+  Schönhage plan. The existing word-prime radix-2 NTT cannot be instantiated
+  directly over `F_2` or its extensions, and
+  [hex-gf2 §External comparators](../../HexGF2/SPEC/hex-gf2.md) records the
+  resulting complexity difference from NTL/gf2x;
+- additive FFTs (Cantor, Gao-Mateer) and the wrapped-product splitting
+  reconstruction of Brent-Gaudry-Thomé-Zimmermann §3.3;
+- integer Schönhage-Strassen multiplication;
 - a limb-level arbitrary-precision integer middle product;
 - multivariate multiplication, sparse interpolation, or polynomial-matrix
   approximant bases;
@@ -240,6 +249,235 @@ corresponding polynomial remainder and bound its size by `n`.
 hex-poly-fp may compute these operations directly with an NTT plan. The
 generic fold remains the reference and fallback, so the direct path needs no
 new algebraic semantics.
+
+### Triadic products
+
+For `0 < m`, the triadic product is ordinary multiplication reduced modulo
+`x^(2m) + x^m + 1`. It is the reference operation used by Schönhage's
+radix-3 algorithm.
+
+The fold reduces an exponent `i` by setting `r = i % (3 * m)`. If
+`r < 2 * m`, it adds the coefficient to position `r`. Otherwise it uses
+
+```text
+x^r = -x^(r - m) - x^(r - 2 * m)
+```
+
+and subtracts the coefficient from positions `r - m` and `r - 2 * m`.
+The proof-taking operation accepts a proof of `0 < m`. The checked operation
+returns `none` when `m = 0`. Its agreement theorem identifies the result with
+the canonical remainder modulo the monic polynomial
+`x^(2m) + x^m + 1`, and its size theorem gives an upper bound of `2 * m`.
+
+In every commutative ring the residue of `x` satisfies `x^(3m) = 1` and
+`1 + x^m + x^(2m) = 0`. Exact order `3m`, the inequality `x^m ≠ 1`, and
+distinctness of the transform points take the explicit hypothesis
+`(1 : R) ≠ 0`, since the Mathlib-free layer has no `Nontrivial` class.
+
+### Schönhage's radix-3 algorithm
+
+The planned Schönhage multiplication reduces a full product to smaller
+triadic products. It applies to a commutative ring equipped with `inv3 : R`
+and a proof of `3 * inv3 = 1`. In characteristic two, `inv3` is `1`.
+
+**The fixed-length carrier.** Transform values are residues modulo
+`y^(2L) + y^L + 1`. The carrier includes the positive-length condition:
+
+```lean
+structure Triadic (R : Type u) [DecidableEq R] [Lean.Grind.CommRing R]
+    (L : Nat) where
+  length_pos : 0 < L
+  coeffs : Vector R (2 * L)
+```
+
+Every operation preserves all `2 * L` positions. No transform operation trims
+trailing zero coefficients. The API provides addition, subtraction,
+multiplication by `y^j` for `j < 3 * L`, multiplication followed by triadic
+reduction using a supplied `MulPlan R`, and conversions to and from
+`DensePoly`. Multiplication by `y^j` uses index movement and additions or
+subtractions. It performs no coefficient multiplications. Each semantic
+theorem identifies an explicit carrier operation with the corresponding
+polynomial operation followed by the triadic fold. A ring instance for
+`Triadic R L` is optional because the algorithm uses the explicit operations.
+
+**The schedule.** A schedule records the parameters for multiplication modulo
+`x^(2N) + x^N + 1`. Write `K = 3^k`.
+
+```lean
+structure SchoenhageSchedule (N : Nat) where
+  k : Nat
+  M : Nat
+  L : Nat
+  k_pos : 0 < k
+  blocks : N = 3 ^ k * M
+  block_fits : M ≤ L
+  aligned : 3 ^ k ∣ L
+  decreasing : L < N
+```
+
+The equations `N = K * M`, `M ≤ L`, and `K ∣ L` are the parameter constraints
+used in Figure 3 of Brent, Gaudry, Thomé, and Zimmermann. They split a
+representative of length `2N` into `2K` blocks of length `M`, ensure that one
+block fits in the inner carrier, and make `L / K` integral. The strict
+inequality `L < N` proves termination.
+
+Set `ω = y^(L / K)` in the inner triadic carrier. The general identities give
+`ω^(3K) = 1` and `1 + ω^K + ω^(2K) = 0`. With `(1 : R) ≠ 0`, the exact-order
+and distinct-point theorems also give `ω^K ≠ 1`. The algorithm evaluates at
+the `2K` powers `ω^j` for which three does not divide `j`. It obtains these
+values from two twisted radix-3 transforms of length `K`. Every twiddle is a
+call to `mulByYPow`.
+
+The correctness of one reduction step uses only the fields of
+`SchoenhageSchedule`. The worker obtains every schedule from `schedule?` and
+computes the triadic product with its base multiplication whenever
+`schedule? N = none`, so its correctness theorem holds for every positive
+`N`. Complexity also uses the chooser contract below.
+
+**The chooser.** The worker runs only on powers of three. `schedule? N`
+returns `some σ` exactly when `N = 3^m` with `2 ≤ m`, and then
+
+```text
+σ.k = m / 2                -- ⌊m/2⌋
+σ.M = σ.L = 3 ^ ((m + 1) / 2)   -- 3^⌈m/2⌉
+```
+
+These values satisfy every field: `k_pos` from `2 ≤ m`, `blocks` from
+`⌊m/2⌋ + ⌈m/2⌉ = m`, `block_fits` with equality, `aligned` from
+`⌊m/2⌋ ≤ ⌈m/2⌉`, and `decreasing` from `⌈m/2⌉ < m`. The chooser proves three
+facts:
+
+1. **Exact product.** `σ.K * σ.L = N`, where `σ.K = 3 ^ σ.k`. This holds at
+   every recursive level.
+2. **Recursive completeness.** `σ.L = 3^⌈m/2⌉` is again a power of three, so
+   `schedule? σ.L = some _` whenever `2 ≤ ⌈m/2⌉`. The worker stops and calls
+   its base multiplication when `N ≤ max 3 cutoff`, which covers `m ≤ 1`.
+   Every recursive call therefore either has a schedule or is a base case.
+3. **Bounded padding.** For `s > 0`, `pad s` is `3^m` for the least `m ≥ 2`
+   with `s ≤ 2 * 3^m`. It satisfies `s ≤ 2 * pad s` and
+   `2 * pad s ≤ max 18 (3 * s)`.
+
+The exact product is the condition that makes the cost recurrence close.
+Each level issues `2 * σ.K` recursive products of half-length `σ.L`, so the
+normalized cost `T(N) / N` is multiplied by `2 * σ.K * σ.L / N`, which is
+exactly 2. Constant-factor balance of `K` and `L` around `sqrt N` is not
+sufficient. A chooser with `L` about `2M` meets the schedule constraints and
+balance, but its multiplier is at least 4 per level. A multiplier of 4
+yields only `O(N log² N)`, and a larger one yields worse.
+
+The exponent sequence `m, ⌈m/2⌉, ⌈⌈m/2⌉/2⌉, …` reaches the base after at
+most `Nat.clog 2 m + 1` scheduled levels. For `s > 18`, padding to a power of three
+costs less than a factor of three in `N`. The wrapped-product reconstruction of
+Brent-Gaudry-Thomé-Zimmermann §3.3, listed under future work, is the
+specified way to reduce that discontinuity. A different chooser family may
+replace this one only if it proves the exact product, recursive completeness
+and bounded padding.
+
+The packed implementation must retain the selected `L`. A power of three is
+never a multiple of the machine-word width, as §3.2 of the same paper
+permits.
+
+**The recursion.** For each operand, one triadic product modulo
+`x^(2N) + x^N + 1` computes the two twisted forward transforms described
+above. It then computes `2K` recursive pointwise products modulo
+`y^(2L) + y^L + 1` and applies the corresponding inverse transforms. Inverse
+scaling uses powers of `inv3`.
+
+Write `η = ω^K = y^L` and split the block polynomial of the product as
+`C(z) = C_lo(z) + z^K * C_hi(z)` with `C_lo` and `C_hi` of degree below `K`.
+Since `z^(2K) + z^K + 1 = (z^K - η) * (z^K - η^2)`, the two inverse
+transforms return `C_lo + η * C_hi` and `C_lo + η^2 * C_hi` blockwise. The
+worker recovers the blocks as
+
+```text
+C_hi = -(η - η^2) * inv3 * (r₁ - r₂)
+C_lo = r₁ - η * C_hi
+```
+
+using `(η - η^2)^2 = -3`. Multiplication by `η` and `η^2` is `mulByYPow`. It
+then reassembles the blocks at offsets that are multiples of `M` and folds
+the result modulo `x^(2N) + x^N + 1`. A recursive call has half-length `L`.
+`decreasing` supplies the well-founded decrease. When `N ≤ max 3 cutoff`,
+the worker computes the triadic product with the supplied base
+multiplication and the triadic fold.
+
+For an arbitrary valid schedule, one transform performs
+`O(K * L * k)` coefficient operations. For a schedule returned by
+`schedule?`, `K * L = N`, so this is `O(N * k)`. Schedule selection occurs
+once at each recursion level.
+
+**The public plan.**
+
+```lean
+def schoenhagePlan (base : MulPlan R) (cutoff : Nat)
+    (inv3 : R) (inv3_spec : 3 * inv3 = 1) : MulPlan R
+```
+
+If either input has size at most the cutoff, the plan calls `base`. If the
+longer input is more than twice the size of the shorter, the plan splits the
+longer input into blocks of the shorter size, multiplies each block by the
+shorter input as below, and accumulates the block products at their offsets,
+as the Karatsuba plan does. This keeps the unbalanced contract
+`O(ceil(m/n) * M(n))`. Otherwise let `s = a.size + b.size - 1` and
+`N = pad s`. Then `s ≤ 2N`. The plan embeds both inputs into the
+triadic problem, computes the residue, and returns its first `s`
+coefficients. Since the ordinary product has degree below `2N`, reduction by
+the degree-`2N` modulus does not change it.
+
+The plan defines `square a` as `mul a a` and defines `slice` by slicing the
+full product. A transform computes every output coefficient, so a narrow
+slice can cost far less through the schoolbook or Karatsuba pruned slice.
+Dispatch selects those plans for slices where they win, and the Karatsuba
+plan retains its pruned slice for sizes at which that plan is selected. The laws `mul_eq`, `square_eq`, and `coeff_slice` identify all three
+operations with the existing schoolbook semantics.
+
+Correctness holds for every lawful `base`. The operation-count theorem in
+hex-poly-fast-theory fixes `base` to the counted Karatsuba worker and allows
+its constant to depend on the Karatsuba cutoff. Supplying another base plan
+preserves correctness but provides no operation bound.
+
+### Operation-parametric workers
+
+The array-level Karatsuba and Schönhage recursions are workers that are
+parametric in coefficient operations:
+
+```lean
+structure CoeffOps (m : Type u → Type v) (R : Type u) where
+  add : R → R → m R
+  sub : R → R → m R
+  mul : R → R → m R
+
+def idOps : CoeffOps Id R
+
+def karatsubaWorker [Monad m] (ops : CoeffOps m R) (cutoff : Nat) :
+    Nat → Array R → Array R → m (Array R)
+
+def schoenhageWorker [Monad m] (ops : CoeffOps m R) ... : m (Array R)
+```
+
+For Karatsuba, the worker restates the raw array recursion that the existing
+`@[csimp]` chain already compiles to: `Karatsuba.Raw.mulAux`,
+`Karatsuba.Raw.squareAux`, and `Karatsuba.Raw.blocks`, together with the
+dispatch in `mulKaratsubaImpl`. It works on unnormalized arrays, so its
+branches depend only on lengths and the cutoff. The kernel-facing
+`mulKaratsuba`, which is `a * b`, and the `DensePoly` recursion
+`karatsubaAux` are unchanged. `karatsubaAux` normalizes its intermediate sums,
+so its branches can depend on coefficient values and it is not the counted
+program. For Schönhage, `schoenhagePlan` calls `schoenhageWorker idOps`
+directly. The planned
+[hex-poly-fast-theory](../../HexPolyFastTheory/SPEC/hex-poly-fast-theory.md) companion
+instantiates the same workers with `FreeM (ArithQuery R)` and counts the
+resulting base-ring queries. The Karatsuba worker includes cutoff selection,
+balanced recursion, blocking, and unbalanced dispatch. The Schönhage worker
+includes padding, schedule selection, transforms, recursion, and its counted
+Karatsuba base.
+
+Each raw Karatsuba definition becomes `Id.run` of its worker instantiated at
+`idOps` if an adjacent `AB`/`BA` benchmark shows no regression against the
+current raw body. The bounds then cover the compiled array recursion. If the
+benchmark shows a regression, the current raw body stays and a theorem
+relates its output to the `idOps` worker. The bounds then cover the worker
+only, and the compiled body has no proved trace or cost relation to it.
 
 ## Reversal and truncated series
 
@@ -679,6 +917,10 @@ Let `M(n)` be the measured balanced multiplication cost of the selected plan.
 | schoolbook full product | `O(n^2)` coefficient operations |
 | Karatsuba full/square | `O(n^(log₂ 3))` |
 | unbalanced `m x n`, `m >= n` | `O(ceil(m/n) * M(n))` |
+| triadic reference fold | `O(n)` coefficient operations |
+| `Triadic.mulByYPow` | `O(L)` coefficient additions, no ring multiplications |
+| one radix-3 transform | `O(K * L * log K)` coefficient operations |
+| Schönhage worker with counted Karatsuba base | `O(n log n log log n)` coefficient operations |
 | radix-2 NTT convolution | `O(n log n)` word operations |
 | reciprocal and division | `O(M(n))` |
 | half-gcd / extended gcd | `O(M(n) log n)` |
@@ -691,6 +933,15 @@ that repeatedly normalizes whole arrays, recomputes a reciprocal at every
 remainder-tree node, pads an unbalanced product to the longer size, or rebuilds
 an NTT root table inside each transform violates the SPEC even if it returns
 the correct polynomial.
+
+The Schönhage worker selects one schedule per recursion level. A transform
+uses `mulByYPow` for every twiddle and never substitutes a general carrier
+product. It retains the fixed `2L` coefficient positions between transform
+stages and reuses scratch storage within a level. The schedule chooser must
+prove the exact product `σ.K * σ.L = N`, recursive completeness, and bounded
+padding. The
+operation bound is for the worker with its counted Karatsuba base. A lawful
+but uncounted base plan receives only the correctness theorem.
 
 ## Kernel exposure and trust
 
@@ -716,7 +967,8 @@ hexpolyfast_emit_fixtures` emits the committed
 - `mul`, `square`, and `slice`; the `z_dispatch` result additionally reports
   the kernel selected by its public dispatcher;
 - `divmod`, `gcd`, `xgcd`, and `xgcd_left`;
-- `cyclic` and `negacyclic`;
+- `cyclic`, `negacyclic`, and `triadic`;
+- forced Schönhage multiplication on both sides of every schedule change;
 - `eval_many` and `interpolate`;
 - `pade` with the homogeneous relation and normalized success/failure;
 - NTT plan, round-trip, direct convolution, and CRT convolution cases;
@@ -735,6 +987,12 @@ Mandatory edge families:
 - operand ratios from balanced through at least 64:1;
 - empty, one-coefficient, last-coefficient, and wholly out-of-range slices;
 - positive and negative coefficients at every Kronecker digit bound;
+- triadic length `m = 1`, every residue class modulo `3 * m`, and cancellation
+  at the highest stored position;
+- Schönhage inputs at the smallest scheduled `N = 9`, at even and odd
+  exponents `m`, on both sides of the padding steps `s = 2 * 3^m` for
+  `2 ≤ m ≤ 7`, and
+  immediately below the base cutoff;
 - NTT lengths `1`, `2`, the largest catalogue length, and one beyond it. The
   largest case is an allocation-free theorem check in the coefficient owner's
   conformance module; the executable stream calls `NttPrime.plan?` on the
@@ -760,6 +1018,9 @@ Required families:
 
 - schoolbook, Karatsuba, square, and clipped products over `Int`, `Rat`, and
   small `ZMod64` fields, with degrees from 4 through at least 16384;
+- the generic Schönhage worker against Karatsuba over `ZMod64 2`, with degrees
+  extended through their crossover. Packed `GF2Poly` comparisons belong to
+  hex-gf2;
 - balanced and unbalanced shapes, with ratios 1, 2, 4, 16, and 64;
 - KS1/KS2/KS3/KS4 over the current degree/coefficient-width grid, extended
   into the GMP Karatsuba, Toom, and FFT regimes;
@@ -851,17 +1112,22 @@ reason to move the global crossover until unrelated cells regress.
 
 ## The theory layer
 
-There is no `hex-poly-fast-theory`. Each optimized multiplication and
+No Mathlib correspondence is needed here. Each optimized multiplication and
 division theorem lands on an existing `DensePoly` operation, and
 hex-poly-theory already transports those operations to `Polynomial`.
 Likewise, evaluation and interpolation soundness are stated directly with
 `DensePoly.eval`; a later Mathlib-facing consumer can rewrite through the
 existing equivalence.
 
-If a future theorem needs Mathlib's asymptotic framework, it belongs in that
-consumer or in a documentation proof, not in the computational dependency
-graph. The executable complexity contracts here are enforced by body shape
-and benchmarks.
+The planned theory companion
+[hex-poly-fast-theory](../../HexPolyFastTheory/SPEC/hex-poly-fast-theory.md)
+proves coefficient-operation bounds for the operation-parametric Karatsuba
+and Schönhage workers. It imports cslib and Mathlib, while this library
+imports neither. The bounds cover a compiled path only where that path is
+`Id.run` of the counted worker (§Operation-parametric workers). Any other raw
+body, and every word-packed kernel, is related to the workers by output
+equality only. Benchmarks and the structural constraints in this SPEC remain
+the evidence for its performance.
 
 ## Milestones
 
@@ -886,11 +1152,24 @@ and benchmarks.
    conformance/benchmark families.
 9. **Adoption.** Audit the named consumers, switch only winning cells, update
    their owning SPECs and benchmarks, and keep the single-job CI topology.
+10. **Triadic arithmetic and workers.** Add the triadic fold, its remainder
+    theorem, the positive-length fixed carrier, and the carrier operation
+    theorems. Define `CoeffOps`. Restate the raw Karatsuba recursion and
+    dispatcher as `karatsubaWorker idOps` without changing any public
+    correctness statement, and record the benchmark that decides whether the
+    compiled path uses it.
+11. **Schönhage multiplication.** Add `SchoenhageSchedule`, the power-of-three
+    chooser with its exact-product, recursive-completeness, and padding
+    theorems, the radix-3 transforms, and their
+    round-trip and convolution theorems. Define `schoenhageWorker` and
+    `schoenhagePlan`, then prove the plan laws. HexGF2 owns the packed
+    implementation. HexPolyFastTheory owns the operation-count proof.
 
 No later milestone may be used to excuse a quadratic placeholder in an earlier
 one. In particular, milestone 3 implements Newton division with clipped
-products, and milestone 4 implements an actual half-gcd recursion rather than
-renaming the Euclidean loop.
+products, milestone 4 implements an actual half-gcd recursion rather than
+renaming the Euclidean loop, and milestone 11 recurses through balanced
+schedules until the Karatsuba cutoff.
 
 ## File organisation
 
@@ -900,6 +1179,13 @@ HexPolyFast/
   Karatsuba.lean     -- full, square, unbalanced, and clipped recursion
   Cyclic.lean        -- cyclic and negacyclic reference operations
   CyclicRemainder.lean -- cyclic and negacyclic canonical remainder laws
+  Triadic.lean       -- positive-length triadic fold
+  TriadicRemainder.lean -- canonical remainder theorem
+  Schoenhage/
+    Carrier.lean     -- fixed-length carrier operations
+    Schedule.lean    -- schedules, power-of-three chooser, padding
+    Transform.lean   -- radix-3 transforms
+    Plan.lean        -- worker and lawful plan
   Reverse.lean       -- DensePoly/TSeries bridges
   Reciprocal.lean    -- plan-driven Newton inverse
   Division.lean      -- DivPlan and one-shot division
@@ -950,3 +1236,11 @@ implementation changes actually land, never by this SPEC-only change.
   Computation 47 (2012), 954-967. This SPEC uses the polynomial
   middle-product construction that the integer algorithm adapts; it does not
   add a limb-level integer primitive.
+- Arnold Schönhage, *Schnelle Multiplikation von Polynomen über Körpern der
+  Charakteristik 2*, Acta Informatica 7 (1977), 395-398. This paper gives
+  the radix-3 multiplication used by `schoenhagePlan`.
+- Richard P. Brent, Pierrick Gaudry, Emmanuel Thomé, and Paul Zimmermann,
+  [*Faster Multiplication in GF(2)[x]*](https://doi.org/10.1007/978-3-540-79456-1_10),
+  ANTS-VIII (2008), LNCS 5011, 153-166. Figure 3 supplies the constraints
+  `N = K * M`, `M ≤ L`, and `K ∣ L`. Section 3.2 notes that `L` need not be
+  word-aligned.

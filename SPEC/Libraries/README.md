@@ -17,7 +17,7 @@
 - **hex-mv-hensel**: multivariate Hensel lifting against an evaluation ideal, with the coprimality witness, leading-coefficient contract, and reconstruction that Wang's EEZ factorization needs
 - **hex-mv-factor**: factorization of `Z[x_1, ..., x_n]` by Wang's EEZ algorithm, with a checked product decomposition and a separate irreducibility certificate
 - **hex-truncated-series**: power series truncated at a precision fixed in the type, with Newton inversion, square root, `exp`, `log`, composition, and reversion
-- **hex-poly-fast**: explicit lawful multiplication plans, Karatsuba and clipped products, Newton division, half-gcd, multipoint evaluation/interpolation, and Padé approximation
+- **hex-poly-fast**: explicit lawful multiplication plans, Karatsuba and clipped products, planned Schönhage radix-3 multiplication with triadic reference semantics, Newton division, half-gcd, multipoint evaluation/interpolation, and Padé approximation
 - **hex-matrix**: dense matrices, matrix/vector arithmetic, elementary row and column operations, submatrix slicing, the Gram matrix
 - **hex-row-reduce**: row reduction (RREF), rank, span, nullspace
 - **[hex-pos-def](hex-pos-def.md)** (planned): exact positive-definiteness decisions with fraction-free congruence certificates, nonpositive quadratic witnesses, and an explicitly selected positive-vector method
@@ -45,7 +45,7 @@
 - **hex-modular-matrix**: multi-modular determinant, certified rank, and Dixon p-adic linear solving over `Q`
 - **hex-finite-field**: the Mathlib-free `F_q` interface (characteristic, degree, Frobenius, indexing), the generic `q`-power Frobenius and Frobenius matrix
 - **hex-poly-fp**: polynomials over `F_p`, Frobenius map, square-free decomposition, packed/NTT/CRT-NTT multiplication, lazy reduction for small p
-- **hex-gf2**: packed bitwise polynomials over `F_2` (XOR + CLMUL), `GF(2^n)` elements
+- **hex-gf2**: packed bitwise polynomials over `F_2` (XOR + CLMUL), a planned schoolbook/Karatsuba/Schönhage multiplication ladder, `GF(2^n)` elements
 - **hex-poly-z**: polynomials over `Z`, content/primitive part, Mignotte bound, multipoint Kronecker and CRT-NTT multiplication
 - **hex-poly-z-gcd**: modular gcd for `Z[x]` with cofactors, a coprimality witness, and exact division
 - **hex-cyclotomic**: dense integer cyclotomic polynomials from a checked factorization of the index, the divisor family, and the factorization of `x^n - 1`
@@ -133,6 +133,7 @@ Mathlib, and supplies correspondence proofs or Mathlib-facing APIs):
 - **hex-hensel-theory**: Hensel correctness, uniqueness, `coprime_mod_p_lifts`
 - **hex-lll-theory**: lattice = `Submodule ℤ`, short vector bound
 - **hex-lattice-enum-theory**: preparation, search and certificate correctness proofs, integer-span and Euclidean-distance correspondence, packing radius and kissing number
+- **[hex-poly-fast-theory](../../HexPolyFastTheory/SPEC/hex-poly-fast-theory.md)** (planned): coefficient-operation bounds for the Karatsuba and Schönhage workers in cslib's query-complexity framework, including specialization and cost-obliviousness theorems; it imports cslib as well as Mathlib
 - **hex-gf2-theory**: `GF2Poly ≃+* FpPoly 2`, `GF2n`/`GF2nPoly ≃+* FiniteField 2 f hf hirr`, packed-field finiteness/cardinality
 - **hex-gfq-theory**: finiteness/cardinality for quotient fields, and `GFq p n ≃+* GaloisField p n`
 - **hex-discrete-log-theory** (planned): exact generator order, canonical logarithms and complete subgroup-membership decisions
@@ -218,7 +219,7 @@ Each library with its immediate dependencies:
 - **hex-gfq-field**: hex-gfq-ring, hex-berlekamp, hex-finite-field
 - **hex-gfq**: hex-gfq-field, hex-conway, hex-gf2
 - **hex-discrete-log** (planned): hex-basic, hex-gfq, hex-int-factor, hex-modular
-- **hex-gf2**: hex-basic, hex-finite-field
+- **hex-gf2**: hex-basic (specified additions: hex-poly, hex-poly-fast, hex-mod-arith)
 - **hex-berlekamp-zassenhaus**: hex-berlekamp, hex-hensel, hex-lll
 - **hex-summation**: hex-poly, hex-mv-poly, hex-resultant, hex-matrix, hex-row-reduce, hex-berlekamp-zassenhaus, hex-basic
 
@@ -274,6 +275,7 @@ Theory companion libraries (each also depends on Mathlib):
 - **hex-poly-fp-theory**: hex-poly-fp, hex-poly-theory, hex-mod-arith-theory
 - **hex-berlekamp-theory**: hex-berlekamp, hex-poly-theory, hex-mod-arith-theory, hex-poly-fp-theory
 - **hex-hensel-theory**: hex-hensel, hex-poly-theory
+- **hex-poly-fast-theory** (planned): hex-poly-fast, cslib
 - **hex-gf2-theory**: hex-gf2, hex-poly-fp, hex-gfq-field, hex-poly-fp-theory
 - **hex-gfq-theory**: hex-gfq, hex-gf2-theory
 - **hex-discrete-log-theory** (planned): hex-discrete-log, hex-gfq-theory, hex-int-factor-theory
@@ -652,6 +654,33 @@ hex-poly-z owns multipoint Kronecker and integer CRT-NTT dispatch. The complete
 boundary and staged dependency change are specified in
 [hex-poly-fast](../../HexPolyFast/SPEC/hex-poly-fast.md).
 
+The planned hex-gf2 multiplication ladder adds dependencies on hex-poly,
+hex-poly-fast, and hex-mod-arith. HexGF2 will use `DensePoly (ZMod64 2)` to
+prove the packed Schönhage kernel correct against the generic triadic
+algorithm:
+
+```text
+hex-poly ───────────┐
+hex-poly-fast ──────┤
+hex-mod-arith ──────┼── hex-gf2
+hex-basic ──────────┘
+```
+
+All three new dependencies, and hex-truncated-series below hex-poly-fast, are
+already released and precede hex-gf2 in
+[`scripts/release/released.yml`](../../scripts/release/released.yml), so the
+hex-gf2 mirror's pins grow without reordering the manifest.
+
+The planned theory companion `hex-poly-fast-theory` depends on hex-poly-fast
+and cslib, and through cslib on Mathlib.
+It proves coefficient-operation bounds for the proof-facing Karatsuba and
+Schönhage workers. It has no computational or benchmark target:
+
+```text
+hex-poly-fast ── hex-poly-fast-theory
+cslib ──────────────┘
+```
+
 `hex-primality` sits directly on `hex-arith`, which owns the
 `Hex.Nat.Prime` predicate, Fermat's little theorem, and the modular
 exponentiation its checkers replay. The predicate stays there rather
@@ -797,9 +826,10 @@ for developments whose source-local move has not happened yet.
 - [hex-mv-factor.md](../../HexMvFactor/SPEC/hex-mv-factor.md): factorization of `Z[x_1, ..., x_n]` by Wang's EEZ algorithm, the evaluation-point and leading-coefficient search, the checked product decomposition, and the separate irreducibility certificate (the theory companion is specified in the same file)
 - [hex-truncated-series](../../HexTruncatedSeries/SPEC/hex-truncated-series.md): power series truncated at a precision fixed in the type, Newton inversion, square root, `exp`, `log`, composition, and reversion
 - [hex-truncated-series-theory](../../HexTruncatedSeriesTheory/SPEC/hex-truncated-series-theory.md): quotient-by-`X ^ n` equivalence and operation correspondence
-- [hex-poly-fast.md](../../HexPolyFast/SPEC/hex-poly-fast.md): explicit lawful multiplication plans, Karatsuba and clipped products, Newton division, half-gcd, multipoint evaluation/interpolation, and Padé approximation
+- [hex-poly-fast.md](../../HexPolyFast/SPEC/hex-poly-fast.md): explicit lawful multiplication plans, Karatsuba and clipped products, planned Schönhage radix-3 multiplication with triadic reference semantics, Newton division, half-gcd, multipoint evaluation/interpolation, and Padé approximation
+- [hex-poly-fast-theory](../../HexPolyFastTheory/SPEC/hex-poly-fast-theory.md) (planned): coefficient-operation bounds for the Karatsuba and Schönhage workers in cslib's query-complexity framework
 - [hex-poly-fp](../../HexPolyFp/SPEC/hex-poly-fp.md): polynomials over `F_p`, Frobenius, square-free decomposition, and packed/direct-NTT/CRT-NTT multiplication
-- [hex-gf2](../../HexGF2/SPEC/hex-gf2.md): packed bitwise polynomials over `F_2`, `GF(2^n)` elements
+- [hex-gf2](../../HexGF2/SPEC/hex-gf2.md): packed bitwise polynomials over `F_2`, a planned schoolbook/Karatsuba/Schönhage multiplication ladder, `GF(2^n)` elements
 - [hex-gf2-theory](../../HexGF2Theory/SPEC/hex-gf2-theory.md): `GF2Poly ≃+* FpPoly 2`, `GF2n`/`GF2nPoly ≃+* FiniteField 2 f hf hirr`, packed-field finiteness/cardinality
 - [hex-poly-fp-theory](../../HexPolyFpTheory/SPEC/hex-poly-fp-theory.md): `FpPoly p ≃+* Polynomial (ZMod p)`, the crossing point to Mathlib's polynomial type
 - [hex-poly-z](../../HexPolyZ/SPEC/hex-poly-z.md): polynomials over `Z`, content/primitive part, Mignotte bound, multipoint Kronecker, and CRT-NTT multiplication
