@@ -356,6 +356,7 @@ private def fitsTree (d : Expr) : MetaM Bool := do
     return true
   catch error =>
     if error.isInterrupt || error.isRuntime then throw error
+    Core.checkMaxHeartbeats "rcf"
     return false
 
 /-- Prove `lhs = rhs` as a commutative ring identity, or decline when either
