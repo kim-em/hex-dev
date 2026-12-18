@@ -6,6 +6,7 @@ Authors: Kim Morrison
 module
 
 public import HexCADTheory.Tactic
+public import HexCADTheory.Formula
 
 /-!
 Conformance checks for the `HexCADTheory` runtime contract: the `cad` tactic, which runs the
@@ -30,6 +31,8 @@ Covered operations:
   false
 - `cad (operator := op)` for `op` in Collins', McCallum's and Lazard's operators, with the
   fallback to Collins'
+- `HexCADTheory.checkQE_formula`, the first-order form of quantifier elimination, applied to
+  `cad`'s kernel-checked certificate (`cad_formula`)
 
 Covered properties (each an elaboration outcome, so each is checked by a kernel-checked
 `by cad` proof or a `#guard_msgs` block, named in parentheses; none is a Bool value for `#guard`):
@@ -56,6 +59,8 @@ Covered properties (each an elaboration outcome, so each is checked by a kernel-
   deterministic-timeout error)
 - with `maxHeartbeats` 0 (no heartbeat limit), `cad` still decides a goal (the `by cad` proof of
   `x ^ 2 + y ^ 2 ≥ 2 * x * y` under `set_option maxHeartbeats 0`)
+- `checkQE_formula` applied to the checked certificate of an elimination type-checks as a
+  first-order equivalence of `Prenex.formula` and `QF.formula` (the `by cad_formula` proofs)
 
 Covered edge cases:
 - sentences (no parameters), true and false, and a sentence eliminated to a quantifier-free
@@ -244,6 +249,69 @@ example (a : ℝ) : (∀ z : ℝ, z ^ 2 + a * z + 1 ≥ 0) ↔ a ^ 2 * (4 - a ^ 
 /-- info: 'sqrt_mcCallum' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms sqrt_mcCallum
+
+/-! The first-order form `HexCADTheory.checkQE_formula`, applied to the certificate that `cad`
+quotes. `cad_formula` runs `cad`'s elimination on a goal `P ↔ R`, applies `checkQE_formula` to
+the kernel-checked certificate, and proves the goal from its first-order equivalence
+`∀ v, φ.formula.Realize v ↔ ψ.formula.Realize v` through `Prenex.realize_formula` and
+`QF.realize_formula`. -/
+
+section FirstOrder
+
+open Lean Meta Elab Tactic Hex Hex.RealFormula
+
+private meta unsafe def evalPrenexUnsafe (n : Nat) (e : Expr) : MetaM (Prenex n) :=
+  evalExpr (Prenex n) (mkApp (mkConst ``Prenex) (toExpr n)) e
+
+@[implemented_by evalPrenexUnsafe]
+private meta opaque evalPrenex (n : Nat) (e : Expr) : MetaM (Prenex n)
+
+private meta unsafe def evalQFUnsafe (n : Nat) (e : Expr) : MetaM (QF n) :=
+  evalExpr (QF n) (mkApp (mkConst ``QF) (toExpr n)) e
+
+@[implemented_by evalQFUnsafe]
+private meta opaque evalQF (n : Nat) (e : Expr) : MetaM (QF n)
+
+/-- Prove the goal `P ↔ R` over the real variables of the context from `checkQE_formula` applied
+to `cad`'s certificate. -/
+elab "cad_formula" : tactic => do
+  let goal ← getMainGoal
+  goal.withContext do
+    let some (p, r) := (← instantiateMVars (← goal.getType)).iff?
+      | throwError "cad_formula: the goal is not an equivalence"
+    let params ← Hex.Coverings.Tactic.localReals
+    let n := params.size
+    let rp ← Reify.reify! p params #[]
+    let rr ← Reify.reify! r params #[]
+    let some ψE := rr.qf? | throwError "cad_formula: the right-hand side is not quantifier-free"
+    let tick ← Reify.tickEIO "cad"
+    let (_, outcome) ← match ← (Hex.CAD.Cert.proveEIO tick (← evalPrenex n rp.formula)
+        (← evalQF n ψE) : EIO Exception _) with
+      | .ok x => pure x
+      | .error e => throwError "cad_formula: {e}"
+    let .certified S cert := outcome | throwError "cad_formula: no certificate"
+    let sound ← Hex.CAD.Tactic.soundness n rp.formula ψE S.operator cert
+    -- `soundness` ends in `checkQE_sound_prenex … checked`; reuse the kernel-checked `checked`.
+    let fo ← mkAppM ``HexCADTheory.checkQE_formula #[sound.appArg!]
+    let some hψ := rr.qfProof? | throwError "cad_formula: no quantifier-free proof"
+    let ρ ← Reify.valuation params
+    -- `P ↔ φ ↔ φ.formula ↔ ψ.formula ↔ ψ ↔ R` at the valuation of the variables
+    let first ← mkAppM ``Iff.trans #[
+      ← mkAppM ``Iff.symm #[← mkAppM ``Hex.RealFormula.Prenex.realize_formula #[rp.formula, ρ]],
+      ← mkAppM ``Iff.trans #[mkApp (← mkAppM ``And.right #[fo]) ρ,
+        ← mkAppM ``Hex.RealFormula.QF.realize_formula #[ψE, ρ]]]
+    let proof ← mkAppM ``Iff.trans #[← mkAppM ``Iff.symm #[mkApp rp.proof ρ],
+      ← mkAppM ``Iff.trans #[first, mkApp hψ ρ]]
+    unless ← isDefEq (← inferType proof) (← goal.getType) do
+      throwError "cad_formula: the proof does not match the goal"
+    goal.assign proof
+  replaceMainGoal []
+
+example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a ≥ 0 := by cad_formula
+
+example (a b : ℝ) : (∃ x : ℝ, x ^ 2 + a * x + b = 0) ↔ a ^ 2 - 4 * b ≥ 0 := by cad_formula
+
+end FirstOrder
 
 /-! The compiled elimination checks heartbeats and cancellation between projection steps and
 lifted cells, so with a small budget this goal, which takes minutes to decide, reports the

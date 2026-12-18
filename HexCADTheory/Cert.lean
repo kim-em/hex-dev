@@ -620,8 +620,13 @@ theorem levelSound_collins : LevelSound .collins fun path σ k ↦ σ = path ∧
   step {path σ k fam _ _ _ _} hG hfam hproj _ hfib members _ hne := by
     obtain ⟨rfl, hgood⟩ := hG
     obtain rfl := fibreFamily_eq (by decide) hfib
-    have hproj' := projection_signInvariant hgood (by simpa [Hex.CAD.Cert.projOK] using hproj)
-    obtain ⟨D⟩ := nonempty_subDelineation hgood hfam hproj' members hne
+    -- Over `ℝ⁰` the projection is not checked: every polynomial is sign-invariant there.
+    obtain ⟨D⟩ := nonempty_subDelineation hgood hfam (by
+      simp only [Hex.CAD.Cert.projOK] at hproj
+      rcases Bool.or_eq_true_iff.1 hproj with h0 | hp
+      · obtain rfl : k = 0 := by simpa using h0
+        exact fun _ _ ↦ Set.subsingleton_of_subsingleton.signInvariant
+      · exact projection_signInvariant hgood (by simpa using hp)) members hne
     exact ⟨⟨Delineation.rootStack D⟩, fun hbounds hvalid ↦ ⟨rfl, hgood.snoc hfam hbounds D hvalid⟩⟩
 
 end Induction

@@ -194,4 +194,12 @@ theorem exists_isQF_realize_iff_of_checkQE {φ : Prenex n} {ψ : QF n} {op : Hex
   · exact hqf.relabel _
   · simp only [Formula.realize_relabel, Sum.elim_comp_inr, hiff v]
 
+/-! Trust-surface check. -/
+
+/--
+info: 'HexCADTheory.checkQE_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms checkQE_formula
+
 end HexCADTheory

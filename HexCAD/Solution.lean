@@ -75,10 +75,6 @@ def selectFactorsM {m : Type → Type} [Monad m] (tick : m Unit) (width : Nat)
     if disjoint (yes.map (restrict trial)) (no.map (restrict trial)) then keep := trial
   return keep
 
-/-- `selectFactorsM` without a tick. -/
-def selectFactors (width : Nat) (yes no : Array (Array Int)) : Array Bool :=
-  Id.run (selectFactorsM (pure ()) width yes no)
-
 /-- Widen each position of a term while it admits no signature of `no`, running `tick` before
 each position. -/
 def widenM {m : Type → Type} [Monad m] (tick : m Unit) (no : Array (Array Int)) (t : Term) :
@@ -95,10 +91,6 @@ def widenM {m : Type → Type} [Monad m] (tick : m Unit) (no : Array (Array Int)
         t := trial
         break
   return t
-
-/-- `widenM` without a tick. -/
-def widen (no : Array (Array Int)) (t : Term) : Term :=
-  Id.run (widenM (pure ()) no t)
 
 /-- Remove terms whose admitted signatures of `yes` are admitted by the
 remaining terms, keeping a count of the kept terms admitting each signature, running `tick`
@@ -121,10 +113,6 @@ def pruneM {m : Type → Type} [Monad m] (tick : m Unit) (yes : Array (Array Int
       keep := keep.set! i false
       for j in cover[i]! do count := count.modify j (· - 1)
   return ((List.range ts.size).filterMap fun j => if keep[j]! then some ts[j]! else none).toArray
-
-/-- `pruneM` without a tick. -/
-def prune (yes : Array (Array Int)) (ts : Array Term) : Array Term :=
-  Id.run (pruneM (pure ()) yes ts)
 
 /-- Comparison of a nonempty proper sign mask. -/
 def maskCmp : Nat → Cmp
@@ -151,10 +139,6 @@ def describeM {m : Type → Type} [Monad m] (tick : m Unit) (keep : Array Bool)
   let no := dedup (no.map (restrict keep))
   let ts := dedup (← yes.mapM fun s => widenM tick no (s.map signBit))
   pruneM tick yes ts
-
-/-- `describeM` without a tick. -/
-def describe (keep : Array Bool) (yes no : Array (Array Int)) : Array Term :=
-  Id.run (describeM (pure ()) keep yes no)
 
 /-- The factors that `keep` marks. -/
 def keepFactors (keep : Array Bool) (xs : Array (Poly n)) : Array (Poly n) :=
