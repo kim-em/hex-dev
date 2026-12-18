@@ -933,7 +933,7 @@ has a name in a SPEC.
 | hex-ordered-fn-theory | Real evaluation under relative transcendence, sign soundness/progress conditional on caller approximation laws, Hahn-series infinitesimal embedding and ordered-field laws. An integer-exponent Hahn field is not real closed. |
 | hex-real-roots-theory | Reuse `IsRealClosed ℝ` through `HexRealRootsTheory.RealClosed`, which re-exports Mathlib's instance from `Mathlib.FieldTheory.IsRealClosed.Real`. |
 | hex-real-algebraic-theory | Existing rational-base real closed carrier; compose its arithmetic/order/root correspondence for the trivial path. |
-| hex-real-closure-theory | Prove Yun correspondence, selected-root quotient and executable descent/equality, splitting and context transport, termination laws, ordered complete root lists, query specialization, `Sample.specialize` and finite-sign realization, and the compatible union relative to the supplied ambient model, whose real-closedness is Tau Ceti's `algebraicClosure.isRealClosed`. |
+| hex-real-closure-theory | Prove Yun correspondence, selected-root quotient and executable descent/equality, splitting and context transport, termination laws, ordered complete root lists, query specialization, `Sample.specialize` and finite-sign realization, and the compatible union relative to the supplied ambient model. The union's real-closedness is Tau Ceti's `algebraicClosure.isRealClosed`. |
 
 Computational proofs cover literal identities, finite control flow and
 degree invariants, checker composition and conditional laws. Companion proofs

@@ -821,7 +821,8 @@ bounds establish termination without a user threshold.
 ### Real specialization
 
 The Mathlib audit refers to revision
-`1cf325a0cf67aca2b04d76b5380ff6a9e410aefa` in `lake-manifest.json`.
+`1cf325a0cf67aca2b04d76b5380ff6a9e410aefa`, the `lake-manifest.json` pin when
+it was made.
 `Mathlib.FieldTheory.IsRealClosed.Basic` supplies the class and
 `IsRealClosed.of_linearOrderedField`, but not generic polynomial
 IVT/Rolle/Sturm–Tarski. `Mathlib.FieldTheory.IsRealClosed.Real`, present at the
