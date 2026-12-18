@@ -121,7 +121,7 @@ private def noPoints : Config :=
     primePoints := 0 }
 
 #guard
-  let subject := ux + 1
+  let subject : P1 := ux ^ 2 + 1
   match factorWith noPoints subject with
   | .ok _ => false
   | .error stoppedAnswer =>
@@ -152,13 +152,13 @@ private def oneOrigin : Config :=
     pointShell := 0
     primePoints := 0 }
 
-/- The multiplicity-one component succeeds at the origin; the later
+/- The multiplicity-one component is degree one and needs no point; the later
    multiplicity-two component has the nonsquarefree image `x^2` and stops.
    The checked partial keeps the earlier factor and only leaves the stopped
    component coarse. -/
 #guard
   let first := x + 1
-  let later := x ^ 2 + y
+  let later := x ^ 2 + y ^ 2
   let subject := first * later ^ 2
   match factorWith oneOrigin subject with
   | .ok _ => false
@@ -179,8 +179,8 @@ private def oneOrigin : Config :=
 #guard
   let a : P4 := X 1
   let b : P4 := X 3
-  let wide := (a + 1) * (a ^ 2 + b) ^ 2
-  let narrow := (x + 1) * (x ^ 2 + y) ^ 2
+  let wide := (a + 1) * (a ^ 2 + b ^ 2) ^ 2
+  let narrow := (x + 1) * (x ^ 2 + y ^ 2) ^ 2
   match factorWith oneOrigin wide, factorWith oneOrigin narrow with
   | .error w, .error c =>
       (match (w.reason : Failure 4 Mono.lex) with

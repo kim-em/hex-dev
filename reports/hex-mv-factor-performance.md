@@ -768,6 +768,40 @@ distinct-prime-divisor condition rules each such point out, and the search
 reports a point failure after 17 attempts. The registered rung therefore uses
 non-squarefree small images instead.
 
+**Regression check.** No benchmark baseline has been tagged, so the Phase 6
+check compares the most recent committed baseline, `56fddeba3`, with
+`1990090a7`, the Phase 6 code head. The `ABBA` run in
+[`hex-mv-factor-phase6-comparison`](bench-results/hex-mv-factor-phase6-comparison/run.sh)
+times both binaries in adjacent arms on CPU 175, as recorded in
+[meta.txt](bench-results/hex-mv-factor-phase6-comparison/meta.txt), on the 45
+registrations that both binaries have. The six `runRecomb*3` registrations added
+after `56fddeba3` are
+[listed](bench-results/hex-mv-factor-phase6-comparison/registrations-B-only.txt)
+but not timed. Every result hash agrees. No registration is slower than 1.04×
+([table](bench-results/hex-mv-factor-phase6-comparison/table.md)). The largest
+ratios are `runSparse8` at 1.033×, `runRepeatedSqf3e2m21` at 1.019× and
+`runIrredImageOn` at 1.011×. Most registrations are faster, down to 0.62× on the
+dense four-variable rungs. Between the two commits, main also changed the
+modular product test (#11884) and the lift's degree bounds (#11886).
+
+Dense 4, 2, 3 against FLINT, with both call orders at each revision: at A,
+Hex takes 50.89 and 50.52 ms and FLINT 2.148 and 2.149 ms, a ratio of 23.5–23.7×.
+At B, Hex takes 32.72 and 33.30 ms and FLINT 2.156 and 2.169 ms, a ratio of
+15.2–15.4×. The request overhead is 20.8 µs (A) and 20.7 µs (B). The ratio is
+now about 39% under the 25× target, compared with 2.6–3.5% under it at the
+watch item above.
+
+**Watch items.** Two inputs outside the registered families are slow:
+
+- `y² − z^900` has degree two in `y`, so the degree-one exit in `splitAt` does
+  not apply. The main-variable rule's degree tie-break selects `z`, and the
+  search takes 35.0 s to return both factors, compared with 0.1 ms for FLINT.
+  Issue #12002 proposes an A/B comparison of that tie-break across the
+  benchmark. `y − z^900` itself now takes 1 ms (previously more than 120 s).
+- `z^900 + 1` compresses to arity one, so its cost is a single `ZPoly.factorize`
+  of `x^900 + 1`. That call does not finish within 900 s; FLINT takes 169 ms.
+  This belongs to HexBerlekampZassenhaus and is tracked as #12003.
+
 ## MvPoly multiplication
 
 With the lift and `sqfDecomp` fixes in, `MvPoly` multiplication cost about

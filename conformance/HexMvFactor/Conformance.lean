@@ -154,11 +154,11 @@ private def isPointFailure (failure : Failure 1 Mono.lex) : Bool :=
   | _ => false
 
 #guard
-  match factorWith noPoints (ux + 1) with
+  match factorWith noPoints (ux ^ 2 + 1) with
   | .ok _ => false
   | .error stoppedAnswer =>
       initialPointFailure stoppedAnswer.reason &&
-        checkDecomp (ux + 1) stoppedAnswer.found.raw &&
+        checkDecomp (ux ^ 2 + 1) stoppedAnswer.found.raw &&
         stoppedAnswer.rand == noPoints.rand
 
 #guard

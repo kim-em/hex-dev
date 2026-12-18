@@ -32,6 +32,7 @@ open Hex.MvPoly
 def InBox {n : Nat} (d : Fin n → Nat) (m : Mono n) : Prop :=
   ∀ i : Fin n, m[i] ≤ d i
 
+/-- A product fold with initial value `c` is `c` times the fold from `1`. -/
 private theorem foldl_mul_one (l : List Nat) (c : Nat) :
     l.foldl (· * ·) c = c * l.foldl (· * ·) 1 := by
   induction l generalizing c with
@@ -84,6 +85,7 @@ theorem radixSize_succ {n : Nat} (d : Fin (n + 1) → Nat) :
         rw [ih (c * _), ih (1 * _), Nat.one_mul, Nat.mul_assoc]
   rw [h, Nat.one_mul]
 
+/-- A sum fold with initial value `c` is `c` plus the fold from `0`. -/
 private theorem foldl_add_nat {α : Type} (g : α → Nat) (l : List α) (c : Nat) :
     l.foldl (fun acc t => acc + g t) c = c + l.foldl (fun acc t => acc + g t) 0 := by
   induction l generalizing c with
@@ -93,6 +95,7 @@ private theorem foldl_add_nat {α : Type} (g : α → Nat) (l : List α) (c : Na
       rw [ih (c + g t), ih (0 + g t)]
       omega
 
+/-- A constant factor pulls out of a sum fold. -/
 private theorem foldl_add_nat_mul {α : Type} (g : α → Nat) (l : List α) (c : Nat) :
     l.foldl (fun acc t => acc + c * g t) 0 = c * l.foldl (fun acc t => acc + g t) 0 := by
   induction l with
@@ -234,6 +237,7 @@ theorem one_eq_monomial : (1 : ZPoly) = DensePoly.monomial 0 1 := by
   rw [← denseC_eq_monomial]
   rfl
 
+/-- Powers of the monic monomial `z ^ e` are `z ^ (k * e)`. -/
 private theorem pow_monomial (e k : Nat) :
     (DensePoly.monomial e (1 : Int)) ^ k = DensePoly.monomial (k * e) 1 := by
   induction k with
@@ -271,6 +275,7 @@ theorem kronWith_eq_eval₂ (w : Vector Nat n) (p : MvPoly n Int cmp) :
   funext acc m c
   rw [prod_kronPoint, denseC_mul_monomial]
 
+/-- A sum over all pairs of a product is the product of the two sums. -/
 private theorem foldl_add_pairs {α β : Type} (xs : List α) (ys : List β)
     (g : α → ZPoly) (h : β → ZPoly) :
     (xs.flatMap fun x => ys.map fun y => (x, y)).foldl
@@ -339,6 +344,7 @@ theorem kronWith_C (w : Vector Nat n) (c : Int) :
     rw [this, ← one_eq_monomial]
     grind
 
+/-- Taking coefficient `e` commutes with a sum fold. -/
 private theorem coeff_foldl {α : Type} (l : List α) (F : α → ZPoly) (z : ZPoly)
     (e : Nat) :
     (l.foldl (fun acc t => acc + F t) z).coeff e =
@@ -456,6 +462,7 @@ theorem kronWith_ofTerms (w : Vector Nat n) (L : List (Mono n × Int)) :
   intro acc t _
   rw [prod_kronPoint, denseC_mul_monomial]
 
+/-- The initial value pulls out of the monomial sum that builds a Kronecker image. -/
 private theorem foldl_monomial_init {n : Nat} (w : Vector Nat n)
     (L : List (Mono n × Int)) (z : ZPoly) :
     L.foldl (fun acc t => acc + DensePoly.monomial (kronExponentWith w t.1) t.2) z =
@@ -611,6 +618,7 @@ theorem uniProduct_eq (scalar : Int) (uni : List (ZPoly × Nat)) :
         grind
   exact h uni _
 
+/-- The left factor of a nonzero product is nonzero. -/
 private theorem zpoly_ne_zero_of_mul {A B : ZPoly} (h : A * B ≠ 0) : A ≠ 0 := by
   intro hA
   apply h

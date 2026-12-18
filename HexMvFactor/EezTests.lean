@@ -222,12 +222,14 @@ private def unitLeading : Decomp 1 Mono.lex := { content := 1, factors := [] }
            r' == (primeOrder 1 1 scouting.rand).2
      | _ => false)
 
-/- Queue failure retains both an already accepted atom and the exact pending
-   work.  The second target has nonsquarefree origin image `x^2`, providing a
-   controlled failure after the first target succeeds. -/
+/- Queue failure retains both the atoms of an already split target and the
+   exact pending work.  The first target splits at the origin into two atoms;
+   the second has nonsquarefree origin image `x^2`, providing a controlled
+   failure after the first target succeeds.  The two atoms and the pending
+   target, rather than the two queued targets, show that the split was kept. -/
 #guard
-  let first := x + 1
-  let later := x ^ 2 + y
+  let first := (x + 1) * (x + y + 2)
+  let later := x ^ 2 + y ^ 2
   match factorQueue structuralLower oneOrigin 0 5 [first, later] []
       (Rand.ofSeed 11) with
   | .ok _ => false
@@ -235,7 +237,8 @@ private def unitLeading : Decomp 1 Mono.lex := { content := 1, factors := [] }
       (match progress.error.reason with
        | .point _ (some .notSquarefree) => true
        | _ => false) &&
-        progress.factors.length == 2 &&
+        progress.factors.length == 3 && progress.factors.contains (x + 1) &&
+        progress.factors.contains (x + y + 2) && progress.factors.contains later &&
         MvHensel.mvProduct progress.factors == first * later
 
 end Hex.MvFactor

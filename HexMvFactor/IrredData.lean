@@ -71,7 +71,10 @@ structure Complete (n : Nat) (cmp : Mono n → Mono n → Ordering)
 /-- The total outcome of the Kronecker sweep. -/
 inductive Verdict (n : Nat) (cmp : Mono n → Mono n → Ordering)
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] : Type 1
+  /-- The sweep found no proper divisor. On primitive, nonconstant input, `cert` certifies
+  irreducibility once its univariate obligations are irreducible (`kronDecide_irreducible`). -/
   | irreducible (cert : IrredCert n cmp)
+  /-- The sweep found the nontrivial factorization `split`. -/
   | reducible (split : Split n cmp)
 
 end Hex.MvFactor
