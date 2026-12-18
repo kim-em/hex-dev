@@ -25,16 +25,35 @@ namespace GramSchmidt.Int
 
 variable {M : Type → Type} [Monad M]
 
-/-- `gramRows b`, running `tick` before each row. -/
-@[expose] def gramRowsM (tick : M Unit) (b : Matrix Int n m) : M (Array (Array Int)) :=
-  (Array.ofFn (fun i : Fin n => i)).mapM fun i => do
+/-- `gramRows b`, running `tick` before each row. As in `gramRowsImpl`, each row
+computes the inner products on and above the diagonal, and the lower triangle is
+read from the transpose. -/
+@[expose] def gramRowsM (tick : M Unit) (b : Matrix Int n m) : M (Array (Array Int)) := do
+  let upper ← (Array.ofFn (fun i : Fin n => i)).mapM fun i => do
     tick
-    pure (Array.ofFn fun j : Fin n => (b.row i).dotProduct (b.row j))
+    pure (Array.ofFn fun j : Fin n =>
+      if i.val ≤ j.val then (b.row i).dotProduct (b.row j) else 0)
+  pure (Array.ofFn fun i : Fin n => Array.ofFn fun j : Fin n =>
+    if i.val ≤ j.val then upper[i.val]![j.val]! else upper[j.val]![i.val]!)
 
 theorem gramRowsM_id (b : Matrix Int n m) :
     Id.run (gramRowsM (pure ()) b) = gramRows b := by
-  simp [gramRowsM, gramRows, Array.mapM_pure, Array.map_ofFn]
-  rfl
+  rw [gramRows_eq_impl]
+  have h : Id.run (gramRowsM (pure ()) b) =
+      let upper := Array.ofFn fun i : Fin n => Array.ofFn fun j : Fin n =>
+        if i.val ≤ j.val then (b.row i).dotProduct (b.row j) else 0
+      Array.ofFn fun i : Fin n => Array.ofFn fun j : Fin n =>
+        if i.val ≤ j.val then upper[i.val]![j.val]! else upper[j.val]![i.val]! := by
+    simp only [gramRowsM, bind_pure_comp, map_pure, Array.mapM_pure, Array.map_ofFn,
+      Id.run_pure, Function.comp_def]
+  rw [h]
+  apply Array.ext
+  · simp [gramRowsImpl]
+  · intro i hi href
+    apply Array.ext
+    · simp [gramRowsImpl]
+    · intro j hj hrefj
+      simp [gramRowsImpl, getElem!_pos]
 
 /-- `scaledCoeffRowsSchur b`, running `tick` before each Gram row and before each
 entry of the Schur recurrence. -/
