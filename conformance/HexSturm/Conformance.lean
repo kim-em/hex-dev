@@ -86,6 +86,11 @@ the field frontend requires both endpoints to be root-free. -/
   | some cert => checkRootSum orderSign 7 (natPow (x - 1) 2) 1 .negInf .posInf 1 cert &&
     !checkRootSum orderSign 8 (natPow (x - 1) 2) 1 .negInf .posInf 1 cert &&
     !check orderSign 7 (natPow (x - 1) 2) 1 .negInf .posInf 1 cert
+-- Replacing only the squarefree witness of a valid certificate by the
+-- placeholder keeps root-sum replay and fails complete replay.
+#guard check orderSign 7 p 1 (.finite (-2)) (.finite 2) 2 literal &&
+  checkRootSum orderSign 7 p 1 (.finite (-2)) (.finite 2) 2 { literal with squarefree := .empty } &&
+  !check orderSign 7 p 1 (.finite (-2)) (.finite 2) 2 { literal with squarefree := .empty }
 #guard query orderSign p 0 .posInf .posInf == none
 #guard query orderSign p 0 .posInf .negInf == none
 #guard query orderSign p 0 (.finite 0) .negInf == none

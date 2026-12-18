@@ -145,8 +145,11 @@ For valid inputs define `Domain(P;a,b)` by `P≠0`, `Squarefree P`, `a<b`, and
 `P` nonvanishing at each finite endpoint in `K`. Prove equivalence to those
 guards after mapping to `R`; squarefreeness transport uses characteristic
 zero/separability, not a squarefree predicate on raw arrays. In particular,
-nonzero constants satisfy the domain's polynomial guards. Zero and
-nonsquarefree heads fail even if `F=0` or the initial remainder vanishes.
+nonzero constants satisfy the domain's polynomial guards. For the ordinary
+query, zero and nonsquarefree heads fail even if `F=0` or the initial
+remainder vanishes. `QueryDomain(P;a,b)` drops `Squarefree P` from `Domain`;
+it is the domain of the root-sum operations, which accept repeated roots and
+sum over distinct roots.
 
 Define `Roots(P;a,b)` as the finite set obtained from `(Pᴿ.roots.toFinset)`
 by keeping roots strictly between the mapped endpoints. At an infinite

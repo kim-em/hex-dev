@@ -367,7 +367,8 @@ endpoints. The head need not be squarefree. -/
     (a b : Endpoint E) : Option Int :=
   TarskiCertificate.queryRootSum sign (EndpointSigns.ofSign sign) (normalize sign) p f a b
 
-/-- Produce a root-sum certificate; its squarefree chain is the rejected placeholder. -/
+/-- Produce a root-sum certificate. Its squarefree chain is the placeholder
+`SignedRemainderChain.empty`, which `checkRootSum` ignores and `check` rejects. -/
 @[expose] def certifyRootSum [Neg E] [Inv E] {Ctx : Type v} (sign : E → Int) (context : Ctx)
     (p f : DensePoly E) (a b : Endpoint E) : Option (TarskiCertificate E E Ctx) :=
   TarskiCertificate.certifyRootSum sign (EndpointSigns.ofSign sign) (normalize sign) context p f a b
