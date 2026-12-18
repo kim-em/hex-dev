@@ -207,7 +207,7 @@ def evalKM {m : Type → Type} [Monad m] (tick : m Unit) (t : Array RAN) :
   | .atom p c l fs => do
     if l ≤ t.size then
       tick
-      return if c.holds (Sample.sign t p) then .tt fs else .ff fs
+      return if c.holds (← Sample.signM tick t p) then .tt fs else .ff fs
     else return .unknown
   | .tt => pure (.tt []) | .ff => pure (.ff [])
   | .not p => do
@@ -256,6 +256,14 @@ def holdsAt (t : Array RAN) : QF n → Bool
     let a := holdsAt t p
     let b := holdsAt t q
     (!a || b) && (!b || a)
+
+/-- Ticked twin of `holdsAt`, deciding each atom's sign with `Sample.signM tick`. -/
+def holdsAtM {m : Type → Type} [Monad m] (tick : m Unit) (t : Array RAN) : QF n → m Bool
+  | .atom a => return a.cmp.holds (← Sample.signM tick t a.p)
+  | .tt => pure true | .ff => pure false
+  | .not p => return !(← holdsAtM tick t p)
+  | .and p q => do if ← holdsAtM tick t p then holdsAtM tick t q else return false
+  | .or p q => do if ← holdsAtM tick t p then return true else holdsAtM tick t q
 
 /-- A top-level conjunct atom with its precomputed level and factors. -/
 structure Conjunct (n : Nat) where
@@ -550,7 +558,7 @@ def atomConflictsM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN)
       .conflict { cell := c, sample := x, boundary := bnd, lower := low }
     let sectorConflicts ← sectors.filterMapM fun (c, x) => do
       tick
-      return if a.cmp.holds (Sample.sign (s.push x) a.p) then none else some (conflict c x)
+      return if a.cmp.holds (← Sample.signM tick (s.push x) a.p) then none else some (conflict c x)
     -- A section is a root of a factor of the atom, so the atom vanishes there.
     let sectionConflicts := es.toList.filterMap fun r =>
       if a.cmp.holds 0 then none else some (conflict (Cell.section r) r)
