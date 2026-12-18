@@ -18,7 +18,7 @@ Simplification of eliminated formulas.
 Each elimination step substitutes test points into every atom, so its output
 repeats the same polynomials, up to a constant factor, across many branches.
 `Formula.simplify` rewrites a formula into an equivalent one in negation normal form,
-except at a biconditional too large to expand (`Simplify.expandLimit`):
+apart from its biconditionals:
 
 * every atom polynomial is normalized, divided by the gcd of its
   coefficients and given a positive leading coefficient, with the comparison
@@ -29,16 +29,20 @@ except at a biconditional too large to expand (`Simplify.expandLimit`):
   polynomial merge by intersecting (uniting) their sign conditions, constants
   fold, and repeated children are dropped.
 
-A biconditional `p ↔ q` whose expansion `(¬p ∨ q) ∧ (¬q ∨ p)` has at most
-`Simplify.expandLimit` nodes is simplified as that expansion. A larger one has its
-operands simplified first; when the expansion in the simplified operands is small it is
-simplified in turn, at the same polarity, otherwise the biconditional stays one node, or
-folds to the other operand or its simplified negation when an operand is constant.
+A biconditional `p ↔ q` stays one node over its simplified operands, a negation moving into
+the right one (`joinIff`); an operand that is constant, as given or once simplified, folds
+it. When neither operand has a biconditional, its conjunctive and disjunctive expansions are
+simplified too, and so is every chain with such a child with each such child expanded the
+same way; the result with the fewest nodes is kept, the unexpanded one on a tie. An
+expansion copies only biconditional-free operands, so it at most doubles their size, and it
+is kept only when it is no larger: sign conditions then merge across the two sides and with
+the enclosing chain. A chain of biconditionals keeps every level above its lowest one, and
+on the next simplification that one level is kept too, so repeated eliminations do not
+expand the chain.
 
-The recursion is structural on a fuel argument, the node count plus `expandLimit` to
-cover a simplified expansion, so the kernel reduces it directly; exhausted fuel returns
-the formula unchanged.
--/
+The recursion is structural on a fuel argument, the node count plus the two levels an
+expansion adds, so the kernel reduces it directly; exhausted fuel returns the formula
+unchanged.-/
 
 namespace Hex.VirtualSubst
 
@@ -1093,49 +1097,165 @@ def combineImpl (conj : Bool) (cs : List Formula) : Formula :=
   simp only at h₁ h₂ ⊢
   rw [h₁, h₂]
 
-/-- The nodes, each biconditional counted as its expansion, up to which a biconditional
-`p ↔ q` is simplified as its expansion `(¬p ∨ q) ∧ (¬q ∨ p)`, which merges sign
-conditions across its two sides and with the enclosing chain. A larger one is
-simplified by `joinIff` from its simplified operands. -/
-def expandLimit : Nat := 1024
+/-- Whether `φ` has no biconditional. Compiled code stops at the first one it meets
+(`iffFree_eq_iffFreeImpl`). -/
+def iffFree : Formula → Bool
+  | .iff _ _ => false
+  | .not p => iffFree p
+  | .and p q | .or p q => iffFree p && iffFree q
+  | .atom _ _ | .tt | .ff => true
 
-/-- The budget `n` less the nodes of `φ` with each biconditional counted as its
-expansion, or `none` if those exceed `n`, after visiting at most `n` nodes. -/
-def fitsExpanded : Nat → Formula → Option Nat
-  | 0, _ => none
-  | n + 1, .atom _ _ | n + 1, .tt | n + 1, .ff => some n
-  | n + 1, .not p => fitsExpanded n p
-  | n + 1, .and p q | n + 1, .or p q =>
-    match fitsExpanded n p with
-    | some m => fitsExpanded m q
-    | none => none
-  | n + 1, .iff p q =>
-    if n < 4 then none else
-    let m := (n - 4) / 2
-    match fitsExpanded m p with
-    | some r => match fitsExpanded r q with
-      | some s => some (n - 4 - 2 * (m - s))
-      | none => none
-    | none => none
+/-- `iffFree` of every formula of `todo`, at constant native stack (`iffFreeGo_cons`). -/
+def iffFreeGo : List Formula → Bool
+  | [] => true
+  | .iff _ _ :: _ => false
+  | .not p :: todo => iffFreeGo (p :: todo)
+  | .and p q :: todo | .or p q :: todo => iffFreeGo (p :: q :: todo)
+  | .atom _ _ :: todo | .tt :: todo | .ff :: todo => iffFreeGo todo
+termination_by todo => (todo.map sizeOf).sum
+decreasing_by all_goals (simp_wf; (try simp only [List.map_cons, List.sum_cons]); try omega)
 
-/-- `a ↔ b` with constant folding, `g` negating an operand against `false`. -/
-def foldIff (g : Formula → Formula) : Formula → Formula → Formula
-  | .tt, b => b
-  | .ff, b => g b
-  | a, .tt => a
-  | a, .ff => g a
-  | a, b => .iff a b
+theorem iffFreeGo_cons : ∀ (φ : Formula) (todo : List Formula),
+    iffFreeGo (φ :: todo) = (iffFree φ && iffFreeGo todo)
+  | .iff _ _, _ => by rw [iffFreeGo]; rfl
+  | .not p, todo => by rw [iffFreeGo, iffFreeGo_cons p, iffFree]
+  | .and p q, todo | .or p q, todo => by
+    rw [iffFreeGo, iffFreeGo_cons p, iffFreeGo_cons q, iffFree, Bool.and_assoc]
+  | .atom _ _, _ | .tt, _ | .ff, _ => by rw [iffFreeGo, iffFree, Bool.true_and]
 
-/-- The biconditional `a ↔ b` of simplified operands, `a` simplifying `p` and `b`
-simplifying `q` (`pos = true`) or `¬q` (`pos = false`), for `p ↔ q` at polarity `pos`.
-When the expansion of `a ↔ b` has at most `expandLimit` nodes, `f pos` simplifies the
-expansion of `p ↔ q` in `a` and `b`, so that sign conditions merge across the two sides;
-otherwise the result is `a ↔ b`, one node unless an operand is constant, when it is the
-other operand or its negation by `f false`. -/
-@[inline] def joinIff (f : Bool → Formula → Formula) (pos : Bool) (a b : Formula) : Formula :=
-  if (fitsExpanded expandLimit (.iff a b)).isSome then
-    f pos (Formula.expandIff .not .and .or a (if pos then b else .not b))
-  else foldIff (f false) a b
+/-- `iffFree` at constant native stack (`iffFree_eq_iffFreeImpl`). -/
+@[inline] def iffFreeImpl (φ : Formula) : Bool := iffFreeGo [φ]
+
+@[csimp] theorem iffFree_eq_iffFreeImpl : @iffFree = @iffFreeImpl := by
+  funext φ; rw [iffFreeImpl, iffFreeGo_cons, iffFreeGo, Bool.and_true]
+
+/-- Whether `φ` is a biconditional of two biconditional-free operands, which the simplifier
+also tries in its expansions. -/
+def expandable : Formula → Bool
+  | .iff p q => iffFree p && iffFree q
+  | _ => false
+
+/-- The conjunctive expansion `(¬p ∨ q) ∧ (¬q ∨ p)` of `p ↔ q` (`dnf = false`) or the
+disjunctive one `(p ∧ q) ∨ (¬p ∧ ¬q)`; any other formula unchanged. -/
+def expand (dnf : Bool) : Formula → Formula
+  | .iff p q =>
+    if dnf then .or (.and p q) (.and (.not p) (.not q)) else .and (.or (.not p) q) (.or (.not q) p)
+  | φ => φ
+
+/-- The one of `a` and `b` with fewer nodes, `a` on a tie. -/
+def smaller (a b : Formula) : Formula :=
+  if Formula.nodeCount b < Formula.nodeCount a then b else a
+
+/-- The negation of `φ`, pushed through its connectives in one pass, the negation of a
+biconditional into its right operand: an atom takes the complementary comparison. -/
+def neg : Formula → Formula
+  | .atom p c => .atom p c.complement
+  | .tt => .ff
+  | .ff => .tt
+  | .not p => p
+  | .and p q => .or (neg p) (neg q)
+  | .or p q => .and (neg p) (neg q)
+  | .iff p q => .iff p (neg q)
+
+/-- `φ` and `neg φ`, built bottom-up by `Formula.rebuild` (`negPair_eq`). -/
+def negPair (φ : Formula) : Formula × Formula :=
+  Formula.rebuild (fun p c => (.atom p c, .atom p c.complement)) (.tt, .ff) (.ff, .tt)
+    (fun a => (.not a.1, a.1)) (fun a b => (.and a.1 b.1, .or a.2 b.2))
+    (fun a b => (.or a.1 b.1, .and a.2 b.2)) (fun a b => (.iff a.1 b.1, .iff a.1 b.2)) φ
+
+theorem negPair_eq (φ : Formula) : negPair φ = (φ, neg φ) := by
+  induction φ <;> simp_all [negPair, Formula.rebuild, neg]
+
+/-- `neg`, recursing natively to depth `k` and handing the subformulas below it to
+`Formula.rebuildGo` (`negCut_eq`). -/
+def negCut : Nat → @& Formula → Formula
+  | 0, φ =>
+    (Formula.rebuildGo (fun p c => (.atom p c, .atom p c.complement)) (.tt, .ff) (.ff, .tt)
+      (fun a => (.not a.1, a.1)) (fun a b => (.and a.1 b.1, .or a.2 b.2))
+      (fun a b => (.or a.1 b.1, .and a.2 b.2)) (fun a b => (.iff a.1 b.1, .iff a.1 b.2))
+      (.tt, .ff) [.visit φ] []).2
+  | _ + 1, .atom p c => .atom p c.complement
+  | _ + 1, .tt => .ff
+  | _ + 1, .ff => .tt
+  | _ + 1, .not p => p
+  | k + 1, .and p q => .or (negCut k p) (negCut k q)
+  | k + 1, .or p q => .and (negCut k p) (negCut k q)
+  | k + 1, .iff p q => .iff p (negCut k q)
+
+theorem negCut_eq : ∀ (k : Nat) (φ : Formula), negCut k φ = neg φ
+  | 0, φ => by
+    rw [negCut, Formula.rebuildGo_single]
+    exact congrArg Prod.snd (negPair_eq φ)
+  | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff | _ + 1, .not _ => rfl
+  | k + 1, .and p q | k + 1, .or p q => by simp only [negCut, neg, negCut_eq k p, negCut_eq k q]
+  | k + 1, .iff p q => by simp only [negCut, neg, negCut_eq k q]
+
+/-- `neg` at bounded native stack (`neg_eq_negImpl`). -/
+@[inline] def negImpl (φ : Formula) : Formula := negCut 64 φ
+
+@[csimp] theorem neg_eq_negImpl : @neg = @negImpl := by
+  funext φ; exact (negCut_eq 64 φ).symm
+
+/-- Whether a formula is a constant. -/
+def isConst : Formula → Bool
+  | .tt | .ff => true
+  | _ => false
+
+/-- The polarity at which the other operand of a biconditional with the constant operand
+`φ` is read: `pos` for `true`, `!pos` for `false`. -/
+def constPos (pos : Bool) : Formula → Bool
+  | .ff => !pos
+  | _ => pos
+
+/-- The biconditional of the simplified operands `a` and `b`: `a` when `b` is `true`, its
+negation when `b` is `false`. -/
+def iffClose (a b : Formula) : Formula :=
+  match b with
+  | .tt => a
+  | .ff => neg a
+  | b => .iff a b
+
+/-- `p ↔ q` at polarity `pos` from the simplified left operand `a`, `f c φ` simplifying `φ`
+at polarity `c`: the right operand at the matching polarity when `a` is constant. -/
+def iffOpen (f : Bool → Formula → Formula) (pos : Bool) (q a : Formula) : Formula :=
+  if isConst a then f (constPos pos a) q else iffClose a (f pos q)
+
+/-- `p ↔ q` at polarity `pos` (its negation for `pos = false`), `f c φ` simplifying `φ` at
+polarity `c`. An operand that is `true` or `false`, as given or once simplified, folds the
+biconditional to the other operand, simplified once at the matching polarity, or to the
+negation of the simplified left operand. Otherwise the result is the biconditional of the
+simplified operands, the negation moved into the right one. -/
+def joinIff (f : Bool → Formula → Formula) (pos : Bool) (p q : Formula) : Formula :=
+  if isConst p then f (constPos pos p) q
+  else if isConst q then f (constPos pos q) p
+  else iffOpen f pos q (f true p)
+
+/-- `joinIff`, and when both operands are biconditional-free the smallest of it and the two
+expansions simplified by `f pos`. -/
+def iffArm (f : Bool → Formula → Formula) (pos : Bool) (p q : Formula) : Formula :=
+  if expandable (.iff p q) then
+    smaller (smaller (joinIff f pos p q) (f pos (expand false (.iff p q))))
+      (f pos (expand true (.iff p q)))
+  else joinIff f pos p q
+
+/-- The parts of the simplified children `rs` of a chain, a child `c` of `cs` that is
+`expandable` replaced by its expansion `expand d` simplified by `f`. -/
+def expandParts (conj d : Bool) (f : Bool → Formula → Formula) :
+    List (Bool × Formula) → List Formula → List Formula
+  | c :: cs, r :: rs =>
+    parts conj (if expandable c.2 then f c.1 (expand d c.2) else r) (expandParts conj d f cs rs)
+  | _, _ => []
+
+/-- `combine conj` of the simplified children `rs` of the chain `cs`; when a child is
+`expandable`, the smallest of that and the two results with every such child replaced by
+its expansion. -/
+def joinChain (conj : Bool) (f : Bool → Formula → Formula) (cs : List (Bool × Formula))
+    (rs : List Formula) : Formula :=
+  let n := combine conj (rs.foldr (parts conj) [])
+  if cs.any (fun c => expandable c.2) then
+    smaller (smaller n (combine conj (expandParts conj false f cs rs)))
+      (combine conj (expandParts conj true f cs rs))
+  else n
 
 /-- Simplify `φ` (`pos = true`) or its negation (`pos = false`). Compiled code runs
 `goC` (`go_eq_goC`). -/
@@ -1147,13 +1267,11 @@ noncomputable def go : Nat → Bool → Formula → Formula
   | fuel + 1, pos, .not p => go fuel (!pos) p
   | fuel + 1, pos, .and p q =>
     let cs := chain pos pos (.and p q) []
-    combine pos (cs.foldr (fun c acc => parts pos (go fuel c.1 c.2) acc) [])
+    joinChain pos (go fuel) cs (cs.map fun c => go fuel c.1 c.2)
   | fuel + 1, pos, .or p q =>
     let cs := chain (!pos) pos (.or p q) []
-    combine (!pos) (cs.foldr (fun c acc => parts (!pos) (go fuel c.1 c.2) acc) [])
-  | fuel + 1, pos, .iff p q =>
-    if (fitsExpanded expandLimit (.iff p q)).isSome then go fuel pos (Formula.expandIff .not .and .or p q)
-    else joinIff (fun c φ => go fuel c φ) pos (go fuel true p) (go fuel pos q)
+    joinChain (!pos) (go fuel) cs (cs.map fun c => go fuel c.1 c.2)
+  | fuel + 1, pos, .iff p q => iffArm (go fuel) pos p q
 
 /-! # The compiled simplifier
 
@@ -1217,11 +1335,6 @@ def isNode (conj : Bool) : Formula → Bool
 /-- Whether a formula is an atom. -/
 def isAtom : Formula → Bool
   | .atom .. => true
-  | _ => false
-
-/-- Whether a formula is a constant. -/
-def isConst : Formula → Bool
-  | .tt | .ff => true
   | _ => false
 
 /-- The connective applied to a list of children. -/
@@ -1883,26 +1996,23 @@ def goShort : Nat → Bool → Formula → Formula
   | fuel + 1, pos, .not p => goShort fuel (!pos) p
   | fuel + 1, pos, .and p q =>
     let cs := chain pos pos (.and p q) []
-    combine pos (cs.foldr (fun c acc => parts pos (goShort fuel c.1 c.2) acc) [])
+    joinChain pos (goShort fuel) cs (cs.map fun c => goShort fuel c.1 c.2)
   | fuel + 1, pos, .or p q =>
     let cs := chain (!pos) pos (.or p q) []
-    combine (!pos) (cs.foldr (fun c acc => parts (!pos) (goShort fuel c.1 c.2) acc) [])
-  | fuel + 1, pos, .iff p q =>
-    if (fitsExpanded expandLimit (.iff p q)).isSome then goShort fuel pos (Formula.expandIff .not .and .or p q)
-    else joinIff (fun c φ => goShort fuel c φ) pos (goShort fuel true p) (goShort fuel pos q)
+    joinChain (!pos) (goShort fuel) cs (cs.map fun c => goShort fuel c.1 c.2)
+  | fuel + 1, pos, .iff p q => iffArm (goShort fuel) pos p q
 
 theorem goShort_eq : ∀ (fuel : Nat) (pos : Bool) (φ : Formula), goShort fuel pos φ = go fuel pos φ
   | 0, _, _ | _ + 1, _, .atom _ _ | _ + 1, _, .tt | _ + 1, _, .ff => rfl
   | fuel + 1, pos, .not p => by rw [goShort, go]; exact goShort_eq fuel (!pos) p
   | fuel + 1, pos, .iff p q => by
     rw [goShort, go]
-    simp only [goShort_eq fuel]
+    have : goShort fuel = go fuel := funext fun c => funext fun φ => goShort_eq fuel c φ
+    rw [this]
   | fuel + 1, pos, .and p q | fuel + 1, pos, .or p q => by
-    simp only [goShort, go]
-    congr 1
-    apply congrArg (fun f => List.foldr f [] _)
-    funext c acc
-    rw [goShort_eq fuel c.1 c.2]
+    rw [goShort, go]
+    have : goShort fuel = go fuel := funext fun c => funext fun φ => goShort_eq fuel c φ
+    simp only [this]
 
 /-- The number of nodes up to which `goC` runs `goShort`, whose chains are collected as
 lists, cheaper than collect states at that size. -/
@@ -1919,11 +2029,47 @@ def fits : Nat → Formula → Option Nat
     | some m => fits m q
     | none => none
 
-/-- `joinIff`, returning a result. -/
-@[inline] def joinIffRes (f : Bool → Formula → Res) (pos : Bool) (a b : Formula) : Res :=
-  if (fitsExpanded expandLimit (.iff a b)).isSome then
-    f pos (Formula.expandIff .not .and .or a (if pos then b else .not b))
-  else .done (key (foldIff (fun φ => (f false φ).toF) a b))
+/-- The key of a result's formula (`Res.keyOf_eq`): an atom's is computed, a chain's comes
+from the hashes of its children. -/
+def Res.keyOf : Res → Key
+  | .done k => if isAtom k.f then key k.f else k
+  | .pend conj s => s.outKey conj
+
+/-- `iffClose` on results. A biconditional of two results is hashed from their hashes. -/
+def iffCloseRes (a b : Res) : Res :=
+  match b.toF with
+  | .tt => a
+  | .ff => .done (key (neg a.toF))
+  | _ => .done ⟨mixHash 23 (mixHash a.keyOf.h b.keyOf.h), .iff a.toF b.toF⟩
+
+/-- `iffOpen` on results. -/
+def iffOpenRes (f : Bool → Formula → Res) (pos : Bool) (q : Formula) (a : Res) : Res :=
+  if isConst a.toF then f (constPos pos a.toF) q else iffCloseRes a (f pos q)
+
+/-- `joinIff` on results. -/
+def joinIffRes (f : Bool → Formula → Res) (pos : Bool) (p q : Formula) : Res :=
+  if isConst p then f (constPos pos p) q
+  else if isConst q then f (constPos pos q) p
+  else iffOpenRes f pos q (f true p)
+
+/-- The one of two results with fewer nodes, `a` on a tie. -/
+def smallerRes (a b : Res) : Res :=
+  if Formula.nodeCount b.toF < Formula.nodeCount a.toF then b else a
+
+/-- `iffArm` on results. -/
+def iffArmRes (f : Bool → Formula → Res) (pos : Bool) (p q : Formula) : Res :=
+  if expandable (.iff p q) then
+    smallerRes (smallerRes (joinIffRes f pos p q) (f pos (expand false (.iff p q))))
+      (f pos (expand true (.iff p q)))
+  else joinIffRes f pos p q
+
+/-- The chain `cs` of the connective `conj` from its simplified children `rs`: `joinChain`
+when a child is `expandable`, otherwise its collect state. -/
+def chainArm (conj : Bool) (f : Bool → Formula → Res) (cs : List (Bool × Formula))
+    (rs : List Res) : Res :=
+  if cs.any (fun c => expandable c.2) then
+    .done (key (joinChain conj (fun c φ => (f c φ).toF) cs (rs.map Res.toF)))
+  else chainImpl conj rs
 
 /-- `go`, returning chains that may still grow as collect states. -/
 def goImpl : Nat → Bool → Formula → Res
@@ -1935,33 +2081,37 @@ def goImpl : Nat → Bool → Formula → Res
   | fuel + 1, pos, .not p => goImpl fuel (!pos) p
   | fuel + 1, pos, .and p q =>
     if (fits small (.and p q)).isSome then .done (key (goShort (fuel + 1) pos (.and p q))) else
-    chainImpl pos ((chain pos pos (.and p q) []).map fun c => goImpl fuel c.1 c.2)
+    let cs := chain pos pos (.and p q) []
+    chainArm pos (goImpl fuel) cs (cs.map fun c => goImpl fuel c.1 c.2)
   | fuel + 1, pos, .or p q =>
     if (fits small (.or p q)).isSome then .done (key (goShort (fuel + 1) pos (.or p q))) else
-    chainImpl (!pos) ((chain (!pos) pos (.or p q) []).map fun c => goImpl fuel c.1 c.2)
-  | fuel + 1, pos, .iff p q =>
-    if (fitsExpanded expandLimit (.iff p q)).isSome then goImpl fuel pos (Formula.expandIff .not .and .or p q)
-    else joinIffRes (fun c φ => goImpl fuel c φ) pos (goImpl fuel true p).toF
-      (goImpl fuel pos q).toF
+    let cs := chain (!pos) pos (.or p q) []
+    chainArm (!pos) (goImpl fuel) cs (cs.map fun c => goImpl fuel c.1 c.2)
+  | fuel + 1, pos, .iff p q => iffArmRes (goImpl fuel) pos p q
 
-/-- Pending work of `goImplGo`: a formula to simplify with its fuel and polarity, or the
-chain of the `n` simplified children on top of the result list to combine. -/
+/-- Pending work of `goImplGo`: a formula to simplify with its fuel and polarity; the chain
+`cs` of the `n` simplified children on top of the result list to combine; or the remaining
+steps of a biconditional of a biconditional operand, after its left operand (`iffL`, the
+right operand `q` still to visit) and after both (`iffR`, the left result `a`). -/
 inductive Frame where
   | visit (fuel : Nat) (pos : Bool) (φ : Formula)
   | close (conj : Bool) (n : Nat)
-  | iff (fuel : Nat) (pos : Bool)
+  | pick (fuel : Nat) (conj : Bool) (cs : List (Bool × Formula))
+  | iffL (fuel : Nat) (pos : Bool) (q : Formula)
+  | iffR (a : Res)
 
 /-- A bound on the steps `goImplGo` takes for one pending item. -/
 noncomputable def Frame.cost : Frame → Nat
-  | .visit _ _ φ => 2 * sizeOf φ
-  | .close _ _ | .iff _ _ => 1
+  | .visit _ _ φ => 3 * sizeOf φ
+  | .iffL _ _ q => 3 * sizeOf q + 2
+  | .close _ _ | .pick _ _ _ | .iffR _ => 1
 
 /-- The frames visiting the children `cs` of a chain with fuel `fuel`. -/
 def visits (fuel : Nat) (cs : List (Bool × Formula)) : List Frame :=
   cs.map fun c => .visit fuel c.1 c.2
 
 theorem visits_cost (fuel : Nat) (cs : List (Bool × Formula)) :
-    ((visits fuel cs).map Frame.cost).sum = 2 * (cs.map fun c => sizeOf c.2).sum := by
+    ((visits fuel cs).map Frame.cost).sum = 3 * (cs.map fun c => sizeOf c.2).sum := by
   induction cs with
   | nil => rfl
   | cons c cs ih => simp only [visits, List.map_cons, List.sum_cons, Frame.cost] at ih ⊢; omega
@@ -1995,8 +2145,20 @@ theorem popN_eq {α : Type} : ∀ (n : Nat) (xs acc : List α),
   | _ + 1, [], _ => by simp [popN]
   | n + 1, x :: xs, acc => by rw [popN, popN_eq n xs]; simp
 
+/-- The frames of a chain `cs` of the connective `conj` with fuel `fuel`: its children's
+visits, then the frame combining them. -/
+def chainFrames (fuel : Nat) (conj : Bool) (cs : List (Bool × Formula)) : List Frame :=
+  visits fuel cs ++
+    [if cs.any (fun c => expandable c.2) then .pick fuel conj cs else .close conj cs.length]
+
+theorem chainFrames_cost (fuel : Nat) (conj : Bool) (cs : List (Bool × Formula)) :
+    ((chainFrames fuel conj cs).map Frame.cost).sum = 3 * (cs.map fun c => sizeOf c.2).sum + 1 := by
+  unfold chainFrames; split <;> simp [visits_cost, Frame.cost]
+
 /-- `goImpl` over the pending work `todo` onto the results `rs`, at constant native stack
-(`goImplGo_visit`). -/
+(`goImplGo_visit`). An `expandable` biconditional and the expansions tried in a chain are
+simplified by `goImpl`; they have no biconditional, so `goImpl` itself runs at bounded
+native stack on them. -/
 def goImplGo : List Frame → List Res → Res
   | [], [] => .done (key .tt)
   | [], r :: _ => r
@@ -2011,29 +2173,35 @@ def goImplGo : List Frame → List Res → Res
     if (fits small (.and p q)).isSome then
       goImplGo todo (.done (key (goShort (fuel + 1) pos (.and p q))) :: rs)
     else
-      let cs := chain pos pos (.and p q) []
       have := chain_and_lt pos p q
-      goImplGo (visits fuel cs ++ .close pos cs.length :: todo) rs
+      goImplGo (chainFrames fuel pos (chain pos pos (.and p q) []) ++ todo) rs
   | .visit (fuel + 1) pos (.or p q) :: todo, rs =>
     if (fits small (.or p q)).isSome then
       goImplGo todo (.done (key (goShort (fuel + 1) pos (.or p q))) :: rs)
     else
-      let cs := chain (!pos) pos (.or p q) []
       have := chain_or_lt pos p q
-      goImplGo (visits fuel cs ++ .close (!pos) cs.length :: todo) rs
+      goImplGo (chainFrames fuel (!pos) (chain (!pos) pos (.or p q) []) ++ todo) rs
   | .visit (fuel + 1) pos (.iff p q) :: todo, rs =>
-    if (fitsExpanded expandLimit (.iff p q)).isSome then goImplGo todo (goImpl fuel pos (Formula.expandIff .not .and .or p q) :: rs)
-    else goImplGo (.visit fuel true p :: .visit fuel pos q :: .iff fuel pos :: todo) rs
-  | .iff fuel pos :: todo, r :: s :: rs =>
-    goImplGo todo (joinIffRes (fun c φ => goImpl fuel c φ) pos s.toF r.toF :: rs)
-  | .iff _ _ :: todo, rs => goImplGo todo rs
+    if expandable (.iff p q) then goImplGo todo (iffArmRes (goImpl fuel) pos p q :: rs)
+    else if isConst p then goImplGo (.visit fuel (constPos pos p) q :: todo) rs
+    else if isConst q then goImplGo (.visit fuel (constPos pos q) p :: todo) rs
+    else goImplGo (.visit fuel true p :: .iffL fuel pos q :: todo) rs
+  | .iffL fuel pos q :: todo, a :: rs =>
+    if isConst a.toF then goImplGo (.visit fuel (constPos pos a.toF) q :: todo) rs
+    else goImplGo (.visit fuel pos q :: .iffR a :: todo) rs
+  | .iffL _ _ _ :: todo, [] => goImplGo todo []
+  | .iffR a :: todo, b :: rs => goImplGo todo (iffCloseRes a b :: rs)
+  | .iffR _ :: todo, [] => goImplGo todo []
   | .close conj n :: todo, rs =>
     let (cs, rs) := popN n rs []
     goImplGo todo (chainImpl conj cs :: rs)
+  | .pick fuel conj cs :: todo, rs =>
+    let (xs, rs) := popN cs.length rs []
+    goImplGo todo (chainArm conj (goImpl fuel) cs xs :: rs)
 termination_by todo => (todo.map Frame.cost).sum
 decreasing_by
   all_goals simp_wf
-  all_goals simp only [visits_cost, Frame.cost, Kernel.Body.not.sizeOf_spec,
+  all_goals try simp only [chainFrames_cost, Frame.cost, Kernel.Body.not.sizeOf_spec,
     Kernel.Body.iff.sizeOf_spec] at *
   all_goals first | omega | exact Nat.mul_pos (by decide) (Formula.sizeOf_pos _)
 
@@ -2044,27 +2212,29 @@ theorem goImplGo_visit : ∀ (fuel : Nat) (pos : Bool) (φ : Formula) (todo : Li
     rw [goImplGo, goImpl]
   | fuel + 1, pos, .not p, todo, rs => by rw [goImplGo, goImplGo_visit fuel, goImpl]
   | fuel + 1, pos, .iff p q, todo, rs => by
-    rw [goImplGo, goImpl]
-    by_cases h : (fitsExpanded expandLimit (.iff p q)).isSome
+    rw [goImplGo, goImpl, iffArmRes]
+    by_cases h : expandable (.iff p q)
     · simp only [h, ↓reduceIte]
     · simp only [h, ↓reduceIte, Bool.false_eq_true]
-      rw [goImplGo_visit fuel, goImplGo_visit fuel, goImplGo]
+      unfold joinIffRes
+      by_cases hp : isConst p
+      · simp only [hp, ↓reduceIte]; rw [goImplGo_visit fuel]
+      by_cases hq : isConst q
+      · simp only [hp, hq, ↓reduceIte, Bool.false_eq_true]; rw [goImplGo_visit fuel]
+      simp only [hp, hq, ↓reduceIte, Bool.false_eq_true]
+      rw [goImplGo_visit fuel, goImplGo]
+      unfold iffOpenRes
+      by_cases ha : isConst (goImpl fuel true p).toF
+      · simp only [ha, ↓reduceIte]; rw [goImplGo_visit fuel]
+      · simp only [ha, ↓reduceIte, Bool.false_eq_true]; rw [goImplGo_visit fuel, goImplGo]
   | fuel + 1, pos, .and p q, todo, rs => by
     rw [goImplGo, goImpl]; split
     · rfl
-    · rw [visits_go fuel (goImplGo_visit fuel), goImplGo]
-      simp only [popN_eq, List.append_nil]
-      congr 2
-      · rw [List.take_left' (by simp), List.reverse_reverse]
-      · rw [List.drop_left' (by simp)]
+    · exact frames_go fuel (goImplGo_visit fuel) pos _ todo rs
   | fuel + 1, pos, .or p q, todo, rs => by
     rw [goImplGo, goImpl]; split
     · rfl
-    · rw [visits_go fuel (goImplGo_visit fuel), goImplGo]
-      simp only [popN_eq, List.append_nil]
-      congr 2
-      · rw [List.take_left' (by simp), List.reverse_reverse]
-      · rw [List.drop_left' (by simp)]
+    · exact frames_go fuel (goImplGo_visit fuel) (!pos) _ todo rs
 where
   visits_go (fuel : Nat)
       (ih : ∀ (pos : Bool) (φ : Formula) (todo : List Frame) (rs : List Res),
@@ -2076,6 +2246,21 @@ where
     | c :: cs, todo, rs => by
       simp only [visits, List.map_cons, List.cons_append, List.reverse_cons, List.append_assoc]
       rw [ih]; exact visits_go fuel ih cs todo _
+  frames_go (fuel : Nat)
+      (ih : ∀ (pos : Bool) (φ : Formula) (todo : List Frame) (rs : List Res),
+        goImplGo (.visit fuel pos φ :: todo) rs = goImplGo todo (goImpl fuel pos φ :: rs))
+      (conj : Bool) (cs : List (Bool × Formula)) (todo : List Frame) (rs : List Res) :
+      goImplGo (chainFrames fuel conj cs ++ todo) rs =
+        goImplGo todo (chainArm conj (goImpl fuel) cs (cs.map fun c => goImpl fuel c.1 c.2) :: rs) := by
+    rw [chainFrames, List.append_assoc, visits_go fuel ih, chainArm]
+    split
+    · rw [List.singleton_append, goImplGo]
+      simp only [popN_eq, List.append_nil]
+      rw [List.take_left' (by simp), List.reverse_reverse, List.drop_left' (by simp)]
+      simp only [chainArm, *, ↓reduceIte]
+    · rw [List.singleton_append, goImplGo]
+      simp only [popN_eq, List.append_nil]
+      rw [List.take_left' (by simp), List.reverse_reverse, List.drop_left' (by simp)]
 
 /-- `goImpl`, recursing natively with at most `k` calls pending, tail calls not counted, and
 handing the formulas beyond that to `goImplGo` (`goImplCut_eq`). -/
@@ -2089,14 +2274,13 @@ def goImplCut : Nat → Nat → Bool → @& Formula → Res
   | k + 1, fuel + 1, pos, .not p => goImplCut (k + 1) fuel (!pos) p
   | k + 1, fuel + 1, pos, .and p q =>
     if (fits small (.and p q)).isSome then .done (key (goShort (fuel + 1) pos (.and p q))) else
-    chainImpl pos ((chain pos pos (.and p q) []).map fun c => goImplCut k fuel c.1 c.2)
+    let cs := chain pos pos (.and p q) []
+    chainArm pos (goImplCut k fuel) cs (cs.map fun c => goImplCut k fuel c.1 c.2)
   | k + 1, fuel + 1, pos, .or p q =>
     if (fits small (.or p q)).isSome then .done (key (goShort (fuel + 1) pos (.or p q))) else
-    chainImpl (!pos) ((chain (!pos) pos (.or p q) []).map fun c => goImplCut k fuel c.1 c.2)
-  | k + 1, fuel + 1, pos, .iff p q =>
-    if (fitsExpanded expandLimit (.iff p q)).isSome then goImplCut k fuel pos (Formula.expandIff .not .and .or p q)
-    else joinIffRes (fun c φ => goImplCut k fuel c φ) pos (goImplCut k fuel true p).toF
-      (goImplCut k fuel pos q).toF
+    let cs := chain (!pos) pos (.or p q) []
+    chainArm (!pos) (goImplCut k fuel) cs (cs.map fun c => goImplCut k fuel c.1 c.2)
+  | k + 1, fuel + 1, pos, .iff p q => iffArmRes (goImplCut k fuel) pos p q
 
 theorem goImplCut_eq : ∀ (k fuel : Nat) (pos : Bool) (φ : Formula),
     goImplCut k fuel pos φ = goImpl fuel pos φ
@@ -2104,12 +2288,11 @@ theorem goImplCut_eq : ∀ (k fuel : Nat) (pos : Bool) (φ : Formula),
   | _ + 1, 0, _, _ | _ + 1, _ + 1, _, .atom _ _ | _ + 1, _ + 1, _, .tt
   | _ + 1, _ + 1, _, .ff => by rw [goImplCut, goImpl]
   | k + 1, fuel + 1, pos, .not p => by rw [goImplCut, goImpl, goImplCut_eq (k + 1) fuel]
-  | k + 1, fuel + 1, pos, .iff p q => by
+  | k + 1, fuel + 1, pos, .iff p q | k + 1, fuel + 1, pos, .and p q
+  | k + 1, fuel + 1, pos, .or p q => by
     rw [goImplCut, goImpl]
-    simp only [goImplCut_eq k fuel]
-  | k + 1, fuel + 1, pos, .and p q | k + 1, fuel + 1, pos, .or p q => by
-    rw [goImplCut, goImpl]
-    simp only [goImplCut_eq k fuel]
+    have : goImplCut k fuel = goImpl fuel := funext fun c => funext fun φ => goImplCut_eq k fuel c φ
+    simp only [this]
 
 /-- `goImpl` at bounded native stack (`goImpl_eq_goImplRun`). -/
 @[inline] def goImplRun (fuel : Nat) (pos : Bool) (φ : Formula) : Res := goImplCut 64 fuel pos φ
@@ -2492,15 +2675,87 @@ theorem chainImpl_spec (conj : Bool) (rs : List Res) (h : ∀ r ∈ rs, r.Good) 
     refine ⟨g, ?_⟩
     rw [ht, hc, St.col_empty, foldl_chainParts]
 
+theorem Res.keyOf_eq {r : Res} (h : r.Good) : r.keyOf = key r.toF := by
+  cases r with
+  | done k =>
+    simp only [Res.keyOf, Res.toF]
+    split
+    · rfl
+    · rename_i ha; exact h (by simpa using ha)
+  | pend conj s =>
+    simp only [Res.keyOf, Res.toF]
+    rw [St.outKey_good h.1 (St.out_good conj h), St.outKey_f]
+
+theorem iffCloseRes_spec {a b : Res} (ha : a.Good) (hb : b.Good) :
+    (iffCloseRes a b).Good ∧ (iffCloseRes a b).toF = iffClose a.toF b.toF := by
+  have hk : (⟨mixHash 23 (mixHash a.keyOf.h b.keyOf.h), .iff a.toF b.toF⟩ : Key) =
+      key (.iff a.toF b.toF) := by
+    rw [Res.keyOf_eq ha, Res.keyOf_eq hb]; rfl
+  unfold iffCloseRes iffClose
+  cases hf : b.toF <;> rw [hf] at hk
+  case tt => exact ⟨ha, rfl⟩
+  case ff => exact ⟨fun _ => rfl, rfl⟩
+  all_goals exact ⟨fun _ => hk, rfl⟩
+
+theorem iffOpenRes_spec (f : Bool → Formula → Res) (g : Bool → Formula → Formula)
+    (hf : ∀ c φ, (f c φ).Good ∧ (f c φ).toF = g c φ) (pos : Bool) (q : Formula) {a : Res}
+    (ha : a.Good) :
+    (iffOpenRes f pos q a).Good ∧ (iffOpenRes f pos q a).toF = iffOpen g pos q a.toF := by
+  have hc := iffCloseRes_spec ha (hf pos q).1
+  rw [(hf pos q).2] at hc
+  unfold iffOpenRes iffOpen
+  split
+  · exact hf _ _
+  · exact hc
+
 theorem joinIffRes_spec (f : Bool → Formula → Res) (g : Bool → Formula → Formula)
-    (hf : ∀ c φ, (f c φ).Good ∧ (f c φ).toF = g c φ) (pos : Bool) (a b : Formula) :
-    (joinIffRes f pos a b).Good ∧ (joinIffRes f pos a b).toF = joinIff g pos a b := by
+    (hf : ∀ c φ, (f c φ).Good ∧ (f c φ).toF = g c φ) (pos : Bool) (p q : Formula) :
+    (joinIffRes f pos p q).Good ∧ (joinIffRes f pos p q).toF = joinIff g pos p q := by
+  have ho := iffOpenRes_spec f g hf pos q (hf true p).1
+  rw [(hf true p).2] at ho
   unfold joinIffRes joinIff
-  by_cases h : (fitsExpanded expandLimit (.iff a b)).isSome
-  · simp only [h, ↓reduceIte]; exact hf _ _
-  · simp only [h, ↓reduceIte, Bool.false_eq_true]
-    have e : (fun φ => (f false φ).toF) = g false := funext fun φ => (hf false φ).2
-    exact ⟨fun _ => rfl, by rw [e]; rfl⟩
+  split
+  · exact hf _ _
+  split
+  · exact hf _ _
+  · exact ho
+
+theorem smallerRes_spec {a b : Res} (ha : a.Good) (hb : b.Good) :
+    (smallerRes a b).Good ∧ (smallerRes a b).toF = smaller a.toF b.toF := by
+  unfold smallerRes smaller
+  split <;> exact ⟨‹_›, rfl⟩
+
+theorem iffArmRes_spec (f : Bool → Formula → Res) (g : Bool → Formula → Formula)
+    (hf : ∀ c φ, (f c φ).Good ∧ (f c φ).toF = g c φ) (pos : Bool) (p q : Formula) :
+    (iffArmRes f pos p q).Good ∧ (iffArmRes f pos p q).toF = iffArm g pos p q := by
+  have hj := joinIffRes_spec f g hf pos p q
+  unfold iffArmRes iffArm
+  split
+  · have h₁ := smallerRes_spec hj.1 (hf pos (expand false (.iff p q))).1
+    have h₂ := smallerRes_spec h₁.1 (hf pos (expand true (.iff p q))).1
+    refine ⟨h₂.1, ?_⟩
+    rw [h₂.2, h₁.2, hj.2, (hf _ _).2, (hf _ _).2]
+  · exact hj
+
+theorem chainArm_spec (conj : Bool) (f : Bool → Formula → Res) (g : Bool → Formula → Formula)
+    (hf : ∀ c φ, (f c φ).Good ∧ (f c φ).toF = g c φ) (cs : List (Bool × Formula)) :
+    (chainArm conj f cs (cs.map fun c => f c.1 c.2)).Good ∧
+      (chainArm conj f cs (cs.map fun c => f c.1 c.2)).toF =
+        joinChain conj g cs (cs.map fun c => g c.1 c.2) := by
+  have hm : (cs.map fun c => f c.1 c.2).map Res.toF = cs.map fun c => g c.1 c.2 := by
+    rw [List.map_map]; exact List.map_congr_left fun c _ => (hf c.1 c.2).2
+  have he : (fun c φ => (f c φ).toF) = g := funext fun c => funext fun φ => (hf c φ).2
+  unfold chainArm
+  split
+  · exact ⟨fun _ => rfl, by rw [he, hm]; rfl⟩
+  · rename_i h
+    have hg : ∀ r ∈ cs.map (fun c => f c.1 c.2), r.Good := fun r hr => by
+      obtain ⟨c, -, rfl⟩ := List.mem_map.mp hr
+      exact (hf c.1 c.2).1
+    have he' : ∀ c φ, (f c φ).toF = g c φ := fun c φ => (hf c φ).2
+    refine ⟨(chainImpl_spec conj _ hg).1, ?_⟩
+    rw [(chainImpl_spec conj _ hg).2, chainParts, joinChain]
+    simp only [h, Bool.false_eq_true, ↓reduceIte, List.foldr_map, he']
 
 theorem goImpl_spec : ∀ (fuel : Nat) (pos : Bool) (φ : Formula),
     (goImpl fuel pos φ).Good ∧ (goImpl fuel pos φ).toF = go fuel pos φ
@@ -2512,41 +2767,19 @@ theorem goImpl_spec : ∀ (fuel : Nat) (pos : Bool) (φ : Formula),
     exact goImpl_spec fuel (!pos) p
   | fuel + 1, pos, .iff p q => by
     rw [goImpl, go]
-    by_cases h : (fitsExpanded expandLimit (.iff p q)).isSome
-    · simp only [h, ↓reduceIte]; exact goImpl_spec fuel pos _
-    · simp only [h, ↓reduceIte, Bool.false_eq_true]
-      rw [(goImpl_spec fuel true p).2, (goImpl_spec fuel pos q).2]
-      exact joinIffRes_spec _ _ (goImpl_spec fuel) _ _ _
+    exact iffArmRes_spec _ _ (goImpl_spec fuel) pos p q
   | fuel + 1, pos, .and p q => by
     rw [goImpl]
     split
     · exact ⟨fun _ => rfl, goShort_eq _ _ _⟩
     rw [go]
-    have hg : ∀ r ∈ (chain pos pos (.and p q) []).map (fun c => goImpl fuel c.1 c.2), r.Good :=
-      fun r hr => by
-        obtain ⟨c, -, rfl⟩ := List.mem_map.mp hr
-        exact (goImpl_spec fuel c.1 c.2).1
-    refine ⟨(chainImpl_spec pos _ hg).1, ?_⟩
-    rw [(chainImpl_spec pos _ hg).2, chainParts, List.foldr_map]
-    congr 1
-    apply congrArg (fun f => List.foldr f [] _)
-    funext c acc
-    rw [(goImpl_spec fuel c.1 c.2).2]
+    exact chainArm_spec pos _ _ (goImpl_spec fuel) _
   | fuel + 1, pos, .or p q => by
     rw [goImpl]
     split
     · exact ⟨fun _ => rfl, goShort_eq _ _ _⟩
     rw [go]
-    have hg : ∀ r ∈ (chain (!pos) pos (.or p q) []).map (fun c => goImpl fuel c.1 c.2),
-        r.Good := fun r hr => by
-      obtain ⟨c, -, rfl⟩ := List.mem_map.mp hr
-      exact (goImpl_spec fuel c.1 c.2).1
-    refine ⟨(chainImpl_spec (!pos) _ hg).1, ?_⟩
-    rw [(chainImpl_spec (!pos) _ hg).2, chainParts, List.foldr_map]
-    congr 1
-    apply congrArg (fun f => List.foldr f [] _)
-    funext c acc
-    rw [(goImpl_spec fuel c.1 c.2).2]
+    exact chainArm_spec (!pos) _ _ (goImpl_spec fuel) _
 
 @[csimp] theorem go_eq_goC : @go = @goC := by
   funext fuel pos φ
@@ -2557,12 +2790,9 @@ theorem goImpl_spec : ∀ (fuel : Nat) (pos : Bool) (φ : Formula),
 
 end Simplify
 
-/-- An equivalent formula in negation normal form with primitive atoms and
-merged sign conditions (see the module docstring). A biconditional is
-simplified as its expansion when that has at most `Simplify.expandLimit` nodes, otherwise
-through its simplified operands (`Simplify.joinIff`): it stays one node, a negation moving
-into its right operand, unless an operand is constant. -/
-def Formula.simplify (φ : Formula) : Formula :=
-  Simplify.go (Formula.nodeCount φ + Simplify.expandLimit) true φ
+/-- An equivalent formula in negation normal form, apart from biconditionals, with
+primitive atoms and merged sign conditions (see the module docstring). The fuel covers the
+depth of `φ` and the two levels an expansion of a biconditional adds. -/
+def Formula.simplify (φ : Formula) : Formula := Simplify.go (Formula.nodeCount φ + 2) true φ
 
 end Hex.VirtualSubst
