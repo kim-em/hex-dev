@@ -347,8 +347,9 @@ kernel; this frontend theorem must not introduce another chain algorithm.
 
 ## Failure, termination and completeness
 
-The public query has `Option` solely for mathematical invalidity: zero or
-nonsquarefree head, unordered endpoints or a finite root endpoint. Prove the
+The public `query` has `Option` solely for mathematical invalidity: zero or
+nonsquarefree head, unordered endpoints or a finite root endpoint;
+`queryRootSum` fails on the same conditions except nonsquarefreeness. Prove the
 guards equivalent to the semantic domain, including constant heads and zero
 query shortcuts. A false replay rejects the proposed certificate; it cannot
 establish absence of a mathematical query value.
