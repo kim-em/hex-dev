@@ -976,10 +976,13 @@ theorem Collection.realizeReconciledClaims {request : Request registry}
   exact collection.realizeClaimsWith model (model.lawfulReconciled request.inventory) packings
     claims checked ownerClaims ownerChecked
 
-/-- Completeness after an enlargement of an ordered gather, from any canonical
-predecessor model: claims checked in the enlarged target and owner claims hold
+/-- Completeness after an enlargement of an ordered gather, from the ordered
+canonical predecessor model (the reconciled case is
+`Enlargement.realizeReconciledClaims_model`): claims checked in the enlarged target and owner claims hold
 at the one reader of `Enlargement.realizeReplay_model`, which also satisfies
-every law of `Enlargement.ModelRealized`. -/
+every law of `Enlargement.ModelRealized`, reads every target parameter as
+positive, binds the target's levels and packing records, and realizes every
+owner (`Collection.OwnerRealized`). -/
 theorem Enlargement.realizeClaims_model {request : Request registry}
     {original : Collection base request}
     {following : base.Realization} {reference : Tower.Model (Context.ofBase base) K}
@@ -994,20 +997,27 @@ theorem Enlargement.realizeClaims_model {request : Request registry}
     (ownerChecked : ∀ index, Sample.check? (ownerClaims index) = some (owned index).sample) :
     ∃ read : result.collection.shared.input.context.Value → ℝ,
       ∃ domain : result.collection.shared.input.context.Value → Prop,
+      let target := result.collection.shared.input.context
       result.ModelRealized old values
         (reached.guards ++ (result.collection.carried ++ result.collection.owned owned))
         read domain ∧
+      (∀ a, target.origin.Parameter
+          (result.collection.shared.base_eq.symm ▸ following.infinitesimal) a →
+        domain a ∧ 0 < read a) ∧
+      target.origin.Bound read domain ∧ target.origin.Packed read domain packings ∧
       result.collection.Exported read domain ∧ result.collection.Selected read ∧
+      result.collection.OwnerRealized owned read domain ∧
       reached.Satisfied read domain ∧ (∀ claim ∈ claims, claim.Holds read) ∧
       ∀ index : Fin request.length, ∀ claim ∈ ownerClaims index,
         claim.Holds fun a =>
           read ((result.collection.shared.maps.get ⟨index.val, by simp [Request.owners]⟩).value a) := by
-  obtain ⟨read, domain, realized, -, -, -, exported, selected, owners, replays⟩ :=
+  obtain ⟨read, domain, realized, parameter, bound, packed, exported, selected, owners, replays⟩ :=
     result.realizeReplay_model old produced packings reached.replays owned values reached.guards
   have satisfied : reached.Satisfied read domain :=
     Sample.Obligations.satisfied_of
       (fun a guard => realized.additional a (List.mem_append_left _ guard)) replays
-  exact ⟨read, domain, realized, exported, selected, satisfied, Sample.holds claims checked realized.closed satisfied,
+  exact ⟨read, domain, realized, parameter, bound, packed, exported, selected, owners, satisfied,
+    Sample.holds claims checked realized.closed satisfied,
     result.collection.ownerHolds ownerClaims ownerChecked
       (fun index => realized.ownerClosed ⟨index.val, by simp [Request.owners]⟩) owners⟩
 
@@ -1029,21 +1039,28 @@ theorem Enlargement.realizeReconciledClaims_model {request : Request registry}
     (ownerChecked : ∀ index, Sample.check? (ownerClaims index) = some (owned index).sample) :
     ∃ read : result.collection.shared.input.context.Value → ℝ,
       ∃ domain : result.collection.shared.input.context.Value → Prop,
+      let target := result.collection.shared.input.context
       result.ModelRealized old values
         (reached.guards ++ (result.collection.carried ++ result.collection.owned owned))
         read domain ∧
+      (∀ a, target.origin.Parameter
+          (result.collection.shared.base_eq.symm ▸ following.infinitesimal) a →
+        domain a ∧ 0 < read a) ∧
+      target.origin.Bound read domain ∧ target.origin.Packed read domain packings ∧
       result.collection.Exported read domain ∧ result.collection.Selected read ∧
+      result.collection.OwnerRealized owned read domain ∧
       reached.Satisfied read domain ∧ (∀ claim ∈ claims, claim.Holds read) ∧
       ∀ index : Fin request.length, ∀ claim ∈ ownerClaims index,
         claim.Holds fun a =>
           read ((result.collection.shared.maps.get ⟨index.val, by simp [Request.owners]⟩).value a) := by
-  obtain ⟨read, domain, realized, -, -, -, exported, selected, owners, replays⟩ :=
+  obtain ⟨read, domain, realized, parameter, bound, packed, exported, selected, owners, replays⟩ :=
     result.realizeReconciledReplay_model old produced packings reached.replays owned values
       reached.guards
   have satisfied : reached.Satisfied read domain :=
     Sample.Obligations.satisfied_of
       (fun a guard => realized.additional a (List.mem_append_left _ guard)) replays
-  exact ⟨read, domain, realized, exported, selected, satisfied, Sample.holds claims checked realized.closed satisfied,
+  exact ⟨read, domain, realized, parameter, bound, packed, exported, selected, owners, satisfied,
+    Sample.holds claims checked realized.closed satisfied,
     result.collection.ownerHolds ownerClaims ownerChecked
       (fun index => realized.ownerClosed ⟨index.val, by simp [Request.owners]⟩) owners⟩
 

@@ -14,14 +14,15 @@ Declaration names below are the proved theorems, except where a paragraph
 says a requirement remains. Totality of the producers, under the premises each
 `_success` theorem states, and the native-union correspondence are proved.
 Nested realization is proved for the claims the nested checker accepts over
-an actual gather (`Tower.Live.Collection.realizeClaims`); extra packing records
-are optional and default to none. Over a compatible realized target base, the
+an actual gather (`Tower.Live.Collection.realizeClaims`); the target's extra packing records
+are an explicit argument (`Origin.Packings.none` supplies none), and owner-level
+records default to none. Over a compatible realized target base, the
 nested exporter succeeds exactly when every owner's claims hold
 (`Tower.Live.Nested.export?_isSome`, `exportReconciled?_isSome`). For a registered constant the caller supplies its real value,
 containment, relative transcendence and accessibility of its sign search.
-Transport of the full live dependency DAG, definitional agreement of order
-decisions and the ordinary-kernel replay route (`Replay.check_sound`,
-`Replay.checks` and the kernel-replay assembly paragraphs below) remain.
+Transport of the full live dependency DAG and the ordinary-kernel replay route (`Replay.check_sound`,
+`Replay.checks` and the kernel-replay assembly paragraphs below) are listed, with what closes
+them, in [`reports/deferrals/HexRealClosureTheory.md`](../../reports/deferrals/HexRealClosureTheory.md).
 Publication into a split companion
 requires target, dependency and managed-path integration separately.
 
@@ -53,8 +54,9 @@ an import of this family. Generic polynomial kernels consume ordinary total repr
 they do not import selected-root implementations.
 
 `Ambient` provides ordered algebraic real-closure existence and native fraction
-interpretation. Further planned modules are `Model`, `Correspondence`, `Split`, `Roots`, `Union`,
-`Specialize`, `Repr` and build-only `Tests`. The computational owner supplies
+interpretation. Every module is reachable from the umbrella through imports,
+except the `*Tests` modules and `ReprProviderData`, which form the build-only
+`HexRealClosureTheoryTests` library. The computational owner supplies
 executable total algorithms and result checkers. This companion proves
 representation-specific correspondence and discharges their semantic law
 packages; it does not replace executable operations with classical choices.
@@ -139,11 +141,15 @@ an ambient infinitesimal model or unconditional symbolic field instances.
 A valid algebraic level has a semantically nonzero squarefree polynomial
 `p` of positive degree and a descriptor binding its predecessor context,
 open interval (possibly infinite) and indexed derivative signs. Finite
-endpoints are root-free. The descriptor's denotation theorem is
+endpoints are root-free. The descriptor's denotation theorem,
+`Descriptor.existsUnique_root` (hex-sign-det-theory), is
 
 ```text
-Root.denote: ValidDescriptor p d → ∃! α : R, Selected (p.map ι) d α.
+∃! α : R, Selected (p.map ι) d α
 ```
+
+and `Tower.Root.denote` interprets a native root handle, a point or a
+descriptor-selected root, as its value (`Tower.Root.denote_selection`).
 
 `Selected` includes evaluation zero, strict interval membership and every
 specified derivative sign. Partial encodings require count-one evidence;
@@ -168,8 +174,11 @@ only predecessor operations and their established interpretation. Define
 `a ≈ b` by equal selected-root denotations and prove equivalence to the
 computational zero-sign-of-difference test (`Algebraic.Element.equal_spec`). A `Root.Laws`
 lemma may organize the proof but is not a core construction requirement.
-Construct `Value ctx` as the semantic quotient, then prove operation descent,
-executable equality and field/order laws. Do not assume a current-level field
+`Value ctx` is the carrier of `Context.field`, the selected values, with the
+inherited field and order. The semantic quotient of representatives by `≈` is a
+separate type, identified with `Context.field` by `Context.quotientEquiv`, and it
+carries the lifted dictionaries below. Prove operation descent to it, executable
+equality and field/order laws. Do not assume a current-level field
 instance to justify the operations used to construct it.
 
 Names are in `Hex.RealClosure.Algebraic` (one level over an interpreted
@@ -185,22 +194,27 @@ predecessor) and `Hex.RealClosure.Tower` (native towers).
 
 A reducible `K[X]/(p)` is not this field. At `p=(X-1)(X+1)`, `α=1`,
 `X-1` denotes zero despite its nonzero remainder. Prove executable quotient
-lifting, equality and the termination measures before installing total instances. Align the
-chosen Lean-core field/order dictionaries with Mathlib through evaluation.
-The raw representation has no core field instance, so the Mathlib instances
-on the semantic quotient are transferred through the proved bijection
-`Context.quotientEquiv`; the `quotient_*` lemmas prove that the executable
-operations and comparison agree with them propositionally. Order decisions on
-the quotient must also agree definitionally with executable comparison; that
-requirement remains. These instances are on the
+lifting, equality and the termination measures before installing total instances. At base
+levels, align the chosen Lean-core field/order dictionaries with Mathlib through evaluation.
+At algebraic levels the raw representation has no core field instance. There the Mathlib
+field and linear order on the semantic quotient (`Context.quotientField`,
+`Context.quotientOrder`) lift the packed `Element` arithmetic and comparison with
+`Quotient.lift` and `Quotient.lift₂`, decide `<` and `≤` by the lifted comparison and
+equality by the packed equality test, and build casts, scalar actions, powers, `min` and
+`max` from those operations, so their operations and decisions reduce on representatives
+to the packed operations and tests: `Context.quotient_add` through
+`Context.quotient_nat`, `Context.quotient_compare_mk`, `Context.quotient_le`,
+`Context.quotient_lt`, `Context.quotient_decidableLT`, `Context.quotient_decidableLE` and
+`Context.quotient_decidableEq` hold by `rfl`. Only their laws come from evaluation, which is
+injective on classes (`Context.quotientMap_injective`). These instances are on the
 semantic quotient, not the raw representation.
 The total inverse has `0⁻¹=0`; the checked nonzero inverse returns `none` exactly on zero.
 Rational-base ambient existence is discharged by `RealAlgebraicNumber`;
 real-base existence uses the shared `IsRealClosed ℝ` instance. Infinitesimal
-ambient existence is supplied by `Ambient.infinitesimal`. Descent and
-compatibility for the complete native coefficient tower remain separate
-obligations; this ambient existence theorem does not install field instances
-on selected-root syntax.
+ambient existence is supplied by `Ambient.infinitesimal`. That theorem gives
+ambient existence only: it installs no field instances on selected-root syntax,
+and gives neither descent nor compatibility for the complete native coefficient
+tower.
 Executable totality uses predecessor representation operations and the
 structural/size bounds in the execution contract. Real-constant search alone
 retains its erased progress premise. Semantic maps may be noncomputable;
@@ -255,9 +269,9 @@ and instantiation of shared polynomial correspondence are separately
 verifiable proof obligations. The generic division/gcd transfer lemmas need
 no injectivity; this companion discharges their zero-reflection and operation
 preservation premises. xgcd, derivative and Horner bridges must concern the
-existing algorithms. The rational slice can be proved in ℝ independently of
-the not-yet-available arbitrary-real-closed-field foundation, but cannot
-substitute for that foundation in the general tower theorems.
+existing algorithms. The rational slice can be proved in ℝ, but it does not
+substitute for the arbitrary-real-closed-field foundation in the general tower
+theorems.
 
 ## Splitting, transport and enlargement
 
@@ -690,9 +704,11 @@ There is no embedding of its full non-Archimedean field into `ℝ`.
 A sector certificate includes boundary order and completeness/adjacency:
 no nonzero member of `Q` has a root in the open cell. Zero polynomials retain
 zero sign. It records the sample's strict cell membership and all requested
-signs. `Sample.realize` (remaining; no declaration has this name; the cases
-delivered for `Sample.specialize` below cover samples over a native tower with a
-base realization, and the symbolic-parameter clause is open) concludes
+signs. `Sample.realize` (remaining; no declaration has this name; of the theorems
+listed under `Sample.specialize` below, `Specialize.realizeReplay` takes an ordered
+embedding into `ℝ` and a checked single-level replay, `Specialize.exists_nested_selected`
+a descriptor and sign evidence over `RationalFn (RationalFn ℝ)`, and the others a native
+tower with a base realization; none covers the symbolic-parameter clause) concludes
 
 ```text
 ∃ x : ℝ, a < x ∧ x < b ∧
@@ -793,7 +809,7 @@ replay, not merely an invertible submatrix.
 
 `Sample.specialize` (remaining; no declaration has this name, and the relative
 theorem below is not proved for arbitrary finite acyclic tower replays). The
-delivered cases are the count-one single-level `Specialize.realizeReplay`,
+existing theorems are the count-one single-level `Specialize.realizeReplay`,
 `Specialize.exists_nested_selected` for a checked selected root with
 `SelectedSigns` over `RationalFn (RationalFn ℝ)` (two successive infinitesimals),
 `Tower.Sample.realizeModel` for finite inventories and selected replays over a
@@ -832,7 +848,7 @@ fixed real-embedded base. `Realizes model Γ` means the supplied compatible
 ambient embeddings interpret each context and every recorded claim correctly.
 Input interpretation and lower checker laws are explicit hypotheses.
 
-Also prove `Sample.realizeReplay`. Acceptance of this finite syntactic replay,
+Also prove realization from base evidence alone: acceptance of this finite syntactic replay,
 together with its authenticated real base-coefficient evidence, implies the same
 real existential **without** a supplied `Realizes model Γ`. The proof derives
 whatever model, inventories and correspondence it needs from that evidence. It
@@ -846,7 +862,7 @@ coordinates. A consumer whose samples are `r±ε` or `±1/ε` over fixed real
 coefficients can instead check signs at the selected real root `r`, or leading
 coefficients, and apply `LocalSign`.
 
-`Sample.realizeReplay` is delivered over an actual native context `parent`
+`Sample.realizeReplay` is the native-context form: it is stated over an actual native context `parent`
 and `following : parent.origin.base.Realization`. Its accepted evidence is
 finitely many checked descriptors, `Sample.Frozen` packages (a descriptor,
 queries `qs` and `SelectedSigns d qs`) over `parent`, and packing records at
@@ -942,7 +958,8 @@ from the context's actual origin and provider history, returning an ordinary
 reader and its closed arithmetic domain without an ambient-model input
 premise. It constructs a symbolic ordered real-closed reference using
 `Ambient.ofField`; this is the relative realization route. Deriving its
-inputs from an accepted frozen replay is `Sample.realizeReplay` above.
+finite inventory from accepted frozen replays, over a supplied native context and base
+realization, is `Sample.realizeReplay` above.
 `Suffix.realize_values` states inherited-value preservation directly at the
 known suffix embedding; `Suffix.realize_packed` accepts the nominal base
 returned by the provider constructors. The `realValue_real`, `realValue_infinitesimal` and
@@ -998,20 +1015,24 @@ of the gather's canonical target model (`Shared.Model.realizeReplay`, through
 `Sample.realizeModel`), so it satisfies every owner law of `Shared.Realized`.
 It also binds the target's parameters, levels and packing records and realizes
 every refreshed descriptor (`Collection.Exported`). Pulled back through each
-owner's inclusion, it realizes that owner's original descriptors and submitted
+owner's inclusion, it realizes that owner's original frame descriptors and submitted
 selected-sign replays, with the owner's native signs and zero tests on their
 reached inventories (`Collection.OwnerRealized`). For every selected root in
 the request it reads the carried child generator as a root of the refreshed
 predecessor descriptor with its Thom signs (`Collection.Selected`, from
 `Model.read_root` on `selectionValues`). `Live.Enlargement.realizeReplay_model`
-gives the same laws after an enlargement from any canonical predecessor
+gives the same laws after an enlargement from the ordered canonical predecessor
 model, together with every law of `Enlargement.ModelRealized`: the
 predecessor pullback and its signs, fixed predecessor representatives of the
 provider coefficients, and a positive returned parameter.
 `Live.Enlargement.realizeReplay` is the first-enlargement form from a gather.
-`Collection.realizeReplayWith` and `Enlargement.realizeReplayWith` accept any
-lawful canonical model (`Shared.Model.Lawful`), so reconciled gathers use the
-same exporter through `Collection.realizeReconciledReplay` and
+`Collection.realizeReplayWith` gives the laws of `Collection.realizeReplay`
+(without `Enlargement.ModelRealized`) for any lawful canonical model
+(`Shared.Model.Lawful`). `Enlargement.realizeReplayWith` adds every law of
+`Enlargement.ModelRealized` for a lawful canonical model of the enlarged target
+whose parameter reads as the ambient infinitesimal and whose predecessor
+inclusion is aligned with the lifted predecessor model. Reconciled gathers use
+the same exporter through `Collection.realizeReconciledReplay` and
 `Enlargement.realizeReconciledReplay_model`.
 Owner obligations (`Request.Obligations`, a `Live.Reached` per request
 position: a `Sample.Obligations` of guards and selected-sign replays, and
@@ -1117,7 +1138,7 @@ retaining every prerequisite guard. No tactic integration is implemented here.
 
 Fixtures cited below as `KernelReplay.*` link to their sources. Those under
 [`conformance/KernelReplay/`](../../conformance/KernelReplay) build with the
-conformance suite; the others are retained at revision `50b0c538e`.
+conformance suite; the others are at revision `50b0c538e`.
 
 `Algebraic.Packing` retains each original polynomial and its exact native
 packing, including canonical zero. The record binds the computed representative
@@ -1646,9 +1667,9 @@ field. `NativeChain.reconstructModels` supplies the demanded native records to
 staged dependency discovery before the ordinary-real reconstruction chooses its
 base interpretation and algebraic coordinates. This interface consumes a
 retained chain; normalization of arbitrarily interleaved live contexts and their
-shared dependencies is a separate input obligation. Multi-level `reconstruct`
-and model-based predecessor collection at positive depth are not yet exercised
-by the joint ordinary-real fixture.
+shared dependencies is a separate input obligation. The joint ordinary-real
+fixture does not exercise multi-level `reconstruct` or model-based predecessor
+collection at positive depth.
 
 The [`KernelReplay.NativeAssemblyStaged`](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/KernelReplay/NativeAssemblyStaged.lean) fixture extracts the actual
 selected extension `X − (ε + δ)` over two successive infinitesimals, with its
@@ -1721,21 +1742,19 @@ and opaque proof bodies,
 allowing only `propext`, `Classical.choice` and `Quot.sound` and rejecting the
 whole-field reference constructions. It also rejects declarations originating
 in [`KernelReplay.FrameOperand`](https://github.com/kim-em/hex-dev/blob/50b0c538e/experiments/KernelReplay/FrameOperand.lean), except its parametric constant constructor and
-proof auxiliaries. The complete fixed-fixture proof was validated locally
-against the source snapshot pinned in
-[`reports/real-closure-joint-replay.md`](../../reports/real-closure-joint-replay.md),
-which records the reproduction commands and the exact evidence scope. The
-`Guard*`, `Frame*` and `Native*` fixtures named in this section are not part of
-the current tree; their sources are retained at revision
+proof auxiliaries. The source snapshot of the complete fixed-fixture proof, its
+reproduction commands and the exact evidence scope are pinned in
+[`reports/real-closure-joint-replay.md`](../../reports/real-closure-joint-replay.md). The
+`Guard*`, `Frame*` and `Native*` fixtures named in this section are at revision
 [`50b0c538e`](https://github.com/kim-em/hex-dev/tree/50b0c538e/experiments/KernelReplay).
 The recursive exporter for arbitrary live collections and interleaved stages
 remains required.
 
-`NativeAssemblyStaged` and the `FrameDataProbe`, `FrameJoint`, `FrameOwners`,
-`FrameOperand` and `FrameFrontier` fixtures inspected the validated native
+The `NativeAssemblyStaged` and the `FrameDataProbe`, `FrameJoint`, `FrameOwners`,
+`FrameOperand` and `FrameFrontier` fixtures at that revision inspect the validated native
 producer result through an exact `import all HexSturm.Basic` allowlist entry
-and did not construct unchecked prepared domains. No current module has that access; public consumers retain
-the sealed constructor boundary.
+and construct no unchecked prepared domains. No module in this library has that access;
+public consumers retain the sealed constructor boundary.
 
 The [`KernelReplay.FiniteJoint.exists_joint`](../../conformance/KernelReplay/FiniteJoint.lean) fixture consumes the actual
 retained rational packing and cached-sign inventories for the nested positive
@@ -1857,8 +1876,8 @@ arguments merely to run the algebraic algorithms.
 
 For infinitesimal bases the semantic proofs require actual Tau Ceti ordered
 real-closure existence and univariate correctness. A Hahn field alone or a
-roadmap is not that proof. Core differential tests may run before these
-proofs land; their success must not be reported as proof completion.
+roadmap is not that proof. Success of the core differential tests is not
+reported as proof completion.
 
 Use computational Z3 fixtures (pinned version/command/input/output) for
 infinitesimal signs, selected roots and comparisons, and python-flint plus

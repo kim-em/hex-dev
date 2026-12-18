@@ -264,23 +264,27 @@ structure Reached (owner : Context registry) where
 abbrev Request.Obligations (request : Request registry) : Type :=
   (index : Fin request.length) → Reached (request.owners[index.val]'(by simp [Request.owners]))
 
-/-- Every owner guard, every coefficient reached by the owners' replays, and
-every value read by the level and packing laws of each owner's stored suffix,
-mapped into the target through each owner's retained inclusion. -/
+/-- Every owner guard, every coefficient reached by the owners' replays, every
+value read by the level and packing laws of each owner's stored suffix, and
+every coefficient reached by the replay of each owner's original frame
+descriptor, mapped into the target through each owner's retained inclusion. -/
 @[expose] def Collection.owned (collection : Collection base request)
     (obligations : request.Obligations) : List collection.shared.input.context.Value :=
   (List.finRange request.length).flatMap fun index =>
     ((obligations index).sample.inventory ++
-        (request.owners[index.val]'(by simp [Request.owners])).origin.levels
-          (obligations index).packings).map
+        ((request.owners[index.val]'(by simp [Request.owners])).origin.levels
+            (obligations index).packings ++
+          (request.frame index).descriptors.flatMap Sample.descriptorInventory)).map
       (collection.shared.maps.get ⟨index.val, by simp [Request.owners]⟩).value
 
 /-- Pulled back through each owner's retained inclusion, the reader agrees with
 that owner's native signs and zero tests on its guards and on the reached
-inventory of each of its replays, and realizes every replay; and it binds every
+inventory of each of its replays, and realizes every replay; it binds every
 selected level of the owner's stored suffix and every packing record at it:
 each level's generator is read as a root of that level's descriptor
-(`Origin.Bound`, `Origin.Packed`). -/
+(`Origin.Bound`, `Origin.Packed`); and it agrees with the owner's native signs
+and zero tests on the reached inventory of every original descriptor of the
+owner's request frame, and realizes that descriptor. -/
 @[expose] def Collection.OwnerRealized (collection : Collection base request)
     (obligations : request.Obligations) (read : collection.shared.input.context.Value → ℝ)
     (domain : collection.shared.input.context.Value → Prop) : Prop :=
@@ -291,7 +295,13 @@ each level's generator is read as a root of that level's descriptor
         (fun a => domain (inclusion.value a)) ∧
       origin.Bound (fun a => read (inclusion.value a)) (fun a => domain (inclusion.value a)) ∧
       origin.Packed (fun a => read (inclusion.value a)) (fun a => domain (inclusion.value a))
-        (obligations index).packings
+        (obligations index).packings ∧
+      ∀ d ∈ (request.frame index).descriptors,
+        Transport.Inventory.Agreement (fun a => read (inclusion.value a))
+            (fun a => domain (inclusion.value a))
+            (request.owners[index.val]'(by simp [Request.owners])).sign
+            (fun x : ℝ => (SignType.sign x : Int)) (Sample.descriptorInventory d) ∧
+          Sample.DescriptorRealized d (fun a => read (inclusion.value a))
 
 /-- Agreement with the native target signs on `owned` at an interpretation of
 any canonical shared model satisfies every owner's obligations. -/
@@ -320,7 +330,8 @@ theorem Collection.ownerRealized (collection : Collection base request)
     exact model.owner_closed interpretation owner
   have owned := model.owner_agreement interpretation owner
     ((obligations index).sample.inventory ++
-      (request.owners[owner]).origin.levels (obligations index).packings)
+      ((request.owners[owner]).origin.levels (obligations index).packings ++
+        (request.frame index).descriptors.flatMap Sample.descriptorInventory))
     (agree.mono fun a inside => List.mem_flatMap.mpr ⟨index, List.mem_finRange index, inside⟩)
   have reads : model.ownerRead interpretation owner =
       fun a => model.target.read interpretation (collection.shared.value owner a) :=
@@ -328,13 +339,18 @@ theorem Collection.ownerRealized (collection : Collection base request)
   have domains : model.ownerDomain interpretation owner =
       fun a => model.target.domain interpretation (collection.shared.value owner a) :=
     funext fun a => propext (model.ownerDomain_iff interpretation owner a)
-  have levels := owned.mono fun _ inside => List.mem_append_right _ inside
+  have levels := owned.mono fun _ inside =>
+    List.mem_append_right _ (List.mem_append_left _ inside)
   rw [← reads, ← domains, model.ownerRead_eq, model.ownerDomain_eq] at levels
   have bound := reader.levels_packed (request.owners[owner]).origin (model.owners.get owner).1
     (model.canonicalOwners owner) (obligations index).packings _ levels
   rw [← model.ownerRead_eq, ← model.ownerDomain_eq, reads, domains] at bound
-  exact ⟨(obligations index).sample.satisfied closed
-    (owned.mono fun _ inside => List.mem_append_left _ inside), bound⟩
+  refine ⟨(obligations index).sample.satisfied closed
+    (owned.mono fun _ inside => List.mem_append_left _ inside), bound.1, bound.2,
+    fun d inside => ?_⟩
+  have described := owned.mono fun _ mem => List.mem_append_right _
+    (List.mem_append_right _ (List.mem_flatMap.mpr ⟨d, inside, mem⟩))
+  exact ⟨described, Sample.descriptor_realized d closed described⟩
 
 /-- Interleaved export of an actual live collection at a lawful canonical model
 of its shared target, ordered or reconciled. One ordinary reader on the shared

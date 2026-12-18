@@ -229,7 +229,7 @@ theorem export_holds {reg : BaseContext.Registry} {base : BaseContext.PackedCont
       (fun index => (Nested.check?_eq ownerChecked index).1)
   refine ⟨read, domain, final, fun index => ⟨owners index, (levels index).2.1, ?_⟩⟩
   rw [← (Nested.check?_eq ownerChecked index).2]
-  exact (levels index).2.2
+  exact (levels index).2.2.1
 
 /-- The fixture's carried-generator consumer: when the nested request contains
 a selected root's request, every packing record checked in the final context at

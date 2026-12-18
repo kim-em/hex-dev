@@ -180,7 +180,7 @@ variable {B : Type u} [Field B] [LinearOrder B]
 
 /-- Restrict a supplied real closed field to its relative algebraic union.
 The prescribed base embedding must preserve the source order. This produces
-the algebraic ambient needed by the planned base enlargement. -/
+the algebraic ambient needed by base enlargement. -/
 @[expose] noncomputable def ofUnion (R : Type u) [Field R] [LinearOrder R]
     [IsStrictOrderedRing R] [IsRealClosed R] [Algebra B R]
     (ordered : StrictMono (algebraMap B R)) : Ambient B where
