@@ -657,7 +657,9 @@ and before each output coefficient of a Graeffe step (`graeffeM`).
 `TaylorShift.computeM`, then runs the Newton–Kantorovich half of `certify?`
 (`certifyNkM?`) and its Pellet half (`certifyWideM?`). The Pellet half ticks
 before each count of the soft candidate search and of the exact fallback, and
-computes a recentred candidate's shift through `computeM`. `certifyAtomM?`
+computes a recentred candidate's shift through `computeM`. Exact Pellet
+comparisons (`TaylorShift.witnessCheckM`, through `pelletAtM`) tick before each
+term of the comparison sum. `certifyAtomM?`
 computes the Taylor shift through `taylorM`, which ticks before each
 synthetic-division pass. It also decides the soft Pellet witness through
 `TaylorShift.softWitnessCheckM`, which ticks before each Taylor ball, each
@@ -665,7 +667,6 @@ working precision, each Graeffe level and each term of a Pellet comparison.
 
 Each of the following runs to completion with no tick inside it:
 - one Newton–Kantorovich witness check (`TaylorShift.nkWitnessCheck`);
-- one exact Pellet count (`certifyPelletExactAt?`);
 - `refineFastAtom?`;
 - the deep-square soft and exact `T₀` tests;
 - the computation of one coefficient of one Taylor ball.

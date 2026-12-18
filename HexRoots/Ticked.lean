@@ -248,6 +248,35 @@ synthetic-division pass. -/
     else pure ⟨false, by rw [a.2] at ha; rw [b.2] at hb; simp [softPelletThree, ha, hb]⟩
   else pure ⟨false, by rw [a.2] at ha; simp [softPelletThree, ha]⟩
 
+/-- `pelletAt` with `tick` before each coefficient's term of the comparison sum. -/
+@[expose] def pelletAtM (tick : m Unit) (cs : Array GaussDyadic) (k : Nat) (rlo rhi : Dyadic) :
+    m {b : Bool // b = pelletAt cs k rlo rhi} :=
+  if hk : k < cs.size then do
+    let rhs ← Ticked.listFoldl tick
+      (fun (acc : Dyadic × Dyadic) i =>
+        ((if i = k then acc.1 else acc.1 + GaussDyadic.hi (cs.getD i (0, 0)) * acc.2),
+          acc.2 * rhi))
+      (List.range cs.size) ((0 : Dyadic), (1 : Dyadic))
+    tick
+    pure ⟨decide (rhs.1.1 < GaussDyadic.lo (cs.getD k (0, 0)) * rlo ^ k), by
+      rw [pelletAt, ite_eq_left hk, rhs.2]⟩
+  else pure ⟨false, by rw [pelletAt, ite_eq_right hk]⟩
+
+/-- The exact three-radius `TaylorShift.witnessCheck` through `pelletAtM`. -/
+@[expose] def TaylorShift.witnessCheckM {p : ZPoly} (tick : m Unit) (s : DyadicSquare)
+    (shift : TaylorShift p s.center) (k : Nat) :
+    m {b : Bool // b = TaylorShift.witnessCheck s shift k} := do
+  let a ← pelletAtM tick shift.coeffs k s.radiusLo s.radiusHi
+  if ha : a.1 = true then do
+    let b ← pelletAtM tick shift.coeffs k (s.radiusLo <<< (1 : Int)) (s.radiusHi <<< (1 : Int))
+    if hb : b.1 = true then do
+      let c ← pelletAtM tick shift.coeffs k (s.radiusLo <<< (2 : Int)) (s.radiusHi <<< (2 : Int))
+      pure ⟨c.1, by
+        rw [a.2] at ha; rw [b.2] at hb; simp [TaylorShift.witnessCheck, ha, hb, c.2]⟩
+    else pure ⟨false, by
+      rw [a.2] at ha; rw [b.2] at hb; simp [TaylorShift.witnessCheck, ha, hb]⟩
+  else pure ⟨false, by rw [a.2] at ha; simp [TaylorShift.witnessCheck, ha]⟩
+
 /-- `softGraeffeLoop` with `tick` before each Graeffe level and through `graeffeM`. -/
 @[expose] def softGraeffeLoopM (tick : m Unit) (bits k : Nat) :
     (rounds : Nat) → (cs : Array CoeffBall) → (rs : SoftRadii) →
@@ -310,21 +339,22 @@ synthetic-division pass. -/
 @[expose] def TaylorShift.combinedWitnessCheckM {p : ZPoly} (tick : m Unit) (s : DyadicSquare)
     (shift : TaylorShift p s.center) (k : Nat) :
     m {b : Bool // b = shift.combinedWitnessCheck s k} :=
-  if h : s.prec < 32 then
-    if hw : TaylorShift.witnessCheck s shift k = true then
-      pure ⟨true, by simp [TaylorShift.combinedWitnessCheck, h, hw]⟩
+  if h : s.prec < 32 then do
+    let e ← TaylorShift.witnessCheckM tick s shift k
+    if hw : e.1 = true then
+      pure ⟨true, by rw [e.2] at hw; simp [TaylorShift.combinedWitnessCheck, h, hw]⟩
     else do
       tick
       let r ← shift.softWitnessCheckM tick s k
-      pure ⟨r.1, by simp [TaylorShift.combinedWitnessCheck, h, hw, r.2]⟩
+      pure ⟨r.1, by rw [e.2] at hw; simp [TaylorShift.combinedWitnessCheck, h, hw, r.2]⟩
   else do
     let sw ← shift.softWitnessCheckM tick s k
     if hw : sw.1 = true then
       pure ⟨true, by rw [sw.2] at hw; simp [TaylorShift.combinedWitnessCheck, h, hw]⟩
     else do
       tick
-      pure ⟨TaylorShift.witnessCheck s shift k, by
-        rw [sw.2] at hw; simp [TaylorShift.combinedWitnessCheck, h, hw]⟩
+      let e ← TaylorShift.witnessCheckM tick s shift k
+      pure ⟨e.1, by rw [sw.2] at hw; simp [TaylorShift.combinedWitnessCheck, h, hw, e.2]⟩
 
 /-- `certifyAtom?` through `TaylorShift.computeM`, with a tick before each witness test. -/
 @[expose] def certifyAtomM? (tick : m Unit) (p : ZPoly) (s : DyadicSquare) :
@@ -458,6 +488,51 @@ namespace Component
       simp only [certifyPelletAtShift?, hk, h1, dite_true, dite_false, Bool.false_eq_true]⟩
   else pure ⟨none, by simp only [certifyPelletAtShift?, hk, dite_false]⟩
 
+/-- `certifyPelletExactAt?` through `TaylorShift.witnessCheckM` and `computeM`. -/
+@[expose] def certifyPelletExactAtM? (tick : m Unit) (p : ZPoly) (c : Component)
+    (shift : TaylorShift p (encSquare c.squares).center) (k : Nat) :
+    m {r : Option (Certified p) // r = certifyPelletExactAt? p c shift k} :=
+  if hk : 0 < k then do
+    let w ← TaylorShift.witnessCheckM tick (encSquare c.squares) shift k
+    if hw : w.1 = true then
+      have hw₀ : witnessCheck p (encSquare c.squares) k = true := by
+        rw [w.2] at hw; exact TaylorShift.witnessCheck_implies _ shift k hw
+      let cluster : DyadicRootCluster p := ⟨c.squares, k, hk, hw₀⟩
+      let base : Certified p :=
+        if hk1 : k = 1 then .atom (cluster.atomize hk1) else .cluster cluster
+      let s' := TaylorShift.newtonSquare (encSquare c.squares) shift k
+      if hins : (encSquare #[s']).discInside (encSquare c.squares) = true then do
+        let sh' ← TaylorShift.computeM tick p (encSquare #[s']).center
+        tick
+        let w' ← TaylorShift.witnessCheckM tick (encSquare #[s']) sh'.1 k
+        if hw' : w'.1 = true then
+          have hw₀' : witnessCheck p (encSquare #[s']) k = true := by
+            rw [w'.2] at hw'; exact TaylorShift.witnessCheck_implies _ sh'.1 k hw'
+          let cluster' : DyadicRootCluster p := ⟨#[s'], k, hk, hw₀'⟩
+          pure ⟨if hk1 : k = 1 then some (.atom (cluster'.atomize hk1))
+            else some (.cluster cluster'), by
+            have h1 := hw; rw [w.2] at h1
+            have h2 := hw'; rw [w'.2, sh'.2] at h2
+            simp only [s'] at hins h2
+            simp only [certifyPelletExactAt?, hk, h1, h2, hins, dite_true] <;> rfl⟩
+        else
+          pure ⟨some base, by
+            have h1 := hw; rw [w.2] at h1
+            have h2 := hw'; rw [w'.2, sh'.2] at h2
+            simp only [s'] at hins h2
+            simp only [certifyPelletExactAt?, hk, h1, h2, hins, dite_true, dite_false,
+              Bool.false_eq_true, base, cluster] <;> rfl⟩
+      else
+        pure ⟨some base, by
+          have h1 := hw; rw [w.2] at h1
+          simp only [s'] at hins
+          simp only [certifyPelletExactAt?, hk, h1, hins, dite_true, dite_false,
+            Bool.false_eq_true, base, cluster] <;> rfl⟩
+    else pure ⟨none, by
+      have h1 := hw; rw [w.2] at h1
+      simp only [certifyPelletExactAt?, hk, h1, dite_true, dite_false, Bool.false_eq_true]⟩
+  else pure ⟨none, by simp only [certifyPelletExactAt?, hk, dite_false]⟩
+
 /-- `certifyPelletExactList?` with `tick` before each count. -/
 @[expose] def certifyPelletExactListM? (tick : m Unit) (p : ZPoly) (c : Component)
     (shift : TaylorShift p (encSquare c.squares).center) :
@@ -465,11 +540,12 @@ namespace Component
   | [] => pure ⟨none, rfl⟩
   | k :: ks => do
     tick
-    match h : certifyPelletExactAt? p c shift k with
-    | some r => pure ⟨some r, by rw [certifyPelletExactList?, h]; rfl⟩
+    let r ← certifyPelletExactAtM? tick p c shift k
+    match h : r.1 with
+    | some x => pure ⟨some x, by rw [certifyPelletExactList?, ← r.2, h]; rfl⟩
     | none => do
-      let r ← certifyPelletExactListM? tick p c shift ks
-      pure ⟨r.1, by rw [certifyPelletExactList?, h, r.2]; rfl⟩
+      let r' ← certifyPelletExactListM? tick p c shift ks
+      pure ⟨r'.1, by rw [certifyPelletExactList?, ← r.2, h, r'.2]; rfl⟩
 
 /-- The soft stage of `certifyPelletListShift?`: its selected count, if any. -/
 theorem certifyPelletListShift?_soft {p : ZPoly} {c : Component}
