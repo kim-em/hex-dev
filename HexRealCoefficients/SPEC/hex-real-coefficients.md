@@ -35,8 +35,10 @@ c ::= rational literal | a.toReal | Real.sqrt c | c ^ (1 / n : ℝ)
 
 Here `a` is a closed `Hex.RealAlgebraicNumber` (including values built with
 `RealAlgebraicNumber.ofAlgebraic` and values of a `Hex.QAdjoin` field through
-`Coefficients.ofField`). The root degree `n` of `c ^ (1 / n : ℝ)` is a positive
-natural literal. The exponent `n` of `c ^ n` is a natural literal, under the
+`Coefficients.ofField`). The exponent of `c ^ (1 / n : ℝ)` is admitted closed
+rational arithmetic whose checked value is the reciprocal of a positive integer `n`
+within the root-degree guard (`Coefficients.rootDegree`), so `1 / 6 + 1 / 6`
+reads as `n = 3`. The exponent `n` of `c ^ n` is a natural literal, under the
 standard real power instance, whose type is `ℕ` up to reducible unfolding
 (`isNatExponent`): an exponent of type `Count` under `abbrev Count := ℕ` is
 admitted, and one whose type is an ordinary, not reducible, `def` equal to `ℕ`
@@ -55,11 +57,16 @@ Lean's division is total. No inverse is silently cleared from an inequality.
 ## Frontend
 
 `Reify.prepare` uses the shared reifier of
-[hex-real-formula](../../HexRealFormula/SPEC/hex-real-formula.md). Division by a
-closed coefficient is first rewritten to multiplication by its inverse. Each
-maximal closed subterm containing a non-rational constant becomes one
-parameter, so `Real.sqrt 2 + Real.sqrt 3` and `(4 - Real.pi)⁻¹` are single
-coordinates. When these coordinates fail, the registered-constant handler (see
+[hex-real-formula](../../HexRealFormula/SPEC/hex-real-formula.md). After
+constructor lowering, a quotient `a / b` that is not closed is rewritten
+syntactically: to `a * b⁻¹` when `b` contains a named source (a registered
+subject, `a.toReal`, `Real.sqrt`, a real power, `Real.pi` or `Real.exp`), and
+to `a * (1 / b)` otherwise; a closed quotient keeps its syntax. Coordinate
+collection then abstracts each maximal closed term that syntactically contains
+a named source as one parameter, including any quotient inside it, so
+`π + 1 / 2`, `Real.sqrt 2 + Real.sqrt 3` and `(4 - Real.pi)⁻¹` are single
+coordinates, and so is `Real.sqrt 4` although its value is rational; rational
+arithmetic outside those coordinates stays with the shared reifier. When these coordinates fail, the registered-constant handler (see
 [Registered closed constants](#registered-closed-constants)) retries once with
 *shared* registered subjects split, so every goal the maximal coordinates prove
 keeps that proof. A shared subject is an occurrence of a registered subject
@@ -90,9 +97,11 @@ the ordered divisor guards, and a kernel proof of
 
 The algebraic handler (`CommonTactic.lean`) proceeds as follows.
 
-1. **Authenticate each coordinate** as a selected real root: a defining
+1. **Authenticate each generator** as a selected real root: a defining
    polynomial with an isolating square whose replay fixes one embedding. A
-   polynomial equation alone does not choose a conjugate. `Real.sqrt c` and
+   polynomial equation alone does not choose a conjugate. Each final coordinate
+   is proved by evaluating its representation at the authenticated
+   generators. `Real.sqrt c` and
    `c ^ (1 / n : ℝ)` with `c ≥ 0` are identified with the nonnegative root of
    `X^n - c` from the power equation (`Real.rpow_inv_natCast_pow`) and
    nonnegativity. For `n > 1`, negative bases get no signed-root reading.
@@ -102,8 +111,10 @@ The algebraic handler (`CommonTactic.lean`) proceeds as follows.
    `rcf.algebraic.commonDegree` (default 64) bounds the product of the distinct
    generator degrees before this search, and a decline names that option.
    Coefficient interpretation keeps four *uninterruptible-evaluation guards*
-   (`Hex.RCF.RealCoefficients.EvalGuard`). Each declines the coefficient, and
-   the next method is tried, as for `(2 : ℝ) ^ (1 / 1000000 : ℝ)`:
+   (`Hex.RCF.RealCoefficients.EvalGuard`). Each ends the algebraic attempt with a
+   resource diagnostic naming the guard, as for `(2 : ℝ) ^ (1 / 1000000 : ℝ)`;
+   in automatic mode the umbrella `rcf` can then try another enabled,
+   applicable method:
    - a natural-power exponent or root degree above 64;
    - a coefficient tree of more than 100000 nodes;
    - a computed value above 262144 numerator and denominator bits: every
@@ -128,8 +139,17 @@ The algebraic handler (`CommonTactic.lean`) proceeds as follows.
 4. **Finite cell certificate.** Build a squarefree carrier over the field,
    isolate its real roots with Sturm–Tarski queries at dyadic endpoints, and
    record every atom's sign at every root and at a dyadic sample of every
-   sector. Signs of field elements come from enclosures of the selected
-   generator (`rcf.algebraic.maxDoublings` precision doublings).
+   sector. The search decides field-element signs by prepared Sturm–Tarski
+   queries on the authenticated generator interval. When
+   `rcf.algebraic.intervalSigns` is set (the default), each entry of the
+   replayed sign table carries exact Horner evidence on that interval where it
+   resolves the sign and a full query otherwise; the shared generator interval
+   takes at most `rcf.algebraic.signRefinements` checked refinement steps, and
+   the producer keeps the final refined interval only when its table has fewer
+   full queries than the original. When the
+   option is unset, every entry carries a full query. When the direct isolation
+   proposal fails, `rcf.algebraic.maxDoublings` bounds the fixed-field
+   carrier-root enclosure attempts, at precisions of 1, 2, 4, … bits.
 5. **Replay.** The kernel decides `FieldCells.check … = true`.
    `FieldCells.forall_formula` and `FieldCells.exists_formula` turn this into
    `∀ x, formula.toProp (valuation x)` or `∃ x, …` at the authenticated real
@@ -141,11 +161,16 @@ common defining polynomial: a native field instance is used only to produce
 the candidate. `Coefficients.prepare` returns the authenticated coordinates;
 their `build` produces a frozen certificate for either verdict, and `check`
 revalidates the source and divisor guards before replaying it, so a false
-certificate stays a diagnostic. The legacy fixed-field API
+certificate stays a diagnostic. The fixed-field API
 (`Coefficients.prepareField`, `Replay.check`, `Replay.check_sound`), which
-still requires common-polynomial irreducibility, and the packet interfaces (`CellReplay`,
-`CompleteReplay`, `SectionReplay`, `PointReplay`) expose the same checks to
-callers that build certificates themselves.
+requires common-polynomial irreducibility, and the packet interfaces expose
+checks to callers that build certificates themselves: `CellReplay` and
+`CompleteReplay` check the full cell decomposition, while `SectionReplay`
+checks one selected algebraic section and `PointReplay` one supplied point,
+so their accepted results give a witness or a counterexample at that section
+or point. These interfaces check nonvanishing of the supplied guard list; the
+caller inventories the original divisors and authenticates the supplied values
+against them.
 
 ```lean
 example : ∀ x : ℝ, x ^ 2 + (5 / 3 : ℝ) ^ (1 / 4 : ℝ) > 0 := by rcf
@@ -183,7 +208,8 @@ structure Registration (subject : ℝ) where
   containment : ∀ δ, 0 < δ → Contains (approximation δ) subject
 ```
 
-`@[rcf_constant]` registers a declaration of this type for a closed `subject`.
+`@[rcf_constant]` is a global attribute that registers a monomorphic declaration
+of this type for a closed `subject`.
 In `hex-dev`, `HexRealCoefficients.Pi` registers `Real.pi` with width at most
 any positive request `δ`, so its enclosures refine past any rational other than
 `π`; the tactic itself requests only its fixed ladder down to `2⁻⁶⁴`, which
@@ -203,11 +229,23 @@ procedure returns each literal and the containment proofs at those literals. The
 registration's subject and version, and the request `δ` it was built at;
 `Finite.check` replays it at that request.
 
-A square root `√q` of a rational `q` has no provider: its enclosure is
-rounded outward from the exact radicand by monotonicity (`Contains.sqrt`), on
-the dyadic grid of the request, so its proof checks two rational inequalities.
-Any other closed algebraic coefficient, such as `√(3 + √2)` or `2 ^ (1 / 3)`,
-has its enclosure proved by the exact frontend (`AlgebraicBounds.enclose`).
+Whole registered subjects are matched first. A root or reciprocal real power
+whose syntax passes rational-root admission and which the rational coefficient
+recognizer (`recognizeCoefficient`) reads as a rational, such as `√(1/9)` or
+`(8 : ℝ) ^ (1 / 3 : ℝ)`, is enclosed by that exact singleton, and its
+containment proof uses no provider. Any other square root `√q` of a rational
+`q` is rounded outward from the exact radicand by monotonicity
+(`Contains.sqrt`), on the dyadic grid of the request, so its proof checks two
+rational side conditions for the rounded endpoints. On both paths the claims of
+providers registered for matching subterms are still frozen as observations. A
+root over a general algebraic base is authenticated by the exact frontend
+below, which gives a strict interval even when its value is rational. Any other supported closed algebraic leaf, such as
+`√(3 + √2)` or `2 ^ (1 / 3)`, has its enclosure proved by the bounded exact
+frontend (`AlgebraicBounds.enclose`); the enclosure of an arithmetic expression of such
+leaves, such as `√2 + √3`, is generally composed from theirs by interval
+arithmetic, and a subtraction of matching operands
+(`Registration.sameSubject`), such as `√2 - √2`, is the zero singleton
+(`sub_self`).
 Source divisors inside a radicand remain guards of the original sentence, so
 `√(2 + 0 / (1 - 1))` is rejected as a zero divisor. The handler proves
 each such enclosure once per goal, at the finest request, and shares it with
@@ -251,8 +289,9 @@ coefficients: ring operations, natural powers with literal exponents (of type
 division by nonzero rational literals are expanded, and whole registered
 subjects are matched before descending. Each coefficient with a rational exact
 value (`AlgebraicBounds.rational?`) is replaced by it and zero terms are
-dropped; the comparison becomes `a - b - … ⋈ 0` by `ring` identities and the
-exact frontend's equalities. Only comparisons where some coefficient was
+dropped; the comparison becomes the reduced collected sum compared with
+zero, whose equality to `a - b` is proved by ring normalization and the exact
+frontend's coefficient equalities. Only comparisons where some coefficient was
 replaced are rewritten, and a target with an original divisor other than a
 rational literal (counting carrier divisions as above) is not rewritten, nor is
 a comparison dividing by a registered subject, so no guard is removed. The
@@ -324,13 +363,17 @@ radical's squarefree chain, so no request can certify those cells, singleton
 bounds included. The handler shows the repeated root on the signed remainder
 chain of the radical and its derivative at the current bounds: the elements up
 to one of positive degree have leading coefficients of known nonzero sign, and
-every coefficient of the next element is exactly zero, with at least one closed
-algebraic coefficient whose exact value is zero (`Relations.zero?`, which
-builds no proof and evaluates the algebraic coefficients without checking
-them). Zeros shown only by registered providers, such as singleton bounds, do
+every coefficient of the next element is exactly zero, coefficients already certified zero
+by their enclosures are accepted, and the others are shown zero by
+`Relations.zero?`: it groups each such coefficient's terms by monomials in the
+non-algebraic atoms, every group's algebraic coefficient must evaluate exactly
+to zero, and at least one such group must occur. It builds no proof of that
+zero, though its exact evaluation may authenticate a selected-root
+representation. Zeros shown only by registered providers, such as singleton bounds, do
 not stop the pass, though the same argument would apply. The tangent
-`x ^ 2 - 2 * √2 * π * x + 2 * π ^ 2` ends its chain in such a constant, so each
-pass stops after its first request; the failure reported for the pass is that
+`x ^ 2 - 2 * √2 * π * x + 2 * π ^ 2` ends its chain in such a constant (its
+`π²` coefficient vanishes through `(√2)² = 2`), so the extended pass, whose
+cell route it takes, stops after its first request; the failure reported for the pass is that
 request's. When every request fails with the maximal
 coordinates, the whole schedule is repeated once in an *extended pass*: shared
 registered subjects are split (see [Frontend](#frontend)), square roots of
@@ -345,17 +388,20 @@ of the first pass is reported.
 Enclosures prove strict signs (a positive lower or negative upper bound), and a
 zero sign only from a checked zero singleton, such as the root `√(π - 4)` of a
 nonpositive radicand bound. An interval that merely contains zero leaves the
-sign unresolved, so `π - π` needs an algebraic identity. If the enclosures leave
-a needed sign undetermined, the tactic fails with that diagnostic rather than
-reporting a false sentence. Registered constants combine with algebraic
-coefficients, whose enclosures come from `Contains.sqrt` or selected-root
-replay at the same request; `∃ x, x ^ 2 = π + √2 ∧ 2 < x ∧ x < 3` needs a
+sign unresolved, so `π - π` needs an algebraic identity. An undetermined sign never
+justifies a false verdict: if the enclosures leave a needed sign undetermined,
+the tactic fails, with the diagnostic of the failing route. Registered constants combine with algebraic
+coefficients, whose enclosures come from `Contains.sqrt` rounding at each
+request or from selected-root replay at the finest request, with a per-request
+fallback as above; `∃ x, x ^ 2 = π + √2 ∧ 2 < x ∧ x < 3` needs a
 request finer than `2⁻⁴` for `√2`. A square root whose radicand mentions a registered subject and is
 outside the exact algebraic syntax, such as `√π`, has no selected-field
-presentation. In the extended pass it is one more coordinate, enclosed from the
+presentation. In the extended pass it is enclosed from the
 radicand's bounds (`Contains.sqrt`), rounded outward to a dyadic grid of width
-at most a quarter of the request, finer when a positive radicand bound needs it; the identity
-`(√π) ^ 2 = π` is not used. As for exact-handler deferral, the goal's syntax
+at most a quarter of the request, finer when a positive radicand bound needs it;
+the identity `(√π) ^ 2 = π` is not used. It is a separate coordinate when
+coordinate collection reaches it alone; in `√π + 1` the coordinate is the whole
+sum, whose enclosure encloses `√π` recursively. As for exact-handler deferral, the goal's syntax
 decides, so a registered algebraic alias under a root keeps the exact algebraic
 route.
 
@@ -387,7 +433,9 @@ the replay evaluates the formula on each pair of cells that meet. A second
 merge walk lists these pairs, the cells of the common refinement, from left to
 right, comparing the next interval's upper endpoint with the next point. If
 bisection reaches a carrier root equal to a rational point, no split applies, the
-split's base certificate cannot be built, or `checkLinear` declines (its native
+split's base certificate construction returns a failure (a thrown work or
+resource error instead follows the enclosing attempt's retry and fallback
+rules), or `checkLinear` declines (its native
 preflight rejects the certificate or leaves a cell unresolved), the goal uses the
 carrier of all atoms; any failure of the split's kernel replay, true or false, is
 an ordinary failure, as above.
@@ -497,8 +545,10 @@ direct containment, a universal goal with no retained caller hypothesis whose
 body is a disjunction with linear atoms beside other atoms tries cells with a
 direct-containment fallback (described above); every
 other goal keeps direct containment, including a rational tangent such as `x ^ 2 ≥ 0`. Direct
-containment proves a universal quadratic only when nonlinear arithmetic finds
-the square, as in `∀ x, x ^ 2 + π > 0`, and cannot certify a double root. A
+containment runs `norm_num` and then `nlinarith` on the remaining goals, which
+proves `∀ x, x ^ 2 + π > 0`. It emits no root-isolation or multiplicity
+certificate, so it cannot certify a double root by isolation. For an equality witness it substitutes the
+witness, so `∃ x : ℝ, x = π ∧ (x - π) ^ 2 = 0` is proved at `x = π`. A
 failed search reports `rcf: supplied bounds did not establish the goal`. A witness that is a source coefficient is substituted
 exactly, so `x - π` at `x = π` is zero. A witness the bounds leave undecided is
 not refuted, since direct bounds may still prove it. Apart from that disjunction
@@ -542,8 +592,10 @@ not give this for ℚ(π, e)). Such hypotheses are not assumed.
 
 The towers of [hex-real-closure](../../HexRealClosure/SPEC/hex-real-closure.md)
 produce samples with positive infinitesimals. `Realization.exists_real` turns
-an accepted one-infinitesimal replay into an ordinary real witness for the
-whole source formula. Using such samples inside `rcf` is planned under
+an accepted one-infinitesimal replay and a true complete sign row of positive
+count into an ordinary real witness for the interpreted shared formula;
+transport to the original goal uses the checked source equivalence. Using such
+samples inside `rcf` is planned under
 [#10378](https://github.com/kim-em/hex-dev/issues/10378). Infinitesimals stay
 internal: a real existential is concluded only after the finite constraints
 at the sample are realized at an ordinary real point.
@@ -553,8 +605,12 @@ at the sample are realized at an ordinary real point.
 The real-coefficient support is the library `HexRealCoefficients`
 (`HexRealCoefficients/`, namespace `Hex.RCF.RealCoefficients`), which depends on
 `HexRCF` and is not imported by the `HexRCF` umbrella. Its dependencies are
-declared in `libraries.yml`. Reusable
-arithmetic, root isolation and sign determination stay in the Mathlib-free
-libraries HexRealAlgebraic, HexSturm, HexNumberField, HexOrderedFn and
-HexRealClosure, none of which depends on `HexRealCoefficients`.
+declared in `libraries.yml`. It uses the
+arithmetic, root isolation and sign determination of the Mathlib-free libraries
+HexRealAlgebraic, HexSturm, HexNumberField, HexOrderedFn and HexRealClosure,
+none of which depends on `HexRealCoefficients`. Isolation of the carrier roots
+over the fixed field from Sturm–Tarski query results (`FieldIsolate.fromQuery?`)
+and the assembly of the atom sign rows at those roots
+(`FieldRootSigns.Table.buildFrom`)
+belong to `HexRealCoefficients`.
 

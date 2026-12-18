@@ -237,7 +237,7 @@ run_meta do
       ``Hex.RCF.RealizationTests.formula, ``Hex.RCF.RealizationTests.sign] do
     seen ← auditData dataModule seen name
   for (name, markers) in #[(``Hex.RCF.RealCoefficients.Realization.exists_real,
-      #[``Hex.RealClosure.Specialize.realizeBelow,
+      #[``Hex.RealClosure.Specialize.exists_near,
         ``Hex.RCF.RealCoefficients.Samples.Row.eval_true]),
       (``Hex.RealClosure.Specialize.realizeBelow,
         #[``Hex.RealClosure.Specialize.realizeReplay])] do
