@@ -605,7 +605,7 @@ private meta def coordinates (source : Reify.Source) (leafSources : Array Expr)
           throwError "rcf: original divisor sign production failed"
         let some observed := table.lookup? value.value |
           throwError "rcf: original divisor sign is missing"
-        if observed == 0 then throwError "rcf: original closed divisor is zero"
+        if observed == 0 then throwError Hex.RCF.Reify.zeroDivisor
         let table ← FieldLiteral.prepareSigns table
         let tableExpr ← FieldLiteral.signTableExpr pExpr rootExpr table
         let check ← mkAppM ``Field.checkSignTable

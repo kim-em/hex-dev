@@ -162,7 +162,7 @@ example (_impossible : False) : ∀ x : ℝ, x ^ 2 + realAlgebraic.toReal < 0 :=
 
 example (_impossible : False) : ∀ x : ℝ,
     x ^ 2 + 0 / (realAlgebraic.toReal - realAlgebraic.toReal) ≥ 0 := by
-  expect_certificate_error "rcf: original closed divisor is zero"
+  expect_certificate_error "rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf"
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 5000000 in

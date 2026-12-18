@@ -270,7 +270,7 @@ run_elab do
         pure (.error (← error.toMessageData.toString))
     if zeroTargets.contains target then
       match outcome with
-      | .error "rcf: original closed divisor is zero" => pure ()
+      | .error "rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf" => pure ()
       | .ok (.error (.unsupported _ "division by zero is unsupported")) => pure ()
       | _ => throwError "zero-divisor source did not fail with its guard diagnostic: {target}\n{match outcome with
           | .error message => m!"{message}"

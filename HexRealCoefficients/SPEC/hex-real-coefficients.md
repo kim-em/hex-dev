@@ -51,7 +51,8 @@ powers of `x` remain unsupported.
 
 Every division in the source, including one later cancelled or multiplied by
 zero, gives a guard `c ≠ 0` that must be proved before the goal is accepted.
-A zero divisor is refused (`rcf: original closed divisor is zero`) even though
+A zero divisor is refused (`rcf: original closed divisor is zero`, with a hint to
+rewrite it with `div_zero` or `inv_zero`) even though
 Lean's division is total. The refusal is this component's, and the univariate
 method's: the `rcf` front end follows Lean's total division, so another method,
 or the methods after purification, may prove the goal. A divisor is known to be zero when its

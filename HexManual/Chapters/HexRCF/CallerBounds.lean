@@ -204,7 +204,7 @@ example : ∀ x : ℝ,
       Real.sqrt (Real.sqrt 2) > 0 := by rcf
 end
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ,
     x ^ 2 + 0 / (Real.pi - Real.pi) ≥ 0 := by rcf
@@ -257,7 +257,7 @@ The supplied interval also cannot certify that `sin 1` is nonzero: a bound
 containing zero proves neither equality to zero nor a strict sign.
 
 ```lean
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ,
     x ^ 2 + 2 + Real.sin 1 +

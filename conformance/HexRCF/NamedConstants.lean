@@ -43,42 +43,42 @@ theorem exp_square : ∀ x : ℝ, x ^ 2 + Real.exp 1 > 2 := by rcf
 theorem exp_witness : ∃ x : ℝ, x = Real.exp 1 ∧ 2 < x ∧ x < 3 := by rcf
 theorem pi_inverse : ∀ x : ℝ, x ^ 2 + 1 / (4 - Real.pi) > 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + 0 / (Real.pi - Real.pi) ≥ 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ,
     x ^ 2 + (Real.pi - Real.pi) / (Real.pi - Real.pi) ≥ 0 := by rcf
 
 -- A zero divisor is refused, however it is zero: as a ring identity in `π`, through an exact
 -- algebraic value, in a real exponent, as an inverse, or as a cast rational beside `π`.
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + 1 / (Real.pi - (Real.pi + 1) + 1) ≥ 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + 1 / (Real.sqrt 2 * Real.sqrt 2 - 2) ≥ 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + Real.pi / (Real.sqrt 2 * Real.sqrt 2 - 2) ≥ 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + (2 : ℝ) ^ ((1 : ℝ) / 0) ≥ 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + (Real.pi - Real.pi)⁻¹ ≥ 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + Real.pi / ((1 / 0 : ℚ) : ℝ) ≥ 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + Real.pi + (0 : ℝ)⁻¹ ≥ 0 := by rcf
 
@@ -102,7 +102,7 @@ example : ∀ x : ℝ, x ^ 2 + x / (x - x) ≥ 0 := by rcf
     · exact Real.pi_lt_four.le
 
 -- An unresolved divisor does not hide a later zero one.
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + 1 / unknown + 1 / (Real.pi - Real.pi) ≥ 0 := by rcf
 
@@ -117,22 +117,22 @@ example : ∀ x : ℝ, x ^ 2 + 1 / unknown + 1 / (Real.pi - Real.pi) ≥ 0 := by
     unfold zed
     norm_num [Contains, zedBounds]
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + 1 / unknown + 1 / zed ≥ 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + 1 / Real.sqrt Real.pi + 1 / zed ≥ 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + 1 / zed + 1 / Real.sqrt Real.pi ≥ 0 := by rcf
 
 -- A division over a reducible alias of `ℝ`.
 abbrev AliasReal := ℝ
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + ((1 : AliasReal) / (0 : AliasReal)) ≥ 0 := by rcf
 

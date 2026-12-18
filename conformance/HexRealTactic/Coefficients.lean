@@ -256,7 +256,7 @@ example : ∀ x : ℝ, x ^ 2 + 1 / (Real.pi - Real.pi) ≥ 0 := by rcf
 
 /--
 error: rcf: no method proved the goal.
-  univariate  original closed divisor is zero
+  univariate  original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf
   not allowed by `methods`: psatz, virtual_subst, nra, cad
 -/
 #guard_msgs in
@@ -264,7 +264,7 @@ example : ∀ x : ℝ, x ^ 2 + ((1 / 0 : ℚ) : ℝ) ≥ 0 := by rcf (methods :=
 
 /--
 error: rcf: no method proved the goal.
-  univariate  original closed divisor is zero
+  univariate  original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf
   not allowed by `methods`: psatz, virtual_subst, nra, cad
 -/
 #guard_msgs in
@@ -272,7 +272,7 @@ example : ∀ x : ℝ, x ^ 2 + 1 / (0 : ℝ) ≥ 0 := by rcf (methods := [.rcf])
 
 /--
 error: rcf: no method proved the goal.
-  univariate  original closed divisor is zero
+  univariate  original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf
   not allowed by `methods`: psatz, virtual_subst, nra, cad
 -/
 #guard_msgs in
@@ -280,7 +280,7 @@ example : ∀ x : ℝ, x ^ 2 + 1 / (1 - 1 : ℝ) ≥ 0 := by rcf (methods := [.r
 
 /--
 error: rcf: no method proved the goal.
-  univariate  original closed divisor is zero
+  univariate  original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf
   not allowed by `methods`: psatz, virtual_subst, nra, cad
 -/
 #guard_msgs in
@@ -288,7 +288,7 @@ example : ∀ x : ℝ, x ^ 2 + (0 : ℝ)⁻¹ ≥ 0 := by rcf (methods := [.rcf]
 
 /--
 error: rcf: no method proved the goal.
-  univariate  original closed divisor is zero
+  univariate  original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf
   not allowed by `methods`: psatz, virtual_subst, nra, cad
 -/
 #guard_msgs in
@@ -296,7 +296,7 @@ example : ∀ x : ℝ, x ^ 2 + x / (1 - 1) ≥ 0 := by rcf (methods := [.rcf])
 
 /--
 error: rcf: no method proved the goal.
-  univariate  original closed divisor is zero
+  univariate  original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf
   not allowed by `methods`: psatz, virtual_subst, nra, cad
 -/
 #guard_msgs in
@@ -304,7 +304,7 @@ example : ∀ x : ℝ, x ^ 2 + Real.sqrt (2 + 0 / (1 - 1)) > 0 := by rcf (method
 
 /--
 error: rcf: no method proved the goal.
-  univariate  original closed divisor is zero
+  univariate  original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf
   not allowed by `methods`: psatz, virtual_subst, nra, cad
 -/
 #guard_msgs in
@@ -312,7 +312,7 @@ example : ∀ x : ℝ, x + (0 : ℝ)⁻¹ + Real.sqrt 2 > x := by rcf (methods :
 
 /--
 error: rcf: no method proved the goal.
-  univariate  original closed divisor is zero
+  univariate  original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf
   not allowed by `methods`: psatz, virtual_subst, nra, cad
 -/
 #guard_msgs in
@@ -320,7 +320,7 @@ example : ∀ x : ℝ, x ^ 2 + 0 * (1 / (0 : ℝ)) ≥ 0 := by rcf (methods := [
 
 /--
 error: rcf: no method proved the goal.
-  univariate  original closed divisor is zero
+  univariate  original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf
   not allowed by `methods`: psatz, virtual_subst, nra, cad
 -/
 #guard_msgs in
@@ -328,7 +328,7 @@ example : ∀ x : ℝ, x ^ 2 + 1 / ((1 / 0 : ℚ) : ℝ) ≥ 0 := by rcf (method
 
 /--
 error: rcf: no method proved the goal.
-  univariate  original closed divisor is zero
+  univariate  original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf
   not allowed by `methods`: psatz, virtual_subst, nra, cad
 -/
 #guard_msgs in
@@ -338,7 +338,7 @@ example : ∀ x : ℝ, x ^ 2 + 1 / (Real.pi - Real.pi) ≥ 0 := by rcf (methods 
 -- refusal is final: it is no retryable failure to separate the divisor from zero.
 /--
 error: rcf: no method proved the goal.
-  univariate     original closed divisor is zero
+  univariate     original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf
   psatz          not applicable: the goal is not polynomial: it contains Real.pi
   virtual_subst  not applicable: the goal is not polynomial: it contains Real.pi
   nra            not applicable: the goal is not polynomial: it contains Real.pi

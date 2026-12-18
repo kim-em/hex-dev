@@ -377,7 +377,9 @@ private meta def checkClosedBits (e : Expr) : MetaM Unit := do
     throwError "rcf: {closedName} exceeded: limit {maxClosedBits}, requested {requested}"
 
 /-- The diagnostic for a closed divisor of the source whose value is exactly zero. -/
-meta def zeroDivisor : String := "rcf: original closed divisor is zero"
+meta def zeroDivisor : String :=
+  "rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` " ++
+    "(Lean's x / 0 = 0) before calling rcf"
 
 /-- The exact rational value `norm_num` computes for a closed term of type `ℝ` or `ℚ`, if it
 computes one within the coefficient size and bit limits. The probe leaves no metavariable

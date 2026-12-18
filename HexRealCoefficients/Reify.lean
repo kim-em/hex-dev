@@ -568,7 +568,7 @@ private def prepareCore (registered : Array Expr) (original : Expr) (config : He
             (_inst := q(inferInstance))
           return (value, ← instantiateMVars proof)
         finally saved.restore : MetaM (Rat × Expr))
-      if value == 0 then throwError "rcf: original closed divisor is zero"
+      if value == 0 then throwError Hex.RCF.Reify.zeroDivisor
   let normalized ← normalize registered rationalized
   -- Metadata is kernel-transparent. Erase it once before inventory and
   -- substitution, so equivalent annotations share the same coordinate.

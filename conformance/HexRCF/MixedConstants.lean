@@ -69,7 +69,7 @@ theorem pi_negative_divisor : ∀ x : ℝ,
 theorem pi_cancelled : ∀ x : ℝ,
     x ^ 2 + Real.pi + 0 / (Real.pi - Real.sqrt 2) > 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ,
     x ^ 2 + Real.pi + 0 / (Real.sqrt 2 - Real.sqrt 2) > 0 := by rcf
@@ -79,7 +79,7 @@ sentence: the monotone root enclosure does not discharge it. -/
 theorem pi_rational_guard : ∀ x : ℝ,
     x ^ 2 + Real.pi - Real.sqrt (2 + 1 / (3 - 1)) > 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ,
     x ^ 2 + Real.pi - Real.sqrt (2 + 0 / (1 - 1)) > 0 := by rcf
@@ -111,32 +111,32 @@ theorem pi_guarded_root : ∀ x : ℝ,
 theorem pi_nested_divisor : ∀ x : ℝ,
     x ^ 2 + 1 / (Real.pi - Real.sqrt (Real.sqrt 2)) > 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ,
     x ^ 2 + Real.pi + Real.sqrt (0 / (Real.sqrt 2 - Real.sqrt 2)) > 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ,
     x ^ 2 + Real.pi + 0 * Real.sqrt (1 / (Real.sqrt 2 - Real.sqrt 2)) > 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x ∈ Set.Ioc (1 : ℝ) 0,
     x ^ 2 + Real.pi + Real.sqrt (0 / (Real.sqrt 2 - Real.sqrt 2)) > 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + Real.pi +
     0 * (3 + Real.sqrt 2 + 0 / (Real.sqrt 2 - Real.sqrt 2)) ^ (1 / 3 : ℝ) > 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x ∈ Set.Ioc (1 : ℝ) 0, x ^ 2 + Real.pi +
     (3 + Real.sqrt 2 + 0 / (Real.sqrt 2 - Real.sqrt 2)) ^ (1 / 3 : ℝ) > 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + Real.pi +
     0 * Real.rpow (3 + Real.sqrt 2 + 0 / (Real.sqrt 2 - Real.sqrt 2)) (1 / 3) > 0 := by rcf
@@ -152,7 +152,7 @@ set_option rcf.algebraic.commonDegree 2 in
 example : ∀ x : ℝ,
     x ^ 2 + Real.pi - Real.sqrt (Real.sqrt 2) > 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + Real.pi + 0 / (Real.sqrt 4 - 2) > 0 := by rcf
 
@@ -161,7 +161,7 @@ example : ∀ x : ℝ, x ^ 2 + Real.pi + 0 / (Real.sqrt 4 - 2) > 0 := by rcf
 example : ∀ x : ℝ,
     x ^ 2 + Real.pi + 0 / ((2 : ℝ) ^ (1 / 3 : ℝ) - CubeTwo.realAlgebraic.toReal) > 0 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x ∈ Set.Ioc (1 : ℝ) 0,
     x ^ 2 + Real.pi + 0 / (Real.sqrt 2 - Real.sqrt 2) > 0 := by rcf
@@ -373,7 +373,7 @@ run_elab do
   refuses (Finite.build nestedFalse)
   refuses (AlgebraicBounds.enclose
     q(Real.sqrt (0 / (Real.sqrt 2 - Real.sqrt 2))) (1 / 16))
-    (some "rcf: original closed divisor is zero")
+    (some "rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf")
   refuses (withOptions (CommonTactic.rcf.algebraic.commonDegree.set · 2)
     (AlgebraicBounds.enclose q(Real.sqrt (Real.sqrt 2)) (1 / 16)))
     (some "rcf: common-field degree (rcf.algebraic.commonDegree) exceeded: limit 2, consumed 2, requested 4")
