@@ -633,7 +633,8 @@ private def repeatedRoot {n : Nat} (bounds : Fin n → Bounds)
   let product := RepresentationCarrier.product (polys.map PolynomialBuild.query)
   let some radical := PolynomialRadical.build () product | return false
   let sign := fun q => (PolynomialBounds.sign? bounds q).getD 0
-  let chain := (← PolynomialBuild.chainM chainGuard chainTick sign radical.core 1).chain
+  let signM := fun q => return ((← PolynomialBounds.sign?M chainTick bounds q).getD 0)
+  let chain := (← PolynomialBuild.chainM chainGuard chainTick signM radical.core 1).chain
   let resolved := fun (p : DensePoly (PolynomialBounds.Poly n)) =>
     sign p.leadingCoeff != 0
   let some j := chain.findIdx? (!resolved ·) | return false

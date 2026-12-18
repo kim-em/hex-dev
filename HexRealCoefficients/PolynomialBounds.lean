@@ -44,4 +44,43 @@ it is the exact singleton zero. This function performs no refinement. -/
 @[expose] def sign? (bounds : Fin n → Bounds) (p : Poly n) : Option Int :=
   (enclose bounds p).exactSign?
 
+section Ticked
+
+variable {m : Type → Type} [Monad m]
+
+/-- `enclose` in a monad, running `tick` before each term and before each interval
+multiplication of its monomial (`Mono.prodM`). -/
+@[expose] def encloseM (tick : m Unit) (bounds : Fin n → Bounds) (p : Poly n) : m Bounds :=
+  p.termsList.foldlM (fun acc term => do
+    tick
+    let power ← Mono.prodM tick bounds term.1
+    pure (acc.add ((Bounds.singleton term.2).mul power)))
+    (Bounds.singleton 0)
+
+/-- With the trivial tick in `Id`, `encloseM` is `enclose`. -/
+theorem encloseM_id (bounds : Fin n → Bounds) (p : Poly n) :
+    Id.run (encloseM (pure ()) bounds p) = enclose bounds p := by
+  unfold encloseM enclose
+  generalize Bounds.singleton 0 = init
+  induction p.termsList generalizing init with
+  | nil => rfl
+  | cons t l ih =>
+    simp only [List.foldlM_cons, List.foldl_cons]
+    rw [← ih, ← Mono.prodM_id]
+    rfl
+
+/-- `sign?` in a monad (`encloseM`). -/
+@[expose] def sign?M (tick : m Unit) (bounds : Fin n → Bounds) (p : Poly n) :
+    m (Option Int) :=
+  return (← encloseM tick bounds p).exactSign?
+
+/-- With the trivial tick in `Id`, `sign?M` is `sign?`. -/
+theorem sign?M_id (bounds : Fin n → Bounds) (p : Poly n) :
+    Id.run (sign?M (pure ()) bounds p) = sign? bounds p := by
+  unfold sign?M sign?
+  rw [← encloseM_id]
+  rfl
+
+end Ticked
+
 end Hex.RCF.RealCoefficients.PolynomialBounds
