@@ -30,8 +30,10 @@ Over a prefix with irrational coordinates, the roots are selected from the
 real roots of an integer *eliminant*: the polynomial obtained from `p` by
 taking resultants with the minimal polynomial of each prefix coordinate,
 which vanishes at every root of the specialization. A candidate is discarded
-when interval evaluation of the specialization excludes zero, and kept only
-after an exact zero test. `realRoots`, which computes all complex roots of
+when interval evaluation of the specialization excludes zero. Over a single
+irrational coordinate the rest are decided by a gcd over its field; over two or
+more, interval exclusion is refined until as many remain as the specialization
+has distinct real roots, counted by signed subresultants. `realRoots`, which computes all complex roots of
 the specialization, remains the fallback when an elimination degenerates.
 -/
 
@@ -166,12 +168,6 @@ def realRoots (cs : Array RAN) : Array RAN :=
     | none => #[]
     | some rs => rs.map (·.root)
 
-/-- Horner evaluation of specialized coefficients at a point. -/
-def evalUni (cs : Array RAN) (x : RAN) : RAN :=
-  match x.toRat?, cs.mapM RealAlgebraicNumber.toRat? with
-  | some q, some qs => RealAlgebraicNumber.ofRat (qs.foldr (fun c acc => acc * q + c) 0)
-  | _, _ => cs.foldr (fun c acc => acc * x + c) 0
-
 /-! # Rational sample points -/
 
 /-- The simplest rational in the open interval `(lo, hi)` of nonnegative
@@ -298,6 +294,104 @@ def excludesZero (cs : Array RAN) (x : RAN) (prec : Int) : Bool :=
   let (lo, hi) := evalBounds (cs.map (ratBounds · prec)) (ratBounds x prec)
   decide (0 < lo) || decide (hi < 0)
 
+/-! # Counting the real roots of a specialization -/
+
+/-- Product of rational intervals. -/
+def boxMul (a b : Rat × Rat) : Rat × Rat :=
+  let ps := [a.1 * b.1, a.1 * b.2, a.2 * b.1, a.2 * b.2]
+  (ps.foldl min (a.1 * b.1), ps.foldl max (a.1 * b.1))
+
+/-- Rational enclosure of a polynomial of level at most `s.size` at the sample `s`, from
+enclosures of its coordinates at precision `prec`. -/
+def boxBounds (s : Array RAN) (p : Poly n) (prec : Int) : Rat × Rat :=
+  let bs := s.map (ratBounds · prec)
+  p.termsList.foldl (fun acc (m, c) =>
+    let mb := (List.range bs.size).foldl (fun b i =>
+      (List.range (m.toArray.getD i 0)).foldl (fun b _ => boxMul b bs[i]!) b)
+      ((c : Rat), (c : Rat))
+    (acc.1 + mb.1, acc.2 + mb.2)) (0, 0)
+
+/-- Sign of a polynomial of level at most `s.size` at the sample `s`: interval evaluation at
+doubling precision from 32 bits, ten times, running `tick` before each, then exact evaluation
+(`Sample.sign`), which also decides a zero. The exact evaluation is canonical arithmetic with no
+interruption point. -/
+def prefixSignM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN) (q : Poly n) :
+    m Int := do
+  let mut prec : Int := 32
+  for _ in [0:10] do
+    tick
+    let (lo, hi) := boxBounds s q prec
+    if decide (0 < lo) then return 1
+    if decide (hi < 0) then return -1
+    prec := 2 * prec
+  return Sample.sign s q
+
+/-- `prefixSignM` without interruption points. -/
+def prefixSign (s : Array RAN) (q : Poly n) : Int := Id.run (prefixSignM (pure ()) s q)
+
+/-- Generalized permanences minus variations of a sequence `a_p, …, a_0` with `a_p ≠ 0`, given
+by its signs, first entry `a_p`: over each pair of consecutive nonzero entries `a_i, a_j`
+(`i > j`, zeros between them), `ε_{i-j} · sign (a_i a_j)` when `i - j` is odd, and nothing
+when it is even, with `ε_m = (-1)^(m (m - 1) / 2)` (Basu, Pollack and Roy, *Algorithms in Real
+Algebraic Geometry*, Notation 4.30). -/
+def permanencesMinusVariations (as : List Int) : Int := Id.run do
+  let mut acc : Int := 0
+  let mut last : Option (Nat × Int) := none
+  for (a, idx) in as.zipIdx do
+    if a == 0 then continue
+    if let some (i, b) := last then
+      let m := idx - i
+      if m % 2 == 1 then
+        acc := acc + (if (m * (m - 1) / 2) % 2 == 0 then 1 else -1) * a * b
+    last := some (idx, a)
+  return acc
+
+/-- The number of distinct real roots of the specialization `cs` (not all zero) of `p` at `s`,
+in the next coordinate `x_k`. With `d` the degree of `cs` and `f` the terms of `p` of degree at
+most `d` in `x_k`, it is the generalized permanences minus variations of the signed principal
+subresultant coefficients of `f` and `∂f/∂x_k` at `s` (Basu, Pollack and Roy, Theorem 4.32,
+with the Cauchy index of `f'/f`). The `j`-th signed coefficient is `ε_{d-j}` times the
+classical one; the classical signs alone give wrong counts. Since `lc(f)` is `cs[d] ≠ 0` at
+`s`, the principal subresultant coefficients specialize to those of the specialization. The
+two leading entries are the leading coefficients of `f` and `f'`, of the sign of `cs[d]`; the
+others come from one Brown run (`pscsM`, running `tick` before each of its steps), with signs
+decided at the prefix by `prefixSignM`. Its exact fallback, `Sample.sign`, is canonical
+arithmetic with no interruption point. -/
+def specializationRootCountM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN)
+    (p : Poly n) (cs : Array RAN) : m Nat := do
+  let k := s.size
+  let d := (List.range cs.size).foldl (fun d j => if cs[j]! == 0 then d else j) 0
+  if d = 0 then return 0
+  let f : Poly n := MvPoly.ofTerms (p.termsList.filter fun (m, _) => m.toArray.getD k 0 ≤ d)
+  let pscs ← pscsM tick (Poly.toDense k f) (Poly.toDense k (Poly.derivIn k f))
+  let lc := cs[d]!.sign
+  let lower ← (List.range (d - 1)).reverse.mapM fun j => prefixSignM tick s (pscs.getD j 0)
+  let classical := lc :: lc :: lower
+  let signed := classical.zipIdx.map fun (a, i) => if (i * (i - 1) / 2) % 2 == 0 then a else -a
+  return (permanencesMinusVariations signed).toNat
+
+/-- `specializationRootCountM` without interruption points. -/
+def specializationRootCount (s : Array RAN) (p : Poly n) (cs : Array RAN) : Nat :=
+  Id.run (specializationRootCountM (pure ()) s p cs)
+
+/-- Of the candidates `xs`, those that are roots of the specialization `cs`: interval exclusion
+at doubling precision from 1024 bits, running `tick` before each round, until at most `count`
+remain. The caller supplies distinct candidates that include every real root of `cs`, and the
+exact number `count` of its distinct real roots. Then each round keeps every root, and a
+candidate that is not a root is excluded once the precision separates its value from zero, so
+the rounds end with exactly the roots. With a `count` that is too small, or repeated
+candidates, the rounds need not end; with one that is too large, or a missing root, the result
+need not be the root set. No exact evaluation at a candidate is made. -/
+def refineRootsM {m : Type → Type} [Monad m] (tick : m PUnit) (cs : Array RAN) (count : Nat)
+    (xs : Array RAN) : m (Array RAN) := do
+  let mut left := xs
+  let mut prec : Int := 1024
+  while count < left.size do
+    tick
+    left := left.filter fun x => !excludesZero cs x prec
+    prec := 2 * prec
+  return left
+
 /-! ## Exact selection over a single irrational coordinate -/
 
 /-- Rational enclosure of an element of `ℚ(γ)` from an enclosure of `γ`. -/
@@ -344,7 +438,8 @@ def fieldRoot? (sγ x : RAN) (f : DensePoly (QAdjoin sγ.toAlgebraic)) : Option 
 /-- Real roots of the specialization `cs` of `p` over `s`, selected from the
 real roots of the eliminant, or `none` if the elimination degenerated. With a
 single irrational prefix coordinate the zero test is a gcd over its field;
-otherwise it is exact canonical evaluation. -/
+otherwise the candidates are refined until they match the number of distinct real roots of the
+specialization (`refineRootsM`), with no exact evaluation at a candidate. -/
 def eliminantRoots (s : Array RAN) (p : Poly n) (cs : Array RAN) : Option (Array RAN) := do
   let r ← eliminant s p
   if r.coeffs.all (· == 0) then none
@@ -354,7 +449,7 @@ def eliminantRoots (s : Array RAN) (p : Poly n) (cs : Array RAN) : Option (Array
   | [i] =>
     let f := specializeField s i p
     candidates.filterM fun x => fieldRoot? s[i]! x f
-  | _ => return candidates.filter fun x => evalUni cs x == 0
+  | _ => return Id.run (refineRootsM (pure ()) cs (specializationRootCount s p cs) candidates)
 
 /-- Ticked twin of `eliminantRoots`, through `realRootsZM`. -/
 def eliminantRootsM {m : Type → Type} [Monad m] (tick : m PUnit)
@@ -369,7 +464,7 @@ def eliminantRootsM {m : Type → Type} [Monad m] (tick : m PUnit)
   | [i] =>
     let f := specializeField s i p
     pure (candidates.filterM fun x => fieldRoot? s[i]! x f)
-  | _ => pure (some (candidates.filter fun x => evalUni cs x == 0))
+  | _ => some <$> refineRootsM tick cs (← specializationRootCountM tick s p cs) candidates
 
 /-- Stack boundaries of polynomial `p` over the prefix `s`. -/
 def rootsOver (s : Array RAN) (p : Poly n) : Array RAN :=
