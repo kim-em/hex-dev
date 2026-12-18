@@ -35,9 +35,9 @@ witness is a Sturm count: the sign-variation difference of the Sturm
 chain of `p` evaluated at the two endpoints, which counts the roots in
 the interval exactly.
 
-Isolation runs two engines over the same output type — a fast Descartes
-search and a provably terminating Sturm search — and every emitted
-isolation carries a Sturm-count witness regardless of which engine found
+Two isolation engines share the same output type — the fast Descartes
+search, which is the default driver, and an independent Sturm search — and
+every emitted isolation carries a Sturm-count witness regardless of which engine found
 it. `ZPoly` values are evaluated at dyadic points by exact Horner
 arithmetic, so the sign of `p(x)` at a dyadic `x` is exact: no floats,
 no interval arithmetic, no error budget.

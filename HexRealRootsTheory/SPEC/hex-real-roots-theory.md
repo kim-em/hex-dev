@@ -565,8 +565,8 @@ Status and boundaries:
   factors, with sector inequalities on coefficient sequences.
 - **The driver's completeness depends on it.** `isolateRealRoots?_isSome`
   is a corollary; the soundness theorems and `isolateSturm?_isSome` are
-  proved without it. The conformance suite does not re-test it per
-  fixture.
+  proved without it. Conformance exercises the engine per fixture
+  through the default driver.
 - Like the Sturm slice, the sector/region/parity development is stated
   against `Polynomial ℝ`/`ℂ` with no `HexRealRoots` dependence, ready
   as a Mathlib contribution in its own right.

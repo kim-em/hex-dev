@@ -204,10 +204,10 @@ count equals the mathematically known real-root count `ZPoly.rootCount`, every
 interval brackets a real root, and the intervals are ordered and disjoint; and
 the Sturm engine's count agreement.
 
-The Descartes engine's per-fixture `some`/agreement stand-ins are retired: the
-companion theorem `HexRealRootsTheory.isolateDescartes?_isSome` now carries the
-claim that `ZPoly.isolateDescartes?` never returns `none` on nonzero square-free input, so
-re-testing it here is noise. The zero / non-square-free `ZPoly.isolateDescartes? =
+Separate per-fixture calls of `ZPoly.isolateDescartes?` are not needed: the
+default driver checked above is that engine, and the companion theorem
+`HexRealRootsTheory.isolateDescartes?_isSome` says it never returns `none` on
+nonzero square-free input. The zero / non-square-free `ZPoly.isolateDescartes? =
 none` rejections below stay: they test the engine's input-contract
 classification, not the termination theorem. -/
 

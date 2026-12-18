@@ -8,20 +8,21 @@ witness is a **Sturm count**: the sign-variation difference of the
 Sturm chain of `p` evaluated at the two endpoints, which counts the
 roots in the interval exactly.
 
-Isolation runs two engines over the same output type:
+Two isolation engines share the same output type:
 
 - a **Descartes search** (Collins-Akritas bisection: Descartes' rule
-  of signs applied to Möbius transforms of `p`), which is fast but
-  whose termination bound is not certified here, and
+  of signs applied to Möbius transforms of `p`), which is fast and is
+  the default driver `ZPoly.isolateRealRoots?`, and
 - a **Sturm search** (bisection on exact Sturm counts), which is
-  slower per node but provably terminates at a computable depth.
+  slower per node and is kept as an independent engine.
 
 Every emitted isolation carries a Sturm-count witness regardless of
 which engine found it, and every full output is checked against the
 exact total root count. The Descartes engine therefore contributes
-speed and no trust. The correctness and completeness theorems in
+speed and no trust. The correctness theorems in
 [hex-real-roots-theory](https://github.com/leanprover/hex-real-roots-theory) rest on Sturm
-counts alone.
+counts alone; the default driver's completeness rests on the Descartes
+engine's termination theorem `isolateDescartes?_isSome`.
 
 The companion library to [hex-roots](https://github.com/leanprover/hex-roots) (complex root
 isolation): the same conventions for dyadic data, exact witness
