@@ -934,6 +934,16 @@ partial def splitProof (bs : Array (Name × Expr × BinderInfo)) (p : Expr) : Sp
   modify fun s => { s with proofs := s.proofs.insert (p, bs.size) e }
   return e
 
+/-- Run `x`, a conjunct's dispatch, with `left` heartbeats (in Core's units, at least `1000`):
+the counter starts afresh, the elaborator's limit is `left`, and the `maxHeartbeats` option, which
+the kernel reads for the checks that methods run on auxiliary declarations, is `left / 1000`, or
+the option's value if that is lower and nonzero. -/
+def conjunctBudget {α : Type} (left : Nat) (x : TacticM α) : TacticM α := do
+  let option := maxHeartbeats.get (← getOptions)
+  let kernel := if option == 0 then left / 1000 else min option (left / 1000)
+  withOptions (maxHeartbeats.set · kernel) <|
+    withTheReader Core.Context (fun c => { c with maxHeartbeats := left }) (withCurrHeartbeats x)
+
 /-- Prove a goal `∀ x₁ … xₖ : ℝ, A₁ ∧ … ∧ Aₙ` by proving each `∀ x₁ … xₖ, Aᵢ` with `dispatch`,
 or return `false` if the goal has another shape. Conjuncts that are again such blocks are
 split too. The conjuncts' proofs are joined under the binders, so the kernel checks `n` small
@@ -974,24 +984,16 @@ def splitDispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
       let msg ← addMessageContext msg
       saved.restore
       throwError msg
-    let used := (← IO.getNumHeartbeats) - start
-    if limit != 0 && used ≥ limit then
-      fail m!"rcf: conjunct {i + 1} of {n} was not tried: the conjuncts before it used the \
-        goal's budget of maxHeartbeats {limit / 1000}.{← statement}"
+    -- What is left of the budget, which must be at least the kernel's unit of `1000`.
+    let left := limit - ((← IO.getNumHeartbeats) - start)
+    if limit != 0 && left < 1000 then
+      fail m!"rcf: conjunct {i + 1} of {n} was not tried: the split had used the goal's budget \
+        of maxHeartbeats {limit / 1000}.{← statement}"
     setGoals [leaf]
     let run := dispatch cfg stx hints
-    -- The remaining allowance is set for the elaborator and, as the `maxHeartbeats` option,
-    -- for the kernel checks that methods run on auxiliary declarations.
-    -- An option set below the elaborator's limit, by a tactic-level `set_option`, is kept.
-    let left := limit - used
-    let option := maxHeartbeats.get (← getOptions)
-    let kernel := if option == 0 then max 1 (left / 1000) else min option (max 1 (left / 1000))
     -- Heartbeat exhaustion outside the methods' attempts, as in dispatch's shape scan, is
     -- caught here too, so that the error names the conjunct. Interrupts propagate.
-    tryCatchRuntimeEx (if limit == 0 then run else
-        withOptions (maxHeartbeats.set · kernel) <|
-          withTheReader Core.Context (fun c => { c with maxHeartbeats := left })
-            (withCurrHeartbeats run))
+    tryCatchRuntimeEx (if limit == 0 then run else conjunctBudget left run)
       fun e => do
         if e.isInterrupt then throw e
         -- The head names how the conjunct's own report below ends: a false verdict that ended

@@ -1199,6 +1199,22 @@ example : True := by
         throwError "stage under 1234 (final {final}): {(max, option)}"
   trivial
 
+-- A conjunct of a split runs with what is left of the budget, for the elaborator and the
+-- kernel, and keeps a lower `maxHeartbeats` option set inside the proof.
+open Lean Elab Tactic in
+set_option maxHeartbeats 1234 in
+example : True := by
+  run_tac do
+    let before ← IO.getNumHeartbeats
+    let seen : TacticM (Nat × Nat × Bool) := do
+      let ctx ← readThe Core.Context
+      return (ctx.maxHeartbeats, maxHeartbeats.get (← getOptions), ctx.initHeartbeats ≥ before)
+    let left ← conjunctBudget 500000 seen
+    unless left == (500000, 500, true) do throwError "conjunct with 500000 left: {left}"
+    let lower ← withOptions (maxHeartbeats.set · 100) <| conjunctBudget 500000 seen
+    unless lower == (500000, 100, true) do throwError "under a lower option: {lower}"
+  trivial
+
 /-! ## Universal conjunctions
 
 `∀ x₁ … xₖ : ℝ, A₁ ∧ … ∧ Aₙ` is proved one conjunct at a time (#11902). -/
