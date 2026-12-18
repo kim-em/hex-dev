@@ -229,16 +229,23 @@ procedure returns each literal and the containment proofs at those literals. The
 registration's subject and version, and the request `δ` it was built at;
 `Finite.check` replays it at that request.
 
-Whole registered subjects are matched first. An admitted root or reciprocal
-real power that the exact frontend recognizes as a rational, such as
-`√(1/9)` or `(8 : ℝ) ^ (1 / 3 : ℝ)`, is enclosed by that exact singleton and
-needs no provider. Any other square root `√q` of a rational `q` is rounded
-outward from the exact radicand by monotonicity (`Contains.sqrt`), on the
-dyadic grid of the request, so its proof checks two rational side conditions
-for the rounded endpoints. Any other supported closed algebraic leaf, such as
+Whole registered subjects are matched first. A root or reciprocal real power
+whose syntax passes rational-root admission and which the rational coefficient
+recognizer (`recognizeCoefficient`) reads as a rational, such as `√(1/9)` or
+`(8 : ℝ) ^ (1 / 3 : ℝ)`, is enclosed by that exact singleton, and its
+containment proof uses no provider. Any other square root `√q` of a rational
+`q` is rounded outward from the exact radicand by monotonicity
+(`Contains.sqrt`), on the dyadic grid of the request, so its proof checks two
+rational side conditions for the rounded endpoints. On both paths the claims of
+providers registered for matching subterms are still frozen as observations. A
+root over a general algebraic base is authenticated by the exact frontend
+below, which gives a strict interval even when its value is rational. Any other supported closed algebraic leaf, such as
 `√(3 + √2)` or `2 ^ (1 / 3)`, has its enclosure proved by the bounded exact
 frontend (`AlgebraicBounds.enclose`); the enclosure of an arithmetic expression of such
-leaves, such as `√2 + √3`, is composed from theirs by interval arithmetic.
+leaves, such as `√2 + √3`, is generally composed from theirs by interval
+arithmetic, and a subtraction of matching operands
+(`Registration.sameSubject`), such as `√2 - √2`, is the zero singleton
+(`sub_self`).
 Source divisors inside a radicand remain guards of the original sentence, so
 `√(2 + 0 / (1 - 1))` is rejected as a zero divisor. The handler proves
 each such enclosure once per goal, at the finest request, and shares it with
