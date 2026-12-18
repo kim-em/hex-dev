@@ -1,0 +1,55 @@
+import HexReflect
+
+open Lean Meta Hex Hex.Reflect
+
+def intE : Expr := mkConst ``Int
+def lit (n : Nat) : MetaM Expr := mkAppOptM ``OfNat.ofNat #[intE, mkRawNatLit n, none]
+def add (a b : Expr) : MetaM Expr := mkAppM ``HAdd.hAdd #[a, b]
+def mul (a b : Expr) : MetaM Expr := mkAppM ``HMul.hMul #[a, b]
+def pow (a : Expr) (k : Nat) : MetaM Expr := mkAppM ``HPow.hPow #[a, mkNatLit k]
+
+def kcheck (lhs rhs : Expr) : MetaM String := do
+  let ty ← mkEq lhs rhs
+  let val ← mkEqRefl rhs
+  let t0 ← IO.monoNanosNow
+  try withoutModifyingEnv <| addDecl (.thmDecl { name := `probe.k, levelParams := [], type := ty, value := val })
+  catch _ => return "depth"
+  let t1 ← IO.monoNanosNow
+  return s!"{(t1 - t0) / 1000}"
+
+/-- A: core `Expr.toPoly r` (main's `normalize none`); B: this branch's `normalize none r`. -/
+def probe (tag : String) (input : Expr) (blocks : Nat) : MetaM Unit := do
+  match ← reflectRingBatch #[input] .grevlex { checkProofs := false } with
+  | .success batch _ =>
+    let some e := batch.entries[0]? | return
+    let r := e.reflected.expr
+    let rhs := toExpr (normalize none r)
+    let a := mkApp (mkConst ``Lean.Grind.CommRing.Expr.toPoly) (toExpr r)
+    let b := mkApp2 (mkConst ``Hex.Reflect.normalize) (mkApp (mkConst ``Option.none [.zero]) (mkConst ``Nat)) (toExpr r)
+    let mut as := #[]; let mut bs := #[]
+    for i in [0:blocks] do
+      if i % 2 == 0 then
+        as := as.push (← kcheck a rhs); bs := bs.push (← kcheck b rhs)
+      else
+        bs := bs.push (← kcheck b rhs); as := as.push (← kcheck a rhs)
+    IO.println s!"{tag} A(us)={as.toList} B(us)={bs.toList}"
+  | _ => IO.println s!"{tag} batch did not succeed"
+
+set_option Elab.async false
+set_option maxHeartbeats 0
+run_meta withLocalDeclsDND #[(`x, intE), (`y, intE)] fun xs => do
+  let x := xs[0]!; let y := xs[1]!
+  let one ← lit 1
+  let xp1 ← add x one
+  let xyp1 ← add (← add x y) one
+  let xy ← mul x y
+  let set := (← IO.getEnv "SET").getD "small"
+  let blocks := ((← IO.getEnv "B").bind String.toNat?).getD 6
+  let cases ← if set == "small" then
+      pure [("(x+1)^16", ← pow xp1 16), ("(x+1)^64", ← pow xp1 64), ("(x+y+1)^16", ← pow xyp1 16),
+        ("(x*y)^64", ← pow xy 64), ("(x*y)^256", ← pow xy 256)]
+    else if set == "big" then
+      pure [("(x+1)^256", ← pow xp1 256), ("(x+1)^350", ← pow xp1 350)]
+    else
+      pure [("(x+1)^400", ← pow xp1 400), ("(x*y)^1000", ← pow xy 1000)]
+  for (tag, e) in cases do probe tag e blocks

@@ -12,16 +12,18 @@ public section
 The uninterruptible-evaluation guard of symbolic reflection.
 
 Ring normalization (`Hex.Reflect.normalizeM`) polls `Core.checkSystem` at every
-term of every product and at every step of every power, so `maxHeartbeats` and
-cancellation stop it promptly. Every native call between two polls costs time
+term of every product and at every step of every power (a product by the base,
+or for a base with one term, which it squares, one bit of the exponent), so
+`maxHeartbeats` and cancellation stop it promptly. Every native call between two polls costs time
 proportional to operands that polled steps built, except a single bignum
 operation whose result is far larger than its syntax: one GMP call, which
 nothing can stop once it starts. The one dimension of a `Budget`,
 `coefficientBits`, is a named *uninterruptible-evaluation guard* (decision
 21(d), issue #11435): it bounds the size in bits of the result of one such
-operation before it runs, whether it is a power of a numeral literal in
-normalization or a rational that a consumer such as the real-formula reifier
-evaluates.
+operation before it runs. In normalization that is a power of a numeral
+literal, or the last product of squaring a one-term base, bounded by the power
+of its coefficient before the squaring starts; in a consumer such as the
+real-formula reifier, a rational that it evaluates.
 
 It is a limit on a single operation, not a running total: the session records
 the largest amount it has seen, and an operation above the limit is declined by

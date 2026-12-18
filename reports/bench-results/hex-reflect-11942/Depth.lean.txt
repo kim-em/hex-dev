@@ -1,0 +1,64 @@
+import HexReflect
+
+open Lean Meta Hex Hex.Reflect
+
+def ty (c : Nat) : Expr :=
+  if c == 0 then mkConst ``Int else mkApp2 (mkConst ``Hex.ZMod64) (mkNatLit c) (mkConst ``Hex.ZMod64.boundsTwo)
+def lit (t : Expr) (n : Nat) : MetaM Expr := mkAppOptM ``OfNat.ofNat #[t, mkRawNatLit n, none]
+def add (a b : Expr) : MetaM Expr := mkAppM ``HAdd.hAdd #[a, b]
+def mul (a b : Expr) : MetaM Expr := mkAppM ``HMul.hMul #[a, b]
+def pow (a : Expr) (k : Nat) : MetaM Expr := mkAppM ``HPow.hPow #[a, mkNatLit k]
+
+def withDepth (d : Nat) (x : MetaM α) : MetaM α :=
+  withOptions (maxRecDepth.set · d) <| withTheReader Core.Context (fun c => { c with maxRecDepth := d }) x
+
+def timeDecl (d : Nat) (name : Name) (type value : Expr) : MetaM String := do
+  let t0 ← IO.monoNanosNow
+  try
+    withDepth d <| withoutModifyingEnv <| addDecl (.thmDecl { name, levelParams := [], type, value })
+  catch ex =>
+    let m ← ex.toMessageData.toString
+    return if (m.splitOn "deep recursion").length > 1 then "depth" else s!"ERR {m.take 60}"
+  let t1 ← IO.monoNanosNow
+  return s!"{(t1 - t0) / 1000000}ms"
+
+/-- B: the real proof. A: kernel check of core's `Expr.toPoly`/`toPolyC` against the same normal form. -/
+def run1 (tag : String) (c : Nat) (xs : Array Expr) (input : Expr) (depths : List Nat) : MetaM Unit := do
+  match ← reflectRingBatch #[input] .grevlex { checkProofs := false } with
+  | .success batch _ =>
+    let some e := batch.entries[0]? | return
+    let ty ← mkForallFVars xs (← instantiateMVars (← inferType e.result.proof))
+    let val ← mkLambdaFVars xs (← instantiateMVars e.result.proof)
+    let r := e.reflected.expr
+    let charOpt : Option Nat := if c == 0 then none else some c
+    let poly := normalize charOpt r
+    let core := match charOpt with
+      | none => mkApp (mkConst ``Lean.Grind.CommRing.Expr.toPoly) (toExpr r)
+      | some c => mkApp2 (mkConst ``Lean.Grind.CommRing.Expr.toPolyC) (toExpr r) (mkNatLit c)
+    let aTy ← mkEq core (toExpr poly)
+    let aVal ← mkEqRefl (toExpr poly)
+    for d in depths do
+      let b ← timeDecl d `probe.b ty val
+      let a ← timeDecl d `probe.a aTy aVal
+      IO.println s!"{tag} depth={d} main(core normalize)={a} branch(full proof)={b}"
+  | _ => IO.println s!"{tag} batch did not succeed"
+
+set_option Elab.async false
+set_option maxHeartbeats 0
+run_meta do
+  let cases := ((← IO.getEnv "CASES").getD "").splitOn ";"
+  let depths := (((← IO.getEnv "DEPTHS").getD "512").splitOn ",").filterMap String.toNat?
+  for cs in cases do
+    match cs.splitOn ":" with
+    | [kind, cStr, nStr] =>
+      let c := cStr.toNat!; let n := nStr.toNat!
+      let t := ty c
+      withLocalDeclsDND #[(`x, t), (`y, t)] fun xs => do
+        let x := xs[0]!; let y := xs[1]!
+        let base ← match kind with
+          | "x+1" => add x (← lit t 1)
+          | "xy" => mul x y
+          | "x+y+1" => add (← add x y) (← lit t 1)
+          | _ => throwError "kind"
+        run1 s!"{kind}^{n} c={c}" c xs (← pow base n) depths
+    | _ => pure ()

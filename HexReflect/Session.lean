@@ -285,9 +285,9 @@ def ringOf (r : ReifiedRing) : m Arith.CommRing := do
 
 /-- The characteristic evidence conversion normalizes modulo: the ring's
 `IsCharP` evidence when the characteristic is positive, and none in
-characteristic `0`. Reducing modulo `0` changes no coefficient, and core's
-`Expr.toPolyC` reduces poorly in the kernel when coefficients are large, so
-characteristic `0` uses `Expr.toPoly`, which is sound in every commutative ring. -/
+characteristic `0`. Reducing modulo `0` changes no coefficient, and
+`toPolyC` reduces poorly in the kernel when coefficients are large, so
+characteristic `0` uses `toPoly`, which is sound in every commutative ring. -/
 def normalizingChar? (ring : Arith.CommRing) : Option (Expr × Nat) :=
   ring.charInst?.filter (·.2 != 0)
 
