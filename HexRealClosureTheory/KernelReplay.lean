@@ -23,9 +23,9 @@ public meta section
 
 Metaprograms that evaluate a Boolean computation over `Element` values by kernel reduction,
 discovering and supplying the facts it needs. `assemble` reduces an expression and returns either a
-kernel-checked Boolean equation or the stuck `Element.missing`, `Element.missingSign` or
-`Element.missingInverse` application that blocks it (`Outcome`), and throws on incomplete input or
-any other reduction result; `missingRedex` and `kernelMissing?` locate that application, and
+kernel-checked Boolean equation or the stuck `Element.missing`, `Element.missingPacking`,
+`Element.missingSign` or `Element.missingInverse` application that blocks it (`Outcome`), and
+throws on incomplete input or any other reduction result; `missingRedex` and `kernelMissing?` locate that application, and
 `request` turns it into a `Request` naming the context, polynomial and `EvidenceKind`. `collect` and
 `collectMany` repeat this, asking a supplier for each requested fact (`collectMany` first records a
 request whose context matches no inventory and stops with a missing outcome); `collect` returns a
@@ -44,13 +44,22 @@ inductive Outcome where
   | checked (value : Bool) (proof : Expr) (axioms : Array Name)
   | missing (application : Expr)
 
-/-- The demanded boundary distinguishes arithmetic packing from an input's
-cached sign and inverse equations. Suppliers retain the actual operand. -/
+/-- The demanded boundary: a scalar sign fact (`Element.missing`, from `Element.pack`), an
+original packing record (`Element.missingPacking`, from `Element.replayPack`), or an input's
+cached sign or inverse equation. Suppliers retain the actual operand. -/
 inductive EvidenceKind where
+  | scalar
   | coefficient
   | valueSign
   | inverse
   deriving BEq
+
+/-- The record type that answers a request of this kind. -/
+def EvidenceKind.record : EvidenceKind → Name
+  | .scalar => ``SignFact
+  | .coefficient => ``Packing
+  | .valueSign => ``ValueSign
+  | .inverse => ``InverseFact
 
 /-- The literal polynomial and immutable owner of a demanded record. Input
 sign and inverse requests retain the exact value, without repacking it. -/
@@ -72,7 +81,8 @@ def request (application : Expr) : MetaM Request := do
       #[value]
     let kind : EvidenceKind := if inverse then .inverse else .valueSign
     return { context := element.getAppArgs.back!, polynomial, kind, value := some value }
-  unless application.getAppFn.isConstOf ``Element.missing do
+  let packing := application.getAppFn.isConstOf ``Element.missingPacking
+  unless packing || application.getAppFn.isConstOf ``Element.missing do
     throwError "expected a missing coefficient fact"
   let type ← inferType application
   unless type.getAppFn.isConstOf ``Subtype && type.getAppArgs.size == 2 do
@@ -80,7 +90,8 @@ def request (application : Expr) : MetaM Request := do
   let element := type.getAppArgs[0]!
   unless element.getAppFn.isConstOf ``Element do
     throwError "unexpected algebraic element type"
-  return { context := element.getAppArgs.back!, polynomial := application.getAppArgs.back! }
+  let kind : EvidenceKind := if packing then .coefficient else .scalar
+  return { context := element.getAppArgs.back!, polynomial := application.getAppArgs.back!, kind }
 
 private initialize auditedConstants : EnvExtension (PHashMap Name (Array Name)) ←
   registerEnvExtension (pure {}) (asyncMode := .local)
@@ -273,6 +284,7 @@ partial def missingRedex (expression : Expr) : MetaM (Option Expr) :=
     let expression ← withOptions (fun options => smartUnfolding.set options false) do
       withTransparency .all (whnf expression)
     if expression.getAppFn.isConstOf ``Element.missing ||
+        expression.getAppFn.isConstOf ``Element.missingPacking ||
         expression.getAppFn.isConstOf ``Element.missingSign ||
         expression.getAppFn.isConstOf ``Element.missingInverse then
       -- Authenticate the actual polynomial key or stored operand only after
@@ -326,8 +338,8 @@ partial def kernelMissing? (expression : Expr) : MetaM (Option Expr) := withIncR
     match expression.getAppFn with
     | .proj _ _ value => kernelMissing? value
     | .const name _ =>
-      if name == ``Element.missing || name == ``Element.missingSign ||
-          name == ``Element.missingInverse then
+      if name == ``Element.missing || name == ``Element.missingPacking ||
+          name == ``Element.missingSign || name == ``Element.missingInverse then
         return some expression
       let .recInfo recursor ← getConstInfo name | return none
       let some major := expression.getAppArgs[recursor.getMajorIdx]? | return none
@@ -486,9 +498,10 @@ certificates; replay instead supplies only recorded certificates. Every returned
 fact is kernel checked and can enter only a list with its exact evidence type. Original-packing programs use `Element.replayPack` throughout
 the recorded operations; the returned inventories retain initial records as
 well as every collected raw request, including constant and zero packing.
-Stored-value and inverse requests retain their boundary kind and operand.
-Legacy coefficient requests cover scalar or packing programs according to the
-consumer's typed inventory and retain their original polynomial key.
+Scalar-sign and original-packing misses stop at different opaque boundaries and
+are requested with different kinds, each retaining its original polynomial key.
+Stored-value and inverse requests retain their boundary kind and operand. A
+supplied record enters an inventory only when its kind and owner match the request.
 Fuel bounds irrelevant evidence. This function does not reconstruct contexts. -/
 def collectMany (fuel : Nat) (program : Expr) (initial : Array Inventory)
     (context : Simp.Context) (supply : Request → Array Inventory → MetaM (Option Expr)) :
@@ -529,16 +542,22 @@ where
         let some fact ← supply needed inventories
           | return ⟨inventories, outcome, requests⟩
         let type ← checkFact fact
+        let expected := needed.kind.record
+        unless type.getAppFn.isConstOf expected do
+          let short (name : Name) : String := match name with
+            | .str _ last => last
+            | _ => name.toString
+          throwError "supplied record has kind {short type.getAppFn.constName!}; \
+            the request needs {short expected}"
+        unless ← isDefEq type.getAppArgs.back! needed.context do
+          throwError "supplied record belongs to a different owner"
         let mut selected := none
         for i in candidates do
           if ← isDefEq type types[i]! then
             selected := some i
             break
         let some slot := selected
-          | if ← isDefEq type.getAppArgs.back! needed.context then
-              throwError "supplied fact belongs to a different inventory kind"
-            else
-              throwError "supplied fact belongs to a different coefficient context"
+          | throwError "no inventory of the requested kind for this owner"
         let some inventory := inventories[slot]?
           | throwError "coefficient inventory index mismatch"
         let facts ← mkAppM ``List.cons #[fact, inventory.facts]

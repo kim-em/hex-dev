@@ -121,7 +121,7 @@ private def restoreProposal (scope : Name) (packet : Codec.Json) : MetaM Expr :=
 private def supply (scope : Name) (seen : IO.Ref (ExprMap Unit))
     (needed : Algebraic.KernelReplay.Request)
     (_inventory : Array Algebraic.KernelReplay.Inventory) : MetaM (Option Expr) := do
-  unless needed.kind == .coefficient do return none
+  unless needed.kind == .scalar do return none
   unless ← isDefEq needed.context (mkConst ``native) do return none
   let context := mkConst ``native
   let value ← mkAppM ``Tower.Context.codec #[mkConst ``base]

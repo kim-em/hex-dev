@@ -161,6 +161,7 @@ unsafe def NativeFactory.supply (factory : NativeFactory) (request : Request)
     if owner.context == request.context ||
         (← withTransparency .all (isDefEq owner.context request.context)) then
       match request.kind with
+      | .scalar => throwError "native factory supplies no scalar sign facts"
       | .coefficient => return some (← factory.packing owner request.polynomial)
       | .valueSign =>
         let some value := request.value | throwError "native stored-sign request lost its operand"

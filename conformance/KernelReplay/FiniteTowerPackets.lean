@@ -160,7 +160,8 @@ unsafe def collect (packet : Packet) (reader : Name := ``program) : MetaM Assemb
     | .valueSign =>
       let some value := needed.value | throwError "input-sign request lost its value"
       return some (← sign value)
-    | .inverse => throwError "descriptor reader requested a native inverse")
+    | .inverse => throwError "descriptor reader requested a native inverse"
+    | .scalar => throwError "descriptor reader requested a scalar sign fact")
   return ⟨program, collection⟩
 
 end

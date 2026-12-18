@@ -3299,7 +3299,7 @@ including constants; `readMemo?` reads supplied checked graph entries, and
 `build?` produces the joint replay using the context's cached prepared domain.
 
 `Element.replayPack` looks up the original key. In ordinary-kernel assembly,
-every absent key stops at `Element.missing`, including constants and successful
+every absent key stops at `Element.missingPacking`, including constants and successful
 zero tests. A record for one polynomial cannot cover another polynomial that
 reduces to the same representative. Compiled fallback remains native packing;
 this boundary is not a strict checker for untrusted compiled replay.

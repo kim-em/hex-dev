@@ -248,11 +248,13 @@ unsafe def NativeAssembly.supply (data : NativeAssembly) (before : Nat)
     if current.context == request.context ||
         (← withTransparency .all (isDefEq current.context request.context)) then
       let kind := match request.kind with
+        | .scalar => "scalar sign"
         | .coefficient => "packing"
         | .valueSign => "stored sign"
         | .inverse => "inverse"
       diagnostic s!"supply {kind} at depth {i}"
       match request.kind with
+      | .scalar => throwError "native assembly supplies no scalar sign facts"
       | .coefficient => return some (← data.packing i request.polynomial)
       | .valueSign =>
         let some value := request.value | throwError "native stored-sign request lost its operand"
