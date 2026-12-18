@@ -8,6 +8,7 @@ module
 
 public import HexRoots.Bisection
 public import HexRoots.Cauchy
+public import HexRoots.TickedBase
 
 public section
 
@@ -254,6 +255,36 @@ private def descend (rs : Array Approx) (cap : Nat) :
     let next := sqs.flatMap (step rs)
     if cap < next.size then sqs else descend rs cap fuel next
 
+section
+variable {m : Type → Type} [Monad m]
+
+/-- `descend`, with `tick` before each level and before each square's frozen test and
+guided step. -/
+private def descendM (tick : m Unit) (rs : Array Approx) (cap : Nat) :
+    (fuel : Nat) → (sqs : Array DyadicSquare) →
+      m {r : Array DyadicSquare // r = descend rs cap fuel sqs}
+  | 0, sqs => pure ⟨sqs, by rw [descend.eq_1]⟩
+  | fuel + 1, sqs => do
+    tick
+    let a ← Ticked.listAll (fun s => do tick; pure ⟨frozen rs s, rfl⟩) sqs.toList
+    if ha : a.1 = true then
+      pure ⟨sqs, by
+        have hall : sqs.all (frozen rs) = true := by rw [a.2] at ha; simpa using ha
+        rw [descend.eq_2]; simp only [hall, ↓reduceIte]⟩
+    else do
+      have hall : sqs.all (frozen rs) = false := by rw [a.2] at ha; simpa using ha
+      let next ← Ticked.arrayFlatMap (fun s => do tick; pure ⟨step rs s, rfl⟩) sqs
+      if hc : cap < next.1.size then
+        pure ⟨sqs, by
+          rw [next.2] at hc; rw [descend.eq_2]; simp only [hall, Bool.false_eq_true, ↓reduceIte, hc]⟩
+      else do
+        let r ← descendM tick rs cap fuel next.1
+        pure ⟨r.1, by
+          rw [next.2] at hc; rw [r.2, next.2, descend.eq_2]
+          simp only [hall, Bool.false_eq_true, ↓reduceIte, hc]⟩
+
+end
+
 /-- Root bounds above `2^maxBoundExp` are left to the exact pipeline, so
 binary64 square centres and estimates stay far from overflow. -/
 private def maxBoundExp : Nat := 512
@@ -300,6 +331,23 @@ def work? (p : ZPoly) (hd : 0 < p.natDegree) (rs : Array Approx) (depth : Int) :
     if sqs.isEmpty || sqs == start then none
     else some ((glueCovered sqs).map fun ss => { squares := ss, candidateK := 1 })
   else none
+
+/-- `work?`, with the guided descent through a twin that ticks before each level and
+each square. -/
+def workM? {m : Type → Type} [Monad m] (tick : m Unit) (p : ZPoly) (hd : 0 < p.natDegree)
+    (rs : Array Approx) (depth : Int) : m {r : Option (Array Component) // r = work? p hd rs depth} :=
+  if h : rs.size = p.natDegree && rs.all usable && rootBoundExp p ≤ maxBoundExp then do
+    let start := (Component.cauchy p hd).squares
+    let fuel := (min depth (seedPrec - 1) + (rootBoundExp p : Int)).toNat
+    let ⟨sqs, hsqs⟩ ← descendM tick rs (budget p.natDegree) fuel start
+    tick
+    if hs : sqs.isEmpty || sqs == start then
+      pure ⟨none, by subst hsqs; simp only [start, fuel] at hs; simp only [work?, h, hs, ↓reduceIte]⟩
+    else
+      pure ⟨some ((glueCovered sqs).map fun ss => { squares := ss, candidateK := 1 }), by
+        subst hsqs; simp only [start, fuel] at hs ⊢
+        simp only [work?, h, hs, Bool.false_eq_true, ↓reduceIte]⟩
+  else pure ⟨none, by simp only [work?, h]; simp⟩
 
 end Seed
 
