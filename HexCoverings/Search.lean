@@ -290,6 +290,22 @@ where
         | .eq => some mid
       else none
 
+/-- The minimal-polynomial key of an endpoint: the coefficients of its minimal polynomial. -/
+def endpointKey (r : RAN) : List Int := r.toAlgebraic.p.coeffs.toList
+
+/-- The indices of the entries of `es`, bucketed by `endpointKey`. Built once for
+`endpointIndex`. -/
+def endpointTable (es : Array RAN) : Std.HashMap (List Int) (List Nat) :=
+  es.zipIdx.foldl (init := {}) fun m (e, j) =>
+    m.insert (endpointKey e) (j :: m.getD (endpointKey e) [])
+
+/-- The index of the entry of `es` equal (`==`) to `r`, for `es` without two equal entries and
+its table `t = endpointTable es`, or `none`. Only entries sharing the minimal polynomial of `r`
+are compared, so a value whose minimal polynomial no entry has costs no comparison. -/
+def endpointIndex (es : Array RAN) (t : Std.HashMap (List Int) (List Nat)) (r : RAN) :
+    Option Nat :=
+  (t.getD (endpointKey r) []).find? fun j => es[j]! == r
+
 /-- Slots of the line cut at sorted endpoints `e₀ < … < e_{m-1}`: slot `2i`
 is the open gap below `eᵢ` (slot `2m` the gap above the last endpoint) and
 slot `2i + 1` is `eᵢ` itself. A cell covers an inclusive slot range; `none` when an endpoint
@@ -301,6 +317,47 @@ def cellSlots (es : Array RAN) (c : Cell) : Option (Nat × Nat) :=
     let a ← match lo with | none => pure 0 | some l => do pure (2 * (← endpointRank es l) + 2)
     let b ← match hi with | none => pure (2 * es.size) | some h => do pure (2 * (← endpointRank es h))
     pure (a, b)
+
+/-- The first unassigned slot at or after `i`, for `i < next.size`, where `next` maps each
+unassigned slot (and the final sentinel) to itself and each assigned slot to a later slot with
+only assigned slots in between; the path from `i` is compressed to the result. -/
+def nextFree (next : Array Nat) (i : Nat) : Nat × Array Nat := Id.run do
+  let mut r := i
+  for _ in [0:next.size] do
+    let s := next[r]!
+    if s == r then break
+    r := s
+  let mut j := i
+  let mut next := next
+  for _ in [0:next.size] do
+    if j == r then break
+    let s := next[j]!
+    next := next.set! j r
+    j := s
+  return (r, next)
+
+/-- The index of the first of `cells` whose slot range over the sorted distinct endpoints `es`
+(`cellSlots`) contains each of the `2 |es| + 1` slots, `none` for a slot no cell covers; `none`
+overall when an endpoint of a cell is not in `es`. Each slot is assigned once, skipping assigned
+slots by `nextFree`. -/
+def slotOwners (es : Array RAN) (cells : List Cell) : Option (Array (Option Nat)) := do
+  let ranges ← cells.mapM (cellSlots es)
+  let slots := 2 * es.size + 1
+  return Id.run do
+    let mut owner : Array (Option Nat) := Array.replicate slots none
+    let mut next : Array Nat := Array.range (slots + 1)
+    for ((a, b), j) in ranges.zipIdx do
+      let (i, nx) := nextFree next a
+      next := nx
+      let mut i := i
+      for _ in [0:slots] do
+        if b < i || slots ≤ i then break
+        owner := owner.set! i (some j)
+        next := next.set! i (i + 1)
+        let (i', nx) := nextFree next (i + 1)
+        next := nx
+        i := i'
+    return owner
 
 /-- The sorted distinct endpoints of `cells` and each cell's slot range over them. Every
 endpoint of a cell is in the array by construction, so `cellSlots` is not expected to fail
@@ -375,19 +432,31 @@ def splitLevel (k : Nat) (ps : List (Poly n)) : List (Poly n) × List (Poly n) :
 
 /-- The defining polynomial of each chain point `e` of `chain`: the index of a
 member of `bnd` with a root at `e` (its roots over the prefix are `roots`), of
-least degree in `x_k` and then fewest terms. -/
+least degree in `x_k` and then fewest terms. For a strictly increasing `chain` the members with
+a root at each point are collected by one hashed lookup (`endpointIndex`) per root. -/
 def definingPolys (k : Nat) (bnd : List (Poly n)) (roots : Array (Array RAN))
     (chain : Array RAN) : Array (Option Nat) :=
-  let key (p : Poly n) : Nat × Nat := (Poly.degIn k p, p.termsList.length)
-  chain.map fun e =>
-    let cands := (List.range bnd.length).filter fun i =>
-      (roots.getD i #[]).any fun r => compare r e == .eq
+  let keys : Array (Nat × Nat) := bnd.toArray.map fun p => (Poly.degIn k p, p.termsList.length)
+  let pick (cands : List Nat) : Option Nat :=
     cands.foldl (fun best i => match best with
       | none => some i
       | some b =>
-        let (a1, a2) := key bnd[i]!
-        let (b1, b2) := key bnd[b]!
+        let (a1, a2) := keys[i]!
+        let (b1, b2) := keys[b]!
         if a1 < b1 || (a1 == b1 && a2 < b2) then some i else some b) none
+  if chain.isEmpty then #[]
+  else if (List.range (chain.size - 1)).all fun j => compare chain[j]! chain[j + 1]! == .lt then
+    -- `byRank[j]`: the members with a root at `chain[j]`, in decreasing order.
+    let table := endpointTable chain
+    let byRank := (roots.zipIdx.filter (·.2 < keys.size)).foldl
+      (init := Array.replicate chain.size []) fun t (rs, i) =>
+        rs.foldl (init := t) fun t r => match endpointIndex chain table r with
+          | some j => if t[j]!.head? == some i then t else t.modify j (i :: ·)
+          | none => t
+    byRank.map fun cands => pick cands.reverse
+  else
+    chain.map fun e => pick ((List.range keys.size).filter fun i =>
+      (roots.getD i #[]).any fun r => compare r e == .eq)
 
 /-- The pairs of boundary polynomials whose Collins cross terms the covering
 characterization of the children `cover` of `x_{k+1}` over the sample `t`
@@ -451,8 +520,8 @@ def atomConflictsM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN)
   atoms.flatMapM fun a => do
     if a.level != s.size + 1 then return [] else
     let (bnd, low) := splitLevel s.size a.factors
-    let roots ← bnd.foldlM (fun acc p => do tick; return acc ++ (← rootsOverM tick s p).toList) []
-    let es := roots.mergeSort fun a b => decide (a ≤ b)
+    let roots ← bnd.foldlM (fun acc p => do tick; return acc ++ (← rootsOverM tick s p)) #[]
+    let es := roots.toList.mergeSort fun a b => decide (a ≤ b)
     let es := es.foldl (fun acc x => if acc.back? == some x then acc else acc.push x) #[]
     let sectors := (List.range (es.size + 1)).map fun i =>
       let lo := if i = 0 then none else es[i-1]?

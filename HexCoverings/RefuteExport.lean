@@ -370,13 +370,24 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
     let famIdx := indexOf fam
     let roots ← fam.toArray.mapM fun p => do
       return ((← rootsOverM tick s p).toList.mergeSort fun a b => decide (a ≤ b)).toArray
+    let es := sortedEndpoints (children.map (·.info.cell))
+    -- The aliases of each endpoint `es[j]`: every member `i` with a root equal to it, in
+    -- increasing order of `i`, with the index of its first such root. One hashed lookup in
+    -- `es` per root.
+    let table := endpointTable es
+    let aliasesByRank := roots.zipIdx.foldl (init := Array.replicate es.size #[])
+      fun t (rs, i) => rs.zipIdx.foldl (init := t) fun t (r, a) =>
+        match endpointIndex es table r with
+        | some j => if t[j]!.back?.map (·.1) == some i then t else t.modify j (·.push (i, a))
+        | none => t
     let aliasesAt (b : RAN) : List (Nat × Nat) :=
-      (roots.toList.zipIdx).filterMap fun (rs, i) => (rs.findIdx? (· == b)).map (i, ·)
+      match endpointIndex es table b with
+      | some j => aliasesByRank[j]!.toList
+      | none => (roots.toList.zipIdx).filterMap fun (rs, i) => (rs.findIdx? (· == b)).map (i, ·)
     -- Every point of this covering needs facts for the path bounds and the family; their
     -- roots were isolated once, over the path prefixes and over `s`.
     let reqs : List (Request n) :=
       pathRequests path ++ (fam.zip roots.toList).map fun (p, rs) => Request.of (k + 1) p rs
-    let es := sortedEndpoints (children.map (·.info.cell))
     let chain ← es.toList.mapM fun b => do
       tick
       return { aliases := aliasesAt b,
@@ -418,8 +429,11 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
       | .split _ cs =>
         let sub ← exportCoverM tick atoms budget fuel (s.push info.sample) path' cs
         pure (Node.split cell members point sub)
+    let owners := slotOwners es (children.map (·.info.cell))
     let assign ← liftOption <| (List.range (2 * es.size + 1)).mapM fun i =>
-      children.findIdx? fun t => chainIn es i t.info.cell
+      match owners with
+      | some o => o[i]!
+      | none => children.findIdx? fun t => chainIn es i t.info.cell
     return .mk famK proj chain nodes assign
 
 /-- `exportCoverM` without interruption points. -/
