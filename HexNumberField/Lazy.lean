@@ -74,6 +74,27 @@ def mulSubstitute (q : ZPoly) : DensePoly ZPoly :=
 def mulEliminant (p q : ZPoly) : ZPoly :=
   DensePoly.resultant p.liftOuter q.mulSubstitute
 
+/-- `addEliminant`, running `tick` through the Brown run, coefficient products and coefficient
+divisions of `DensePoly.resultantM`. -/
+@[expose]
+def addEliminantM {m : Type → Type} [Monad m] (tick : m Unit) (p q : ZPoly) : m ZPoly :=
+  let y : DensePoly ZPoly := DensePoly.monomial 1 1
+  let t : DensePoly ZPoly := DensePoly.C ZPoly.X
+  DensePoly.resultantM tick p.liftOuter (DensePoly.compose q.liftOuter (t - y))
+
+theorem addEliminantM_id (p q : ZPoly) :
+    Id.run (addEliminantM (pure ()) p q) = addEliminant p q := by
+  simp only [addEliminantM, addEliminant, DensePoly.resultantM_id]
+
+/-- `mulEliminant`, running `tick` as `addEliminantM` does. -/
+@[expose]
+def mulEliminantM {m : Type → Type} [Monad m] (tick : m Unit) (p q : ZPoly) : m ZPoly :=
+  DensePoly.resultantM tick p.liftOuter q.mulSubstitute
+
+theorem mulEliminantM_id (p q : ZPoly) :
+    Id.run (mulEliminantM (pure ()) p q) = mulEliminant p q := by
+  simp only [mulEliminantM, mulEliminant, DensePoly.resultantM_id]
+
 /-- Remove the largest power of `X` dividing an integer polynomial. -/
 @[expose]
 def removeX (p : ZPoly) : ZPoly :=
