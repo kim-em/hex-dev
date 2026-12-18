@@ -237,6 +237,15 @@ error: virtual_subst: sizeEstimate: every binder of the block is estimated to ex
 #guard_msgs in
 example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by virtual_subst (maxTerms := 1)
 
+-- A cubic coordinate with a Gauss pivot that `maxTerms` refuses declines as `pivotBudget`,
+-- naming the budgets, not the degree bound; the default budget substitutes the pivot.
+/--
+error: virtual_subst: pivotBudget: `x` has degree 3 and a Gauss pivot, but every pivot's estimated work exceeds what remains of maxTerms = 1 or its result exceeds maxNodes = 1000000 or maxTerms = 1; residual prefix `∀ ∃`. The nested route also declined: pivotBudget: the binder at depth 1 has degree 3 and a Gauss pivot, but every pivot's estimated work exceeds what remains of maxTerms = 1 or its result exceeds maxNodes = 1000000 or maxTerms = 1. The rcf fallback declined: it needs exactly one remaining quantifier.
+-/
+#guard_msgs in
+example : ∀ y : ℝ, ∃ x : ℝ, 2 * x = y ∧ 8 * x ^ 3 = y ^ 3 := by virtual_subst (maxTerms := 1)
+example : ∀ y : ℝ, ∃ x : ℝ, 2 * x = y ∧ 8 * x ^ 3 = y ^ 3 := by virtual_subst
+
 -- The certificate route: the kernel replays each elimination against a
 -- simplified proposal.
 example : ∀ x : ℝ, x ^ 2 ≥ 0 := by virtual_subst (mode := .certificate)

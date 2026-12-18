@@ -40,23 +40,22 @@ structure Budget where
   reorder : Bool := true
   deriving DecidableEq, Repr, Inhabited
 
-/-- Stable decline reasons. Only the first group is produced by the core
-eliminator; the rest are reported by the tactic frontend. -/
+/-- Stable decline reasons. `replayBudget` and `certificateRejected` come from
+the certificate route; the rest from the eliminator. -/
 inductive Reason where
   | degreeExceeded (coordinate degree bound : Nat)
+  /-- The coordinate has degree above two and a Gauss pivot, but every pivot's
+  work estimate exceeds `maxTerms` or its result exceeds `maxNodes` or
+  `maxTerms`. -/
+  | pivotBudget (coordinate degree : Nat)
   | malformed
   | stepBudget
   | nodeBudget
   | termBudget
   /-- No binder of a block is estimated to fit the node and term budgets (`feasible`). -/
   | sizeEstimate
-  | nonPolynomial
-  | unsupportedBinder
-  | symbolicDenominator
-  | symbolicResidue
   | replayBudget
   | certificateRejected
-  | backendUnavailable
   deriving DecidableEq, Repr, Inhabited
 
 /-- Outcome of one elimination step. -/
@@ -68,6 +67,7 @@ inductive ElimResult (α : Type) where
 /-- A decline reason for coordinate `j`, the coordinate eliminated in its place. -/
 def Reason.rename (j : Nat) : Reason → Reason
   | .degreeExceeded _ d b => .degreeExceeded j d b
+  | .pivotBudget _ d => .pivotBudget j d
   | r => r
 
 namespace Kernel
@@ -659,6 +659,12 @@ def disjunctsImpl (n : Nat) (φ : Formula) (budget : Budget) (pts : List TestPoi
       · intro _ _ h; cases h
 
 
+/-- The decline for coordinate `n` of degree `d` above two: `pivotBudget` when
+Gauss pivots were tried (`tried`) and `φ` has one, so a budget refused them, and
+`degreeExceeded` otherwise. Only a degree decline evaluates it. -/
+def degreeReason (n d : Nat) (tried : Bool) (φ : Formula) : Reason :=
+  if tried && Gauss.hasPivot n φ then .pivotBudget n d else .degreeExceeded n d 2
+
 /-- Validate and normalize; then substitute the root of the first Gauss pivot
 within the work budget `maxTerms` whose result fits the node and term budgets,
 at any degree, or else check degrees and the step budget and substitute the
@@ -677,7 +683,7 @@ def elimCore (n : Nat) (φ : Formula) (budget : Budget) (neg : Bool := false) :
   | some ψ => .success ψ
   | none =>
   match Formula.offending? n 2 φ with
-  | some (_, d) => .declined (.degreeExceeded n d 2)
+  | some (_, d) => .declined (degreeReason n d (0 < budget.maxSteps) φ)
   | none =>
     let pts := elimSet n φ
     if budget.maxSteps < pts.length then .declined .stepBudget
@@ -1398,7 +1404,7 @@ def elimCoreM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (φ : Form
   | some ψ => pure (.success ψ)
   | none =>
   match Formula.offending? n 2 φ with
-  | some (_, d) => pure (.declined (.degreeExceeded n d 2))
+  | some (_, d) => pure (.declined (Kernel.degreeReason n d (0 < budget.maxSteps) φ))
   | none =>
     let pts := Kernel.elimSet n φ
     if budget.maxSteps < pts.length then pure (.declined .stepBudget)

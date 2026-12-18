@@ -158,18 +158,14 @@ def quoteQuantifier : Quantifier → Expr
 def quoteReason : Reason → Expr
   | .degreeExceeded i d b =>
     mkApp3 (mkConst ``Reason.degreeExceeded) (mkNatLit i) (mkNatLit d) (mkNatLit b)
+  | .pivotBudget i d => mkApp2 (mkConst ``Reason.pivotBudget) (mkNatLit i) (mkNatLit d)
   | .malformed => mkConst ``Reason.malformed
   | .stepBudget => mkConst ``Reason.stepBudget
   | .nodeBudget => mkConst ``Reason.nodeBudget
   | .termBudget => mkConst ``Reason.termBudget
   | .sizeEstimate => mkConst ``Reason.sizeEstimate
-  | .nonPolynomial => mkConst ``Reason.nonPolynomial
-  | .unsupportedBinder => mkConst ``Reason.unsupportedBinder
-  | .symbolicDenominator => mkConst ``Reason.symbolicDenominator
-  | .symbolicResidue => mkConst ``Reason.symbolicResidue
   | .replayBudget => mkConst ``Reason.replayBudget
   | .certificateRejected => mkConst ``Reason.certificateRejected
-  | .backendUnavailable => mkConst ``Reason.backendUnavailable
 
 /-- The interruption point of the compiled eliminators, passed to their `EIO` entry points:
 heartbeats and cancellation are checked between elimination steps. -/
