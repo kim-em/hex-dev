@@ -59,9 +59,17 @@ private abbrev C := Float × Float
     let x := a.1 / m
     let y := a.2 / m
     m * Float.sqrt (x * x + y * y)
+/-- Smith's complex division. It never squares a component of `b`, so it stays
+finite whenever the quotient is representable. -/
 @[inline] private def div (a b : C) : C :=
-  let d := b.1 * b.1 + b.2 * b.2
-  ((a.1 * b.1 + a.2 * b.2) / d, (a.2 * b.1 - a.1 * b.2) / d)
+  if b.2.abs ≤ b.1.abs then
+    let r := b.2 / b.1
+    let t := b.1 + b.2 * r
+    ((a.1 + a.2 * r) / t, (a.2 - a.1 * r) / t)
+  else
+    let r := b.1 / b.2
+    let t := b.1 * r + b.2
+    ((a.1 * r + a.2) / t, (a.2 * r - a.1) / t)
 
 /-- `c · 2^(-shift)` in binary64, keeping the top 60 bits of `c`. -/
 private def scaled (c : Int) (shift : Nat) : Float :=
@@ -84,48 +92,73 @@ private def eval (cs : Array Float) (z : C) : C × C × Float := Id.run do
     b := b * az + c.abs
   return (v, d, b)
 
+/-- The unit roundoff of binary64. -/
+private def eps : Float := 2.220446049250313e-16
+
+/-- The Newton correction `q(w)/q′(w)` of the polynomial `q` with coefficients
+`cs`, and the error radius `n·(|q(w)| + ε·Σ|qⱼ||w|ʲ)/|q′(w)|`. For `|w| > 1`
+both come from the reversed polynomial `q̃(u) = uⁿ q(1/u)` at `u = 1/w`, using
+`q(w) = wⁿ q̃(u)` and `q′(w) = wⁿ⁻¹ (n q̃(u) − u q̃′(u))`. With coefficients of
+modulus at most one, every intermediate is then bounded by `Σ|qⱼ|`. -/
+private def newton (cs : Array Float) (w : C) : C × Float :=
+  let nf := Float.ofNat (cs.size - 1)
+  if abs w ≤ 1 then
+    let (v, d, b) := eval cs w
+    (div v d, nf * (abs v + eps * b) / abs d)
+  else
+    let u := div (1, 0) w
+    let (v, d, b) := eval cs.reverse u
+    let e := sub (nf * v.1, nf * v.2) (mul u d)
+    (div (mul w v) e, nf * abs w * (abs v + eps * b) / abs e)
+
 /-- Number of Aberth iterations. Convergence is cubic near simple roots, so
 the cap only matters for inputs whose estimates are later discarded. -/
 private def iterations : Nat := 400
 
 /-- Aberth–Ehrlich estimates for the roots of `p`, or `#[]` when `p` is
-constant, when normalising by the leading coefficient loses a nonzero
-coefficient, or when some value is not finite. The heuristic error radius is
-`n·|p(z)|/|p′(z)|` (a root lies within it in exact arithmetic) with `|p(z)|`
-raised by `ε·Σ |cⱼ| |z|ʲ`, the scale of the evaluation's rounding error. -/
+constant, when the binary64 coefficients lose a nonzero coefficient, or when
+some value is not finite. The iteration runs on
+`q(w) = p(2^R w) / (lc p · 2^{nR})` with `R = rootBoundExp p`, whose roots lie
+in the unit disc and whose coefficients have modulus at most one up to rounding, so no
+coefficient size overflows the conversion; points outside the unit disc are
+evaluated through the reversed polynomial. The estimates and radii are scaled
+back by `2^R`. The heuristic error radius is `n·|p(z)|/|p′(z)|` (a root lies
+within it in exact arithmetic) with `|p(z)|` raised by `ε·Σ |cⱼ| |z|ʲ`, the
+scale of the evaluation's rounding error. -/
 def approx (p : ZPoly) : Array Approx := Id.run do
   let n := p.natDegree
   if n = 0 then return #[]
+  let bound := rootBoundExp p
   let shift := p.leadingCoeff.natAbs.log2
   let lead := scaled p.leadingCoeff shift
-  let cs : Array Float := (Array.range p.size).map fun i => scaled (p.coeff i) shift / lead
-  let r : Float := Float.scaleB 1 ((rootBoundExp p : Int) - 1)
+  let cs : Array Float := (Array.range p.size).map fun i =>
+    scaled (p.coeff i) (shift + (n - i) * bound) / lead
   let lost := (Array.range p.size).any fun i =>
     let c := cs[i]!
     !c.isFinite || (c == 0 && p.coeff i != 0)
-  if lost || !r.isFinite then return #[]
+  if lost then return #[]
+  let unit : Float := Float.scaleB 1 (-(bound : Int))
   let mut z : Array C := (Array.range n).map fun i =>
     let t := 6.283185307179586 * (Float.ofNat i + 0.25) / Float.ofNat n + 0.4
-    (r * Float.cos t, r * Float.sin t)
+    (0.5 * Float.cos t, 0.5 * Float.sin t)
   for _ in [0:iterations] do
     let mut step : Float := 0
     let mut z' := z
     for i in [0:n] do
-      let (v, d, _) := eval cs z[i]!
-      let ratio := div v d
+      let ratio := (newton cs z[i]!).1
       let mut s : C := (0, 0)
       for j in [0:n] do
         if j != i then s := add s (div (1, 0) (sub z[i]! z[j]!))
       let w := div ratio (sub (1, 0) (mul ratio s))
       let zi := sub z[i]! w
-      step := max step (abs w / (1 + abs zi))
+      step := max step (abs w / (unit + abs zi))
       z' := z'.set! i zi
     z := z'
     if step < 1e-15 then break
-  let nf := Float.ofNat n
-  let out := z.map fun zi =>
-    let (v, d, b) := eval cs zi
-    { re := zi.1, im := zi.2, err := nf * (abs v + 2.220446049250313e-16 * b) / abs d }
+  let out := z.map fun wi =>
+    let err := (newton cs wi).2
+    { re := Float.scaleB wi.1 bound, im := Float.scaleB wi.2 bound,
+      err := Float.scaleB err bound }
   if out.all (fun a => a.re.isFinite && a.im.isFinite && a.err.isFinite) then out else #[]
 
 /-- A dyadic as a binary64 value. -/
