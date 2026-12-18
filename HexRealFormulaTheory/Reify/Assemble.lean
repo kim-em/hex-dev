@@ -56,7 +56,8 @@ def realZero : Expr := q((0 : ℝ))
 
 /-- The projection of the atoms (free variables) into a scope of `width`
 coordinates indexed by `index`, and the zero substitution of each atom outside
-the scope, from one lookup per atom. -/
+the scope, from one lookup per atom. The projection reads a balanced `RArray`
+literal, so the kernel reaches each coordinate in logarithmically many steps. -/
 private def projection (atoms : Array Expr) (width : Nat) (index : Std.HashMap Expr Nat) :
     MetaM (Expr × Std.HashMap FVarId Expr) := do
   let ty := mkApp (mkConst ``Fin) (mkNatLit width)
@@ -71,10 +72,14 @@ private def projection (atoms : Array Expr) (width : Nat) (index : Std.HashMap E
       zeros := zeros.insert x.fvarId! zero
     | some i =>
       entries := entries.push (mkApp2 (mkConst ``Option.some [.zero]) ty (← quoteFin width i))
-  let arr ← mkArrayLit optionTy entries.toList
-  let vector := mkApp4 (mkConst ``Vector.mk [.zero]) optionTy (mkNatLit atoms.size)
-    arr (← mkEqRefl (mkNatLit atoms.size))
-  return (← mkAppM ``Vector.get #[vector], zeros)
+  let domain := mkApp (mkConst ``Fin) (mkNatLit atoms.size)
+  if h : 0 < entries.size then
+    let arr ← RArray.toExpr optionTy id (RArray.ofFn (entries[·]) h)
+    let read := mkApp3 (mkConst ``RArray.get [.zero]) optionTy arr
+      (mkApp2 (mkConst ``Fin.val) (mkNatLit atoms.size) (.bvar 0))
+    return (mkLambda `i .default domain read, zeros)
+  else
+    return (mkLambda `i .default domain (mkApp (mkConst ``Option.none [.zero]) ty), zeros)
 
 /-- `e` with each free variable in `zeros` replaced by its value. `Expr.replace`
 visits each shared node once by pointer and skips subterms without free
