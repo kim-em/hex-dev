@@ -533,7 +533,7 @@ These need raised `maxHeartbeats` and `maxRecDepth`
 syntax and the registered bounds before any search. An explicit equality witness
 always keeps direct containment. Otherwise cells are used for an atom of degree
 above two, a quadratic existential whose matrix has a nonlinear
-equation or disequation atom and a source equation `a = b` in the bound
+equation or disequation atom and a syntactic `Eq` application in the bound
 variable, not necessarily the same one and found through `¬`, `∧`, `∨`, `↔`
 and nondependent implications, whose sides are not definitionally equal at
 reducible transparency at its designated registered witness (with no

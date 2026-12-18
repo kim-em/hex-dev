@@ -782,7 +782,7 @@ normalized matrix with exactly one atom occurrence, under any Boolean
 connectives and constants, quadratic with a coefficient in the coordinates, as
 in `x ^ 2 - π * x + 3`. Direct containment proves such an atom only when
 `norm_num` and `nlinarith` do. With several atom occurrences this is true only through
-`tangent`, since their cells multiply every atom. -/
+`tangent`. -/
 private def cellQuadratic {n : Nat} (formula : Hex.RealFormula.QF (n + 1)) : Bool :=
   tangent formula || match formula.polys with
     | [atom] =>
