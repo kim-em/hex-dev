@@ -672,14 +672,12 @@ def Conversion.valueOf (c : Conversion) (tsE : Expr) : Expr :=
       c.provider.beqInst, c.provider.lawfulBEqInst, c.order.quoteCmp n,
       c.order.quoteTransCmp n, c.order.quoteLawfulEqCmp n, c.provider.ofInt, tsE]
 
-/-- Assemble the interpretation proof of a conversion. The proof applies the
-general soundness theorem to the quoted reflected syntax, sealed context, and
-term list; the equality between the pure conversion and the quoted term list
-is left to reduction of concrete reflected data; and the result is related to
-the canonical source and to the caller's instantiated source by definitional
-equality. -/
-def Conversion.mkProof (c : Conversion) (input : Expr) (cfg : Config := {}) :
-    m (ProviderOutcome EqualityResult) := withOutcome do
+/-- `Conversion.mkProof`, reusing the denotation context in `shared` when it
+was built for the same carrier and universe. Also returns the context to share
+with the next conversion against the same sealed environment. -/
+private def Conversion.mkProofWith (c : Conversion) (input : Expr) (cfg : Config)
+    (shared : Option (Expr × Level × Expr)) :
+    m (ProviderOutcome (EqualityResult × Option (Expr × Level × Expr))) := withOutcome do
   let ring ← ringOf c.reflected
   unless (← getThe State).owns c.sealed do
     failWith (.internal "the sealed environment does not belong to this session")
@@ -688,7 +686,13 @@ def Conversion.mkProof (c : Conversion) (input : Expr) (cfg : Config := {}) :
     let ty ← (inferType atom : MetaM Expr)
     unless ← (isDefEq ty ring.type : MetaM Bool) do
       failWith (.illTypedProof "an atom does not belong to the carrier of this conversion")
-  let ctx ← contextExpr ring c.sealed
+  -- A nonempty context depends only on the sealed atoms, the carrier and its
+  -- universe; an empty one also embeds the carrier's zero, so it is not shared.
+  let ctx ← match shared with
+    | some (carrier, u, ctx) =>
+      if isSameExpr carrier ring.type && u == ring.u then pure ctx else contextExpr ring c.sealed
+    | none => contextExpr ring c.sealed
+  let shared := if c.sealed.atoms.isEmpty then none else some (ring.type, ring.u, ctx)
   let tsE ← (quoteTermsM n c.terms : MetaM Expr)
   let eE := toExpr c.reflected.expr
   let listTy := mkApp (mkConst ``List [.zero]) (termType n)
@@ -730,12 +734,22 @@ def Conversion.mkProof (c : Conversion) (input : Expr) (cfg : Config := {}) :
     match ← (observing? (kernelCheck proof) : MetaM (Option Unit)) with
     | some () => pure ()
     | none => failWith (.illTypedProof "the generated proof does not type-check")
-  return {
+  return ({
     source := source
     value := value
     interpretation := lhs
     proof := proof
-    atoms := c.sealed.atoms }
+    atoms := c.sealed.atoms }, shared)
+
+/-- Assemble the interpretation proof of a conversion. The proof applies the
+general soundness theorem to the quoted reflected syntax, sealed context, and
+term list; the equality between the pure conversion and the quoted term list
+is left to reduction of concrete reflected data; and the result is related to
+the canonical source and to the caller's instantiated source by definitional
+equality. -/
+def Conversion.mkProof (c : Conversion) (input : Expr) (cfg : Config := {}) :
+    m (ProviderOutcome EqualityResult) :=
+  return Prod.fst <$> (← c.mkProofWith input cfg none)
 
 /-! # Conditions -/
 
@@ -845,7 +859,8 @@ def ProviderOutcome.recast : ProviderOutcome α → Except (ProviderOutcome β) 
   | .failure f => .error (.failure f)
 
 /-- Reify every input as one batch, seal once, convert every entry against the
-same sealed environment, and reconstruct every proof. A decline reports the
+same sealed environment, and reconstruct every proof. When the sealed
+environment is nonempty, every proof uses one shared denotation context. A decline reports the
 budget consumed by the whole batch so far. Every entry of a proof-producing
 batch must have the same carrier. -/
 def ringBatch (inputs : Array Expr) (order : MonoOrder := MonoOrder.grevlex)
@@ -865,13 +880,15 @@ def ringBatch (inputs : Array Expr) (order : MonoOrder := MonoOrder.grevlex)
         return .declined (.mixedCarriers first.carrier r.carrier) (← usage)
   let s ← sealAtoms
   let mut entries := #[]
+  let mut shared := none
   for (input, r) in reified do
     match (← convert r s order).recast with
     | .error o => return ← withUsage o
     | .ok c =>
-      match (← c.mkProof input cfg).recast with
+      match (← c.mkProofWith input cfg shared).recast with
       | .error o => return ← withUsage o
-      | .ok result =>
+      | .ok (result, ctx) =>
+        shared := ctx
         entries := entries.push { input := input, reflected := r, conversion := c, result := result }
   return .success { sealed := s, entries := entries, usage := (← usage) } (← usage)
 
