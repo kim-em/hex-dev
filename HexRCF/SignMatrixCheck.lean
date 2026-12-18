@@ -305,6 +305,10 @@ def evalSigns (signOf : ZPoly → Option Sign) : Formula → Option Bool
       let left ← φ.evalSigns signOf
       let right ← ψ.evalSigns signOf
       pure (!left || right)
+  | .iff φ ψ => do
+      let left ← φ.evalSigns signOf
+      let right ← ψ.evalSigns signOf
+      pure (left == right)
 
 /-- Evaluate a formula whose atoms are all constant, without constructing a
 carrier decomposition. -/

@@ -160,6 +160,26 @@ example : ∀ x : ℝ, ∃ y : ℝ, x * y = 1 ∧ x * x > 2 := by rcf (methods :
 
 -- Each method proves a univariate goal when pinned.
 example : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf (method := .rcf)
+
+-- A nested biconditional is one `Formula.iff` node per `↔`, so the reflected formula's size is
+-- linear in the depth rather than exponential. Every atom holds for large `x`.
+example : ∃ x : ℝ,
+    (x > 1 ↔ (x > 2 ↔ (x > 3 ↔ (x > 4 ↔ (x > 5 ↔
+    (x > 6 ↔ (x > 7 ↔ (x > 8 ↔ (x > 9 ↔
+    x > 10))))))))) := by
+  rcf (method := .rcf)
+example : ∃ x : ℝ,
+    (x > 1 ↔ (x > 2 ↔ (x > 3 ↔ (x > 4 ↔ (x > 5 ↔
+    (x > 6 ↔ (x > 7 ↔ (x > 8 ↔ (x > 9 ↔ (x > 10 ↔
+    (x > 11 ↔ (x > 12 ↔ x > 13)))))))))))) := by
+  rcf (method := .rcf)
+example : ∃ x : ℝ,
+    (x > 1 ↔ (x > 2 ↔ (x > 3 ↔ (x > 4 ↔ (x > 5 ↔
+    (x > 6 ↔ (x > 7 ↔ (x > 8 ↔ (x > 9 ↔ (x > 10 ↔
+    (x > 11 ↔ (x > 12 ↔ (x > 13 ↔ (x > 14 ↔ (x > 15 ↔
+    (x > 16 ↔ x > 17)))))))))))))))) := by
+  rcf (method := .rcf)
+
 example : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf (method := .virtualSubst)
 
 -- The residual's dense polynomial is built and trimmed in the kernel; the trim

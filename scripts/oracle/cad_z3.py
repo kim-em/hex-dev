@@ -46,6 +46,7 @@ OPERATORS = ("collins", "mccallum", "lazard")
 REQUIRED = {
     "circle-parabola", "circle-parabola-sentence", "kahan-centre",
     "davenport-heintz", "quadratic-root", "sqrt-exists", "inverse-exists",
+    "iff-sign-rule", "iff-root-sign",
 }
 
 
@@ -63,6 +64,10 @@ def reference(z3, case, x):
         "inverse-exists": lambda: f,
         "lower-bound": lambda: t,
         "bounded-above": lambda: f,
+        # The sign of a product: x > 0 ↔ (y > 0 ↔ x y > 0) whenever x, y ≠ 0.
+        "iff-sign-rule": lambda: t,
+        # y = ±√x needs x ≥ 0; at x = 0 both sides of the biconditional are false.
+        "iff-root-sign": lambda: x[0] >= 0,
         "disc": lambda: z3.And(x[0] > -1, x[0] < 1),
         # Substitute y = x^2 into the circle.
         "circle-parabola": lambda: x[0] ** 4 + x[0] ** 2 - 1 == 0,

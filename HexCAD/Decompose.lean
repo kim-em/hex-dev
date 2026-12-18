@@ -187,6 +187,7 @@ inductive Matrix where
   | not (p : Matrix)
   | and (p q : Matrix)
   | or (p q : Matrix)
+  | iff (p q : Matrix)
 
 /-- Express an atom over the factor table, or fail if its factorization
 is not a constant times a product of table entries, running `tick` through the
@@ -225,10 +226,7 @@ def Matrix.ofQFM {m : Type → Type} [Monad m] (tick : m Unit) (P : Projection N
   | .not p => return .not (← ofQFM tick P p)
   | .and p q => return .and (← ofQFM tick P p) (← ofQFM tick P q)
   | .or p q => return .or (← ofQFM tick P p) (← ofQFM tick P q)
-  | .iff p q => do
-    let a ← ofQFM tick P p
-    let b ← ofQFM tick P q
-    return .and (.or (.not a) b) (.or (.not b) a)
+  | .iff p q => return .iff (← ofQFM tick P p) (← ofQFM tick P q)
 
 /-- `Matrix.ofQFM` without a tick. -/
 def Matrix.ofQF? (P : Projection N) (φ : QF N) : Option Matrix :=
@@ -252,6 +250,9 @@ def Matrix.eval (rows : Array (Array Int)) : Matrix → Option Bool
   | .or p q => match p.eval rows, q.eval rows with
     | some true, _ | _, some true => some true
     | some false, some false => some false
+    | _, _ => none
+  | .iff p q => match p.eval rows, q.eval rows with
+    | some a, some b => some (a == b)
     | _, _ => none
 
 /-! # Cells and lifting -/

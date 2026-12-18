@@ -72,6 +72,7 @@ example : (Formula.atom zeroEq |>.and (.not (.atom zeroNe)) |>.toProp) (1 / 2) :
 example : (Formula.not .ff).toProp 0 := by simp [Formula.toProp]
 example : (Formula.or .ff .tt).toProp 0 := by simp [Formula.toProp]
 example : (Formula.imp .ff .ff).toProp 0 := by simp [Formula.toProp]
+example : (Formula.iff .ff .ff).toProp 0 := by simp [Formula.toProp]
 
 example : (Sentence.forallReal (.atom zeroEq)).toProp := by
   simp only [Sentence.toProp, Formula.toProp]

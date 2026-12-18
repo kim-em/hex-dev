@@ -235,4 +235,17 @@ def fallback : List Case :=
     conj [at2 (y - x5) .eq, at2 (y - x - 1) .gt, at2 x .gt, at2 (x - 1) .lt]⟩,
   ⟨"quintic-squares", some false, 2, conj [at2 (y * y - x5 - 1) .eq, at2 (y * y - x5 - 2) .gt]⟩]
 
+/-- Biconditional cases. Away from the axes, `x > 0 ↔ (y > 0 ↔ x y > 0)` holds by the sign
+rule of a product, so its negation there is unsatisfiable. Kept out of `all`, so the timing
+reports that iterate it are unchanged; the coverings fixtures emit them after `fallback`. -/
+def biconditionals : List Case :=
+  let signRule := QF.iff (at2 x .gt) (.iff (at2 y .gt) (at2 (x * y) .gt))
+  [⟨"iff-contradiction", some false, 2, .iff (at2 x .gt) (at2 x .le)⟩,
+  ⟨"iff-negated-tautology", some false, 2,
+    .not (.iff (at2 (x * y) .lt) (.not (at2 (x * y) .ge)))⟩,
+  ⟨"iff-hyperbola", some true, 2, .iff (at2 (x * y - 1) .gt) (at2 (x + y) .lt)⟩,
+  ⟨"iff-sign-rule", some false, 2, conj [.not signRule, at2 x .ne, at2 y .ne]⟩,
+  ⟨"iff-sign-rule-axis", some true, 2, conj [.not signRule, at2 x .ne]⟩,
+  ⟨"iff-sphere", some true, 3, .iff (at3 sphere .lt) (.iff (at3 a .gt) (at3 b .gt))⟩]
+
 end Hex.Coverings.Corpus

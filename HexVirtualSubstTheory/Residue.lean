@@ -123,7 +123,7 @@ theorem toCmp_correct (c : Hex.RealFormula.Cmp) (x : ℝ) :
   | .not p => .not (toFormula p)
   | .and p q => .and (toFormula p) (toFormula q)
   | .or p q => .or (toFormula p) (toFormula q)
-  | .iff p q => Formula.expandIff .not .and .or (toFormula p) (toFormula q)
+  | .iff p q => .iff (toFormula p) (toFormula q)
 
 theorem toFormula_correct (p : QF 1) (x : ℝ) :
     (toFormula p).toProp x ↔ p.toProp (fun _ => x) := by
@@ -136,11 +136,7 @@ theorem toFormula_correct (p : QF 1) (x : ℝ) :
   | not p ih => exact not_congr ih
   | and p q ihp ihq => exact and_congr ihp ihq
   | or p q ihp ihq => exact or_congr ihp ihq
-  | iff p q ihp ihq =>
-    exact (and_congr (or_congr (not_congr ihp) ihq) (or_congr (not_congr ihq) ihp)).trans
-      (show ((¬ p.toProp (fun _ => x) ∨ q.toProp (fun _ => x)) ∧
-          (¬ q.toProp (fun _ => x) ∨ p.toProp (fun _ => x))) ↔
-          (p.toProp (fun _ => x) ↔ q.toProp (fun _ => x)) by tauto)
+  | iff p q ihp ihq => exact iff_congr ihp ihq
 
 /-- Pending work of `toFormulaGo`: a subformula to convert, or a connective to apply to the
 formulas on top of the result list. -/
@@ -178,7 +174,7 @@ def toFormulaGo : List FormulaTask → List Hex.RCF.Formula → Hex.RCF.Formula
   | .or :: todo, r :: s :: rs => toFormulaGo todo (.or s r :: rs)
   | .iff :: todo, [] => toFormulaGo todo []
   | .iff :: todo, [r] => toFormulaGo todo [r]
-  | .iff :: todo, r :: s :: rs => toFormulaGo todo (Formula.expandIff .not .and .or s r :: rs)
+  | .iff :: todo, r :: s :: rs => toFormulaGo todo (.iff s r :: rs)
 termination_by todo => (todo.map FormulaTask.cost).sum
 decreasing_by
   all_goals simp_wf
@@ -205,7 +201,7 @@ def toFormulaCut : Nat → @& QF 1 → Hex.RCF.Formula
   | k + 1, .not p => .not (toFormulaCut k p)
   | k + 1, .and p q => .and (toFormulaCut k p) (toFormulaCut k q)
   | k + 1, .or p q => .or (toFormulaCut k p) (toFormulaCut k q)
-  | k + 1, .iff p q => Formula.expandIff .not .and .or (toFormulaCut k p) (toFormulaCut k q)
+  | k + 1, .iff p q => .iff (toFormulaCut k p) (toFormulaCut k q)
 
 theorem toFormulaCut_eq : ∀ (k : Nat) (p : QF 1), toFormulaCut k p = toFormula p
   | 0, p => by rw [toFormulaCut, toFormulaGo_visit, toFormulaGo]

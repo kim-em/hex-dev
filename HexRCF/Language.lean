@@ -54,6 +54,7 @@ def Formula.toProp : Formula → ℝ → Prop
   | .and φ ψ, x => φ.toProp x ∧ ψ.toProp x
   | .or φ ψ, x => φ.toProp x ∨ ψ.toProp x
   | .imp φ ψ, x => φ.toProp x → ψ.toProp x
+  | .iff φ ψ, x => (φ.toProp x ↔ ψ.toProp x)
 
 /-- Interpret a reflected sentence as a Lean proposition. -/
 @[expose]

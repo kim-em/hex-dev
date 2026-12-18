@@ -133,7 +133,7 @@ tag := "hex-rcf-quantifiers"
 
 Quantification over the whole real line may be universal or existential. The
 body can combine equalities, inequalities, conjunctions, disjunctions,
-negations, and implications:
+negations, implications, and biconditionals:
 
 ```lean
 /-- A universal sentence over the real line. -/

@@ -462,6 +462,17 @@ theorem evalSigns_spec {formula : Formula} {signOf : ZPoly → Option Sign}
         simp_all only [Bool.not_false, Bool.not_true, Bool.false_or,
           Bool.true_or, Bool.false_eq_true, eq_self, Formula.toProp,
           false_iff, true_iff] <;> simp
+  | iff φ ψ ihφ ihψ =>
+      obtain ⟨left, hleft, hleftSound⟩ := ihφ (by
+        intro p hp
+        exact hlookup p (by simp [Formula.polys, hp]))
+      obtain ⟨right, hright, hrightSound⟩ := ihψ (by
+        intro p hp
+        exact hlookup p (by simp [Formula.polys, hp]))
+      refine ⟨left == right, by simp [evalSigns, hleft, hright], ?_⟩
+      cases left <;> cases right <;>
+        simp_all only [Bool.false_eq_true, eq_self, Formula.toProp,
+          false_iff, true_iff] <;> simp
 
 /-- Successful true formula evaluation is equivalent to the reflected
 semantics at the point. -/

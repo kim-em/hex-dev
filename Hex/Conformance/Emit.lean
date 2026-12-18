@@ -721,6 +721,7 @@ inductive Formula where
   | and (left right : Formula)
   | or (left right : Formula)
   | imp (left right : Formula)
+  | iff (left right : Formula)
 
 /-- A dyadic number as `(numerator, denominator exponent)`, denoting
 `numerator * 2^(-exponent)`. -/
@@ -768,6 +769,11 @@ private def rcfFormulaValue : Rcf.Formula → String
     ]
   | .imp left right => jsonObject [
       ("tag", jsonString "imp"),
+      ("left", rcfFormulaValue left),
+      ("right", rcfFormulaValue right)
+    ]
+  | .iff left right => jsonObject [
+      ("tag", jsonString "iff"),
       ("left", rcfFormulaValue left),
       ("right", rcfFormulaValue right)
     ]

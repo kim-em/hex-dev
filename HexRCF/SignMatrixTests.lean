@@ -69,11 +69,16 @@ example : Formula.evalSigns (fun _ => none) (.imp .ff .ff) = some true := by dec
 example : Formula.evalSigns (fun _ => none) (.imp .ff .tt) = some true := by decide
 example : Formula.evalSigns (fun _ => none) (.imp .tt .ff) = some false := by decide
 example : Formula.evalSigns (fun _ => none) (.imp .tt .tt) = some true := by decide
+example : Formula.evalSigns (fun _ => none) (.iff .ff .ff) = some true := by decide
+example : Formula.evalSigns (fun _ => none) (.iff .ff .tt) = some false := by decide
+example : Formula.evalSigns (fun _ => none) (.iff .tt .ff) = some false := by decide
+example : Formula.evalSigns (fun _ => none) (.iff .tt .tt) = some true := by decide
 
 private def missing : Formula := .atom ⟨x, .eq⟩
 example : Formula.evalSigns (fun _ => none) (.and .ff missing) = none := by decide
 example : Formula.evalSigns (fun _ => none) (.or .tt missing) = none := by decide
 example : Formula.evalSigns (fun _ => none) (.imp .ff missing) = none := by decide
+example : Formula.evalSigns (fun _ => none) (.iff .tt missing) = none := by decide
 example : Formula.evalSigns (fun _ => none) (.not missing) = none := by decide
 example : Formula.evalSigns (fun _ => none) (.and missing .ff) = none := by decide
 

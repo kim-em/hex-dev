@@ -244,7 +244,7 @@ def _validate_rcf_formula(value: Any, context: str = "rcf_sentence.formula") -> 
     elif tag == "not":
         _exact_keys(value, {"tag", "arg"}, context)
         _validate_rcf_formula(value["arg"], f"{context}.arg")
-    elif tag in {"and", "or", "imp"}:
+    elif tag in {"and", "or", "imp", "iff"}:
         _exact_keys(value, {"tag", "left", "right"}, context)
         _validate_rcf_formula(value["left"], f"{context}.left")
         _validate_rcf_formula(value["right"], f"{context}.right")

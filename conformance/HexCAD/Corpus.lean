@@ -139,7 +139,21 @@ def eliminations : List Case :=
   [disc, circleParabola, quadraticNonneg, invertible, negativeRoot, kahanCentre,
     productValue, discriminantWitness, quadraticRoot, davenportHeintz]
 
-/-- Every committed case. -/
+/-- The committed sentence and elimination cases; `biconditionals` are emitted separately. -/
 def all : List Case := sentences ++ eliminations
+
+/-- `∀ x ∀ y. x = 0 ∨ y = 0 ∨ (x > 0 ↔ (y > 0 ↔ x y > 0))`, the sign rule of a product: true. -/
+def signRule : Case :=
+  ⟨"iff-sign-rule", 0, pre 0 [A, A] (.or (.or (at' (X 0) .eq) (at' (X 1) .eq))
+    (.iff (at' (X 0) .gt) (.iff (at' (X 1) .gt) (at' (X 0 * X 1) .gt))))⟩
+
+/-- `∃ y. (y > 0 ↔ x > 0) ∧ y² = x`, which is `x ≥ 0`. -/
+def rootSign : Case :=
+  ⟨"iff-root-sign", 1, pre 1 [E] (conj [.iff (at' (X 1) .gt) (at' (X 0) .gt),
+    at' (X 1 * X 1 - X 0) .eq])⟩
+
+/-- Biconditional cases, kept out of `all` so that the benchmarks iterating it are
+unchanged; the fixtures emit them after `all` under each operator. -/
+def biconditionals : List Case := [signRule, rootSign]
 
 end Hex.CAD.Corpus

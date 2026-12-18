@@ -324,7 +324,7 @@ def corpus_term(b) -> str:
         return f'({lhs} {cmp} 0)'
     if op == 'not':
         return f'(¬ {corpus_term(b["arg"])})'
-    sym = ' ∧ ' if op == 'and' else ' ∨ '
+    sym = {'and': ' ∧ ', 'or': ' ∨ ', 'iff': ' ↔ '}[op]
     return f'({corpus_term(b["left"])}{sym}{corpus_term(b["right"])})'
 
 
@@ -341,7 +341,8 @@ def corpus_smt(b) -> str:
         return f'({cmp} {lhs} 0)'
     if op == 'not':
         return f'(not {corpus_smt(b["arg"])})'
-    return f'({op} {corpus_smt(b["left"])} {corpus_smt(b["right"])})'
+    head = '=' if op == 'iff' else op
+    return f'({head} {corpus_smt(b["left"])} {corpus_smt(b["right"])})'
 
 
 # ---------------------------------------------------------------- selection

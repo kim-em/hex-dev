@@ -97,7 +97,7 @@ def _atoms(formula: dict[str, Any]) -> Iterator[dict[str, Any]]:
         yield formula
     elif tag == "not":
         yield from _atoms(formula["arg"])
-    elif tag in {"and", "or", "imp"}:
+    elif tag in {"and", "or", "imp", "iff"}:
         yield from _atoms(formula["left"])
         yield from _atoms(formula["right"])
 
@@ -254,6 +254,10 @@ def _eval_formula(
         )
     if tag == "imp":
         return (not _eval_formula(formula["left"], sample, root)) or _eval_formula(
+            formula["right"], sample, root
+        )
+    if tag == "iff":
+        return _eval_formula(formula["left"], sample, root) == _eval_formula(
             formula["right"], sample, root
         )
     raise OracleMismatch(f"unsupported formula tag {tag!r}")

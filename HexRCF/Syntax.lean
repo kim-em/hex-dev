@@ -66,6 +66,8 @@ inductive Formula where
   | or (φ ψ : Formula)
   /-- Boolean implication. -/
   | imp (φ ψ : Formula)
+  /-- Boolean biconditional. -/
+  | iff (φ ψ : Formula)
   deriving DecidableEq
 
 /-- A quantifier-free formula under exactly one real or bounded-real
@@ -88,7 +90,7 @@ def Formula.polys : Formula → List ZPoly
   | .atom a => [a.p]
   | .tt | .ff => []
   | .not φ => φ.polys
-  | .and φ ψ | .or φ ψ | .imp φ ψ => φ.polys ++ ψ.polys
+  | .and φ ψ | .or φ ψ | .imp φ ψ | .iff φ ψ => φ.polys ++ ψ.polys
 
 /-- `φ.polys ++ acc`, walking the right subformula first so that no list is
 copied: linear in the size of `φ` however it nests, where `Formula.polys`
@@ -99,7 +101,8 @@ def Formula.polysAux : Formula → List ZPoly → List ZPoly
   | .atom a, acc => a.p :: acc
   | .tt, acc | .ff, acc => acc
   | .not φ, acc => φ.polysAux acc
-  | .and φ ψ, acc | .or φ ψ, acc | .imp φ ψ, acc => φ.polysAux (ψ.polysAux acc)
+  | .and φ ψ, acc | .or φ ψ, acc | .imp φ ψ, acc | .iff φ ψ, acc =>
+    φ.polysAux (ψ.polysAux acc)
 
 /-- The accumulator walk appends `Formula.polys` to its accumulator. -/
 theorem Formula.polysAux_eq (φ : Formula) (acc : List ZPoly) :

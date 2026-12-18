@@ -678,6 +678,8 @@ private meta partial def formulaExpr : Formula → MetaM Expr
       mkAppM ``Formula.or #[← formulaExpr left, ← formulaExpr right]
   | .imp left right => do
       mkAppM ``Formula.imp #[← formulaExpr left, ← formulaExpr right]
+  | .iff left right => do
+      mkAppM ``Formula.iff #[← formulaExpr left, ← formulaExpr right]
 
 /-- Literal reflected sentence. -/
 meta def sentenceExpr : Sentence → MetaM Expr
@@ -715,6 +717,7 @@ private meta partial def formulaMatches (formula : Formula) (e : Expr) :
     | .and l r, (``Formula.and, #[a, b]) => pure ((← formulaMatches l a) && (← formulaMatches r b))
     | .or l r, (``Formula.or, #[a, b]) => pure ((← formulaMatches l a) && (← formulaMatches r b))
     | .imp l r, (``Formula.imp, #[a, b]) => pure ((← formulaMatches l a) && (← formulaMatches r b))
+    | .iff l r, (``Formula.iff, #[a, b]) => pure ((← formulaMatches l a) && (← formulaMatches r b))
     | _, _ => pure false
   if ok then modify (·.insert { expr := e } formula)
   return ok
@@ -1221,6 +1224,13 @@ private meta partial def formulaStep (x source : Expr) : FormulaM (FormulaResult
       let expr ← mkAppM ``Formula.or #[leftResult.expr, rightResult.expr]
       let proof ← mkAppM ``or_congr #[leftResult.proof, rightResult.proof]
       let formula := Formula.or leftResult.formula rightResult.formula
+      return ({ formula := formula, expr := expr, proof := proof }, leftSize + rightSize + 1)
+  | (``Iff, #[left, right]) =>
+      let (leftResult, leftSize) ← formulaCore x left
+      let (rightResult, rightSize) ← formulaCore x right
+      let expr ← mkAppM ``Formula.iff #[leftResult.expr, rightResult.expr]
+      let proof ← mkAppM ``iff_congr #[leftResult.proof, rightResult.proof]
+      let formula := Formula.iff leftResult.formula rightResult.formula
       return ({ formula := formula, expr := expr, proof := proof }, leftSize + rightSize + 1)
   | (``Exists, _) => throwError "rcf: nested quantifiers are unsupported"
   | _ =>
