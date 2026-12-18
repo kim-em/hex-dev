@@ -128,11 +128,6 @@ def fileDerivsM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat)
     d := Poly.derivIn k d
   return levels
 
-/-- File the factors of every successive derivative of `f` in `x_k`. -/
-def fileDerivs (k : Nat) (levels : Array (List (Poly N))) (f : Poly N) :
-    Array (List (Poly N)) :=
-  Id.run (fileDerivsM (pure ()) k levels f)
-
 /-- Close the factors with main variable `x_k` under taking the factors of
 successive derivatives in `x_k`, running `tick` before each factorization. A
 factor of a derivative of `f` has smaller degree in `x_k` than `f`, so
@@ -147,10 +142,6 @@ def closeDerivM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat)
     for f in (levels.getD k []).filter (Poly.degIn k · == d) do
       levels ← fileDerivsM tick k levels f
   return levels
-
-/-- `closeDerivM` without interruption points. -/
-def closeDeriv (k : Nat) (levels : Array (List (Poly N))) : Array (List (Poly N)) :=
-  Id.run (closeDerivM (pure ()) k levels)
 
 /-- Discriminants and pairwise resultants in `x_k` of the factors `fam`, or
 `none` if one is zero, running `tick` before each resultant and inside it
@@ -195,20 +186,23 @@ def discResM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List
     if !Poly.isConst (MvPoly.gcdList (Poly.coeffsIn k f).toList) then failure
   resultantsM tick k fam
 
-/-- `discResM` without interruption points. -/
-def discRes (k : Nat) (fam : List (Poly N)) : Option (List (Poly N)) :=
-  Id.run (discResM (pure ()) k fam).run
+/-- The discriminants and pairwise resultants of a McCallum or Lazard level: `discResM`, or
+`resultantsM` when `certified` says that primitivity is already certified (`primCertM`), so
+that the contents are not recomputed. -/
+def basisResM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List (Poly N))
+    (certified : Bool) : OptionT m (List (Poly N)) :=
+  if certified then resultantsM tick k fam else discResM tick k fam
 
 /-- McCallum's projection of the factors `fam` of level `k + 1` (1998): the
-coefficients in `x_k` of each factor and `discResM`, before factoring. -/
-def mcCallumRawM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List (Poly N)) :
-    OptionT m (List (Poly N)) := do
-  return (← discResM tick k fam) ++ fam.flatMap (fun f => (Poly.coeffsIn k f).toList)
+coefficients in `x_k` of each factor and `basisResM`, before factoring. -/
+def mcCallumRawM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List (Poly N))
+    (certified : Bool := false) : OptionT m (List (Poly N)) := do
+  return (← basisResM tick k fam certified) ++ fam.flatMap (fun f => (Poly.coeffsIn k f).toList)
 
-/-- McCallum's projection of the factors `fam` of level `k + 1` (1998): the
-coefficients in `x_k` of each factor and `discRes`, before factoring. -/
-def mcCallumRaw (k : Nat) (fam : List (Poly N)) : Option (List (Poly N)) :=
-  Id.run (mcCallumRawM (pure ()) k fam).run
+/-- `mcCallumRawM` without interruption points. -/
+def mcCallumRaw (k : Nat) (fam : List (Poly N)) (certified : Bool := false) :
+    Option (List (Poly N)) :=
+  Id.run (mcCallumRawM (pure ()) k fam certified).run
 
 /-- The leading and trailing (lowest nonzero) coefficients in `x_k` of each factor in `fam`. -/
 def lazardEnds (k : Nat) (fam : List (Poly N)) : List (Poly N) :=
@@ -218,18 +212,16 @@ def lazardEnds (k : Nat) (fam : List (Poly N)) : List (Poly N) :=
 
 /-- Lazard's projection of the factors `fam` of level `k + 1` (1994; proved
 by McCallum, Parusiński and Paunescu 2019): the leading and trailing
-(lowest nonzero) coefficients in `x_k` of each factor and `discResM`, before
+(lowest nonzero) coefficients in `x_k` of each factor and `basisResM`, before
 factoring. -/
-def lazardRawM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List (Poly N)) :
-    OptionT m (List (Poly N)) := do
-  return (← discResM tick k fam) ++ lazardEnds k fam
+def lazardRawM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List (Poly N))
+    (certified : Bool := false) : OptionT m (List (Poly N)) := do
+  return (← basisResM tick k fam certified) ++ lazardEnds k fam
 
-/-- Lazard's projection of the factors `fam` of level `k + 1` (1994; proved
-by McCallum, Parusiński and Paunescu 2019): the leading and trailing
-(lowest nonzero) coefficients in `x_k` of each factor and `discRes`, before
-factoring. -/
-def lazardRaw (k : Nat) (fam : List (Poly N)) : Option (List (Poly N)) :=
-  Id.run (lazardRawM (pure ()) k fam).run
+/-- `lazardRawM` without interruption points. -/
+def lazardRaw (k : Nat) (fam : List (Poly N)) (certified : Bool := false) :
+    Option (List (Poly N)) :=
+  Id.run (lazardRawM (pure ()) k fam certified).run
 
 /-- Primitivity of `f` in `x_k`, certified one base variable at a time as the certificate
 checker does (`Hex.CAD.Cert.primIn`): for each `x_j` with `j < k`, some nonzero coefficient is
@@ -254,10 +246,6 @@ def primCertM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (f : Poly 
     unless found do return false
   return true
 
-/-- `primCertM` without interruption points. -/
-def primCert (k : Nat) (f : Poly N) (bound : Nat) : Bool :=
-  Id.run (primCertM (pure ()) k f bound)
-
 /-- `buildM` from the factor set `fs` of its input (`factorSetM`), so that projections of one
 input under several operators or augmentations factor it once. -/
 def buildFromM {m : Type → Type} [Monad m] (tick : m Unit) (fs : List (Poly N))
@@ -277,12 +265,8 @@ def buildFromM {m : Type → Type} [Monad m] (tick : m Unit) (fs : List (Poly N)
           unless ← primCertM tick k f d do failure
     let proj ← match op with
       | .collins => projectM tick k fam
-      | .mcCallum | .lazard => do
-        -- `primCertM` has certified primitivity, so the contents are not recomputed.
-        let dr ← if certified.isSome then resultantsM tick k fam else discResM tick k fam
-        let rest := if op = .lazard then lazardEnds k fam
-          else fam.flatMap fun f => (Poly.coeffsIn k f).toList
-        factorSetDivM tick (dr ++ rest)
+      | .mcCallum => factorSetDivM tick (← mcCallumRawM tick k fam certified.isSome)
+      | .lazard => factorSetDivM tick (← lazardRawM tick k fam certified.isSome)
     levels := file levels proj
   return ⟨levels, op⟩
 
@@ -292,7 +276,7 @@ tick), and before each resultant evaluated through `Poly.pscM`. Under McCallum's
 operator it is
 `none` when a level is not a squarefree basis; Collins' operator always
 succeeds. With `certified = some d`, a McCallum or Lazard level above the
-first is also `none` unless every member satisfies `primCert` with coefficient
+first is also `none` unless every member satisfies `primCertM` with coefficient
 bound `d`, checked before the level's resultants are computed. Levels below `augment`
 are closed under differentiation before they are projected. -/
 def buildM {m : Type → Type} [Monad m] (tick : m Unit) (ps : List (Poly N))

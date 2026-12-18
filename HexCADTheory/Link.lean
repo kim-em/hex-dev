@@ -33,20 +33,41 @@ theorem eval_foldl_add {α : Type} (l : List α) (g : α → ZPoly) (acc : ZPoly
   | cons j l ih => rw [List.foldl_cons, ih, toPolyℝ_add, eval_add, List.map_cons,
       List.sum_cons]; ring
 
+theorem eval_homEval_go (p r : ZPoly) (e : Int) (t : ℝ) :
+    ∀ (j : ℕ) (acc : ZPoly) (E : Int),
+      (toPolyℝ (Hex.CAD.Cert.homEval.go p r e j acc E)).eval t =
+        (toPolyℝ acc).eval t * ((toPolyℝ r).eval t) ^ j +
+          ∑ i ∈ Finset.range j,
+            (p.coeff i : ℝ) * (E : ℝ) * (e : ℝ) ^ (j - 1 - i) * ((toPolyℝ r).eval t) ^ i
+  | 0, acc, E => by simp [Hex.CAD.Cert.homEval.go]
+  | j + 1, acc, E => by
+    rw [Hex.CAD.Cert.homEval.go, eval_homEval_go p r e t j, toPolyℝ_add, eval_add,
+      toPolyℝ_mul, eval_mul, toPolyℝ_constZ, eval_C, Finset.sum_range_succ]
+    have hs : ∀ i ∈ Finset.range j,
+        (p.coeff i : ℝ) * ((E * e : Int) : ℝ) * (e : ℝ) ^ (j - 1 - i) *
+            ((toPolyℝ r).eval t) ^ i =
+          (p.coeff i : ℝ) * (E : ℝ) * (e : ℝ) ^ (j + 1 - 1 - i) * ((toPolyℝ r).eval t) ^ i := by
+      intro i hi
+      have hi' : i < j := Finset.mem_range.1 hi
+      rw [show j + 1 - 1 - i = (j - 1 - i) + 1 by omega, pow_succ]
+      push_cast
+      ring
+    rw [Finset.sum_congr rfl hs, show j + 1 - 1 - j = 0 by omega]
+    push_cast
+    ring
+
 /-- `homEval p r e` evaluates to `e ^ deg p · p(r / e)`. -/
 theorem eval_homEval (p r : ZPoly) {e : Int} (he : e ≠ 0) (t : ℝ) :
     (toPolyℝ (Hex.CAD.Cert.homEval p r e)).eval t =
       (e : ℝ) ^ (p.size - 1) * (toPolyℝ p).eval ((toPolyℝ r).eval t / e) := by
   have he' : (e : ℝ) ≠ 0 := by exact_mod_cast he
-  rw [Hex.CAD.Cert.homEval, eval_foldl_add]
+  rw [Hex.CAD.Cert.homEval, eval_homEval_go]
   have h0 : (toPolyℝ (0 : ZPoly)).eval t = 0 := by
     simp
-  rw [h0, zero_add]
+  rw [h0, zero_mul, zero_add]
   conv_rhs => rw [eval_toPolyℝ, Finset.mul_sum]
-  rw [← List.sum_toFinset _ List.nodup_range, List.toFinset_range]
   refine Finset.sum_congr rfl fun j hj => ?_
   have hj' : j ≤ p.size - 1 := by simp at hj; omega
-  rw [toPolyℝ_mul, eval_mul, toPolyℝ_constZ, eval_C, toPolyℝ_powZ, eval_pow]
   push_cast
   rw [div_pow, show p.size - 1 = (p.size - 1 - j) + j by omega, pow_add]
   field_simp

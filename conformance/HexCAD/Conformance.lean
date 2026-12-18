@@ -101,6 +101,12 @@ private def agrees1 (c : Case) (h : c.free = 1) (ref : Rat → Bool) (pts : List
 -- A coarse factor with content `x + 1` in the main variable is refused too.
 #guard (Projection.lazardRaw 1 ([(X 0 + K 1) * X 1, (X 0 + K 1) * (X 1 + K 1)] :
   List (RealFormula.Poly 2))).isNone
+-- `buildM`'s certified levels skip the content check, which `primCertM` replaces; the
+-- resultants are still checked.
+#guard (Projection.lazardRaw 1 ([(X 0 + K 1) * X 1, (X 0 + K 1) * (X 1 + K 1)] :
+  List (RealFormula.Poly 2)) (certified := true)).isSome
+#guard (Projection.mcCallumRaw 1 ([(X 1 - X 0) * (X 1 - X 0)] : List (RealFormula.Poly 2))
+  (certified := true)).isNone
 
 /-! # Stacks and full decompositions -/
 

@@ -79,10 +79,17 @@ structure Link where
   coords : List SignWitness
 
 open Hex.Coverings in
-/-- `e ^ deg p · p(r / e)`. -/
+/-- Homogeneous Horner steps for the coefficients of `p` below `j`, from the top down:
+`acc · r + p_{j-1} · E`, with `E` multiplied by `e` at each step. -/
+def homEval.go (p r : ZPoly) (e : Int) : Nat → ZPoly → Int → ZPoly
+  | 0, acc, _ => acc
+  | j + 1, acc, E => go p r e j (acc * r + LiteralSample.constZ (p.coeff j * E)) (E * e)
+
+open Hex.Coverings in
+/-- `e ^ deg p · p(r / e)`, by homogeneous Horner evaluation: one product by `r` per
+coefficient. -/
 def homEval (p r : ZPoly) (e : Int) : ZPoly :=
-  (List.range p.size).foldl (fun acc j =>
-    acc + LiteralSample.constZ (p.coeff j * e ^ (p.size - 1 - j)) * LiteralSample.powZ r j) 0
+  homEval.go p r e p.size 0 1
 
 open Hex.Coverings in
 /-- Check a link from the parent sample `P` to the child sample `C`. -/
@@ -250,13 +257,15 @@ def fibreFamily (op : Operator) (parent : Option LiteralSample) (k : Nat) (fam :
     if fs.length == fam.length then (fam.zip fs).mapM fun (f, e) => lazardOf P k f e else none
   | _, _ => if fs.isEmpty then some fam else none
 
-/-- The projection of a cover's family under `op`, each member a product of path factors. -/
+/-- The projection of a cover's family under `op`, each member a product of path factors.
+Collins' projection is not checked over `ℝ⁰` (`k = 0`), where every polynomial is
+sign-invariant. -/
 def projOK (op : Operator) (path : Path) (k : Nat) (fam : List KPoly) (proj : List Prod)
     (rc : ResCerts := {}) : Bool :=
   match op with
-  | .collins =>
-    let qs := projection k fam
-    qs.length == proj.length && (qs.zip proj).all fun (q, pr) => pr.check path k q
+  | .collins => k == 0 ||
+    (let qs := projection k fam
+     qs.length == proj.length && (qs.zip proj).all fun (q, pr) => pr.check path k q)
   | .mcCallum => match mcProjection k fam rc with
     | some qs => qs.length == proj.length && (qs.zip proj).all fun (q, pr) => pr.check path k q
     | none => false
@@ -364,6 +373,7 @@ only and is not proved equal to `checkQE`: the kernel evaluates `checkQE` indepe
 only (see the section header). -/
 def projOKM {m : Type → Type} [Monad m] (tick : m Unit) (op : Operator) (path : Path) (k : Nat)
     (fam : List KPoly) (proj : List Prod) (rc : ResCerts := {}) : m Bool := do
+  if op == .collins && k == 0 then return true
   let qs? ← match op with
     | .collins => some <$> Hex.Coverings.Cert.projectionM tick k fam
     | .mcCallum => mcProjectionM tick k fam rc
@@ -576,7 +586,7 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) {N n : Nat} (P : 
     let qs ← match op with
       | .mcCallum => Cert.need (← (mcProjectionM tick k famK rc : m _)) refused
       | .lazard => Cert.need (← (lzProjectionM tick k famK rc : m _)) refused
-      | .collins => (projectionM tick k famK : m _)
+      | .collins => if k = 0 then pure [] else (projectionM tick k famK : m _)
     let proj ← qs.mapM fun q => do
       tick
       Hex.Coverings.Cert.needM (prodOfM tick path k q)
@@ -625,13 +635,6 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) {N n : Nat} (P : 
     return .mk famK proj chain chainLinks (nodesL.map (·.1)) (nodesL.flatMap (·.2)) assign fibres
       rc
 
-open Hex.Coverings in
-/-- `exportCoverM` without interruption points. -/
-def exportCover {N n : Nat} (P : Problem N) (ψ : QF n) (budget : Coverings.Budget)
-    (fuel : Nat) (s : Array RAN) (parent : Option LiteralSample) (path : List (LevelInfo N))
-    (ts : Array Tree) : Option Cover :=
-  (Id.run (exportCoverM (pure ()) P ψ budget fuel s parent path ts).run).toOption
-
 /-- Export a certificate for a `qe` problem lifted to `root`, with answer
 `ψ`, running `tick` before each sample point, projection member and cell. -/
 def exportCertM {m : Type → Type} [Monad m] (tick : m Unit) {N n : Nat} (P : Problem N)
@@ -639,13 +642,6 @@ def exportCertM {m : Type → Type} [Monad m] (tick : m Unit) {N n : Nat} (P : P
     ExceptT String m QECert :=
   if N = 0 then pure (.mk [] [] [] [] [] [] [0] [] {})
   else exportCoverM tick P ψ budget (N + 1) #[] none [] root
-
-/-- `exportCertM` in `EIO ε`, compiled in this library, for the reason given at
-`qeRunEIO`. -/
-@[noinline] def exportCertEIO {ε : Type} (tick : EIO ε Unit) {N n : Nat} (P : Problem N)
-    (ψ : QF n) (root : Array Tree) (budget : Coverings.Budget := {}) :
-    EIO ε (Except String QECert) :=
-  (exportCertM tick P ψ root budget).run
 
 /-- Export a certificate for a `qe` problem lifted to `root`, with answer
 `ψ`. -/
@@ -740,10 +736,9 @@ def proveM {m : Type → Type} [Monad m] (tick : m Unit) {n : Nat} (φ : Prenex 
     for c in cells do
       tick
       unless Coverings.holdsAt c.sample ψ == c.truth do
-        -- A false verdict is reported only once the run's own answer is certified and differs
-        -- from `ψ` at this sample.
-        if Coverings.holdsAt c.sample run.result.formula == Coverings.holdsAt c.sample ψ then
-          return (run, .rejected)
+        -- A false verdict is reported only once the run's own answer is certified. That answer
+        -- has value `c.truth` at every free sample (`qeRunM` checks it), so it differs from `ψ`
+        -- at this one.
         return ← certifyAs run.result.formula fun _ _ => .wrong
     certifyAs ψ .certified
   if opts.operator = .collins then return ← attempt opts

@@ -6,6 +6,7 @@ Authors: Kim Morrison
 module
 
 public import HexCADTheory.Tactic
+public import HexCADTheory.Formula
 
 /-!
 Conformance checks for the `HexCADTheory` runtime contract: the `cad` tactic, which runs the
@@ -30,6 +31,8 @@ Covered operations:
   false
 - `cad (operator := op)` for `op` in Collins', McCallum's and Lazard's operators, with the
   fallback to Collins'
+- `HexCADTheory.checkQE_formula`, the first-order form of quantifier elimination, applied to
+  `cad`'s kernel-checked certificate (`cad_formula`)
 
 Covered properties (each an elaboration outcome, so each is checked by a kernel-checked
 `by cad` proof or a `#guard_msgs` block, named in parentheses; none is a Bool value for `#guard`):
@@ -52,6 +55,8 @@ Covered properties (each an elaboration outcome, so each is checked by a kernel-
   nullified factor or Lazard's certificate cannot state an answer outside its projection
   factors; the cause of a fallback is inferred from the input, not traced (`#guard_msgs` on
   the `trace.cad` line `certified under …` of each `by cad` proof in the operator section)
+- `checkQE_formula` applied to the checked certificate of an elimination type-checks as a
+  first-order equivalence of `Prenex.formula` and `QF.formula` (the `by cad_formula` proofs)
 - with a small `maxHeartbeats`, `cad` reports the timeout at `cad` (`#guard_msgs` on the
   deterministic-timeout error)
 - with `maxHeartbeats` 0 (no heartbeat limit), `cad` still decides a goal (the `by cad` proof of
@@ -244,6 +249,59 @@ example (a : ℝ) : (∀ z : ℝ, z ^ 2 + a * z + 1 ≥ 0) ↔ a ^ 2 * (4 - a ^ 
 /-- info: 'sqrt_mcCallum' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms sqrt_mcCallum
+
+/-! The first-order form `HexCADTheory.checkQE_formula`, applied to the certificate that `cad`
+quotes. `cad_formula` runs `cad`'s elimination on a goal `P ↔ R`, applies `checkQE_formula` to
+the kernel-checked certificate, type-checks the resulting proof of
+`ψ.formula.IsQF ∧ ∀ v, φ.formula.Realize v ↔ ψ.formula.Realize v`, and then proves the goal by
+`cad`. -/
+
+section FirstOrder
+
+open Lean Meta Elab Tactic Hex Hex.RealFormula
+
+private meta unsafe def evalPrenexUnsafe (n : Nat) (e : Expr) : MetaM (Prenex n) :=
+  evalExpr (Prenex n) (mkApp (mkConst ``Prenex) (toExpr n)) e
+
+@[implemented_by evalPrenexUnsafe]
+private meta opaque evalPrenex (n : Nat) (e : Expr) : MetaM (Prenex n)
+
+private meta unsafe def evalQFUnsafe (n : Nat) (e : Expr) : MetaM (QF n) :=
+  evalExpr (QF n) (mkApp (mkConst ``QF) (toExpr n)) e
+
+@[implemented_by evalQFUnsafe]
+private meta opaque evalQF (n : Nat) (e : Expr) : MetaM (QF n)
+
+/-- Check `checkQE_formula` on `cad`'s certificate for the goal `P ↔ R`, then run `cad`. -/
+elab "cad_formula" : tactic => do
+  let goal ← getMainGoal
+  goal.withContext do
+    let some (p, r) := (← instantiateMVars (← goal.getType)).iff?
+      | throwError "cad_formula: the goal is not an equivalence"
+    let params ← Hex.Coverings.Tactic.localReals
+    let n := params.size
+    let rp ← Reify.reify! p params #[]
+    let rr ← Reify.reify! r params #[]
+    let some ψE := rr.qf? | throwError "cad_formula: the right-hand side is not quantifier-free"
+    let tick ← Reify.tickEIO "cad"
+    let (_, outcome) ← match ← (Hex.CAD.Cert.proveEIO tick (← evalPrenex n rp.formula)
+        (← evalQF n ψE) : EIO Exception _) with
+      | .ok x => pure x
+      | .error e => throwError "cad_formula: {e}"
+    let .certified S cert := outcome | throwError "cad_formula: no certificate"
+    let sound ← Hex.CAD.Tactic.soundness n rp.formula ψE S.operator cert
+    -- `soundness` ends in `checkQE_sound_prenex … checked`; reuse the kernel-checked `checked`.
+    let fo ← mkAppM ``HexCADTheory.checkQE_formula #[sound.appArg!]
+    Meta.check fo
+    let ty ← whnfR (← inferType fo)
+    unless ty.isAppOfArity ``And 2 do throwError "cad_formula: unexpected type {ty}"
+  Hex.CAD.Tactic.run
+
+example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a ≥ 0 := by cad_formula
+
+example (a b : ℝ) : (∃ x : ℝ, x ^ 2 + a * x + b = 0) ↔ a ^ 2 - 4 * b ≥ 0 := by cad_formula
+
+end FirstOrder
 
 /-! The compiled elimination checks heartbeats and cancellation between projection steps and
 lifted cells, so with a small budget this goal, which takes minutes to decide, reports the

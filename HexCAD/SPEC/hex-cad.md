@@ -17,9 +17,13 @@ The theory companion `hex-cad-theory` is specified in
 
 `HexCAD` is a Mathlib-free library over `HexCoverings`: it imports the
 recursive views, `Coverings.project`, `rootsOver`, `ratBetween`, `holdsAt`
-and the three-valued `evalK` from there and adds no second projection or
-lifting implementation. A primitive both libraries need is added to
-`HexCoverings`. `HexCADTheory` (Mathlib, Tau Ceti) holds the certificate
+and the three-valued `evalK` from there. On top of them it has its own
+projection sets (`Projection.buildFromM`: Collins', McCallum's and Lazard's
+operators, with the squarefree-basis and primitivity checks `resultantsM`,
+`discResM` and `primCertM`) and its own stacks (`stackOfM`, with Lazard
+evaluations of nullified members by `lazardExps`), since a full decomposition
+needs operators and stacks that the covering search does not. A primitive
+both libraries need is added to `HexCoverings`. `HexCADTheory` (Mathlib, Tau Ceti) holds the certificate
 soundness theorems and the `cad` tactic.
 
 `HexCAD` sets `precompileModules`: `cad` runs projection, lifting and
@@ -217,6 +221,12 @@ before expanding its determinants; a McCallum or Lazard cover with such a
 member is not accepted, so certificate runs (`certOptions`) refuse that level
 before projecting it and fall back to Collins' operator.
 
+Collins' projection is not checked over `ℝ⁰`: a cover of the first
+coordinate exports no Collins projection, and `projOK` accepts it at
+`k = 0`, as `Covering.projOK` does, since every polynomial is
+sign-invariant on a point. The kernel therefore computes no principal
+subresultant coefficient of the first-level family.
+
 **Resultant certificates.** The resultants of McCallum's and Lazard's
 projections, and those of `primIn`, are computed by
 `Hex.Coverings.Chain.resultant`: by substitution when one input is linear in
@@ -303,8 +313,10 @@ In dependency order:
   its value on the cell, which equals the node's value (`agrees_of_answer`,
   `checkQE_sound`).
 - **T6. Main theorem.** A checked certificate gives `ψ.IsQF` and
-  `∀ v, φ.Realize v ↔ ψ.Realize v` (`checkQE_formula`), a concrete witness
-  of `exists_isQF_realize_iff` (`exists_isQF_realize_iff_of_checkQE`).
+  `∀ v, φ.Realize v ↔ ψ.Realize v` (`checkQE_formula`), a witness of
+  `exists_isQF_realize_iff` (`exists_isQF_realize_iff_of_checkQE`). The
+  witness is the formula of the certified answer `ψ`, but its terms are
+  chosen by `Classical.choose` (`term`), so it is not computed.
 - **T7. Decompositions.** `exists_isCAD_signInvariant` is the specification
   of `decompose`: a checked full decomposition is an `IsCAD` adapted to the
   input family. This needs its own certificate. A QE certificate is not a
@@ -365,7 +377,7 @@ McCallum, a level that is not a squarefree basis falls back to Collins.
 The squarefree-basis check accepts a level when every factor is primitive
 in its main variable (the gcd of its coefficients is constant) and every
 discriminant and pairwise resultant is nonzero. With `certified`,
-primitivity is the checker's resultant form (`primCert`), and the gcd is not
+primitivity is the checker's resultant form (`primCertM`), and the gcd is not
 computed. Under either smaller
 operator, a run that is not projection-definable even after augmentation is
 also rerun with Collins': factors nullified over a free cell can leave cells
@@ -390,7 +402,7 @@ argument is unchanged.
 - **One operator per certificate.** The producer chooses one operator for
   the run, so the certificate carries one operator tag and every level of a
   McCallum certificate is a McCallum level. `Projection.build` with
-  `certified` checks primitivity one base variable at a time (`primCert`,
+  `certified` checks primitivity one base variable at a time (`primCertM`,
   the producer's form of the checker's `primIn`) before computing the
   level's resultants, and the certification entry point (`certify`)
   reruns with Collins' operator if export or
