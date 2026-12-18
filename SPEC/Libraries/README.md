@@ -50,7 +50,7 @@
 - **hex-poly-z-gcd**: modular gcd for `Z[x]` with cofactors, a coprimality witness, and exact division
 - **hex-cyclotomic**: dense integer cyclotomic polynomials from a checked factorization of the index, the divisor family, and the factorization of `x^n - 1`
 - **hex-roots**: certified complex root isolation for `Z[x]` via dyadic squares, Pellet tests, and speculative Newton iteration
-- **hex-real-roots**: certified real root isolation for `Z[x]`: Sturm-count witnesses, a Descartes bisection search with a proven-complete Sturm fallback
+- **hex-real-roots**: certified real root isolation for `Z[x]`: Sturm-count witnesses, a proven-complete Descartes bisection search and an independent Sturm engine
 - **[hex-sturm](../../HexSturm/SPEC/hex-sturm.md)** (planned): ordered-field Sturm–Tarski queries, coefficient evidence and root counts
 - **[hex-sign-det](../../HexSignDet/SPEC/hex-sign-det.md)** (planned): complete BKR sign tables, certified support reduction and Thom root descriptors
 - **hex-interval**: exact open, closed, empty, and unbounded dyadic intervals; a shared expression program; and a budgeted scheduler for propagation, refinement, and subdivision
@@ -838,7 +838,7 @@ for developments whose source-local move has not happened yet.
 - [hex-cyclotomic.md](hex-cyclotomic.md): dense integer cyclotomic polynomials indexed by a checked factorization, the squarefree-kernel and divisor-recursion routes, the divisor family, and the factorization of `x^n - 1` (the theory companion is specified in the same file)
 - [hex-roots.md](../../HexRoots/SPEC/hex-roots.md): certified complex root isolation for `Z[x]`
 - [hex-roots-theory](../../HexRootsTheory/SPEC/hex-roots-theory.md): Pellet's test on circles, the Mahler separation bound, soundness of refinement and `ZPoly.isolateComplexRoots?`
-- [hex-real-roots.md](../../HexRealRoots/SPEC/hex-real-roots.md): certified real root isolation for `Z[x]`, Sturm-count witnesses, Descartes search with Sturm fallback
+- [hex-real-roots.md](../../HexRealRoots/SPEC/hex-real-roots.md): certified real root isolation for `Z[x]`, Sturm-count witnesses, Descartes search and an independent Sturm engine
 - [hex-real-roots-theory.md](../../HexRealRootsTheory/SPEC/hex-real-roots-theory.md): Sturm's theorem, chain correspondence, soundness and completeness of `ZPoly.isolateRealRoots?`
 - [hex-sturm](../../HexSturm/SPEC/hex-sturm.md) (planned): ordered-field Sturm–Tarski frontend, coefficient evidence and root counts using the shared hex-real-roots query/replay kernel
 - [hex-sturm-theory](../../HexSturmTheory/SPEC/hex-sturm-theory.md) (planned): abstract ordered-field query correspondence, endpoint guards and coefficient-evidence composition using shared real-roots-mathlib replay soundness

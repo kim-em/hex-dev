@@ -25,35 +25,29 @@ public section
 /-!
 The top-level real-root isolation driver.
 
-`ZPoly.isolateRealRoots?` runs the two engines over the same output type: the fast
-Descartes search first, falling back to the provably terminating Sturm
-search on its `none`. Both emit `RealRootIsolations p` — pairwise-disjoint,
-ordered, Sturm-count-certified isolations, one per real root — so the driver
-is a one-liner that keeps whichever engine's certified output arrives first.
+`ZPoly.isolateRealRoots?` is the Descartes engine `ZPoly.isolateDescartes?`. It emits
+`RealRootIsolations p`: pairwise-disjoint, ordered, Sturm-count-certified
+isolations, one per real root. The Sturm engine `ZPoly.isolateSturm?` has the
+same output type and remains available for conformance and benchmarks.
 
 The companion `HexRealRootsTheory` proves `ZPoly.isolateRealRoots? p ≠ none` for nonzero
-squarefree `p` (`isolateRealRoots?_isSome`), routed through the Sturm engine's completeness
-(`isolateSturm?_isSome`); the Descartes engine's own completeness
-(`isolateDescartes?_isSome`, the two-circle theorem) is proved separately and no
-driver-level fact depends on it.
+squarefree `p` (`isolateRealRoots?_isSome`) from the Descartes engine's completeness
+(`isolateDescartes?_isSome`, the two-circle theorem).
 -/
 namespace Hex
 
-/-- Isolate the real roots of `p ∈ ℤ[x]`: try the fast Descartes engine, fall
-back to the Sturm engine on its `none`. Both engines produce the same
-certified `RealRootIsolations p`, so the result carries a full Sturm-count
-witness regardless of which one found it. Returns `none` only when both
-engines decline (e.g. zero or non-squarefree input); the companion proves this
-never happens for nonzero squarefree `p`. -/
+/-- Isolate the real roots of `p ∈ ℤ[x]` with the Descartes engine. The result
+carries a full Sturm-count witness. Returns `none` on zero or non-squarefree
+input; the companion proves it never does for nonzero squarefree `p`. -/
 def ZPoly.isolateRealRoots? (p : ZPoly) : Option (RealRootIsolations p) :=
-  ZPoly.isolateDescartes? p <|> ZPoly.isolateSturm? p
+  ZPoly.isolateDescartes? p
 
 /-! Sanity checks (kept light; conformance lives in the shared sub-project).
 Polynomials are kept tiny so kernel reduction of `ZPoly.isolateRealRoots?` is fast; the
 higher-degree fixtures live in the `#eval`-driven conformance suite. -/
 
 -- The zero polynomial and constants classify as `none`/isolations-of-a-root
--- exactly as the engines do: `ZPoly.isolateRealRoots?` inherits each engine's contract.
+-- exactly as the Descartes engine does.
 example : ZPoly.isolateRealRoots? (DensePoly.ofCoeffs (#[] : Array Int)) = none := by decide
 example : (ZPoly.isolateRealRoots? (DensePoly.ofCoeffs #[(7 : Int)])).isSome = true := by decide
 
@@ -64,6 +58,6 @@ example : (ZPoly.isolateRealRoots? (DensePoly.ofCoeffs #[(7 : Int)])).isSome = t
 --   `ZPoly.isolateRealRoots? (x − 5)`        ⇒ `some`, 1 isolation
 --   `ZPoly.isolateRealRoots? (x² − 1)`       ⇒ `some`, 2 isolations
 --   `ZPoly.isolateRealRoots? (x² + 1)`       ⇒ `some`, 0 isolations
---   `ZPoly.isolateRealRoots? ((x−1)²(x+1))`  ⇒ `none` (not squarefree; both engines decline)
+--   `ZPoly.isolateRealRoots? ((x−1)²(x+1))`  ⇒ `none` (not squarefree)
 
 end Hex

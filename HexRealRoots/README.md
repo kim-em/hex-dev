@@ -31,7 +31,7 @@ def p : ZPoly := DensePoly.ofCoeffs #[-2, 0, 0, 0, 1]
 
 # Functionality
 
-- `Hex.ZPoly.isolateRealRoots?` tries the Descartes search first and falls back to Sturm.
+- `Hex.ZPoly.isolateRealRoots?` is the default driver: the Descartes search.
 - `Hex.ZPoly.isolateSturm?` runs direct Sturm bisection.
 - `Hex.ZPoly.isolateDescartes?` runs only the Descartes search, while still
   certifying every emitted interval with Sturm.

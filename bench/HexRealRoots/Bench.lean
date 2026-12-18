@@ -38,9 +38,9 @@ structurally different families, never a single happy-path shape:
 
 `compare runIsolateDescartesFirst runIsolateSturm` (shared
 `well-separated-products` domain) is the intentional cross-engine equivalence
-check: `ZPoly.isolateRealRoots?` runs Descartes-first, `ZPoly.isolateSturm?` is the certified
-fallback, and both must hash-agree on the isolation endpoints at every common
-degree.
+check: `ZPoly.isolateRealRoots?` is the Descartes engine, `ZPoly.isolateSturm?` is the
+independent Sturm engine, and both must hash-agree on the isolation endpoints at
+every common degree.
 
 External comparator: SageMath `real_roots` / python-flint (the SPEC's oracle
 role list) is structurally different (approximate/native vs the certified

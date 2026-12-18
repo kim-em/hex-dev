@@ -488,17 +488,21 @@ companion beyond its termination theorem `isolateDescartes?_isSome`.
 
 The per-node cost is one Möbius transform (`O(n²)` integer
 operations via Taylor shift) against the Sturm engine's full chain
-evaluation, which is why this engine runs first.
+evaluation, which is why this engine is the driver.
 
 ## The driver
 
 ```lean
 def ZPoly.isolateRealRoots? (p : ZPoly) : Option (RealRootIsolations p) :=
-  ZPoly.isolateDescartes? p <|> ZPoly.isolateSturm? p
+  ZPoly.isolateDescartes? p
 ```
 
-The companion proves `ZPoly.isolateRealRoots? p ≠ none` for nonzero squarefree
-`p` (through the Sturm engine).
+The Descartes engine is the single default driver. The companion proves
+`ZPoly.isolateRealRoots? p ≠ none` for nonzero squarefree `p` from the
+Descartes engine's completeness `isolateDescartes?_isSome`. The Sturm engine
+`ZPoly.isolateSturm?` stays public, with its own completeness theorem
+`isolateSturm?_isSome`, as the independent engine for conformance and the
+cross-engine bench comparison.
 
 `HexRealRoots/Tick.lean` gives interruptible forms of the drivers:
 `ZPoly.isolateRealRootsM`, `ZPoly.isolateDescartesM` and
@@ -548,10 +552,8 @@ is required. What the depth budget *suffices for* differs:
   two roots, and a lone non-real root there is excluded because the
   region is symmetric about the real axis (conjugate pairs), so the
   outside-sector count stays `≤ 1` and hence the variation count `≤ 1`.
-  This is now a theorem of the companion
-  (`isolateDescartes?_isSome`): it retires the Sturm fallback from the
-  runtime story, though no other theorem depends on it and the driver's
-  completeness never waited for it.
+  This is a theorem of the companion (`isolateDescartes?_isSome`), and
+  the driver's completeness `isolateRealRoots?_isSome` rests on it.
 
 Note the separation quantity is over **complex** roots in both cases.
 A real-gap bound is not enough for the Descartes engine: a conjugate
