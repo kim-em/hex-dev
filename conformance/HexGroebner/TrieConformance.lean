@@ -295,6 +295,57 @@ def collectChecks (seed : Nat) : Bool := Id.run do
       | _ => return false
   return true
 
+/-- Seeded lookups: every hint (each basis identifier, zero and out-of-range
+values) chooses the reducer of the unseeded lookup, and native seeded walks
+agree with the portable model on every seed and allowance, including seeds
+that are not dividing leaves. -/
+def seedChecks (seed : Nat) : Bool := Id.run do
+  let mut seeded := 0
+  for n in [1,3,7,65] do
+    for base in [1,257,65537] do
+      let context : Context := ⟨field,n,.grevlex⟩
+      let trial : Computation (Option Nat) := do
+        let mut basis : Array BasisElement := #[]
+        for k in [:12] do
+          let exponents := (Array.range n).map fun i => base*((k+i+seed)%3)+(k*i)%2
+          let terms := if k % 5 == 3 then #[⟨exponents,1⟩] else #[⟨exponents,1⟩,⟨exponents.map (·+1),2⟩]
+          let p ← Polynomial.normalize context limits k terms
+          basis := basis.push ⟨p,0⟩
+        let index ← ReducerIndex.build context limits basis
+        let some view := index.packed | return none
+        let mut seeded := 0
+        for k in [:6] do
+          let values := (Array.range n).map fun i => (base*((k+2*i+seed)%4)+i%2+1).toUInt64
+          let monomial ← intern limits values
+          let state ← get
+          let t := state.table
+          let (plain, _) := (index.find context limits basis monomial).run state
+          let hints := #[0, basis.size+1, 2^33] ++ (Array.range basis.size).map (·+1)
+          for hint in hints do
+            let (key, priority, _) := index.seed context t monomial hint
+            if key != 0 then seeded := seeded+1
+            let (hinted, _) := (index.find context limits basis monomial hint).run state
+            if !equal plain hinted then return none
+            for allowance in [0,1,2,5,17,1000,32768,2^40] do
+              let budget := { limits with work := state.statistics.work+allowance }
+              let (a, s) := (index.find context budget basis monomial hint).run state
+              if s.statistics.work > budget.work || s.table.count != t.count then return none
+              if let .ok _ := a then if !equal a plain then return none
+              for (k', p') in #[(key, priority), (1, 1), (key, 0), (2^32, 1), (5, 2^32)] do
+                let a := Native.Trie.lookupFrom view t.width.bytes.toUInt8 t.count.toUInt64
+                  monomial.toUInt64 t.exponents t.metadata (min allowance 32768).toUInt64 k' p'
+                let b := Native.Trie.lookupFromPortable view t.width.bytes.toUInt8 t.count.toUInt64
+                  monomial.toUInt64 t.exponents t.metadata (min allowance 32768).toUInt64 k' p'
+                if a.reducer != b.reducer || a.work != b.work || a.status != b.status then return none
+        return some seeded
+      match trial.run { table := { arity := n }, statistics := {} } with
+      | (.ok (some k),_) => seeded := seeded+k
+      | _ => return false
+  return seeded > 0
+
+#guard seedChecks 0
+#guard seedChecks 7
+
 #guard collectChecks 0
 
 #guard cacheChecks 0

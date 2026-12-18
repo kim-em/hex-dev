@@ -70,10 +70,9 @@ static inline struct trie_result trie_decline(void) {return (struct trie_result)
 static struct trie_result trie_walk(uint64_t arity,unsigned w,
         uint64_t count,uint64_t query,const uint8_t *arena,const uint8_t *metadata,
         const uint8_t *nodes,uint64_t n,const uint8_t *edges,size_t edge_bytes,
-        uint64_t remaining,uint32_t *pending,size_t cap) {
+        uint64_t remaining,uint32_t *pending,size_t cap,uint32_t best,uint32_t best_priority) {
     uint32_t sp=1;
     pending[0]=0;
-    uint32_t best=0,best_priority=0;
     uint32_t lower=(uint32_t)trie_read(nodes+16,4);
     uint64_t work=0,query_degree=trie_read(metadata+query*24,8);
     uint64_t query_mask=trie_read(metadata+query*24+8,8);
@@ -128,12 +127,14 @@ static struct trie_result trie_walk(uint64_t arity,unsigned w,
    walk holds at most min(n, 32768) pending nodes. Trees of at most 16384
    nodes use a 64 KiB inline stack, larger ones a heap stack. The stack and
    work/edge guards additionally bound malformed raw probes.
-   No storage is modified and no pointer outlives the call. */
-static struct trie_result trie_lookup(uint64_t arity,uint64_t max_leading,unsigned w,
+   No storage is modified and no pointer outlives the call. A nonzero `seed`
+   starts the walk with that key and priority as its current choice, exactly
+   `Native.Trie.lookupFromPortable`. */
+static struct trie_result trie_lookup_from(uint64_t arity,uint64_t max_leading,unsigned w,
         uint64_t count,uint64_t query,const uint8_t *arena,size_t arena_bytes,
         const uint8_t *metadata,size_t metadata_bytes,
         const uint8_t *nodes,size_t node_bytes,const uint8_t *edges,size_t edge_bytes,
-        uint64_t remaining) {
+        uint64_t remaining,uint32_t seed,uint32_t seed_priority) {
     uint64_t n=node_bytes/24;
     if(arity>4096 || (w!=1 && w!=2 && w!=4) || !n || n>HEX_GROEBNER_TRIE_NODES || node_bytes%24 ||
        edge_bytes!=(n-1)*8 || count>UINT32_MAX || query>=count || max_leading>=count ||
@@ -141,13 +142,22 @@ static struct trie_result trie_lookup(uint64_t arity,uint64_t max_leading,unsign
     size_t cap=n<32768?(size_t)n:32768;
     uint32_t inline_pending[16384];
     if(cap<=16384) return trie_walk(arity,w,count,query,arena,metadata,nodes,n,edges,edge_bytes,
-        remaining,inline_pending,cap);
+        remaining,inline_pending,cap,seed,seed_priority);
     uint32_t *pending=malloc(cap*sizeof(uint32_t));
     if(!pending) abort();
     struct trie_result r=trie_walk(arity,w,count,query,arena,metadata,nodes,n,edges,edge_bytes,
-        remaining,pending,cap);
+        remaining,pending,cap,seed,seed_priority);
     free(pending);
     return r;
+}
+
+static inline struct trie_result trie_lookup(uint64_t arity,uint64_t max_leading,unsigned w,
+        uint64_t count,uint64_t query,const uint8_t *arena,size_t arena_bytes,
+        const uint8_t *metadata,size_t metadata_bytes,
+        const uint8_t *nodes,size_t node_bytes,const uint8_t *edges,size_t edge_bytes,
+        uint64_t remaining) {
+    return trie_lookup_from(arity,max_leading,w,count,query,arena,arena_bytes,metadata,metadata_bytes,
+        nodes,node_bytes,edges,edge_bytes,remaining,0,0);
 }
 
 #ifndef HEX_GROEBNER_NO_LEAN
@@ -158,14 +168,17 @@ LEAN_EXPORT uint8_t lean_hex_groebner_validate_trie(b_lean_obj_arg arity,
         lean_sarray_cptr(edges),lean_sarray_size(edges),max_leading);
 }
 
-LEAN_EXPORT lean_obj_res lean_hex_groebner_lookup_trie(b_lean_obj_arg view,uint8_t width,
-        uint64_t count,uint64_t query,b_lean_obj_arg arena,b_lean_obj_arg metadata,uint64_t remaining) {
+LEAN_EXPORT lean_obj_res lean_hex_groebner_lookup_trie_from(b_lean_obj_arg view,uint8_t width,
+        uint64_t count,uint64_t query,b_lean_obj_arg arena,b_lean_obj_arg metadata,uint64_t remaining,
+        uint64_t seed,uint64_t seed_priority) {
     lean_object *nodes=lean_ctor_get(view,1),*edges=lean_ctor_get(view,2);
     uint64_t arity=lean_unbox(lean_ctor_get(view,0));
     uint64_t max_leading=lean_ctor_get_uint64(view,3*sizeof(void*));
-    struct trie_result result=trie_lookup(arity,max_leading,width,count,query,
+    struct trie_result result=seed>UINT32_MAX || seed_priority>UINT32_MAX ? trie_decline() :
+        trie_lookup_from(arity,max_leading,width,count,query,
         lean_sarray_cptr(arena),lean_sarray_size(arena),lean_sarray_cptr(metadata),lean_sarray_size(metadata),
-        lean_sarray_cptr(nodes),lean_sarray_size(nodes),lean_sarray_cptr(edges),lean_sarray_size(edges),remaining);
+        lean_sarray_cptr(nodes),lean_sarray_size(nodes),lean_sarray_cptr(edges),lean_sarray_size(edges),remaining,
+        (uint32_t)seed,(uint32_t)seed_priority);
     lean_object *reducer=lean_box(0);
     if(result.key) {
         reducer=lean_alloc_ctor(1,1,0);
@@ -175,6 +188,11 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_lookup_trie(b_lean_obj_arg view,uint8
     lean_ctor_set(out,0,reducer);lean_ctor_set(out,1,lean_uint64_to_nat(result.work));
     lean_ctor_set_uint8(out,2*sizeof(void*),result.status);
     return out;
+}
+
+LEAN_EXPORT lean_obj_res lean_hex_groebner_lookup_trie(b_lean_obj_arg view,uint8_t width,
+        uint64_t count,uint64_t query,b_lean_obj_arg arena,b_lean_obj_arg metadata,uint64_t remaining) {
+    return lean_hex_groebner_lookup_trie_from(view,width,count,query,arena,metadata,remaining,0,0);
 }
 #endif
 #endif

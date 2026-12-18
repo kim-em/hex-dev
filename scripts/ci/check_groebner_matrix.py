@@ -176,6 +176,7 @@ def run() -> None:
 #define lean_hex_groebner_compare_monomials hex_test_compare
 #define lean_hex_groebner_validate_trie hex_test_validate
 #define lean_hex_groebner_lookup_trie hex_test_trie
+#define lean_hex_groebner_lookup_trie_from hex_test_trie_from
 #define lean_hex_groebner_install_scan hex_test_install_scan
 #define lean_hex_groebner_signature_step hex_test_unused_signature_step
 #define lean_hex_groebner_signature_is_syzygy hex_test_unused_is_syzygy
@@ -189,6 +190,7 @@ def run() -> None:
 #undef lean_hex_groebner_compare_monomials
 #undef lean_hex_groebner_validate_trie
 #undef lean_hex_groebner_lookup_trie
+#undef lean_hex_groebner_lookup_trie_from
 #undef lean_hex_groebner_subtract_row
 #undef lean_hex_groebner_remap_columns
 #undef lean_hex_groebner_batch_rows
@@ -1242,6 +1244,15 @@ LEAN_EXPORT lean_obj_res __wrap_lean_hex_groebner_lookup_trie(b_lean_obj_arg vie
  if(lean_ctor_get_uint8(result,2*sizeof(void*))==3) ++trie_declines;
  return result;
 }
+__typeof__(hex_test_trie_from) __wrap_lean_hex_groebner_lookup_trie_from;
+LEAN_EXPORT lean_obj_res __wrap_lean_hex_groebner_lookup_trie_from(b_lean_obj_arg view,uint8_t width,
+ uint64_t count,uint64_t query,b_lean_obj_arg arena,b_lean_obj_arg metadata,uint64_t remaining,
+ uint64_t seed,uint64_t priority) {
+ ++trie_calls;
+ lean_object *result=hex_test_trie_from(view,width,count,query,arena,metadata,remaining,seed,priority);
+ if(lean_ctor_get_uint8(result,2*sizeof(void*))==3) ++trie_declines;
+ return result;
+}
 static uint64_t install_calls=0,install_declines=0;
 __typeof__(hex_test_install_scan) __wrap_lean_hex_groebner_install_scan;
 LEAN_EXPORT lean_obj_res __wrap_lean_hex_groebner_install_scan(uint8_t order,uint8_t width,uint64_t arity,
@@ -1409,7 +1420,7 @@ def probeO (pkg : Package) (name : String) (flags : Array String) : FetchM (Job 
                      "-Wl,--wrap=lean_hex_groebner_eliminate_matrix",
                      "-Wl,--wrap=lean_hex_groebner_combine_owned",
                      "-Wl,--wrap=lean_hex_groebner_search_monomial",
-                     "-Wl,--wrap=lean_hex_groebner_compare_monomials", "-Wl,--wrap=lean_hex_groebner_lookup_trie", "-Wl,--wrap=lean_hex_groebner_validate_trie",
+                     "-Wl,--wrap=lean_hex_groebner_compare_monomials", "-Wl,--wrap=lean_hex_groebner_lookup_trie", "-Wl,--wrap=lean_hex_groebner_lookup_trie_from", "-Wl,--wrap=lean_hex_groebner_validate_trie",
                      "-Wl,--wrap=lean_hex_groebner_install_scan", "-Wl,--wrap=lean_hex_groebner_redundant",
                      "-Wl,--wrap=lean_hex_groebner_redundant_portable"] + libraries
         targets = []

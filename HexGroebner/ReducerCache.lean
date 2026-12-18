@@ -40,30 +40,58 @@ structure ReducerCache where
   private bytes : Nat
   /-- Product payload bytes of one generation before it ages. -/
   private budget : Nat
+  /-- For each monomial identifier, the basis identifier plus one of the
+  reducer last chosen for it (zero when none is remembered), as little-endian
+  `u32` words. Only a lookup hint (`ReducerIndex.seed`): every use is checked
+  against the current index and table, so any content is sound. -/
+  leads : ByteArray := {}
 
 namespace ReducerCache
 
 /-- An empty cache whose generations age after `budget` bytes of product
 payload. It can be associated with any monomial arena. -/
-def ofBudget (budget : Nat) : ReducerCache := ⟨none, {}, {}, 0, budget⟩
+def ofBudget (budget : Nat) : ReducerCache := ⟨none, {}, {}, 0, budget, {}⟩
 
 /-- The empty cache used by the drivers, with 128 MiB generations. -/
 def empty : ReducerCache := ofBudget 134217728
 
 instance : Inhabited ReducerCache := ⟨empty⟩
 
+/-- The remembered reducer plus one for `monomial`, or zero. -/
+def hint (cache : ReducerCache) (monomial : Nat) : Nat :=
+  if 4*monomial+4 ≤ cache.leads.size then (Packed.read .u32 cache.leads monomial).toNat else 0
+
+/-- `bytes` followed by `count` zero bytes. -/
+private def zeros (bytes : ByteArray) : Nat → ByteArray
+  | 0 => bytes
+  | count+1 => zeros (bytes.push 0) count
+
+/-- Remember `value` (a reducer plus one, or zero) for `monomial`.
+Words beyond the buffer are zero, so storing zero there changes nothing; a
+nonzero value first extends the buffer to at least twice its size. Values that
+do not fit a word are not stored. -/
+def remember (cache : ReducerCache) (monomial value : Nat) : ReducerCache :=
+  if value > 4294967295 then cache
+  else if 4*monomial+4 ≤ cache.leads.size then
+    { cache with leads := Packed.set .u32 cache.leads monomial value.toUInt64 }
+  else if value == 0 then cache
+  else
+    let size := max (4*monomial+4) (2*cache.leads.size)
+    { cache with leads := Packed.set .u32 (zeros cache.leads (size-cache.leads.size)) monomial value.toUInt64 }
+
 private def bind (cache : ReducerCache) (context : Context) : ReducerCache :=
   match cache.context with
-  | some previous => if decide (previous = context) then cache else ⟨some context, {}, {}, 0, cache.budget⟩
-  | none => ⟨some context, {}, {}, 0, cache.budget⟩
+  | some previous => if decide (previous = context) then cache else ⟨some context, {}, {}, 0, cache.budget, cache.leads⟩
+  | none => ⟨some context, {}, {}, 0, cache.budget, cache.leads⟩
 
 /-- Enter `entry` under `key` in the young generation, which first ages into the
 old one when its product payload would pass the budget. -/
 private def keep (cache : ReducerCache) (key : UInt64) (entry : ReducerProduct) : ReducerCache :=
   let size := entry.product.support.size + entry.product.coefficients.size
   if cache.bytes + size > cache.budget && !cache.rows.isEmpty then
-    ⟨cache.context, ({} : Std.HashMap UInt64 ReducerProduct).insert key entry, cache.rows, size, cache.budget⟩
-  else ⟨cache.context, cache.rows.insert key entry, cache.old, cache.bytes + size, cache.budget⟩
+    ⟨cache.context, ({} : Std.HashMap UInt64 ReducerProduct).insert key entry, cache.rows, size, cache.budget,
+      cache.leads⟩
+  else ⟨cache.context, cache.rows.insert key entry, cache.old, cache.bytes + size, cache.budget, cache.leads⟩
 
 /-- Keep `entry` under `key` when its eight-byte key charge fits the packed
 allowance; otherwise leave the cache unchanged. -/

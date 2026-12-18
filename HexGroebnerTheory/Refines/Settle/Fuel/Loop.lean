@@ -15,8 +15,8 @@ import all HexGroebner.Symbolic
 
 `Fuel.close` is `SymbolicMatrix.prepareWith` up to its fuel check: it seeds
 the support queue with the initial reducers and targets, then runs the closure
-loop for `limits.monomials` iterations and returns the cache, the cursor and
-the reducers. `prepareWith_eq` states that `prepareWith` is `close` followed by
+loop for `limits.monomials` iterations and returns the cache (which remembers
+each monomial's reducer), the cursor and the reducers. `prepareWith_eq` states that `prepareWith` is `close` followed by
 the check `cursor < queue.size`, which throws `.exhausted .monomials`, the
 column sort and the recorded reducer choices. -/
 
@@ -49,15 +49,16 @@ def close (context : Context) (limits : Limits) (index : ReducerIndex)
     let monomial := (← get).support.queue[cursor]!
     cursor := cursor + 1
     if seeded && closed.contains monomial then continue
-    if let some reducer ← index.choose context limits basis choices monomial then
+    if let some reducer ← index.choose context limits basis choices monomial (cache.hint monomial) then
       let g := basis[reducer]!.polynomial
       let multiplier ← combine limits .quotient monomial (g.monomial 0)
-      let (p, nextCache) ← cache.multiply context limits g multiplier
+      let (p, nextCache) ← (cache.remember monomial (reducer + 1)).multiply context limits g multiplier
       cache := nextCache
       reducers := reducers.push ⟨reducer, multiplier, p,
         basis[reducer]!.sugar + (← get).table.degree multiplier⟩
       spend limits p.size
       queueSupport limits p.support
+    else cache := cache.remember monomial 0
   return (cache, cursor, reducers)
 
 /-- `SymbolicMatrix.prepareWith` is `close`, then the fuel check, then the

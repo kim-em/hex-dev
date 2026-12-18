@@ -26,6 +26,7 @@ private def sameTable (a b : MonomialTable) : Bool :=
 private def same (a b : SymbolicMatrix.Attempt) : Bool :=
   a.steps == b.steps && a.closure.2.1 == b.closure.2.1 && sameRows a.closure.2.2 b.closure.2.2 &&
     a.closure.1.size == b.closure.1.size && a.closure.1.young == b.closure.1.young &&
+    a.closure.1.leads == b.closure.1.leads &&
     sameTable a.workspace.table b.workspace.table &&
     a.workspace.statistics == b.workspace.statistics &&
     a.workspace.support.bits == b.workspace.support.bits &&
@@ -57,29 +58,53 @@ private def setup (context : Context) (limits : Limits) (seed : Nat) (seeded : B
   return (index,basis,initial,closed)
 
 private def compare (context : Context) (limits : Limits) (seed : Nat) (seeded : Bool)
-    (choices : Std.HashMap Nat Nat) : Bool :=
+    (choices : Std.HashMap Nat Nat) : Option Bool :=
   let action := setup context { limits with work := 1000000000, packedBytes := 1000000000 } seed seeded
   match action.run { table := { arity := context.variables } } with
   | (.ok (index,basis,initial,closed),ws) => Id.run do
+    let mut pruned := false
     for fuel in [0,1,2,3,1000] do
       let st : SymbolicMatrix.Closure := (.empty,0,initial)
       let actual := SymbolicMatrix.attempt context limits index basis choices seeded closed fuel st ws
       let expected := SymbolicMatrix.attemptPortable context limits index basis choices seeded closed fuel st ws
-      if !same actual expected then return false
+      if !same actual expected then return none
       -- Continue natively from the returned state, as `closeFast` does.
       if actual.steps != 0 then
         let again := SymbolicMatrix.attempt context limits index basis choices seeded closed fuel
           actual.closure actual.workspace
         let model := SymbolicMatrix.attemptPortable context limits index basis choices seeded closed fuel
           expected.closure expected.workspace
-        if !same again model then return false
-    return true
-  | _ => false
+        if !same again model then return none
+        -- Restart over the returned table, whose identifiers the cached products
+        -- use, with the remembered reducers as seeds, and with arbitrary ones.
+        let warm := SymbolicMatrix.attempt context limits index basis choices seeded closed fuel
+          (actual.closure.1,0,initial) actual.workspace
+        let cold := SymbolicMatrix.attemptPortable context limits index basis choices seeded closed fuel
+          (expected.closure.1,0,initial) expected.workspace
+        if !same warm cold then return none
+        -- The same restart without remembered reducers.
+        let blank := (List.range (actual.closure.1.leads.size/4)).foldl
+          (fun c m => c.remember m 0) actual.closure.1
+        let plain := SymbolicMatrix.attempt context limits index basis choices seeded closed fuel
+          (blank,0,initial) actual.workspace
+        if plain.workspace.statistics.work != warm.workspace.statistics.work then pruned := true
+        let junk := [(0,3),(1,1),(2,0),(3,2),(4,4294967295),(5,1),(6,9),(40,2)].foldl
+          (fun c (m,v) => c.remember m v) actual.closure.1
+        let warm := SymbolicMatrix.attempt context limits index basis choices seeded closed fuel
+          (junk,0,initial) actual.workspace
+        let cold := SymbolicMatrix.attemptPortable context limits index basis choices seeded closed fuel
+          (junk,0,initial) actual.workspace
+        if !same warm cold then return none
+    return some pruned
+  | _ => none
 
 /-- The native closure attempt equals `attemptPortable`, including declined
 orders and disabled native monomials, reducer choices that do or do not
-divide, seeded closed sets and allowances that end admission early. -/
+divide, seeded closed sets, allowances that end admission early, and
+restarts seeded with remembered or arbitrary reducers, at least one of which
+prunes a lookup. -/
 def runtimeChecks (seed : Nat) : Bool := Id.run do
+  let mut pruned := false
   for order in [TermOrder.grevlex,.grlex,.lex] do
     let context : Context := ⟨field,3,order⟩
     for native in [true,false] do
@@ -88,7 +113,9 @@ def runtimeChecks (seed : Nat) : Bool := Id.run do
           for seeded in [false,true] do
             for choices in [({} : Std.HashMap Nat Nat), ({} : Std.HashMap Nat Nat).insert 5 1 |>.insert 9 0 |>.insert 12 7] do
               let limits : Limits := { route := .f4, work, packedBytes, nativeMonomials := native }
-              if !compare context limits seed seeded choices then return false
-  return true
+              match compare context limits seed seeded choices with
+              | none => return false
+              | some p => pruned := pruned || p
+  return pruned
 
 end Hex.Groebner.CloseConformance

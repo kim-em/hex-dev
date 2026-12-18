@@ -92,7 +92,7 @@ private theorem build_eq (context : Context) (limits : Limits) (basis : Array Ba
       let st ← get
       let nodes ← forIn [:basis.size] (#[{}] : Array DivisorNode) (insert context limits basis st.table)
       let packed ← pack context limits nodes basis
-      pure { nodes, packed }) := rfl
+      pure { nodes, packed, leaves := ReducerIndex.leafMap nodes }) := rfl
 
 
 theorem run_bind {α β : Type} (x : Computation α) (f : α → Computation β) (s : Workspace) :

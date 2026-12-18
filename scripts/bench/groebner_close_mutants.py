@@ -41,6 +41,13 @@ MUTATIONS = [
     ('bitmap-mark', '                    target[id/8]|=mask;\n', ''),
     ('batch-start', 'for(size_t start=0;start<terms;start+=batch) {', 'for(size_t start=0;start+1<terms;start+=batch) {'),
     ('cursor-commit', 'lean_dec(cursor_o);cursor_o=lean_uint64_to_nat(cursor);', 'lean_dec(cursor_o);cursor_o=lean_uint64_to_nat(cursor+1);'),
+    ('remember-admitted', '        cache=cl_remember(cache,m,(uint64_t)reducer+1);\n', ''),
+    ('remember-value', 'cache=cl_remember(cache,m,(uint64_t)reducer+1);', 'cache=cl_remember(cache,m,(uint64_t)reducer);'),
+    ('remember-shared', 'lean_is_exclusive(cache) && lean_is_exclusive(leads)) {', 'lean_is_exclusive(cache)) {'),
+    ('remember-copy', 'if(!lean_is_exclusive(leads) || grown>lean_sarray_capacity(leads)) {',
+     'if(grown>lean_sarray_capacity(leads)) {'),
+    ('remember-double', 'if(4*m+4>size) {grown=2*size;', 'if(4*m+4>size) {grown=size;'),
+    ('remember-zeros', '    memset(lean_sarray_cptr(leads)+size,0,grown-size);\n', ''),
 ]
 # Probes of the open-addressed monomial index: the owned product (`hit_compute`),
 # the packed intern and product batches with planned insertions.

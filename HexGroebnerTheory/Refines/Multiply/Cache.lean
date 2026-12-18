@@ -144,6 +144,20 @@ theorem Valid.extend {T T' : MonomialTable} {n : Nat} {cache : ReducerCache} (hT
     (hx : Extends T T') (h : Valid T n cache) : Valid T' n cache :=
   fun key entry he => (h key entry he).extend hT hx
 
+/-- Remembering a reducer for a monomial keeps the invariant. -/
+theorem Valid.remember {T : MonomialTable} {n : Nat} {cache : ReducerCache} (h : Valid T n cache)
+    (m v : Nat) : Valid T n (cache.remember m v) := by
+  intro key entry he
+  apply h key entry
+  unfold ReducerCache.remember at he
+  split at he
+  · exact he
+  split at he
+  · exact he
+  split at he
+  · exact he
+  · exact he
+
 /-- Keeping a valid entry, possibly aging the young generation, keeps the invariant. -/
 private theorem Valid.keep {T : MonomialTable} {n : Nat} {cache : ReducerCache} {key : UInt64}
     {entry : ReducerProduct} (h : Valid T n cache)

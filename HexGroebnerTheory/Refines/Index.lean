@@ -130,62 +130,119 @@ theorem Indexes.restrict {index : ReducerIndex} {T : MonomialTable} {n : Nat}
   refine ⟨hsv.restrict h, harity, fun a ha r hr => ?_⟩
   rw [hlead a ha r hr, (h.nonzero (hsv.reducer a ha r hr).2.1).2]
 
-/-- `find` unfolded: the native lookup when it applies, else the portable traversal. -/
+/-- A nonzero seed of `seed` is the key of a correct choice: the leaf it names
+holds a nonzero basis element whose leading monomial divides the query. -/
+theorem seed_answer {context : Context} {index : ReducerIndex} {basis : Array BasisElement}
+    {T T' : MonomialTable} {n m hint : Nat} (hidx : Indexes index T n basis)
+    (hT' : Coherent T' n) (hext : Extends T T') (hL : Leads T basis) (hm : m < T'.count)
+    (h0 : (index.seed context T' m hint).1 ≠ 0) :
+    Answer T' n basis m (some ((index.seed context T' m hint).1.toNat - 1)) := by
+  obtain ⟨pre, parent, -, hv⟩ := hidx
+  revert h0
+  unfold ReducerIndex.seed
+  split
+  · intro h; exact absurd rfl h
+  rename_i v hpv
+  obtain ⟨hsv, -, hlead⟩ := hv v hpv
+  split
+  · intro h; exact absurd rfl h
+  generalize (Packed.read .u32 index.leaves (hint - 1)).toNat = node
+  dsimp only
+  split
+  · intro h; exact absurd rfl h
+  rename_i hnode
+  simp only [Bool.or_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq, not_or, not_not] at hnode
+  obtain ⟨hx, hkey⟩ := hnode
+  split
+  · rename_i hdiv
+    intro _
+    have hk : hint < 2 ^ 64 := hkey ▸ Nat.lt_trans (Bytes.read_lt _ 4 _) (by norm_num)
+    have hne : Native.Trie.word v.nodes (6 * node + 3) ≠ 0 := by
+      intro hz
+      rw [hz] at hkey
+      subst hkey
+      simp_all
+    have hh : hint ≠ 0 := hkey ▸ hne
+    have hr : (Graph.ofView v).reducer node = some (hint - 1) := by
+      simp only [Graph.ofView, hkey, hh, ite_false]
+    have hx' : node < (Graph.ofView v).size := by simp only [Graph.ofView]; omega
+    simp only [UInt64.toNat_ofNat_of_lt' hk]
+    refine ⟨(hsv.reducer node hx' _ hr).2.1, ?_⟩
+    have hlt := hsv.lead_lt hext hL hx' hr
+    rw [← hlead node hx' _ hr] at hlt ⊢
+    exact (divides_iff hT' hlt hm).mp hdiv
+  · intro h; exact absurd rfl h
+
+/-- `find` unfolded: the seed charge, then the native lookup when it applies,
+else the portable traversal. -/
 private theorem find_run (context : Context) (limits : Limits) (index : ReducerIndex)
-    (basis : Array BasisElement) (monomial : Nat) (s : Workspace) :
+    (basis : Array BasisElement) (monomial hint : Nat) (s : Workspace) :
+    let sd := index.seed context s.table monomial hint
+    let work := s.statistics.work + sd.2.2
     let native : Native.Trie.Result := if let some view := index.packed then
       if s.table.count ≤ 4294967295 && monomial ≤ 4294967295 then
-        Native.Trie.lookupPortable view s.table.width.bytes.toUInt8 s.table.count.toUInt64
+        Native.Trie.lookupFromPortable view s.table.width.bytes.toUInt8 s.table.count.toUInt64
           monomial.toUInt64 s.table.exponents s.table.metadata
-          (min (limits.work - s.statistics.work) 32768).toUInt64
+          (min (limits.work - work) 32768).toUInt64 sd.1 sd.2.1
       else { status := 3 }
       else { status := 3 }
     let out := if native.status == (3 : UInt8) then
-      ReducerIndex.findPortable context index basis s.table monomial s.statistics.work limits.work
+      ReducerIndex.findPortable context index basis s.table monomial work limits.work
       else (if native.status == (2 : UInt8) then .error (.exhausted .work) else .ok native.reducer,
-        s.statistics.work + native.work)
-    (ReducerIndex.find context limits index basis monomial).run s =
-      (out.1, { s with statistics.work := out.2 }) := rfl
+        work + native.work)
+    (ReducerIndex.find context limits index basis monomial hint).run s =
+      if sd.2.2 != 0 && s.statistics.work + sd.2.2 > limits.work then (.error (.exhausted .work), s)
+      else (out.1, { s with statistics.work := out.2 }) := rfl
 
 /-- `find` is sound and complete, given correct native lookups. -/
 private theorem find_of {context : Context} {limits : Limits} {index : ReducerIndex}
-    {basis : Array BasisElement} {monomial : Nat} {s s' : Workspace}
+    {basis : Array BasisElement} {monomial hint : Nat} {s s' : Workspace}
     {r : Except ComputeError (Option Nat)} {T : MonomialTable} {n : Nat}
     {pre : Nat → Nat → Nat} {parent : Nat → Nat}
     (hs : (Graph.ofNodes index.nodes).Spec T n basis pre parent) (hn : context.variables = n)
     (hT : Coherent T n) (hT' : Coherent s.table n) (hext : Extends T s.table)
     (hL : Leads T basis) (hm : monomial < s.table.count)
     (hlook : ∀ v, index.packed = some v → ∀ remaining : UInt64,
-      let out := Native.Trie.lookupPortable v s.table.width.bytes.toUInt8 s.table.count.toUInt64
-        monomial.toUInt64 s.table.exponents s.table.metadata remaining
+      let sd := index.seed context s.table monomial hint
+      let out := Native.Trie.lookupFromPortable v s.table.width.bytes.toUInt8 s.table.count.toUInt64
+        monomial.toUInt64 s.table.exponents s.table.metadata remaining sd.1 sd.2.1
       out.status ≠ 2 → out.status ≠ 3 → Answer s.table n basis monomial out.reducer)
-    (h : (ReducerIndex.find context limits index basis monomial).run s = (r, s')) :
+    (h : (ReducerIndex.find context limits index basis monomial hint).run s = (r, s')) :
     Charges s s' ∧ s'.statistics.allocatedBytes = s.statistics.allocatedBytes ∧
       ∀ x, r = .ok x → Answer s.table n basis monomial x := by
   rw [find_run] at h
   simp only at h
-  generalize hnat : (if let some view := index.packed then
-      if s.table.count ≤ 4294967295 && monomial ≤ 4294967295 then
-        Native.Trie.lookupPortable view s.table.width.bytes.toUInt8 s.table.count.toUInt64
-          monomial.toUInt64 s.table.exponents s.table.metadata
-          (min (limits.work - s.statistics.work) 32768).toUInt64
-      else { status := 3 }
-      else { status := 3 } : Native.Trie.Result) = native at h
   have hcharge : ∀ w, s.statistics.work ≤ w → s' = { s with statistics.work := w } →
       Charges s s' ∧ s'.statistics.allocatedBytes = s.statistics.allocatedBytes := by
     rintro w hw rfl
     exact ⟨⟨rfl, rfl, hw, Nat.le_refl _, rfl⟩, rfl⟩
+  split at h
+  · obtain ⟨h1, h2⟩ := Prod.mk.inj h
+    subst h1 h2
+    exact ⟨⟨rfl, rfl, Nat.le_refl _, Nat.le_refl _, rfl⟩, rfl, fun _ hx => by cases hx⟩
+  generalize hsd : index.seed context s.table monomial hint = sd at h hlook
+  generalize hnat : (if let some view := index.packed then
+      if s.table.count ≤ 4294967295 && monomial ≤ 4294967295 then
+        Native.Trie.lookupFromPortable view s.table.width.bytes.toUInt8 s.table.count.toUInt64
+          monomial.toUInt64 s.table.exponents s.table.metadata
+          (min (limits.work - (s.statistics.work + sd.2.2)) 32768).toUInt64 sd.1 sd.2.1
+      else { status := 3 }
+      else { status := 3 } : Native.Trie.Result) = native at h
+  have hw0 : s.statistics.work ≤ s.statistics.work + sd.2.2 := Nat.le_add_right _ _
   by_cases h3 : (native.status == (3 : UInt8)) = true
   · simp only [h3, ite_true] at h
-    obtain ⟨hw, hans⟩ := findPortable_answer (prune := true) (initialWork := s.statistics.work)
+    obtain ⟨hw, hans⟩ := findPortable_answer (prune := true)
+      (initialWork := s.statistics.work + sd.2.2)
       (maxWork := limits.work) hs hn hT hT' hext hL hm
     obtain ⟨h1, h2⟩ := Prod.mk.inj h
-    refine ⟨(hcharge _ hw h2.symm).1, (hcharge _ hw h2.symm).2, fun x hx => hans x ?_⟩
+    refine ⟨(hcharge _ (hw0.trans hw) h2.symm).1, (hcharge _ (hw0.trans hw) h2.symm).2,
+      fun x hx => hans x ?_⟩
     rw [h1, hx]
   · simp only [h3, Bool.false_eq_true, ite_false] at h
     obtain ⟨h1, h2⟩ := Prod.mk.inj h
-    refine ⟨(hcharge _ (Nat.le_add_right _ _) h2.symm).1, (hcharge _ (Nat.le_add_right _ _)
-      h2.symm).2, fun x hx => ?_⟩
+    have hw : s.statistics.work ≤ s.statistics.work + sd.2.2 + native.work :=
+      hw0.trans (Nat.le_add_right _ _)
+    refine ⟨(hcharge _ hw h2.symm).1, (hcharge _ hw h2.symm).2, fun x hx => ?_⟩
     have h2' : (native.status == (2 : UInt8)) = false := by
       cases h2'' : (native.status == (2 : UInt8)) with
       | false => rfl
@@ -208,30 +265,31 @@ traversal: a result `some r` is a nonzero basis element whose leading monomial
 divides the query, and `none` means no nonzero basis element's leading
 monomial divides it. The table is unchanged and only work is charged. -/
 theorem find_answer {context : Context} {limits : Limits} {index : ReducerIndex}
-    {basis : Array BasisElement} {monomial : Nat} {s s' : Workspace}
+    {basis : Array BasisElement} {monomial : Nat} {hint : Nat} {s s' : Workspace}
     {r : Except ComputeError (Option Nat)} {T : MonomialTable} {n : Nat}
     (hidx : Indexes index T n basis) (hn : context.variables = n)
     (hT : Coherent T n) (hT' : Coherent s.table n) (hext : Extends T s.table)
     (hL : Leads T basis) (hm : monomial < s.table.count)
-    (h : (ReducerIndex.find context limits index basis monomial).run s = (r, s')) :
+    (h : (ReducerIndex.find context limits index basis monomial hint).run s = (r, s')) :
     Charges s s' ∧ s'.statistics.allocatedBytes = s.statistics.allocatedBytes ∧
       ∀ x, r = .ok x → Answer s.table n basis monomial x := by
+  have hseed := seed_answer (context := context) (hint := hint) hidx hT' hext hL hm
   obtain ⟨pre, parent, hs, hv⟩ := hidx
   refine find_of hs hn hT hT' hext hL hm (fun v hpv remaining h2 h3 => ?_) h
   obtain ⟨hsv, harity, hlead⟩ := hv v hpv
-  exact lookup_answer hsv hlead harity hT hT' hext hL hm remaining
-    (by simpa [Native.Trie.lookup] using h3) (by simpa [Native.Trie.lookup] using h2)
+  exact lookupFrom_answer hsv hlead harity hT hT' hext hL hm remaining _ _ hseed
+    (by simpa [Native.Trie.lookupFrom] using h3) (by simpa [Native.Trie.lookupFrom] using h2)
 
 /-- `choose` has the contract of `find`: an earlier choice is kept only while it
 is a nonzero basis element whose leading monomial divides the query, and
 otherwise `find` answers. -/
 theorem choose_answer {context : Context} {limits : Limits} {index : ReducerIndex}
-    {basis : Array BasisElement} {choices : Std.HashMap Nat Nat} {monomial : Nat} {s s' : Workspace}
-    {r : Except ComputeError (Option Nat)} {T : MonomialTable} {n : Nat}
+    {basis : Array BasisElement} {choices : Std.HashMap Nat Nat} {monomial : Nat} {hint : Nat}
+    {s s' : Workspace} {r : Except ComputeError (Option Nat)} {T : MonomialTable} {n : Nat}
     (hidx : Indexes index T n basis) (hn : context.variables = n)
     (hT : Coherent T n) (hT' : Coherent s.table n) (hext : Extends T s.table)
     (hL : Leads T basis) (hm : monomial < s.table.count)
-    (h : (ReducerIndex.choose context limits index basis choices monomial).run s = (r, s')) :
+    (h : (ReducerIndex.choose context limits index basis choices monomial hint).run s = (r, s')) :
     Charges s s' ∧ s'.statistics.allocatedBytes = s.statistics.allocatedBytes ∧
       ∀ x, r = .ok x → Answer s.table n basis monomial x := by
   unfold ReducerIndex.choose at h
