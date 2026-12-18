@@ -92,10 +92,22 @@ private def leafMapFrom (nodes : Array DivisorNode) : Nat → ByteArray → Byte
     leafMapFrom nodes fuel words
 
 /-- The `leaves` words of a trie: one per identifier up to the largest reducer.
-Derived from the nodes that `build` charges for, it is not charged itself. -/
+Derived from the nodes that `build` charges for, it is not charged itself.
+This is the reference; it is exported for the native fallback. -/
+@[export lean_hex_groebner_leaf_map_portable]
 def leafMap (nodes : Array DivisorNode) : ByteArray :=
   let size := nodes.foldl (fun n node => max n (node.reducer.map (·+1) |>.getD 0)) 0
   leafMapFrom nodes nodes.size (ByteArray.mk (Array.replicate (4*size) 0))
+
+/-- Native `leafMap` (`ffi/trie_build.c`): one pass over the borrowed nodes for
+the size and one to record each reducer's node. Nodes whose reducer is at least
+`2^32` reach the reference. -/
+@[expose, extern "lean_hex_groebner_leaf_map"]
+def leafMapNative (nodes : @& Array DivisorNode) : ByteArray := leafMap nodes
+
+/-- `leafMap` is compiled before this rewrite, so the native fallback reaches the
+reference. -/
+@[csimp] theorem leafMap_eq_native : @leafMap = @leafMapNative := rfl
 
 /-- Assign the reducer policy in Lean. Stable sorting of global LIFO leaf
 order retains the first visited leaf for every divisibility-pruned subtree. -/
@@ -212,8 +224,8 @@ def build (context : Context) (limits : Limits) (basis : Array BasisElement) :
 
 /-! `build` is the reference. Its `@[csimp]` twin `buildImpl` calls `buildNative`,
 whose body is `buildPortable`, the reference run. `ffi/trie_build.c` computes
-the whole insertion loop, `priorities` and `encode` when every arena read is in
-range and the build's total charge fits the remaining work and bytes, and
+the whole insertion loop, `priorities`, `encode` and `leafMap` when every arena
+read is in range and the build's total charge fits the remaining work and bytes, and
 passes all of its arguments to `buildPortable` everywhere else, including every
 run that would exhaust or reach `.representation .index`. A successful
 reference run changes only the work and allocation counters. -/
@@ -242,13 +254,14 @@ def buildInputs (context : Context) (limits : Limits) (s : Workspace) : BuildInp
     tableBytes := s.table.bytes, workLimit := limits.work, byteLimit := limits.packedBytes }
 
 /-- The outcome of a successful build: the nodes, the packed view checked from
-`encode`'s payload when `encode` reached its check, and the final counters. -/
+`encode`'s payload when `encode` reached its check, the nodes' `leafMap`, and
+the final counters. -/
 @[export lean_hex_groebner_build_commit]
 def buildCommit (variables : Nat) (nodes : Array DivisorNode) (encoded : Bool)
-    (data links : ByteArray) (maximum : UInt64) (work allocated : Nat) (s : Workspace) :
-    Except ComputeError ReducerIndex × Workspace :=
+    (data links : ByteArray) (maximum : UInt64) (leaves : ByteArray) (work allocated : Nat)
+    (s : Workspace) : Except ComputeError ReducerIndex × Workspace :=
   (.ok { nodes, packed := if encoded then Native.Trie.View.check variables data links maximum else none,
-         leaves := leafMap nodes },
+         leaves },
     { s with statistics.work := work, statistics.allocatedBytes := allocated })
 
 /-- The reference run of `build`, exported for the native fallback. -/

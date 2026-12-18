@@ -11,7 +11,8 @@
    disagree with the exponents, and every input outside the fast range, which
    must reach the portable definition (stubbed here) with all of its arguments.
    The exported `buildInputs` and `buildCommit` are stubbed too: the first
-   returns the case's inputs, the second records what the build returns.
+   returns the case's inputs, the second records what the build returns,
+   including the nodes' leaf map.
 
    The divisor enumeration `lean_hex_groebner_collect_divisors` is checked
    against an independent model of `collect` over random node arrays: random
@@ -19,7 +20,13 @@
    fuel matters), reducers (including big naturals), widths, arenas (including
    short ones) and work allowances on both sides of the exact charge. Every
    input outside its fast range, every exhaustion and every out-of-range read
-   must reach the stubbed `collectPortable` with all of its arguments. */
+   must reach the stubbed `collectPortable` with all of its arguments.
+
+   The leaf map `lean_hex_groebner_leaf_map` is checked against an independent
+   model of `leafMap` over random node arrays: no reducer, repeated reducers
+   (the last node wins), a reducer at the root and at the last node, and
+   reducers of exactly 2^32 or big naturals, which must reach the stubbed
+   `leafMap` reference with the borrowed nodes. */
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -49,7 +56,7 @@ static lean_object *the_inputs,*the_context,*the_limits,*the_basis,*the_workspac
 static unsigned input_calls,portable_calls,commit_calls;
 /* Outcome totals: portable runs, views and committed runs without a view. */
 static unsigned total_portable,total_views,total_plain;
-static lean_object *committed_nodes,*committed_data,*committed_links;
+static lean_object *committed_nodes,*committed_data,*committed_links,*committed_leaves;
 static uint8_t committed_encoded;
 static uint64_t committed_maximum,committed_work,committed_allocated,committed_variables;
 
@@ -71,13 +78,13 @@ lean_object *lean_hex_groebner_build_portable(lean_obj_arg context, lean_obj_arg
 }
 
 lean_object *lean_hex_groebner_build_commit(lean_obj_arg variables, lean_obj_arg nodes, uint8_t encoded,
-        lean_obj_arg data, lean_obj_arg links, uint64_t maximum, lean_obj_arg work, lean_obj_arg allocated,
-        lean_obj_arg s) {
+        lean_obj_arg data, lean_obj_arg links, uint64_t maximum, lean_obj_arg leaves, lean_obj_arg work,
+        lean_obj_arg allocated, lean_obj_arg s) {
     require(s==the_workspace && lean_is_scalar(variables) && lean_is_scalar(work) && lean_is_scalar(allocated),
         "commit arguments");
     ++commit_calls;
     committed_variables=lean_unbox(variables); committed_nodes=nodes; committed_encoded=encoded;
-    committed_data=data; committed_links=links; committed_maximum=maximum;
+    committed_data=data; committed_links=links; committed_maximum=maximum; committed_leaves=leaves;
     committed_work=lean_unbox(work); committed_allocated=lean_unbox(allocated);
     lean_dec(s);
     return lean_box(9);
@@ -316,6 +323,17 @@ static void compare(const struct model *m, const char *label) {
         else require(!lean_is_scalar(reducer) && lean_ptr_tag(reducer)==1 &&
             lean_unbox(lean_ctor_get(reducer,0))==(uint64_t)x->reducer,"reducer some");
     }
+    /* `leafMap`: for each identifier up to the largest reducer, its last node or zero. */
+    size_t words=0;
+    for(size_t i=0;i<m->n;++i) if(m->node[i].reducer>=0 && (size_t)m->node[i].reducer+1>words)
+        words=(size_t)m->node[i].reducer+1;
+    require(lean_sarray_size(committed_leaves)==4*words,"leaf map bytes");
+    uint64_t *leaf=calloc(words?words:1,sizeof(uint64_t));
+    require(leaf!=NULL,"leaf model allocation");
+    for(size_t i=0;i<m->n;++i) if(m->node[i].reducer>=0) leaf[m->node[i].reducer]=i;
+    for(size_t r=0;r<words;++r)
+        require(get_le(lean_sarray_cptr(committed_leaves)+4*r,4)==leaf[r],"leaf map record");
+    free(leaf);
     require(committed_encoded==(uint8_t)m->encoded,"encoded flag");
     if(m->encoded) {
         require(lean_sarray_size(committed_data)==m->data_bytes &&
@@ -347,7 +365,9 @@ static void run_case(const struct table *t, const struct item *items, size_t nb,
     compare(m,label);
     if(m->portable) ++total_portable; else if(m->encoded) ++total_views; else ++total_plain;
     require(lean_unbox(out)==(m->portable?7u:9u),"returned outcome");
-    if(commit_calls) {lean_dec(committed_nodes); lean_dec(committed_data); lean_dec(committed_links);}
+    if(commit_calls) {
+        lean_dec(committed_nodes); lean_dec(committed_data); lean_dec(committed_links); lean_dec(committed_leaves);
+    }
     lean_dec(the_inputs); lean_dec(the_basis); lean_dec(the_context); lean_dec(the_limits);
     lean_dec(the_workspace);
 }
@@ -645,6 +665,70 @@ static void collect_case(void) {
     free(node); free(arena); free(reducers);
 }
 
+/* ---- Leaf map. ---- */
+static lean_object *the_leaf_nodes;
+static unsigned leaf_portable_calls,leaf_native,leaf_fallback;
+
+lean_object *lean_hex_groebner_leaf_map_portable(lean_obj_arg nodes) {
+    require(nodes==the_leaf_nodes,"leaf map portable argument");
+    ++leaf_portable_calls;
+    lean_dec(nodes);
+    return lean_box(13);
+}
+
+/* Reducers: -1 for none, otherwise the value; `big` marks a big natural. */
+static void leaf_case(void) {
+    size_t n=below(5)==0?below(3):1+below(64);
+    int64_t *reducer=malloc((n?n:1)*sizeof(int64_t));
+    int *big=calloc(n?n:1,sizeof(int));
+    require(reducer && big,"leaf allocation");
+    uint64_t range=below(4)==0?2:1+below(3*n+2);
+    int fallback=0;
+    for(size_t i=0;i<n;++i) {
+        reducer[i]=below(3)==0?-1:(int64_t)below(range);
+        if(below(400)==0) reducer[i]=(int64_t)1<<32;
+        if(below(400)==0) {big[i]=1; reducer[i]=0;}
+    }
+    if(n && below(4)==0) {reducer[0]=(int64_t)below(range); big[0]=0;}
+    if(n && below(4)==0) {reducer[n-1]=(int64_t)below(range); big[n-1]=0;}
+    for(size_t i=0;i<n;++i) if(big[i] || reducer[i]>=((int64_t)1<<32)) fallback=1;
+    lean_object *nodes=lean_alloc_array(n,n);
+    for(size_t i=0;i<n;++i) {
+        lean_object *r=lean_box(0);
+        if(reducer[i]>=0) {
+            r=lean_alloc_ctor(1,1,0);
+            lean_ctor_set(r,0,big[i]?lean_cstr_to_nat("123456789012345678901234567890"):
+                lean_uint64_to_nat((uint64_t)reducer[i]));
+        }
+        lean_object *node=lean_alloc_ctor(0,3,0);
+        lean_ctor_set(node,0,lean_alloc_sarray(1,0,0)); lean_ctor_set(node,1,r);
+        lean_ctor_set(node,2,lean_box(below(5)));
+        lean_array_cptr(nodes)[i]=node;
+    }
+    the_leaf_nodes=nodes; leaf_portable_calls=0;
+    lean_object *out=lean_hex_groebner_leaf_map(nodes);
+    require(lean_is_exclusive(nodes),"leaf nodes borrowed");
+    if(fallback) {
+        require(leaf_portable_calls==1 && lean_is_scalar(out) && lean_unbox(out)==13,"leaf map fallback");
+        ++leaf_fallback;
+    } else {
+        require(leaf_portable_calls==0 && !lean_is_scalar(out),"leaf map native");
+        uint64_t size=0;
+        for(size_t i=0;i<n;++i) if(reducer[i]>=0 && (uint64_t)reducer[i]+1>size) size=(uint64_t)reducer[i]+1;
+        uint32_t *expected=calloc(size?size:1,sizeof(uint32_t));
+        require(expected!=NULL,"leaf model allocation");
+        for(size_t i=0;i<n;++i) if(reducer[i]>=0) expected[reducer[i]]=(uint32_t)i;
+        require(lean_sarray_size(out)==4*size,"leaf map size");
+        for(uint64_t r=0;r<size;++r)
+            require(get_le(lean_sarray_cptr(out)+4*r,4)==expected[r],"leaf map word");
+        free(expected);
+        lean_dec(out);
+        ++leaf_native;
+    }
+    lean_dec(nodes);
+    free(reducer); free(big);
+}
+
 int main(void) {
     lean_initialize_runtime_module();
     random_cases();
@@ -652,8 +736,10 @@ int main(void) {
     require(total_portable>500 && total_views>500 && total_plain>500,"outcome coverage");
     for(int i=0;i<40000;++i) collect_case();
     require(collect_complete>10000 && collect_fallback>5000 && collect_found>10000,"collect coverage");
+    for(int i=0;i<40000;++i) leaf_case();
+    require(leaf_native>20000 && leaf_fallback>1000,"leaf map coverage");
     printf("trie_build_selftest: ok (%u portable, %u views, %u without a view; "
-        "collect %u complete, %u fallback)\n",
-        total_portable,total_views,total_plain,collect_complete,collect_fallback);
+        "collect %u complete, %u fallback; leaf map %u native, %u fallback)\n",
+        total_portable,total_views,total_plain,collect_complete,collect_fallback,leaf_native,leaf_fallback);
     return 0;
 }
