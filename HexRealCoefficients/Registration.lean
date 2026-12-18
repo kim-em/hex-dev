@@ -160,7 +160,18 @@ def used (entries : Array (Name × Expr)) (sources : Array Expr) :
   validate result
   return result
 
+/-- Whether `e` is within the resource guards of rational recognition
+(`Reify.checkClosed`), so `norm_num` may evaluate it. -/
+private def withinGuards (e : Expr) : MetaM Bool := do
+  try
+    Hex.RCF.Reify.checkClosed e
+    return true
+  catch error =>
+    if error.isInterrupt || error.isRuntime then throw error
+    return false
+
 private def exactRoot (exponent : Expr) : MetaM Bool := do
+  unless ← withinGuards exponent do return false
   let exponent : Q(ℝ) := exponent
   let result ← observing? do
     let ⟨value, _, _, _⟩ ← Mathlib.Meta.NormNum.deriveRat exponent
@@ -170,6 +181,7 @@ private def exactRoot (exponent : Expr) : MetaM Bool := do
   return value.num == 1 && value.den ≤ EvalGuard.maxExponent
 
 private def exactLiteral (value : Expr) : MetaM Bool := do
+  unless ← withinGuards value do return false
   let value : Q(ℝ) := value
   let result ← observing? do
     let ⟨value, _, _, _⟩ ← Mathlib.Meta.NormNum.deriveRat value

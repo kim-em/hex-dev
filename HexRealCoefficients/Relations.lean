@@ -108,8 +108,12 @@ private def atomIndex (e : Expr) (algebraic : Bool) : CollectM Nat := do
 
 private def fail {α : Type} : CollectM α := failure
 
-/-- The rational value of rational syntax for the shared polynomial reifier. -/
+/-- The rational value of rational syntax for the shared polynomial reifier.
+A value whose bits exceed the guard of rational recognition is an error, not a
+decline (`Reify.checkClosedBits`); a tree too large for `norm_num` to walk is
+a decline. -/
 private def rationalValue? (e : Expr) : MetaM (Option Rat) := do
+  Hex.RCF.Reify.checkClosedBits e
   try
     match ← (Hex.RCF.Reify.recognizeCoefficient e).run with
     | .ok q => pure (some q)
@@ -133,6 +137,25 @@ private def registeredDivisor (entries : Array (Name × Expr)) (e : Expr) : Meta
         return .done s
     return .continue)
   found.get
+
+/-- Whether every real power in `e` has a base with a nonnegative exact value
+(`AlgebraicBounds.nonnegative?`). A real power of a negative base has no
+signed-root reading, so a leaf containing one is not an algebraic coefficient.
+Subterms are visited once, by pointer. -/
+private partial def nonnegativeBases (e : Expr) : MetaM Bool := do
+  let rec visit (e : Expr) : StateRefT (Std.HashSet Lean.Meta.Sym.ExprPtr) MetaM Bool := do
+    if (← get).contains { expr := e } then return true
+    modify (·.insert { expr := e })
+    let e := e.consumeMData
+    let base? ← if e.isAppOfArity ``Real.rpow 2 then pure (some e.getAppArgs[0]!)
+      else if ← RationalRoot.isRealPower e then pure (some e.getAppArgs[4]!)
+      else pure none
+    if let some base := base? then
+      unless ← AlgebraicBounds.nonnegative? base do return false
+    match e with
+    | .app fn arg => if ← visit fn then visit arg else return false
+    | _ => return true
+  (visit e).run' {}
 
 mutual
 /-- Collect through the pointer cache, so collection follows the DAG size. Each
@@ -205,9 +228,13 @@ private partial def collectStep (entries : Array (Name × Expr)) (x : Option Exp
   if e.hasLooseBVars || e.hasFVar || e.hasMVar then fail
   unless ← isReal e do fail
   -- Only the exact frontend's algebraic syntax is a coefficient leaf; every
-  -- other closed term, such as `Real.sin 1`, is an opaque atom.
+  -- other closed term, such as `Real.sin 1` or a real power of a negative
+  -- base, is an opaque atom.
   let named := !(← Registration.matching entries #[e]).isEmpty
-  return Poly.atom (← atomIndex e (!named && (← Registration.exactSyntax e)))
+  let algebraic ← if named then pure false
+    else if !(← Registration.exactSyntax e) then pure false
+    else nonnegativeBases e
+  return Poly.atom (← atomIndex e algebraic)
 end
 
 /-- A real literal for `q`. -/

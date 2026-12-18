@@ -149,6 +149,21 @@ meta def value? (source : Expr) : MetaM (Option Rat) := do
     saved.restore
     return none
 
+/-- Whether a closed algebraic source has a nonnegative exact value, without a
+proof: a decision aid like `value?`, which never enters a proof. Any ordinary
+failure, including a source the exact frontend declines, gives `false`;
+interruption and resource exhaustion remain terminal. -/
+meta def nonnegative? (source : Expr) : MetaM Bool := do
+  let saved ← saveState
+  try
+    let v ← withNewMCtxDepth (value source)
+    saved.restore
+    return Decidable.decide (0 ≤ v)
+  catch error =>
+    if error.isInterrupt || error.isRuntime then throw error
+    saved.restore
+    return false
+
 /-- The rational value of a closed algebraic source, when its minimal polynomial
 is linear, with a proof of `source = q` for the literal `q`. Transactional like
 `enclose`: successful proof auxiliaries survive, caller metavariables do not

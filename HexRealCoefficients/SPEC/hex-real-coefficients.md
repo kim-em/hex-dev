@@ -72,7 +72,8 @@ claim is still frozen. No inverse is silently cleared from an inequality.
 constructor lowering, a quotient `a / b` that is not closed is rewritten
 syntactically: to `a * b⁻¹` when `b` contains a named source (a registered
 subject, `a.toReal`, `Real.sqrt`, a real power, `Real.pi` or `Real.exp`), and
-to `a * (1 / b)` otherwise; a closed quotient keeps its syntax. Coordinate
+to `a * (1 / b)` otherwise; a closed quotient keeps its division head, and
+its operands may be normalized (`1 / (2 : ℝ)⁻¹` becomes `1 / (1 / 2)`). Coordinate
 collection then abstracts each maximal closed term that syntactically contains
 a named source as one parameter, including any quotient inside it, so
 `π + 1 / 2`, `Real.sqrt 2 + Real.sqrt 3` and `(4 - Real.pi)⁻¹` are single
@@ -300,8 +301,13 @@ the coefficients of each comparison (`Relations.reduce?`). A comparison
 polynomial `a - b` in the quantified variable and the registered subjects (and
 other closed non-algebraic terms, such as `Real.sin 1`), with closed algebraic
 expressions in the exact frontend's syntax (`Registration.exactSyntax`) as
-coefficients: ring operations, natural powers with literal exponents (of type
-`ℕ` up to reducible unfolding, under the standard real power instance) and
+coefficients. A real power whose base does not have a nonnegative exact value,
+such as `(-√2) ^ (1 / 2 : ℝ)`, has no signed-root reading, so a closed term
+containing one is an opaque atom too; opaque atoms may still cancel formally.
+The bit guard of rational recognition applies to every collected subterm and
+is an error, not a decline. In collection, ring operations, natural powers
+with literal exponents (of type `ℕ` up to reducible unfolding, under the
+standard real power instance) and
 division by nonzero rational literals are expanded, and whole registered
 subjects are matched before descending. Each coefficient with a rational exact
 value (`AlgebraicBounds.rational?`) is replaced by it and zero terms are

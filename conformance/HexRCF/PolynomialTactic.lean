@@ -237,6 +237,37 @@ run_meta do
     let proof ← back (← mkFreshExprMVar reduced)
     unless ← isDefEq (← inferType proof) target do
       throwError "reduced target is not mapped back to the original"
+-- A real power of a negative base has no signed-root reading, so it is an
+-- opaque atom: it cancels formally, and the coefficient `√2 * √2 - 2` of the
+-- monomial `(-√2) ^ (1 / 2)` is reduced, rather than read with a value.
+open Lean Meta Qq in
+run_meta do
+  let p : Q(ℝ) := q((-Real.sqrt 2) ^ (1 / 2 : ℝ))
+  for target in #[
+      q(∀ x : ℝ, x ^ 2 + x * Real.pi * Real.sqrt 2 * Real.sqrt 2 - 2 * x * Real.pi +
+        x * $p - x * $p ≥ 0),
+      q(∀ x : ℝ, x ^ 2 + $p * (Real.sqrt 2 * Real.sqrt 2) - 2 * $p ≥ 0)] do
+    let some (reduced, back) ← Relations.reduce? (← Registration.candidates) target |
+      throwError "a negative-base real power was not collected as an opaque atom: {target}"
+    if (reduced.find? fun e => e == p || e.isConstOf ``Real.pi ||
+        e.isConstOf ``Real.sqrt).isSome then
+      throwError "reduced target kept a cancelled monomial: {reduced}"
+    let proof ← back (← mkFreshExprMVar reduced)
+    unless ← isDefEq (← inferType proof) target do
+      throwError "reduced target is not mapped back to the original"
+-- The bit guard of rational recognition is an error on direct collection: a
+-- root degree `((2 ^ 64) ^ 64 …) ^ 64` is never evaluated.
+open Lean Meta Qq in
+run_meta do
+  let b : Q(ℝ) := q((((((((2 : ℝ) ^ 64) ^ 64) ^ 64) ^ 64) ^ 64) ^ 64) ^ 64)
+  let target := q(∀ x : ℝ, x ^ 2 + (2 : ℝ) ^ (1 / $b) ≥ 0)
+  let outcome ← try
+      discard <| Relations.reduce? #[] target
+      pure none
+    catch error => pure (some (← error.toMessageData.toString))
+  let some message := outcome | throwError "an oversized root degree was collected"
+  unless message.startsWith "rcf: coefficient bits (uninterruptible-evaluation guard) exceeded" do
+    throwError "an oversized root degree gave another error: {message}"
 theorem relationHalf : ∀ x : ℝ,
     x ^ 2 + Real.pi * Real.sqrt 2 * Real.sqrt 2 / 2 - Real.pi ≥ 0 := by rcf
 theorem relationVacuous : ∀ _ : ℝ,
