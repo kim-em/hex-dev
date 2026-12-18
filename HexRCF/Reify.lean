@@ -139,10 +139,18 @@ decimal conversion is quadratic in the bit length and does not poll heartbeats o
 cancellation. -/
 meta def renderBits : Nat := 4096
 
-/-- The top 64 bits of `n` and the shift recovering its scale: `n ≈ m * 2 ^ s`. -/
-private meta def topBits (n : Nat) : Nat × Nat :=
+/-- The top 64 bits of `n` and the shift recovering its scale: `n ≈ m * 2 ^ s`. The
+shift is applied in steps of at most `2 ^ 31` bits, since the native shift panics on a
+shift of `2 ^ 32` or more that leaves bits. -/
+private meta def topBits (n : Nat) : Nat × Nat := Id.run do
   let s := n.log2 - 63
-  (n >>> s, s)
+  let mut m := n
+  let mut rest := s
+  while rest > 0 do
+    let step := min rest (2 ^ 31)
+    m := m >>> step
+    rest := rest - step
+  return (m, s)
 
 open Lean in
 /-- `q` in a diagnostic: exact when its numerator and denominator have at most
@@ -1440,7 +1448,9 @@ as
 denominator instead of approximating it. -/
 private meta def ratDyadic (q : Rat) : MetaM Dyadic := do
   let shift := q.den.log2
-  unless q.den = 2 ^ shift do
+  -- A power-of-two test that builds no power: `2 ^ shift` panics natively for a
+  -- shift of `2 ^ 32` or more.
+  unless q.den &&& (q.den - 1) == 0 do
     throwError "rcf: bounded endpoints must be dyadic rationals. Got {renderRat q}"
   return Dyadic.ofInt q.num >>> (Int.ofNat shift)
 
