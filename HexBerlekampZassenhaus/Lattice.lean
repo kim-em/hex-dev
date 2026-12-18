@@ -1180,7 +1180,8 @@ section Ticked
 variable {M : Type → Type} [Monad M]
 
 /-- `bhksLatticeBasis f p a liftedFactors`, running `tick` before each cut threshold
-and before the logarithmic-derivative row of each lifted factor. -/
+and before and after the logarithmic-derivative quotient of each lifted factor. The
+rows reuse the cut thresholds (`cldCoeffs_eq_cutThresholds`). -/
 @[expose]
 def bhksLatticeBasisM (tick : M Unit) (f : ZPoly) (p a : Nat) (liftedFactors : Array ZPoly) :
     M BhksLatticeBasis := do
@@ -1192,7 +1193,10 @@ def bhksLatticeBasisM (tick : M Unit) (f : ZPoly) (p a : Nat) (liftedFactors : A
   let thresholds := thresholds.toArray
   let cldRows ← liftedFactors.mapM fun g => do
     tick
-    pure (cldCoeffs f p a g)
+    let quotient := cldQuotientMod f g p a
+    tick
+    pure ((List.range n).map
+      (fun j => psiCut p a (thresholds.getD j 0) (quotient.coeff j))).toArray
   pure
     { p
       precision := a
@@ -1203,10 +1207,28 @@ def bhksLatticeBasisM (tick : M Unit) (f : ZPoly) (p a : Nat) (liftedFactors : A
       cldRows
       basis := Matrix.ofFn (bhksLatticeEntry r n p a thresholds cldRows) }
 
+/-- `cldCoeffs` reads its cut thresholds from `bhksCutThresholds`. -/
+theorem cldCoeffs_eq_cutThresholds (f : ZPoly) (p a : Nat) (g : ZPoly) :
+    ((List.range f.natDegree).map (fun j => psiCut p a ((bhksCutThresholds f p).getD j 0)
+      ((cldQuotientMod f g p a).coeff j))).toArray = cldCoeffs f p a g := by
+  unfold cldCoeffs
+  congr 1
+  apply List.map_congr_left
+  intro j hj
+  rw [bhksCutThresholds_getD_of_lt f p j (List.mem_range.mp hj)]
+
 theorem bhksLatticeBasisM_id (f : ZPoly) (p a : Nat) (liftedFactors : Array ZPoly) :
     Id.run (bhksLatticeBasisM (pure ()) f p a liftedFactors) =
       bhksLatticeBasis f p a liftedFactors := by
-  simp [bhksLatticeBasisM, bhksLatticeBasis, bhksCutThresholds]
+  have hT : (List.map (bhksCoeffCutThreshold p f) (List.range f.natDegree)).toArray =
+      bhksCutThresholds f p := rfl
+  have hrow : ∀ g, ((List.range f.natDegree).map (fun j => psiCut p a
+      ((Option.map (bhksCoeffCutThreshold p f) (List.range f.natDegree)[j]?).getD 0)
+      ((cldQuotientMod f g p a).coeff j))).toArray = cldCoeffs f p a g := by
+    intro g
+    rw [← cldCoeffs_eq_cutThresholds]
+    simp [bhksCutThresholds]
+  simp [bhksLatticeBasisM, bhksLatticeBasis, hT, hrow]
 
 /-- `bhksCutPrefixCount L reduced`, with the leading Gram determinants through
 `GramSchmidt.Int.gramDetVecM`, which runs `tick` before each Gram row and each
