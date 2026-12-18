@@ -99,20 +99,31 @@ def qeRunM {m : Type → Type} [Monad m] (tick : m Unit) {N : Nat} (n : Nat)
     (qs : Array Quantifier) (matrix : QF N) (opts : Options := {}) :
     ExceptT String m (Run n) := do
   unless n + qs.size = N do throw "the quantifier prefix does not match the matrix arity"
-  let attemptWith (augment : Nat) (op : Operator) : ExceptT String m (Option (Run n)) := do
-    let some proj ← (Projection.buildM tick matrix.polys augment op opts.certified).run
+  -- Every attempt projects the same input, so its factor set is computed once.
+  let fs ← (factorSetM tick matrix.polys : m _)
+  -- The attempts run with the exact-evaluation preparation of the matrix as state: the first
+  -- attempt that needs it makes it, later ones reuse it, and an attempt that throws (a refused
+  -- operator) keeps it, as the state is below the exceptions.
+  let attemptWith (augment : Nat) (op : Operator) :
+      ExceptT String (StateT (Option (Prepared N)) m) (Option (Run n)) := do
+    let some proj ← (Projection.buildFromM tick fs augment op opts.certified).run
       | throw (if op ≠ .collins then operatorRefused else "projection failed")
     let factored ← (Matrix.ofQFM tick proj matrix).run
-    -- The exact-evaluation fallback is needed only without a factored matrix; it is then
-    -- prepared here, under `tick`, rather than in a pure thunk forced during lifting.
-    let prepared : Thunk (Prepared N) ← match factored with
-      | some _ => pure (Thunk.mk fun _ => prepare matrix)
-      | none => pure (.pure (← prepareM tick matrix))
+    -- The exact-evaluation fallback is needed only without a factored matrix. The attempt that
+    -- first needs it prepares it here, under `tick`, rather than in a pure thunk forced during
+    -- lifting; a later attempt reuses that preparation.
+    let prepared : Thunk (Prepared N) ← match factored, ← get with
+      | some _, _ => pure (Thunk.mk fun _ => prepare matrix)
+      | none, some q => pure (.pure q)
+      | none, none => do
+        let q ← (prepareM tick matrix : m _)
+        set (some q)
+        pure (.pure q)
     let P : Problem N :=
       { free := n, quantifiers := qs, matrix := matrix, factored
         prepared
         projection := proj, mode := opts.mode }
-    let (root, truth, st) ← runLiftM tick P
+    let (root, truth, st) ← MonadExcept.ofExcept (← (runLiftM tick P).run)
     tick
     let cells := freeCells n root truth
     let factors := (proj.below n).toArray
@@ -134,23 +145,25 @@ def qeRunM {m : Type → Type} [Monad m] (tick : m Unit) {N : Nat} (n : Nat)
   -- An attempt under `op`, and the operator that ran: a refused McCallum or Lazard attempt is
   -- rerun under Collins' at the same augmentation.
   let attempt (op : Operator) (augment : Nat) :
-      ExceptT String m (Option (Run n) × Operator) := do
+      ExceptT String (StateT (Option (Prepared N)) m) (Option (Run n) × Operator) := do
     tryCatch (return (← attemptWith augment op, op)) fun e =>
       if e == operatorRefused then return (← attemptWith augment .collins, .collins) else throw e
   let augments := if !opts.augment || n = 0 then [0] else [0, n]
-  -- Augmentations at which Collins' operator has already run without a definable answer.
-  let mut tried : List Nat := []
-  for augment in augments do
-    let (r, op) ← attempt opts.operator augment
-    if let some r := r then return r
-    if op = .collins then tried := augment :: tried
-  -- Nullified factors at free levels can hide signatures that Collins'
-  -- larger projection separates.
-  for augment in augments do
-    unless tried.contains augment do
-      if let some r ← attemptWith augment .collins then return r
-  throw (if !opts.augment || n = 0 then "not projection-definable"
-    else "not projection-definable after augmentation")
+  let attempts : ExceptT String (StateT (Option (Prepared N)) m) (Run n) := do
+    -- Augmentations at which Collins' operator has already run without a definable answer.
+    let mut tried : List Nat := []
+    for augment in augments do
+      let (r, op) ← attempt opts.operator augment
+      if let some r := r then return r
+      if op = .collins then tried := augment :: tried
+    -- Nullified factors at free levels can hide signatures that Collins'
+    -- larger projection separates.
+    for augment in augments do
+      unless tried.contains augment do
+        if let some r ← attemptWith augment .collins then return r
+    throw (if !opts.augment || n = 0 then "not projection-definable"
+      else "not projection-definable after augmentation")
+  ExceptT.mk (attempts.run.run' none)
 
 /-- `qeRunM` without interruption points. -/
 def qeRun {N : Nat} (n : Nat) (qs : Array Quantifier) (matrix : QF N)
