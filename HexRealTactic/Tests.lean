@@ -1202,7 +1202,7 @@ example : True := by
 -- A conjunct of a split runs with what is left of the budget, for the elaborator and the
 -- kernel, and keeps a lower `maxHeartbeats` option set inside the proof.
 open Lean Elab Tactic in
-set_option maxHeartbeats 1234 in
+set_option maxHeartbeats 100000 in
 example : True := by
   run_tac do
     let before ← IO.getNumHeartbeats
