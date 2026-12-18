@@ -415,15 +415,36 @@ run_meta do
 #guard_msgs in
 #print axioms pi_square
 
-/-! A refutation sample of more than 4096 bits is shown by its leading digits and bit length: the
-decimal conversion of this `2 ^ 21`-bit sample is quadratic, takes minutes and does not poll. -/
+/-! A refutation sample of more than 4096 bits is shown by approximate leading digits and its bit
+length: the decimal conversion of this `2 ^ 21`-bit sample is quadratic, takes minutes and does
+not poll. -/
 
 /--
 error: rcf: the goal is false, so no further method was tried.
-  univariate  the universal sentence is false on the open cell at dyadic sample -9.0885…e631305 (2097154-bit integer)
+  univariate  the universal sentence is false on the open cell at dyadic sample ≈ -9.0886e631305 (2097154-bit integer)
 -/
 #guard_msgs in
 example : ∀ x : ℝ, x + Real.sqrt ((Real.sqrt 4 ^ 256) ^ 256) ^ 64 ≥ 0 := by
+  rcf (methods := [.rcf])
+
+-- A rejected non-dyadic endpoint is abbreviated the same way.
+/--
+error: rcf: no method proved the goal.
+  univariate  bounded endpoints must be dyadic rationals. Got ≈ 4.5443e631305 (2097154-bit numerator, 2-bit denominator)
+  not allowed by `methods`: psatz, virtual_subst, nra, cad
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ∈ Set.Ioc (0 : ℝ) (Real.sqrt ((Real.sqrt 4 ^ 256) ^ 256) ^ 64 + 1 / 3) →
+    x > 0 := by
+  rcf (methods := [.rcf])
+
+-- So are the endpoints of a root cell.
+/--
+error: rcf: the goal is false, so no further method was tried.
+  univariate  the universal sentence is false on the root cell isolated in (≈ -9.0886e631305 (2097154-bit integer), ≈ 9.0886e631305 (2097154-bit integer)]
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ≠ Real.sqrt ((Real.sqrt 4 ^ 256) ^ 256) ^ 64 := by
   rcf (methods := [.rcf])
 
 end Hex.RealTactic.Coefficients

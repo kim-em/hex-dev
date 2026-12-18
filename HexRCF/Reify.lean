@@ -134,6 +134,42 @@ macro (name := rcfRing) "rcf_ring" : tactic =>
      push_cast <;>
      ring))
 
+/-- Bit length above which a diagnostic abbreviates a rational (`renderRat`):
+decimal conversion is quadratic in the bit length and does not poll heartbeats or
+cancellation. -/
+meta def renderBits : Nat := 4096
+
+/-- The top 64 bits of `n` and the shift recovering its scale: `n ≈ m * 2 ^ s`. -/
+private meta def topBits (n : Nat) : Nat × Nat :=
+  let s := n.log2 - 63
+  (n >>> s, s)
+
+open Lean in
+/-- `q` in a diagnostic: exact when its numerator and denominator have at most
+`renderBits` bits. Otherwise `≈`, its sign, five significant digits and decimal
+exponent, from the top 64 bits of the numerator and denominator, and their bit
+lengths; the work is linear in the bit length. -/
+meta def renderRat (q : Rat) : MessageData :=
+  let n := q.num.natAbs
+  if n.log2 < renderBits && q.den.log2 < renderBits then m!"{q}" else
+  let (a, sa) := topBits n
+  let (b, sb) := topBits q.den
+  -- `log₁₀ |q| ≈ log₁₀ (a / b) + k log₁₀ 2` with `k = sa - sb`, where `k log₁₀ 2` is
+  -- computed in integers from `5553023288523357132 = ⌊log₁₀ 2 * 2 ^ 64⌋`, within `k / 2 ^ 64`.
+  let scaled := ((sa : Int) - sb) * 5553023288523357132
+  let whole := scaled.ediv (2 ^ 64)
+  let fraction := (scaled.emod (2 ^ 64)).toNat.toFloat / 18446744073709551616.0
+  let x := fraction + Float.log10 a.toFloat - Float.log10 b.toFloat
+  let floor := x.floor
+  let digits := (Float.pow 10 (x - floor + 4)).round.toUInt64.toNat
+  let (digits, carry) := if digits ≥ 100000 then (digits / 10, 1) else (digits, 0)
+  let e : Int := whole + ((floor + 64).toUInt64.toNat : Int) - 64 + carry
+  let sign := if q.num < 0 then "-" else ""
+  let size := if q.den == 1 then s!"{n.log2 + 1}-bit integer"
+    else s!"{n.log2 + 1}-bit numerator, {q.den.log2 + 1}-bit denominator"
+  m!"≈ {sign}{digits / 10000}.{digits / 1000 % 10}{digits / 100 % 10}{digits / 10 % 10}\
+    {digits % 10}e{e} ({size})"
+
 namespace Reify
 
 open Lean Meta Qq
@@ -1405,7 +1441,7 @@ denominator instead of approximating it. -/
 private meta def ratDyadic (q : Rat) : MetaM Dyadic := do
   let shift := q.den.log2
   unless q.den = 2 ^ shift do
-    throwError "rcf: bounded endpoints must be dyadic rationals. Got {q}"
+    throwError "rcf: bounded endpoints must be dyadic rationals. Got {renderRat q}"
   return Dyadic.ofInt q.num >>> (Int.ofNat shift)
 
 /-- Certify that a literal dyadic denotes the source rational real endpoint. -/
