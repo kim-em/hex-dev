@@ -2131,9 +2131,15 @@ def iffCloseRes (a b : Res) : Res :=
     let kb := b.keyOf
     pickRes (.done ⟨mixHash 23 (mixHash ka.h kb.h), .iff a.toF b.toF, 1 + ka.n + kb.n⟩)
 
+/-- Whether a result is a constant, without building a collect state's chain (a chain in
+its collect state has at least two children, so it is never a constant). -/
+def Res.isConst : Res → Bool
+  | .done k => Simplify.isConst k.f
+  | .pend .. => false
+
 /-- `iffOpen` on results. -/
 def iffOpenRes (f : Bool → Formula → Res) (pos : Bool) (q : Formula) (a : Res) : Res :=
-  if isConst a.toF then f (constPos pos a.toF) q else iffCloseRes a (f pos q)
+  if a.isConst then f (constPos pos a.toF) q else iffCloseRes a (f pos q)
 
 /-- `joinIff` on results. -/
 def joinIffRes (f : Bool → Formula → Res) (pos : Bool) (p q : Formula) : Res :=
@@ -2278,7 +2284,7 @@ def goImplGo : List Frame → List Res → Res
     else if isConst q then goImplGo (.visit fuel (constPos pos q) p :: todo) rs
     else goImplGo (.visit fuel true p :: .iffL fuel pos q :: todo) rs
   | .iffL fuel pos q :: todo, a :: rs =>
-    if isConst a.toF then goImplGo (.visit fuel (constPos pos a.toF) q :: todo) rs
+    if a.isConst then goImplGo (.visit fuel (constPos pos a.toF) q :: todo) rs
     else goImplGo (.visit fuel pos q :: .iffR a :: todo) rs
   | .iffL _ _ _ :: todo, [] => goImplGo todo []
   | .iffR a :: todo, b :: rs => goImplGo todo (iffCloseRes a b :: rs)
@@ -2309,7 +2315,7 @@ theorem goImplGo_visit : ∀ (fuel : Nat) (pos : Bool) (φ : Formula) (todo : Li
     simp only [hp, hq, ↓reduceIte, Bool.false_eq_true]
     rw [goImplGo_visit fuel, goImplGo]
     unfold iffOpenRes
-    by_cases ha : isConst (goImpl fuel true p).toF
+    by_cases ha : (goImpl fuel true p).isConst
     · simp only [ha, ↓reduceIte]; rw [goImplGo_visit fuel]
     · simp only [ha, ↓reduceIte, Bool.false_eq_true]; rw [goImplGo_visit fuel, goImplGo]
   | fuel + 1, pos, .and p q, todo, rs => by
@@ -2800,6 +2806,18 @@ theorem iffCloseRes_spec {a b : Res} (ha : a.Good) (hb : b.Good) :
   case ff => exact ⟨fun _ => rfl, rfl⟩
   all_goals exact hp
 
+theorem Res.out_node {c : Bool} {s : St} (h : s.Good c) : ∃ a b, s.out c = node c a b := by
+  obtain ⟨a, b, hab⟩ := build_node c (l := s.col.items) (by rw [St.length_items]; exact h.2.2)
+  exact ⟨a, b, by rw [St.out_good c h, hab]⟩
+
+theorem Res.isConst_eq {r : Res} (h : r.Good) : r.isConst = Simplify.isConst r.toF := by
+  cases r with
+  | done k => rfl
+  | pend c s =>
+    obtain ⟨a, b, hab⟩ := Res.out_node (c := c) h
+    simp only [Res.isConst, Res.toF, hab]
+    cases c <;> rfl
+
 theorem iffOpenRes_spec (f : Bool → Formula → Res) (g : Bool → Formula → Formula)
     (hf : ∀ c φ, (f c φ).Good ∧ (f c φ).toF = g c φ) (pos : Bool) (q : Formula) {a : Res}
     (ha : a.Good) :
@@ -2807,9 +2825,10 @@ theorem iffOpenRes_spec (f : Bool → Formula → Res) (g : Bool → Formula →
   have hc := iffCloseRes_spec ha (hf pos q).1
   rw [(hf pos q).2] at hc
   unfold iffOpenRes iffOpen
-  split
-  · exact hf _ _
-  · exact hc
+  rw [Res.isConst_eq ha]
+  by_cases h : Simplify.isConst a.toF
+  · simp only [h, ↓reduceIte]; exact hf _ _
+  · simp only [h, ↓reduceIte, Bool.false_eq_true]; exact hc
 
 theorem joinIffRes_spec (f : Bool → Formula → Res) (g : Bool → Formula → Formula)
     (hf : ∀ c φ, (f c φ).Good ∧ (f c φ).toF = g c φ) (pos : Bool) (p q : Formula) :
@@ -2827,10 +2846,6 @@ theorem expandChain_eq (conj : Bool) {rs : List Formula}
     (h : (!rs.any (isNode conj) && rs.any expandable) = false) :
     expandChain conj rs = combine conj (rs.foldr (parts conj) []) := by
   rw [expandChain, h, Bool.cond_false]
-
-theorem Res.out_node {c : Bool} {s : St} (h : s.Good c) : ∃ a b, s.out c = node c a b := by
-  obtain ⟨a, b, hab⟩ := build_node c (l := s.col.items) (by rw [St.length_items]; exact h.2.2)
-  exact ⟨a, b, by rw [St.out_good c h, hab]⟩
 
 theorem Res.isNodeOf_eq (conj : Bool) {r : Res} (h : r.Good) :
     r.isNodeOf conj = isNode conj r.toF := by

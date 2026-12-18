@@ -1741,6 +1741,13 @@ private def iffNeg : List Formula :=
   expand [nnf true (.not (.iff P (.or (.or .ff .ff) .ff)))]
 #guard (produceRefute {} 0 iffNeg 80).isSome
 #guard (Psatz.produce 0 iffNeg { work := 80 }).isSome
+-- `Q ↔ P`, `P` the conjunction of 15 disjunctions `⊤ ∨ ⊤` and `Q = (⊥ ∨ ⊥) ∨ ⊥`: the case
+-- `p ∧ q` splits `Q` before the disjunctions of `P`, and the case `¬q ∧ ¬p` splits `¬P`.
+private def iffPos : List Formula :=
+  let P := (List.replicate 14 (Kernel.Body.or .tt .tt)).foldr .and (.or .tt .tt)
+  expand [nnf true (.iff (.or (.or .ff .ff) .ff) P)]
+#guard (produceRefute {} 0 iffPos 80).isSome
+#guard (Psatz.produce 0 iffPos { work := 80 }).isSome
 
 
 -- The certificate producer, before its quantifiers were kept on a list.
