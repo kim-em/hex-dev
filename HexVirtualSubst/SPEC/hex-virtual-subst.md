@@ -422,7 +422,8 @@ refutation node either eliminates the last coordinate exactly and refutes the
 NNF of the output (`elim`), exchanges coordinate `j` of the current arity with
 the last one in every conjunct, after checking `j` is in range and every conjunct valid at
 that arity, and refutes the result (`swap`), splits a disjunctive conjunct, a biconditional
-`p ↔ q` as `p ∧ q` and the NNF of `¬q ∧ ¬p`, a `p ≠ 0`
+`p ↔ q` as `p ∧ q` and the NNF of `¬p ∧ ¬q`, each with the operand of fewer
+nodes first, a `p ≠ 0`
 conjunct as `p < 0` and `p > 0`, or a `p ≥ 0` (`p ≤ 0`) conjunct as `p > 0`
 (`p < 0`) and `p = 0`, into two refuted cases (`branch`), or closes
 with a leaf: a `false` conjunct, a failing
