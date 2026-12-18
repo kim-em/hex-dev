@@ -1281,6 +1281,19 @@
       "capsule": "raw/f4-cactus-ae5ec9251-168478b28d58.tar.xz",
       "capsule_sha256": "4e2d4dfb97302c0e3c9c0735243281473c42038572291c8311d7b4411cec541f",
       "note": "Covers #11740 and #11786, measured on the shared 192-core dev desktop with 8 concurrent campaigns; the previous arm, frame 75's commit rebuilt here, is frame 75's recorded executable, so the chain continues. The 1-minute load average was about 100-180 during the frame. Like for like on frame 75's 116 paired inputs: headline 0.944 (frame 75: 0.984), msolve >= 1 s 0.785 (0.824). On that set msolve's own median CPU is 1.100x frame 75's (1.128x on inputs >= 1 s) and this frame's previous arm runs 1.121x frame 75's Hex arm on inputs >= 1 s: the host was about 10-13% slower for every arm. Scratch: this frame started on the #11836 harness, which drops a campaign's large outputs only when the campaign ends; from 00:28Z each run's outputs over 64 KiB were hashed and deleted as soon as that run had checkpointed its sample, under the per-run rule of #11842, digests written first. All 699 outputs dropped that way appear in the capsule's omitted-outputs.sha256 with matching digests; registration reported no missing files."
+    },
+    {
+      "campaign": "msolve",
+      "harness": "6a6629e1fb4ff68294ce425bd56c401ee411f651",
+      "commit": "3355f01fbb33d7310c51e7fa92948134e18c4b9a",
+      "pr": 11857,
+      "pr_commit": "3355f01fbb33d7310c51e7fa92948134e18c4b9a",
+      "subject": "perf(groebner): drop wrapper allocations in the closure attempt and skip final teardown (#11857)",
+      "date": "2026-12-18",
+      "order": 6010,
+      "capsule": "raw/f4-cactus-3355f01fb-41a9bc144478.tar.xz",
+      "capsule_sha256": "a46639854b3225038e5df5245cb11040268a639952300a62a499a531271c08cb",
+      "note": "Covers #11826 and #11857, measured on the shared 192-core dev desktop with 8 concurrent campaigns; the 1-minute load average, sampled from 03:47Z on, was about 70-95. The previous arm is the kept freeze of frame 76's commit, a one-off rebuild with the shared Lake artifact cache on that is frame 76's recorded executable, so the chain continues; this frame's own executables were built with the cache off. Like for like on frame 76's 115 paired inputs: headline 0.945 (frame 76: 0.944), msolve >= 1 s 0.763 (0.785). On that set msolve's own median CPU is 0.895x frame 76's (0.923x on inputs >= 1 s) and this frame's previous arm runs 0.916x frame 76's Hex arm on inputs >= 1 s: the host was about 8-10% faster for every arm, and Hex/previous is 1.001. Memory scope: the frame ran in one systemd user scope (MemorySwapMax=0), started at MemoryMax=72G; at 03:03Z it was raised to 160G on the running scope (anon was 52.9G at 03:02Z, mostly two measurement runners holding parsed eco15 bases), with no OOM kill before or after. cyclic10-15: one Hex run stopped at the 8 GiB address-space limit at 263.9 s CPU and the other timed out; neither arm solves it."
     }
   ],
   "comparators": {
