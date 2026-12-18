@@ -16,6 +16,7 @@ public meta import HexBerlekampZassenhausTheory.FactorTactic
 
 public meta import HexRealCoefficients.FieldCompile
 public meta import HexRealCoefficients.Preparation
+public meta import HexRealCoefficients.Retry
 
 public meta section
 
@@ -241,8 +242,9 @@ private meta def eligible (source : Expr) :
     | none => pure argument
   return .ok ((← selectedArgs? anchor).isSome || (← normalizedArgs? anchor).isSome, none)
 
-/-- Bind source data by kernel reduction; authentication and resource failures
-remain terminal, rather than becoming solver declines. -/
+/-- Bind source data by kernel reduction. An authentication failure is terminal
+(`Hex.RCF.invariantTag`), rather than a solver decline or a retried request; a
+resource limit keeps Lean's own error (`Retry.limit?`). -/
 private meta def bindLiteral (goal : Expr) (literal : Expr)
     (kind label : String) : MetaM Expr := do
   try
@@ -250,9 +252,11 @@ private meta def bindLiteral (goal : Expr) (literal : Expr)
         debug.skipKernelTC.set (Elab.async.set opts false) false) do
       mkAuxTheorem goal (← mkEqRefl literal) (zetaDelta := true) (cache := false)
   catch error =>
-    -- Core rethrows interrupt/runtime exceptions; retain kernel error details,
-    -- including deterministic timeout and deep-recursion failures.
-    throwError "rcf: {kind} source {label} must reduce to its literal encoding in the kernel\n{error.toMessageData}"
+    -- Core rethrows interrupt/runtime exceptions; a kernel timeout or deep recursion is
+    -- not an authentication failure.
+    if (← Retry.limit? error).isSome then throw error
+    Hex.RCF.throwInvariant
+      m!"rcf: {kind} source {label} must reduce to its literal encoding in the kernel\n{error.toMessageData}"
 
 private meta def transportChecked (checked equality : Expr) : MetaM Expr := do
   let types ← mkAppM ``congrArg #[mkConst ``ZPoly.CheckedIrreducible, equality]

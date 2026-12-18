@@ -165,6 +165,7 @@ private def rationalValue? (e : Expr) : MetaM (Option Rat) := do
     | .error _ => pure none
   catch error =>
     if error.isInterrupt || error.isRuntime then throw error
+    Core.checkMaxHeartbeats "rcf"
     pure none
 
 private def isReal (e : Expr) : MetaM Bool := do
@@ -512,12 +513,15 @@ private def square (hit : Hit) (entries : Array (Name × Expr)) (x : Expr) (memo
   if let some other := preferred then
     try
       if (← ringEq other shiftExpr).isSome then shiftExpr := other
-    catch error => if error.isInterrupt || error.isRuntime then throw error
+    catch error =>
+      if error.isInterrupt || error.isRuntime then throw error
+      Core.checkMaxHeartbeats "rcf"
   -- The shift is new syntax; its registered subjects must validate, so a
   -- duplicate or invalid provider never displaces the rest of the rewrite.
   try discard <| Registration.used entries #[shiftExpr]
   catch error =>
     if error.isInterrupt || error.isRuntime then throw error
+    Core.checkMaxHeartbeats "rcf"
     return none
   let squared ← mkAppM ``HPow.hPow
     #[← mkAppM ``HAdd.hAdd #[x, shiftExpr], mkNatLit 2]
@@ -577,6 +581,7 @@ private def quartic (hit : Hit) (entries : Array (Name × Expr)) (x : Expr) (mem
   try discard <| Registration.used entries #[shiftExpr]
   catch error =>
     if error.isInterrupt || error.isRuntime then throw error
+    Core.checkMaxHeartbeats "rcf"
     return none
   -- Complete the reduced remainder, or keep it when it is constant in `x`.
   let (rest, restEq) ← match ← square hit entries x memo reduced

@@ -281,6 +281,42 @@ attempt that meets an algebraic coefficient without an enclosure fails, the
 handler proves the enclosure and runs the attempts again. If the finest
 enclosure fails, each attempt encloses that coefficient at its own request.
 
+The handler retries or falls back only on a failure of a provider request: an
+unresolved sign or guard (including supplied bounds that do not separate a divisor
+from zero), a failed proof search, construction or replay, the maximum recursion
+depth, a repeated root or the remainder-chain work limit, each marked where it
+arises. Every other exception stands. A divisor's enclosure failure, or bounds that
+do not separate it from zero, returns to the handler only after the exact zero check,
+so a divisor that is exactly zero is refused as a zero divisor, finally, rather than
+retried. A failed validation or
+invariant of a proof or certificate is marked too (`Hex.RCF.invariantTag`), so it
+stands even when it arises inside a step whose other failures are retried, and so
+does one of the rational solver on a reduced target.
+
+Every stage of the handler shares the caller's heartbeat counter: the `rcf`
+method gives the handler one allowance, and the handler resets it nowhere. So
+exhaustion of that counter propagates at once with its own error and is retried
+nowhere, since every later request, stage or reduced target would exhaust it too.
+Every catch that retries, falls back or replaces an error first polls the
+counter, and the reduced-target retries poll it after each retry, so the outcome
+does not depend on how an inner step wrapped the timeout. The reported failure then
+names heartbeats: it is the counter's timeout, or the original failure with the note
+`rcf: a reduced-target retry ran out of heartbeats` or
+`rcf: the registered-constant handler ran out of heartbeats`. Lean's own fresh
+allowances, instance synthesis (`synthInstance.maxHeartbeats`) and the kernel's
+check of a declaration, end only their step, and Lean reports their timeout as an
+ordinary error (`failed to synthesize` around the timeout, or
+`(kernel) deterministic timeout`). With the counter unexhausted, such a timeout in
+a search or replay step of a request, or in the replay of a verdict, fails the
+request. The maximum recursion depth, Lean's or the kernel's
+(`(kernel) deep recursion detected`), is an ordinary failure of the step it stops,
+retried where that step is. When it stopped a provider request, a shared enclosure
+or a reduced-target retry and no later step proves the goal, the reported failure
+names it, with the note `rcf: a provider request reached the maximum recursion depth`,
+`rcf: a shared algebraic enclosure reached the maximum recursion depth` or
+`rcf: a reduced-target retry reached the maximum recursion depth` unless the
+failure already does.
+
 When every provider request fails on the original target, the handler tries a
 reduced target once. Every other outcome stands: a final verdict (a replayed
 false verdict or a zero divisor), a decline, a returned failure (source
@@ -355,13 +391,25 @@ target without registered subjects goes to the exact frontend. Each reduced
 target is equal to the original (the rewrite is a proved equality of
 propositions), so a final verdict of this handler on a reduced target (a
 replayed false verdict or a zero divisor) is final for the original and is
-reported; the exact frontend's own refutations are not. Otherwise, if every
+reported. On a reduced target without registered subjects the rational solver, then
+`CommonTactic.handle`, then `Tactic.handle` are tried. An exact solver's ordinary
+failure, its refutations included (such as
+`rcf: the universal sentence is false on the prepared cells`), is discarded while a
+later solver or reduced target, or a round over deferred enclosures, can still run.
+The failure of `Tactic.handle` on the last reduced target (the completed squares),
+with no enclosure deferred, its exception or its `.failed` message, is reported
+instead of the original failure, with the note of each earlier step that reached the
+maximum recursion depth. An
+interruption, heartbeat exhaustion, the maximum recursion depth and a failed
+validation or invariant always propagate. Otherwise, if every
 reduced target fails, the original failure is reported, so every goal the
-original target proves is unchanged. When a collection bound declined a comparison,
-a final line of that failure names the first such bound with its value, as in
-`the coefficient rewrite was declined: collected terms (Relations.maxTerms)
-exceeded: limit 512, requested 529`; every other diagnostic except a final verdict
-is unchanged. Only duplicate registrations are validated on the original: a
+original target proves is still proved. A retry that exhausts the heartbeat counter
+or reaches the maximum recursion depth adds its note (see above), and an error of a
+retry other than a request failure, such as a failed validation, stands. When a
+collection bound declined a comparison, a line of the reported failure names the
+first such bound with its value, as in `the coefficient rewrite was declined:
+collected terms (Relations.maxTerms) exceeded: limit 512, requested 529`. Only
+duplicate registrations are validated on the original: a
 provider whose approximation or containment fails is not consulted again, so a
 reduced target without its subject can still prove the goal or report a false
 verdict.
@@ -405,9 +453,11 @@ continues, since a provider may improve only at a later request. Unresolved
 signs, guards and failed proof searches are retried at the next request. A
 false verdict is reported only after the kernel has checked its refutation
 (`PolynomialBuild.check_refutes`, `LinearAtoms.check_refutes`) from the frozen
-certificate; a verdict whose replay fails, including by exhausting a resource
-limit, is an ordinary failure and is retried at the next request (on the
-disjunction fallback below, after direct containment at the same request).
+certificate; a verdict whose replay fails, including by reaching the maximum
+recursion depth, is an ordinary failure and is retried at the next request (on the
+disjunction fallback below, after direct containment at the same request), and so
+is a failed kernel replay of the final certificate check. A replay that reaches
+the maximum recursion depth at the last request reports it by name.
 A replayed false verdict and an exactly zero original divisor are final, since
 finer bounds cannot change them. A cell construction that fails before any
 verdict replay (outside the disjunction fallback below, where direct containment
@@ -514,13 +564,15 @@ already send to cells (degree above two, or the extended pass's quadratic
 rules, which go to cells without this fallback), is sent to cells, which try
 this split first, even at degree two (`∀ x, x ^ 2 - π > 0 ∨ x < 2 ∨ x = 1/7 ∨ …`).
 Direct containment has no disjunction case, and with consistent bound facts its
-`nlinarith` cannot close one. If building the cell certificate fails for any
-reason other than an interruption, a replayed false verdict or a zero divisor,
-resource exhaustion and a repeated root included, direct containment is tried
-as before, within the same heartbeat budget, so a goal direct containment
-proved is still proved when its search fits the budget the cells leave. The
-fallback covers every failure while the certificate is built, including the
-replay of its verdict; once built, the certificate's separate final check
+`nlinarith` cannot close one. If building the cell certificate fails the request
+(see above), the maximum recursion depth and a repeated root included, direct
+containment is tried as before, within the same heartbeat budget, so a goal direct
+containment proved is still proved when its search fits the budget the cells
+leave; an interruption, heartbeat exhaustion, a replayed false verdict, a zero
+divisor, a failed validation or invariant and any other error stand. When building
+failed at the maximum recursion depth and direct containment fails its request too,
+the first failure is reported. The fallback covers every such failure while
+the certificate is built, including the replay of its verdict; once built, the certificate's separate final check
 (`Finite.check`) is not followed by direct containment.
 Once a split certificate is built, it is declined, and the whole product tried,
 only when its native preflight rejects it or leaves a cell unresolved; every
@@ -552,10 +604,11 @@ interval multiplication; between two polls there is one row of a coefficient pro
 and at most one addition or subtraction, except the final negation of the three
 results when the multiplier's sign is negative, one linear pass. So `maxHeartbeats` and
 cancellation stop a long division within the next row with
-``(deterministic) timeout at `rcf pseudo-division` ``. On the disjunction fallback a
-resource exhaustion, as before, falls back to direct containment; if that exhausts
-its resources too, in its setup or its search, the first exhaustion is reported,
-and an ordinary failure of direct containment is reported as before. A single
+``(deterministic) timeout at `rcf pseudo-division` ``, which propagates. On the
+disjunction fallback the maximum recursion depth, in construction or verdict replay,
+falls back to direct containment; if that fails its request too, reaching the depth
+again or not, the first is reported (`after`), and any other error of direct
+containment stands. A single
 multiplication of two sparse polynomials in the coefficient variables is the unit
 between polls (#11796). The sign query, `PolynomialBounds.sign?`, evaluates a coefficient
 already formed under polling at the fixed bounds; its cost is polynomial in that
@@ -630,10 +683,10 @@ sources has 75 387, 272 137 and 1 059 377 objects at `d = 6, 8, 10` and takes
 about 10 800 objects at every depth and takes 161, 111 and 113 ms (medians of
 three paired runs on one core). When the variables lose a relation the proof
 needs, such as `π ^ 2 = π · π` between the coefficients `π` and `π ^ 2`, the
-statement over the sources is tried next, as before, after any failure of the
-first attempt, resource exhaustion included. Both attempts share the caller's
-heartbeat budget, so this route proves every goal it proved before whose search
-still fits the budget left by the first attempt. An abstraction that is not
+statement over the sources is tried next, as before, after a failure of the
+request in the first attempt, the maximum recursion depth included. Both attempts share the caller's heartbeat budget, so heartbeat
+exhaustion in the first propagates, and this route proves every goal it proved
+before whose search still fits the budget left by the first attempt. An abstraction that is not
 type-correct, which replacement inside a dependent argument can produce, fails
 inside the first attempt. The retry keeps `ring`'s unshared cost; a goal that
 needs it, or fails, pays for the first attempt as well. On the conformance
