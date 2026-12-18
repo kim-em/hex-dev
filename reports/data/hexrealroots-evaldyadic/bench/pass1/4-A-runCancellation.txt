@@ -1,0 +1,29 @@
+Hex.RealRootsBench.runCancellation    expected complexity: m    [warm cache]
+  env: lean=4.37.0, os=linux, arch=x86_64, commit=00b5cd9, 2026-12-17T21:20:35Z, host=redacted
+    param  per-call    repeats  C
+   32_768  817.594 µs  ×2^7     C=24.910 [trial 1/4]
+   65_536    1.630 ms  ×2^6     C=24.903 [trial 1/4]
+  131_072    3.267 ms  ×2^5     C=24.949 [trial 1/4]
+  262_144    6.540 ms  ×2^4     C=24.966 [trial 1/4]
+   32_768  816.088 µs  ×2^7     C=24.910 [trial 2/4]
+   65_536    1.633 ms  ×2^6     C=24.903 [trial 2/4]
+  131_072    3.266 ms  ×2^5     C=24.949 [trial 2/4]
+  262_144    6.550 ms  ×2^4     C=24.966 [trial 2/4]
+   32_768  816.415 µs  ×2^7     C=24.910 [trial 3/4]
+   65_536    1.632 ms  ×2^6     C=24.903 [trial 3/4]
+  131_072    3.273 ms  ×2^5     C=24.949 [trial 3/4]
+  262_144    6.535 ms  ×2^4     C=24.966 [trial 3/4]
+   32_768  815.298 µs  ×2^7     C=24.910 [trial 4/4]
+   65_536    1.633 ms  ×2^6     C=24.903 [trial 4/4]
+  131_072    3.273 ms  ×2^5     C=24.949 [trial 4/4]
+  262_144    6.582 ms  ×2^4     C=24.966 [trial 4/4]
+  verdict: consistent with declared complexity (cMin=24.903, cMax=24.966, β=+0.001)
+  per-spawn floor (harness self-measurement): 36.502 ms
+  peak RSS: 72_224 kB..77_296 kB (across 16 ok row(s))
+  trial summaries (4 trials per param; spread = (max-min)/median):
+      param  trials  median      min         max         spread
+     32_768  4/4     816.251 µs  815.298 µs  817.594 µs  0.281%
+     65_536  4/4       1.632 ms    1.630 ms    1.633 ms  0.203%
+    131_072  4/4       3.270 ms    3.266 ms    3.273 ms  0.229%
+    262_144  4/4       6.545 ms    6.535 ms    6.582 ms  0.719%
+exported to bench/4-A-runCancellation.json
