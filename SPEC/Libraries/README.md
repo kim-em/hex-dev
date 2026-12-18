@@ -663,7 +663,6 @@ algorithm:
 hex-poly ───────────┐
 hex-poly-fast ──────┤
 hex-mod-arith ──────┼── hex-gf2
-hex-finite-field ───┤
 hex-basic ──────────┘
 ```
 

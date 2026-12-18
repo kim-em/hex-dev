@@ -271,7 +271,8 @@ the canonical remainder modulo the monic polynomial
 
 In every commutative ring the residue of `x` satisfies `x^(3m) = 1` and
 `1 + x^m + x^(2m) = 0`. Exact order `3m`, the inequality `x^m ≠ 1`, and
-distinctness of the transform points are stated only with `[Nontrivial R]`.
+distinctness of the transform points take the explicit hypothesis
+`(1 : R) ≠ 0`, since the Mathlib-free layer has no `Nontrivial` class.
 
 ### Schönhage's radix-3 algorithm
 
@@ -321,14 +322,17 @@ block fits in the inner carrier, and make `L / K` integral. The strict
 inequality `L < N` proves termination.
 
 Set `ω = y^(L / K)` in the inner triadic carrier. The general identities give
-`ω^(3K) = 1` and `1 + ω^K + ω^(2K) = 0`. With `[Nontrivial R]`, the exact-order
+`ω^(3K) = 1` and `1 + ω^K + ω^(2K) = 0`. With `(1 : R) ≠ 0`, the exact-order
 and distinct-point theorems also give `ω^K ≠ 1`. The algorithm evaluates at
 the `2K` powers `ω^j` for which three does not divide `j`. It obtains these
 values from two twisted radix-3 transforms of length `K`. Every twiddle is a
 call to `mulByYPow`.
 
-Correctness uses only the fields of `SchoenhageSchedule`. Complexity also
-uses the chooser contract below.
+The correctness of one reduction step uses only the fields of
+`SchoenhageSchedule`. The worker obtains every schedule from `schedule?` and
+computes the triadic product with its base multiplication whenever
+`schedule? N = none`, so its correctness theorem holds for every positive
+`N`. Complexity also uses the chooser contract below.
 
 **The chooser.** The worker runs only on powers of three. `schedule? N`
 returns `some σ` exactly when `N = 3^m` with `2 ≤ m`, and then
@@ -358,8 +362,8 @@ Each level issues `2 * σ.K` recursive products of half-length `σ.L`, so the
 normalized cost `T(N) / N` is multiplied by `2 * σ.K * σ.L / N`, which is
 exactly 2. Constant-factor balance of `K` and `L` around `sqrt N` is not
 sufficient. A chooser with `L` about `2M` meets the schedule constraints and
-balance, but multiplies the normalized cost by at least 4 per level and gives
-`Θ(N log² N)`.
+balance, but its multiplier is at least 4 per level. The recurrence then
+yields only `O(N log² N)`.
 
 The exponent sequence `m, ⌈m/2⌉, ⌈⌈m/2⌉/2⌉, …` reaches the base after at
 most `Nat.clog 2 m + 1` scheduled levels. Padding to a power of three can
@@ -377,7 +381,22 @@ permits.
 `x^(2N) + x^N + 1` computes the two twisted forward transforms described
 above. It then computes `2K` recursive pointwise products modulo
 `y^(2L) + y^L + 1` and applies the corresponding inverse transforms. Inverse
-scaling uses powers of `inv3`. A recursive call has half-length `L`.
+scaling uses powers of `inv3`.
+
+Write `η = ω^K = y^L` and split the block polynomial of the product as
+`C(z) = C_lo(z) + z^K * C_hi(z)` with `C_lo` and `C_hi` of degree below `K`.
+Since `z^(2K) + z^K + 1 = (z^K - η) * (z^K - η^2)`, the two inverse
+transforms return `C_lo + η * C_hi` and `C_lo + η^2 * C_hi` blockwise. The
+worker recovers the blocks as
+
+```text
+C_hi = -(η - η^2) * inv3 * (r₁ - r₂)
+C_lo = r₁ - η * C_hi
+```
+
+using `(η - η^2)^2 = -3`. Multiplication by `η` and `η^2` is `mulByYPow`. It
+then reassembles the blocks at offsets that are multiples of `M` and folds
+the result modulo `x^(2N) + x^N + 1`. A recursive call has half-length `L`.
 `decreasing` supplies the well-founded decrease. When `N ≤ max 3 cutoff`,
 the worker computes the triadic product with the supplied base
 multiplication and the triadic fold.
@@ -394,8 +413,13 @@ def schoenhagePlan (base : MulPlan R) (cutoff : Nat)
     (inv3 : R) (inv3_spec : 3 * inv3 = 1) : MulPlan R
 ```
 
-For nonempty inputs, let `s = a.size + b.size - 1` and `N = pad s`. Then
-`s ≤ 2N`. The plan embeds both inputs into the
+If either input has size at most the cutoff, the plan calls `base`. If the
+longer input is more than twice the size of the shorter, the plan splits the
+longer input into blocks of the shorter size, multiplies each block by the
+shorter input as below, and accumulates the block products at their offsets,
+as the Karatsuba plan does. This keeps the unbalanced contract
+`O(ceil(m/n) * M(n))`. Otherwise let `s = a.size + b.size - 1` and
+`N = pad s`. Then `s ≤ 2N`. The plan embeds both inputs into the
 triadic problem, computes the residue, and returns its first `s`
 coefficients. Since the ordinary product has degree below `2N`, reduction by
 the degree-`2N` modulus does not change it.

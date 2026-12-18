@@ -220,27 +220,30 @@ each of which is a theorem of this library or of hex-poly-fast.
    plan's embedding and truncation cost at most `F * pad s` for an explicit
    `F`.
 
-From 1 and 2, `U(m) = T(3^m) / 3^m` satisfies
+All quantities are natural numbers, and the argument divides nothing.
+Define `V` on exponents by
 
 ```text
-U(m) ≤ 2 * U(⌈m/2⌉) + A * ⌊m/2⌋ + B + D        (3^m > max 3 c)
-U(m) ≤ E                                        (3^m ≤ max 3 c)
+V(m) = E                                       if 3^m ≤ max 3 c
+V(m) = 2 * V((m + 1) / 2) + A * (m / 2) + B + D  otherwise
 ```
 
-The multiplier is exactly 2 because `σ.K * σ.L = N`. By 3, the exponents
-`m_i` with `m_0 = m` and `m_(i+1) = ⌈m_i/2⌉` stay on this recurrence until the
-base, after `d ≤ Nat.clog 2 m + 1` scheduled levels. Since
-`m_i ≤ m / 2^i + 1`, unrolling gives
+Induction on `m` with 1, 2 and 4 gives `T(3^m) ≤ 3^m * V(m)`. In the
+recursive case, `2 * σ.K * T(σ.L) ≤ 2 * σ.K * σ.L * V(⌈m/2⌉) = 2 * 3^m *
+V(⌈m/2⌉)`. Here the exact product `σ.K * σ.L = 3^m` makes the multiplier
+exactly 2. By 3, the exponents `m_i = ⌈m / 2^i⌉` stay on this recurrence for
+`d ≤ Nat.clog 2 m` scheduled levels before the base. Since
+`2^i * (m_i / 2) ≤ m + 2^i`, unrolling gives
 
 ```text
-U(m) ≤ Σ_{i<d} 2^i * (A * (m / 2^(i+1) + 1) + B + D) + 2^d * E
-     ≤ (A / 2) * m * d + 2^d * (A + B + D + E)
+V(m) ≤ A * m * d + 2^d * (A + B + D + E)
 ```
 
-and `2^d ≤ 4 * m` for `m ≥ 1`. Hence `T(3^m) ≤ C1 * 3^m * (m + 1) *
-(Nat.clog 2 (m + 1) + 1)` for an explicit `C1`. Hypothesis 2 is essential. A
-multiplier `2 * σ.K * σ.L / N ≥ 4` at every level gives `U(m) = Ω(m²)`, so
-constant-factor balance of `K` and `L` around `sqrt N` would not suffice.
+and `2^d ≤ 2 * m` for `m ≥ 1`. Hence `T(3^m) ≤ C1 * 3^m * (m + 1) *
+(Nat.clog 2 (m + 1) + 1)` for an explicit `C1`. Hypothesis 2 is essential.
+With a multiplier of 4 or more per level, the same unrolling yields only
+`O(N log² N)`, so constant-factor balance of `K` and `L` around `sqrt N`
+does not suffice.
 
 The global theorem takes the counted Karatsuba worker with cutoff `c` as its
 base case. Hypothesis 5 gives `pad s ≤ max 9 (3 * n)` for inputs whose two
@@ -253,6 +256,11 @@ C * (n + 1) * (Nat.clog 3 n + 1) *
 ```
 
 for every `n`. The added ones cover zero, constant, and other small inputs.
+The other dispatch paths fit the same bound. When an operand is at most
+the cutoff, the counted Karatsuba base costs `O(n)` for a fixed `c`. The
+blocked path issues at most `⌈m/n'⌉` balanced calls of shorter length `n'`
+together with a linear accumulation, and the bound is superadditive in that
+length.
 The public `schoenhagePlan` may accept any lawful base plan, and its
 correctness theorem applies to that general form. No operation bound follows
 for a caller-supplied base plan unless it has its own parametric worker,
