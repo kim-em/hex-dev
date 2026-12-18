@@ -154,9 +154,10 @@ private meta def topBits (n : Nat) : Nat × Nat := Id.run do
 
 open Lean in
 /-- `q` in a diagnostic: exact when its numerator and denominator have at most
-`renderBits` bits. Otherwise `≈`, its sign, five significant digits and decimal
-exponent, from the top 64 bits of the numerator and denominator, and their bit
-lengths; the work is linear in the bit length. -/
+`renderBits` bits. Otherwise `≈`, its sign, five significant digits (approximate in
+the last digit) and decimal exponent, from the top 64 bits of the numerator and
+denominator, and their bit lengths. The work is linear below `2 ^ 31` bits; each
+further `2 ^ 31`-bit step of `topBits` copies the rest. -/
 meta def renderRat (q : Rat) : MessageData :=
   let n := q.num.natAbs
   if n.log2 < renderBits && q.den.log2 < renderBits then m!"{q}" else

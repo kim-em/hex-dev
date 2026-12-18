@@ -70,10 +70,11 @@ are refused otherwise.
 A false sentence also fails. For a universal the message names a cell where
 the body is false (a dyadic sample, or the isolating interval of a root). A
 value whose numerator or denominator has more than 4096 bits is shown
-approximately, by `≈`, its sign, five significant digits rounded to nearest (so
-the decimal exponent can exceed `⌊log₁₀ |q|⌋` by one), its decimal exponent and
-its bit lengths, here and in the rejection of a non-dyadic endpoint, since
-decimal conversion is quadratic and does not poll; the verdict is unchanged.
+approximately, by `≈`, its sign, five significant digits, approximate in the
+last digit (so the decimal exponent can also exceed `⌊log₁₀ |q|⌋` by one), its
+decimal exponent and its bit lengths, here and in the rejection of a non-dyadic
+endpoint, since decimal conversion is quadratic and does not poll; the verdict is
+unchanged.
 For an existential it reports that every relevant cell was checked.
 
 ## The reflected language

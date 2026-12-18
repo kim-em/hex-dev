@@ -294,7 +294,10 @@ run_meta do
     -- Digits are rounded, so the exponent can exceed `⌊log₁₀ |q|⌋` by one.
     (10 ^ 2000 - 1, "≈ 1.0000e2000 (6644-bit integer)"),
     (999996 * 10 ^ 1994, "≈ 1.0000e2000 (6644-bit integer)"),
-    (1 / (10 ^ 2000 + 1), "≈ 1.0000e-2000 (1-bit numerator, 6644-bit denominator)")]
+    (1 / (10 ^ 2000 + 1), "≈ 1.0000e-2000 (1-bit numerator, 6644-bit denominator)"),
+    -- The last digit is approximate: correct rounding gives `1.0000` and `1.0001` here.
+    (100005 * 10 ^ 1995 - 1, "≈ 1.0000e2000 (6644-bit integer)"),
+    (100005 * 10 ^ 1995 + 1, "≈ 1.0000e2000 (6644-bit integer)")]
   for (q, expected) in approximate do
     let rendered ← (renderRat q).toString
     unless rendered == expected do
