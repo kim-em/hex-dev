@@ -9,6 +9,8 @@ import VersoManual
 import HexRank
 import HexRankTheory
 import HexMatrix.Notation
+import HexResultant.ExactDiv
+import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
@@ -146,6 +148,47 @@ private def bad : RankCert Int 3 4 :=
 end HexRankChapterExample
 ```
 
+# Other coefficient rings
+%%%
+tag := "hex-rank-carriers"
+%%%
+
+The generic entry points take the exact quotient as an argument. Over a
+field such as `Rat` or `ZMod64 p` it is `Hex.exactDiv`, which divides. Over
+`DensePoly F`, `ZPoly` and `MvPoly` it is exact polynomial division; for dense
+polynomials the instance comes from `HexResultant.ExactDiv`.
+
+Over a polynomial ring the certified rank is the rank over the fraction field:
+over `F(x)` for `DensePoly F`, and the generic rank over the rational function
+field for `MvPoly`. It need not be the rank at a particular point. The rank
+survives every specialization at which the certificate's `denom` stays
+nonzero ({ref "hex-rank-theory"}[below]), and can drop where `denom`
+vanishes. In the example the polynomial matrix has rank `2` with
+`denom = x`, and setting `x = 0` gives rank `1`.
+
+```lean
+open Hex Hex.Matrix
+
+namespace HexRankChapterCarriers
+
+private def Q : Hex.Matrix Rat 2 2 :=
+  #m[1 / 2, 1 / 3; 1 / 4, 1 / 6]
+
+#guard rankWith Hex.exactDiv Q = 1
+
+private def x : DensePoly Rat := DensePoly.ofList [0, 1]
+
+private def P : Hex.Matrix (DensePoly Rat) 2 2 :=
+  #m[x, 0; 0, 1]
+
+#guard rankWith Hex.exactDiv P = 2
+#guard (rankCertWith Hex.exactDiv P).denom = x
+#guard rankWith Hex.exactDiv
+  (#m[0, 0; 0, 1] : Hex.Matrix Rat 2 2) = 1
+
+end HexRankChapterCarriers
+```
+
 # The Mathlib correspondence
 %%%
 tag := "hex-rank-theory"
@@ -166,6 +209,17 @@ transfers to a specialization.
 {docstring HexMatrixTheory.checkRank_sound_at}
 
 {docstring HexMatrixTheory.checkRank_sound_map}
+
+The same route proves that extending scalars from a domain to a fraction
+field does not change the rank, so the rank a polynomial carrier certifies is
+the rank of the polynomial matrix itself. Over `ℤ` the producer decides rank
+equations.
+
+{docstring HexMatrixTheory.rank_map_eq}
+
+{docstring HexMatrixTheory.rank_eq_ratFunc_rank'}
+
+{docstring HexMatrixTheory.instDecidableRankEq}
 
 The producer is correct and complete. With an exact quotient over a
 nontrivial commutative ring, every certificate `rankCertWith` emits checks,
@@ -232,6 +286,25 @@ elaboration time and the kernel checks it.
 example :
     (!![1, 2, 3, 4; 2, 4, 6, 8; 1, 0, 1, 0] :
       Matrix (Fin 3) (Fin 4) ℤ).rank = 2 := by
+  rank
+```
+
+The tactic also handles entries in a quadratic integer ring `Zsqrtd d` with
+an `IsDomain` instance, such as the Gaussian integers. Importing
+`HexRankTheory.NumberFieldTactic`, which the `HexRankTheory` umbrella does not
+import, adds matrices over a number field `PolyQuot p x` or `QAdjoin a` whose
+defining polynomial reduces to literal coefficients. For integer and rational
+entries the witness is a modular certificate checked by integer arithmetic.
+For the other carriers it is a {name Hex.Matrix.PolyWitness}`PolyWitness`,
+checked by {name Hex.Matrix.checkRankPoly}`checkRankPoly` modulo the defining
+polynomial and an integer modulus. In both cases the kernel replays the check,
+and {name HexMatrixTheory.PolyWitness.rank_eq_of_check}`rank_eq_of_check`
+transfers a passing polynomial check to the rank.
+
+```lean
+example :
+    Matrix.rank (R := GaussianInt)
+      !![⟨0, 1⟩, 1; 1, ⟨0, -1⟩] = 1 := by
   rank
 ```
 

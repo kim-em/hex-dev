@@ -168,7 +168,7 @@ libraries:
   HexRank:
     deps: [HexBareiss, HexDeterminant, HexMatrix, HexArith, HexBasic, HexPoly]
     mathlib: false
-    done_through: 6
+    done_through: 7
     status: active
   HexDet:
     deps: [HexBareiss, HexCharPoly, HexRowReduce, HexPolyFp, HexResultant, HexMvGcd]
@@ -473,7 +473,7 @@ libraries:
     deps: [HexRank, HexBareissTheory, HexDeterminantTheory, HexMatrixTheory, HexNumberFieldTheory]
     mathlib: true
     proof_probes: [bench/HexRankTheory/ProofProbe]
-    done_through: 6
+    done_through: 7
     status: active
   HexGenericRank:
     deps: [HexRank, HexMvGcd, HexBareiss, HexDeterminant, HexMatrix, HexBasic]
