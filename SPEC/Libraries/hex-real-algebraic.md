@@ -491,9 +491,9 @@ number-field Sturm-count point comparison, which is future work.
 
 `QAdjoin.signApprox` in hex-number-field is the implemented fixed-field sign.
 A rational coordinate returns the sign of its constant directly. Otherwise
-two certified early probes run first, and only if both are inconclusive does
-the guarded `PolyQuot.approx` evaluator run at output precision
-`evalDisambiguationLimit E 1`. For a real generator, the number-field
+certified early probes run in turn, the stored enclosure first and then a
+32-bit `PolyQuot.approx`; only if both are inconclusive does the guarded
+`PolyQuot.approx` evaluator run at output precision `evalDisambiguationLimit E 1`. For a real generator, the number-field
 companion proves `signApprox?_isSome` and `signApprox_eq :
 orderOfSign (signApprox f) = A(f).realCompare 0`, where `A(f)` is
 `QAdjoin.toAlgebraicNumber f`.

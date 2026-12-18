@@ -744,7 +744,9 @@ evaluation), `sturmVarAtRat_dyadic` (agreement with `sturmVarAt` at
 listed in the
 [number-field companion](../../HexNumberFieldTheory/SPEC/hex-number-field-theory.md#real-comparison-correspondence).
 Point comparison builds one shared chain and uses its two variation
-evaluations directly. Test non-dyadic rational endpoints, exact roots, and
+evaluations directly. Each evaluation takes one finite Horner walk per chain
+entry, with at most `deg p + 1` entries for a derivative chain; denominator
+powers are bounded exponentiation in the entry degrees. Test non-dyadic rational endpoints, exact roots, and
 agreement with the dyadic counts.
 Dyadic points use `evalDyadic` directly. `compareDyadic` specializes `compareRat` without
 converting an arbitrary rational to an inexact dyadic. One derivative chain

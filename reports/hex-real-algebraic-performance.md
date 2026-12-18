@@ -8,7 +8,9 @@ preserves the original declarations, failures, measurements and source-scoped
 investigations verbatim. Final attestation requires local checks and green CI.
 
 The forward comparison strategies, now
-[future work of hex-number-field](../HexNumberField/SPEC/hex-number-field.md#comparison-strategies-future-work),
+future work of [hex-number-field](../HexNumberField/SPEC/hex-number-field.md#comparison-strategies-future-work),
+[hex-number-field-tower](../HexNumberFieldTower/SPEC/hex-number-field-tower.md#real-sign-and-comparison)
+and [real-algebraic arrays](../SPEC/future-work.md#ordered-real-algebraic-numbers),
 are excluded. Their new Tarski/approximation algorithms and six comparator
 families are not implemented obligations of the shipped owners. The implemented
 `realCompare`, `signField` and `RealAlgebraicPoly.roots` remain in scope.

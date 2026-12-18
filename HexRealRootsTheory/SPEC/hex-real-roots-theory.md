@@ -623,7 +623,8 @@ companion semantic modules. Its contract requires
 `tarskiQuery_eq`, identifying the executable variation drop with the sum of
 `sign (f(α))` over the real roots of squarefree nonzero `p` in the interval,
 under its non-root endpoint guards. Prove `tarskiQuery_isSome` for that domain
-and `tarskiQuery_sign` when the interval isolates exactly one root. Zero `f`,
+and `tarskiQuery_sign` when the query returns a value and the interval
+contains exactly one root. Zero `f`,
 zero initial remainder, a nonconstant common gcd, negative query values and
 constant `p` are part of the contract.
 

@@ -141,8 +141,8 @@ The open and half-open sums coincide under the endpoint guard. A nonzero
 constant `p` returns `some 0`; `p=0`, nonsquarefree positive-degree `p`, or
 an endpoint root returns `none`, not a misleading root count. Check `p` and
 endpoints before the `f=0` shortcut, which then returns `some 0`. Arbitrary
-`f`, including common factors with `p`, is supported. The fixed-field wrapper
-constructs a root-free interval directly from its refined complex square;
+`f`, including common factors with `p`, is supported. The planned fixed-field
+wrapper, future work in hex-number-field, constructs a root-free interval directly from its refined complex square;
 an arbitrary `RealRootIsolation` alone need not have root-free endpoints.
 Its count-one witness does not remove this guard. Point comparison against a
 rational never calls this query on a root endpoint: the implemented
@@ -258,10 +258,11 @@ hex-sturm. No upstream module imports hex-sturm for these generic helpers.
 Keep existing derivative `sturmChain`, half-open `sturmCount`, RCF replay
 and `Polynomial ℝ` proofs intact. The shared abstract soundness theorem and
 integer specialization are owned by hex-real-roots-theory; field frontend
-correspondence is owned by hex-sturm-theory. These proved semantic modules
-are built by their normal theory companion targets and exported by the
-published public umbrellas, with the Tau Ceti release pins specified by the
-companion SPEC. BKR matrices remain downstream.
+correspondence is owned by hex-sturm-theory. Both are built by their normal
+theory companion targets. The published hex-real-roots-theory umbrella exports
+the abstract theorem and integer specialization, with the Tau Ceti release
+pins specified by its SPEC; hex-sturm-theory is not yet released. BKR matrices
+remain downstream.
 
 ### Literal query certificates
 
@@ -301,8 +302,8 @@ of the root-count theorem. Keep the current RCF checker intact;
 shared recurrence helpers can move downward without creating an import cycle.
 
 Require `tarskiQuery_eq` for the displayed signed sum and `tarskiQuery_isSome`
-for exactly the guarded domain. When `I` contains one root `α`, derive
-`tarskiQuery_sign`, equating the query to `sign (f(α))`. In the number-field
+for exactly the guarded domain. When the query returns a value and `I`
+contains one root `α`, derive `tarskiQuery_sign`, equating the query to `sign (f(α))`. In the number-field
 companion this composes into `signTarski_eq` against `realCompare`; the
 root library itself never imports algebraic-number semantics. The theorem
 and the literal checker are required delivery, while a user-facing comparison

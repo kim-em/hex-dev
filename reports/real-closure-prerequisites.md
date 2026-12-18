@@ -50,7 +50,9 @@ rounding fast path and degree-one arithmetic are tested, including denominator
 2^100.
 
 The forward comparison strategies, now
-[future work of hex-number-field](../HexNumberField/SPEC/hex-number-field.md#comparison-strategies-future-work),
+future work of [hex-number-field](../HexNumberField/SPEC/hex-number-field.md#comparison-strategies-future-work),
+[hex-number-field-tower](../HexNumberFieldTower/SPEC/hex-number-field-tower.md#real-sign-and-comparison)
+and [real-algebraic arrays](../SPEC/future-work.md#ordered-real-algebraic-numbers),
 are outside this attestation. Their new point/lazy/fixed-field/tower comparison
 algorithms and six comparator families belong to HexNumberField and
 HexNumberFieldTower implementation work. This boundary does not waive the

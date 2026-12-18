@@ -1257,8 +1257,8 @@ return the specified multiplicities.
 integer Sturm chains and the implemented `ZPoly.tarskiQuery` and `IntTarskiCertificate`.
 Their abstract root-sum and replay soundness theorems are proved in the
 ordinary HexRealRootsTheory companion using the pinned Tau Ceti foundation,
-with field frontend semantics exposed by HexSturmTheory; both are published.
-Its ordinary root counts and
+with field frontend semantics exposed by HexSturmTheory. HexRealRootsTheory
+is published; HexSturmTheory is not yet released. Its ordinary root counts and
 `hex-rcf`'s derivative-seeded `SturmReplay` cannot certify general Tarski
 queries. Transcendental sign refinement consumes a caller-supplied approximation
 procedure. `hex-ordered-fn` owns the small exact finite-bound representation and
