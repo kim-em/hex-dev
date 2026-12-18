@@ -62,12 +62,11 @@ constructor lowering, a quotient `a / b` that is not closed is rewritten
 syntactically: to `a * b⁻¹` when `b` contains a named source (a registered
 subject, `a.toReal`, `Real.sqrt`, a real power, `Real.pi` or `Real.exp`), and
 to `a * (1 / b)` otherwise; a closed quotient keeps its syntax. Coordinate
-collection then abstracts each maximal closed term containing a named source,
-including any quotient inside it, as in `π + 1 / 2`; rational arithmetic
-outside those coordinates stays with the shared reifier. Each
-maximal closed subterm containing a non-rational constant becomes one
-parameter, so `Real.sqrt 2 + Real.sqrt 3` and `(4 - Real.pi)⁻¹` are single
-coordinates. When these coordinates fail, the registered-constant handler (see
+collection then abstracts each maximal closed term that syntactically contains
+a named source as one parameter, including any quotient inside it, so
+`π + 1 / 2`, `Real.sqrt 2 + Real.sqrt 3` and `(4 - Real.pi)⁻¹` are single
+coordinates, and so is `Real.sqrt 4` although its value is rational; rational
+arithmetic outside those coordinates stays with the shared reifier. When these coordinates fail, the registered-constant handler (see
 [Registered closed constants](#registered-closed-constants)) retries once with
 *shared* registered subjects split, so every goal the maximal coordinates prove
 keeps that proof. A shared subject is an occurrence of a registered subject
@@ -145,8 +144,9 @@ The algebraic handler (`CommonTactic.lean`) proceeds as follows.
    `rcf.algebraic.intervalSigns` is set (the default), each entry of the
    replayed sign table carries exact Horner evidence on that interval where it
    resolves the sign and a full query otherwise; the shared generator interval
-   takes at most `rcf.algebraic.signRefinements` checked refinement steps, a
-   refinement being kept when it reduces the number of full queries. When the
+   takes at most `rcf.algebraic.signRefinements` checked refinement steps, and
+   the producer keeps the final refined interval only when its table has fewer
+   full queries than the original. When the
    option is unset, every entry carries a full query. When the direct isolation
    proposal fails, `rcf.algebraic.maxDoublings` bounds the fixed-field
    carrier-root enclosure attempts, at precisions of 1, 2, 4, … bits.
@@ -163,11 +163,14 @@ their `build` produces a frozen certificate for either verdict, and `check`
 revalidates the source and divisor guards before replaying it, so a false
 certificate stays a diagnostic. The fixed-field API
 (`Coefficients.prepareField`, `Replay.check`, `Replay.check_sound`), which
-requires common-polynomial irreducibility, and the packet interfaces expose checks to callers that build certificates
-themselves: `CellReplay` and `CompleteReplay` check the full cell decomposition,
-while `SectionReplay` checks one selected algebraic section and `PointReplay`
-one supplied point, each with the original divisor guards, so their accepted
-results give a witness or a counterexample at that section or point.
+requires common-polynomial irreducibility, and the packet interfaces expose
+checks to callers that build certificates themselves: `CellReplay` and
+`CompleteReplay` check the full cell decomposition, while `SectionReplay`
+checks one selected algebraic section and `PointReplay` one supplied point,
+so their accepted results give a witness or a counterexample at that section
+or point. These interfaces check nonvanishing of the supplied guard list; the
+caller inventories the original divisors and authenticates the supplied values
+against them.
 
 ```lean
 example : ∀ x : ℝ, x ^ 2 + (5 / 3 : ℝ) ^ (1 / 4 : ℝ) > 0 := by rcf
@@ -226,14 +229,15 @@ procedure returns each literal and the containment proofs at those literals. The
 registration's subject and version, and the request `δ` it was built at;
 `Finite.check` replays it at that request.
 
-Whole registered subjects are matched first. A square root `√q` of a rational
-`q` needs no provider: when the exact frontend recognizes it as a rational
-(such as `√(1/9)`) its enclosure is that exact singleton; otherwise it is
-rounded outward from the exact radicand by monotonicity (`Contains.sqrt`), on
-the dyadic grid of the request, so its proof checks two rational side conditions for the rounded endpoints.
-Any other supported closed algebraic leaf, such as `√(3 + √2)` or
-`2 ^ (1 / 3)`, has its enclosure proved by the bounded exact frontend
-(`AlgebraicBounds.enclose`); the enclosure of an arithmetic expression of such
+Whole registered subjects are matched first. An admitted root or reciprocal
+real power that the exact frontend recognizes as a rational, such as
+`√(1/9)` or `(8 : ℝ) ^ (1 / 3 : ℝ)`, is enclosed by that exact singleton and
+needs no provider. Any other square root `√q` of a rational `q` is rounded
+outward from the exact radicand by monotonicity (`Contains.sqrt`), on the
+dyadic grid of the request, so its proof checks two rational side conditions
+for the rounded endpoints. Any other supported closed algebraic leaf, such as
+`√(3 + √2)` or `2 ^ (1 / 3)`, has its enclosure proved by the bounded exact
+frontend (`AlgebraicBounds.enclose`); the enclosure of an arithmetic expression of such
 leaves, such as `√2 + √3`, is composed from theirs by interval arithmetic.
 Source divisors inside a radicand remain guards of the original sentence, so
 `√(2 + 0 / (1 - 1))` is rejected as a zero divisor. The handler proves
