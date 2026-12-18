@@ -199,7 +199,7 @@ run_elab do
   unless subject == q(Real.sin 0) do throwError "precise inner subject was replaced"
 
 -- The negative-base branch keeps the zero guard of its radicand.
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + Real.sqrt (-Real.sqrt 2 + 0 / (Real.sqrt 2 - Real.sqrt 2)) ≥ 0 := by
   rcf
