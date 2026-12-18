@@ -66,7 +66,7 @@ run_meta do
           ``Hex.SignDet.Descriptor.ofReplay?] then
       throwError "enumerated source reduced producer {producer}: {count}; body={name}"
     if !diagnostics.unfoldCounter.isEmpty then traces := traces+1
-  unless theorems == 1488 && definitions == 865 && traces == 2323 do
+  unless theorems == 1932 && definitions == 865 && traces == 2767 do
     throwError "enumerated source inventory changed: {theorems}/{definitions}/{traces}"
   unless (← (← getEnv).getLocalConstantInfos).map (·.name) == names do
     throwError "enumerated source audit retained copied declarations"

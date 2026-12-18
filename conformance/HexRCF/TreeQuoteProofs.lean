@@ -53,7 +53,7 @@ run_meta do
           ``Hex.SignDet.Descriptor.ofReplay?] then
       throwError "tree quotation reduced producer {producer}: {count}; body={name}"
     if !diagnostics.unfoldCounter.isEmpty then traces := traces+1
-  unless theorems == 126 && definitions == 4 && traces == 118 do
+  unless theorems == 158 && definitions == 4 && traces == 150 do
     throwError "public replay quotation inventory changed: {theorems}/{definitions}/{traces}"
   unless (← (← getEnv).getLocalConstantInfos).map (·.name) == names do
     throwError "tree quotation audit retained copied declarations"

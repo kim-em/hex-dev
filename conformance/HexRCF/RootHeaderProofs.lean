@@ -83,7 +83,7 @@ run_meta do
       if let some (producer,count) := Hex.RCF.SelectedRootTests.KernelCheck.violation? diagnostics denied then
         throwError "root/header packet reduced producer {producer}: {count}; body={name}"
       if !diagnostics.unfoldCounter.isEmpty then traces := traces+1
-    unless theorems == 666 && definitions == 66 && traces == 717 do
+    unless theorems == 682 && definitions == 66 && traces == 733 do
       throwError "root/header packet body inventory changed: {theorems}/{definitions}/{traces}"
     unless (← (← getEnv).getLocalConstantInfos).map (·.name) == originalNames do
       throwError "root/header packet audit retained declarations"
