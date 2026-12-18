@@ -140,23 +140,28 @@ own reifier.
 Before the shape pass, when no method is pinned, a goal
 `∀ x₁ … xₖ : ℝ, A₁ ∧ … ∧ Aₙ` (at least one binder, every binder over `ℝ`,
 the body a tree of `∧`) is split into the goals `∀ x₁ … xₖ, Aᵢ`, each
-dispatched as below. A conjunct that is again such a block is split in turn,
-under the binders of both blocks. Splitting needs every conjunct to have no
-quantifier of its own (an `∃`, or a `∀` that is not such a block); otherwise,
-and for a goal that opens with `∃`, mixes quantifiers or has an antecedent
-before the conjunction, the goal is dispatched whole. The proofs are joined
-by `And.intro` under one `fun x₁ … xₖ`, so the kernel checks `n` small
-certificates in place of one joint certificate, whose size grows
-quadratically in `n` (#11902).
+dispatched as below; the other goals are kept. A conjunct that is again such
+a block is split in turn, under the binders of both blocks. Splitting needs
+every conjunct to have no quantifier of its own, read syntactically: an `∃`,
+a dependent `∀`, or a `∀` over `ℝ`, used or not, that does not open such a
+block. Otherwise, and for a goal that opens with `∃`, mixes quantifiers or
+has an antecedent before the conjunction, the goal is dispatched whole. The
+scan and the assembly remember each subterm, so a goal built with sharing is
+read once and a repeated conjunct is proved once. The proofs are joined by
+`And.intro` under one `fun x₁ … xₖ`, so the kernel checks `n` small
+certificates in place of one joint certificate, which for the univariate
+method grows quadratically in `n` (#11902).
 
 The goal is the conjunction of its conjuncts, so it is proved exactly when
 each one is. The first conjunct that fails ends the tactic, and the error
 names it, by position and statement, above that conjunct's own report.
-Under a nonzero `maxHeartbeats` the conjuncts share one budget: each is
-dispatched with what the earlier ones left in place of the full limit, so the
-limit bounds the whole goal as it bounds each attempt on an unsplit goal. A
-conjunct reached with nothing left is not tried, and the error says so.
-Under `maxHeartbeats 0`, each conjunct is dispatched as an unsplit goal is.
+Under a nonzero `maxHeartbeats` the conjuncts share one budget, counted from
+the start of the split: each is dispatched with what the earlier ones left
+in place of the whole limit, so no conjunct starts once the limit is spent,
+and no attempt on a conjunct runs longer than what remained when the
+conjunct started. A conjunct reached with nothing left is not tried, and the
+error says so. Under `maxHeartbeats 0`, each conjunct is dispatched as an
+unsplit goal is.
 
 ## Dispatch
 

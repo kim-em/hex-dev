@@ -1251,6 +1251,44 @@ error: rcf: the goal is false, so no further method was tried.
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + 1 > 0 ∧ ∃ y : ℝ, y * y < x := by rcf
 
+-- A failing conjunct of a nested block is named with the binders of both blocks.
+/--
+error: rcf: conjunct 3 of 3 is not proved:
+  ∀ (x y : ℝ), y ^ 2 > 0
+rcf: the goal is false, so no further method was tried.
+  psatz          no Positivstellensatz certificate within the search budget
+  virtual_subst  the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + 1 > 0 ∧ ∀ y : ℝ, (x - y) ^ 2 ≥ 0 ∧ y ^ 2 > 0 := by rcf
+
+/-- The conjuncts see the local context. -/
+example (a : ℝ) (h : a > 0) : ∀ x : ℝ, x ^ 2 + a > 0 ∧ a * x ^ 2 ≥ 0 := by rcf
+
+/-- The other goals are kept. -/
+example : (∀ x : ℝ, x ^ 2 + 1 > 0 ∧ x ^ 2 + 2 > 0) ∧ True := by
+  constructor
+  rcf
+  trivial
+
+open Lean Meta in
+/-- `∀ x : ℝ, Pₙ` with `P₀ := 0 < x * x + 1` and `Pᵢ₊₁ := Pᵢ ∧ Pᵢ`, built with sharing. -/
+meta def sharedConjunction (n : Nat) : MetaM Expr :=
+  withLocalDeclD `x (mkConst ``Real) fun x => do
+    let real := mkConst ``Real
+    let zero ← mkAppOptM ``OfNat.ofNat #[real, mkRawNatLit 0, none]
+    let one ← mkAppOptM ``OfNat.ofNat #[real, mkRawNatLit 1, none]
+    let mut p ← mkAppM ``LT.lt #[zero, ← mkAppM ``HAdd.hAdd #[← mkAppM ``HMul.hMul #[x, x], one]]
+    for _ in [0:n] do p := mkAnd p p
+    mkForallFVars #[x] p
+
+open Lean Elab Term in
+elab "shared_conjunction% " d:num : term => sharedConjunction d.getNat
+
+/-- `2 ^ 40` conjuncts, one of them distinct: the split reads the shared goal once and proves
+the conjunct once. -/
+example : shared_conjunction% 40 := by rcf
+
 /-- So does an antecedent: the conjunction is not the body of the block. -/
 example : ∀ x : ℝ, x > 0 → x ^ 2 > 0 ∧ x + 1 > 0 := by rcf
 
