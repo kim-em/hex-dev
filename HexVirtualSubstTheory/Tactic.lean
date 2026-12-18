@@ -217,7 +217,7 @@ coefficient count set to the heartbeat limit in Core's units, `maxHeartbeats * 1
 an unlimited `maxHeartbeats` of `0` counts as the default limit
 (`Hex.Reflect.effectiveMaxHeartbeats`), so the cutoff stays finite. A residual past
 it is declined by name: `virtual_subst` reports the decline, and the `rcf`
-front end goes on to its other methods (issue #11435). -/
+front end goes on to its other methods. -/
 def denseGuard : CoreM Nat := do
   return Hex.Reflect.effectiveMaxHeartbeats (← read).maxHeartbeats
 
