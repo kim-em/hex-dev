@@ -248,6 +248,7 @@ include h1 ha hs hm hnat hsign hn hi in
 theorem rootCount_eq (p : DensePoly E) (a b : Endpoint E) (n : Nat)
     (result : Sturm.rootCount sign p a b = some n) :
     n = (Tarski.rootsIn (interpret f hz p) (a.map f) (b.map f)).card := by
+  rw [Sturm.rootCount_eq_query] at result
   obtain ⟨value, hvalue, rfl⟩ := Option.map_eq_some_iff.mp result
   rw [query_count f hz h1 ha hs hm hnat sign hsign hn hi p a b value hvalue]
   exact Int.toNat_natCast _
@@ -258,7 +259,7 @@ omit [IsRealClosed R] in
 theorem rootCount_isSome (p : DensePoly E) (a b : Endpoint E) :
     (Sturm.rootCount sign p a b).isSome = true ↔ Domain f hz p a b := by
   have hsg := sign_spec f sign hsign
-  simpa only [Sturm.rootCount, Option.isSome_map] using
+  simpa only [Sturm.rootCount_eq_query, Option.isSome_map] using
     query_isSome f hz ha hs hm sign (fun x => (hsg x).2.1)
       (fun x => (hsg x).2.2.1) h1 hn hi hnat (fun x => (hsg x).1) p 1 a b
 
@@ -268,7 +269,7 @@ theorem rootCount_query (p : DensePoly E) (a b : Endpoint E) (value : Int)
     (result : Sturm.query sign p 1 a b = some value) :
     ∃ n, Sturm.rootCount sign p a b = some n ∧ (n : Int) = value := by
   refine ⟨value.toNat, ?_, Int.toNat_of_nonneg ?_⟩
-  · simp only [Sturm.rootCount, result, Option.map_some]
+  · simp only [Sturm.rootCount_eq_query, result, Option.map_some]
   · exact query_nonneg f hz h1 ha hs hm hnat sign hsign hn hi p a b value result
 
 include hz h1 ha hs hm hnat hsign hn hi in
@@ -276,9 +277,9 @@ include hz h1 ha hs hm hnat hsign hn hi in
 theorem rootCount_map (p : DensePoly E) (a b : Endpoint E) :
     (Sturm.rootCount sign p a b).map (fun n => (n : Int)) = Sturm.query sign p 1 a b := by
   cases result : Sturm.query sign p 1 a b with
-  | none => simp [Sturm.rootCount, result]
+  | none => simp [Sturm.rootCount_eq_query, result]
   | some value =>
-    simp only [Sturm.rootCount, result, Option.map_some]
+    simp only [Sturm.rootCount_eq_query, result, Option.map_some]
     exact congrArg some (Int.toNat_of_nonneg
       (query_nonneg f hz h1 ha hs hm hnat sign hsign hn hi p a b value result))
 

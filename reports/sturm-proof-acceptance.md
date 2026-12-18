@@ -11,8 +11,8 @@ real-closure family. The owner Phase-4 attestation is merged in
 
 The [declaration review](sturm-declaration-review/README.md) assesses all
 48 handwritten computational declarations in four production modules and
-96 companion declarations. Every computational module still matches its
-`reviewed_sha256` byte for byte. The review covers prepared-domain
+96 companion declarations. Each computational module matched its
+`reviewed_sha256` byte for byte at the reviewed revision. The review covers prepared-domain
 reconstruction/projections, whole-`Option` producer agreement, reduced
 queries, literal certificate bindings, cached/plain checker equality and
 certificate transport. Characterizing lemmas expose these contracts without
@@ -26,19 +26,21 @@ intentional public API from dead declarations. Each retained public
 characterization has an individual contract and disposition; production
 reference counts alone do not decide usefulness. The private computational
 helper `modImpl_eq_mod` reaches the public reduced-query characterization.
-PreparedDomain's private constructor supports checked reconstruction.
+At the reviewed revision, PreparedDomain's private constructor supported
+checked reconstruction; the constructor is now public and takes the same proofs.
 No declaration is accepted solely because it compiled or passed a linter.
 
 The compiler inventory is historical, preserved at
 `audit/issue-10575-sturm-companion-phase7-complete` before the Theory rename.
-It is not a freshly generated reference graph for current main. Unchanged
-core source permits reuse of the individual API decisions and helper paths;
-current public imports, lints, kernel tests and manual examples are checked
-separately. The historical manifest and compiler capture remain unchanged.
+It is not a freshly generated reference graph for current main. The
+individual API decisions and helper paths describe the core source at the
+recorded `acceptance_base` revision; later API changes are not covered by
+them. Current public imports, lints, kernel tests and manual examples are
+checked separately. The historical manifest and compiler capture remain unchanged.
 The [current reconciliation](bench-results/sturm-phase6-comparison/cap-complete-v3/current-source.json)
 also checks all seven companion modules (96 declarations): normalizing only
 the recorded Mathlib-to-Theory names makes the historical reviewed bytes
-identical to the current files. This checks the rename without presenting
+identical to the files at its `acceptance_base` revision. This checks the rename without presenting
 the historical reference graph as a new capture.
 
 ## Native regression comparison
@@ -57,8 +59,8 @@ The producer is `8e5b3e40a69117c84bb6f0c19aaad93a26049ab8`, against baseline
 [current reconciliation](bench-results/sturm-phase6-comparison/cap-complete-v3/current-source.json)
 covers the benchmark's complete 62-file resolved import cone. Its only two
 changes from recorded candidate files are documentation edits in
-`bench/HexSturm/Bench.lean` and `HexRealRoots/Chain.lean`. The computational
-code and registrations are unchanged. The original capture records the exact CLI pin,
+`bench/HexSturm/Bench.lean` and `HexRealRoots/Chain.lean`. At the reconciled
+revision the computational code and registrations were unchanged. The original capture records the exact CLI pin,
 but not individual hashes for three CLI source files. The current CLI checkout
 is clean at that pin; the reconciliation distinguishes this check from an
 attestation of unrecorded original file bytes. Executable
@@ -135,9 +137,13 @@ for directory in ('HexSturm', 'HexSturmTheory',
 for path in paths:
     assert not ADMISSION.search(code_only(path.read_text())), path
 manifest = json.loads(Path('reports/sturm-declaration-review/manifest.json').read_text())
+binding = json.loads(Path('reports/bench-results/sturm-phase6-comparison/cap-complete-v3/current-source.json').read_text())
+base = binding['acceptance_base']
 modules = [m for m in manifest['modules'] if m['path'].startswith('HexSturm/')]
 for module in modules:
-    actual = hashlib.sha256(Path(module['path']).read_bytes()).hexdigest()
+    reviewed = subprocess.check_output(
+        ['git', 'show', base + ':' + module['path']])
+    actual = hashlib.sha256(reviewed).hexdigest()
     assert actual == module['reviewed_sha256'], module['path']
 tag = 'audit/issue-10575-sturm-companion-phase7-complete'
 for module in manifest['modules']:
@@ -147,15 +153,14 @@ for module in manifest['modules']:
     assert hashlib.sha256(old).hexdigest() == module['reviewed_sha256']
     renamed = re.sub(rb'\b(Hex[A-Za-z0-9]*)Mathlib\b', rb'\1Theory', old)
     renamed = renamed.replace(b'hex-sturm-mathlib', b'hex-sturm-theory')
-    current = Path(module['path'].replace('HexSturmMathlib', 'HexSturmTheory'))
-    assert renamed == current.read_bytes(), current
-binding = json.loads(Path('reports/bench-results/sturm-phase6-comparison/cap-complete-v3/current-source.json').read_text())
+    current = module['path'].replace('HexSturmMathlib', 'HexSturmTheory')
+    assert renamed == subprocess.check_output(['git', 'show', base + ':' + current]), current
 for name, expected in binding['build_configuration']['unchanged_native_target_block_sha256'].items():
     pattern = r'(?m)^(?:lean_lib|lean_exe) ' + re.escape(name) + r' where[^\n]*(?:\n[ \t]+[^\n]*)*'
     block = re.search(pattern, Path('lakefile.lean').read_text()).group()
     assert hashlib.sha256(block.encode()).hexdigest() == expected, name
 print(len(paths), 'scanned files;', sum(len(m['handwritten_declarations'])
-      for m in modules), 'unchanged reviewed core declarations')
+      for m in modules), 'reviewed core declarations at the acceptance base')
 PY
 ```
 

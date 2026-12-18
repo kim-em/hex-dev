@@ -3,7 +3,10 @@
 Correspondence and literal replay soundness for the ordered-field
 Sturm–Tarski frontend in [hex-sturm](../../HexSturm/SPEC/hex-sturm.md).
 
-## Status, scope and dependencies
+Phase status is in [libraries.yml](../../libraries.yml); evidence is under
+[reports/](../../reports/).
+
+## Scope and dependencies
 
 `HexSturmTheory/Domain.lean` proves the exact semantic domain equivalence
 for `query` and `prepare`, exact prepared input bindings, validity of every
@@ -47,24 +50,16 @@ The ordinary `HexSturmTheory` target exposes proved root-sum/replay semantics,
 root counts, nonnegativity and degree bounds, and singleton-root signs through
 the shared hex-real-roots-theory foundation. The theorem for arbitrary
 accepted certificates has no producer-success hypothesis. All these results
-use only Lean's standard logical axioms. Independent scaffolding reviews are
-retained in `status/`; ordinary-kernel correctness checks are complete. Phase
-attestation in `libraries.yml` records Phase 7. The
-[readiness audit](../../reports/real-closure-prerequisites.md) records Phase-4
-evidence after the core and its direct dependencies; the
-[proof acceptance](../../reports/sturm-proof-acceptance.md) records complete
-proofs and conformance. The [individual API/manual assessment](../../reports/sturm-declaration-review/README.md) records Phases 6–7. The named headline `query_iff` and the independent prepared and
+use only Lean's standard logical axioms. The named headline `query_iff` and the independent prepared and
 checker contracts are exposed by the public umbrella. The `HexSturmTheoryTests` target builds
 the ordinary companion checks under `HexSturmTheory/Tests`. Semantic axiom
 guards remain in regression modules under `adapters/` and build
 through `HexQuerySemantics`. This theorem-only layer has no dedicated Phase-4 timing
 deliverable under the current policy.
 
-`Soundness.lean` is part of this companion and its public umbrella. This
-companion is not yet released. Its pinned HexRealRootsTheory dependency
-carries the shared Tau Ceti foundation; no computational package depends
-on a proof companion or Tau Ceti. Publication remains separate from
-monorepo API availability.
+`Soundness.lean` is part of this companion and its public umbrella. Its
+HexRealRootsTheory dependency carries the shared Tau Ceti foundation; no
+computational package depends on a proof companion or Tau Ceti.
 
 `HexSturmTheory` imports `HexSturm`, `HexPolyTheory` and
 `HexRealRootsTheory`. The shared signed-remainder theorem, representation and
@@ -260,10 +255,7 @@ which the ordinary query does not expose. They retain their ordinary-kernel
 axiom guards. The headline itself and its noninjective-storage instantiation
 have guards in `adapters/HexSturmTheory/Tests/Replay/Semantics.lean`.
 These regression guards build through `HexQuerySemantics`. The theorem itself
-builds in the ordinary companion and is exported by its public umbrella; the
-source import integration from #10575 is merged. Final split-package publication
-and consumer checks remain with #10575. Naming the theorem is not Phase-4
-attestation.
+builds in the ordinary companion and is exported by its public umbrella.
 
 ### Root-count boundary
 
@@ -271,7 +263,8 @@ attestation.
 the distinct-root set under the companion's operation/sign-preserving,
 zero-reflecting interpretation into an ordered real closed field.
 `query_nonneg` therefore proves nonnegativity of the actual computed answer.
-`Hex.Sturm.rootCount` maps the query through `Int.toNat`; `rootCount_query`
+`Hex.Sturm.rootCount` counts through preparation, and `rootCount_eq_query`
+identifies it with the query of `1` mapped through `Int.toNat`; `rootCount_query`
 proves the exact round trip `(n : Int) = value`, so no lawful query answer is
 clamped. `rootCount_eq` identifies the natural answer with the root-set
 cardinality, and `rootCount_isSome` preserves the existing query domain
@@ -309,7 +302,7 @@ Success entails both endpoint-root-free guards. The half-open API's behavior
 at an upper root is preserved.
 
 The existing integer root-count APIs and their proofs remain available.
-The general `Hex.Sturm.rootCount` uses the same shared query computation.
+The general `Hex.Sturm.rootCount` uses the same shared chain producer.
 
 ## Integer/dyadic specialization and positive clearing
 

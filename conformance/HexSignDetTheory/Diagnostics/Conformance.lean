@@ -100,7 +100,7 @@ theorem constant_query (d : Sturm.PreparedDomain Rat)
   decide +kernel
 
 /-- No observations on a constant head satisfy the actual query premise for
-an empty-query leaf. Prepared objects retain their ordinary private constructor. -/
+an empty-query leaf. -/
 theorem empty_model (d : Sturm.PreparedDomain Rat)
     (hs : d.sign = Sturm.orderSign) (hp : d.head = 1)
     (hl : d.lower = .negInf) (hu : d.upper = .posInf) :

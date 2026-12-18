@@ -107,8 +107,9 @@ their additional containment, width and relative-transcendence laws.
 # Prepare a head once
 
 {name}`Hex.Sturm.PreparedDomain` stores the sign function, head, endpoints
-and the head's validated squarefree chain. Its constructor is private.
-Preparation validates the domain; subsequent prepared queries reuse the
+and the head's validated squarefree chain. Its constructor also takes
+proofs that the endpoints pass their guards and that the chain is the
+producer's chain. Preparation validates the domain; subsequent prepared queries reuse the
 squarefree chain while computing the chain for their own query polynomial.
 
 {docstring Hex.Sturm.PreparedDomain +hideFields}
@@ -116,7 +117,7 @@ squarefree chain while computing the chain for their own query polynomial.
 The stored data are the {name}`Hex.Sturm.PreparedDomain.sign`, {name}`Hex.Sturm.PreparedDomain.head`, {name}`Hex.Sturm.PreparedDomain.lower`, {name}`Hex.Sturm.PreparedDomain.upper` and {name}`Hex.Sturm.PreparedDomain.squarefree`
 fields. The {name}`Hex.Sturm.PreparedDomain.endpoints_valid` and {name}`Hex.Sturm.PreparedDomain.last_constant` proofs retain the original
 endpoint guards and nonzero constant terminal. The {name}`Hex.Sturm.PreparedDomain.produced` proof binds
-the stored chain to the actual producer. The public restoration operation requires these guarantees as inputs;
+the stored chain to the actual producer. The constructor requires these guarantees as inputs;
 transport preserves them.
 
 {docstring Hex.Sturm.prepare}
@@ -155,11 +156,11 @@ preserves the literal head, sign and squarefree chain and records the new
 endpoints. Old endpoint signs, counts and certificates are not proofs
 about the retargeted interval.
 
-For already proved chain data, {name}`Hex.Sturm.PreparedDomain.ofChecked`
-restores a domain using endpoint validity, a constant-terminal proof and
-equality with the actual producer's chain. Serialized chain data alone
-do not meet those requirements. {name}`Hex.Sturm.prepare_ofChecked`
-characterizes the restored value. Equal-operation transport through
+For already proved chain data, the constructor of
+{name}`Hex.Sturm.PreparedDomain` takes endpoint validity, a constant-terminal
+proof and equality with the actual producer's chain. Serialized chain data
+alone do not meet those requirements. {name}`Hex.Sturm.prepare_mk` shows
+that preparation returns the same value. Equal-operation transport through
 {name}`Hex.Sturm.PreparedDomain.changeOps` preserves those proofs and
 the stored data without repeating preparation.
 
