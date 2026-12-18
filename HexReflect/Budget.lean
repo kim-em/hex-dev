@@ -182,4 +182,10 @@ whose input needs more declines by name before it allocates, and a front end tha
 several methods goes on to the next one. -/
 def denseLimit (maxHeartbeats : Nat) : Nat := effectiveMaxHeartbeats maxHeartbeats
 
+/-- How to get past `denseLimit`, appended to its declines. -/
+def denseRemedy : String :=
+  s!"the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; \
+    `maxHeartbeats 0` counts as {defaultMaxHeartbeats}, so a larger limit needs a value above \
+    {defaultMaxHeartbeats}"
+
 end Hex.Reflect

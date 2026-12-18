@@ -328,7 +328,24 @@ Hint: Additional diagnostic information may be available using the `set_option d
 set_option maxHeartbeats 10000 in
 example : ∀ x y z : ℝ, x ^ 2 + y ^ 2 + z ^ 2 = 1 → x * y * z ≤ 1 := by cad
 
-/-! `cad` derives no limit from `maxHeartbeats`; `0` means no heartbeat limit, and `cad` still
-decides the goal. -/
+/-! Under `maxHeartbeats 0` `cad` runs without a heartbeat limit, and still decides the goal; its
+only limit derived from `maxHeartbeats` is the dense-coefficients guard below. -/
 set_option maxHeartbeats 0 in
 example : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by cad
+
+/-! `cad` declines an input whose dense coefficients exceed `Hex.Reflect.denseLimit` before it
+projects; under an unlimited `maxHeartbeats` the limit is the default's. -/
+/--
+error: cad: dense coefficients (uninterruptible-evaluation guard) exceeded: limit 200000000, requested 10000000001; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+-/
+#guard_msgs in
+example : ∃ x y : ℝ, x ^ 10000000000 + y < 0 := by cad
+
+/--
+error: cad: dense coefficients (uninterruptible-evaluation guard) exceeded: limit 200000000, requested 10000000001; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+-/
+#guard_msgs in
+set_option maxHeartbeats 0 in
+example : ∃ x y : ℝ, x ^ 10000000000 + y < 0 := by cad
+
+example : ∃ x y : ℝ, x ^ 3 + y < 0 := by cad

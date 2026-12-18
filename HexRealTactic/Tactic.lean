@@ -631,7 +631,8 @@ name, repeated at the head of its own message, is dropped. A false verdict is re
 by how it begins, so that nothing it quotes changes its category. A heartbeat stop is one
 phrase; a typeclass-synthesis timeout, which has its own option, keeps Lean's message. A reason
 whose first line says that a limit named as an uninterruptible-evaluation guard was exceeded or
-exhausted is a fixed limit.
+exhausted is a fixed limit, unless it ends with `Hex.Reflect.denseRemedy`: that guard follows
+`maxHeartbeats`, and the reason says how to raise it.
 `virtual_subst` keeps only why its first route declined. -/
 def failedRow (m : Method) (e : Exception) (msg : String) (ms : Float) : CoreM Row := do
   let row : Row := { label := m.label, text := "", ms := some ms }
@@ -669,7 +670,7 @@ def failedRow (m : Method) (e : Exception) (msg : String) (ms : Float) : CoreM R
       if tag.all Char.isAlpha then text := ": ".intercalate rest
   let guard := "(uninterruptible-evaluation guard)"
   let head := (text.splitOn "\n").headD ""
-  if (head.splitOn guard).length > 1 &&
+  if (head.splitOn guard).length > 1 && !head.endsWith Hex.Reflect.denseRemedy &&
       ((head.splitOn " exceeded").length > 1 || (head.splitOn " exhausted").length > 1) &&
       !text.startsWith "could not decide" then
     let fixed := "(fixed limit)".intercalate (text.splitOn guard)
