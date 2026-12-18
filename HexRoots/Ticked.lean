@@ -483,18 +483,46 @@ synthetic-division pass. -/
   let r ← taylorM tick p center
   pure ⟨⟨r.1, r.2⟩, Subsingleton.elim _ _⟩
 
+/-- `softPelletAt` with `tick` before each coefficient's term of the comparison sum. -/
+@[expose] def softPelletAtM (tick : m Unit) (cs : Array CoeffBall) (k : Nat) (rlo rhi : Dyadic) :
+    m {b : Bool // b = softPelletAt cs k rlo rhi} :=
+  if hk : k < cs.size then do
+    let rhs ← Ticked.listFoldl tick
+      (fun (acc : Dyadic × Dyadic) i =>
+        ((if i = k then acc.1 else acc.1 + (cs.getD i CoeffBall.zero).hi * acc.2), acc.2 * rhi))
+      (List.range cs.size) ((0 : Dyadic), (1 : Dyadic))
+    tick
+    pure ⟨decide (rhs.1.1 < (cs.getD k CoeffBall.zero).lo * rlo ^ k), by
+      rw [softPelletAt, ite_eq_left hk, rhs.2]⟩
+  else pure ⟨false, by rw [softPelletAt, ite_eq_right hk]⟩
+
+/-- `softPelletThree` through `softPelletAtM`. -/
+@[expose] def softPelletThreeM (tick : m Unit) (cs : Array CoeffBall) (k : Nat) (rs : SoftRadii) :
+    m {b : Bool // b = softPelletThree cs k rs} := do
+  let a ← softPelletAtM tick cs k rs.baseLo rs.baseHi
+  if ha : a.1 = true then do
+    let b ← softPelletAtM tick cs k rs.twoLo rs.twoHi
+    if hb : b.1 = true then do
+      let c ← softPelletAtM tick cs k rs.fourLo rs.fourHi
+      pure ⟨c.1, by rw [a.2] at ha; rw [b.2] at hb; simp [softPelletThree, ha, hb, c.2]⟩
+    else pure ⟨false, by rw [a.2] at ha; rw [b.2] at hb; simp [softPelletThree, ha, hb]⟩
+  else pure ⟨false, by rw [a.2] at ha; simp [softPelletThree, ha]⟩
+
 /-- `softGraeffeLoop` with `tick` before each Graeffe level and through `graeffeM`. -/
 @[expose] def softGraeffeLoopM (tick : m Unit) (bits k : Nat) :
     (rounds : Nat) → (cs : Array CoeffBall) → (rs : SoftRadii) →
       m {b : Bool // b = softGraeffeLoop bits k rounds cs rs}
-  | 0, cs, rs => pure ⟨softPelletThree cs k rs, rfl⟩
-  | rounds + 1, cs, rs =>
-    if h : softPelletThree cs k rs = true then pure ⟨true, by simp [softGraeffeLoop, h]⟩
+  | 0, cs, rs => do
+    let r ← softPelletThreeM tick cs k rs
+    pure ⟨r.1, by rw [r.2, softGraeffeLoop]⟩
+  | rounds + 1, cs, rs => do
+    let t ← softPelletThreeM tick cs k rs
+    if h : t.1 = true then pure ⟨true, by rw [t.2] at h; simp [softGraeffeLoop, h]⟩
     else do
       tick
       let g ← graeffeM tick bits cs
       let r ← softGraeffeLoopM tick bits k rounds g.1 rs.square
-      pure ⟨r.1, by simp [softGraeffeLoop, h, r.2, g.2]⟩
+      pure ⟨r.1, by rw [t.2] at h; simp [softGraeffeLoop, h, r.2, g.2]⟩
 
 /-- `taylorBalls` with `tick` before each coefficient. -/
 @[expose] def taylorBallsM (tick : m Unit) (p : ZPoly) (s : DyadicSquare) (bits : Nat) :
