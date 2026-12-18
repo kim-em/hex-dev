@@ -287,7 +287,7 @@ long-setup registrations in their own shards as before. Each shard ran on one
 CPU chosen as the least busy of CPUs 96–191 at its start, with both arms of
 every pair on that CPU; the CPU and the host load at the start and end of each
 shard are in its `.log`, and the load at the start of every run in
-`runs.json`. The host load average was 60–110 during the campaign.
+`runs.json`. The one-minute load at the start of each run was 56–130.
 
 Campaign ([post-fix/campaign/ra-merged.json](post-fix/campaign/ra-merged.json)):
 94 pass, 7 regressions, 4 inconclusive, 1 invalid, 0 incomplete. The
@@ -322,8 +322,10 @@ unchanged rerun of the four inconclusive registrations
   2026-12-17 07:20Z); the measured alternative, a band schedule that recovers
   `runCloseCompare` (−23.5%) at a cost to `runCompare64` (+16.2%), is recorded
   in #11735.
-- `runFloor256` now regresses in both orders (1.22, 1.23); in the first
-  campaign the excess was in the AB-order blocks only. Its attribution is
+- `runFloor256` now regresses in both orders (1.22, 1.23). In the earlier
+  four-block comparison the excess was in the AB-order blocks only; the
+  original two-block campaign exceeded the threshold in BA, and its rerun in
+  both orders. Its attribution is
   below. `runFloor4` is inconclusive in both collections; its cause is not
   known.
 - `runRationalCeil` is invalid because one baseline row was cut at its cap;
@@ -340,7 +342,9 @@ first campaign, explained under [Results](#results), and `runHardIntPow` and
 
 Four-block AB/BA pairs of `runFloor256` alone on frozen executables at the
 merge commits of the span, each pair on its own CPU, with the collection
-under a 32 GiB memory limit; host load 76–84
+under a 32 GiB memory limit (`systemd-run --user --scope -p MemoryMax=32G
+-p MemorySwapMax=0` around `phase6_compare.py collect`); the one-minute host
+load at the start of each run (`runs.json`) was 80–84
 ([post-fix/floor256-attribution/](post-fix/floor256-attribution/)). The new
 arms are `post-fix-11327`, `post-fix-11353`, `post-fix-11558` and
 `post-fix-head` in [binaries.json](binaries.json). `cfb52f57b` builds the
@@ -357,13 +361,16 @@ above), so the second step is exactly #11353.
 | `a8b319e28` → `c6ba99ee7` (through #11735) | 0.81 1.02 1.27 1.01 | 1.018 | pass |
 | `c6ba99ee7` → `d93071d21` (HEAD) | 1.28 1.00 0.99 1.00 | 0.997 | pass |
 
-The full-pair regression reproduces, and no single step exceeds the
-threshold. Every executable is bimodal from run to run, with a fast and a slow
-mode about 25% apart (per-call medians in the exports). The fast mode drifts
+The full-pair regression reproduces, and no individual step meets the
+four-block regression rule: the #11353 step was inconclusive (1.126) and
+passed on its one rerun. The per-run medians of every executable fall
+mostly in two clusters about 25% apart, a fast and a slow one, with some
+intermediate values (for example 4.18 µs at `55f8e919a` and 4.40 µs at
+`a8b319e28`; per-call medians in the exports). The fast cluster drifts
 up by about 10% across #11297..#11735, from 3.92 µs at `db8fb8ade` through
 3.93–4.10 µs (`cfb52f57b`, `55f8e919a`) and 4.07–4.13 µs (`a8b319e28`) to
-4.20–4.38 µs at `c6ba99ee7` and 4.35 µs at HEAD; the slow mode moves from
-4.80–4.96 µs to 5.32–5.62 µs. Which mode each run lands in dominates the paired
+4.20–4.38 µs at `c6ba99ee7` and 4.35 µs at HEAD; the slow cluster moves from
+4.80–4.96 µs to 5.32–5.62 µs. Which cluster each run lands in dominates the paired
 ratios: in the full pair the `c6ba99ee7` runs read 4.47–6.08 µs and the
 `db8fb8ade` runs 3.92–4.83 µs. The bimodality resembles the
 [layout-dependent slow mode](../hex-rank-phase6-comparison/README.md#lean-v4360-a-layout-dependent-slow-mode)
@@ -381,9 +388,9 @@ are unchanged. The two were compared on the same selection, schedule and
 verdict rule ([post-fix/head-check/](post-fix/head-check/); arms
 `post-fix-candidate` and `post-fix-head` in [binaries.json](binaries.json)),
 in eight shards on one CPU each (105, 119, 128, 129, 132, 135, 178, 184),
-each collection under a 32 GiB memory limit. The host load was 132 at the
-start and 147–331 at the ends of the shards, and is recorded per shard in its
-`.log`.
+each collection under the same 32 GiB memory limit. The one-minute host load
+at the start of each run (`runs.json`) was 62–331, and 182–220 in the rerun;
+each shard's `.log` records it at the shard's start and end.
 
 Campaign ([post-fix/head-check/rh-merged.json](post-fix/head-check/rh-merged.json)):
 94 pass, 12 inconclusive, no regression, no hash difference. The median of
