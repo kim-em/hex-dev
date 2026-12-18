@@ -60,8 +60,8 @@ run_meta do
           ``Hex.RealClosure.Algebraic.Element.codec,``Hex.SignDet.Descriptor.ofReplay?] then
       throwError "joint finishing reduced producer {producer}: {count}; body={name}"
     if !diagnostics.unfoldCounter.isEmpty then traces := traces+1
-  unless theorems == 163 && definitions == 43 && traces == 170 do
-    throwError "joint finishing has no actual checked body evidence"
+  unless theorems == 183 && definitions == 43 && traces == 190 do
+    throwError "joint finishing body inventory changed: {theorems}/{definitions}/{traces}"
   unless (← (← getEnv).getLocalConstantInfos).map (·.name) == names do
     throwError "joint finishing audit retained copied declarations"
   logInfo m!"joint source finishing actual bodies: {theorems} theorems/{definitions} definitions; nonempty traces={traces}; full axioms={axioms}"

@@ -66,7 +66,7 @@ run_meta do
           ``Hex.SignDet.Descriptor.ofReplay?] then
       throwError "quoted source identity reduced producer {producer}: {count}; body={name}"
     if !diagnostics.unfoldCounter.isEmpty then traces := traces+1
-  unless theorems == 218 && definitions == 179 && traces == 385 do
+  unless theorems == 262 && definitions == 179 && traces == 429 do
     throwError "quoted source identity inventory changed: {theorems}/{definitions}/{traces}"
   unless (← (← getEnv).getLocalConstantInfos).map (·.name) == names do
     throwError "quoted source identity audit retained copied declarations"

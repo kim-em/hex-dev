@@ -73,7 +73,7 @@ run_meta do
       if let some (producer,count) := Hex.RCF.SelectedRootTests.KernelCheck.violation? diagnostics extra then
         throwError "root context reduced producer/encoder {producer}: {count}; body={name}"
       if !diagnostics.unfoldCounter.isEmpty then traces := traces+1
-    unless theorems == 674 && definitions == 68 && traces == 82 && skipped == 653 do
+    unless theorems == 690 && definitions == 68 && traces == 82 && skipped == 669 do
       throwError "root context body inventory changed: {theorems}/{definitions}/{traces}/{skipped}"
     unless (← (← getEnv).getLocalConstantInfos).map (·.name) == originalNames do
       throwError "root context audit retained declarations"
