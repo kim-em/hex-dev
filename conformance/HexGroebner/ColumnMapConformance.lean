@@ -60,7 +60,7 @@ def checks (seed : Nat) : Bool := Id.run do
       let mut expected : Std.HashMap Nat Nat := {}
       for i in [:columns.size] do expected := expected.insert columns[i]! i
       let workspace : Workspace := { table := initialTable }
-      let (.ok expectedMap,full) := (ColumnMap.build { work := 100000,packedBytes := 100000 } columns).run workspace
+      let (.ok expectedMap,full) := (ColumnMap.build { work := 10000000,packedBytes := 10000000 } columns).run workspace
         | return false
       for work in [0,1,2,3,10,100,1000,10000,full.statistics.work-1,full.statistics.work,full.statistics.work+1] do
         for bytes in [initialTable.bytes,full.statistics.allocatedBytes+initialTable.bytes-1,
@@ -92,9 +92,9 @@ def checks (seed : Nat) : Bool := Id.run do
 input behavior, including probe and chunk limits on both sides. -/
 def indexChecks (seed : Nat) : Bool := Id.run do
   let workspace : Workspace := { table := { arity := 0 } }
-  for columns in [#[8],#[4294967295],#[100,300,500,100],
-      (Array.range 5001).map fun i => i*997+seed%997] do
-    let (.ok positions,_) := (ColumnMap.build { work := 1000000,packedBytes := 1000000 } columns).run workspace
+  for columns in [#[8192],#[4294967295],#[100,3000,5000,100],
+      (Array.range 5001).map fun i => i*2003+seed%997] do
+    let (.ok positions,_) := (ColumnMap.build { work := 100000000,packedBytes := 100000000 } columns).run workspace
       | return false
     let .indexed slots probes := positions | return false
     let mut oracle : Std.HashMap Nat Nat := {}
@@ -122,7 +122,7 @@ def indexChecks (seed : Nat) : Bool := Id.run do
 /-- Exact collisions reach the 64-probe cap; the next colliding insertion
 retains the full charged attempt and builds the lawful hash-map fallback. -/
 def collisionChecks : Bool := Id.run do
-  let colliders : Array Nat := #[143,582,861,1164,1462,1586,1941,1997,2090,2328,2752,3429,3664,4296,4373,4631,4739,5136,5546,5571,5590,5748,5918,6261,6314,6462,6479,6711,6725,6914,7391,7408,7521,7552,7949,8238,8592,8957,9161,9279,9306,9341,9478,9584,9987,10456,10702,10770,11035,11231,11269,11350,11477,11496,11836,11949,11979,12275,12389,13067,13201,13255,13291,13412,13726]
+  let colliders : Array Nat := #[131301,132172,132248,132448,132709,133293,133504,133686,134287,134466,134510,134636,135696,136168,136326,137430,137543,138496,138620,138632,138681,139070,139082,139260,139380,139729,139861,139972,140446,140764,141888,142150,142762,143140,143214,143518,143542,143546,144390,144471,144786,144880,144961,145264,145335,145485,145778,145823,146136,146255,146299,146864,147202,147485,147645,147725,147877,148999,149300,149728,149785,150631,151426,151620,151753]
   let workspace : Workspace := { table := { arity := 0 } }
   for native in [false,true] do
     let limits : Limits := { route := .f4, work := 10000,packedBytes := 10000,nativeRows := native }
@@ -150,6 +150,31 @@ def collisionChecks : Bool := Id.run do
     if state.statistics.work != 2530 || state.statistics.allocatedBytes != 2048 then return false
     for i in [:colliders.size] do
       if positions[colliders[i]!]? != some i then return false
+  return true
+
+/-- Native direct positions agree with the reference across growing and
+shrinking counts, repeated, out-of-range and non-scalar identifiers. Every
+result is retained and re-checked after later calls, so a provider that
+reused a buffer still referenced by an earlier result would fail. -/
+def directChecks (seed : Nat) : Bool := Id.run do
+  let cases : List (Nat × Array Nat) := [(0,#[]),(1,#[0]),(5,#[4,1,4,0]),(4096,#[]),
+    (100,(Array.range 100).map fun i => (i*37+seed)%100),
+    (1500,(Array.range 50).map fun i => i*29+seed),(10000,#[9999,0,2^80,10000,5000]),
+    (3,#[7,2,2,1]),(70000,(Array.range 3000).map fun i => i*23+seed%23),(2,#[1]),
+    (70000,#[69999]),(0,#[0,1]),(9,(Array.range 20).map fun i => i%9)]
+  -- Dropped results let the provider reuse, clear and grow its buffer.
+  for _ in [:3] do
+    for (count,columns) in cases do
+      if Native.Columns.direct count columns != Native.Columns.directPortable count columns then
+        return false
+  let mut held : Array (ByteArray × ByteArray) := #[]
+  for (count,columns) in cases ++ cases do
+    let expected := Native.Columns.directPortable count columns
+    let actual := Native.Columns.direct count columns
+    if actual != expected then return false
+    held := held.push (actual,copy expected)
+  for (actual,expected) in held do
+    if actual != expected then return false
   return true
 
 private def sameBatch : Option SymbolicMatrix.RowBatch → Option SymbolicMatrix.RowBatch → Bool
@@ -186,6 +211,8 @@ def rowChecks (seed : Nat) : Bool := Id.run do
 #guard indexChecks 0
 #guard collisionChecks
 #guard rowChecks 0
+#guard directChecks 0
+#guard directChecks 7
 #guard rowChecks 5
 
 end Hex.Groebner.ColumnMapConformance

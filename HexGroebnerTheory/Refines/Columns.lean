@@ -323,6 +323,17 @@ theorem packed_fold (columns : Array Nat) (hnd : columns.toList.Nodup) (count : 
       exact h3 id fun i hi => hid i (by omega)
 
 
+/-- The direct positions: `count * 4` pushed zero bytes, then the column words in order. -/
+theorem directPortable_eq (count : Nat) (columns : Array Nat) :
+    Native.Columns.directPortable count columns =
+      (List.range' 0 columns.size).foldl (fun S i => Packed.set .u32 S columns[i]! (i + 1).toUInt64)
+        ((List.range' 0 (count * 4)).foldl (fun o _ => o.push 0)
+          (ByteArray.emptyWithCapacity (count * 4))) := by
+  unfold Native.Columns.directPortable
+  simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.sub_zero,
+    Nat.add_sub_cancel, Nat.div_one, List.forIn_pure_yield_eq_foldl]
+  rfl
+
 theorem word_push (b : ByteArray) (c : Nat) (hb : b.size % 4 = 0) (j : Nat) (hj : j ≤ b.size / 4) :
     word (push32 b c) j = if j = b.size / 4 then c % 2 ^ 32 else word b j := by
   by_cases h : j = b.size / 4
@@ -464,17 +475,15 @@ theorem build_ok {limits : Limits} {columns : Array Nat} {s s' : Workspace} {m :
     rcases hs3 : (Computation.allocate limits (count * 4)).run.run s₂ with ⟨_ | u, s₃⟩ <;> rw [hs3] at h
     · cases h
     dsimp only at h
-    rw [run_bind] at h
-    rcases hs4 : (ColumnMap.zeros (count * 4) limits.nativeRows).run.run s₃ with ⟨_ | P, s₄⟩ <;>
-      rw [hs4] at h
-    · cases h
-    dsimp only at h
-    obtain ⟨rfl, hP, hz⟩ := zeros_ok hs4
-    simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.sub_zero,
-      Nat.add_sub_cancel, Nat.div_one, List.forIn_pure_yield_eq_foldl, run_bind, run_pure] at h
+    rw [Native.Columns.direct_native, run_pure] at h
     cases h
-    obtain ⟨h1, h2, h3⟩ := packed_fold columns hnd count hcol hsize P hP
-      (fun id => read_zeros _ hz 4 _) columns.size (Nat.le_refl _)
+    rw [directPortable_eq]
+    obtain ⟨hP, hz⟩ := pushZeros (ByteArray.emptyWithCapacity (count * 4)) (List.range' 0 (count * 4))
+    have he : (ByteArray.emptyWithCapacity (count * 4)).size = 0 := rfl
+    obtain ⟨h1, h2, h3⟩ := packed_fold columns hnd count hcol hsize _
+      (by rw [hP, he, List.length_range', Nat.zero_add])
+      (fun id => read_zeros _ (hz fun i => getElem!_neg _ _ (by rw [he]; omega)) 4 _)
+      columns.size (Nat.le_refl _)
     refine ⟨fun id k => ?_, by simp only [Aligned, h1]; omega,
       hc1.trans ((spend_charges hs2).trans (allocate_charges hs3))⟩
     simp only [ColumnMap.get?, h1, Nat.mul_div_cancel _ (by decide : 0 < 4), read_word]

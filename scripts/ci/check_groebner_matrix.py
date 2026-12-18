@@ -168,6 +168,7 @@ def run() -> None:
 #define lean_hex_groebner_clear_support hex_test_clear_support
 #define lean_hex_groebner_queue_support hex_test_queue_support
 #define lean_hex_groebner_append_zeros hex_test_append_zeros
+#define lean_hex_groebner_direct_columns hex_test_direct_columns
 #define lean_hex_groebner_prepare_monomial hex_test_unused_prepare
 #define lean_hex_groebner_equal_monomial hex_test_unused_monomial_equal
 #define lean_hex_groebner_search_monomial hex_test_search_monomial
@@ -198,6 +199,7 @@ def run() -> None:
 #undef lean_hex_groebner_clear_support
 #undef lean_hex_groebner_queue_support
 #undef lean_hex_groebner_append_zeros
+#undef lean_hex_groebner_direct_columns
 #undef lean_hex_groebner_prepare_monomial
 #undef lean_hex_groebner_equal_monomial
 #undef lean_hex_groebner_search_monomial
@@ -314,6 +316,14 @@ __typeof__(hex_test_append_zeros) __wrap_lean_hex_groebner_append_zeros;
 LEAN_EXPORT lean_obj_res __wrap_lean_hex_groebner_append_zeros(lean_obj_arg output,b_lean_obj_arg count) {
  ++zero_calls;if(lean_sarray_size(output) && !lean_is_exclusive(output))++support_copies;
  return hex_test_append_zeros(output,count);
+}
+static uint64_t direct_calls=0;
+__typeof__(hex_test_direct_columns) __wrap_lean_hex_groebner_direct_columns;
+LEAN_EXPORT lean_obj_res __wrap_lean_hex_groebner_direct_columns(b_lean_obj_arg count,b_lean_obj_arg columns) {
+ ++direct_calls;return hex_test_direct_columns(count,columns);
+}
+LEAN_EXPORT lean_obj_res hex_test_direct_count(lean_obj_arg world) {
+ (void)world;return lean_io_result_mk_ok(lean_box_uint64(direct_calls));
 }
 LEAN_EXPORT lean_obj_res hex_test_index_count(lean_obj_arg world) {
  (void)world;return lean_io_result_mk_ok(lean_box_uint64(index_calls));
@@ -1413,7 +1423,7 @@ def probeO (pkg : Package) (name : String) (flags : Array String) : FetchM (Job 
                  "-DHEX_GROEBNER_GROUP_MIN_TARGETS=2"]
         if sanitize:
             flags += ["-fsanitize=address,undefined", "-fno-sanitize-recover=undefined", "-fno-omit-frame-pointer"]
-        link_args = ["-Wl,--wrap=lean_array_push", "-Wl,--wrap=lean_hex_groebner_queue_support", "-Wl,--wrap=lean_hex_groebner_clear_support", "-Wl,--wrap=lean_hex_groebner_subtract_row", "-Wl,--wrap=lean_hex_monomial_products_attempt", "-Wl,--wrap=lean_hex_matrix_validate", "-Wl,--wrap=lean_hex_matrix_zeros", "-Wl,--wrap=lean_hex_matrix_advance", "-Wl,--wrap=lean_hex_groebner_remap_index", "-Wl,--wrap=lean_hex_groebner_append_zeros", "-Wl,--wrap=lean_hex_groebner_remap_columns", "-Wl,--wrap=lean_hex_groebner_batch_rows", "-Wl,--wrap=lean_hex_scan_transition", "-Wl,--wrap=lean_hex_gather",
+        link_args = ["-Wl,--wrap=lean_array_push", "-Wl,--wrap=lean_hex_groebner_queue_support", "-Wl,--wrap=lean_hex_groebner_clear_support", "-Wl,--wrap=lean_hex_groebner_subtract_row", "-Wl,--wrap=lean_hex_monomial_products_attempt", "-Wl,--wrap=lean_hex_matrix_validate", "-Wl,--wrap=lean_hex_matrix_zeros", "-Wl,--wrap=lean_hex_matrix_advance", "-Wl,--wrap=lean_hex_groebner_remap_index", "-Wl,--wrap=lean_hex_groebner_append_zeros", "-Wl,--wrap=lean_hex_groebner_direct_columns", "-Wl,--wrap=lean_hex_groebner_remap_columns", "-Wl,--wrap=lean_hex_groebner_batch_rows", "-Wl,--wrap=lean_hex_scan_transition", "-Wl,--wrap=lean_hex_gather",
                      "-Wl,--wrap=lean_hex_prepare_dense", "-Wl,--wrap=lean_hex_dense_transition",
                      "-Wl,--wrap=lean_hex_groebner_equal_bytes",
                      "-Wl,--wrap=lean_hex_groebner_equal_products",
@@ -1475,6 +1485,7 @@ import HexGroebner.SparseBinaryConformance
 @[extern "hex_test_continuation_bounds"] opaque continuationBounds : IO (UInt64 × UInt64 × UInt64)
 @[extern "hex_test_index_count"] opaque indexCount : IO UInt64
 @[extern "hex_test_zero_append_count"] opaque zeroAppendCount : IO UInt64
+@[extern "hex_test_direct_count"] opaque directCount : IO UInt64
 @[extern "hex_test_remap_aliases"] opaque remapAliases : IO Bool
 @[extern "hex_test_index_aliases"] opaque indexAliases : IO Bool
 @[extern "hex_test_comparison_count"] opaque comparisonCount : IO UInt64
@@ -1821,6 +1832,8 @@ private def checkOwnership : IO Unit := do
   if !(← productAliases) then throw (IO.userError "exclusive product insertion/alias mismatch")
   if !(← ownedRuntime) then throw (IO.userError "native layout or linear resize mismatch")
 
+-- The checks below form one long `do` block.
+set_option maxRecDepth 1024 in
 def main : IO Unit := do
   checkOwnership
   IO.println "native constructor layout and marked-linear growth passed"
@@ -1904,6 +1917,7 @@ def main : IO Unit := do
   let beforePortableRemap ← remapCount
   let beforePortableIndex ← indexCount
   let beforePortableZeros ← zeroAppendCount
+  let beforePortableDirect ← directCount
   let beforePortableContinuation ← continuationCount
   let beforePortableBatchDeferrals ← batchDeferrals
   let beforePortableBatches ← batchCounts
@@ -1922,6 +1936,8 @@ def main : IO Unit := do
       (← productCount) != beforePortableProducts || (← batchCounts) != beforePortableBatches ||
       (← batchDeferrals) != beforePortableBatchDeferrals then
     throw (IO.userError "public portable F4 called a native row/bulk/column/byte provider")
+  if (← directCount) != beforePortableDirect then
+    throw (IO.userError "public portable F4 called the native direct column provider")
   let beforeIntegrated ← primitiveAdmissions
   for offset in [:6] do
     if !Hex.Groebner.MatrixPrimitiveConformance.integrated (primitiveSeed+offset) then
@@ -1982,6 +1998,7 @@ def main : IO Unit := do
   IO.println s!"whole matrix joint/independent accepted: {modes}"
   let indexBefore ← indexCount
   let zeroAppendBefore ← zeroAppendCount
+  let directBefore ← directCount
   if indexBefore == 0 || zeroAppendBefore == 0 then throw (IO.userError "packed index/zero native checks unused")
   let remapBefore ← remapCount
   if remapBefore == 0 then throw (IO.userError "native column remapping not exercised")
@@ -2099,9 +2116,13 @@ def main : IO Unit := do
   let mersenne ← checkMersenne
   let indexAfter ← indexCount
   let zeroAppendAfter ← zeroAppendCount
-  if indexAfter ≤ indexBefore || zeroAppendAfter ≤ zeroAppendBefore then
-    throw (IO.userError "F4/cache checks did not exercise packed index/zero kernels")
-  IO.println s!"native index remaps: total={indexAfter}, F4/cache={indexAfter-indexBefore}; zero appends={zeroAppendAfter}"
+  let directAfter ← directCount
+  -- F4 matrices whose identifier span is at most 1024 words per column use
+  -- direct positions; the indexed route and its zero appends are exercised
+  -- by the primitive checks above.
+  if directAfter ≤ directBefore then
+    throw (IO.userError "F4/cache checks did not exercise native direct column positions")
+  IO.println s!"native index remaps: total={indexAfter}, F4/cache={indexAfter-indexBefore}; zero appends={zeroAppendAfter}; direct positions: total={directAfter}, F4/cache={directAfter-directBefore}"
   let remapAfter ← remapCount
   if remapAfter ≤ remapBefore then throw (IO.userError "F4/cache checks did not exercise native column remapping")
   IO.println s!"native column remaps: total={remapAfter}, F4/cache={remapAfter-remapBefore}"
