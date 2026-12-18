@@ -95,7 +95,8 @@ exact-instance scope check, which needs the `HexMvPolyTheory` scope, is
 elaboration time; no operation is emitted as a fixture, so no external oracle
 applies. Performance checks belong in
 `bench/HexReflect/Bench.lean`; the families exercise batch sharing through
-the real session, characteristic-aware normalization, proof reconstruction,
+the real session, including proof reconstruction from each entry's sparse
+normal form, characteristic-aware normalization, dense term-list quotation,
 and condition deduplication. The proof-probe examples in
 `bench/HexReflect/ProofProbe/` run the proof-producing batch on representative
 inputs and kernel-check every proof. The companion layout and ownership are
@@ -386,11 +387,13 @@ arm uses `Expr.denote_toPolyC`; the other arm uses `Expr.denote_toPoly`.
 
 The Meta proof returned to a caller is assembled as follows:
 
-1. Quote the concrete reflected syntax, sealed environment, and converted
-   polynomial.
-2. Establish that running the pure conversion on that concrete syntax gives
-   the quoted polynomial. This is a kernel equality of finite reflected data,
-   discharged by reduction or by kernel `decide`.
+1. Quote the concrete reflected syntax, sealed environment, and Grind normal
+   form of the converted polynomial.
+2. Establish that `normalize` on that concrete syntax gives the quoted normal
+   form, and that its variables are below the sealed size. These are kernel
+   equalities of finite reflected data, discharged by reduction. The term list
+   is `(polyTerms? n p).getD []` of the normal form `p`, so checking the proof
+   builds no exponent vector.
 3. Apply the general conversion soundness theorem.
 4. Use `denoteRingExpr'` (the explicit-atoms form) and definitional equality to relate the reflected
    syntax and atom array to the canonical source expression.
@@ -750,9 +753,11 @@ The reflected syntax is never larger than the reifier's walk, which polls
 `Core.checkSystem` (below), so every other pure pass over it is linear in
 work that heartbeats already bound. The number of atoms has no dimension either. Monomials are
 dense `Mono n` vectors, so translating the normalized polynomial into a term
-list and quoting that list cost O(terms · atoms); both passes poll
-`Core.checkSystem` at every term (`polyTermsM`, `quoteTermsM`), so heartbeats
-and cancellation stop them. No goal is declined for its atom count.
+list costs O(terms · atoms); `polyTermsM` polls `Core.checkSystem` at every
+term, so heartbeats and cancellation stop it. The proof quotes the sparse Grind
+normal form instead (`quoteNormalM`, which polls at every term and variable),
+so its literal is linear in the normal form's size, not in the atom count. No
+goal is declined for its atom count.
 
 Everything else is interruptible and has no budget dimension. Every `MetaM`
 loop that builds proofs or quotes values calls `Core.checkSystem` once per
@@ -894,7 +899,7 @@ Lean.
 | `Functions.lean` | `getAddFn`, `getMulFn`, `getSubFn`, `getNegFn`, `getPowFn`, `getIntCastFn`, `getNatCastFn`, `getAddFn'`, `getMulFn'`, `getPowFn'`, `getNatCastFn'` | Public cached getters; unstable. `checkInst` and all `mk*Fn` helpers are private. Hex normally reaches the getters through reification and denotation. Public `getInvFn` was checked but is not used because division and inversion are atoms. |
 | `Reify.lean` | `isAddInst`, `isMulInst`, `isSubInst`, `isNegInst`, `isPowInst`, `isIntCastInst`, `isNatCastInst`, `reifyRing?`, `reifySemiring?` | Public definitions; unstable. The reifiers require caller-supplied monad instances. The two reporting helpers are private. |
 | `DenoteExpr.lean` | `denoteRingExpr'` | Public; unstable. Takes the sealed atom array; `denoteRingExpr` reads atoms from a `MonadGetVar` instance instead. `denoteRingExprCore` is private and must not be used. Public `denotePoly` is not needed by the initial proof route. |
-| `ToExpr.lean` | `ofRingExpr` and the `ToExpr Lean.Grind.CommRing.Expr` instance | Public; unstable. They quote the concrete reflected syntax used by proof reconstruction. |
+| `ToExpr.lean` | `ofRingExpr`, the `ToExpr Lean.Grind.CommRing.Expr` instance, `mkIntLitK` and `ofPower` | Public; unstable. They quote the concrete reflected syntax and the monomials and coefficients of the normal form used by proof reconstruction. |
 | `VarRename.lean` | no required declaration | Public `Lean.Grind.CommRing.Expr.renameVars` and `Expr.collectVars` were checked. They remain in the Grind namespace and are optional utilities, not substitutes for sealing checks. |
 | `Poly.lean` | no required declaration | Its public `Lean.Grind.CommRing.Mon` and `Poly` utilities were checked. The initial conversion instead uses the normalization functions and soundness theorems in `Init/Grind/Ring/CommSolver.lean`. |
 | `SafePoly.lean` | no required declaration | Public `toPoly?` and `PolyConfig` were checked. `toPoly?` is an interruptible `SymM` mirror of `Expr.toPoly`, `Expr.toPolyC`, and `Expr.toPolyS`, with optional term and degree limits; the conversion here calls the `Init` normalizers directly. |

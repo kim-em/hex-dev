@@ -181,7 +181,7 @@ def reifyBatch (A : Expr) (lit : HexMatrixTheory.Literal.Recognized)
     let e := batch.entries[idx]?.getD first
     unless e.conversion.provider.id == provider.id do
       throwError "rank_locus: mixed coefficient providers"
-    let ts := Hex.Reflect.quoteTerms e.conversion.sealed.n e.conversion.terms
+    let ts := e.result.value.appArg!
     let rawE := toExpr raw[idx]!
     let hraw ← mkEqRefl rawE
     let proof ← match modulus with

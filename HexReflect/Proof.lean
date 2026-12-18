@@ -152,8 +152,8 @@ theorem eval₂_convertC [Lean.Grind.CommRing α] {c : Nat} [Lean.Grind.IsCharP 
 abbrev ctxValuation (ctx : Lean.RArray α) (n : Nat) : Fin n → α :=
   fun i => ctx.get i.val
 
-/-- `eval₂_convertTerms` at the context valuation, the form used by proof
-reconstruction. -/
+/-- `eval₂_convertTerms` at the context valuation, with the term list as the
+certificate. -/
 theorem eval₂_convertTerms_ctx [Lean.Grind.CommRing α] (laws : CoeffLaws ofInt interp)
     (ctx : Lean.RArray α) {e : RingExpr} {ts : List (Mono n × Int)}
     (h : convertTerms? n none e = some ts) :
@@ -161,8 +161,8 @@ theorem eval₂_convertTerms_ctx [Lean.Grind.CommRing α] (laws : CoeffLaws ofIn
       e.denote ctx :=
   eval₂_convertTerms laws ctx _ (fun _ => rfl) h
 
-/-- `eval₂_convertTermsC` at the context valuation, the form used by proof
-reconstruction. -/
+/-- `eval₂_convertTermsC` at the context valuation, with the term list as the
+certificate. -/
 theorem eval₂_convertTermsC_ctx [Lean.Grind.CommRing α] {c : Nat} [Lean.Grind.IsCharP α c]
     (laws : CoeffLaws ofInt interp)
     (ctx : Lean.RArray α) {e : RingExpr} {ts : List (Mono n × Int)}
@@ -170,6 +170,32 @@ theorem eval₂_convertTermsC_ctx [Lean.Grind.CommRing α] {c : Nat} [Lean.Grind
     MvPoly.eval₂ interp (ctxValuation ctx n) (ofIntTerms (cmp := cmp) ofInt ts) =
       e.denote ctx :=
   eval₂_convertTermsC laws ctx _ (fun _ => rfl) h
+
+/-- Interpretation of a normalized polynomial at the context valuation, from a
+sparse certificate: the normal form `p` is checked against `normalize`, and its
+variables against `n`, without building exponent vectors. The proof
+reconstruction uses this form. -/
+theorem eval₂_normalize_ctx [Lean.Grind.CommRing α] (laws : CoeffLaws ofInt interp)
+    (ctx : Lean.RArray α) {e : RingExpr} {p : Poly} (hv : varsBelow n p = true)
+    (h : normalize none e = p) :
+    MvPoly.eval₂ interp (ctxValuation ctx n)
+        (ofIntTerms (cmp := cmp) ofInt ((polyTerms? n p).getD [])) =
+      e.denote ctx := by
+  obtain ⟨ts, hts⟩ := Option.isSome_iff_exists.mp (polyTerms?_isSome hv)
+  rw [hts, Option.getD_some, eval₂_ofIntTerms laws ctx _ (fun _ => rfl) hts, ← h]
+  exact Expr.denote_toPoly ctx e
+
+/-- `eval₂_normalize_ctx` modulo the characteristic. -/
+theorem eval₂_normalizeC_ctx [Lean.Grind.CommRing α] {c : Nat} [Lean.Grind.IsCharP α c]
+    (laws : CoeffLaws ofInt interp)
+    (ctx : Lean.RArray α) {e : RingExpr} {p : Poly} (hv : varsBelow n p = true)
+    (h : normalize (some c) e = p) :
+    MvPoly.eval₂ interp (ctxValuation ctx n)
+        (ofIntTerms (cmp := cmp) ofInt ((polyTerms? n p).getD [])) =
+      e.denote ctx := by
+  obtain ⟨ts, hts⟩ := Option.isSome_iff_exists.mp (polyTerms?_isSome hv)
+  rw [hts, Option.getD_some, eval₂_ofIntTerms laws ctx _ (fun _ => rfl) hts, ← h]
+  exact Expr.denote_toPolyC ctx e
 
 end Conversion
 

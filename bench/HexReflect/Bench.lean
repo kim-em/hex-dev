@@ -10,8 +10,10 @@ import LeanBench
 /-!
 Benchmark registrations for `hex-reflect`.
 
-The registrations cover the SPEC's batch, normalization, quotation and
-condition-deduplication costs. All but the batch-sharing family take pure
+The registrations cover the SPEC's batch, normalization and
+condition-deduplication costs, and the cost of quoting dense term lists. The
+batch-sharing family quotes each entry's sparse normal form, at constant size
+per entry. All but the batch-sharing family take pure
 inputs; the batch-sharing family imports the
 `HexReflect` environment once per process, outside the timed region, and runs
 the session in `MetaM`:
@@ -22,10 +24,10 @@ the session in `MetaM`:
 * characteristic-aware normalization: converting a product of `n` distinct
   linear factors both without characteristic evidence and modulo a small
   characteristic, `2^n` output terms and `O(n 4^n)` work;
-* proof reconstruction: quoting the converted term list of a dense
-  two-variable polynomial with `n` terms as the `Lean.Expr` literal used by
-  the interpretation proof, `O(n)` syntax nodes, and a 64-term list over `n`
-  atoms, `O(n)` syntax nodes;
+* term-list quotation: quoting the converted term list of a dense
+  two-variable polynomial with `n` terms as a `Lean.Expr` literal, as consumers
+  do for explicit polynomial arguments, `O(n)` syntax nodes, and a 64-term list
+  over `n` atoms, `O(n)` syntax nodes;
 * condition deduplication: `2n` conditions on `n` distinct propositions,
   expected `O(n)`.
 
@@ -106,7 +108,7 @@ opaque prepSession (n : Nat) : SessionInput
 
 /-- Reflect the batch: reify every input, seal once, convert every entry and
 reconstruct its interpretation proof. Returns a hash of the atom count and of
-every entry's term count and proof; the proof contains the quoted term list,
+every entry's term count and proof; the proof contains the quoted normal form,
 so the hash depends on every entry's terms. -/
 unsafe def runSessionImpl (input : SessionInput) : UInt64 := unsafeBaseIO do
   let some (env, lctx, inputs) := input.setup | die "no session input"
@@ -145,7 +147,7 @@ def runConvertChar3 (e : RingExpr) : UInt64 :=
   | some ts => termsHash ts
   | none => 0
 
-/-! # Proof reconstruction -/
+/-! # Term-list quotation -/
 
 /-- A converted term list over two variables. -/
 structure TermsInput where
@@ -163,8 +165,7 @@ def prepTerms (n : Nat) : TermsInput :=
       (Mono.mul (Mono.scale i (Mono.unit 0)) (Mono.scale (n - i) (Mono.unit 1)),
         Int.ofNat (i + 1)) }
 
-/-- Quote the term list as the `Lean.Expr` literal used by proof
-reconstruction, returning its hash. -/
+/-- Quote the term list as a `Lean.Expr` literal, returning its hash. -/
 def runQuoteTerms (input : TermsInput) : UInt64 :=
   hash (quoteTerms 2 input.terms)
 
@@ -274,7 +275,7 @@ setup_benchmark runQuoteTerms n => n
 
 /- Cost model: each of the 64 terms quotes its exponent vector of length `n`
 as `n` literals, so the literal has `O(64 n)` nodes: the `O(terms · atoms)`
-quotation cost of the SPEC at a fixed term count. -/
+cost of quoting dense exponent vectors at a fixed term count. -/
 setup_benchmark runQuoteAtoms n => n
   with prep := prepAtomTerms
   where {

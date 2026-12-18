@@ -365,8 +365,8 @@ run_meta do
           "the reified view keeps the characteristic evidence 0"
         kernelCheck #[x, y] e
       let ctxs := bt.entries.filterMap fun e =>
-        (e.result.proof.find? (·.isAppOf ``Hex.Reflect.eval₂_convertTerms_ctx)).map
-          fun t => t.getAppArgs[t.getAppNumArgs - 4]!
+        (e.result.proof.find? (·.isAppOf ``Hex.Reflect.eval₂_normalize_ctx)).map
+          fun t => t.getAppArgs[t.getAppNumArgs - 5]!
       expect (ctxs.size == bt.entries.size && ctxs.all (Lean.Meta.Sym.isSameExpr · ctxs[0]!))
         "every entry shares one denotation context"
     | o => throwError (o.toMessageData fun _ => m!"?")
@@ -937,7 +937,7 @@ run_meta do
       logInfo m!"Fin 17 still converts: {repr (cc.terms.map fun t => (t.1.toList, t.2))}"
 
 -- A non-integer coefficient provider: rational coefficients over `Rat`. The
--- quoted value maps the integer terms through the cast, and the proof is
+-- quoted value reduces to the integer terms mapped through the cast, and the proof is
 -- kernel-checked against the rational interpretation.
 /--
 info: rational provider Hex.ReflectConformance.ratCoefficients: [([2], 1), ([1], 6), ([0], 9)]
@@ -953,7 +953,9 @@ run_meta do
     | .success bt _ =>
       let en ← entry bt 0
       logInfo m!"rational provider {en.conversion.provider.id.name}: {repr (terms en)}"
-      logInfo m!"quoted value: {en.result.value}"
+      let dense := en.conversion.valueOf (quoteTerms en.conversion.sealed.n en.conversion.terms)
+      expect (← isDefEq en.result.value dense) "the quoted value reduces to the term list"
+      logInfo m!"quoted value: {dense}"
       kernelCheck #[q] en
     | o => throwError (o.toMessageData fun _ => m!"?")
 

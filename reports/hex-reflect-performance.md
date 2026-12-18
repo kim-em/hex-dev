@@ -31,8 +31,8 @@ makes `O(4 ^ k)` monomial comparisons. `Mon.grevlex` computes both monomials'
 degrees and walks them, and a product monomial has up to `k` variables, so a
 comparison costs `O(k)` and the reference model is `n · 4 ^ n`. Modulo 3 no
 coefficient of the family vanishes, so the term count and the comparisons are
-unchanged. `runQuoteAtoms` fixes the term count of the SPEC's `O(terms · atoms)`
-quotation cost and varies the atoms; `runQuoteTerms` varies the terms at two
+unchanged. `runQuoteAtoms` fixes the term count of the `O(terms · atoms)` cost
+of quoting dense exponent vectors and varies the atoms; `runQuoteTerms` varies the terms at two
 atoms.
 
 ## Runs
@@ -47,9 +47,11 @@ context).
 * [run.jsonl](bench-results/hex-reflect-64587c154/run.jsonl)
   ([context](bench-results/hex-reflect-64587c154/run.context.json)):
   `HEX_BENCH_HOST=shared-build-host python3 scripts/bench/reflect_sweep.py
-  --output …/run.jsonl --outer-trials 4` at `64587c154`, whose measured sources
-  are this report's. lean-bench's fixed trial-major schedule with 4 outer
-  trials per rung. This is the scientific run.
+  --output …/run.jsonl --outer-trials 4` at `64587c154`. lean-bench's fixed
+  trial-major schedule with 4 outer trials per rung. This is the scientific
+  run. At `64587c154` proof reconstruction quoted dense term-list
+  certificates, so its `runSession` timings measure that reconstruction, not
+  the sparse normal-form certificates of the current session.
 * [char3-rerun.jsonl](bench-results/hex-reflect-64587c154/char3-rerun.jsonl)
   ([context](bench-results/hex-reflect-64587c154/char3-rerun.context.json)):
   the one unchanged rerun of the inconclusive `runConvertChar3`, the same
@@ -62,8 +64,8 @@ context).
   were separate expressions, so pointer-identity keys never matched and every
   condition was kept. Every verdict was
   `consistent_with_declared_complexity` except deduplication, inconclusive in
-  the run and its rerun (β +0.220 and +0.185). The other measured sources are
-  this report's.
+  the run and its rerun (β +0.220 and +0.185). Its `runSession` also
+  reconstructed proofs from dense term-list certificates.
 * [run.jsonl](bench-results/hex-reflect-9838d6aa5/run.jsonl)
   ([context](bench-results/hex-reflect-9838d6aa5/run.context.json)): the first
   four registrations at `3dab67bfd` (sources of main `9838d6aa5`), before the
@@ -249,6 +251,9 @@ shape at 64 entries over four atoms; `Power.lean`, `x ^ 4096`, `(x + 1) ^ 30`,
 no timing obligation.
 
 ## Reproduction
+
+Run at the recorded revision (`64587c154` for the scientific run); at a later
+revision `runSession` measures sparse normal-form reconstruction.
 
 ```
 lake build hexreflect_bench

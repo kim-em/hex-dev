@@ -259,6 +259,8 @@ structure Conversion where
   provider : CoeffProvider
   /-- The target monomial order. -/
   order : MonoOrder
+  /-- The normalized Grind polynomial, whose variables are the sealed atoms. -/
+  normal : Lean.Grind.CommRing.Poly
   /-- The integer-coefficient terms of the normalized polynomial. -/
   terms : List (Mono sealed.n × Int)
   /-- The budget recorded when the conversion was first built. A cache hit
