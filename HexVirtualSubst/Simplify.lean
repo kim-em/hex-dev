@@ -1195,10 +1195,16 @@ def isIff : Formula → Bool
   | .iff _ _ => true
   | _ => false
 
-/-- Whether `φ` is a biconditional of two biconditional-free operands, which the simplifier
-also tries in its expansions. -/
+/-- Whether an atom polynomial of `p` is one of `q`. -/
+def shares (p q : Formula) : Bool :=
+  let qs := Formula.polysOnto q []
+  (Formula.polysOnto p []).any fun c => qs.contains c
+
+/-- Whether `φ` is a biconditional of two biconditional-free operands with a common atom
+polynomial, whose expansions the simplifier also tries. The combined chains of an expansion
+are smaller only when they merge or drop atoms, which needs such a common polynomial. -/
 def expandable : Formula → Bool
-  | .iff p q => iffFree p && iffFree q
+  | .iff p q => iffFree p && iffFree q && shares p q
   | _ => false
 
 /-- The chain `a ∧ b` (`conj = true`) or `a ∨ b`, combined as the simplifier combines a
@@ -1215,32 +1221,18 @@ def expansion (dnf : Bool) (a b : Formula) : Formula :=
 
 /-- `expansion dnf` of an `expandable` biconditional; any other formula unchanged. -/
 def expand (dnf : Bool) : Formula → Formula
-  | .iff a b => bif iffFree a && iffFree b then expansion dnf a b else .iff a b
+  | .iff a b => bif expandable (.iff a b) then expansion dnf a b else .iff a b
   | φ => φ
 
 /-- The one of `a` and `b` with fewer nodes, `a` on a tie. -/
 def smaller (a b : Formula) : Formula :=
   if Formula.nodeCount b < Formula.nodeCount a then b else a
 
-/-- Whether `p` occurs at least twice in `qs`. -/
-def occursTwice (p : ListPoly) : List ListPoly → Bool
-  | [] => false
-  | q :: qs => match q == p with
-    | true => qs.contains p
-    | false => occursTwice p qs
-
-/-- Whether an atom polynomial of `φ` occurs at least twice in `ps`. An expansion of a
-biconditional is smaller only when the combined chains merge or drop atoms, which needs a
-polynomial of the biconditional to occur twice among the atoms of the chain. -/
-def repeated (φ : Formula) (ps : List ListPoly) : Bool :=
-  (Formula.polysOnto φ []).any fun p => occursTwice p ps
-
 /-- The smallest of an `expandable` biconditional of simplified operands and its two
-expansions, the biconditional on a tie; any other formula unchanged. The expansions are
-built only when a polynomial repeats in the biconditional. -/
+expansions, the biconditional on a tie; any other formula unchanged. -/
 def pick : Formula → Formula
   | .iff a b =>
-    bif iffFree a && iffFree b && repeated (.iff a b) (Formula.polysOnto (.iff a b) []) then
+    bif expandable (.iff a b) then
       smaller (smaller (.iff a b) (expansion false a b)) (expansion true a b)
     else .iff a b
   | φ => φ
@@ -1269,10 +1261,10 @@ def joinIff (f : Bool → Formula → Formula) (pos : Bool) (p q : Formula) : Fo
   else iffOpen f pos q (f true p)
 
 /-- `combine conj` of the simplified children `rs` of a chain, or when one is `expandable`
-with a polynomial that repeats among the atoms of the chain, the smallest of that and the
-two results with every `expandable` child replaced by its expansion, the first on a tie. -/
+the smallest of that and the two results with every such child replaced by its expansion,
+the first on a tie. -/
 def expandChain (conj : Bool) (rs : List Formula) : Formula :=
-  bif rs.any (fun r => expandable r && repeated r (rs.foldr Formula.polysOnto [])) then
+  bif rs.any expandable then
     smaller (smaller (combine conj (rs.foldr (parts conj) []))
         (combine conj (rs.foldr (fun r acc => parts conj (expand false r) acc) [])))
       (combine conj (rs.foldr (fun r acc => parts conj (expand true r) acc) []))
@@ -2733,10 +2725,7 @@ theorem joinIffRes_spec (f : Bool → Formula → Res) (g : Bool → Formula →
 
 theorem expandChain_eq (conj : Bool) {rs : List Formula} (h : rs.any expandable = false) :
     expandChain conj rs = combine conj (rs.foldr (parts conj) []) := by
-  have : rs.any (fun r => expandable r && repeated r (rs.foldr Formula.polysOnto [])) = false := by
-    rw [List.any_eq_false] at h ⊢
-    intro r hr; simp [h r hr]
-  rw [expandChain, this, Bool.cond_false]
+  rw [expandChain, h, Bool.cond_false]
 
 theorem chainArm_spec (conj iff : Bool) (rs : List Res) (h : ∀ r ∈ rs, r.Good) :
     (chainArm conj iff rs).Good ∧ (chainArm conj iff rs).toF =
