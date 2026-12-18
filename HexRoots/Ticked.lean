@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexRoots.IsolateAll
+public import HexRoots.TickedBase
 
 public section
 
@@ -14,125 +15,14 @@ public section
 Ticked twins of the complex root isolation driver. Each twin runs a caller-supplied `tick`
 between the steps of its pure counterpart and returns that counterpart's value together with
 the equation identifying them, so a caller in any monad keeps the facts stated about the pure
-result. The steps are the components of a certification round, the children of a subdivision
-and the rounds of the refinement loops; a single certification attempt or `T₀` test runs
-between two ticks.
+result. The steps are the components of a certification round, the children of a subdivision,
+the rounds of the refinement loops, the rows of a Taylor shift's synthetic-division passes and
+the terms of the witness checks' sums. `HexRoots/SPEC/hex-roots.md` lists what runs without a
+tick inside.
 -/
 
 namespace Hex
 
-namespace Ticked
-
-variable {m : Type → Type} [Monad m]
-
-/-- `l.map f` with `tick` before each element, accumulating into `acc`. -/
-@[expose] def listMapAux {α β : Type} (tick : m Unit) (f : α → β) :
-    (l : List α) → (acc : Array β) → m {r : Array β // r.toList = acc.toList ++ l.map f}
-  | [], acc => pure ⟨acc, by simp⟩
-  | a :: l, acc => do
-    tick
-    let r ← listMapAux tick f l (acc.push (f a))
-    pure ⟨r.1, by simp [r.2]⟩
-
-/-- `xs.map f` with `tick` before each element. -/
-@[expose] def arrayMap {α β : Type} (tick : m Unit) (f : α → β) (xs : Array α) :
-    m {r : Array β // r = xs.map f} := do
-  let r ← listMapAux tick f xs.toList #[]
-  pure ⟨r.1, Array.ext' (by simp [r.2])⟩
-
-/-- `l.filter f` through its twin `g`, with `tick` before each element, accumulating into
-`acc`. -/
-@[expose] def listFilterAux {α : Type} (tick : m Unit) {f : α → Bool}
-    (g : (a : α) → m {b : Bool // b = f a}) :
-    (l : List α) → (acc : Array α) → m {r : Array α // r.toList = acc.toList ++ l.filter f}
-  | [], acc => pure ⟨acc, by simp⟩
-  | a :: l, acc => do
-    tick
-    let b ← g a
-    if h : b.1 = true then do
-      let r ← listFilterAux tick g l (acc.push a)
-      pure ⟨r.1, by rw [b.2] at h; simp [r.2, h]⟩
-    else do
-      let r ← listFilterAux tick g l acc
-      pure ⟨r.1, by rw [b.2] at h; simp [r.2, h]⟩
-
-/-- `xs.filter f` through its twin `g`, with `tick` before each element. -/
-@[expose] def arrayFilter {α : Type} (tick : m Unit) {f : α → Bool}
-    (g : (a : α) → m {b : Bool // b = f a}) (xs : Array α) :
-    m {r : Array α // r = xs.filter f} := do
-  let r ← listFilterAux tick g xs.toList #[]
-  pure ⟨r.1, Array.ext' (by simp [r.2])⟩
-
-/-- `l.flatMap` of `f` through its twin `g`, accumulating into `acc`. -/
-@[expose] def listFlatMapAux {α β : Type} {f : α → Array β}
-    (g : (a : α) → m {b : Array β // b = f a}) :
-    (l : List α) → (acc : Array β) →
-      m {r : Array β // r.toList = acc.toList ++ l.flatMap fun a => (f a).toList}
-  | [], acc => pure ⟨acc, by simp⟩
-  | a :: l, acc => do
-    let b ← g a
-    let r ← listFlatMapAux g l (acc ++ b.1)
-    pure ⟨r.1, by simp [r.2, b.2]⟩
-
-/-- `xs.flatMap f` through its twin `g`. -/
-@[expose] def arrayFlatMap {α β : Type} {f : α → Array β}
-    (g : (a : α) → m {b : Array β // b = f a}) (xs : Array α) :
-    m {r : Array β // r = xs.flatMap f} := do
-  let r ← listFlatMapAux g xs.toList #[]
-  pure ⟨r.1, Array.ext' (by simp [r.2])⟩
-
-/-- `l.mapM f` in `Option` through its twin `g`, accumulating into `acc`. -/
-@[expose] def listMapOptAux {α β : Type} {f : α → Option β}
-    (g : (a : α) → m {b : Option β // b = f a}) :
-    (l : List α) → (acc : Array β) →
-      m {r : Option (Array β) // r = (l.mapM f).map fun bs => acc ++ bs.toArray}
-  | [], acc => pure ⟨some acc, by simp⟩
-  | a :: l, acc => do
-    let b ← g a
-    match h : b.1 with
-    | none => pure ⟨none, by rw [b.2] at h; simp [List.mapM_cons, h]⟩
-    | some y => do
-      let r ← listMapOptAux g l (acc.push y)
-      pure ⟨r.1, by
-        rw [r.2]; rw [b.2] at h
-        cases hl : List.mapM f l <;> simp [List.mapM_cons, h, hl]⟩
-
-/-- `xs.mapM f` in `Option` through its twin `g`. -/
-@[expose] def arrayMapOpt {α β : Type} {f : α → Option β}
-    (g : (a : α) → m {b : Option β // b = f a}) (xs : Array α) :
-    m {r : Option (Array β) // r = xs.mapM f} := do
-  let r ← listMapOptAux g xs.toList #[]
-  pure ⟨r.1, by
-    rw [r.2, Array.mapM_eq_mapM_toList]
-    cases List.mapM f xs.toList <;> simp⟩
-
-/-- `l.any f` through its twin `g`, stopping at the first success. -/
-@[expose] def listAny {α : Type} {f : α → Bool} (g : (a : α) → m {b : Bool // b = f a}) :
-    (l : List α) → m {b : Bool // b = l.any f}
-  | [] => pure ⟨false, rfl⟩
-  | a :: l => do
-    let b ← g a
-    if h : b.1 = true then pure ⟨true, by rw [b.2] at h; simp [h]⟩
-    else do
-      let r ← listAny g l
-      pure ⟨r.1, by rw [b.2] at h; simp [h, r.2]⟩
-
-/-- `l.map f` through its twin `g`, accumulating into `acc`. -/
-@[expose] def listMapTwinAux {α β : Type} {f : α → β} (g : (a : α) → m {b : β // b = f a}) :
-    (l : List α) → (acc : Array β) → m {r : Array β // r.toList = acc.toList ++ l.map f}
-  | [], acc => pure ⟨acc, by simp⟩
-  | a :: l, acc => do
-    let b ← g a
-    let r ← listMapTwinAux g l (acc.push b.1)
-    pure ⟨r.1, by simp [r.2, b.2]⟩
-
-/-- `xs.map f` through its twin `g`. -/
-@[expose] def arrayMapTwin {α β : Type} {f : α → β} (g : (a : α) → m {b : β // b = f a})
-    (xs : Array α) : m {r : Array β // r = xs.map f} := do
-  let r ← listMapTwinAux g xs.toList #[]
-  pure ⟨r.1, Array.ext' (by simp [r.2])⟩
-
-end Ticked
 
 open Ticked
 
@@ -176,26 +66,29 @@ variable {m : Type → Type} [Monad m]
     let r ← coarseGraeffeLoopM tick 64 (graeffeRounds p.natDegree) balls softSqrt2Lo softSqrt2Hi
     pure ⟨r.1, by simp [h, r.2, balls]⟩
 
-namespace Ticked
 
-/-- `l.foldl f b` with `tick` before each element. -/
-@[expose] def listFoldl {α β : Type} (tick : m Unit) (f : β → α → β) :
-    (l : List α) → (b : β) → m {r : β // r = l.foldl f b}
-  | [], b => pure ⟨b, rfl⟩
-  | a :: l, b => do
-    tick
-    let r ← listFoldl tick f l (f b a)
-    pure ⟨r.1, r.2⟩
+/-- Rows of a synthetic-division pass between two ticks of `Taylor.intPassM`. -/
+@[expose] def Taylor.passRows : Nat := 8
 
-end Ticked
+/-- `Taylor.intPass`, with `tick` before every `Taylor.passRows`-th row. -/
+@[expose] def Taylor.intPassM (tick : m Unit) (n : Nat) (z : Int × Int)
+    (a : Array (Int × Int)) (k : Nat) : m {r : Array (Int × Int) // r = Taylor.intPass n z a k} := do
+  let r ← Ticked.listFoldlEvery tick Taylor.passRows (fun a jr =>
+      let j := n - 2 - jr
+      let x := a.getD j (0, 0)
+      let y := a.getD (j + 1) (0, 0)
+      a.setIfInBounds j (x.1 + (z.1 * y.1 - z.2 * y.2), x.2 + (z.1 * y.2 + z.2 * y.1)))
+    (List.range ((n - 1) - k)) a 0
+  pure ⟨r.1, by rw [Taylor.intPass]; exact r.2⟩
 
-/-- `taylor`, as its compiled implementation `taylorInt`, with `tick` before each
-synthetic-division pass. -/
+/-- `taylor`, as its compiled implementation `taylorInt`, with each synthetic-division
+pass through `Taylor.intPassM`. -/
 @[expose] def taylorM (tick : m Unit) (p : ZPoly) (z : GaussDyadic) :
     m {r : Array GaussDyadic // r = taylor p z} := do
   let e := Nat.max (Taylor.dyadicExp z.1) (Taylor.dyadicExp z.2)
-  let r ← Ticked.listFoldl tick
-    (Taylor.intPass p.size (Taylor.scaleInt z.1 e, Taylor.scaleInt z.2 e))
+  let r ← Ticked.listFoldlTwin
+    (f := Taylor.intPass p.size (Taylor.scaleInt z.1 e, Taylor.scaleInt z.2 e))
+    (Taylor.intPassM tick p.size (Taylor.scaleInt z.1 e, Taylor.scaleInt z.2 e))
     (List.range p.size) (Taylor.intInit p e)
   tick
   pure ⟨Taylor.unscaleAll p.size e r.1, by rw [← taylorInt_eq, taylorInt, r.2]⟩
@@ -358,16 +251,49 @@ of deep squares run between two ticks. -/
       let e ← TaylorShift.witnessCheckM tick s shift k
       pure ⟨e.1, by rw [sw.2] at hw; simp [TaylorShift.combinedWitnessCheck, h, hw, e.2]⟩
 
+/-- `TaylorShift.nkWitnessCheck`, with `tick` before every `Taylor.passRows`-th term of the
+Lipschitz sum. -/
+@[expose] def TaylorShift.nkWitnessCheckM (tick : m Unit) {p : ZPoly} (s : DyadicSquare)
+    (shift : TaylorShift p s.center) : m {b : Bool // b = shift.nkWitnessCheck s} := do
+  let cs := shift.coeffs
+  if h : 2 ≤ cs.size then
+    let c₁ := cs.getD 1 (0, 0)
+    let nsq := GaussDyadic.normSq c₁
+    let q := 8 + max 0 (Hex.Dyadic.ceilLog2 nsq)
+    let u := Hex.Dyadic.invFloor nsq q
+    let w : GaussDyadic := (c₁.1 * u, -(c₁.2) * u)
+    let ρ := s.radiusHi
+    let ⟨acc, hacc⟩ ← Ticked.listFoldlEvery tick Taylor.passRows (fun acc i =>
+        if 2 ≤ i then
+          let di := GaussDyadic.mul w (cs.getD i (0, 0))
+          (acc.1 + Dyadic.ofInt i * GaussDyadic.hi di * acc.2, acc.2 * ρ)
+        else acc)
+      (List.range cs.size) ((0 : Dyadic), (1 : Dyadic)) 0
+    let d0 := GaussDyadic.mul w (cs.getD 0 (0, 0))
+    let d1 := GaussDyadic.mul w (cs.getD 1 (0, 0))
+    let y := GaussDyadic.lo d0
+    let z₁ := Hex.Dyadic.abs (1 - d1.1) + Hex.Dyadic.abs d1.2
+    let z₂ := (2 : Dyadic) * acc.1
+    let r := Dyadic.ofIntWithPrec 1 s.prec
+    let halfRSq := Dyadic.ofIntWithPrec 1 (2 * s.prec + 1)
+    pure ⟨decide (0 < nsq) && decide (y + z₁ * r + z₂ * halfRSq < r) && decide (z₁ + z₂ * r < 1),
+      by subst hacc; simp only [cs] at h; simp only [TaylorShift.nkWitnessCheck, h, ↓reduceIte]; rfl⟩
+  else
+    pure ⟨false, by simp only [cs] at h; simp only [TaylorShift.nkWitnessCheck, h, ↓reduceIte]⟩
+
 /-- `certifyAtom?` through `TaylorShift.computeM`, with a tick before each witness test. -/
 @[expose] def certifyAtomM? (tick : m Unit) (p : ZPoly) (s : DyadicSquare) :
     m {r : Option (DyadicRootIsolation p) // r = certifyAtom? p s} := do
   let sh ← TaylorShift.computeM tick p s.center
   tick
-  if hnk : sh.1.nkWitnessCheck s = true then
+  let nb ← TaylorShift.nkWitnessCheckM tick s sh.1
+  if hnb : nb.1 = true then
+    have hnk : sh.1.nkWitnessCheck s = true := by rw [← nb.2]; exact hnb
     pure ⟨some ⟨s, .nk (by simpa only [nkWitness, TaylorShift.nkWitnessCheck_eq] using hnk)⟩, by
       have h := hnk; rw [sh.2] at h
       unfold certifyAtom?; simp only [h, dite_true]⟩
   else do
+    have hnk : ¬ sh.1.nkWitnessCheck s = true := by rw [← nb.2]; exact hnb
     tick
     let c ← TaylorShift.combinedWitnessCheckM tick s sh.1 1
     if hp : c.1 = true then
@@ -637,10 +563,12 @@ theorem certify?_halves (p : ZPoly) (strategy : AtomStrategy) (c : Component) :
 /-- `certifyNk?` with the speculative candidate's shift through `computeM`. -/
 @[expose] def certifyNkM? (tick : m Unit) (p : ZPoly) (c : Component)
     (shift : TaylorShift p (encSquare c.squares).center) :
-    m {r : Option (Certified p) // r = certifyNk? p c shift} :=
+    m {r : Option (Certified p) // r = certifyNk? p c shift} := do
   let base := (encSquare c.squares).doubled
   let baseShift : TaylorShift p base.center := shift.cast (by rfl)
-  if h : TaylorShift.nkWitnessCheck base baseShift = true then
+  let nb ← TaylorShift.nkWitnessCheckM tick base baseShift
+  if hnb : nb.1 = true then
+    have h : TaylorShift.nkWitnessCheck base baseShift = true := by rw [← nb.2]; exact hnb
     have h₀ : nkWitnessCheck p base = true := by
       rw [TaylorShift.nkWitnessCheck_eq] at h
       exact h
@@ -649,7 +577,9 @@ theorem certify?_halves (p : ZPoly) (strategy : AtomStrategy) (c : Component) :
       tick
       let sh' ← TaylorShift.computeM tick p cand.center
       tick
-      if h' : TaylorShift.nkWitnessCheck cand sh'.1 = true then
+      let nb' ← TaylorShift.nkWitnessCheckM tick cand sh'.1
+      if hnb' : nb'.1 = true then
+        have h' : TaylorShift.nkWitnessCheck cand sh'.1 = true := by rw [← nb'.2]; exact hnb'
         have h₀' : nkWitnessCheck p cand = true := by
           rw [TaylorShift.nkWitnessCheck_eq] at h'
           exact h'
@@ -657,14 +587,18 @@ theorem certify?_halves (p : ZPoly) (strategy : AtomStrategy) (c : Component) :
           have h2 := h'; rw [sh'.2] at h2
           simp only [cand, base, baseShift] at h hc h2
           simp only [certifyNk?, h, hc, h2, dite_true, ite_true] <;> rfl⟩
-      else pure ⟨some (.atom ⟨base, .nk h₀⟩), by
+      else
+        have h' : ¬ TaylorShift.nkWitnessCheck cand sh'.1 = true := by rw [← nb'.2]; exact hnb'
+        pure ⟨some (.atom ⟨base, .nk h₀⟩), by
           have h2 := h'; rw [sh'.2] at h2
           simp only [cand, base, baseShift] at h hc h2
           simp only [certifyNk?, h, hc, h2, dite_true, ite_true] <;> rfl⟩
     else pure ⟨some (.atom ⟨base, .nk h₀⟩), by
       simp only [cand, base, baseShift] at h hc
       simp only [certifyNk?, h, hc, dite_true, ite_false, Bool.false_eq_true] <;> rfl⟩
-  else pure ⟨none, by
+  else
+    have h : ¬ TaylorShift.nkWitnessCheck base baseShift = true := by rw [← nb.2]; exact hnb
+    pure ⟨none, by
     simp only [base, baseShift] at h
     simp only [certifyNk?, h, dite_false, Bool.false_eq_true]⟩
 
@@ -931,11 +865,14 @@ end IsolationLoop
           let rs ← isolateAll? p target #[c] s
           let atoms := acc ++ (← rs.mapM Certified.asAtom?)
           if atoms.size ≤ p.natDegree then some atoms else none} :=
-  match hw : Seed.work? p hd (estimate p) (Seed.depth target) with
-  | none => pure ⟨none, by simp⟩
-  | some work => do
+  do
+  let w ← Seed.workM? tick p hd (estimate p) (Seed.depth target)
+  match w with
+  | ⟨none, hw⟩ => pure ⟨none, by simp [← hw]⟩
+  | ⟨some work, hw⟩ => do
+    tick
     let r ← Seed.foldM tick p target s work.toList #[]
-    pure ⟨r.1, by simp [r.2, Array.foldlM_toList]⟩
+    pure ⟨r.1, by simp [← hw, r.2, Array.foldlM_toList]⟩
 
 /-- `Seed.atoms?` through `isolateAllM?`. -/
 @[expose] def Seed.atomsM? (tick : m Unit) (p : ZPoly) (target : Int) (strategy : AtomStrategy)
