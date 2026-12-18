@@ -669,7 +669,7 @@ def ordered (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
       failure := some .dimensions
       break
     let entries := step.columns.foldl (fun n c => n + c.size / 4) 0
-    let zeros := (step.kinds.toList.filter (· == Native.Signature.zeroKind)).length
+    let zeros := step.kinds.foldl (fun n b => if b == Native.Signature.zeroKind then n + 1 else n) 0
     stats := { work := stats.work + step.work
                reductions := stats.reductions + step.reductions
                processedRows := stats.processedRows + (step.next - start)
@@ -706,12 +706,13 @@ def ordered (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
   for r in [:kinds.size] do
     let kind := kinds[r]!
     if kind != Native.Signature.installedKind && kind != Native.Signature.reducedKind then continue
-    let row : SparseRow := ⟨pivotColumns[pivot]!, pivotValues[pivot]!⟩
+    let columns := pivotColumns[pivot]!
+    let slot := pivot
     pivot := pivot + 1
-    let some lead := matrix.columns[(Packed.read .u32 row.columns 0).toNat]? |
+    let some lead := matrix.columns[(Packed.read .u32 columns 0).toNat]? |
       throw (.matrix .dimensions)
     let p ← if keep r lead (kind == Native.Signature.reducedKind) then
-      pure (some (← decode context limits matrix.columns row 1 r).polynomial)
+      pure (some (← decode context limits matrix.columns ⟨columns, pivotValues[slot]!⟩ 1 r).polynomial)
       else pure none
     output := output.push (r, lead, p)
   return (some output, subs)

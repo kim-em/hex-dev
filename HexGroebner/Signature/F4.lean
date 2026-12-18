@@ -261,19 +261,21 @@ private def kept (modes : ByteArray) (k _lead : Nat) (reduced : Bool) : Bool :=
 private def classify (context : Context) (limits : Limits) (state : State) (rows : Array Row)
     (pivots : Array (Nat × Nat × Option Polynomial)) : Computation (Array (Polynomial × Sig) × State) := do
   spend limits (rows.size + pivots.size)
-  let mut at_ : Array (Option (Nat × Option Polynomial)) := Array.replicate rows.size none
-  for (k, lead, p) in pivots do at_ := at_.set! k (some (lead, p))
   let mut state := state
   let mut fresh := #[]
+  -- The pivots come in increasing row order (`SymbolicMatrix.ordered`), so a
+  -- cursor meets each row's pivot.
+  let mut next := 0
   for k in [:rows.size] do
     let r := rows[k]!
+    let hit := next < pivots.size && pivots[next]!.1 == k
+    let p := if hit then pivots[next]!.2.2 else none
+    if hit then next := next + 1
     if r.duplicate then continue
-    match at_[k]! with
-    | none =>
+    if !hit then
       bump fun s => { s with zeroReductions := s.zeroReductions + 1 }
       state ← state.addSyzygy context limits r.sig.index (← query (← get).table #[r.sig.schreyer])
-    | some (_, some p) => fresh := fresh.push (p, r.sig)
-    | some (_, none) => pure ()
+    else if let some p := p then fresh := fresh.push (p, r.sig)
   return (fresh, state)
 
 /-- The handover decision after a degree class made `fresh` new elements, with
@@ -369,7 +371,7 @@ def roundCap : Nat := 1000000
 elimination: at least 1000 signature rows and at least 10% of all row-column
 positions nonzero. -/
 private def dense (round : Round) : Bool :=
-  let signed := (round.rows.filter (·.selected)).size
+  let signed := round.rows.countP (·.selected)
   let entries := round.rows.foldl (fun n r => n + r.polynomial.size) 0
   signed ≥ 1000 && 10 * entries ≥ round.rows.size * round.columns.size
 
@@ -461,7 +463,7 @@ def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
     if let some reason := reason then return ← handOver checkpoint reason
     return { checkpoint with state, cache := round.cache, gate, ordinal := checkpoint.ordinal + 1 }
   let total := round.rows.size
-  let signed := (round.rows.filter (·.selected)).size
+  let signed := round.rows.countP (·.selected)
   bump fun s => { s with rows := s.rows + total, signatureRows := s.signatureRows + signed }
   spend limits round.rows.size
   let gate := checkpoint.gate
@@ -470,7 +472,7 @@ def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
   let bound := if checkpoint.policy then workBound gate.previous else none
   if bound.any (gate.subs > ·) then return ← handOver checkpoint .work
   if checkpoint.policy && dense round then return ← handOver checkpoint .dense
-  let rows := round.rows.zipIdx.map fun (r, i) => SymbolicReducer.mk r.source r.multiplier r.polynomial i
+  let rows := round.rows.mapIdx fun i r => SymbolicReducer.mk r.source r.multiplier r.polynomial i
   let matrix : SymbolicMatrix := { columns := round.columns, reducers := rows, targets := #[], cache := round.cache }
   let modes := ByteArray.mk (round.rows.map fun r =>
     if r.selected then Native.Signature.selectedMode

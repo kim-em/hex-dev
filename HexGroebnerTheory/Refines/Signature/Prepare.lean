@@ -560,14 +560,14 @@ theorem prepare_spec {r : ℕ} {f : Fin r → Poly context} {lab : ℕ → Label
       exact hI
     simp only [bind_ok, pure_ok] at hbody
     obtain ⟨found, t1, hfind, ⟨c', rs'⟩, t2, hinner, rfl, rfl⟩ := hbody
-    have hwave := Lookup.findAll_wave hb hI.table.arity (fun j hj => by
+    have hwave := Lookup.findPacked_wave hb hI.table.arity (fun j hj => by
       have hm : (t.support.queue.extract cur
           (min t.support.queue.size (cur + (limits.monomials - vis))))[j]! ∈ t.support.queue := by
         rw [getElem!_pos _ j hj, Array.getElem_extract]; exact Array.getElem_mem _
       have := hI.lt _ hm
       have := hI.table.count
       omega) hfind
-    obtain ⟨hw1, hsz, hleast⟩ := hwave
+    obtain ⟨hw1, hleast⟩ := hwave
     have hIn := forIn_inv (fun _ (st : ReducerCache × Array Row) t =>
         Queued s f lab state rows1 st.1 st.2 t) ?_ (hI.frame hw1.table hw1.support) hinner
     · exact hIn

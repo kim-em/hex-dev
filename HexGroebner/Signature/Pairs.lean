@@ -142,14 +142,13 @@ def install (context : Context) (limits : Limits) (state : State) (n : Nat) : Co
   for k in [:pending] do
     let mut degree := 0
     for v in [:arity] do degree := degree + (Packed.read .u32 plan.pendingExps (k * arity + v)).toNat
-    -- Taking the class out of the map first lets the appends grow its buffers
-    -- in place.
-    let entry := queue.getD degree {}
-    queue := queue.erase degree
-    queue := queue.insert degree
+    -- `modify` hands the class to the appends unshared, so they grow its
+    -- buffers in place.
+    let add (entry : Pending) : Pending :=
       { entry with index := plan.pendingIndex.copySlice (4 * k) entry.index entry.index.size 4 false
                    exps := plan.pendingExps.copySlice (4 * arity * k) entry.exps entry.exps.size
                      (4 * arity) false }
+    queue := if degree ∈ queue then queue.modify degree add else queue.insert degree (add {})
   return { state with syzygies := plan.sets, pending := queue }
 
 end State

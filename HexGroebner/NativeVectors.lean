@@ -57,7 +57,7 @@ structure Sig where
   deriving BEq, Inhabited
 
 /-- The Schreyer order on signatures. -/
-def compareSig (table : MonomialTable) (order : TermOrder) (a b : Sig) : Ordering :=
+@[inline] def compareSig (table : MonomialTable) (order : TermOrder) (a b : Sig) : Ordering :=
   (table.compare order a.schreyer b.schreyer).then (Ord.compare a.index b.index)
 
 end Hex.Groebner.Signature

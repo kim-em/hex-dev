@@ -71,10 +71,11 @@ def build (context : Context) (limits : Limits) (state : State) : Computation Re
   let leads := elements.foldl (fun b k => Native.Signature.push32 b (state.leadingAt k)) {}
   return ⟨elements, leads⟩
 
-/-- For each monomial of `queries` (u32 identifiers), the first element in
-priority order whose leading monomial divides it. -/
-def findAll (context : Context) (limits : Limits) (reducers : Reducers) (queries : ByteArray) :
-    Computation (Array (Option Nat)) := do
+/-- For each monomial of `queries` (u32 identifiers), one plus the position in
+priority order of the first element whose leading monomial divides it, or `0`,
+as packed u32 words. -/
+def findPacked (context : Context) (limits : Limits) (reducers : Reducers) (queries : ByteArray) :
+    Computation ByteArray := do
   let table := (← get).table
   let w := table.width.bytes.toUInt8
   let arity := context.variables
@@ -83,9 +84,19 @@ def findAll (context : Context) (limits : Limits) (reducers : Reducers) (queries
     else Native.Signature.reducersCore w arity table.exponents reducers.leads queries
   let some (found, work) := result | throw (.matrix .dimensions)
   spend limits work
-  return (Array.range (queries.size / 4)).map fun j =>
-    let k := (Packed.read .u32 found j).toNat
-    if k == 0 then none else some reducers.elements[k - 1]!
+  return found
+
+/-- The element that entry `j` of a `findPacked` result names, or `none`. -/
+@[inline] def entry (reducers : Reducers) (found : ByteArray) (j : Nat) : Option Nat :=
+  let k := (Packed.read .u32 found j).toNat
+  if k == 0 then none else some reducers.elements[k - 1]!
+
+/-- For each monomial of `queries` (u32 identifiers), the first element in
+priority order whose leading monomial divides it. -/
+def findAll (context : Context) (limits : Limits) (reducers : Reducers) (queries : ByteArray) :
+    Computation (Array (Option Nat)) := do
+  let found ← reducers.findPacked context limits queries
+  return (Array.range (queries.size / 4)).map (reducers.entry found)
 
 /-- The first element in priority order whose leading monomial divides `monomial`. -/
 def find (context : Context) (limits : Limits) (reducers : Reducers) (monomial : Nat) :
@@ -184,10 +195,10 @@ def prepare (context : Context) (limits : Limits) (state : State) (cache : Reduc
     let wave := queue.extract cursor stop
     visited := visited + wave.size
     cursor := stop
-    let found ← reducers.findAll context limits (wave.foldl Native.Signature.push32 {})
+    let found ← reducers.findPacked context limits (wave.foldl Native.Signature.push32 {})
     for j in [:wave.size] do
       let monomial := wave[j]!
-      let some d := found[j]! | continue
+      let some d := reducers.entry found j | continue
       let lead := state.leadingAt d
       -- The reducer's signature `monomial / lead · sig(d)`, interned natively.
       let q ← combine limits .quotient monomial lead
