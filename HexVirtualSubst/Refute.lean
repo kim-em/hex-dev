@@ -46,7 +46,7 @@ namespace Hex.VirtualSubst
 
 open Hex.RealFormula ListPoly
 
-/-- Negation normal form; `pos = false` negates, a biconditional by negating its right
+/-- Negation normal form; `pos = false` negates, a biconditional by negating its left
 operand. -/
 def nnf : Bool → Formula → Formula
   | true, .atom p c => .atom p c
@@ -201,8 +201,9 @@ inductive Leaf where
 /-- A refutation of a conjunct list. -/
 inductive Refutation where
   | leaf (rule : Leaf)
-  /-- Conjunct `i` is a disjunction, `p ≠ 0` read as `p < 0 ∨ p > 0`, `p ≥ 0` read as
-  `p > 0 ∨ p = 0`, or `p ≤ 0` read as `p < 0 ∨ p = 0`; refute each case. -/
+  /-- Conjunct `i` is a disjunction, a biconditional `p ↔ q` read as `(¬p ∧ ¬q) ∨ (q ∧ p)`,
+  `p ≠ 0` read as `p < 0 ∨ p > 0`, `p ≥ 0` read as `p > 0 ∨ p = 0`, or `p ≤ 0` read as
+  `p < 0 ∨ p = 0`; refute each case. -/
   | branch (i : Nat) (left right : Refutation)
   /-- Eliminate the last coordinate from the conjunction and refute the output. -/
   | elim (rest : Refutation)
@@ -1196,9 +1197,9 @@ where
 /-- `Kernel.refute`, running `tick` before each split and elimination. The pending branches
 wait on a list (`refuteLoop`), so the traversal's native stack does not grow with the depth of
 the refutation. The conjuncts are a persistent sequence: a split of a comparison replaces one
-conjunct in logarithmic time, a split of a disjunction also flattens the chosen case and
-inserts its conjuncts (or rebuilds the sequence when an input conjunct is a conjunction), and
-a leaf reads its premises in logarithmic time each. A refutation of at most 32 nodes is
+conjunct in logarithmic time, a split of a disjunction or a biconditional also flattens the
+chosen case and inserts its conjuncts (or rebuilds the sequence when an input conjunct is a
+conjunction), and a leaf reads its premises in logarithmic time each. A refutation of at most 32 nodes is
 checked on the list (`refuteListM`), within a native stack bounded by its depth. -/
 def refuteM {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget) (n : Nat)
     (cs : List Formula) (r : Refutation) : m Bool :=

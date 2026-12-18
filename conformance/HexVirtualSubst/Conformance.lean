@@ -900,8 +900,8 @@ private def psCols' : Array (List (Nat × Int)) :=
 #guard (Psatz.squareFamily 4 [0, 1, 2, 3] {} 2).map List.length == some 18
 #guard Psatz.squareFamily 4 [0, 1, 2, 3] { maxColumns := 17 } 2 == none
 #guard Psatz.squareFamily 4 [0, 1, 2, 3] { maxColumns := 18 } 2 |>.isSome
--- The producer's work is shared between split cases. The last disjunction closes neither of
--- its cases at once, so it is split after the others.
+-- The producer's work is shared between split cases. The last disjunction does not close both
+-- of its cases at once (its left case needs another split), so it is split after the others.
 private def splits (k : Nat) : Formula :=
   (List.replicate k (Kernel.Body.or .tt .tt)).foldr .and (.or (.or .ff .ff) .ff)
 #guard (produceRefute {} 0 (expand [nnf true (splits 3)]) 100).isSome
@@ -1385,6 +1385,11 @@ def refuteM {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget) :
       if ← refuteM tick budget n (expand (cs.set i p)) left then
         refuteM tick budget n (expand (cs.set i q)) right
       else pure false
+    | some (.iff p q) => do
+      tick
+      if ← refuteM tick budget n (expand (cs.set i (.and (nnf false p) (nnf false q)))) left then
+        refuteM tick budget n (expand (cs.set i (.and q p))) right
+      else pure false
     | some (.atom p .ne) => do
       tick
       if ← refuteM tick budget n (cs.set i (.atom p .lt)) left then
@@ -1507,6 +1512,16 @@ private def prodCases : List (List ListPoly) :=
   [[], [x0], [x0, one], [x0, [], one], [[], x0], [x0, x0, ListPoly.add x0 one, one],
     List.replicate 12 (ListPoly.add x0 one)]
 #guard prodCases.all fun ps => prodList ps == RefuteRef.prodList ps
+
+-- Biconditional splits: the cases `¬p ∧ ¬q` and `q ∧ p`, in that conjunct order.
+private def iffRefCases : List (List Formula × Refutation) :=
+  [([.iff .tt .ff], .branch 0 (.leaf (.absurd 0)) (.leaf (.absurd 0))),
+    ([.iff .tt .ff], .branch 0 (.leaf (.absurd 1)) (.leaf (.absurd 0))),
+    ([.iff .tt .ff], .branch 0 (.leaf (.absurd 0)) (.leaf (.absurd 1))),
+    ([.iff .tt .tt], .branch 0 (.leaf (.absurd 0)) (.leaf (.absurd 0))),
+    ([.iff (.atom x0 .gt) (.atom x0 .le)], .branch 0 (.leaf (.clash 0 1)) (.leaf (.clash 0 1)))]
+#guard iffRefCases.all fun (cs, r) => refAgrees 2 cs r
+#guard iffRefCases.map (fun (cs, r) => (runRef 2 cs r).1) == [true, false, false, false, true]
 
 -- The producers, before their conjuncts were tagged and their cases kept on a list.
 namespace ProduceRef

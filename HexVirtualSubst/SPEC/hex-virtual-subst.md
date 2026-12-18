@@ -287,8 +287,9 @@ negations move to the atoms (a biconditional stays one node over its
 simplified operands, the negation moved into the right one, and a constant
 operand folds it; when both operands are biconditional-free and share an atom
 polynomial, the smallest of it and its two expansions is kept, an expansion on
-a tie; a chain that had a biconditional child before simplification, has such
-a child after it, and has no simplified child of its own connective likewise
+a tie; a chain that had a biconditional child before simplification, has a
+simplified biconditional child whose operands are biconditional-free and share
+an atom polynomial, and has no simplified child of its own connective likewise
 keeps the smallest of itself and its two chains with every such child
 expanded), the comparisons of one polynomial within a chain
 of conjunctions or disjunctions merge into one sign condition, and repeated
@@ -472,7 +473,7 @@ the products, not the size of the certificate: a product of `k` factors is
 multiplied out, and a `≠` factor is squared at each use.
 
 `Psatz.produce` searches for such leaves in compiled code, splitting
-disjunctive conjuncts into branches, and also the first `p ≠ 0` conjunct with
+disjunctive and biconditional conjuncts into branches, and also the first `p ≠ 0` conjunct with
 `p` of degree at least two when there are at most three such conjuncts. For
 each branch it solves a linear program over the weights of all products of at
 most `k` pool items of total degree at most `D`, the coefficients of the
