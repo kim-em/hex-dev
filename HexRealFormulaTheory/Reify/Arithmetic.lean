@@ -85,10 +85,10 @@ structure State where
   /-- The valuation of each binder scope, built once and shared by every atom
   of the scope. -/
   valuations : Std.HashMap ScopeKey Expr := {}
-  /-- The projection of sealed ring atoms into a binder scope, by atoms and
+  /-- The projection of sealed ring atoms into a binder scope, by
   scope, built once and shared by every atom of the scope, together with the
-  sealed atoms with each coordinate outside the scope replaced by zero. -/
-  projections : Std.HashMap ScopeKey (Expr × Array Expr) := {}
+  zero substitution of each sealed atom outside the scope. -/
+  projections : Std.HashMap ScopeKey (Expr × Std.HashMap FVarId Expr) := {}
   /-- Polynomial views already computed, by source pointer, with the number of
   leading scope coordinates each uses and the coordinate at the last of those
   positions. Since scopes in one state extend each other by pushing binders, a

@@ -50,27 +50,38 @@ def indexMap (scope : Array Expr) : Std.HashMap Expr Nat := Id.run do
   for h : i in [:scope.size] do m := m.insertIfNew scope[i] i
   return m
 
-/-- The projection of `atoms` into a scope of `width` coordinates indexed by
-`index`, and the atoms with each coordinate outside the scope replaced by zero,
-from one lookup per atom. -/
+/-- The projection of the atoms (free variables) into a scope of `width`
+coordinates indexed by `index`, and the zero substitution of each atom outside
+the scope, from one lookup per atom. -/
 private def projection (atoms : Array Expr) (width : Nat) (index : Std.HashMap Expr Nat) :
-    MetaM (Expr × Array Expr) := do
+    MetaM (Expr × Std.HashMap FVarId Expr) := do
   let ty := mkApp (mkConst ``Fin) (mkNatLit width)
   let optionTy := mkApp (mkConst ``Option [.zero]) ty
+  let zero := realNat 0
   let mut entries : Array Expr := Array.mkEmpty atoms.size
-  let mut values : Array Expr := Array.mkEmpty atoms.size
+  let mut zeros : Std.HashMap FVarId Expr := {}
   for x in atoms do
     match index[x]? with
     | none =>
       entries := entries.push (mkApp (mkConst ``Option.none [.zero]) ty)
-      values := values.push (realNat 0)
+      zeros := zeros.insert x.fvarId! zero
     | some i =>
       entries := entries.push (mkApp2 (mkConst ``Option.some [.zero]) ty (← quoteFin width i))
-      values := values.push x
   let arr ← mkArrayLit optionTy entries.toList
   let vector := mkApp4 (mkConst ``Vector.mk [.zero]) optionTy (mkNatLit atoms.size)
     arr (← mkEqRefl (mkNatLit atoms.size))
-  return (← mkAppM ``Vector.get #[vector], values)
+  return (← mkAppM ``Vector.get #[vector], zeros)
+
+/-- `e` with each free variable in `zeros` replaced by its value. `Expr.replace`
+visits each shared node once by pointer and skips subterms without free
+variables; each free variable it visits costs one hash-map lookup, so the
+expected cost is linear in the size of `e` as a DAG. -/
+def substitute (zeros : Std.HashMap FVarId Expr) (e : Expr) : Expr :=
+  if zeros.isEmpty then e else
+    e.replace fun s =>
+      if !s.hasFVar then some s
+      else if s.isFVar then some (zeros.getD s.fvarId! s)
+      else none
 
 /-- The valuation of `scope`, built once per scope. -/
 def scopeValuation (scope : Array Expr) : ReifyM Expr := do
@@ -80,10 +91,10 @@ def scopeValuation (scope : Array Expr) : ReifyM Expr := do
   modify fun s => { s with valuations := s.valuations.insert key ρ }
   return ρ
 
-/-- The projection of the sealed `atoms` into `scope`, and the atoms with each
-coordinate outside `scope` replaced by zero, built once per scope. One
+/-- The projection of the sealed `atoms` into `scope`, and the zero
+substitution of each atom outside `scope`, built once per scope. One
 reification seals one batch, so `atoms` is the same for every scope. -/
-def scopeProjection (atoms scope : Array Expr) : ReifyM (Expr × Array Expr) := do
+def scopeProjection (atoms scope : Array Expr) : ReifyM (Expr × Std.HashMap FVarId Expr) := do
   let key := scopeKey scope
   if let some r := (← get).projections[key]? then return r
   let r ← projection atoms scope.size (indexMap scope)
@@ -159,13 +170,13 @@ private def atom (batch : Reflect.RingBatch) (source : Expr) (scope : Array Expr
   let poly := entry.result.value
   unless ← isDefEq (← inferType poly) (mkApp (mkConst ``Poly) (mkNatLit batch.sealed.n)) do
     abort (.unsupported source "ring provider must return integer coefficients")
-  let (σ, values) ← scopeProjection batch.sealed.atoms scope
+  let (σ, zeros) ← scopeProjection batch.sealed.atoms scope
   let ρ ← scopeValuation scope
   let m := mkNatLit batch.sealed.n
   let n := mkNatLit scope.size
   let p := mkAppN (mkConst ``Poly.project) #[m, n, σ, poly]
   let hp := mkAppN (mkConst ``Poly.project_correct) #[m, n, σ, poly, ρ]
-  let ringProof := entry.result.proof.replaceFVars batch.sealed.atoms values
+  let ringProof := substitute zeros entry.result.proof
   let some (_, _, rhs) := (← inferType hp).eq?
     | abort (.internal "projection proof is not an equality")
   let some (_, lhs, _) := (← inferType ringProof).eq?
