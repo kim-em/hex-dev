@@ -288,7 +288,7 @@ theorem valid_substFormula {φ : Formula} (hφ : φ.Valid (n + 1)) {c : ListPoly
   | not p ih => exact valid_mkNot (ih hφ)
   | and p q ihp ihq => exact valid_mkAnd (ihp hφ.1) (ihq hφ.2)
   | or p q ihp ihq => exact valid_mkOr (ihp hφ.1) (ihq hφ.2)
-  | iff p q ihp ihq => exact valid_expandIff (ihp hφ.1) (ihq hφ.2)
+  | iff p q ihp ihq => exact valid_mkIff (ihp hφ.1) (ihq hφ.2)
 
 theorem Kernel.elimCore_valid {φ ψ : Formula} {budget : Budget} {neg : Bool}
     (h : Kernel.elimCore n φ budget neg = .success ψ) : ψ.Valid n := by

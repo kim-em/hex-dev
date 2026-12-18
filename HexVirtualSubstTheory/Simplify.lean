@@ -130,10 +130,6 @@ theorem valid_mkIff {n : Nat} {p q : Formula} (hp : p.Valid n) (hq : q.Valid n) 
     (mkIff p q).Valid n := by
   unfold mkIff; split <;> first | exact valid_mkNot ‹_› | trivial
 
-theorem valid_expandIff {n : Nat} {p q : Formula} (hp : p.Valid n) (hq : q.Valid n) :
-    (Formula.expandIff mkNot mkAnd mkOr p q).Valid n :=
-  valid_mkAnd (valid_mkOr (valid_mkNot hp) hq) (valid_mkOr (valid_mkNot hq) hp)
-
 namespace Simplify
 
 /-! # Atoms -/
