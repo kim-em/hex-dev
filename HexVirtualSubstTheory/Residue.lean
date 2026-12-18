@@ -285,6 +285,17 @@ theorem univariate_correct {n : Nat} {p : QF (n + 1)} {u : QF 1}
       omega
     next => simp at h
 
+/-- `univariate?`, checking the parameters with `paramsFree` (`univariate_eq_univariateImpl`). -/
+def univariateImpl : {n : Nat} → QF (n + 1) → Option (QF 1)
+  | 0, p => some p
+  | _ + 1, p => if paramsFree p then some (p.rename fun _ => 0) else none
+
+@[csimp] theorem univariate_eq_univariateImpl : @univariate? = @univariateImpl := by
+  funext n p
+  cases n with
+  | zero => rfl
+  | succ n => simp only [univariate?, univariateImpl, paramsFree_iff]
+
 /-- The RCF sentence quantifying a one-coordinate formula. -/
 @[expose] def sentence (q : Quantifier) (p : QF 1) : Hex.RCF.Sentence :=
   match q with
