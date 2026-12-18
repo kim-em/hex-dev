@@ -565,17 +565,19 @@ noncomputable def crossRaw (k : Nat) (q d : Poly n) : List (Poly n) :=
     let p := Poly.normalize p
     if p = 0 || Poly.isConst p then out else insertNew out p) []
 
-/-- `crossRaw` in a monad, running `tick` as `pscsM`. -/
+/-- `crossRaw` in a monad, running `tick` as `pscsM`, deduplicating the reducta with a hash set
+(`eraseDupsOn`). -/
 def crossRawM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (q d : Poly n) :
     m (List (Poly n)) := do
-  let tq := (DensePoly.reducta (Poly.toDense k (Poly.normalize q))).eraseDups
-  let td := (DensePoly.reducta (Poly.toDense k (Poly.normalize d))).eraseDups
+  let tq := eraseDupsOn viewKey (DensePoly.reducta (Poly.toDense k (Poly.normalize q)))
+  let td := eraseDupsOn viewKey (DensePoly.reducta (Poly.toDense k (Poly.normalize d)))
   let raw ← tq.flatMapM fun r => td.flatMapM fun s => pscsM tick r s
   normSetM tick raw
 
 theorem crossRawM_id (k : Nat) (q d : Poly n) :
     Id.run (crossRawM (pure ()) k q d) = crossRaw k q d := by
-  simp only [crossRawM, crossRaw, Id.run_bind, idRun_flatMapM, pscsM_id, normSetM_id]
+  simp only [crossRawM, crossRaw, Id.run_bind, eraseDupsOn_eq _ beq_viewKey, idRun_flatMapM,
+    pscsM_id, normSetM_id]
 
 /-- The compiled `crossRaw`: `crossRawM` without interruption points, every principal
 subresultant coefficient of a pair read off one Brown run. -/

@@ -218,6 +218,19 @@ def mcProjection (k : Nat) (family : List KPoly) (rc : ResCerts := {}) :
   (nonzeroRes k (mcArgs cs) rc.args).map fun rs =>
     ((cs.flatten.filter (!·.isEmpty)) ++ rs).eraseDups
 
+/-- `mcProjection` deduplicating with a hash set (`eraseDupsOn`). The compiled `mcProjection`
+(`mcProjection_eq_impl`). -/
+def mcProjectionImpl (k : Nat) (family : List KPoly) (rc : ResCerts := {}) :
+    Option (List KPoly) :=
+  let cs := members k family
+  if !basisOK k cs rc then none else
+  (nonzeroRes k (mcArgs cs) rc.args).map fun rs =>
+    Coverings.eraseDupsOn id ((cs.flatten.filter (!·.isEmpty)) ++ rs)
+
+@[csimp] theorem mcProjection_eq_impl : @mcProjection = @mcProjectionImpl := by
+  funext k family rc
+  simp only [mcProjection, mcProjectionImpl, Coverings.eraseDupsOn_eq id (fun _ _ => rfl)]
+
 /-- Lazard's projection of a family in `k + 1` variables, as kernel lists in `k` variables, or
 `none` unless the family is a basis that a Lazard certificate accepts. Every member must have
 positive degree in the main variable and be primitive, certified one base variable at a time
@@ -232,6 +245,21 @@ def lzProjection (k : Nat) (family : List KPoly) (rc : ResCerts := {}) :
   (nonzeroRes k (mcArgs cs) rc.args).map fun rs =>
     ((cs.flatMap fun c => let c := c.filter (!·.isEmpty); c.head?.toList ++ c.getLast?.toList) ++
       rs).eraseDups
+
+/-- `lzProjection` deduplicating with a hash set (`eraseDupsOn`). The compiled `lzProjection`
+(`lzProjection_eq_impl`). -/
+def lzProjectionImpl (k : Nat) (family : List KPoly) (rc : ResCerts := {}) :
+    Option (List KPoly) :=
+  let cs := members k family
+  if !basisOK k cs rc then none else
+  (nonzeroRes k (mcArgs cs) rc.args).map fun rs =>
+    Coverings.eraseDupsOn id
+      ((cs.flatMap fun c => let c := c.filter (!·.isEmpty); c.head?.toList ++ c.getLast?.toList) ++
+        rs)
+
+@[csimp] theorem lzProjection_eq_impl : @lzProjection = @lzProjectionImpl := by
+  funext k family rc
+  simp only [lzProjection, lzProjectionImpl, Coverings.eraseDupsOn_eq id (fun _ _ => rfl)]
 
 /-! # Native pre-checks
 
@@ -282,7 +310,7 @@ def mcProjectionM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (famil
   let cs := members k family
   if !(← basisOKM tick k cs rc) then return none
   return (← nonzeroResM tick k (mcArgs cs) rc.args).map fun rs =>
-    ((cs.flatten.filter (!·.isEmpty)) ++ rs).eraseDups
+    Coverings.eraseDupsOn id ((cs.flatten.filter (!·.isEmpty)) ++ rs)
 
 /-- `lzProjection` with `basisOKM` and `nonzeroResM`. Native only (see the section header). -/
 def lzProjectionM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (family : List KPoly)
@@ -290,8 +318,9 @@ def lzProjectionM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (famil
   let cs := members k family
   if !(← basisOKM tick k cs rc) then return none
   return (← nonzeroResM tick k (mcArgs cs) rc.args).map fun rs =>
-    ((cs.flatMap fun c => let c := c.filter (!·.isEmpty); c.head?.toList ++ c.getLast?.toList) ++
-      rs).eraseDups
+    Coverings.eraseDupsOn id
+      ((cs.flatMap fun c => let c := c.filter (!·.isEmpty); c.head?.toList ++ c.getLast?.toList) ++
+        rs)
 
 /-! # Chain certificates -/
 
