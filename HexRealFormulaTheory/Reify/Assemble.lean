@@ -47,39 +47,48 @@ def valuation (scope : Array Expr) : MetaM Expr := do
 /-- The coordinate of each element of `scope`, the first one for a repeated element. -/
 def indexMap (scope : Array Expr) : Std.HashMap Expr Nat := Id.run do
   let mut m : Std.HashMap Expr Nat := {}
-  for h : i in [:scope.size] do
-    unless m.contains scope[i] do m := m.insert scope[i] i
+  for h : i in [:scope.size] do m := m.insertIfNew scope[i] i
   return m
 
+/-- The projection of `atoms` into a scope of `width` coordinates indexed by
+`index`, and the atoms with each coordinate outside the scope replaced by zero,
+from one lookup per atom. -/
 private def projection (atoms : Array Expr) (width : Nat) (index : Std.HashMap Expr Nat) :
-    MetaM Expr := do
+    MetaM (Expr × Array Expr) := do
   let ty := mkApp (mkConst ``Fin) (mkNatLit width)
   let optionTy := mkApp (mkConst ``Option [.zero]) ty
-  let entries ← atoms.toList.mapM fun x => do
+  let mut entries : Array Expr := Array.mkEmpty atoms.size
+  let mut values : Array Expr := Array.mkEmpty atoms.size
+  for x in atoms do
     match index[x]? with
-    | none => pure (mkApp (mkConst ``Option.none [.zero]) ty)
-    | some i => pure (mkApp2 (mkConst ``Option.some [.zero]) ty (← quoteFin width i))
-  let arr ← mkArrayLit optionTy entries
+    | none =>
+      entries := entries.push (mkApp (mkConst ``Option.none [.zero]) ty)
+      values := values.push (realNat 0)
+    | some i =>
+      entries := entries.push (mkApp2 (mkConst ``Option.some [.zero]) ty (← quoteFin width i))
+      values := values.push x
+  let arr ← mkArrayLit optionTy entries.toList
   let vector := mkApp4 (mkConst ``Vector.mk [.zero]) optionTy (mkNatLit atoms.size)
     arr (← mkEqRefl (mkNatLit atoms.size))
-  mkAppM ``Vector.get #[vector]
+  return (← mkAppM ``Vector.get #[vector], values)
 
 /-- The valuation of `scope`, built once per scope. -/
 def scopeValuation (scope : Array Expr) : ReifyM Expr := do
-  if let some ρ := (← get).valuations[scope]? then return ρ
+  let key := scopeKey scope
+  if let some ρ := (← get).valuations[key]? then return ρ
   let ρ ← valuation scope
-  modify fun s => { s with valuations := s.valuations.insert scope ρ }
+  modify fun s => { s with valuations := s.valuations.insert key ρ }
   return ρ
 
 /-- The projection of the sealed `atoms` into `scope`, and the atoms with each
-coordinate outside `scope` replaced by zero, built once per pair. -/
+coordinate outside `scope` replaced by zero, built once per scope. One
+reification seals one batch, so `atoms` is the same for every scope. -/
 def scopeProjection (atoms scope : Array Expr) : ReifyM (Expr × Array Expr) := do
-  if let some r := (← get).projections[(atoms, scope)]? then return r
-  let index := indexMap scope
-  let σ ← projection atoms scope.size index
-  let values := atoms.map fun x => if index.contains x then x else realNat 0
-  modify fun s => { s with projections := s.projections.insert (atoms, scope) (σ, values) }
-  return (σ, values)
+  let key := scopeKey scope
+  if let some r := (← get).projections[key]? then return r
+  let r ← projection atoms scope.size (indexMap scope)
+  modify fun s => { s with projections := s.projections.insert key r }
+  return r
 
 def prove (target : Expr) (tacticCode : Syntax) : ReifyM Expr := do
   let goal ← mkFreshExprMVar target
