@@ -146,11 +146,13 @@ def release_transaction(document: dict, source_sha: str,
         if (not isinstance(values, dict) or set(values) - set(repos) or
                 any(not isinstance(value, str) for value in values.values())):
             raise ValueError(f"invalid pending {field}")
-    candidates = pending.get("candidates", {})
-    if (not isinstance(candidates, dict)
-            or any(not isinstance(value, str) for value in candidates.values())):
-        raise ValueError("invalid pending candidates")
     planned = pending.get("planned_repos", repos)
+    candidates = pending.get("candidates", {})
+    if (not isinstance(candidates, dict) or not isinstance(planned, list)
+            or set(candidates) - set(planned)
+            or any(not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{40}", value) is None
+                   for value in candidates.values())):
+        raise ValueError("invalid pending candidates")
     if (not isinstance(planned, list) or any(not isinstance(name, str) for name in planned)
             or len(planned) != len(set(planned)) or set(repos) - set(planned)):
         raise ValueError("invalid pending repository set")
@@ -1815,10 +1817,6 @@ def sync_repo(entry: dict, source_sha: str, token: str | None, dry_run: bool,
         status = run(["git", "status", "--porcelain"], cwd=clone, capture=True)
         if not status:
             print("  (no changes)")
-            if dry_run:
-                synced[short] = head
-                print(f"  DRY-RUN: would tag current main as {version}")
-                return False
             if tagged is not None:
                 if tagged != head:
                     raise RuntimeError(
@@ -1829,18 +1827,29 @@ def sync_repo(entry: dict, source_sha: str, token: str | None, dry_run: bool,
                 # first publication is adopted only if an earlier attempt
                 # recorded exactly this commit before pushing it. The head is
                 # stored only once adopted: a failed run persists `synced`, and
-                # a refused commit must not become the baseline.
+                # a refused commit must not become the baseline. Dry runs check
+                # this too, so a stage never accepts what its plan refuses.
                 if not expected and (candidates or {}).get(short) != head:
                     raise RuntimeError(f"{repo}@{version} at {head[:12]} is not a "
                                        "first publication this release pushed")
                 synced[short] = head
+                if dry_run:
+                    print(f"  DRY-RUN: {version} already tags current main")
+                    return False
                 print(f"  {version} already tags {repo}@{head[:12]}")
                 return True
+            if dry_run:
+                synced[short] = head
+                print(f"  DRY-RUN: would tag current main as {version}")
+                return False
             if not expected and record is not None:
                 record(short, head)
-            synced[short] = head
             run(["git", "tag", version, head], cwd=clone)
-            run(["git", "push", "origin", f"refs/tags/{version}"], cwd=clone)
+            # Pushing `main` at its observed head alongside the tag makes the
+            # tag conditional on `main` not having moved since it was read.
+            run(["git", "push", "--atomic", "origin", f"{head}:refs/heads/main",
+                 f"refs/tags/{version}"], cwd=clone)
+            synced[short] = head
             print(f"  tagged {repo}@{version} ({head[:12]})")
             return True
         print("  changed files:")
@@ -2100,7 +2109,7 @@ def main() -> int:
                                  checked_trees.get(entry["repo"].split("/")[-1]),
                                  set(new_fingerprints), trees,
                                  None if args.dry_run else record_candidate,
-                                 None if args.dry_run else
+                                 (pending.get("candidates") or {}) if args.dry_run else
                                  baseline_doc["_pending_release"]["candidates"])
             if not args.dry_run:
                 if not released:

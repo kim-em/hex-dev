@@ -64,6 +64,19 @@ class SyncReleasedTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "rerun the sync at that commit"):
             sync_released.release_transaction(document, "def")
 
+    def test_pending_candidates_name_planned_repositories_and_commits(self) -> None:
+        pending = {"version": "v0.3.0", "source": "abc", "repos": [],
+                   "planned_repos": ["hex-basic"]}
+        for candidates in ({"hex-other": "a" * 40}, {"hex-basic": "abc"}, {"hex-basic": 1}, []):
+            document = {"_version": "v0.2.0",
+                        "_pending_release": {**pending, "candidates": candidates}}
+            with self.assertRaisesRegex(ValueError, "invalid pending candidates"):
+                sync_released.release_transaction(document, "abc")
+        document = {"_version": "v0.2.0",
+                    "_pending_release": {**pending, "candidates": {"hex-basic": "a" * 40}}}
+        self.assertEqual(sync_released.release_transaction(document, "abc"),
+                         ("v0.3.0", set(), True))
+
     def test_toolchain_reaches_side_projects(self) -> None:
         notes = sync_released.rewrite_toolchains(self.repo)
         expected = sync_released.TOOLCHAIN.read_text(encoding="utf-8")
@@ -1864,20 +1877,55 @@ class StagedReleaseTests(unittest.TestCase):
     def test_interrupted_tag_only_first_publication_resumes(self) -> None:
         # A hand-seeded mirror whose tree already matches gets a tag-only first
         # publication; an interruption after the tag push still resumes.
+        bare, first = self.hand_seeded_first()
+        self.publish_interrupted(["git", "push", "--atomic"])
+        self.assertEqual(self.git("--git-dir", str(bare), "rev-parse", "v0.2.0"), first)
+        # The interrupted run saves only the candidate, not the baseline entry.
+        state = json.loads(self.baseline.read_text())
+        self.assertEqual(state["_pending_release"]["candidates"], {"hex-first": first})
+        self.assertNotIn("hex-first", state)
+        self.assertEqual(self.publish("--only", "hex-first"), 0)
+        self.assertEqual(json.loads(self.baseline.read_text())["hex-first"], first)
+
+    def hand_seeded_first(self) -> tuple[Path, str]:
+        """An untagged hex-first whose tree already matches, with no baseline."""
         bare, first = self.interrupted_first_publication()
         self.git("--git-dir", str(bare), "tag", "-d", "v0.2.0")
         state = json.loads(self.baseline.read_text())
         state["_pending_release"]["candidates"] = {}
         self.baseline.write_text(json.dumps(state))
-        self.publish_interrupted(["git", "push", "origin", "refs/tags/v0.2.0"])
-        self.assertEqual(self.git("--git-dir", str(bare), "rev-parse", "v0.2.0"), first)
-        # A process killed after the tag push saves only the earlier record.
-        state = json.loads(self.baseline.read_text())
-        self.assertEqual(state["_pending_release"]["candidates"], {"hex-first": first})
-        del state["hex-first"]
-        self.baseline.write_text(json.dumps(state))
-        self.assertEqual(self.publish("--only", "hex-first"), 0)
-        self.assertEqual(json.loads(self.baseline.read_text())["hex-first"], first)
+        return bare, first
+
+    def test_tag_only_first_publication_refuses_a_moved_main(self) -> None:
+        bare, first = self.hand_seeded_first()
+        moved = self.git("--git-dir", str(bare), "commit-tree", f"{first}^{{tree}}",
+                         "-p", first, "-m", "moved")
+        ordinary_run = sync_released.run
+
+        def move_main(command, cwd=None, capture=False):
+            if command[:3] == ["git", "push", "--atomic"]:
+                self.git("--git-dir", str(bare), "update-ref", "refs/heads/main", moved)
+            return ordinary_run(command, cwd=cwd, capture=capture)
+
+        with patch.object(sync_released, "run", side_effect=move_main):
+            self.assertEqual(self.publish("--only", "hex-first"), 1)
+        self.assertEqual(self.git("--git-dir", str(bare), "tag", "--list"), "")
+        self.assertNotIn("hex-first", json.loads(self.baseline.read_text()))
+
+    def test_stage_refuses_a_tag_its_plan_would_refuse(self) -> None:
+        bare, first = self.interrupted_first_publication()
+        subject = self.git("--git-dir", str(bare), "log", "-1", "--format=%s", first)
+        other = self.git("--git-dir", str(bare), "commit-tree", f"{first}^{{tree}}",
+                         "-m", subject)
+        self.git("--git-dir", str(bare), "update-ref", "refs/heads/main", other)
+        self.git("--git-dir", str(bare), "update-ref", "refs/tags/v0.2.0", other)
+        self.assertEqual(self.publish("--dry-run", "--only", "hex-first",
+                                      "--stage", str(self.root / "stage")), 1)
+        # The recorded candidate itself stages.
+        self.git("--git-dir", str(bare), "update-ref", "refs/heads/main", first)
+        self.git("--git-dir", str(bare), "update-ref", "refs/tags/v0.2.0", first)
+        self.assertEqual(self.publish("--dry-run", "--only", "hex-first",
+                                      "--stage", str(self.root / "stage-2")), 0)
 
     def test_main_moving_while_it_is_read_is_refused(self) -> None:
         self.first_phase()
