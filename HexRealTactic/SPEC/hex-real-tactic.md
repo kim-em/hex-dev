@@ -716,7 +716,9 @@ whether a method can finish: `replayDetSize` (8) sends a projection to
 Collins' operator, `eliminantCap` (1024) to direct isolation over a common
 field, the bisection fuel of `Hex.Coverings.Enclose` (128) to a Tarski
 certificate, and the `psatz` work units `firstWork` to the search with
-degeneracy splits.
+degeneracy splits. The `virtual_subst` rerun without context hypotheses is
+bounded by the attempt's allowance; it is strategy, because it only hands off
+to the final with-hypotheses run, which is unbounded at `maxHeartbeats 0`.
 
 These limits do not yet name themselves in the error, and each is being
 named or removed:
