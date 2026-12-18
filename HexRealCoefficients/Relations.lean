@@ -569,6 +569,18 @@ private def body (rewrite : Expr → MetaM (Option (Expr × Expr)))
   if holes.isEmpty then return none
   congruence key marked b holes
 
+/-- Whether `ring` replay can take the difference `d`: its `norm_num` atom
+evaluation walks terms as trees, so a difference beyond the tree-size guard of
+rational recognition is declined. The bit guard remains an error. -/
+private def fitsTree (d : Expr) : MetaM Bool := do
+  Hex.RCF.Reify.checkClosedBits d
+  try
+    Hex.RCF.Reify.checkClosed d
+    return true
+  catch error =>
+    if error.isInterrupt || error.isRuntime then throw error
+    return false
+
 /-- The reduced target and the map from its proofs back to proofs of `target`,
 or `none` when no comparison has an algebraic coefficient with a rational value.
 With `complete`, each comparison that `square` accepts (quadratic in the
@@ -586,6 +598,7 @@ def reduce? (entries : Array (Name × Expr)) (target : Expr) (complete : Bool :=
     unless (← whnfR t).isConstOf ``Real do return none
     withLocalDecl n bi t fun x => do
       let rewrite := fun d => do
+        unless ← fitsTree d do return none
         unless complete do return ← normalize entries (some x) memo d
         if let some r ← square entries x memo d then return some r
         quartic entries x memo d
@@ -602,6 +615,7 @@ def reduce? (entries : Array (Name × Expr)) (target : Expr) (complete : Bool :=
     let .lam n _ b bi := p | return none
     withLocalDecl n bi t fun x => do
       let rewrite := fun d => do
+        unless ← fitsTree d do return none
         unless complete do return ← normalize entries (some x) memo d
         if let some r ← square entries x memo d then return some r
         quartic entries x memo d

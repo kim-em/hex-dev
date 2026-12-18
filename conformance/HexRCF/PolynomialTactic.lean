@@ -259,15 +259,18 @@ run_meta do
 -- root degree `((2 ^ 64) ^ 64 …) ^ 64` is never evaluated.
 open Lean Meta Qq in
 run_meta do
-  let b : Q(ℝ) := q((((((((2 : ℝ) ^ 64) ^ 64) ^ 64) ^ 64) ^ 64) ^ 64) ^ 64)
-  let target := q(∀ x : ℝ, x ^ 2 + (2 : ℝ) ^ (1 / $b) ≥ 0)
-  let outcome ← try
-      discard <| Relations.reduce? #[] target
-      pure none
-    catch error => pure (some (← error.toMessageData.toString))
-  let some message := outcome | throwError "an oversized root degree was collected"
-  unless message.startsWith "rcf: coefficient bits (uninterruptible-evaluation guard) exceeded" do
-    throwError "an oversized root degree gave another error: {message}"
+  let real : Q(ℝ) := q(RatCast.ratCast (2 : ℚ))
+  for two in #[q((2 : ℝ)), real] do
+    let b : Q(ℝ) := q((((((($two ^ 64) ^ 64) ^ 64) ^ 64) ^ 64) ^ 64) ^ 64)
+    let target := q(∀ x : ℝ, x ^ 2 + (2 : ℝ) ^ (1 / $b) ≥ 0)
+    let outcome ← try
+        discard <| Relations.reduce? #[] target
+        pure none
+      catch error => pure (some (← error.toMessageData.toString))
+    let some message := outcome | throwError "an oversized root degree was collected"
+    unless message.startsWith
+        "rcf: coefficient bits (uninterruptible-evaluation guard) exceeded" do
+      throwError "an oversized root degree gave another error: {message}"
 theorem relationHalf : ∀ x : ℝ,
     x ^ 2 + Real.pi * Real.sqrt 2 * Real.sqrt 2 / 2 - Real.pi ≥ 0 := by rcf
 theorem relationVacuous : ∀ _ : ℝ,

@@ -325,7 +325,9 @@ where
         return some (max na nb, max da db)
       | (``Neg.neg, #[_, _, a]) | (`abs, #[_, _, _, a]) => closedBits cap a
       | (``Inv.inv, #[_, _, a]) => return (← closedBits cap a).map fun (n, d) => (d, n)
-      | (``Nat.cast, #[_, _, a]) | (``Int.cast, #[_, _, a]) | (``Rat.cast, #[_, _, a]) =>
+      | (``Nat.cast, #[_, _, a]) | (``Int.cast, #[_, _, a]) | (``Rat.cast, #[_, _, a])
+      | (``NatCast.natCast, #[_, _, a]) | (``IntCast.intCast, #[_, _, a])
+      | (``RatCast.ratCast, #[_, _, a]) | (``Int.ofNat, #[a]) =>
         closedBits cap a
       | (``Nat.succ, #[a]) => return (← closedBits cap a).map fun (n, _) => (sat (n + 1), 0)
       | (`Nat.factorial, #[a]) =>

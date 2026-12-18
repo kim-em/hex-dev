@@ -301,14 +301,17 @@ the coefficients of each comparison (`Relations.reduce?`). A comparison
 polynomial `a - b` in the quantified variable and the registered subjects (and
 other closed non-algebraic terms, such as `Real.sin 1`), with closed algebraic
 expressions in the exact frontend's syntax (`Registration.exactSyntax`) as
-coefficients. A real power whose base does not have a nonnegative exact value,
-such as `(-√2) ^ (1 / 2 : ℝ)`, has no signed-root reading, so a closed term
-containing one is an opaque atom too; opaque atoms may still cancel formally.
-The bit guard of rational recognition applies to every collected subterm and
-is an error, not a decline. In collection, ring operations, natural powers
-with literal exponents (of type `ℕ` up to reducible unfolding, under the
-standard real power instance) and
-division by nonzero rational literals are expanded, and whole registered
+coefficients. A closed term containing a real power is an algebraic coefficient
+only when the exact frontend's value of each such base is computed and is
+nonnegative (`AlgebraicBounds.nonnegative?`, a decision aid without a proof);
+otherwise, as for `(-√2) ^ (1 / 2 : ℝ)`, or when that computation fails, as
+for the base `Real.sqrt 0`, the term is an opaque atom. Opaque atoms may still
+cancel formally. The bit guard of rational recognition applies to every
+collected subterm and is an error, not a decline; a comparison whose difference
+exceeds its tree-size guard is not rewritten, since `ring` replay would walk it
+as a tree. In collection, ring operations, natural powers with literal
+exponents (of type `ℕ` up to reducible unfolding, under the standard real power
+instance) and division by nonzero rational literals are expanded, and whole registered
 subjects are matched before descending. Each coefficient with a rational exact
 value (`AlgebraicBounds.rational?`) is replaced by it and zero terms are
 dropped; the comparison becomes the reduced collected sum compared with
