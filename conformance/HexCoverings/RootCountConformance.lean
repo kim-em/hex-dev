@@ -23,8 +23,8 @@ Covered properties:
   (`kahan-axis` in the HexCAD corpus) over its first irrational prefix of degrees 3 and 6:
   two candidates, two roots.
 Covered edge cases:
-- An exactly vanishing coefficient among the principal subresultant coefficients, and an odd
-  gap of vanishing coefficients.
+- An exactly vanishing coefficient among the principal subresultant coefficients, and two
+  vanishing coefficients between nonzero ones whose indices differ by three.
 - A refinement round of `refineRootsM` that removes a candidate, with its tick.
 -/
 
@@ -58,7 +58,7 @@ private def prefix2 : Array RAN := #[sqrt2, sqrt3]
 
 /-- `y⁴ ± x0 x1` over `(√2, √3)`: the principal subresultant coefficients of indices 2 and 1
 vanish, so the last nonzero one, of index 0, follows the derivative's leading coefficient after
-an odd gap of three. `y⁴ + √6` has no real root and `y⁴ - √6` has two. -/
+an index difference of three, which is odd. `y⁴ + √6` has no real root and `y⁴ - √6` has two. -/
 private def quarticPlus : RealFormula.Poly 3 := X 2 * X 2 * X 2 * X 2 + X 0 * X 1
 private def quarticMinus : RealFormula.Poly 3 := X 2 * X 2 * X 2 * X 2 - X 0 * X 1
 
@@ -95,6 +95,11 @@ private def kahanFactor : RealFormula.Poly 3 :=
   C 16 - C 16 * X 2 * X 2 - X 0 * X 0 + C 4 * X 0 * X 0 * X 2 * X 2
     - C 8 * X 0 * X 0 * X 1 * X 2 + C 4 * X 0 * X 0 * X 1 * X 1
 
+#guard (eliminant kahanPrefix kahanFactor).map (·.natDegree) == some 36
+#guard (eliminant kahanPrefix kahanFactor).map (fun e =>
+    let cs := specialize kahanPrefix kahanFactor
+    ((realRootsZ e).filter fun x => !excludesZero cs x 64 && !excludesZero cs x 512).size) ==
+  some 2
 #guard specializationRootCount kahanPrefix kahanFactor (specialize kahanPrefix kahanFactor) == 2
 #guard (rootsOver kahanPrefix kahanFactor).size == 2
 
