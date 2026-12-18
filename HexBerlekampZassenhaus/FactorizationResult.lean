@@ -175,30 +175,6 @@ def ceilLogP (p target : Nat) : Nat :=
   else
     ceilLogPAux p target (target + 1) 0 1
 
-/-- Per-coordinate BHKS precision threshold `ell_j := ceil_log_p (2 * B_j + 1)`. -/
-@[expose]
-def bhksCoeffCutThreshold (p : Nat) (f : ZPoly) (j : Nat) : Nat :=
-  ceilLogP p (2 * bhksCoeffBound f j + 1)
-
-/-- Global cap on direct classical recombination candidates.
-
-Shared between the engine that spends it and the prime planner that prices it:
-`Hex.scoutPays` bounds a plan's remaining recombination by this, because beyond
-it the direct search declines rather than continuing. -/
-def defaultSubsetBudget : Nat := 262144
-
-/--
-Hensel precision exponent for a Mignotte coefficient bound.
-
-For the Mignotte criterion `p^a > 2·B`, returns the smallest exponent
-`a` with `p^a ≥ 2·B + 1` (equivalently `p^a > 2·B`). The two quantities
-are different; `B` is a magnitude on integer coefficients, `a` is the
-small exponent on the Hensel modulus `p^a`; and must not be conflated.
--/
-@[expose]
-def precisionForCoeffBound (B p : Nat) : Nat :=
-  ceilLogP p (2 * B + 1)
-
 private theorem ceilLogPAux_ge_ell (p target : Nat) :
     ∀ (fuel ell power : Nat),
       ell ≤ ceilLogPAux p target fuel ell power := by
@@ -316,6 +292,108 @@ theorem ceilLogP_le_of_le_pow {p : Nat} (hp : 2 ≤ p) (target a : Nat)
   rw [ite_eq_right (by omega : ¬ p ≤ 1)]
   have := ceilLogPAux_le p hp target a h (target + 1) 0 (Nat.zero_le a)
   simpa using this
+
+/-- Bisection for `ceilLogP` on `[lo, hi]`, where `lo ≤ hi`: the least `ell` in
+the interval with `target ≤ p ^ ell`, assuming `hi` is one such exponent. It
+computes `O(log (hi + 1))` powers. -/
+def ceilLogPSearch (p target lo hi : Nat) : Nat :=
+  if h : lo < hi then
+    let mid := (lo + hi) / 2
+    if target ≤ p ^ mid then ceilLogPSearch p target lo mid
+    else ceilLogPSearch p target (mid + 1) hi
+  else hi
+termination_by hi - lo
+
+/-- `ceilLogP` by bisection, from the starting bound
+`target.log2 / p.log2 + 1`: `O(log (target.log2 / p.log2 + 2))` powers, instead of
+`ceilLogP`'s one multiplication per exponent, which is quadratic in the bit
+length of `target`. Compiled code uses it through `ceilLogP_eq_fast`. -/
+def ceilLogPFast (p target : Nat) : Nat :=
+  if p ≤ 1 then 0 else ceilLogPSearch p target 0 (target.log2 / p.log2 + 1)
+
+private theorem ceilLogPSearch_spec {p : Nat} (hp : 0 < p) (target : Nat) :
+    ∀ lo hi, target ≤ p ^ hi → (∀ e, e < lo → p ^ e < target) →
+      target ≤ p ^ ceilLogPSearch p target lo hi ∧
+        ∀ e, e < ceilLogPSearch p target lo hi → p ^ e < target := by
+  intro lo hi
+  induction lo, hi using ceilLogPSearch.induct p target with
+  | case1 lo hi hlt mid hmid ih =>
+    intro hhi hlo
+    rw [ceilLogPSearch, dite_eq_left hlt, ite_eq_left hmid]
+    exact ih hmid hlo
+  | case2 lo hi hlt mid hmid ih =>
+    intro hhi hlo
+    rw [ceilLogPSearch, dite_eq_left hlt, ite_eq_right hmid]
+    refine ih hhi fun e he => ?_
+    rcases Nat.lt_or_ge e lo with h | h
+    · exact hlo e h
+    · have hle : p ^ e ≤ p ^ mid := Nat.pow_le_pow_right hp (by omega)
+      omega
+  | case3 lo hi hlt =>
+    intro hhi hlo
+    rw [ceilLogPSearch, dite_eq_right hlt]
+    refine ⟨hhi, fun e he => hlo e ?_⟩
+    omega
+
+private theorem le_pow_search_bound {p : Nat} (hp : 2 ≤ p) (target : Nat) :
+    target ≤ p ^ (target.log2 / p.log2 + 1) := by
+  have hb : 1 ≤ p.log2 := (Nat.le_log2 (by omega)).mpr (by simpa using hp)
+  have hexp : target.log2 + 1 ≤ p.log2 * (target.log2 / p.log2 + 1) := by
+    have := Nat.div_add_mod target.log2 p.log2
+    have := Nat.mod_lt target.log2 (by omega : p.log2 > 0)
+    rw [Nat.mul_add, Nat.mul_one]
+    omega
+  have h2 : 2 ^ p.log2 ≤ p := Nat.log2_self_le (by omega)
+  calc target ≤ 2 ^ (target.log2 + 1) := Nat.le_of_lt Nat.lt_log2_self
+    _ ≤ 2 ^ (p.log2 * (target.log2 / p.log2 + 1)) :=
+        Nat.pow_le_pow_right (by decide) hexp
+    _ = (2 ^ p.log2) ^ (target.log2 / p.log2 + 1) := Nat.pow_mul _ _ _
+    _ ≤ p ^ (target.log2 / p.log2 + 1) := Nat.pow_le_pow_left h2 _
+
+/-- The bisection computes `ceilLogP`. -/
+@[csimp] theorem ceilLogP_eq_fast : @ceilLogP = @ceilLogPFast := by
+  funext p target
+  unfold ceilLogPFast
+  by_cases hp1 : p ≤ 1
+  · rw [ite_eq_left hp1]
+    unfold ceilLogP
+    rw [ite_eq_left hp1]
+  · rw [ite_eq_right hp1]
+    have hp : 2 ≤ p := by omega
+    obtain ⟨hle, hmin⟩ := ceilLogPSearch_spec (by omega : 0 < p) target 0 _
+      (le_pow_search_bound hp target) (fun e he => absurd he (Nat.not_lt_zero e))
+    apply Nat.le_antisymm
+    · exact ceilLogP_le_of_le_pow hp target _ hle
+    · rcases Nat.lt_or_ge (ceilLogP p target) (ceilLogPSearch p target 0
+          (target.log2 / p.log2 + 1)) with h | h
+      · have := hmin _ h
+        have := le_pow_ceilLogP hp target
+        omega
+      · exact h
+
+/-- Per-coordinate BHKS precision threshold `ell_j := ceil_log_p (2 * B_j + 1)`. -/
+@[expose]
+def bhksCoeffCutThreshold (p : Nat) (f : ZPoly) (j : Nat) : Nat :=
+  ceilLogP p (2 * bhksCoeffBound f j + 1)
+
+/-- Global cap on direct classical recombination candidates.
+
+Shared between the engine that spends it and the prime planner that prices it:
+`Hex.scoutPays` bounds a plan's remaining recombination by this, because beyond
+it the direct search declines rather than continuing. -/
+def defaultSubsetBudget : Nat := 262144
+
+/--
+Hensel precision exponent for a Mignotte coefficient bound.
+
+For the Mignotte criterion `p^a > 2·B`, returns the smallest exponent
+`a` with `p^a ≥ 2·B + 1` (equivalently `p^a > 2·B`). The two quantities
+are different; `B` is a magnitude on integer coefficients, `a` is the
+small exponent on the Hensel modulus `p^a`; and must not be conflated.
+-/
+@[expose]
+def precisionForCoeffBound (B p : Nat) : Nat :=
+  ceilLogP p (2 * B + 1)
 
 /-- The power selected by `ceilLogP` overshoots a positive target by at most
 one factor of the base.  This is the upper-bound companion needed when a BHKS
