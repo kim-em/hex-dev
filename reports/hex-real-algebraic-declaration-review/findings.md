@@ -30,7 +30,7 @@ See [HexRankTheory/LintTests.lean](../../HexRankTheory/LintTests.lean#L26) in [H
 
 ### 7. Performance evidence
 
-See the [Real Algebraic Phase 6 comparison](../bench-results/hex-real-algebraic-phase6-comparison/#post-fix-comparison), whose post-fix comparison (baseline `db8fb8ade`, candidate `c6ba99ee7`) is the one recorded for Phase 6, and the [Rank Phase 6 comparison](../bench-results/hex-rank-phase6-comparison/).
+See the [Real Algebraic Phase 6 comparison](../bench-results/hex-real-algebraic-phase6-comparison/#post-fix-comparison), whose post-fix comparison (baseline `db8fb8ade`, candidate `c6ba99ee7`) and its [head check](../bench-results/hex-real-algebraic-phase6-comparison/#head-check) against `d93071d21` are the ones recorded for Phase 6, and the [Rank Phase 6 comparison](../bench-results/hex-rank-phase6-comparison/).
 
 ## Optional
 
