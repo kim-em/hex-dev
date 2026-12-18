@@ -1133,6 +1133,42 @@ One instrumented run per arm on one leased CPU, 1800 s cap each:
   internal split was not timed. The runs with operand sizes used `DESCGCD=0`,
   so the size describer ran no gcd inside the timed products.
 
+### Status of the limitation
+
+The Phase-4 tower keeps the limitation above: `r₀`'s selected root shares its
+descriptor interval with a second root, so its `r₀` sign queries that need
+a count-one interval fall back to BKR. The separated-`r₀` diagnostic removes
+that fallback and exposes the `ℚ(ε)` normalization cost instead. #11687
+computes the monic gcd of compiled `RationalFn Rat` arithmetic through the
+modular `ℤ[x]` gcd; on the captured degree-56/degree-60 input above, full
+normalization takes 2 ms instead of 167 s (see also
+[#11634](https://github.com/kim-em/hex-dev/issues/11634#issuecomment-7789367877)).
+In a measurement tree whose tower base is declared as `RationalFn Rat`, with
+a 900 s cap, `r₁` takes 0.56 s, down from 3.37–3.94 s, and the `r₂` product
+stall is gone ([#11687](https://github.com/kim-em/hex-dev/pull/11687)); #11687
+does not name the arm, and the baseline is consistent with the clean arm of
+the separated-`r₀` diagnostic above. Two gaps remain open:
+
+- In that measurement tree `r₂` still does not finish within the cap; the
+  open computation is inside `inversePolynomial`. Separately, a probe of the
+  driver over the generic `ℚ(ε)` base found that neither a heartbeat limit
+  nor cancellation stops it
+  ([#12057](https://github.com/kim-em/hex-dev/issues/12057)).
+- The tower driver starts from `BaseContext.rational` and calls
+  `Context.infinitesimal`, which builds the base through `Chain.infinitesimal`
+  with the generic `RationalFn` field instance. Its field operations therefore
+  do not use the `RationalFn Rat` operations that #11687 routes through the
+  `ℤ[x]` gcd.
+
+Diagnosing the first needs a profile of `inversePolynomial` at `r₂`; making
+the computation interruptible needs polling along the arithmetic call chain
+identified in #12057. Enabling the modular gcd needs the tower base
+operations to use the `RationalFn Rat` instance, for example through a
+specialized constructor, and rerunning both the diagnostic and the Phase-4
+tower would measure its effect. For the Phase-4 tower's shared descriptor
+interval, adjoining by `X² − 2` would enable the count-one path; its
+performance effect is unmeasured.
+
 ## Measurement coverage and remaining work
 
 These deliveries supply specific evidence; the library's Phase 4 readiness
