@@ -2012,14 +2012,15 @@ Each twin repeats its pure counterpart with a caller-supplied `tick`, so a calle
 proved equal to their counterparts; their factors are untrusted. -/
 
 /-- Ticked twin of `FpPoly.modCached`, running `tick` before each elimination step
-(`DensePoly.modLoopM`) with the divisor's leading inverse computed once. -/
+(`DensePoly.modLoopM`) with the divisor's leading inverse computed once. Word-sized
+coefficients do no big-number work, so it charges nothing (`leadW = qW = 0`). -/
 private def modCachedM {m : Type → Type} [Monad m] (tick : m PUnit) (f g : FpPoly p) :
     m (FpPoly p) :=
   if f.natDegree < g.natDegree then pure f
   else if g.isZero then pure f
   else do
     let invLead := ZMod64.inv g.leadingCoeff
-    let r ← DensePoly.modLoopM tick g.toArray (g.size - 1) (fun coeff => coeff * invLead)
+    let r ← DensePoly.modLoopM tick g.toArray 0 0 (g.size - 1) (fun coeff => coeff * invLead)
       (DensePoly.subDenseM tick g.toArray) f.size f.size f.toArray
     pure (DensePoly.ofCoeffs (DensePoly.takeCoeffs r.1 r.2))
 

@@ -1437,11 +1437,14 @@ lean_lib HexRCF where
 -- interruptible builder `HexRCF.Tick`, so that the `rcf` tactic's entry points
 -- `Hex.RCF.build?EIO` and `Hex.RCF.mulEIO` run natively rather than in the IR
 -- interpreter. Declared after `HexRCF`, so these modules resolve
--- here; `HexRCF` still builds them through its imports.
+-- here; `HexRCF` still builds them through its imports. The single root named
+-- after the library makes Lake load it as a plugin, after the plugins it depends
+-- on; as a plain dynlib it would load before them, and a static closure over a
+-- function of another library (such as a `Weigh` instance) would not resolve.
 -- ci: none
 lean_lib HexRCFNative where
-  roots := #[`HexRCF.DecisionCheck, `HexRCF.Tick]
-  globs := #[`HexRCF.Syntax, `HexRCF.SignAtCheck, `HexRCF.CoeffListCheck,
+  roots := #[`HexRCFNative]
+  globs := #[`HexRCFNative, `HexRCF.Syntax, `HexRCF.SignAtCheck, `HexRCF.CoeffListCheck,
     `HexRCF.SturmCheck, `HexRCF.SturmBuilder, `HexRCF.CarrierCheck,
     `HexRCF.CommonRootCheck, `HexRCF.IsolationCheck, `HexRCF.SeparationCheck,
     `HexRCF.CellsCheck, `HexRCF.SignMatrixCheck, `HexRCF.Certificate,
@@ -2015,6 +2018,7 @@ lean_lib HexConformance where
 -- ci: lib
 lean_lib HexReleaseTests where
   globs := #[`HexArith.ExtendedGcdTests, `HexECPPTheory.Tests, `HexPoly.InterpretTests, `HexPoly.PseudoTests,
+    `HexPoly.ChargeTests,
     `HexPolyTheory.InterpretTests, `HexPolyTheory.PseudoTests,
     `HexMatrixTheory.Tests,
     `HexPolyTheory.LiteralTests,

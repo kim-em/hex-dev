@@ -1,0 +1,6 @@
+{
+  "path": "lakefile.lean",
+  "baseline_blob": "9b4c4034f4c919a993592fb69f844709ddad9e4c",
+  "current_blob": "ca7c0d05cfb86fd362f7f4893e3539eb60a63920",
+  "reason": "Comparing factorization_blocks at the measured lakefile and this endpoint finds exactly one changed declaration: HexReleaseTests adds HexPoly.ChargeTests, a test module outside hexbz_factor_service and its runtime import closure. The other change, HexRCFNative's single root module HexRCFNative (making it a Lake plugin), is not among the factor service's build declarations."
+}

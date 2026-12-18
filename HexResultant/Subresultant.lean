@@ -1381,7 +1381,7 @@ def resultantOrdered [One R] [Add R] [Sub R] [Mul R] [Div R]
 (`divExpM`), pseudo-remainder (`pseudoDivModM`), divisor (`powNatM`, and before each of its two
 products) and exact division (`divScalarM`). With `tick = pure ()` in `Id` it is
 `subresultantAux` (`subresultantAuxM_pure`). -/
-def subresultantAuxM {m : Type u → Type v} [Monad m] [One R] [Add R] [Sub R] [Mul R] [Div R]
+def subresultantAuxM {m : Type u → Type v} [Monad m] [MonadCharge m] [Weigh R] [One R] [Add R] [Sub R] [Mul R] [Div R]
     (tick : m PUnit) (prev curr : DensePoly R) (hPrev : R) (chain : Array (DensePoly R)) :
     Nat → m (PRSResult R)
   | 0 => pure ⟨chain, hPrev⟩
@@ -1400,7 +1400,7 @@ def subresultantAuxM {m : Type u → Type v} [Monad m] [One R] [Add R] [Sub R] [
     if next.isZero then return ⟨chain, hCurr⟩
     subresultantAuxM tick curr next hCurr (chain.push next) fuel
 
-theorem subresultantAuxM_pure [One R] [Add R] [Sub R] [Mul R] [Div R]
+theorem subresultantAuxM_pure [Weigh R] [One R] [Add R] [Sub R] [Mul R] [Div R]
     (prev curr : DensePoly R) (hPrev : R) (chain : Array (DensePoly R)) (fuel : Nat) :
     Id.run (subresultantAuxM (pure PUnit.unit) prev curr hPrev chain fuel) =
       subresultantAux prev curr hPrev chain fuel := by
@@ -1419,7 +1419,7 @@ theorem subresultantAuxM_pure [One R] [Add R] [Sub R] [Mul R] [Div R]
 /-- `subresultantOrdered` in a monad, running `tick` first and through its scale (`powNatM`),
 pseudo-remainder (`pseudoDivModM`) and later steps (`subresultantAuxM`). With
 `tick = pure ()` in `Id` it is `subresultantOrdered` (`subresultantOrderedM_pure`). -/
-def subresultantOrderedM {m : Type u → Type v} [Monad m] [One R] [Add R] [Sub R] [Mul R]
+def subresultantOrderedM {m : Type u → Type v} [Monad m] [MonadCharge m] [Weigh R] [One R] [Add R] [Sub R] [Mul R]
     [Div R] (tick : m PUnit) (f g : DensePoly R) : m (PRSResult R) := do
   tick
   let delta := f.size - g.size
@@ -1430,7 +1430,7 @@ def subresultantOrderedM {m : Type u → Type v} [Monad m] [One R] [Add R] [Sub 
   if g₃.isZero then return ⟨#[f, g], h₂⟩
   subresultantAuxM tick g g₃ h₂ #[f, g, g₃] (g.size + 1)
 
-theorem subresultantOrderedM_pure [One R] [Add R] [Sub R] [Mul R] [Div R]
+theorem subresultantOrderedM_pure [Weigh R] [One R] [Add R] [Sub R] [Mul R] [Div R]
     (f g : DensePoly R) :
     Id.run (subresultantOrderedM (pure PUnit.unit) f g) = subresultantOrdered f g := by
   simp only [subresultantOrderedM, subresultantOrdered, subresultantOrderedFuel]
@@ -1442,13 +1442,13 @@ theorem subresultantOrderedM_pure [One R] [Add R] [Sub R] [Mul R] [Div R]
 
 /-- `resultantOrdered` in a monad, by `subresultantOrderedM`. With `tick = pure ()` in `Id`
 it is `resultantOrdered` (`resultantOrderedM_pure`). -/
-def resultantOrderedM {m : Type u → Type v} [Monad m] [One R] [Add R] [Sub R] [Mul R] [Div R]
+def resultantOrderedM {m : Type u → Type v} [Monad m] [MonadCharge m] [Weigh R] [One R] [Add R] [Sub R] [Mul R] [Div R]
     (tick : m PUnit) (f g : DensePoly R) : m R := do
   let run ← subresultantOrderedM tick f g
   let last := run.chain.getD (run.chain.size - 1) 0
   return if last.size = 1 then run.scale else 0
 
-theorem resultantOrderedM_pure [One R] [Add R] [Sub R] [Mul R] [Div R] (f g : DensePoly R) :
+theorem resultantOrderedM_pure [Weigh R] [One R] [Add R] [Sub R] [Mul R] [Div R] (f g : DensePoly R) :
     Id.run (resultantOrderedM (pure PUnit.unit) f g) = resultantOrdered f g := by
   simp [resultantOrderedM, resultantOrdered, ← subresultantOrderedM_pure]
 

@@ -1,0 +1,6 @@
+{
+  "path": "HexPoly/ChargeTests.lean",
+  "baseline_blob": null,
+  "current_blob": "c71e113dcb83e4429c4256db5aa32a73f181fb43",
+  "reason": "New test module (`#guard_msgs` checks that a charged rational gcd and a charged rational long division stop at heartbeat limits), compiled only through `HexReleaseTests`. No module in the factor service's import closure imports it, so the measured binary is unchanged."
+}

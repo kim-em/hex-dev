@@ -245,7 +245,7 @@ def build (bounds : Fin n → Bounds) (formula : QF (n + 1)) (depth : Nat) :
 /-- `build`, running `guard prev cur` before each pseudo-division of every signed
 remainder chain it builds and `tick` before every coefficient product within one
 (`PolynomialBuild.buildResultM`). -/
-def buildM {m : Type → Type} [Monad m]
+def buildM {m : Type → Type} [Monad m] [MonadCharge m]
     (guard : DensePoly (Poly n) → DensePoly (Poly n) → m Unit)
     (bounds : Fin n → Bounds) (formula : QF (n + 1)) (depth : Nat)
     (tick : m Unit := pure ()) :

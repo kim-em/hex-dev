@@ -188,7 +188,7 @@ repos:
   - repo: leanprover/hex-poly
     component: Dense univariate polynomials
     lib: HexPoly
-    test_modules: [HexPoly.InterpretTests, HexPoly.PseudoTests]
+    test_modules: [HexPoly.InterpretTests, HexPoly.PseudoTests, HexPoly.ChargeTests]
     umbrella: true
     spec: hex-poly
     pins: []

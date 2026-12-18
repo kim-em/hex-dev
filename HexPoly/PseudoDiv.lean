@@ -8,6 +8,7 @@ module
 
 public import HexPoly.Euclid
 public import HexPoly.Instances
+public import HexPoly.Charge
 public meta import HexPoly.Dense
 public meta import HexPoly.Instances
 import all HexPoly.Euclid.MulRing
@@ -126,10 +127,11 @@ def pseudoDivMod [One R] [Add R] [Sub R] [Mul R]
 each power of the leading coefficient, both factors of each correction term, each
 cancelled coefficient, quotient coefficient and remainder term. Between two ticks there
 is one multiplication and at most one addition or subtraction, so a caller whose `tick`
-polls for cancellation can stop a long division between two multiplications. With
+polls for cancellation can stop a long division between two multiplications. Before
+each tick it charges the limb products of the multiplication that follows. With
 `tick = pure ()` in `Id` it is `pseudoDivMod` (`pseudoDivModM_pure`). -/
-def pseudoDivModM {m : Type u → Type v} [Monad m] [One R] [Add R] [Sub R] [Mul R]
-    (tick : m PUnit) (f g : DensePoly R) : m (DensePoly R × DensePoly R) := do
+def pseudoDivModM {m : Type u → Type v} [Monad m] [MonadCharge m] [Weigh R] [One R] [Add R]
+    [Sub R] [Mul R] (tick : m PUnit) (f g : DensePoly R) : m (DensePoly R × DensePoly R) := do
   if g.isZero then
     return (0, f)
   else if f.size < g.size then
@@ -142,8 +144,10 @@ def pseudoDivModM {m : Type u → Type v} [Monad m] [One R] [Add R] [Sub R] [Mul
     let powers ←
       (Array.range d).foldlM
         (fun powers _ => do
+          let last := powers.getD (powers.size - 1) 1
+          MonadCharge.charge (Weigh.weigh last * Weigh.weigh b)
           tick
-          pure (powers.push (powers.getD (powers.size - 1) 1 * b)))
+          pure (powers.push (last * b)))
         #[1]
     let active ←
       (Array.range d).foldlM
@@ -152,20 +156,31 @@ def pseudoDivModM {m : Type u → Type v} [Monad m] [One R] [Add R] [Sub R] [Mul
           let correction ←
             (Array.range (i - first)).foldlM
               (fun acc offset => do
-                tick
                 let j := first + offset
-                let scaled := active.getD j 0 * powers.getD (i - 1 - j) 0
+                let a := active.getD j 0
+                let p := powers.getD (i - 1 - j) 0
+                MonadCharge.charge (Weigh.weigh a * Weigh.weigh p)
                 tick
-                pure (acc + scaled * g.coeff (m + j - i)))
+                let scaled := a * p
+                let c := g.coeff (m + j - i)
+                MonadCharge.charge (Weigh.weigh scaled * Weigh.weigh c)
+                tick
+                pure (acc + scaled * c))
               0
+          let p := powers.getD i 0
+          let c := f.coeff (n - i)
+          MonadCharge.charge (Weigh.weigh p * Weigh.weigh c)
           tick
-          pure (active.push (powers.getD i 0 * f.coeff (n - i) - correction)))
+          pure (active.push (p * c - correction)))
         #[]
     let quotient ←
       (Array.range d).foldlM
         (fun coeffs k => do
+          let a := active.getD (d - 1 - k) 0
+          let p := powers.getD k 0
+          MonadCharge.charge (Weigh.weigh a * Weigh.weigh p)
           tick
-          pure (coeffs.push (active.getD (d - 1 - k) 0 * powers.getD k 0)))
+          pure (coeffs.push (a * p)))
         #[]
     let remainder ←
       (Array.range m).foldlM
@@ -173,15 +188,21 @@ def pseudoDivModM {m : Type u → Type v} [Monad m] [One R] [Add R] [Sub R] [Mul
           let correction ←
             (Array.range (min (t + 1) d)).foldlM
               (fun acc k => do
+                let a := quotient.getD k 0
+                let c := g.coeff (t - k)
+                MonadCharge.charge (Weigh.weigh a * Weigh.weigh c)
                 tick
-                pure (acc + quotient.getD k 0 * g.coeff (t - k)))
+                pure (acc + a * c))
               0
+          let p := powers.getD d 0
+          let c := f.coeff t
+          MonadCharge.charge (Weigh.weigh p * Weigh.weigh c)
           tick
-          pure (coeffs.push (powers.getD d 0 * f.coeff t - correction)))
+          pure (coeffs.push (p * c - correction)))
         #[]
     return (ofCoeffs quotient, ofCoeffs remainder)
 
-theorem pseudoDivModM_pure [One R] [Add R] [Sub R] [Mul R] (f g : DensePoly R) :
+theorem pseudoDivModM_pure [Weigh R] [One R] [Add R] [Sub R] [Mul R] (f g : DensePoly R) :
     Id.run (pseudoDivModM (pure PUnit.unit) f g) = pseudoDivMod f g := by
   rfl
 
