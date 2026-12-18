@@ -49,7 +49,8 @@ structure Options where
   the coefficient degrees that primitivity certification expands (`Projection.build`). -/
   certified : Option Nat := none
   /-- The limit of the projection guard on the dense coefficients of each raw projection
-  polynomial (`projectionName`, `Projection.buildFromM`). -/
+  polynomial (`projectionName`, `Projection.buildFromM`), and of each projection member that
+  certificate export recomputes (`Cert.proveM`). -/
   projectionSize : Nat := projectionLimit
   /-- How to raise `projectionSize`, quoted in the decline. -/
   projectionRemedy : String := "a larger `Options.projectionSize` raises it"

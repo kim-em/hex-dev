@@ -18,6 +18,10 @@ Covered operations:
   `Hex.CAD.Cert.mcProjection`, `Hex.CAD.Cert.lzProjection`.
 
 Covered properties:
+- a recomputed projection member past `Budget.projectionSize` fails the export with the
+  projection-coefficients decline, and one at the limit exports, under Collins' and
+  McCallum's projections and through `refutationAuto`'s Collins rerun, and `Cert.refutation`
+  fails on one;
 - refutations exported from searches under both `Budget.characterization`s
   check, over one, two and three variables; `refutationAuto` exports them with
   McCallum's projection, with product identities below `x₀`, and falls back to
@@ -779,3 +783,81 @@ private def exchange : Covering.Cover → Covering.Cover
     ok circleParabola cert && !chain.isEmpty && (splits children).length ≥ 2 &&
       rejects circleParabola (nested stripCover cert) && rejects circleParabola (exchange cert)
 
+
+/-! # The projection-coefficients guard in export -/
+
+-- Covering export recomputes the projections of the required families and checks each member
+-- against the budget's `projectionSize` before it factors it. The search here uses the default
+-- limit; only the export's limit is small, so the decline is the export's. Each pair is the
+-- largest export member's size `M` minus one, which declines, and `M`, which exports.
+
+private def termsPoly {N : Nat} (ts : List (List Nat × Int)) : RealFormula.Poly N :=
+  MvPoly.ofTerms (ts.filterMap fun (e, c) =>
+    if h : e.toArray.size = N then some (⟨e.toArray, h⟩, c) else none)
+
+/-- `x - z^4 = 0 ∧ y - x^5 = 0 ∧ y + 1 ≤ 0` over `(z, y, x)`, which has no real solution. -/
+private def chain45 : QF 3 :=
+  .and (.atom ⟨termsPoly [([0, 0, 1], 1), ([4, 0, 0], -1)], .eq⟩)
+    (.and (.atom ⟨termsPoly [([0, 1, 0], 1), ([0, 0, 5], -1)], .eq⟩)
+      (.atom ⟨termsPoly [([0, 1, 0], 1), ([0, 0, 0], 1)], .le⟩))
+
+/-- `y^3 = 2 ∧ y = x^3 ∧ x < 0` over `(x, y)`, which has no real solution; McCallum's
+projection accepts its required families. -/
+private def eis3 : QF 2 :=
+  .and (.atom ⟨termsPoly [([0, 3], 1), ([0, 0], -2)], .eq⟩)
+    (.and (.atom ⟨termsPoly [([0, 1], 1), ([3, 0], -1)], .eq⟩) (.atom ⟨termsPoly [([1, 0], 1)], .lt⟩))
+
+/-- The export of the search's covering of `φ` under `op`, or with `refutationAuto` when `op` is
+`none`, with the projection limit `limit`: the exported operator, or the export's error. -/
+private def exportAt {N : Nat} (φ : QF N) (op : Option Covering.Operator) (limit : Nat) : String :=
+  match search φ with
+  | .unsat t =>
+    let budget : Budget := { projectionSize := limit }
+    match op with
+    | some op => match Covering.refutation φ t budget op with
+      | .ok _ => "exported"
+      | .error e => e
+    | none => match Covering.refutationAuto φ t budget with
+      | .ok (op, _) => s!"exported under {repr op}"
+      | .error e => e
+  | _ => "not refuted"
+
+/--
+info: "projection coefficients (uninterruptible-evaluation guard) exceeded: limit 20, requested 21; a larger `Budget.projectionSize` raises it"
+-/
+#guard_msgs in
+#eval exportAt chain45 (some .collins) 20
+
+/-- info: "exported" -/
+#guard_msgs in
+#eval exportAt chain45 (some .collins) 21
+
+/--
+info: "projection coefficients (uninterruptible-evaluation guard) exceeded: limit 9, requested 10; a larger `Budget.projectionSize` raises it"
+-/
+#guard_msgs in
+#eval exportAt eis3 (some .mcCallum) 9
+
+/-- info: "exported" -/
+#guard_msgs in
+#eval exportAt eis3 (some .mcCallum) 10
+
+-- `refutationAuto` reruns a declined McCallum export under Collins' operator, whose export
+-- declines too.
+/--
+info: "refutation export failed: projection coefficients (uninterruptible-evaluation guard) exceeded: limit 9, requested 10; a larger `Budget.projectionSize` raises it"
+-/
+#guard_msgs in
+#eval exportAt eis3 none 9
+
+/-- info: "exported under Hex.Coverings.Covering.Operator.mcCallum" -/
+#guard_msgs in
+#eval exportAt eis3 none 10
+
+-- `Cert.refutation`, which exports the Collins projection of each whole family of a `.full`
+-- search, fails the export on a projection member past the limit and exports at the default
+-- limit.
+#guard match search chain45 { characterization := .full } with
+  | .unsat t => (Cert.refutation chain45 t { projectionSize := 1 }).isNone &&
+      (Cert.refutation chain45 t).isSome
+  | _ => false
