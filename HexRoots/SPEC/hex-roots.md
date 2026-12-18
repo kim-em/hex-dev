@@ -650,7 +650,8 @@ The chain runs from `ZPoly.isolateComplexRootsM?` through `ZPoly.isolateWithM?`,
 `Seed.atomsM?`, `exactAtomsM?`, `isolateAllM?` and `isolateLoopM` to the round
 steps (`IsolationLoop.attemptsM`, `nextM`, `finishAtomsM?`). It then reaches the
 refinement loop (`refineLoopM`, `refineAtomM?`) and the `T₀` discard
-(`rootFreeM`, `coarseRootFreeM`). Ticks fall between components of a
+(`rootFreeM`, `coarseRootFreeM`, which computes its Taylor shift through
+`taylorM`). Ticks fall between components of a
 certification round, before each child's `T₀` test, before each Graeffe level,
 and before each output coefficient of a Graeffe step (`graeffeM`).
 `Component.certifyM?` computes the component's Taylor shift through
@@ -662,14 +663,20 @@ comparisons (`TaylorShift.witnessCheckM`, through `pelletAtM`) tick before each
 term of the comparison sum. `certifyAtomM?`
 computes the Taylor shift through `taylorM`, which ticks before each
 synthetic-division pass. It also decides the soft Pellet witness through
-`TaylorShift.softWitnessCheckM`, which ticks before each Taylor ball, each
-working precision, each Graeffe level and each term of a Pellet comparison.
+`TaylorShift.softWitnessCheckM`, which ticks before each working precision,
+each Graeffe level and each term of a Pellet comparison, and before each Taylor
+ball when the balls are built from `p` (`taylorBallsM`); balls rounded from an
+already computed shift are built after a single tick.
 
 Each of the following runs to completion with no tick inside it:
 - one Newton–Kantorovich witness check (`TaylorShift.nkWitnessCheck`);
-- `refineFastAtom?`;
-- the deep-square soft and exact `T₀` tests;
-- the computation of one coefficient of one Taylor ball.
+- `refineFastAtom?`, a fuelled loop of pure certification rounds;
+- the deep-square soft and exact `T₀` tests, and the exact `T₀` test of a
+  coarse square of a polynomial with fewer than `coarseSoftSize` coefficients;
+- the computation of one coefficient of one Taylor ball;
+- the Float seeding (`Seed.approx`, `Seed.work?`) before the seeded run;
+- the regluing of a round's surviving squares (`glueCovered`) and the round's
+  pairwise disjointness guards.
 
 ### Floating-point seeding
 

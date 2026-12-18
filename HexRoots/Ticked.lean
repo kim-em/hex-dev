@@ -176,23 +176,6 @@ variable {m : Type → Type} [Monad m]
     let r ← coarseGraeffeLoopM tick 64 (graeffeRounds p.natDegree) balls softSqrt2Lo softSqrt2Hi
     pure ⟨r.1, by simp [h, r.2, balls]⟩
 
-/-- `coarseRootFree` with ticks around the Taylor shift and before each Graeffe level. -/
-@[expose] def coarseRootFreeM (tick : m Unit) (p : ZPoly) (s : DyadicSquare) :
-    m {b : Bool // b = coarseRootFree p s} := do
-  let r ← coarseRootFreeAtM tick p s (taylor p s.center)
-  pure ⟨r.1, by rw [coarseRootFree]; exact r.2⟩
-
-/-- `rootFree`, with the coarse discard through `coarseRootFreeM`. The soft and exact tests
-of deep squares run between two ticks. -/
-@[expose] def rootFreeM (tick : m Unit) (p : ZPoly) (s : DyadicSquare) :
-    m {b : Bool // b = rootFree p s} :=
-  if h : s.prec < 32 then
-    if hc : coarseSoftSize ≤ p.size then do
-      let r ← coarseRootFreeM tick p s
-      pure ⟨r.1, by rw [rootFree, ite_eq_left h, ite_eq_left hc]; exact r.2⟩
-    else pure ⟨rootFree p s, rfl⟩
-  else pure ⟨rootFree p s, rfl⟩
-
 namespace Ticked
 
 /-- `l.foldl f b` with `tick` before each element. -/
@@ -222,6 +205,25 @@ synthetic-division pass. -/
     m {s : TaylorShift p center // s = TaylorShift.compute p center} := do
   let r ← taylorM tick p center
   pure ⟨⟨r.1, r.2⟩, Subsingleton.elim _ _⟩
+
+/-- `coarseRootFree` through `taylorM`, with a tick before each Graeffe level. -/
+@[expose] def coarseRootFreeM (tick : m Unit) (p : ZPoly) (s : DyadicSquare) :
+    m {b : Bool // b = coarseRootFree p s} := do
+  let ⟨cs, hcs⟩ ← taylorM tick p s.center
+  tick
+  let r ← coarseRootFreeAtM tick p s cs
+  pure ⟨r.1, by subst hcs; rw [coarseRootFree]; exact r.2⟩
+
+/-- `rootFree`, with the coarse discard through `coarseRootFreeM`. The soft and exact tests
+of deep squares run between two ticks. -/
+@[expose] def rootFreeM (tick : m Unit) (p : ZPoly) (s : DyadicSquare) :
+    m {b : Bool // b = rootFree p s} :=
+  if h : s.prec < 32 then
+    if hc : coarseSoftSize ≤ p.size then do
+      let r ← coarseRootFreeM tick p s
+      pure ⟨r.1, by rw [rootFree, ite_eq_left h, ite_eq_left hc]; exact r.2⟩
+    else pure ⟨rootFree p s, rfl⟩
+  else pure ⟨rootFree p s, rfl⟩
 
 /-- `softPelletAt` with `tick` before each coefficient's term of the comparison sum. -/
 @[expose] def softPelletAtM (tick : m Unit) (cs : Array CoeffBall) (k : Nat) (rlo rhi : Dyadic) :
@@ -609,8 +611,7 @@ theorem certifyPelletListShift?_soft {p : ZPoly} {c : Component}
 
 /-- The Pellet counts `certify?` tries: `candidateK` first, then every other `k ≤ deg p`. -/
 @[expose] def wideKs (p : ZPoly) (c : Component) : List Nat :=
-  (#[(wideOf c).candidateK] ++
-    ((Array.range (p.natDegree + 1)).filter (· != (wideOf c).candidateK))).toList
+  (#[c.candidateK] ++ ((Array.range (p.natDegree + 1)).filter (· != c.candidateK))).toList
 
 /-- The Pellet half of `certify?` on a supplied shift at the component's enclosing centre. -/
 @[expose] def certifyWide? (p : ZPoly) (c : Component)
