@@ -2,5 +2,5 @@
   "path": "HexBasic/Float.lean",
   "baseline_blob": null,
   "current_blob": "e3720ad5e9e35f62986847e4d2686003aa3c1eb7",
-  "reason": "New module defining `Float.ofLargeNat` and `Float.ofLargeInt`, which return the core `Float.ofNat` / `Float.ofInt` result bit for bit (they return the infinity directly for magnitudes of at least 2^1024, which the core conversion also rounds to an infinity). On the factorization path its only caller is `HexLLL.ExternalReducer.ratToFloat` (see that file's exemption)."
+  "reason": "New module defining `Float.ofLargeNat` and `Float.ofLargeInt`, which return the core `Float.ofNat` / `Float.ofInt` result bit for bit (they return the infinity directly for magnitudes of at least 2^1024, which the core conversion also rounds to an infinity). Its callers are in HexVirtualSubst, HexRealTactic and HexRoots; nothing on the factorization path calls it, so the measured code is unchanged."
 }

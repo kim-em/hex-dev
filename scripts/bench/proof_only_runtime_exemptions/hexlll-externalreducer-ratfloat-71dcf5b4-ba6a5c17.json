@@ -1,6 +1,0 @@
-{
-  "path": "HexLLL/ExternalReducer.lean",
-  "baseline_blob": "71dcf5b4618c783188442356c1325384cad748ee",
-  "current_blob": "ba6a5c1797615080a1cd6b9884e26ceef9a0a372",
-  "reason": "`ratToFloat` now converts with `Float.ofLargeInt` / `Float.ofLargeNat`, which give the same bits as `Float.ofInt` / `Float.ofNat`, plus an import of HexBasic.Float. It is called twice per external-reducer call, on the fixed design constants `requestedDelta δ` and `requestedEta`, small rationals far below 2^1024, where the new functions do one `Nat.log2` of a one-limb number and then the same core call. The values passed to the reducer, and so its output and the factorization's work, are unchanged; the added cost is two `Nat.log2` calls per reducer call."
-}
