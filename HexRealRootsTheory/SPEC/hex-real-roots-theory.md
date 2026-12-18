@@ -693,10 +693,10 @@ The foundation is imported through
 provide the finite, right-unbounded, left-unbounded, and whole-field identities.
 They assume `[Field R] [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R]`,
 a signed remainder sequence and a Tarski seed; the finite identity also needs
-nonvanishing at both endpoints, while the half-line identities use one-sided
+`a < b` and nonvanishing at both endpoints, while the half-line identities use one-sided
 variations at their finite endpoint. Repeated roots are allowed and the sums
-run over distinct roots. `IsTarskiSeed` states that the negated second chain
-entry is a remainder of `F * P′` modulo `P` up to positive scaling, so initial
+run over distinct roots. `IsTarskiSeed` states `u*(F*P′) = A*P + v*S₁` for the
+second entry `S₁` and some `u,v > 0`, with no degree bound on `S₁`, so initial
 reduction modulo `P` is supported. No coprimality hypothesis is imposed.
 
 Hex proves the passage from its checked positive-scaled recurrence identities
