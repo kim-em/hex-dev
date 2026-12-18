@@ -121,9 +121,12 @@ the pivot block `B`, so `det B` is nonzero over `ℤ`. It checks the upper bound
 as exact integer identities: `denom` times each non-pivot row is the
 combination of the pivot rows with coefficients `z`. It uses only structural
 recursion on lists of numbers. {name Hex.Matrix.rankWitness}`rankWitness`
-tries a fixed list of three moduli in turn and returns an error if the pivot
-block is singular modulo each of them; this is rare but possible, for
-instance for a `1 × 1` matrix whose entry is the product of the three moduli.
+tries a fixed list of three moduli in turn. It eliminates the pivot block
+modulo each without pivoting, so it moves on as soon as a leading principal
+minor of the block is not a unit, and returns an error if that happens for
+all three. This is rare but possible even for an invertible block: with `P`
+the product of the three moduli, `[[P, 1], [1, 0]]` has determinant `-1`,
+but its first leading minor `P` vanishes modulo each.
 The `rank` tactic below uses it, and
 {name HexMatrixTheory.rank_eq_of_checkList}`rank_eq_of_checkList` proves a
 passing witness sound.
@@ -321,9 +324,11 @@ The `rank` tactic targets `M.rank = r`, `r = M.rank`, `M.rank ≤ r` and
 `Matrix.of ![…]`, `fun i j => …` or `Matrix.ofArray`, possibly behind
 definitions, whose entries are closed integer or rational expressions that
 evaluate to numerals. It produces a {name Hex.Matrix.RankWitness}`RankWitness`
-at elaboration time, after scaling rational rows to integer rows, and closes
-a true goal whenever that production succeeds; when it fails, the tactic
-declines. By default
+at elaboration time, after scaling rational rows to integer rows. The kernel
+must then identify the literal's entries with their evaluated numerals and
+decide the comparison with `r`, so a true goal is closed when witness
+production succeeds, the entries reduce to those numerals in the kernel, and
+the comparison is kernel-decidable. Otherwise the tactic declines. By default
 the kernel evaluates the packed checker `checkRankListPacked`, which computes
 dot products on Kronecker-packed rows (one packed multiplication for each
 modular dot product, four for each signed integer one), and derives
@@ -356,11 +361,12 @@ rational coordinates; the handler first clears denominators row by row, which
 does not change the rank. The witness is a
 {name Hex.Matrix.PolyWitness}`PolyWitness`, checked by
 {name Hex.Matrix.checkRankPoly}`checkRankPoly`. The lower-bound check works
-modulo `f` and an integer modulus: the pivot block times the stored matrix is
+modulo `f` and an integer modulus, after checking that the leading
+coefficient of `f` is a unit modulo that modulus, which keeps the modular
+quotient nontrivial even when `f` is not monic: the pivot block times the stored matrix is
 lower triangular with unit diagonal in that modular quotient. The upper-bound
 check works modulo `f` alone: for each entry `a` of a non-pivot row it verifies
-`denom * a = dot z p + f * q` as an exact identity of integer coefficient
-lists, where `z` are the row's coefficients, `p` the matching column of the
+`denom * a = dot z p + f * q` as an exact polynomial identity over `ℤ`, where `z` are the row's coefficients, `p` the matching column of the
 pivot rows and `q` a stored quotient. A relation that holds only modulo an
 integer would not bound the rank in characteristic zero.
 {name HexMatrixTheory.PolyWitness.rank_eq_of_check}`rank_eq_of_check` turns a
