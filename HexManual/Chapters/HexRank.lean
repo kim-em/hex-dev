@@ -181,8 +181,9 @@ tag := "hex-rank-carriers"
 The generic entry points take the exact quotient as an argument; on every
 carrier below it is `Hex.exactDiv`, and the carrier decides which instance
 supplies it. Over `Rat` it divides. Over `ZMod64 p` it divides once
-`HexPolyFp.PrimeField` (or `HexModArith.Field`) is imported and `p` has a
-`ZMod64.PrimeModulus` instance. Over `DensePoly F` for a field `F`, and over
+`HexPolyFp.PrimeField` (or `HexModArith.Field`) is imported and `p` has both
+a `ZMod64.Bounds` instance (`0 < p < 2^31`) and a `ZMod64.PrimeModulus`
+instance. Over `DensePoly F` for a field `F`, and over
 `ZPoly`, it is exact polynomial division from `HexResultant.ExactDiv`. Over
 `MvPoly` it is exact multivariate division from `HexMvGcd.Divide`.
 
@@ -312,12 +313,16 @@ of rank `1`.
 The `rank` tactic closes `M.rank = r`, `r = M.rank`, `M.rank ≤ r` and
 `r ≤ M.rank` (with `≥` for the mirror images) for a closed natural number
 `r` and a closed `Fin`-indexed Mathlib matrix literal, written `!![…]`,
-`Matrix.of ![…]`, `fun i j => …` or `Matrix.ofArray`, whose entries are
-closed integer or rational numerals. It produces a
-{name Hex.Matrix.RankWitness}`RankWitness` at elaboration time; the kernel
-replays {name Hex.Matrix.checkRankList}`checkRankList`, and
+`Matrix.of ![…]`, `fun i j => …` or `Matrix.ofArray`, possibly behind
+definitions, whose entries are closed integer or rational expressions that
+evaluate to numerals. It produces a {name Hex.Matrix.RankWitness}`RankWitness`
+at elaboration time, after scaling rational rows to integer rows. By default
+the kernel evaluates the packed checker `checkRankListPacked`, whose dot
+products use one multiplication on Kronecker-packed rows, and derives
+{name Hex.Matrix.checkRankList}`checkRankList` from it; `rank -packing`
+evaluates `checkRankList` directly. Either way
 {name HexMatrixTheory.rank_eq_of_checkList}`rank_eq_of_checkList` gives the
-rank. Rational rows are first scaled to integer rows.
+rank.
 
 ```lean
 example :
@@ -332,23 +337,31 @@ an `IsDomain` instance, such as the Gaussian integers. Importing
 import, adds matrices over a number field `PolyQuot p x` or `QAdjoin a`. The
 defining polynomial must carry a checked irreducibility instance and reduce to
 literal coefficients; for a `QAdjoin` presentation that does not reduce, build
-the number with `AlgebraicNumber.ofNormalized`. Open
-`Hex.PolyQuot.QAdjoinField` for the scoped field instances.
+the number with `AlgebraicNumber.ofNormalized`. The field instances are
+scoped: write `open scoped Hex.PolyQuot.QAdjoinField`.
 
-On these carriers an entry is an integer polynomial in a generator `x` with
-defining polynomial `f`, and the witness is a
+On these carriers the checker sees each row as integer polynomials in a
+generator `x` with defining polynomial `f`. Number-field entries may have
+rational coordinates; the handler first clears denominators row by row, which
+does not change the rank. The witness is a
 {name Hex.Matrix.PolyWitness}`PolyWitness`, checked by
 {name Hex.Matrix.checkRankPoly}`checkRankPoly`. The lower-bound check works
 modulo `f` and an integer modulus: the pivot block times the stored matrix is
 lower triangular with unit diagonal in that modular quotient. The upper-bound
-check works modulo `f` alone: `denom` times each non-pivot row equals a
-combination of the pivot rows as an exact identity of integer coefficients. A
-relation that holds only modulo an integer would not bound the rank in
-characteristic zero.
+check works modulo `f` alone: for each entry `a` of a non-pivot row it verifies
+`denom * a = dot z p + f * q` as an exact identity of integer coefficient
+lists, where `z` are the row's coefficients, `p` the matching column of the
+pivot rows and `q` a stored quotient. A relation that holds only modulo an
+integer would not bound the rank in characteristic zero.
 {name HexMatrixTheory.PolyWitness.rank_eq_of_check}`rank_eq_of_check` turns a
 passing check into the rank over a characteristic-zero domain containing a
-root `x` of `f`, given a homomorphism to a nontrivial ring in which the
-modulus vanishes. The kernel replays the check.
+root `x` of `f`, given a homomorphism to a nontrivial commutative ring in which
+the modulus vanishes. For the quadratic carrier that domain is `Zsqrtd d`
+itself. A number field has no homomorphism to a ring of positive
+characteristic, so the number-field handler applies the theorem to the
+integral quotient `ℤ[X]/(f)` and transfers the rank to the field along its
+injective embedding, which irreducibility and primitivity of `f` provide. The
+kernel replays the check.
 
 ```lean
 example :
