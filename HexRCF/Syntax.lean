@@ -101,6 +101,7 @@ def Formula.polysAux : Formula → List ZPoly → List ZPoly
   | .not φ, acc => φ.polysAux acc
   | .and φ ψ, acc | .or φ ψ, acc | .imp φ ψ, acc => φ.polysAux (ψ.polysAux acc)
 
+/-- The accumulator walk appends `Formula.polys` to its accumulator. -/
 theorem Formula.polysAux_eq (φ : Formula) (acc : List ZPoly) :
     φ.polysAux acc = φ.polys ++ acc := by
   induction φ generalizing acc <;> simp [polysAux, polys, *]
@@ -108,6 +109,7 @@ theorem Formula.polysAux_eq (φ : Formula) (acc : List ZPoly) :
 /-- `Formula.polys` by `Formula.polysAux`, which compiled code runs. -/
 def Formula.polysTR (φ : Formula) : List ZPoly := φ.polysAux []
 
+/-- Compiled code computes `Formula.polys` by `Formula.polysTR`. -/
 @[csimp] theorem Formula.polys_eq_polysTR : @Formula.polys = @Formula.polysTR := by
   funext φ
   simp [polysTR, polysAux_eq]
