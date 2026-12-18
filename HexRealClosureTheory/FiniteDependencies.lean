@@ -140,11 +140,12 @@ private def Level.scalars (level : Level) (type : Expr) : MetaM (Option (Array E
 
 /-- Lower a reached operation, replay or scalar law to its exact predecessor
 premises. The result is dependency data only: it asserts no arithmetic or
-sign equation for either local reader and supplies no proof. A scalar cast is
-lowered only through the owner's `Element` cast or literal instance, compared at
-instance transparency; its premises use the predecessor `NatCast`, `Zero` and
-`DecidableEq` stored in the context type. A cast through any other dictionary,
-local or global, is unresolved. -/
+sign equation for either local reader and supplies no proof. A value
+definitionally equal to the owner's zero or unit lowers as that constant first.
+Otherwise a scalar cast is lowered only through the owner's `Element` cast or
+literal instance, compared at instance transparency; its premises use the
+predecessor `NatCast`, `Zero` and `DecidableEq` stored in the context type. A
+cast through any other dictionary, local or global, is unresolved. -/
 def Level.lower (level : Level) (leaf : Leaf) : MetaM (Option (Array Expr)) := leaf.withContext do
   if let some result ← level.operations leaf.type then return some result
   if let some result ← level.replays leaf.type then return some result

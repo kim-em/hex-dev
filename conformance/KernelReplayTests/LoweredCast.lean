@@ -10,7 +10,7 @@ import HexRealClosureTheory.FiniteDependencies
 /-!
 # Natural-number casts in `Level.lower`
 
-`FiniteData.Level.lower` lowers a cast only when its instance is the carrier's global one. A
+`FiniteData.Level.lower` lowers a cast only through the owner's own `Element` instance. A
 `Nat.cast`, `NatCast.natCast` or `OfNat.ofNat` through a different dictionary on the stored
 carrier, including a local or higher-priority global instance, stays unresolved, also from an
 ordinary file.
