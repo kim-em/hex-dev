@@ -462,26 +462,37 @@ partial def Cover.canonical (k : Nat) : Cover → Bool
       | .conflict .. => true
       | .split _ _ _ c => c.canonical (k + 1)
 
+/-- The reason `why` that Collins' certificate failed, followed on a second line by the reason
+`mc` that McCallum's was not used, unless the two are the same. -/
+def fallbackReason (why mc : String) : String :=
+  if why == mc then why else s!"{why}\nMcCallum's projection was not used: {mc}"
+
 /-- Export a refutation certificate from a covering of `x₀` and check it with
-`checkRefutationWith`: with McCallum's projection if it is exported and accepted, and otherwise
-with Collins'. Runs `tick` through both exports and both checks (`checkRefutationWithM`).
-Returns the operator with the certificate, or why Collins' export failed. A certificate with a
-witness whose point is not `Kron.pointFor`'s (`Cover.canonical`) is declined
-(`Hex.CAD.Cert.nonCanonical`) before it is checked, so that a wide point is never evaluated. -/
+`checkRefutationWith`: with McCallum's projection if it is exported and accepted, and with
+Collins' when McCallum's export fails or its check rejects it. Runs `tick` through both exports and both checks (`checkRefutationWithM`).
+Returns the operator with the certificate, or why it declined. A certificate with a witness
+whose point is not `Kron.pointFor`'s (`Cover.canonical`) is declined (`Hex.CAD.Cert.nonCanonical`)
+before it is checked, so that a wide point is never evaluated; a McCallum certificate declined so
+is not retried with Collins'. When Collins' certificate fails, the decline also says why
+McCallum's was not used (`fallbackReason`). -/
 def refutationAutoM {m : Type → Type} [Monad m] (tick : m Unit) (φ : QF n)
     (cover : List (Tree n)) (budget : Budget := {}) :
     m (Except String (Operator × RefutationCert)) := do
   let declined := s!"exported refutation declined: {Hex.CAD.Cert.nonCanonical}"
-  if let .ok cert ← (refutationM tick φ cover budget .mcCallum).run then
+  let mut mc := ""
+  match ← (refutationM tick φ cover budget .mcCallum).run with
+  | .ok cert =>
     if !cert.canonical 0 then return .error declined
     if ← checkRefutationWithM tick .mcCallum n φ.kernelBody cert then
       return .ok (.mcCallum, cert)
+    mc := "its certificate was rejected"
+  | .error e => mc := s!"refutation export failed: {e}"
   match ← (refutationM tick φ cover budget).run with
   | .ok cert =>
-    if !cert.canonical 0 then return .error declined
+    if !cert.canonical 0 then return .error (fallbackReason declined mc)
     return if ← checkRefutationWithM tick .collins n φ.kernelBody cert then .ok (.collins, cert)
-      else .error "exported refutation rejected"
-  | .error e => return .error s!"refutation export failed: {e}"
+      else .error (fallbackReason "internal error: exported refutation rejected" mc)
+  | .error e => return .error (fallbackReason s!"refutation export failed: {e}" mc)
 
 /-- `refutationAutoM` without ticks. -/
 def refutationAuto (φ : QF n) (cover : List (Tree n)) (budget : Budget := {}) :

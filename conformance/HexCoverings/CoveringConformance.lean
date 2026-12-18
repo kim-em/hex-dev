@@ -399,6 +399,29 @@ private partial def hasReq : Covering.Cover → Bool
     verdict nullified cert .mcCallum == some false
   | _ => false
 
+-- A covering of `nullified` does not refute `x z + y ≤ 0 ∧ x = 0 ∧ y = 0 ∧ z < 1`, which holds
+-- at the origin: both exported certificates are rejected, an internal error that also says why
+-- McCallum's projection was not used.
+/--
+info: internal error: exported refutation rejected
+McCallum's projection was not used: its certificate was rejected
+-/
+#guard_msgs in
+#eval match search nullified with
+  | .unsat t =>
+    let φ : QF 3 := .and (.atom ⟨plane, .le⟩)
+      (.and (.atom ⟨x3, .eq⟩) (.and (.atom ⟨y3, .eq⟩) (.atom ⟨z3 - c3 1, .lt⟩)))
+    match Covering.refutationAuto φ t with
+    | .ok _ => IO.println "accepted"
+    | .error e => IO.println e
+  | _ => IO.println "not refuted"
+
+-- McCallum's reason follows Collins' on a second line, unless the two are the same.
+#guard Covering.fallbackReason "refutation export failed: a" "its certificate was rejected" ==
+    "refutation export failed: a\nMcCallum's projection was not used: its certificate was rejected"
+#guard Covering.fallbackReason "refutation export failed: a" "refutation export failed: a" ==
+    "refutation export failed: a"
+
 /-- Drop the chain certificates of every covering. -/
 private partial def dropCerts : Covering.Cover → Covering.Cover
   | .mk fam req chain children assign _ =>

@@ -332,9 +332,10 @@ def requiredProjectionImpl (k : Nat) (fam : List KPoly) (fams : List (List Nat))
 
 /-- McCallum's projection of a required family `[q]` or `[q, d]` of a covering of level
 `k + 1` (`Hex.CAD.Cert.mcProjection`), with the chain certificates `rc`, as kernel lists in `k`
-variables, or `none` when it is refused. A family with an index outside `fam` has no members. -/
-def mcProjectionOf (k : Nat) (fam : List KPoly) (F : List Nat) (rc : Hex.CAD.Cert.ResCerts := {}) :
-    Option (List KPoly) :=
+variables, or `none` when it is refused. A family with an index outside `fam` has no members.
+The family is a list or an array. -/
+def mcProjectionOf {C : Type} {valid : C → Nat → Prop} [GetElem? C Nat KPoly valid] (k : Nat)
+    (fam : C) (F : List Nat) (rc : Hex.CAD.Cert.ResCerts := {}) : Option (List KPoly) :=
   match F with
   | [q] => match fam[q]? with
     | some f => Hex.CAD.Cert.mcProjection k [f] rc
@@ -361,33 +362,21 @@ def requiredMcProjection (k : Nat) (fam : List KPoly) (fams : List (List Nat))
     (certs : List Hex.CAD.Cert.ResCerts := []) : Option (List KPoly) :=
   (mcProjections k fam fams certs).map fun qss => qss.flatten.eraseDups
 
-/-- `mcProjectionOf` with the family as an array. -/
-def mcProjectionOfArr (k : Nat) (fam : Array KPoly) (F : List Nat)
-    (rc : Hex.CAD.Cert.ResCerts := {}) : Option (List KPoly) :=
-  match F with
-  | [q] => match fam[q]? with
-    | some f => Hex.CAD.Cert.mcProjection k [f] rc
-    | none => some []
-  | [q, d] => match fam[q]?, fam[d]? with
-    | some f, some g => Hex.CAD.Cert.mcProjection k [f, g] rc
-    | _, _ => some []
-  | _ => some []
-
-theorem mcProjectionOfArr_toArray (k : Nat) (fam : List KPoly) (F : List Nat)
+theorem mcProjectionOf_toArray (k : Nat) (fam : List KPoly) (F : List Nat)
     (rc : Hex.CAD.Cert.ResCerts) :
-    mcProjectionOfArr k fam.toArray F rc = mcProjectionOf k fam F rc := by
+    mcProjectionOf k fam.toArray F rc = mcProjectionOf k fam F rc := by
   match F with
   | [] => rfl
-  | [q] => simp [mcProjectionOfArr, mcProjectionOf]
-  | [q, d] => simp [mcProjectionOfArr, mcProjectionOf]
+  | [q] => simp [mcProjectionOf]
+  | [q, d] => simp [mcProjectionOf]
   | _ :: _ :: _ :: _ => rfl
 
-/-- `mcProjections` with the family as an array (`mcProjectionOfArr`). -/
+/-- `mcProjections` with the family as an array. -/
 def mcProjectionsArr (k : Nat) (fam : Array KPoly) :
     List (List Nat) → List Hex.CAD.Cert.ResCerts → Option (List (List KPoly))
   | [], _ => some []
   | F :: fams, certs => do
-    let qs ← mcProjectionOfArr k fam F (certs.headD {})
+    let qs ← mcProjectionOf k fam F (certs.headD {})
     return qs :: (← mcProjectionsArr k fam fams certs.tail)
 
 theorem mcProjectionsArr_toArray (k : Nat) (fam : List KPoly) :
@@ -395,7 +384,7 @@ theorem mcProjectionsArr_toArray (k : Nat) (fam : List KPoly) :
       mcProjectionsArr k fam.toArray fams certs = mcProjections k fam fams certs
   | [], _ => rfl
   | F :: fams, certs => by
-    simp only [mcProjectionsArr, mcProjections, mcProjectionOfArr_toArray,
+    simp only [mcProjectionsArr, mcProjections, mcProjectionOf_toArray,
       mcProjectionsArr_toArray k fam fams certs.tail]
 
 /-- `requiredMcProjection` with the family as an array (`mcProjectionsArr`), so that `n`
@@ -465,10 +454,6 @@ def mcCertsM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (family : L
     (List.range k).mapM fun j => Hex.CAD.Cert.primCertsM tick k j (c.filter (!·.isEmpty))
   return some { args := args.toList, prim }
 
-/-- `mcCertsM` without a tick. -/
-def mcCerts (k : Nat) (family : List KPoly) : Option Hex.CAD.Cert.ResCerts :=
-  Id.run (mcCertsM (pure ()) k family)
-
 /-- Chain certificates for McCallum's projection of a required family `[q]` or `[q, d]`
 (`mcCertsM`), as `mcProjectionOf` reads them, or `none` when a large resultant has none. -/
 def famCertsM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List KPoly) :
@@ -480,10 +465,6 @@ def famCertsM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : Lis
     | some f, some g => mcCertsM tick k [f, g]
     | _, _ => pure (some {})
   | _ => pure (some {})
-
-/-- `famCertsM` without a tick. -/
-def famCerts (k : Nat) (fam : List KPoly) (F : List Nat) : Option Hex.CAD.Cert.ResCerts :=
-  Id.run (famCertsM (pure ()) k fam F)
 
 /-- The checked products cover the projection of the required families `fams` of a
 covering of level `k + 1` over `path`. The products are checked above level 0 only: over the

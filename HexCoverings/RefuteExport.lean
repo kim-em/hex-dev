@@ -100,23 +100,6 @@ def divM (m : ZPoly) (p : BPoly) : Option BPoly := do
 
 /-! # Witnesses -/
 
-/-- Sign witness for `F(θ)`, `F ∈ ℤ[t]`. -/
-def valueWitness (s : LiteralSample) (F : ZPoly) : Option SignWitness := do
-  let I ← s.interval?
-  let (q, r) := DensePoly.pseudoDivMod F s.m
-  let scale : Int := if F.size < s.m.size then 1
-    else s.m.leadingCoeff ^ (F.size - s.m.size + 1)
-  let (scale, q, r) := if scale < 0 then (-scale, -q, -r) else (scale, q, r)
-  if r.isZero then
-    return { scale, quotient := q, remainder := r, sign := 0, cert := s.count }
-  if r.size == 1 then
-    return { scale, quotient := q, remainder := r, sign := (r.coeff 0).sign, cert := s.count }
-  let e := Enclose.sign s.m r I
-  if e != 0 then
-    return { scale, quotient := q, remainder := r, sign := e, cert := s.count }
-  let c ← IntTarskiCertificate.certify s.m r I
-  return { scale, quotient := q, remainder := r, sign := c.value, cert := c }
-
 /-- The witness for fields the checker never reads: `Chain.headLead` and `Step.nextLead`
 when the polynomial is `[]`, and the side, sign and point witnesses of a fact whose member
 specializes to zero (`Fact.check` returns before reading them). -/
@@ -243,11 +226,6 @@ def pointOfM {m : Type → Type} [Monad m] (tick : m Unit) (vals : Array RAN)
     return (r.level, r.key,
       ← liftExcept (factOf sample vals r.level r.poly r.roots budget.exportFuel))
   return { sample, facts }
-
-/-- `pointOfM` without a tick. -/
-def pointOf (vals : Array RAN) (reqs : List (Request n)) (budget : Budget) :
-    Except String Point :=
-  Id.run (pointOfM (pure ()) vals reqs budget).run
 
 /-- The requests for the bounds of a path level's cell: member `i` of the level's family, at
 level `j`, with its real roots `roots[i]` over the level's prefix. -/
@@ -435,11 +413,6 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
       | some o => o[i]!
       | none => children.findIdx? fun t => chainIn es i t.info.cell
     return .mk famK proj chain nodes assign
-
-/-- `exportCoverM` without interruption points. -/
-def exportCover (atoms : List (Poly n)) (budget : Budget) (fuel : Nat) (s : Array RAN)
-    (path : List (LevelInfo n)) (children : List (Tree n)) : Option Cover :=
-  Id.run (exportCoverM (pure ()) atoms budget fuel s path children).run
 
 /-- Export a refutation certificate from a covering of `x₀`, running `tick`
 before each sample point, projection member, cell and atom. -/

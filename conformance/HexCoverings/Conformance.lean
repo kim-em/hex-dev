@@ -741,6 +741,14 @@ private def twoCirclesCert : Option ModelCert := match solve twoCircles with
       cert.sample.m.natDegree == 2 && cert.signs.map (·.sign) == [0, 0, 1]
   | none => false
 
+-- A search model that does not satisfy the formula exports, and its certificate is rejected:
+-- `(1/2, -√3/2)` lies on both circles, with `y < 0`.
+/-- info: internal error: exported model rejected -/
+#guard_msgs in
+#eval match certify twoCircles {} (.sat #[half, sqrt3Half[0]!]) with
+  | .unknown r => IO.println r
+  | _ => IO.println "certified"
+
 -- Rational models use `m = t` on `(-1, 1)` with constant coordinates.
 #guard match solve (.and (.atom ⟨x - c 3, .gt⟩) (.atom ⟨y + x, .lt⟩) : QF 2) with
   | .sat cert => cert.sample.m.natDegree == 1 &&
