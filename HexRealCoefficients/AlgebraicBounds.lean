@@ -146,6 +146,7 @@ meta def value? (source : Expr) : MetaM (Option Rat) := do
     return q
   catch error =>
     if error.isInterrupt || error.isRuntime then throw error
+    Core.checkMaxHeartbeats "rcf"
     saved.restore
     return none
 
@@ -168,8 +169,9 @@ meta def nonnegative? (source : Expr) : MetaM Bool := do
 is linear, with a proof of `source = q` for the literal `q`. Transactional like
 `enclose`: successful proof auxiliaries survive, caller metavariables do not
 change, and every failure restores the complete state. An irrational value, or
-any ordinary failure, gives `none`; interruption and resource exhaustion remain
-terminal. -/
+any other ordinary failure, gives `none`; interruption, resource exhaustion, the
+maximum recursion depth, the kernel's included (`Retry.depthTag`), and a failed
+invariant propagate. -/
 meta def rational? (source : Expr) : MetaM (Option (Expr × Expr)) := do
   let saved ← saveState
   let (result, _) ← tryFinally' (withNewMCtxDepth do
@@ -183,7 +185,11 @@ meta def rational? (source : Expr) : MetaM (Option (Expr × Expr)) := do
         q($x = $v) (mkApp proof q((0 : ℝ)))
       return some (rhs, proof)
     catch error =>
-      if error.isInterrupt || error.isRuntime then throw error
+      if error.isInterrupt || error.isRuntime || Hex.RCF.invariant error then throw error
+      Core.checkMaxHeartbeats "rcf"
+      -- The kernel reports deep recursion as an ordinary error.
+      if (← Retry.limit? error) == some Retry.depthTag then
+        Retry.throwDepth (← Retry.namingDepth error.toMessageData)
       return none)
     (fun result => do
       match result with

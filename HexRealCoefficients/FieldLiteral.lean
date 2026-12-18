@@ -210,7 +210,7 @@ compares the list selection with the entry by definitional unfolding, which
 can unfold the entry's own operations first. -/
 meta def finiteEntryEq (ty : Expr) (entries : Array Expr) (fallback : Expr)
     (index : Nat) : MetaM Expr := do
-  unless index < entries.size do throwError "rcf: finite entry index out of range"
+  unless index < entries.size do Hex.RCF.throwInvariant m!"rcf: finite entry index out of range"
   -- `suffixes[i]` is the literal list of the entries from position `i` on.
   let suffixes := entries.foldr (init := #[mkApp (mkConst ``List.nil [Level.zero]) ty])
     fun entry suffixes =>
@@ -239,13 +239,13 @@ meta def proveFinCases (goal : Expr) (proofs : Array Expr) : MetaM Expr := do
   let cases ← Lean.Elab.runTactic' candidate.mvarId!
     (← `(tactic| intro i; fin_cases i))
   unless cases.length == proofs.size do
-    throwError "rcf: finite proof count differs from the source coefficients"
+    Hex.RCF.throwInvariant m!"rcf: finite proof count differs from the source coefficients"
   for index in [:cases.length] do
     let caseGoal := cases[index]!
     let proof := proofs[index]!
     caseGoal.withContext do
       unless ← isDefEq (← inferType proof) (← caseGoal.getType) do
-        throwError "rcf: source proof at index {index} does not match its literal entry\nactual: {← ppExpr (← inferType proof)}\nexpected: {← ppExpr (← caseGoal.getType)}"
+        Hex.RCF.throwInvariant m!"rcf: source proof at index {index} does not match its literal entry\nactual: {← ppExpr (← inferType proof)}\nexpected: {← ppExpr (← caseGoal.getType)}"
       caseGoal.assign proof
   return ← instantiateMVars candidate
 

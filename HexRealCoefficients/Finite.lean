@@ -24,6 +24,9 @@ proofs, and does not call approximation or root search. -/
 namespace Hex.RCF.RealCoefficients.Finite
 
 open Lean Meta Qq Hex.OrderedFn.Oracle
+open Retry (retryTag depthTag taggedWith throwRetry throwDepth depthError limit? namingDepth
+  spent recover tagging replayed)
+open Hex.RCF (throwInvariant)
 
 initialize registerTraceClass `Hex.RCF.Finite
 
@@ -102,16 +105,96 @@ private def transaction (action : MetaM α) : MetaM α := do
 
 /-- Check and close proof auxiliaries while retaining their transitive ordinary
 axiom dependencies. Disable the auxiliary cache: another proof of the same type
-must not validate this candidate. -/
-private def ordinary (proof : Expr) (expected : Expr) : MetaM Expr := do
+must not validate this candidate. With `replay`, a failure of the kernel check fails
+only the provider request (`replayed`); a validation failure stands
+(`Hex.RCF.invariantTag`), even inside `retryable`. -/
+private def ordinary (proof : Expr) (expected : Expr) (replay := false) : MetaM Expr := do
   let proof ← instantiateMVars proof
-  if proof.hasMVar then throwError "rcf: unresolved finite evidence"
+  if proof.hasMVar then throwInvariant "rcf: unresolved finite evidence"
   unless ← withNewMCtxDepth (isDefEq (← inferType proof) expected) do
-    throwError "rcf: finite evidence proves the wrong proposition"
+    throwInvariant "rcf: finite evidence proves the wrong proposition"
   Hex.RCF.checkAxioms `Hex.RCF.RealCoefficients.Finite proof
-  if (← getEnv).hasUnsafe proof then throwError "rcf: unsafe finite evidence"
-  withOptions (fun opts => debug.skipKernelTC.set (Elab.async.set opts false) false) do
+  if (← getEnv).hasUnsafe proof then throwInvariant "rcf: unsafe finite evidence"
+  let kernel := withOptions (fun opts => debug.skipKernelTC.set (Elab.async.set opts false) false) do
     mkAuxTheorem expected proof (zetaDelta := true) (cache := false)
+  if replay then replayed kernel else kernel
+
+/-- The diagnostic for an exactly zero original divisor. Finer bounds cannot
+change it. -/
+private def zeroDivisor : String := Hex.RCF.Reify.zeroDivisor
+
+/-- A replayed false verdict or a zero divisor is final: finer bounds, another
+pass or a reduced target cannot change it. -/
+private def final (error : Exception) : MetaM Bool := do
+  return #[PolynomialLiteral.falseVerdict, zeroDivisor].contains
+    (← error.toMessageData.toString)
+
+/-- Marks a cell failure that no provider request can change. -/
+private def repeatedTag : Name := `rcfRepeatedRoot
+
+/-- Marks a remainder-chain work failure, which `buildCore` reports when direct
+containment also fails. -/
+private def chainWorkTag : Name := `rcfChainWork
+
+/-- The tag of the failure of a quotient whose divisor's bounds contain zero, by which a caller
+recognizes it, rather than by its text. -/
+private def separationTag : Name := `Hex.RCF.RealCoefficients.Finite.separation
+
+/-- Fail for a quotient whose divisor's bounds contain zero. -/
+private def throwSeparation : MetaM α := do
+  throw (.error (← getRef)
+    (.tagged separationTag m!"rcf: supplied bounds do not separate a divisor from zero"))
+
+/-- Whether `error` is the failure of one provider request, the only errors the
+handler retries or falls back on: `retryTag`, the maximum recursion depth (raw or
+`depthTag`), a repeated root, a remainder-chain work failure or bounds that do not
+separate a divisor from zero (`separationTag`). Every other exception stands. -/
+private def retried (error : Exception) : Bool :=
+  depthError error ||
+    [retryTag, repeatedTag, chainWorkTag, separationTag].any (taggedWith · error)
+
+/-- `failure` with `note` appended, keeping its tag. -/
+private def appendNote (failure : Exception) (note : MessageData) : Exception :=
+  match failure with
+  | .error ref (.tagged tag message) => .error ref (.tagged tag m!"{message}\n{note}")
+  | .error ref message => .error ref m!"{message}\n{note}"
+  | other => other
+
+/-- `failure` with `note` appended, as a failure caused by the maximum recursion depth
+(`depthTag`), unless it already is one. -/
+private def deepen (failure : Exception) (note : MessageData) : Exception :=
+  match failure with
+  | .error ref message =>
+    if depthError failure then failure else .error ref (.tagged depthTag m!"{message}\n{note}")
+  | other => other
+
+/-- Once the caller's heartbeat counter is spent, by `error` or by a poll, stop with
+`failure` and `note`, as exhaustion of that counter. -/
+private def stopIfSpent (failure : Exception) (note : MessageData)
+    (error : Exception := .error .missing "") : MetaM Unit := do
+  unless ← spent error do return
+  let .error ref message := failure | throw failure
+  throw <| .error ref (.tagged `runtime.maxHeartbeats m!"{message}\n{note}")
+
+/-- Run `action` after `first` failed its request. If `first` reached the maximum
+recursion depth and `action` fails its request too, report `first`. -/
+private def after (first : Exception) (action : MetaM α) : MetaM α :=
+  tryCatchRuntimeEx action fun error => do
+    recover error
+    if depthError first && retried error then throw first
+    throw error
+
+/-- Run a search or proposal step of one provider request whose every ordinary
+failure is a failure of that request (`tagging`). A final verdict and a failure
+`retried` already recognises propagate unchanged. -/
+private def retryable (action : MetaM α) : MetaM α :=
+  tagging (fun error => return (retried error && !error.isMaxRecDepth) || (← final error))
+    action
+
+/-- `EvalGuard.bits` at the endpoint limit. Endpoints depend on the request, so a
+declined enclosure fails only its request. -/
+private def endpointGuard (bits : Nat) : MetaM Unit :=
+  retryable (EvalGuard.bits bits EvalGuard.maxEndpointBits)
 
 /-- The larger of the two endpoints' combined numerator and denominator bits. Each endpoint
 of a product of two enclosures is a product of their endpoints, of at most the sum of
@@ -124,25 +207,26 @@ private def endpointBits (bounds : Bounds) : Nat :=
 `EvalGuard.maxEndpointBits`, before the native rational arithmetic runs. A quotient's
 corners are products with the divisor's endpoints inverted, of the same bits. -/
 private def guardProduct (x y : Bounds) : MetaM Unit :=
-  EvalGuard.bits (endpointBits x + endpointBits y) EvalGuard.maxEndpointBits
+  endpointGuard (endpointBits x + endpointBits y)
 
 private def checked (source : Expr) (bounds : Bounds) (proof : Expr)
     (observations : Array Observation := #[]) (computed : Option Expr := none) :
     MetaM Enclosure := do
   -- Every enclosure is bounded before a later operation, or the kernel's check of its
   -- endpoint identity, uses it.
-  EvalGuard.bits (endpointBits bounds) EvalGuard.maxEndpointBits
-  let literal ← boundsExpr bounds
-  let expected ← mkAppM ``Contains #[literal, source]
-  let actual := computed.getD literal
+  endpointGuard (endpointBits bounds)
   -- Native arithmetic proposes the endpoints; explicit equality reduction
   -- checks them. Do not rely on elaborator definitional equality of fractions.
-  let identity ← mkDecideProof (← mkAppM ``Eq #[actual, literal])
+  -- Their `Decidable` instances are synthesized per request (`retryable`).
+  let (literal, identity) ← retryable do
+    let literal ← boundsExpr bounds
+    return (literal, ← mkDecideProof (← mkAppM ``Eq #[computed.getD literal, literal]))
+  let expected ← mkAppM ``Contains #[literal, source]
   let predicate ← withLocalDeclD `bounds (mkConst ``Bounds) fun b => do
     mkLambdaFVars #[b] (← mkAppM ``Contains #[b, source])
   let transported ← mkAppM ``Eq.mp
     #[← mkAppM ``congrArg #[predicate, identity], proof]
-  return ⟨source, bounds, literal, ← ordinary transported expected, observations⟩
+  return ⟨source, bounds, literal, ← ordinary transported expected true, observations⟩
 
 private def runStrict (goal : MVarId) (code : Syntax) : MetaM (List MVarId) := do
   instantiateMVarDeclMVars goal
@@ -154,14 +238,16 @@ private def runStrict (goal : MVarId) (code : Syntax) : MetaM (List MVarId) := d
 
 private def rational (source : Expr) : MetaM Enclosure := do
   let source : Q(ℝ) := source
-  let ⟨value, _, _, _⟩ ← Mathlib.Meta.NormNum.deriveRat source (_inst := q(inferInstance))
+  -- Both searches fail only the request, by a thrown error or by residual goals.
+  let ⟨value, _, _, _⟩ ← retryable <|
+    Mathlib.Meta.NormNum.deriveRat source (_inst := q(inferInstance))
   let bounds := Bounds.singleton value
   let literal ← boundsExpr bounds
   let expected ← mkAppM ``Contains #[literal, source]
   let goal ← mkFreshExprMVar expected
-  let rest ← runStrict goal.mvarId!
+  let rest ← retryable <| runStrict goal.mvarId!
     (← `(tactic| norm_num [Contains, Bounds.mk, mkRat]))
-  unless rest.isEmpty do throwError "rcf: could not quote rational containment"
+  unless rest.isEmpty do throwRetry "rcf: could not quote rational containment"
   checked source bounds (← instantiateMVars goal)
 
 /-- Checked enclosures of closed algebraic coefficients, shared by every
@@ -176,6 +262,8 @@ private structure Shared where
   /-- Bounds, containment proof, and the type of every constant the proof uses. -/
   enclosures : IO.Ref (ExprMap (Option (Bounds × Expr × Array (Name × Expr))))
   pending : IO.Ref (Array Expr)
+  /-- Whether a shared enclosure reached the maximum recursion depth. -/
+  depth : IO.Ref Bool
 
 /-- The declarations `proof` uses, with their types. A restore that dropped an
 auxiliary can be followed by a different auxiliary under the same name. -/
@@ -229,7 +317,7 @@ private def rootCoordinate (entries : Array (Name × Expr)) (source : Expr) : Me
 /-- Bounds for `√x` from an enclosure of `x`, rounded outward by `sqrtBounds`. -/
 private def sqrtOf (request : Rat) (source : Expr) (inner : Enclosure) : MetaM Enclosure := do
   let bounds := sqrtBounds request inner.bounds
-  EvalGuard.bits (endpointBits bounds) EvalGuard.maxEndpointBits
+  endpointGuard (endpointBits bounds)
   let literal ← boundsExpr bounds
   let lower ← mkAppM ``Bounds.lower #[literal]
   let upper ← mkAppM ``Bounds.upper #[literal]
@@ -243,10 +331,6 @@ private def sqrtOf (request : Rat) (source : Expr) (inner : Enclosure) : MetaM E
         ← mkAppM ``HMul.hMul #[upper, upper]]])
   checked source bounds
     (← mkAppM ``Contains.sqrt #[inner.proof, literal, lowerSide, upperSide]) inner.observations
-
-/-- The diagnostic for an exactly zero original divisor. Finer bounds cannot
-change it. -/
-private def zeroDivisor : String := Hex.RCF.Reify.zeroDivisor
 
 /-- Whether `e` is a rational literal of the source: a numeral, a decimal literal, a cast to `ℝ`
 of a natural, integer or rational term built from numerals, negation and division, or the
@@ -272,15 +356,6 @@ where
     | (``Neg.neg, #[_, _, a]) => payload a
     | (``HDiv.hDiv, #[_, _, _, _, a, b]) => payload a && payload b
     | _ => false
-
-/-- The tag of the failure of a quotient whose divisor's bounds contain zero, by which a caller
-recognizes it, rather than by its text. -/
-private def separationTag : Name := `Hex.RCF.RealCoefficients.Finite.separation
-
-/-- Fail for a quotient whose divisor's bounds contain zero. -/
-private def throwSeparation : MetaM α := do
-  throw (.error (← getRef)
-    (.tagged separationTag m!"rcf: supplied bounds do not separate a divisor from zero"))
 
 /-- Whether every ring operation, negation and inversion of the real term `e` is the standard
 one, also over a reducible alias of `ℝ`. -/
@@ -346,14 +421,16 @@ private partial def literalOrEnclose (cache : Cache) (entries : Array (Name × E
     try
       return ← observed cache entries request (← rational divisor)
     catch ex =>
-      if ex.isInterrupt || ex.isRuntime then throw ex
+      recover ex
+      if ex.isRuntime || Hex.RCF.invariant ex then throw ex
       saved.restore
   enclose cache entries request divisor
 
 private partial def algebraic (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
     (source : Expr) : MetaM Enclosure := do
+  -- An enclosure at this request, or its deferral, fails only this request.
   let (bounds, proof) ← match cache.shared with
-    | none => AlgebraicBounds.enclose source request
+    | none => retryable (AlgebraicBounds.enclose source request)
     | some shared => match (← shared.enclosures.get)[source]? with
       | some (some (bounds, proof, signature)) =>
         let env ← getEnv
@@ -362,10 +439,10 @@ private partial def algebraic (cache : Cache) (entries : Array (Name × Expr)) (
           throwError "rcf: a shared algebraic enclosure lost its proof auxiliaries"
         pure (bounds, proof)
       -- The finest enclosure failed: enclose at this request, as before.
-      | some none => AlgebraicBounds.enclose source request
+      | some none => retryable (AlgebraicBounds.enclose source request)
       | none =>
         shared.pending.modify (·.push source)
-        throwError "rcf: algebraic enclosure deferred to the shared enclosures"
+        throwRetry "rcf: algebraic enclosure deferred to the shared enclosures"
   observed cache entries request (← checked source bounds proof)
 
 /-- Bounds for `√x` from bounds for `x`, rounded outward by `sqrtBounds`. -/
@@ -379,21 +456,24 @@ private partial def encloseCore (cache : Cache) (entries : Array (Name × Expr))
   for (name, subject) in entries do
     if ← Registration.sameSubject source subject then
       let registration := mkConst name
-      let δ ← ratExpr request
-      let positive ← mkDecideProof (← mkAppM ``LT.lt #[← ratExpr 0, δ])
-      let computation ← mkAppM ``Registration.approximation #[registration, δ]
-      -- The provider's approximation runs as written; its bounds are bounded before the
-      -- kernel checks their identity.
-      let bounds ← evalBounds computation
-      EvalGuard.bits (endpointBits bounds) EvalGuard.maxEndpointBits
-      let literal ← boundsExpr bounds
-      let identity ← mkDecideProof (← mkAppM ``Eq #[computation, literal])
-      let identity ← ordinary identity (← mkAppM ``Eq #[computation, literal])
-      let containment ← mkAppM ``Registration.containment #[registration, δ, positive]
-      let transported ← mkAppM ``Eq.mp
-        #[← mkAppM ``congrArg #[← withLocalDeclD `bounds (mkConst ``Bounds) fun b => do
-          mkLambdaFVars #[b] (← mkAppM ``Contains #[b, source]), identity], containment]
-      let containment ← ordinary transported (← mkAppM ``Contains #[literal, source])
+      -- A provider whose approximation or containment fails fails the request,
+      -- so a reduced target without its subject is still tried.
+      let (bounds, identity, containment) ← retryable do
+        let δ ← ratExpr request
+        let positive ← mkDecideProof (← mkAppM ``LT.lt #[← ratExpr 0, δ])
+        let computation ← mkAppM ``Registration.approximation #[registration, δ]
+        -- The provider's approximation runs as written; its bounds are bounded before the
+        -- kernel checks their identity.
+        let bounds ← evalBounds computation
+        endpointGuard (endpointBits bounds)
+        let literal ← boundsExpr bounds
+        let identity ← mkDecideProof (← mkAppM ``Eq #[computation, literal])
+        let identity ← ordinary identity (← mkAppM ``Eq #[computation, literal])
+        let containment ← mkAppM ``Registration.containment #[registration, δ, positive]
+        let transported ← mkAppM ``Eq.mp
+          #[← mkAppM ``congrArg #[← withLocalDeclD `bounds (mkConst ``Bounds) fun b => do
+            mkLambdaFVars #[b] (← mkAppM ``Contains #[b, source]), identity], containment]
+        return (bounds, identity, ← ordinary transported (← mkAppM ``Contains #[literal, source]))
       let version ← evalNat (← mkAppM ``Registration.version #[registration])
       return ← checked source bounds containment
         #[{ declaration := name, subject := source, version, request, bounds, identity, containment }]
@@ -513,8 +593,8 @@ private partial def encloseCore (cache : Cache) (entries : Array (Name × Expr))
       result ← mul result result
       if digit then result ← mul result base
     let equality ← mkFreshExprMVar (← mkAppM ``Eq #[result.source, source])
-    let rest ← runStrict equality.mvarId! (← `(tactic| ring))
-    unless rest.isEmpty do throwError "rcf: failed to reconstruct coefficient power"
+    let rest ← retryable <| runStrict equality.mvarId! (← `(tactic| ring))
+    unless rest.isEmpty do throwRetry "rcf: failed to reconstruct coefficient power"
     let predicate ← withLocalDeclD `value q(ℝ) fun x => do
       mkLambdaFVars #[x] (← mkAppM ``Contains #[result.literal, x])
     let proof ← mkAppM ``Eq.mp #[← mkAppM ``congrArg
@@ -617,11 +697,12 @@ private def prepareCore (target : Expr) (request : Rat := 1 / 16)
   let mut enclosures : Array (Except Exception Enclosure) := #[]
   for divisor in source.divisors do
     -- A failure is held, and the first is rethrown below unless a divisor is zero; a
-    -- deferral is rethrown too, after the later divisors have recorded theirs.
-    -- Interruptions and runtime failures propagate at once.
-    enclosures := enclosures.push <| ← try
-        .ok <$> literalOrEnclose cache entries request divisor
-      catch ex => if ex.isInterrupt || ex.isRuntime then throw ex else pure (.error ex)
+    -- deferral is rethrown too, after the later divisors have recorded theirs. So is the
+    -- maximum recursion depth, which fails only this request. Interruptions and exhaustion
+    -- of the caller's heartbeat counter propagate at once (`recover`).
+    enclosures := enclosures.push <| ← tryCatchRuntimeEx
+        (.ok <$> literalOrEnclose cache entries request divisor)
+      fun ex => do recover ex; pure (.error ex)
   if enclosures.any fun | .ok e => e.bounds.lower == 0 && e.bounds.upper == 0 | _ => false then
     throwError zeroDivisor
   -- A divisor whose enclosure fails or contains zero may still be exactly zero, as a ring
@@ -638,12 +719,12 @@ private def prepareCore (target : Expr) (request : Rat := 1 / 16)
       | .ok evidence => pure evidence
       | .error ex => throw ex
     unless evidence.bounds.separated do
-      throwError "rcf: original closed divisor remains unresolved in supplied bounds"
-    let separated ← mkDecideProof (← mkAppM ``Eq
+      throwRetry "rcf: original closed divisor remains unresolved in supplied bounds"
+    let separated ← retryable <| mkDecideProof (← mkAppM ``Eq
       #[← mkAppM ``Bounds.separated #[evidence.literal], mkConst ``Bool.true])
     let nonzero ← mkAppM ``Contains.ne_zero #[evidence.proof, separated]
     guardBounds := guardBounds.push evidence
-    guards := guards.push (divisor, ← ordinary nonzero (← mkAppM ``Ne #[divisor, q((0 : ℝ))]))
+    guards := guards.push (divisor, ← ordinary nonzero (← mkAppM ``Ne #[divisor, q((0 : ℝ))]) true)
   let coefficients ← source.coefficients.mapM (enclose cache entries request)
   let witness ← match ← witnessSource? source entries with
     | some value => some <$> enclose cache entries request value
@@ -679,19 +760,18 @@ private partial def prove (target : Expr) (witness : Expr) : MetaM Expr := do
   else
     -- Keep polynomial containment facts polynomial: unrestricted simp can
     -- replace a squared lower bound by an absolute-value inequality.
-    let normalized ← runStrict goal.mvarId!
+    let normalized ← retryable <| runStrict goal.mvarId!
       (← `(tactic| norm_num only [mkRat, div_eq_mul_inv] at *))
     for subgoal in normalized do
-      -- A failed search is a diagnostic of this method, not a linarith trace.
-      let rest ← try runStrict subgoal (← `(tactic| nlinarith))
-        catch error =>
-          if error.isInterrupt || error.isRuntime then throw error
-          throwError "rcf: supplied bounds did not establish the goal"
-      unless rest.isEmpty do throwError "rcf: supplied bounds did not establish the goal"
+      -- A failed search is a diagnostic of this method, not a linarith trace; the
+      -- maximum recursion depth keeps its own.
+      let rest ← tryCatchRuntimeEx (runStrict subgoal (← `(tactic| nlinarith))) fun error => do
+        recover error
+        if (← limit? error) == some depthTag then
+          throwDepth (← namingDepth error.toMessageData)
+        throwRetry "rcf: supplied bounds did not establish the goal"
+      unless rest.isEmpty do throwRetry "rcf: supplied bounds did not establish the goal"
   return ← instantiateMVars goal
-
-/-- Marks a cell failure that no provider request can change. -/
-private def repeatedTag : Name := `rcfRepeatedRoot
 
 /-- The largest estimated work (`PolynomialBuild.chainWork`) of one pseudo-division of a
 signed remainder chain. Chains over coefficient variables are built without content
@@ -700,10 +780,6 @@ an early, named failure; `chainTick` stops a long division on heartbeats. On the
 chains a division estimated at `4.5 * 10 ^ 9` took 0.8 s, and one at `1.2 * 10 ^ 9`
 took 0.17 s. -/
 def maxChainWork : Nat := 10000000000
-
-/-- Marks a remainder-chain work failure, which `buildCore` reports when direct
-containment also fails. -/
-private def chainWorkTag : Name := `rcfChainWork
 
 /-- Poll heartbeats and cancellation, then refuse a pseudo-division whose estimated work
 exceeds `maxChainWork`, by name. -/
@@ -753,7 +829,8 @@ private def repeatedRoot {n : Nat} (bounds : Fin n → Bounds)
     q.toList.map fun (m, c) => (m.toList, c)
 
 /-- Assemble complete real-cell evidence after source, provider and original
-divisor preparation. A frozen replay proof supplies the shared source formula. -/
+divisor preparation. A frozen replay proof supplies the shared source formula.
+A failed construction or verdict replay fails only the request (`retryTag`). -/
 private def buildPolynomial (prepared : Prepared)
     (formula : Hex.RealFormula.QF (prepared.source.coefficients.size + 1))
     (quantifier : Hex.RealFormula.Quantifier) : MetaM Certificate := do
@@ -797,7 +874,7 @@ private def buildPolynomial (prepared : Prepared)
         -- The message is unchanged; the tag tells `handle` to stop refining.
         if ← repeatedRoot bounds formula prepared.source.coefficients then
           throw <| .error (← getRef) (.tagged repeatedTag message)
-        throwError message
+        throwRetry message
     let proof ← PolynomialLiteral.check bounds formula quantifier data boundsExpr
       prepared.source.valuation contained formulaExpr
     return ⟨prepared, proof⟩
@@ -948,11 +1025,11 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
   let used ← (roots.foldl (fun used e => Lean.collectFVars used e) {}).addDependencies
   -- Without retained hypotheses the bound facts are consistent, so direct
   -- containment can prove a disjunction only if `norm_num` removes it. Cells
-  -- come first; every failure other than an interruption, a replayed false
-  -- verdict or a zero divisor, resource exhaustion and a repeated root
-  -- included, falls back to direct containment, as before.
-  -- A remainder-chain work failure is reported if direct containment also fails, and
-  -- a resource exhaustion if direct containment exhausts its resources too.
+  -- come first; only a failure of the request (`retried`) falls back to direct
+  -- containment, the maximum recursion depth and a repeated root included. An
+  -- interruption, heartbeat exhaustion, a final verdict and a failed validation or
+  -- invariant stand. A remainder-chain work failure, or the maximum recursion depth,
+  -- is reported if direct containment then fails its request too.
   let assumes ← used.fvarIds.anyM fun fvarId => do isProp (← fvarId.getType)
   let mut guarded : Option Exception := none
   let mut exhausted : Option Exception := none
@@ -961,17 +1038,19 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
     let proved : Except Exception Certificate ← tryCatchRuntimeEx
       (Except.ok <$> buildPolynomial prepared formula quantifier)
       fun error => do
-        if error.isInterrupt then throw error
-        let message ← error.toMessageData.toString
-        if message == PolynomialLiteral.falseVerdict || message == zeroDivisor then throw error
+        if ← final error then throw error
+        recover error
+        -- Only a failure of the request falls back; an invariant or validation
+        -- failure stands.
+        unless retried error do throw error
         saved.restore
         pure (Except.error error)
     match proved with
     | .ok certificate => return certificate
     | .error error =>
-      if error.isRuntime then exhausted := some error
-      if let .error _ (.tagged tag _) := error then
-        if tag == chainWorkTag then guarded := some error
+      if depthError error then exhausted := some error
+      if taggedWith chainWorkTag error then guarded := some error
+  -- Its searches fail only the request (`prove`); an invariant failure stands.
   let contain : MetaM Certificate := do
     let vars := (← getLCtx).getFVarIds.map mkFVar
     let (lctx, instances, _) ← removeUnused vars used
@@ -997,7 +1076,7 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
             -- ill-typed statement; it fails here, inside the attempt. A well-typed
             -- one gives back the original syntax when the sources are applied.
             unless sources.isEmpty do
-              for e in factTypes ++ #[target, witness] do Meta.check e
+              retryable do for e in factTypes ++ #[target, witness] do Meta.check e
             withLocalDeclsDND (factTypes.mapIdx fun i t => (Name.mkSimple s!"bound{i}", t))
               fun parameters => do
                 let proof ← prove target witness
@@ -1007,30 +1086,30 @@ private def buildCore (prepared : Prepared) : MetaM Certificate := do
       -- over coefficient variables first; their bounds are the only facts the
       -- search receives. Relations between coefficients, such as `π` and `π ^ 2`,
       -- are visible only in the original statement, which is tried next, as
-      -- before, after any failure of the first attempt, resource exhaustion
-      -- included. Both attempts share the caller's heartbeat budget.
+      -- before, after a failure of the request in the first attempt, the maximum
+      -- recursion depth included. Both attempts share the caller's heartbeat budget.
       let sources := enclosures.foldl (init := #[]) fun acc e =>
         if acc.contains e.source then acc else acc.push e.source
       let saved ← saveState
       let direct : MetaM Expr := if sources.isEmpty then close #[] else
         tryCatchRuntimeEx (close sources) fun error => do
-          if error.isInterrupt then throw error
+          recover error
+          unless retried error do throw error
           saved.restore
           trace[Hex.RCF.Finite] "direct bounds over coefficient variables failed; retrying the original statement"
-          close #[]
-      let originalProof ← match guarded with
-        | none => direct
-        | some guard => tryCatchRuntimeEx direct fun error => do
-            if error.isInterrupt then throw error
-            throw guard
-      return ⟨prepared, ← mkAppM ``Iff.mpr #[prepared.source.proof, originalProof]⟩
-  -- Direct containment after a resource exhaustion exhausts it again, in its setup or
-  -- its search; report the first exhaustion, and let an ordinary failure propagate.
-  match exhausted with
-  | none => contain
-  | some first => tryCatchRuntimeEx contain fun error => do
-      if error.isInterrupt || !error.isRuntime then throw error
-      throw first
+          after error (close #[])
+      return ⟨prepared, ← mkAppM ``Iff.mpr #[prepared.source.proof, ← direct]⟩
+  -- A saved work failure is reported if direct containment fails the request, from
+  -- its setup on; the maximum recursion depth and an error that stands are reported
+  -- themselves. After the maximum recursion depth in construction or verdict replay,
+  -- the first is reported if direct containment fails its request (`after`).
+  match guarded, exhausted with
+  | some guard, _ => tryCatchRuntimeEx contain fun error => do
+      recover error
+      if depthError error || !retried error then throw error
+      throw guard
+  | none, some first => after first contain
+  | none, none => contain
 
 /-- Construct a finite proof transactionally from checked preparation data. -/
 def build (prepared : Prepared) : MetaM Certificate := transaction (buildCore prepared)
@@ -1087,15 +1166,16 @@ private def checkEnclosure (entries : Array (Name × Expr)) (request : Rat)
       throwError "rcf: enclosure has a stale provider version"
     let literal ← boundsExpr observation.bounds
     let computation ← mkAppM ``Registration.approximation #[registration, ← ratExpr request]
-    let _ ← ordinary observation.identity (← mkAppM ``Eq #[computation, literal])
+    let _ ← ordinary observation.identity (← mkAppM ``Eq #[computation, literal]) true
     let _ ← ordinary observation.containment
-      (← mkAppM ``Contains #[literal, observation.subject])
-  let _ ← ordinary evidence.proof
-    (← mkAppM ``Contains #[literal, evidence.source])
+      (← mkAppM ``Contains #[literal, observation.subject]) true
+  let _ ← ordinary evidence.proof (← mkAppM ``Contains #[literal, evidence.source]) true
 
 /-- Check exact source/registry/guard bindings and every proof. The divisor
 inventory is recovered from the original sentence by source preflight. Frozen
-enclosure proofs suffice: replay does not evaluate any approximation procedure. -/
+enclosure proofs suffice: replay does not evaluate any approximation procedure.
+A binding or validation failure stands; a failed kernel check of a proof fails
+only the request (`ordinary`). -/
 private def checkCore (source : Reify.Source) (certificate : Certificate)
     (request : Rat) : MetaM Expr := do
   let prepared := certificate.prepared
@@ -1136,13 +1216,13 @@ private def checkCore (source : Reify.Source) (certificate : Certificate)
     unless prepared.coefficients.contains evidence do checkEnclosure entries request evidence
   for (expected, (divisor, proof)) in source.divisors.zip prepared.guards do
     unless divisor == expected do throwError "rcf: finite certificate swaps divisor subjects"
-    let _ ← ordinary proof (← mkAppM ``Ne #[divisor, q((0 : ℝ))])
+    let _ ← ordinary proof (← mkAppM ``Ne #[divisor, q((0 : ℝ))]) true
   for (divisor, evidence) in source.divisors.zip prepared.guardBounds do
     unless divisor == evidence.source do throwError "rcf: finite certificate swaps guard enclosures"
     checkEnclosure entries request evidence
   let schema ← mkAppM ``Hex.RealFormula.Prenex.toProp #[source.formula, source.valuation]
-  let proof ← ordinary certificate.proof schema
-  ordinary (← mkAppM ``Iff.mp #[source.proof, proof]) source.original
+  let proof ← ordinary certificate.proof schema true
+  ordinary (← mkAppM ``Iff.mp #[source.proof, proof]) source.original true
 
 /-- Replay frozen evidence with the expected source and precision request.
 Approximation search is not repeated. Failure restores all caller state. -/
@@ -1162,7 +1242,7 @@ private def frozenBounds (prepared : Prepared) : Array Bounds :=
 private def rationalSyntax (e : Expr) : MetaM Bool := do
   try pure (← (Hex.RCF.Reify.recognizeCoefficient e).run).isOk
   catch error =>
-    if error.isInterrupt || error.isRuntime then throw error
+    recover error
     pure false
 
 /-- Whether `e` divides by, or inverts, something other than a rational
@@ -1269,15 +1349,13 @@ private def reduceRational (entries : Array (Name × Expr)) (target : Expr) :
     let reduced := (mkAppN motive (holes.map (·.2.2.1))).headBeta
     return (reduced, fun proof => mkAppM ``Eq.mpr #[equality, proof])
 
-/-- A replayed false verdict or a zero divisor is final: finer bounds, another
-pass or a reduced target cannot change it. -/
-private def final (error : Exception) : MetaM Bool := do
-  return #[PolynomialLiteral.falseVerdict, zeroDivisor].contains
-    (← error.toMessageData.toString)
-
 /-- Enclosure-based proof for one target. `exhausted` is set exactly when the
-thrown exception is the failure of every provider request, so admission,
-elaboration and kernel errors are never mistaken for it. -/
+thrown exception ends the passes on failed provider requests (`retried`: an
+unresolved sign or guard, a failed proof search, construction or replay): every
+request failed, a repeated root stopped a pass after its request, or an attempt
+met a deferred shared enclosure, which `handle` proves before running again. A
+registration, validation, elaboration or other error outside those steps
+propagates, so it is never mistaken for that failure. -/
 private def handleCore (exhausted : IO.Ref Bool) (shared : Option Shared) :
     Hex.RCF.Handler := fun target => do
   let entries ← Registration.candidates
@@ -1304,6 +1382,7 @@ private def handleCore (exhausted : IO.Ref Bool) (shared : Option Shared) :
   -- Refine the provider request until the proof settles. Each certificate
   -- binds the request it was built at, and is checked at that request. Each
   -- attempt is one transaction, so a failed attempt leaves no auxiliaries.
+  let depth ← IO.mkRef false
   let refine (source : Reify.Source) (extended := false) :
       MetaM (Except Exception Expr) := do
     let tried ← IO.mkRef (none : Option (Array Bounds))
@@ -1319,19 +1398,30 @@ private def handleCore (exhausted : IO.Ref Bool) (shared : Option Shared) :
         let certificate ← build prepared
         return some (← check prepared.source certificate prepared.request)
       let saved ← saveState
-      try
-        match ← attempt with
-        | some proof => return .ok proof
-        | none => saved.restore
-      catch error =>
+      let outcome ← tryCatchRuntimeEx (Except.ok <$> attempt) fun error => do
         -- A replayed false verdict or a zero divisor is final.
         if ← final error then throw error
-        failure := some error
+        recover error
+        pure (.error error)
+      match outcome with
+      | .ok (some proof) => return .ok proof
+      | .ok none => saved.restore
+      | .error error =>
         -- `handle` reruns once the deferred enclosures are proved.
-        if ← Shared.deferred shared then break
+        if ← Shared.deferred shared then
+          failure := some error
+          break
+        -- Only the failure of this request is retried; any other exception stands.
+        unless retried error do throw error
+        -- A raw depth error becomes an ordinary one, so the passes and reduced
+        -- targets after it still run.
+        failure := some <| match error with
+          | .error ref message => if error.isMaxRecDepth then .error ref (.tagged depthTag message)
+            else error
+          | other => other
+        if depthError error then depth.set true
         -- A repeated root of the cell radical fails at every request.
-        if let .error _ (.tagged tag _) := error then
-          if tag == repeatedTag then break
+        if taggedWith repeatedTag error then break
     return .error (failure.getD (.error .missing m!"rcf: no provider request was attempted"))
   -- Maximal coordinates first, so every goal they prove keeps its proof. Only
   -- then split shared registered subjects, which exposes exact identities such
@@ -1339,9 +1429,15 @@ private def handleCore (exhausted : IO.Ref Bool) (shared : Option Shared) :
   let firstError ← match ← refine source with
     | .ok proof => return .proved proof
     | .error error => pure error
+  -- The reported failure names the maximum recursion depth if it stopped a request
+  -- of either pass.
+  let report : MetaM Exception := do
+    if (← depth.get) && !depthError firstError then
+      return deepen firstError "rcf: a provider request reached the maximum recursion depth"
+    return firstError
   if ← Shared.deferred shared then
     exhausted.set true
-    throw firstError
+    throw (← report)
   -- The extended pass: shared subjects split, square roots of registered
   -- non-algebraic radicands enclosed, and universal quadratics sent to cells.
   let split ← match ← Reify.prepare target {} (entries.map Prod.snd) (split := true) with
@@ -1349,31 +1445,52 @@ private def handleCore (exhausted : IO.Ref Bool) (shared : Option Shared) :
     | .error _ => pure source
   unless split.coefficients != source.coefficients || (← extensible entries split) do
     exhausted.set true
-    throw firstError
+    throw (← report)
   match ← refine split (extended := true) with
   | .ok proof => return .proved proof
   -- Report the maximal coordinates' failure, as before splitting existed.
   | .error _ =>
     exhausted.set true
-    throw firstError
+    throw (← report)
 
 /-- Solve a reduced target without recursing into this handler: by the
 enclosure-based proof, or, when the reduction removed every registered
-subject, by the rational solver and then the exact algebraic handlers. -/
-private def solveReduced (shared : Shared) (target : Expr) : MetaM (Option Expr) := do
+subject, by the rational solver and then the exact algebraic handlers. `last` marks
+the last reduced target, and `decorate` adds the notes of earlier steps to the failure
+that then propagates. -/
+private def solveReduced (shared : Shared) (target : Expr) (last : Bool)
+    (decorate : Exception → MetaM Exception) : MetaM (Option Expr) := do
   match ← handleCore (← IO.mkRef false) shared target with
   | .proved proof => return some proof
   | .failed _ => return none
   | .declined =>
     let saved ← saveState
-    try return some (← Hex.RCF.proveRationalGoal target)
-    catch error =>
-      if error.isInterrupt || error.isRuntime then throw error
-      saved.restore
-    for handler in [CommonTactic.handle, Tactic.handle] do
-      match ← handler target with
+    -- An exact solver's ordinary failure or `.failed` result on a reduced target is
+    -- discarded while a later solver or reduced target, or a deferred round, can
+    -- still run; on the last solver of the last reduced target, with nothing
+    -- deferred, it propagates. An
+    -- interruption, heartbeat exhaustion, the maximum recursion depth (`depthTag`),
+    -- a final verdict and a failed invariant always propagate.
+    let exact (escape : Bool) (action : MetaM Hex.RCF.HandlerResult) :
+        MetaM Hex.RCF.HandlerResult :=
+      tryCatchRuntimeEx action fun error => do
+        recover error
+        if Hex.RCF.invariant error || (← final error) then throw error
+        if (← limit? error) == some depthTag then
+          throwDepth (← namingDepth error.toMessageData)
+        if escape then throw (← decorate error)
+        pure .declined
+    let rational := return .proved (← Hex.RCF.proveRationalGoal target)
+    let solvers := #[rational, CommonTactic.handle target, Tactic.handle target]
+    for h : i in [0:solvers.size] do
+      let escape := last && i + 1 == solvers.size && (← shared.pending.get).isEmpty
+      match ← exact escape solvers[i] with
       | .proved proof => return some proof
-      | _ => saved.restore
+      | .failed message =>
+        -- Its expressions render in the solver's context, before any restore.
+        if escape then throw (← decorate (.error (← getRef) (← addMessageContext message)))
+        else saved.restore
+      | .declined => saved.restore
     return none
 
 /-- One round of `handle` over the shared algebraic enclosures. -/
@@ -1386,6 +1503,7 @@ private def run (shared : Shared) : Hex.RCF.Handler := fun target => do
   let failure ← try
       return ← handleCore exhausted shared target
     catch error =>
+      recover error
       unless ← exhausted.get do throw error
       pure error
   saved.restore
@@ -1397,8 +1515,26 @@ private def run (shared : Shared) : Hex.RCF.Handler := fun target => do
     match ← handleCore (← IO.mkRef false) shared reduced with
     | .proved proof => return some (← back proof)
     | _ => return none
+  let depth ← IO.mkRef false
   -- The first collection bound that declined a comparison, named in the reported failure.
   let declined ← IO.mkRef (none : Option Relations.Limit)
+  let rewriteNote : MetaM (Option MessageData) := do
+    return (← declined.get).map fun l => m!"the coefficient rewrite was declined: {l.describe}"
+  -- A failure reported in place of the original names the maximum recursion depth
+  -- wherever an earlier step reached it, and the collection bound that declined a
+  -- comparison.
+  let decorate (error : Exception) : MetaM Exception := do
+    let .error ref message := error | return error
+    let mut message := message
+    if depthError failure then
+      message := m!"{message}\nrcf: a provider request reached the maximum recursion depth"
+    if ← depth.get then
+      message := m!"{message}\nrcf: a reduced-target retry reached the maximum recursion depth"
+    if ← shared.depth.get then
+      message := m!"{message}\nrcf: a shared algebraic enclosure reached the maximum recursion depth"
+    if let some note ← rewriteNote then
+      message := m!"{message}\n{note}"
+    return .error ref message
   let relations (complete : Bool) : MetaM (Option Expr) := do
     -- The rewrite could remove an original divisor and its guard.
     if ← hasDivisor target then return none
@@ -1408,30 +1544,40 @@ private def run (shared : Shared) : Hex.RCF.Handler := fun target => do
     let (result, limit) ← Relations.reduceLimit? (← Registration.candidates) target complete
     if let some l := limit then declined.modify fun d => d.orElse fun _ => some l
     let some (reduced, back) := result | return none
-    let some proof ← solveReduced shared reduced | return none
+    let some proof ← solveReduced shared reduced complete decorate | return none
     return some (← back proof)
   for attempt in [rational, relations false, relations true] do
     -- One transaction: a proof keeps its auxiliaries; `none`, an ordinary
     -- failure, interruption or resource exhaustion restores the saved state.
-    -- A retry is optional, so resource exhaustion in it reports the original
-    -- failure; an interruption propagates. Each reduced target is equal to the
-    -- original, so its final verdict is the original's and is reported.
+    -- Each reduced target is equal to the original, so its final verdict is the
+    -- original's and is reported. A retry that spends the caller's heartbeat
+    -- counter ends the retries, noted at once. A failure of a reduced target's
+    -- requests passes to the next retry, noted if it reached the maximum
+    -- recursion depth; any other error of a retry stands.
     let (proof?, _) ← tryFinally' (do
         tryCatchRuntimeEx attempt fun error => do
           if error.isInterrupt then throw error
           if ← final error then throw error
+          stopIfSpent failure "rcf: a reduced-target retry ran out of heartbeats" error
+          unless retried error do throw error
+          if depthError error then depth.set true
           pure none)
       (fun result => do
         match result with
         | some (some _) => pure ()
         | _ => saved.restore)
     if let some proof := proof? then return .proved proof
+    -- A retry can also end without an error, its own catches having absorbed a
+    -- timeout; no later retry or enclosure starts then.
+    stopIfSpent failure "rcf: a reduced-target retry ran out of heartbeats"
     -- A later retry must not prove the goal before this one could.
     if ← Shared.deferred shared then throw failure
-  match ← declined.get, failure with
-  | some l, .error ref msg =>
-    throw (.error ref m!"{msg}\nthe coefficient rewrite was declined: {l.describe}")
-  | _, _ => throw failure
+  let failure := match ← rewriteNote with
+    | some note => appendNote failure note
+    | none => failure
+  if ← depth.get then
+    throw <| deepen failure "rcf: a reduced-target retry reached the maximum recursion depth"
+  throw failure
 
 /-- Registered-constant entry point. The original target is tried first, so
 every goal it proves keeps its proof and every final verdict stands. After the
@@ -1449,20 +1595,34 @@ as in the tangent `x² - 2√2 π x + 2π² ≥ 0`; quartic comparisons are comp
 twice (`Relations.quartic`). Each reduced target is equal to the original, so
 a replayed false verdict or zero divisor on one is final, as in
 `∀ x, x² - 2√2 π x + 2π² > 0`, false at `x = √2 π`. If all fail, the original
-failure is reported.
+failure is reported, with a note when a retry exhausted the heartbeat counter
+(then reported as that exhaustion) or reached the maximum recursion depth. A
+reduced target is tried only after a request failure. An exact solver's ordinary
+failure on one, a refutation included, is discarded while a later solver or reduced
+target, or a deferred round, can run; that of the last solver on the last reduced
+target, with nothing deferred, an exception or a `.failed` message, is reported
+instead, with the depth note of each earlier step that reached the limit. An interruption, heartbeat
+exhaustion, a failed validation or invariant (`Hex.RCF.invariantTag`), and any
+error of the original target or of a retry that is not a request failure, stand.
 
 Closed algebraic coefficients are enclosed once for all of these attempts
 (`Shared`): a round that meets an unenclosed one is discarded, the enclosure is
 proved at the finest request, and the attempts run again. Each round encloses a
 new coefficient, so the rounds terminate. -/
 def handle : Hex.RCF.Handler := fun target => do
-  let shared : Shared := { enclosures := ← IO.mkRef {}, pending := ← IO.mkRef #[] }
+  let shared : Shared :=
+    { enclosures := ← IO.mkRef {}, pending := ← IO.mkRef #[], depth := ← IO.mkRef false }
   let finest := requests.foldl min (1 / 2 ^ 64)
   repeat
     let saved ← saveState
     let outcome ← try pure (Except.ok (← run shared target))
       catch error =>
-        if error.isInterrupt || error.isRuntime then throw error
+        -- A round with pending enclosures runs again. Once the caller's heartbeat
+        -- counter is spent the error propagates, naming that exhaustion.
+        if error.isInterrupt || error.isMaxHeartbeat then throw error
+        stopIfSpent error "rcf: the registered-constant handler ran out of heartbeats" error
+        -- Any other error that is not a request failure stands.
+        unless retried error do throw error
         pure (.error error)
     let pending ← shared.pending.get
     if let .ok (.proved proof) := outcome then return .proved proof
@@ -1473,7 +1633,10 @@ def handle : Hex.RCF.Handler := fun target => do
     if pending.isEmpty then
       match outcome with
       | .ok result => return result
-      | .error error => throw error
+      | .error error =>
+        unless ← shared.depth.get do throw error
+        throw <| deepen error "rcf: a shared algebraic enclosure reached the maximum recursion depth"
+    Core.checkMaxHeartbeats "rcf"
     saved.restore
     shared.pending.set #[]
     -- Only a miss is deferred, so some pending coefficient is new.
@@ -1484,13 +1647,16 @@ def handle : Hex.RCF.Handler := fun target => do
       if (← shared.enclosures.get).contains source then continue
       -- Transactional: a proved enclosure keeps its auxiliaries for every
       -- later round; a failed one leaves no state.
-      -- Any failure, including resource exhaustion, falls back to enclosing
-      -- at each request inside its attempt, as without sharing.
+      -- A failed enclosure, the maximum recursion depth included, falls back to
+      -- enclosing at each request inside its attempt, as without sharing. Heartbeat
+      -- exhaustion propagates (`recover`), and so does any other error.
       let enclosure ← tryCatchRuntimeEx
         (do
-          let (bounds, proof) ← AlgebraicBounds.enclose source finest
+          let (bounds, proof) ← retryable (AlgebraicBounds.enclose source finest)
           return some (bounds, proof, ← Shared.signature proof)) fun error => do
-          if error.isInterrupt then throw error
+          recover error
+          unless retried error do throw error
+          if depthError error then shared.depth.set true
           pure none
       shared.enclosures.modify (·.insert source enclosure)
   throwError "rcf: unreachable"
