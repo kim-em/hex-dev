@@ -231,6 +231,151 @@ subterms are sized once. -/
 private meta def exceedsNodes (e : Expr) (limit : Nat) : Bool :=
   ((nodeSize limit e).run' {}).run > limit
 
+/-- The closed-coefficient bit limit is an *uninterruptible-evaluation guard*.
+`norm_num` computes a closed rational coefficient natively, each power of a
+literal as one big-integer operation that neither heartbeats nor cancellation
+can stop, so a few nested literal powers such as `((2 ^ 64) ^ 64) ^ 64` run
+unbounded before any later bit bound applies. A coefficient whose syntactic
+bound (`closedBits`) on the bit length of a numerator or denominator, its own or
+a subterm's, exceeds this limit is declined by name before `norm_num` runs. It is
+the default `coefficientBits` limit of `Hex.Reflect.Budget`, which the
+real-coefficient handler applies to the rationals it evaluates. -/
+private meta def maxClosedBits : Nat := 2 ^ 18
+
+/-- The name reported when `maxClosedBits` declines: the report of
+`Hex.Reflect.BudgetExhausted` for its `coefficientBits` dimension, which
+`HexRCF` does not import. -/
+private meta def closedName : String :=
+  "coefficient bits (uninterruptible-evaluation guard)"
+
+/-- Exponents `(n, d)` with `|numerator| ≤ 2 ^ n` and `denominator ≤ 2 ^ d` for
+the value of a closed rational coefficient, from its syntax and saturating at
+`cap`, or `none` when a subterm is not modelled. Every reached subterm is bounded
+and recorded, including the head and operands of an unmodelled operation, the
+siblings of an unmodelled operand and the bodies (not the types) of binders, so
+`closedBitsMax` sees each closed value `norm_num` may compute on the way. Sums,
+products, quotients, inverses, negations, absolute values, `max`, `min` and casts
+follow the rational operations; natural and integer remainders, `Int.natAbs`,
+`Int.toNat`, `Nat.gcd` and `Nat.lcm` their integer bounds. A natural power
+multiplies both exponents by an upper bound on its exponent. A power with any
+other exponent type (an integer, which may be negative, or a real exponent `p / q`,
+for which `norm_num` raises the base to `q - 1` in a Newton step of its `q`-th
+root and then to `p`) multiplies the larger of the two by a bound on `|p|`, plus
+one on `q` for a real exponent. So a power of `0`, `1` or `-1` stays
+at `(0, 0)`. `Nat.succ` adds one bit and `Nat.factorial k` is below `k ^ k`.
+Shared subterms are bounded once, `mdata` is transparent, and a `let` is
+bounded through its body with the value substituted. An applied lambda is not
+reduced, which could take exponentially many steps: its body and arguments are
+bounded separately, so a closed power in either is found. -/
+private meta partial def closedBits (cap : Nat) (e : Expr) :
+    StateM (Std.HashMap Sym.ExprPtr (Option (Nat × Nat))) (Option (Nat × Nat)) := do
+  if let some b := (← get)[({ expr := e } : Sym.ExprPtr)]? then return b
+  let b ← bound
+  modify (·.insert { expr := e } b)
+  return b
+where
+  /-- The bound of `e` itself; `closedBits` records it, whichever arm returns. -/
+  bound : StateM (Std.HashMap Sym.ExprPtr (Option (Nat × Nat))) (Option (Nat × Nat)) := do
+    let sat (n : Nat) : Nat := min n cap
+    -- `n ≤ 2 ^ ceilLog n`.
+    let ceilLog (n : Nat) : Nat := if n ≤ 1 then 0 else (n - 1).log2 + 1
+    let lit (n : Nat) : Nat × Nat := (sat (ceilLog n), 0)
+    -- A natural number `k` bounded by `2 ^ n`: exact for a literal, otherwise `2 ^ n`
+    -- up to `2 ^ 64`, which saturates any positive bound it multiplies.
+    let natMax (k : Expr) (n : Nat) : Nat :=
+      match k.getAppFnArgs with
+      | (``OfNat.ofNat, #[_, l, _]) => l.rawNatLit?.getD (2 ^ min n 64)
+      | _ => k.rawNatLit?.getD (2 ^ min n 64)
+    let two (a b : Expr) := do return (← closedBits cap a, ← closedBits cap b)
+    match e with
+      | .mdata _ x => closedBits cap x
+      | .letE _ _ v body _ => do
+        discard <| closedBits cap v
+        closedBits cap (body.instantiate1 v)
+      | .lit (.natVal n) => pure (some (lit n))
+      | .forallE _ _ b _ | .lam _ _ b _ => do
+        -- A binder type is not evaluated as a coefficient.
+        discard <| closedBits cap b
+        pure none
+      | .proj _ _ x => do
+        discard <| closedBits cap x
+        pure none
+      | _ =>
+        match e.getAppFnArgs with
+      | (``OfNat.ofNat, #[_, n, _]) =>
+        match n.rawNatLit? with
+        | some k => pure (some (lit k))
+        | none => return (← closedBits cap n).map fun (b, _) => (b, 0)
+      | (``OfScientific.ofScientific, #[_, _, m, _, d]) => do
+        -- `m * 10 ^ (± d)`, and `10 ^ d ≤ 2 ^ (4 * d)`.
+        let (some (nm, _), some (nd, _)) ← two m d | return none
+        let digits := sat (4 * natMax d nd)
+        return some (sat (nm + digits), digits)
+      | (``HAdd.hAdd, #[_, _, _, _, a, b]) | (``HSub.hSub, #[_, _, _, _, a, b]) => do
+        let (some (na, da), some (nb, db)) ← two a b | return none
+        return some (sat (max (na + db) (nb + da) + 1), sat (da + db))
+      | (``HMul.hMul, #[_, _, _, _, a, b]) => do
+        let (some (na, da), some (nb, db)) ← two a b | return none
+        return some (sat (na + nb), sat (da + db))
+      | (``HDiv.hDiv, #[_, _, _, _, a, b]) => do
+        let (some (na, da), some (nb, db)) ← two a b | return none
+        return some (sat (na + db), sat (da + nb))
+      | (``Max.max, #[_, _, a, b]) | (``Min.min, #[_, _, a, b]) => do
+        let (some (na, da), some (nb, db)) ← two a b | return none
+        return some (max na nb, max da db)
+      | (``Neg.neg, #[_, _, a]) | (`abs, #[_, _, _, a]) => closedBits cap a
+      | (``Inv.inv, #[_, _, a]) => return (← closedBits cap a).map fun (n, d) => (d, n)
+      | (``Nat.cast, #[_, _, a]) | (``Int.cast, #[_, _, a]) | (``Rat.cast, #[_, _, a]) =>
+        closedBits cap a
+      | (``Nat.succ, #[a]) => return (← closedBits cap a).map fun (n, _) => (sat (n + 1), 0)
+      | (`Nat.factorial, #[a]) =>
+        return (← closedBits cap a).map fun (n, _) => (sat (natMax a n * n), 0)
+      | (``HMod.hMod, #[_, _, _, _, a, b]) => do
+        -- A natural or integer remainder is at most the larger operand in magnitude
+        -- (`a % 0 = a`, and an integer remainder is below `|b|`).
+        let (some (na, _), some (nb, _)) ← two a b | return none
+        return some (max na nb, 0)
+      | (``Int.natAbs, #[a]) | (``Int.toNat, #[a]) =>
+        return (← closedBits cap a).map fun (n, _) => (n, 0)
+      | (``Nat.gcd, #[a, b]) => do
+        let (some (na, _), some (nb, _)) ← two a b | return none
+        return some (max na nb, 0)
+      | (``Nat.lcm, #[a, b]) => do
+        let (some (na, _), some (nb, _)) ← two a b | return none
+        return some (sat (na + nb), 0)
+      | (``HPow.hPow, #[_, exponentType, _, _, a, k]) => do
+        let (some (n, d), some (nk, dk)) ← two a k | return none
+        let kmax := natMax k nk
+        if exponentType.isConstOf ``Nat then return some (sat (n * kmax), sat (d * kmax))
+        -- For a real exponent `p / q`, `norm_num` takes a `q`-th root of the base by
+        -- Newton's method from the base itself, raising it to the power `q - 1`, then
+        -- the `p`-th power. An integer exponent is a power or an inverse power.
+        let m := max n d
+        let work := if exponentType.isConstOf ``Int then kmax else kmax + 2 ^ min dk 64
+        return some (sat (m * work), sat (m * work))
+      | _ => do
+        -- An unmodelled operation: its head (the body of an applied lambda) and
+        -- arguments are still bounded, so a closed literal power under it is found
+        -- before `norm_num` computes it.
+        if e.isApp then discard <| closedBits cap e.getAppFn
+        for arg in e.getAppArgs do discard <| closedBits cap arg
+        pure none
+
+/-- An upper bound on the largest bit length of a numerator or denominator that
+`closedBits` finds for `e` or any subterm it reaches, saturating at `cap + 1`. -/
+private meta def closedBitsMax (cap : Nat) (e : Expr) : Nat :=
+  let (_, bounds) := ((closedBits cap e).run {}).run
+  bounds.fold (init := 0) fun acc _ b => match b with
+    | some (n, d) => max acc (max n d + 1)
+    | none => acc
+
+/-- Decline `e` by name when a value `norm_num` may compute for it, or for any of
+its subterms, could have more than `maxClosedBits` bits. -/
+private meta def checkClosedBits (e : Expr) : MetaM Unit := do
+  let requested := closedBitsMax maxClosedBits e
+  if requested > maxClosedBits then
+    throwError "rcf: {closedName} exceeded: limit {maxClosedBits}, requested {requested}"
+
 /-- Exact rational recognition. Only failure of the scalar recognizer becomes
 an unsupported-coefficient result; kernel transport and solver failures never
 do. Lean's ordinary exception handler propagates heartbeat/depth exhaustion
@@ -239,6 +384,8 @@ private meta def scalarRat (e : Expr) : RecognitionM Rat := do
   -- `norm_num` walks the coefficient as a tree.
   if exceedsNodes e maxTreeNodes then
     throwError "rcf: a closed coefficient expands to more than {maxTreeNodes} syntax nodes"
+  -- `norm_num` computes literal powers natively.
+  checkClosedBits e
   let value? ← (do
     let saved ← saveState
     try
@@ -1226,6 +1373,9 @@ private meta def reifyExists (source domain predicate : Expr) : RecognitionM Sen
 /-- Reify one singly quantified real sentence, distinguishing unsupported
 closed coefficients from terminal syntax, proof and resource errors. -/
 meta def recognizeSentence (source : Expr) : ExceptT UnsupportedCoefficient MetaM SentenceResult := do
+  -- Before any coefficient is declined to a handler, so the guard ends `rcf`
+  -- whichever coefficient a handler would evaluate.
+  checkClosedBits source
   let source := source.consumeMData
   match source with
   | .forallE _ domain body _ => reifyForall source domain body

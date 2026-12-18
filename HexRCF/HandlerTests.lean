@@ -172,6 +172,13 @@ example : ∀ x : ℝ, x + budgetCoefficient = x + budgetCoefficient := by
   run_tac noDispatch false true
   exact fun _ => rfl
 
+-- The closed-coefficient bit guard ends `rcf` before any handler sees the goal,
+-- though `Real.pi` alone would dispatch one (issue #11662).
+example : ∀ x : ℝ, x + Real.pi + Real.sqrt ((((2 : ℝ) ^ 64) ^ 64) ^ 64) =
+    x + Real.pi + Real.sqrt ((((2 : ℝ) ^ 64) ^ 64) ^ 64) := by
+  run_tac noDispatch false
+  exact fun _ => rfl
+
 -- A handler cannot specialize an existing target metavariable to make its
 -- otherwise well-typed proof fit. Check restoration without tactic backtracking.
 run_elab do
