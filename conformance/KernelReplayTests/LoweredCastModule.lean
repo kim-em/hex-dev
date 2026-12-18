@@ -12,8 +12,10 @@ public meta import HexRealClosureTheory.FiniteDependencies
 /-!
 # Natural-number casts in `Level.lower`, from a module
 
-`FiniteData.Level.lower` lowers a cast only when its `NatCast` instance is the owner's own. The
-same cast through a different `NatCast` dictionary on the stored carrier stays unresolved.
+`FiniteData.Level.lower` lowers a cast only when its instance is the carrier's global one, also
+while a foreign local instance is in scope. A `Nat.cast`, `NatCast.natCast` or `OfNat.ofNat`
+through a different dictionary on the stored carrier, including a local instance, stays
+unresolved.
 
 The canonical case runs from a module because lowering a canonical cast from an ordinary file
 exceeds two million heartbeats (https://github.com/kim-em/hex-dev/issues/11889); `LoweredCast`
@@ -31,6 +33,10 @@ open Hex.SignDet FiniteDataProbe
 /-- A `NatCast` dictionary on the stored carrier other than the owner's. -/
 @[expose, instance_reducible] def foreignCast : NatCast (Element FiniteTower.first) := ⟨fun _ => 0⟩
 
+/-- An `OfNat` dictionary for `2` on the stored carrier, through `foreignCast`. -/
+@[expose, instance_reducible] def foreignOfNat : OfNat (Element FiniteTower.first) 2 :=
+  ⟨foreignCast.natCast 2⟩
+
 open Lean Meta in
 run_meta do
   let owner := mkConst ``FiniteTower.first
@@ -47,7 +53,20 @@ run_meta do
       return (← level.lower leaf).isSome
     unless ← lower (← mkAppOptM ``Nat.cast #[some carrier, none, some two]) do
       throwError "canonical cast was not lowered"
-    if ← lower (← mkAppOptM ``Nat.cast #[some carrier, some (mkConst ``foreignCast), some two])
-    then throwError "foreign cast was lowered"
+    let foreign := mkConst ``foreignCast
+    let rejected := [
+      ("Nat.cast", ← mkAppOptM ``Nat.cast #[some carrier, some foreign, some two]),
+      ("NatCast.natCast", ← mkAppOptM ``NatCast.natCast #[some carrier, some foreign, some two]),
+      ("OfNat.ofNat",
+        ← mkAppOptM ``OfNat.ofNat #[some carrier, some two, some (mkConst ``foreignOfNat)])]
+    for (label, value) in rejected do
+      if ← lower value then throwError "foreign {label} was lowered"
+    let canonical ← synthInstance (← mkAppM ``NatCast #[carrier])
+    withLetDecl `shadow (← mkAppM ``NatCast #[carrier]) foreign fun shadow =>
+      withNewLocalInstances #[shadow] 0 do
+        if ← lower (← mkAppOptM ``Nat.cast #[some carrier, some shadow, some two]) then
+          throwError "cast through a local foreign instance was lowered"
+        unless ← lower (← mkAppOptM ``Nat.cast #[some carrier, some canonical, some two]) do
+          throwError "canonical cast under a local foreign instance was not lowered"
 
 end Hex.RealClosure.Algebraic.KernelReplay.LoweredCastModule

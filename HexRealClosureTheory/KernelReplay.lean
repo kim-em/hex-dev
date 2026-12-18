@@ -25,8 +25,8 @@ Metaprograms that evaluate a Boolean computation over `Element` values by kernel
 discovering and supplying the facts it needs. `assemble` reduces an expression and returns either a
 kernel-checked Boolean equation or the stuck `Element.missing`, `Element.missingPacking`,
 `Element.missingSign` or `Element.missingInverse` application that blocks it (`Outcome`), and
-throws on incomplete input or any other reduction result; `missingRedex` and `kernelMissing?` locate that application, and
-`request` turns it into a `Request` naming the context, polynomial and `EvidenceKind`. `collect` and
+throws on incomplete input or any other reduction result; `missingRedex` and `kernelMissing?`
+locate that application, and `request` turns it into a `Request` naming the context, polynomial and `EvidenceKind`. `collect` and
 `collectMany` repeat this, asking a supplier for each requested fact (`collectMany` first records a
 request whose context matches no inventory and stops with a missing outcome); `collect` returns a
 `Collection` holding the facts used, and `collectMany` returns `Collections`, holding the typed
@@ -149,11 +149,15 @@ def auditProof (proof type : Expr) : MetaM (Array Name) := do
       handle.flush
   return axioms
 
+/-- The universe parameters of a theorem's statement and proof, in order of occurrence. -/
+def levelParamsOf (type proof : Expr) : List Name :=
+  collectLevelParams (collectLevelParams {} type) proof |>.params.toList
+
 /-- Check a closed theorem with the ordinary kernel, over the universe parameters of its
 statement and proof, without adding it to the environment. -/
 def kernelCheck (name : Name) (type proof : Expr) : MetaM Unit := do
   let options := (← getOptions).setBool `debug.skipKernelTC false
-  let levelParams := collectLevelParams (collectLevelParams {} type) proof |>.params.toList
+  let levelParams := levelParamsOf type proof
   ofExceptKernelException <| ((← getEnv).toKernelEnv.addDecl options
     (.thmDecl { name, levelParams, type, value := proof })).map (fun _ => ())
 
@@ -242,15 +246,17 @@ def registerFact (fact : Expr) : MetaM (Except Kernel.Exception Expr) := do
   let _ ← auditProof proof type
   let name ← mkAuxDeclName `__kernelReplaySign
   let options := (← getOptions).setBool `debug.skipKernelTC false
+  let levelParams := levelParamsOf type proof
   let env ← match (← getEnv).addDeclCore
       (Core.getMaxHeartbeats options).toUSize (maxRecDepth.get options).toUSize
-      (.thmDecl { name, levelParams := [], type, value := proof }) none (doCheck := true) with
+      (.thmDecl { name, levelParams, type, value := proof }) none (doCheck := true) with
     | .error exception => return .error exception
     | .ok env => pure env
   let restored : Except Kernel.Exception Expr ← withEnv env do
     -- Projections reuse the checked semantic conjunct without supplying
     -- proposition arguments that require the original data to reduce again.
-    let semanticProof := Expr.proj ``And 1 (Expr.proj ``And 1 (mkConst name))
+    let semanticProof :=
+      Expr.proj ``And 1 (Expr.proj ``And 1 (mkConst name (levelParams.map mkLevelParam)))
     let restored ← mkAppM ``SignFact.mk #[polynomial, claimed, semanticProof]
     let equationType ← mkEq restored restored
     let equation ← mkEqRefl restored
@@ -258,7 +264,7 @@ def registerFact (fact : Expr) : MetaM (Except Kernel.Exception Expr) := do
     match (← getEnv).toKernelEnv.addDecl options
         (.thmDecl {
           name := `__kernelReplayRegisteredFact
-          levelParams := []
+          levelParams := levelParamsOf equationType equation
           type := equationType
           value := equation }) with
     | .error exception => return .error exception
@@ -379,7 +385,7 @@ def assemble (expression : Expr) (context : Simp.Context) :
     let checked := env.addDecl options
       (.thmDecl {
         name := `__kernelReplayReduction
-        levelParams := []
+        levelParams := levelParamsOf comparisonType reflexivity
         type := comparisonType
         value := reflexivity })
     if ← acceptKernel checked then

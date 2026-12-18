@@ -19,7 +19,7 @@ public section
 including canonical zero and noncanonical representatives. The metaprogram `prepare` uses it to
 replace open, proof-carrying coefficient data in an expression by such reconstructions, so that
 native evaluation in `NativePackets` can run on it; closed inputs are returned unchanged, and
-opaque local values are left for packet production to reject.
+`prepare` rejects an input that still contains an opaque runtime local.
 -/
 
 namespace Hex.RealClosure.Algebraic.KernelReplay.NativeValues

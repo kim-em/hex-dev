@@ -10,9 +10,10 @@ import HexRealClosureTheory.FiniteDependencies
 /-!
 # Natural-number casts in `Level.lower`
 
-`FiniteData.Level.lower` lowers a cast only when its `NatCast` instance is the owner's own. The
-same cast through a different `NatCast` dictionary on the stored carrier stays unresolved, also
-from an ordinary file. `LoweredCastModule` checks that the owner's own cast still lowers.
+`FiniteData.Level.lower` lowers a cast only when its instance is the carrier's global one. A
+`Nat.cast`, `NatCast.natCast` or `OfNat.ofNat` through a different dictionary on the stored
+carrier, including a local instance, stays unresolved, also from an ordinary file.
+`LoweredCastModule` checks that the owner's own cast still lowers.
 -/
 
 namespace Hex.RealClosure.Algebraic.KernelReplay.LoweredCast
@@ -24,6 +25,10 @@ def noFacts : List (InverseFact FiniteTower.first) := []
 
 /-- A `NatCast` dictionary on the stored carrier other than the owner's. -/
 @[instance_reducible] def foreignCast : NatCast (Element FiniteTower.first) := ⟨fun _ => 0⟩
+
+/-- An `OfNat` dictionary for `2` on the stored carrier, through `foreignCast`. -/
+@[instance_reducible] def foreignOfNat : OfNat (Element FiniteTower.first) 2 :=
+  ⟨foreignCast.natCast 2⟩
 
 open Lean Meta in
 run_meta do
@@ -39,7 +44,17 @@ run_meta do
       let type ← mkEq (mkApp reader value) real
       let leaf : FiniteData.Leaf := ⟨type, ← getLCtx, ← getLocalInstances⟩
       return (← level.lower leaf).isSome
-    if ← lower (← mkAppOptM ``Nat.cast #[some carrier, some (mkConst ``foreignCast), some two])
-    then throwError "foreign cast was lowered"
+    let foreign := mkConst ``foreignCast
+    let rejected := [
+      ("Nat.cast", ← mkAppOptM ``Nat.cast #[some carrier, some foreign, some two]),
+      ("NatCast.natCast", ← mkAppOptM ``NatCast.natCast #[some carrier, some foreign, some two]),
+      ("OfNat.ofNat",
+        ← mkAppOptM ``OfNat.ofNat #[some carrier, some two, some (mkConst ``foreignOfNat)])]
+    for (label, value) in rejected do
+      if ← lower value then throwError "foreign {label} was lowered"
+    withLetDecl `shadow (← mkAppM ``NatCast #[carrier]) foreign fun shadow =>
+      withNewLocalInstances #[shadow] 0 do
+        if ← lower (← mkAppOptM ``Nat.cast #[some carrier, some shadow, some two]) then
+          throwError "cast through a local foreign instance was lowered"
 
 end Hex.RealClosure.Algebraic.KernelReplay.LoweredCast

@@ -90,8 +90,9 @@ private def checkScalar (owner polynomial claimed fact : Expr) : MetaM Unit := d
     let _ ← auditProof proof statement
     diagnostic s!"scalar: original binding {index} constructed"
     let options := (← getOptions).setBool `debug.skipKernelTC false
+    let levelParams := levelParamsOf statement proof
     let checked := (← getEnv).toKernelEnv.addDecl options
-      (.thmDecl { name := `__nativeScalarBinding, levelParams := [], type := statement, value := proof })
+      (.thmDecl { name := `__nativeScalarBinding, levelParams, type := statement, value := proof })
     unless ← acceptKernel checked do
       throwError "native scalar reader changed its original request"
     diagnostic s!"scalar: original binding {index} kernel checked"
