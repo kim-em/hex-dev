@@ -14,11 +14,36 @@ open Verso.Genre.Manual.InlineLean
 tag := "hex-real-algebraic"
 %%%
 
+# Introduction
+%%%
+tag := "hex-real-algebraic-intro"
+%%%
+
 `HexRealAlgebraic` is an incubating library in `hex-dev`; it is not yet a
 published split package. It represents a real algebraic number as a canonical
 algebraic number with an exact reality check. Import `HexRealAlgebraic` for
 execution, or `HexRealAlgebraicTheory` for the verified ordered field and
 real-closedness results. The computational library has no Mathlib dependency.
+
+Downstream libraries use it as their exact real coordinates.
+{ref "hex-coverings"}[HexCoverings] lifts sample points with real algebraic
+coordinates through the real roots of polynomials with real algebraic
+coefficients. {ref "hex-real-closure"}[HexRealClosure] can use the same exact
+comparison and root driver to compare and select real roots.
+
+The value type is a subtype of the canonical algebraic numbers of
+{ref "hex-number-field"}[HexNumberField], and the polynomial type is a subtype
+of its normalized algebraic polynomials. A root set records either every real
+number, for the zero polynomial, or a finite array of roots with positive
+multiplicities.
+
+{docstring Hex.RealAlgebraicNumber}
+
+{docstring Hex.RealAlgebraicPoly}
+
+{docstring Hex.RealRootCount}
+
+{docstring Hex.RealRootSet}
 
 # Construction and exact order
 
@@ -38,9 +63,11 @@ open Hex
 namespace HexRealAlgebraicChapter
 
 def s : RealAlgebraicNumber :=
-  (RealAlgebraicNumber.ofAlgebraic? (ZPoly.rootNear #p[-2, 0, 1] 1.4)).getD 0
+  (RealAlgebraicNumber.ofAlgebraic?
+    (ZPoly.rootNear #p[-2, 0, 1] 1.4)).getD 0
 
-#guard RealAlgebraicNumber.ofAlgebraic? AlgebraicNumber.I == none
+#guard RealAlgebraicNumber.ofAlgebraic?
+  AlgebraicNumber.I == none
 #guard (1 : RealAlgebraicNumber) < s
 #guard s < RealAlgebraicNumber.ofRat (14143 / 10000)
 #guard compare s ((s + 1) - 1) == .eq
@@ -64,7 +91,8 @@ that rebuilds the same value.
 #guard (-s).floor == -2
 #guard s.ceil == 2
 #guard s.toRat? == none
-#guard (RealAlgebraicNumber.ofRat (-3 / 2)).toRat? == some (-3 / 2)
+#guard (RealAlgebraicNumber.ofRat (-3 / 2)).toRat?
+  == some (-3 / 2)
 #guard (s.approx 8).toRat > 1
 ```
 
@@ -112,10 +140,12 @@ def z : AlgebraicNumber := s.toAlgebraic + AlgebraicNumber.I
 #guard z.conj.im == -z.im
 
 example (a : AlgebraicNumber) :
-    a.re.toAlgebraic + a.im.toAlgebraic * AlgebraicNumber.I = a :=
+    a.re.toAlgebraic +
+      a.im.toAlgebraic * AlgebraicNumber.I = a :=
   AlgebraicNumber.re_add_im a
 
-example (a b : AlgebraicNumber) : a ≤ b ↔ a.re ≤ b.re ∧ a.im = b.im :=
+example (a b : AlgebraicNumber) :
+    a ≤ b ↔ a.re ≤ b.re ∧ a.im = b.im :=
   AlgebraicNumber.le_parts a b
 
 end HexRealAlgebraicChapter
@@ -135,7 +165,8 @@ remain acyclic.
 #guard (3 + 4 * AlgebraicNumber.I).abs == 5
 example (a : AlgebraicNumber) : a.abs ^ 2 = a.normSq :=
   AlgebraicNumber.abs_sq a
-example (a b : AlgebraicNumber) : (a * b).abs = a.abs * b.abs :=
+example (a b : AlgebraicNumber) :
+    (a * b).abs = a.abs * b.abs :=
   AlgebraicNumber.abs_mul a b
 ```
 
@@ -177,7 +208,15 @@ comparison.
 
 {docstring Hex.RealAlgebraicNumber.compareRat_eq}
 
+{docstring Hex.RealAlgebraicNumber.ltRat_iff}
+
+{docstring Hex.RealAlgebraicNumber.gtRat_iff}
+
 {docstring Hex.RealAlgebraicNumber.instLinearOrder}
+
+The field instance likewise keeps the executable operations as its data.
+
+{docstring Hex.RealAlgebraicNumber.instField}
 
 Floor and ceiling are the real floor and ceiling, rational recognition
 succeeds exactly on rational values, approximation meets its error bound, and
@@ -197,6 +236,17 @@ The headline theorem is the end-to-end contract of the real root driver.
 
 {docstring Hex.RealAlgebraicPoly.roots_spec}
 
+Its parts are available separately. Checked conversion from an algebraic
+polynomial succeeds exactly on real coefficients, the finite root view is
+strictly increasing, and an array with a nonzero entry has finitely many
+roots.
+
+{docstring Hex.RealAlgebraicPoly.ofAlgebraic?_eq_some}
+
+{docstring Hex.RealAlgebraicPoly.roots_sorted}
+
+{docstring Hex.RealAlgebraicPoly.ofArray_roots_finite}
+
 Real-closedness follows from the executable operations: the square root
 shows every nonnegative element is a square, and the root driver, with root
 completeness and the real-closedness of `ℝ`, supplies a root of every
@@ -207,3 +257,15 @@ odd-degree polynomial over the real algebraic numbers.
 {docstring Hex.RealAlgebraicNumber.exists_isRoot_of_odd_natDegree}
 
 {docstring Hex.RealAlgebraicNumber.instIsRealClosed}
+
+# Cross-references
+%%%
+tag := "hex-real-algebraic-cross-references"
+%%%
+
+* {ref "hex-number-field"}[HexNumberField] supplies the canonical algebraic
+  numbers, their arithmetic and the complex conventions used here.
+* {ref "hex-real-roots"}[HexRealRoots] isolates and refines the real roots of
+  integer polynomials; the exact order and the root driver build on it.
+* {ref "hex-real-closure"}[HexRealClosure] and {ref "hex-coverings"}[HexCoverings]
+  use real algebraic numbers as exact real coordinates.
