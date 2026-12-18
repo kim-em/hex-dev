@@ -568,21 +568,16 @@ exactifies every complex root before the real ones are selected.
 Over a prefix with two or more irrational coordinates, the real roots of the
 eliminant that interval evaluation does not exclude are filtered by counting,
 not by evaluating the specialization at each candidate. The number of distinct
-real roots of the specialization (`specializationRootCount`) is the generalized
+real roots of the specialization (`specializationRootCountM`) is the generalized
 permanences minus variations of the signed principal subresultant coefficients
-of the factor and its derivative in `x_k`, with signs decided at the prefix by
-interval evaluation and, failing that, by `Sample.sign` (Basu, Pollack and Roy,
-Theorem 4.32). `refineRootsM` then doubles the precision of interval exclusion
-from 1024 bits until that many candidates remain. On the 32 such
-specializations of the `kahan-axis` lifting under McCallum's and under Lazard's
-projection, and the 13 of `phi-2` under each operator, the count agrees with
-canonical evaluation at every candidate, and no refinement round is needed.
-The count takes 3.4 ms in total for each 32, and canonical evaluation 80 ms.
-The classical coefficients, without the signs `(-1)^(i(i-1)/2)` at index
-`d - i`, give the true count in none
-of the 32. Under Collins' projection, canonical evaluation at the candidates
-over the first such prefix at level 2 did not finish within 840 s. The lifting
-search is untrusted: no checked fact depends on which roots it finds.
+of the factor and its derivative in `x_k` (Basu, Pollack and Roy, Theorem 4.32).
+The signs `ε` are required: the classical coefficients give wrong counts. The
+coefficients come from one ticked Brown run (`pscsM`). Their signs at the
+prefix are decided by interval evaluation and, failing that, by `Sample.sign`,
+which is canonical arithmetic with no interruption point. `refineRootsM` then
+doubles the precision of interval exclusion from 1024 bits, ticking before each
+round, until that many candidates remain. The lifting search is untrusted: no
+checked fact depends on which roots it finds.
 
 At a sample whose coordinates are all rational, `Sample.sign` takes the sign of
 the rational value (`evalRat`) and `rootsOver` isolates the integer polynomial of

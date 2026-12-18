@@ -343,29 +343,36 @@ in the next coordinate `x_k`. With `d` the degree of `cs` and `f` the terms of `
 most `d` in `x_k`, it is the generalized permanences minus variations of the signed principal
 subresultant coefficients of `f` and `∂f/∂x_k` at `s` (Basu, Pollack and Roy, Theorem 4.32,
 with the Cauchy index of `f'/f`). The `j`-th signed coefficient is `ε_{d-j}` times the
-classical one, `Poly.pscAt … j`; the classical signs alone give wrong counts (they agreed with
-the real roots in none of the 32 specializations of the `kahan-axis` lifting under McCallum's
-projection that reach this count, nor in any of the 32 under Lazard's).
-The two leading entries are the leading coefficients of `f` and `f'`, of the sign of
-`cs[d]`. The remaining signs are decided at the prefix by `prefixSign`. -/
-def specializationRootCount (s : Array RAN) (p : Poly n) (cs : Array RAN) : Nat :=
+classical one; the classical signs alone give wrong counts. Since `lc(f)` is `cs[d] ≠ 0` at
+`s`, the principal subresultant coefficients specialize to those of the specialization. The
+two leading entries are the leading coefficients of `f` and `f'`, of the sign of `cs[d]`; the
+others come from one Brown run (`pscsM`, running `tick` before each of its steps), with signs
+decided at the prefix by `prefixSign`. `prefixSign`'s exact fallback, `Sample.sign`, is
+canonical arithmetic with no interruption point. -/
+def specializationRootCountM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN)
+    (p : Poly n) (cs : Array RAN) : m Nat := do
   let k := s.size
   let d := (List.range cs.size).foldl (fun d j => if cs[j]! == 0 then d else j) 0
-  if d = 0 then 0 else
+  if d = 0 then return 0
   let f : Poly n := MvPoly.ofTerms (p.termsList.filter fun (m, _) => m.toArray.getD k 0 ≤ d)
-  let fd := Poly.toDense k f
-  let gd := Poly.toDense k (Poly.derivIn k f)
+  let pscs ← pscsM tick (Poly.toDense k f) (Poly.toDense k (Poly.derivIn k f))
   let lc := cs[d]!.sign
-  let lower := (List.range (d - 1)).reverse.map fun j => prefixSign s (Poly.pscAt fd gd j)
+  let lower := (List.range (d - 1)).reverse.map fun j => prefixSign s (pscs.getD j 0)
   let classical := lc :: lc :: lower
   let signed := classical.zipIdx.map fun (a, i) => if (i * (i - 1) / 2) % 2 == 0 then a else -a
-  (permanencesMinusVariations signed).toNat
+  return (permanencesMinusVariations signed).toNat
+
+/-- `specializationRootCountM` without interruption points. -/
+def specializationRootCount (s : Array RAN) (p : Poly n) (cs : Array RAN) : Nat :=
+  Id.run (specializationRootCountM (pure ()) s p cs)
 
 /-- Of the candidates `xs`, which contain every real root of the specialization `cs`, those
 that are roots: interval exclusion at doubling precision from 1024 bits, running `tick` before
 each round, until as many remain as the specialization has distinct real roots (`count`). Each
 round keeps every root, and a candidate that is not a root is excluded once the precision
-separates its value from zero, so the rounds end; no exact evaluation at a candidate is made. -/
+separates its value from zero, so the rounds end. Termination relies on `count` being exactly
+the number of real roots: a smaller `count` is never reached. No exact evaluation at a
+candidate is made. -/
 def refineRootsM {m : Type → Type} [Monad m] (tick : m PUnit) (cs : Array RAN) (count : Nat)
     (xs : Array RAN) : m (Array RAN) := do
   let mut left := xs
@@ -448,7 +455,7 @@ def eliminantRootsM {m : Type → Type} [Monad m] (tick : m PUnit)
   | [i] =>
     let f := specializeField s i p
     pure (candidates.filterM fun x => fieldRoot? s[i]! x f)
-  | _ => some <$> refineRootsM tick cs (specializationRootCount s p cs) candidates
+  | _ => some <$> refineRootsM tick cs (← specializationRootCountM tick s p cs) candidates
 
 /-- Stack boundaries of polynomial `p` over the prefix `s`. -/
 def rootsOver (s : Array RAN) (p : Poly n) : Array RAN :=
