@@ -138,10 +138,13 @@ def auditProof (proof type : Expr) : MetaM (Array Name) := do
       handle.flush
   return axioms
 
+/-- Check a closed theorem with the ordinary kernel, over the universe parameters of its
+statement and proof, without adding it to the environment. -/
 def kernelCheck (name : Name) (type proof : Expr) : MetaM Unit := do
   let options := (← getOptions).setBool `debug.skipKernelTC false
+  let levelParams := collectLevelParams (collectLevelParams {} type) proof |>.params.toList
   ofExceptKernelException <| ((← getEnv).toKernelEnv.addDecl options
-    (.thmDecl { name, levelParams := [], type, value := proof })).map (fun _ => ())
+    (.thmDecl { name, levelParams, type, value := proof })).map (fun _ => ())
 
 /-- Whether `e` is a literal or a constructor application. -/
 def isConstructorForm (e : Expr) : MetaM Bool := do
