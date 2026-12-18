@@ -641,7 +641,7 @@ class SyncReleasedTests(unittest.TestCase):
         self.assertEqual(advanced["_pending_release"], {
             "version": "v0.2.0", "source": "source-sha", "repos": ["first"],
             "planned_repos": ["first", "second"], "fingerprints": {"first": "a" * 64},
-            "sources": {"first": "source-sha"}})
+            "sources": {"first": "source-sha"}, "candidates": {}})
         self.assertNotIn("_version", advanced)
 
     def test_completed_publication_advances_the_shared_version(self) -> None:
@@ -1819,21 +1819,29 @@ class StagedReleaseTests(unittest.TestCase):
         self.assertEqual(manifest["packages"][0]["rev"], first)
         self.assertEqual(manifest["packages"][0]["inputRev"], "v0.2.0")
 
-    def interrupted_first_publication(self) -> tuple[Path, str]:
-        """Publish hex-first into an empty target, stopping after its push."""
-        bare = self.empty_first()
+    def publish_interrupted(self, push: list[str]) -> None:
+        """Publish hex-first, stopping just after a push that starts with `push`."""
         ordinary_run = sync_released.run
 
         def interrupt_after_push(command, cwd=None, capture=False):
             output = ordinary_run(command, cwd=cwd, capture=capture)
-            if command[:3] == ["git", "push", "--atomic"]:
-                raise OSError("interrupted after the atomic push")
+            if command[:len(push)] == push:
+                raise OSError("interrupted after the push")
             return output
 
         with patch.object(sync_released, "run", side_effect=interrupt_after_push):
             self.assertEqual(self.publish("--only", "hex-first"), 1)
-        self.assertNotIn("hex-first", json.loads(self.baseline.read_text()))
-        return bare, self.git("--git-dir", str(bare), "rev-parse", "main")
+
+    def interrupted_first_publication(self) -> tuple[Path, str]:
+        """Publish hex-first into an empty target, stopping after its push."""
+        bare = self.empty_first()
+        self.publish_interrupted(["git", "push", "--atomic"])
+        first = self.git("--git-dir", str(bare), "rev-parse", "main")
+        state = json.loads(self.baseline.read_text())
+        self.assertNotIn("hex-first", state)
+        # The pushed commit was recorded before the push.
+        self.assertEqual(state["_pending_release"]["candidates"], {"hex-first": first})
+        return bare, first
 
     def test_interrupted_first_publication_resumes(self) -> None:
         bare, first = self.interrupted_first_publication()
@@ -1843,13 +1851,68 @@ class StagedReleaseTests(unittest.TestCase):
 
     def test_interrupted_first_publication_adopts_only_its_own_commit(self) -> None:
         bare, first = self.interrupted_first_publication()
-        # A tagged commit with the same tree that this sync did not make is refused.
+        # A tagged commit with the same tree and subject, but not the commit this
+        # release pushed, is refused.
+        subject = self.git("--git-dir", str(bare), "log", "-1", "--format=%s", first)
         other = self.git("--git-dir", str(bare), "commit-tree", f"{first}^{{tree}}",
-                         "-m", "not a sync")
+                         "-m", subject)
         self.git("--git-dir", str(bare), "update-ref", "refs/heads/main", other)
         self.git("--git-dir", str(bare), "update-ref", "refs/tags/v0.2.0", other)
         self.assertEqual(self.publish("--only", "hex-first"), 1)
         self.assertNotIn("hex-first", json.loads(self.baseline.read_text()))
+
+    def test_interrupted_tag_only_first_publication_resumes(self) -> None:
+        # A hand-seeded mirror whose tree already matches gets a tag-only first
+        # publication; an interruption after the tag push still resumes.
+        bare, first = self.interrupted_first_publication()
+        self.git("--git-dir", str(bare), "tag", "-d", "v0.2.0")
+        state = json.loads(self.baseline.read_text())
+        state["_pending_release"]["candidates"] = {}
+        self.baseline.write_text(json.dumps(state))
+        self.publish_interrupted(["git", "push", "origin", "refs/tags/v0.2.0"])
+        self.assertEqual(self.git("--git-dir", str(bare), "rev-parse", "v0.2.0"), first)
+        # A process killed after the tag push saves only the earlier record.
+        state = json.loads(self.baseline.read_text())
+        self.assertEqual(state["_pending_release"]["candidates"], {"hex-first": first})
+        del state["hex-first"]
+        self.baseline.write_text(json.dumps(state))
+        self.assertEqual(self.publish("--only", "hex-first"), 0)
+        self.assertEqual(json.loads(self.baseline.read_text())["hex-first"], first)
+
+    def test_main_moving_while_it_is_read_is_refused(self) -> None:
+        self.first_phase()
+        remote = self.remotes["leanprover/hex-first"]
+        checkout = self.root / "racing"
+        self.git("clone", str(remote), str(checkout))
+        self.git("checkout", "-b", "side", cwd=checkout)
+        (checkout / "side.txt").write_text("side\n")
+        self.git("add", ".", cwd=checkout)
+        self.git("-c", "user.name=Test", "-c", "user.email=test@example.org",
+                 "commit", "-m", "side", cwd=checkout)
+        self.git("push", "origin", "side", cwd=checkout)
+        self.git("checkout", "main", cwd=checkout)
+        (checkout / "HexFirst/Basic.lean").write_text("def first := 99\n")
+        self.git("add", ".", cwd=checkout)
+        self.git("-c", "user.name=Test", "-c", "user.email=test@example.org",
+                 "commit", "-m", "racing", cwd=checkout)
+        racing = self.git("rev-parse", "HEAD", cwd=checkout)
+        self.git("push", "origin", "HEAD:refs/heads/racing", cwd=checkout)
+        # The clone starts on `side`, so the guard fetches `main`, which moves
+        # between the advertisement and the fetch.
+        self.git("--git-dir", str(remote), "symbolic-ref", "HEAD", "refs/heads/side")
+        clone = self.root / "guard-clone"
+        self.git("clone", str(remote), str(clone))
+        ordinary_run = sync_released.run
+
+        def move_main(command, cwd=None, capture=False):
+            output = ordinary_run(command, cwd=cwd, capture=capture)
+            if command[:3] == ["git", "ls-remote", "--heads"]:
+                self.git("--git-dir", str(remote), "update-ref", "refs/heads/main", racing)
+            return output
+
+        with patch.object(sync_released, "run", side_effect=move_main):
+            with self.assertRaisesRegex(RuntimeError, "moved"):
+                sync_released.clone_head(clone)
 
     def test_emptied_mirror_with_a_baseline_is_refused_even_with_force(self) -> None:
         bare = self.empty_first(baseline=True)
