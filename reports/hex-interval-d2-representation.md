@@ -13,12 +13,20 @@ literals against a reflected trace. The generated replay values below project
 the bundled candidate to its raw view, so this is a newtype/validation-scan
 microprobe rather than the complete D2 trace-layout comparison.
 
+## Archived sources
+
+The experiment sources, conformance drivers, proof probes and sweep harness
+named in this report are no longer on `main`. They are archived at tag
+`hexinterval-experiments-final`, commit `c111ffe94cffdba30d4065b7f416042afe398c39`; source links below point at
+that commit. The measurement record in `bench-results/` is kept on `main`, and
+the reproduction command below runs only from a checkout of that commit.
+
 ## Experiment
 
-[`HexInterval/Basic.lean`](../HexInterval/Basic.lean) defines the shared exact
+[`HexInterval/Basic.lean`](https://github.com/kim-em/hex-dev/blob/c111ffe94cffdba30d4065b7f416042afe398c39/HexInterval/Basic.lean) defines the shared exact
 dyadic `Lower`, `Upper`, and `Raw` types, the Boolean consistency predicate,
 and canonical normalization.  The two provisional candidates in
-[`Representation.lean`](../HexInterval/Experiment/Representation.lean) are:
+[`Representation.lean`](https://github.com/kim-em/hex-dev/blob/c111ffe94cffdba30d4065b7f416042afe398c39/HexInterval/Experiment/Representation.lean) are:
 
 - `Bundled`, a one-live-field structure containing normalized `Raw` plus a
   proof of `Raw.CutConsistent`;
@@ -39,8 +47,8 @@ The committed record is
 It contains five independent processes per compiled or replay case, the exact
 environment, raw samples, peak RSS where available, artifact sizes, and axiom
 sets. Candidate order rotates between samples to reduce machine-load drift,
-and the record hashes all 24 source, build, and toolchain inputs. Run it again
-with:
+and the record hashes all 24 source, build, and toolchain inputs. Run it again,
+from a checkout of the archive commit, with:
 
 ```sh
 python3 scripts/bench/interval_representation_sweep.py \
@@ -128,7 +136,7 @@ transitive axiom sets are exactly `[propext, Quot.sound]`; neither contains
 
 ### Mathlib-free rational replay
 
-[`Rational.lean`](../HexInterval/Experiment/Rational.lean) tests two ways to
+[`Rational.lean`](https://github.com/kim-em/hex-dev/blob/c111ffe94cffdba30d4065b7f416042afe398c39/HexInterval/Experiment/Rational.lean) tests two ways to
 avoid depending on Mathlib's `norm_num`:
 
 - exposed wrappers around core `Rat.normalize`, related to ordinary rational

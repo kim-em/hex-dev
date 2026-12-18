@@ -19,6 +19,37 @@ or to make a collection of hypotheses inconsistent within explicit budgets.
 Failure means that the selected rules and search policy did not find a proof.
 It does not mean the goal is false.
 
+## Status: parked
+
+HexInterval, [hex-interval-theory](../../SPEC/Libraries/hex-interval-theory.md)
+and [hex-interval-algebraic](../../SPEC/Libraries/hex-interval-algebraic.md)
+are parked. They are outside the current release, and nothing outside the
+family depends on them.
+
+- CI builds the two supported core libraries, `HexInterval` and
+  `HexIntervalTheory` (including the `interval` tactic), so they keep
+  compiling. Neither is a default Lake target. The family has no executable
+  targets, and its conformance modules are not built
+  (`parkedConformancePrefixes` in `lakefile.lean`).
+- The experiment trees (`HexInterval/Experiment/`,
+  `HexIntervalTheory/Experiment/`, `HexIntervalAlgebraic/Experiment/`), the
+  PNT+ data and full-family campaign, the conformance drivers built on them,
+  the `bench/HexInterval`, `bench/HexIntervalTheory` and `HexBench.Interval*`
+  probes and spikes, the decision benchmark, and their sweep and maintenance
+  scripts have been removed from `main`. They are archived at tag
+  `hexinterval-experiments-final`, commit
+  `c111ffe94cffdba30d4065b7f416042afe398c39`. Their measurements remain in
+  `reports/`.
+- Sections below that describe experiment modules, PNT+ profiles, spikes,
+  sweeps or the decision benchmark document that archive, not the current
+  tree. Where they say a check was merge-gated or ran in CI, that describes
+  the design at the time; none of it is built now.
+- The libraries were parked in #10629, on `leanprover/lean4:v4.35.0-rc3`.
+  Four toolchain bumps followed (v4.35.0, v4.36.0, v4.37.0-rc2, v4.37.0)
+  while CI built only the parts of `HexInterval` that the interval
+  executables imported, and none of `HexIntervalTheory`. Both core libraries
+  were rebuilt on v4.37.0 when they returned to CI.
+
 ## Requirements
 
 The design must satisfy all of the following.
@@ -3829,7 +3860,7 @@ offers, clock slots rebuilt by each wrapper state advance, suggestion-pruning vi
 dependency watcher visits including suppressed insertions, appended events,
 semantic rechecks, variable-length semantic-key items, priority comparisons,
 and heap moves. These logical units are shown separately: their machine costs
-are not assumed equal. On the small merge-gated fixtures:
+are not assumed equal. On the small archived conformance fixtures:
 
 - one root fanning out to six sinks gives scan/index aggregate touch counts
   `294/260`, while both arms already share `112` clock synchronizations and
@@ -5027,7 +5058,7 @@ payload cells under an 8,192-cell cap, 65,536 policy traversals, and payload
 atoms at most `10^38`. A failed cell reports its source `b` coordinate before
 payload allocation and does not trigger a precision retry.
 
-The merge-gating fixture remains a bounded batching experiment, not a general
+The shard-11 acceptance fixture remains a bounded batching experiment, not a general
 FKS2 table service. Direct indexed schema replay is retained for representative
 chunks; proof registry emission metadata and a generic large-payload
 `ProofFrontend` fold remain outside this acceptance fixture.
@@ -5053,13 +5084,13 @@ pair `(shard, b)` with radix 100,000. Cross-shard payload substitution fails
 closed, and a false shard-00 cell reports `(0, 10)` before allocation with no
 retry.
 
-The complete campaign is the non-default `hex_interval_pnt_fks2_local` Lake
+The complete campaign was the non-default `hex_interval_pnt_fks2_local` Lake
 target, invoked fail-closed by
-`scripts/conformance/run_pnt_fks2_family.sh`. The committed Mathlib-free family
-data and checker remain in merge-gating `HexIntervalExperiment`; the thirteen
-full-family Mathlib proof wrappers, aggregate proof, and complete conformance
-driver belong only to non-default `HexIntervalPntFks2Local` and the local
-executable, not `HexIntervalTheoryExperiment` or `HexConformance`. On the
+`scripts/conformance/run_pnt_fks2_family.sh`. The Mathlib-free family data and
+checker lived in `HexIntervalExperiment`; the thirteen full-family Mathlib
+proof wrappers, aggregate proof, and complete conformance driver lived in
+`HexIntervalPntFks2Local` and the local executable. None of these targets was
+built in CI, and all of them are archived (see [Status](#status-parked)). On the
 shared 96-core development host, eleven uncached proof shards plus the
 aggregate built in 226 seconds; the eleven simultaneous Lean processes peaked
 at roughly 42 GiB in aggregate. Separately, shard 00 and shard 13 took 183 and
@@ -5564,6 +5595,10 @@ their declared cost inside a scheduler bound.
 
 ## File organization
 
+Entries for `HexInterval/Experiment/`, `bench/` and `scripts/` paths, and for
+conformance drivers that import experiment modules, describe the archive at
+tag `hexinterval-experiments-final` (see [Status](#status-parked)).
+
 - `HexInterval/Basic.lean`: raw lower and upper cuts, comparison, and
   normalization.
 - `HexInterval/Canonical.lean`: sealed canonical values, views, and
@@ -5899,6 +5934,10 @@ their declared cost inside a scheduler bound.
 
 ## Conformance
 
+Conformance is parked: none of the modules below is built until
+`HexInterval` is removed from `parkedConformancePrefixes`. Drivers for
+experiment modules are archived (see [Status](#status-parked)).
+
 The required Lean-only profile covers every interval shape and operation with
 typical, boundary, and adversarial inputs. In particular it includes:
 
@@ -6073,6 +6112,11 @@ compiled fixture emitters and compare their serialized results outside Lean.
 
 ## Benchmarks
 
+The family currently has no benchmark target. The representation, centering
+and scale spikes, the policy-frontier and scheduler spikes, and the decision
+benchmark described below are archived (see [Status](#status-parked)); their
+recorded results stay in `reports/`.
+
 The Mathlib-free benchmark target measures:
 
 - `intersect`, `mul`, and `regularize` over effective endpoint height and
@@ -6105,16 +6149,6 @@ position-sensitive fact checksum. For `t > 0` chains of depth `d`, the current
 fixture records `d` incremental calls versus `2*t*d` structural calls. These
 counts motivate the incremental baseline without freezing queue coalescing,
 priority policy, or state storage.
-
-The separate policy-frontier canary compares complete scans with a genuinely
-maintained maximum-priority heap on fan-out, dense multi-output wake, and
-retained-suggestion churn workloads. Its executable prints the full logical
-work vector described in the policy section, and small instances are
-merge-gated twice: ordinary `#guard` equivalence checks build with
-`HexConformance`, while the compiled spike's `canary` mode builds and runs in
-the existing single CI job. This is deterministic representation evidence,
-not scientific timing; it neither uses a custom timing loop nor freezes the
-current touch-count aggregates as performance contracts.
 
 The supported decision benchmark is a narrower production-API experiment. It
 runs FIFO, static-rank, and adaptive callbacks through `Search.chooseWithin`,
