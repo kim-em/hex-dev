@@ -245,6 +245,9 @@ structure Seen where
   /-- The closed scalars whose value divides by zero somewhere, which the reifier refuses as a
   divisor. -/
   zeroDiv : Std.HashSet Sym.ExprPtr := {}
+  /-- The closed scalars without a value because the evaluation of their value, or of an
+  operand it needs, exceeded `maxBits` bits or was estimated to. -/
+  large : Std.HashSet Sym.ExprPtr := {}
   /-- The terms to purify found so far, innermost first. -/
   found : Array Expr := #[]
 
@@ -384,14 +387,28 @@ partial def closedValue? (e : Expr) : SeenM (Option ℚ) := do
   Core.checkSystem "rcf purification"
   if let .mdata _ b := e then
     let v ← closedValue? b
-    let zero := (← get).zeroDiv.contains ⟨b⟩
+    let st ← get
+    let zero := st.zeroDiv.contains ⟨b⟩
+    let large := st.large.contains ⟨b⟩
     modify fun s => { s with values := s.values.insert ⟨e⟩ v,
-                             zeroDiv := if zero then s.zeroDiv.insert ⟨e⟩ else s.zeroDiv }
+                             zeroDiv := if zero then s.zeroDiv.insert ⟨e⟩ else s.zeroDiv,
+                             large := if large then s.large.insert ⟨e⟩ else s.large }
     return v
   let (op, args) := headArgs e
+  -- A value whose size estimate exceeds `maxBits` is not computed.
+  let tooLarge : SeenM (Option ℚ) := do
+    modify fun s => { s with large := s.large.insert ⟨e⟩ }
+    return none
+  -- The value of an operand that the value of `e` needs: an operand without a value because of
+  -- `maxBits` leaves `e` without one for the same reason.
+  let operand (x : Expr) : SeenM (Option ℚ) := do
+    let v ← closedValue? x
+    if v.isNone && (← get).large.contains ⟨x⟩ then
+      modify fun s => { s with large := s.large.insert ⟨e⟩ }
+    return v
   let both (f : ℚ → ℚ → Option ℚ) : SeenM (Option ℚ) := do
-    let some a ← closedValue? args[4]! | return none
-    let some b ← closedValue? args[5]! | return none
+    let some a ← operand args[4]! | return none
+    let some b ← operand args[5]! | return none
     return f a b
   let v ← do
     if let some n := getRawNatValue? e then return some (n : ℚ)
@@ -401,36 +418,38 @@ partial def closedValue? (e : Expr) : SeenM (Option ℚ) := do
     if e.isAppOfArity ``Neg.neg 3 then
       unless ← standard e do return none
       match ← scalarTy? args[0]! with
-      | some .int | some .field => return (← closedValue? args[2]!).map (- ·)
+      | some .int | some .field => return (← operand args[2]!).map (- ·)
       | _ => return none
     if scalarCasts.any (op == some ·) && !args.isEmpty then
       unless op == some ``Int.ofNat || op == some ``Rat.ofInt do
         unless ← standard e do return none
-      return ← closedValue? args.back!
-    if e.isAppOfArity ``Int.negOfNat 1 then return (← closedValue? args[0]!).map (- ·)
-    if e.isAppOfArity ``Int.negSucc 1 then return (← closedValue? args[0]!).map (- · - 1)
+      return ← operand args.back!
+    if e.isAppOfArity ``Int.negOfNat 1 then return (← operand args[0]!).map (- ·)
+    if e.isAppOfArity ``Int.negSucc 1 then return (← operand args[0]!).map (- · - 1)
     if e.isAppOfArity ``HPow.hPow 6 then
       unless ← isNatTy args[1]! do return none
       unless ← standard e do return none
       let some k ← natValue? args[5]! | return none
-      let some a ← closedValue? args[4]! | return none
+      let some a ← operand args[4]! | return none
       -- A power of `0`, `1` or `-1` stays that small.
       if a.den == 1 && a.num.natAbs ≤ 1 then
         return some (if k == 0 then 1 else if k % 2 == 0 then a * a else a)
       -- `a` has at most `maxBits` bits, and the power at least `k` times the logarithms of its
       -- numerator and denominator, one of which is positive.
-      return if k * (a.num.natAbs.log2 + a.den.log2) > maxBits then none else some (a ^ k)
+      if k * (a.num.natAbs.log2 + a.den.log2) > maxBits then return ← tooLarge
+      return some (a ^ k)
     if e.isAppOfArity ``OfScientific.ofScientific 5 then
       unless ← standard e do return none
       let some m ← natValue? args[2]! | return none
       let some k ← natValue? args[4]! | return none
       -- `10 ^ k` has more than `3 k` bits, of which `m` cancels at most its own.
       if m == 0 then return some 0
-      if 3 * k > maxBits + m.log2 + 1 then return none
-      if args[3]!.isConstOf ``Bool.true then return some ((m : ℚ) / 10 ^ k)
-      if args[3]!.isConstOf ``Bool.false then
-        return if 3 * k > maxBits then none else some ((m : ℚ) * 10 ^ k)
-      return none
+      let neg := args[3]!.isConstOf ``Bool.true
+      unless neg || args[3]!.isConstOf ``Bool.false do return none
+      if 3 * k > maxBits + m.log2 + 1 then return ← tooLarge
+      if neg then return some ((m : ℚ) / 10 ^ k)
+      if 3 * k > maxBits then return ← tooLarge
+      return some ((m : ℚ) * 10 ^ k)
     unless args.size == 6 do return none
     let some ty ← scalarTy? args[0]! | return none
     unless ← standard e do return none
@@ -444,15 +463,18 @@ partial def closedValue? (e : Expr) : SeenM (Option ℚ) := do
     | some ``HDiv.hDiv, .int => both fun a b => some ((a.num / b.num : ℤ) : ℚ)
     | some ``HDiv.hDiv, .field => both fun a b => some (a / b)
     | _, _ => return none
-  let v := v.filter (bits · ≤ maxBits)
+  let v' := v.filter (bits · ≤ maxBits)
   -- A division by zero, here or in an operand.
   let st ← get
   let zero := (op == some ``HDiv.hDiv && args.size == 6 &&
       st.values[(⟨args[5]!⟩ : Sym.ExprPtr)]? == some (some 0)) ||
     args.any fun a => st.zeroDiv.contains ⟨a⟩
-  modify fun s => { s with values := s.values.insert ⟨e⟩ v,
-                           zeroDiv := if zero then s.zeroDiv.insert ⟨e⟩ else s.zeroDiv }
-  return v
+  -- A value past `maxBits`, here or in an operand it needs (`tooLarge`, `operand`).
+  let large := v'.isNone && (v.isSome || st.large.contains ⟨e⟩)
+  modify fun s => { s with values := s.values.insert ⟨e⟩ v',
+                           zeroDiv := if zero then s.zeroDiv.insert ⟨e⟩ else s.zeroDiv,
+                           large := if large then s.large.insert ⟨e⟩ else s.large }
+  return v'
 
 /-- Whether the closed term `e` is in the polynomial grammar, as the reifier checks a divisor. -/
 partial def closedPoly (e : Expr) : SeenM Bool := return (← closedValue? e).isSome
@@ -619,13 +641,19 @@ def propHyps : MetaM (Array LocalDecl) := do
     if ← isProp d.type then out := out.push d
   return out
 
-/-- The terms to purify in the target and the hypotheses of `goal`, innermost first, each once. -/
-def collect (goal : MVarId) (bound := false) : MetaM (Array Expr) :=
-    goal.withContext do return (← go.run {}).2.found
+/-- The search for the terms to purify in the target and the hypotheses of `goal`: its terms,
+innermost first and each once, and which closed scalars are too large to read
+(`Seen.large`). -/
+def collectSeen (goal : MVarId) (bound := false) : MetaM Seen :=
+    goal.withContext do return (← go.run {}).2
 where
   go : SeenM Unit := do
     propCollect bound (← instantiateMVars (← goal.getType))
     for d in ← propHyps do propCollect bound (← instantiateMVars d.type)
+
+/-- The terms to purify of `goal`, innermost first (`collectSeen`). -/
+def collect (goal : MVarId) (bound := false) : MetaM (Array Expr) :=
+  return (← collectSeen goal bound).found
 
 /-- The first term to purify in the target or a hypothesis of `goal`. -/
 def find (goal : MVarId) (bound := false) : MetaM (Option Expr) :=
@@ -810,6 +838,11 @@ structure Entry where
   var : Expr
   term : Expr
   exact : Bool
+  /-- Whether the term is a closed scalar read as opaque because its evaluation exceeded
+  `maxBits` bits. -/
+  large : Bool := false
+  /-- `ρᵢ`, rendered in the purified goal. -/
+  name : String := ""
   /-- `ρᵢ := term`, rendered in the purified goal with the other variables. -/
   shown : String
 
@@ -825,6 +858,18 @@ structure Result where
 /-- Whether every purified term was interpreted, so that the purified goal is equivalent to the
 original (under the hypotheses that the methods keep). -/
 def Result.exact (r : Result) : Bool := r.entries.all (·.exact)
+
+/-- The note of the report on a purified goal that is not equivalent to the original: that
+opaque terms were generalized, naming the guard `maxBits` and the variables of the closed
+scalars it made opaque. Empty when the purified goal is equivalent. -/
+def Result.generalized (r : Result) : String := Id.run do
+  if r.exact then return ""
+  let large := (r.entries.filter (·.large)).map (·.name)
+  let guard := if large.isEmpty then "" else
+    s!"; {", ".intercalate large.toList} \
+      {if large.size == 1 then "is a closed scalar whose evaluation" else
+        "are closed scalars whose evaluations"} exceeded maxBits = {maxBits} bits"
+  return s!" (opaque terms generalized{guard})"
 
 /-- Introduce the leading `∀ x : ℝ` binders of the target and the antecedents between them.
 Returns the introduced antecedents too. -/
@@ -1032,7 +1077,8 @@ def purify (goal : MVarId) (hints : Option (Array Expr)) : TacticM (Option Resul
   if !inTarget.isEmpty then
     let (g, props) ← introBlock goal
     goal := g; tracked := tracked ++ props.map (·, true)
-  let terms ← collect goal
+  let seen ← collectSeen goal
+  let terms := seen.found
   if terms.isEmpty then saved.restore; return none
   -- The constraints, stated on the terms as they occur. A constraint is a fact for the guards of
   -- the terms after it.
@@ -1070,8 +1116,10 @@ def purify (goal : MVarId) (hints : Option (Array Expr)) : TacticM (Option Resul
     Meta.withLCtx' lctx do
       terms.zipIdx.mapM fun (t, i) => do
         let pp (e : Expr) : MetaM Format := do PrettyPrinter.ppTerm (← PrettyPrinter.delab e)
-        return { var := .fvar vars[i]!, term := t, exact := exact[i]!,
-                 shown := s!"{← pp (.fvar vars[i]!)} := {← pp shown[i]!}" : Entry }
+        let name := toString (← pp (.fvar vars[i]!))
+        return { var := .fvar vars[i]!, term := t, exact := exact[i]!, name,
+                 large := !exact[i]! && seen.large.contains ⟨t⟩,
+                 shown := s!"{name} := {← pp shown[i]!}" : Entry }
   let hyps := tracked.filterMap fun (h, hint) => if hint then none else some h
   let hints := hints.map fun _ => tracked.filterMap fun (h, hint) =>
     if hint then some (Expr.fvar h) else none
