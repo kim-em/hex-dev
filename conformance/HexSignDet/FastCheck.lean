@@ -356,7 +356,7 @@ theorem graph_rejected : check literalGraph sharedParent.queries = false := by
   simp only [check, Dag.check, Dag.replay_eq, Dag.step_eq, literalGraph,
     Replay.check, Node.check_eq, checkMoment_eq, queryPoly, Sturm.check,
     TarskiCertificate.check_eq, SignedRemainderChain.check,
-    ← Array.all_toList, Array.toList_range]
+    ← Array.all_toList]
   decide +kernel
 
 /-- info: 'Hex.SignDet.Codec.read_graph' depends on axioms: [propext, Classical.choice, Quot.sound] -/
