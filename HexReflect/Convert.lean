@@ -266,8 +266,8 @@ def normalize (char? : Option Nat) (e : RingExpr) : Poly :=
 which neither heartbeats nor cancellation can stop. `normalizeM` computes the
 same polynomial step by step: it runs the same `Poly` operations of core
 (`combine`, `mulConst`, `mulMon` and their characteristic forms) in the same
-order and calls `tick` at every term of every product, at every step of every
-power and before every power of a numeral literal. A power is computed by a loop rather than by core's recursive descent, so
+order and calls `tick` at every term of the first factor of every product, at
+every step of every power and before every power of a numeral literal. A power is computed by a loop rather than by core's recursive descent, so
 its depth does not grow with the exponent. Each remaining native call costs time
 proportional to its operands, which earlier ticked steps built, except a power
 of a numeral literal: its result is exponentially larger than the syntax. Every
@@ -396,8 +396,8 @@ def toPolyCM (c : Nat) : RingExpr → m Poly
 
 /-- `normalize`, step by step: core's `Expr.toPoly`, or `Expr.toPolyC c` when
 `char? = some c`, computed with the same `Poly` operations in the same order.
-`tick` runs at every term of every product, at every step of every power and
-before every power of a numeral literal;
+`tick` runs at every term of the first factor of every product, at every step
+of every power and before every power of a numeral literal;
 `guard` receives every power of a numeral literal before it runs. With both pure
 it is `normalize` (`normalizeM_pure`). -/
 def normalizeM (char? : Option Nat) (e : RingExpr) : m Poly :=
