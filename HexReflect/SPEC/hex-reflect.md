@@ -752,9 +752,11 @@ The reflected syntax is never larger than the reifier's walk, which polls
 `Core.checkSystem` (below), so every other pure pass over it is linear in
 work that heartbeats already bound. The number of atoms has no dimension either. Monomials are
 dense `Mono n` vectors, so translating the normalized polynomial into a term
-list and quoting that list cost O(terms · atoms); both passes poll
-`Core.checkSystem` at every term (`polyTermsM`, `quoteTermsM`), so heartbeats
-and cancellation stop them. No goal is declined for its atom count.
+list costs O(terms · atoms); `polyTermsM` polls `Core.checkSystem` at every
+term, so heartbeats and cancellation stop it. The proof quotes the sparse Grind
+normal form instead (`quoteNormalM`, which also polls at every term), so its
+literal is linear in the normal form's size, not in the atom count. No goal is
+declined for its atom count.
 
 Everything else is interruptible and has no budget dimension. Every `MetaM`
 loop that builds proofs or quotes values calls `Core.checkSystem` once per

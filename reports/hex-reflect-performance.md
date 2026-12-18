@@ -31,8 +31,8 @@ makes `O(4 ^ k)` monomial comparisons. `Mon.grevlex` computes both monomials'
 degrees and walks them, and a product monomial has up to `k` variables, so a
 comparison costs `O(k)` and the reference model is `n · 4 ^ n`. Modulo 3 no
 coefficient of the family vanishes, so the term count and the comparisons are
-unchanged. `runQuoteAtoms` fixes the term count of the SPEC's `O(terms · atoms)`
-quotation cost and varies the atoms; `runQuoteTerms` varies the terms at two
+unchanged. `runQuoteAtoms` fixes the term count of the `O(terms · atoms)` cost
+of quoting dense exponent vectors and varies the atoms; `runQuoteTerms` varies the terms at two
 atoms.
 
 ## Runs

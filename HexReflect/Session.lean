@@ -665,9 +665,11 @@ def quoteNormalM (p : Lean.Grind.CommRing.Poly) : MetaM Expr := do
       Core.checkSystem "hex-reflect quotation"
       terms := terms.push (k, mon)
       q := rest
+  Core.checkSystem "hex-reflect quotation"
   let mut acc := mkApp (mkConst ``Lean.Grind.CommRing.Poly.num) (Lean.Meta.Sym.Arith.mkIntLitK last)
-  for (k, mon) in terms.reverse do
+  while let some (k, mon) := terms.back? do
     Core.checkSystem "hex-reflect quotation"
+    terms := terms.pop
     acc := mkApp3 (mkConst ``Lean.Grind.CommRing.Poly.add) (Lean.Meta.Sym.Arith.mkIntLitK k)
       (toExpr mon) acc
   return acc

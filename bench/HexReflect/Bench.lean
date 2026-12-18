@@ -22,10 +22,10 @@ the session in `MetaM`:
 * characteristic-aware normalization: converting a product of `n` distinct
   linear factors both without characteristic evidence and modulo a small
   characteristic, `2^n` output terms and `O(n 4^n)` work;
-* proof reconstruction: quoting the converted term list of a dense
-  two-variable polynomial with `n` terms as the `Lean.Expr` literal used by
-  the interpretation proof, `O(n)` syntax nodes, and a 64-term list over `n`
-  atoms, `O(n)` syntax nodes;
+* term-list quotation: quoting the converted term list of a dense
+  two-variable polynomial with `n` terms as a `Lean.Expr` literal, as consumers
+  do for explicit polynomial arguments, `O(n)` syntax nodes, and a 64-term list
+  over `n` atoms, `O(n)` syntax nodes;
 * condition deduplication: `2n` conditions on `n` distinct propositions,
   expected `O(n)`.
 
@@ -163,8 +163,7 @@ def prepTerms (n : Nat) : TermsInput :=
       (Mono.mul (Mono.scale i (Mono.unit 0)) (Mono.scale (n - i) (Mono.unit 1)),
         Int.ofNat (i + 1)) }
 
-/-- Quote the term list as the `Lean.Expr` literal used by proof
-reconstruction, returning its hash. -/
+/-- Quote the term list as a `Lean.Expr` literal, returning its hash. -/
 def runQuoteTerms (input : TermsInput) : UInt64 :=
   hash (quoteTerms 2 input.terms)
 
@@ -274,7 +273,7 @@ setup_benchmark runQuoteTerms n => n
 
 /- Cost model: each of the 64 terms quotes its exponent vector of length `n`
 as `n` literals, so the literal has `O(64 n)` nodes: the `O(terms · atoms)`
-quotation cost of the SPEC at a fixed term count. -/
+cost of quoting dense exponent vectors at a fixed term count. -/
 setup_benchmark runQuoteAtoms n => n
   with prep := prepAtomTerms
   where {
