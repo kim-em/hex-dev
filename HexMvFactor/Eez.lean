@@ -713,14 +713,33 @@ def embedFactors (i : Fin (n + 1)) (D : Decomp n Mono.lex) :
     List.replicate entry.multiplicity
       (MvPoly.constIn (cmp := cmp) i Mono.lex entry.factor)
 
+/-- Whether `s` has degree one in some variable `x_j` with content `1` in
+`x_j`. Then `s = a · x_j + b` with `a` and `b` coprime, and a factorization
+of `s` has a factor of degree zero in `x_j` dividing both, so `s` is
+irreducible and needs no point search. -/
+def linearPrimitive (s : MvPoly (n + 1) Int cmp) : Bool :=
+  s.vars.any fun j =>
+    MvPoly.degreeOf j s == 1 &&
+      MvPoly.polyIsUnit (MvPoly.intContentIn j Mono.lex s)
+
+/-- Ticked twin of `linearPrimitive`. -/
+def linearPrimitiveM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (s : MvPoly (n + 1) Int cmp) : m Bool :=
+  s.vars.anyM fun j =>
+    if MvPoly.degreeOf j s == 1 then
+      return MvPoly.polyIsUnit (← MvPoly.intContentInM tick j Mono.lex s)
+    else pure false
+
 /-- One EEZ step in main variable `i`: factor the leading coefficient at lower arity,
 scout evaluation points, and try the accepted probes.  Returns either the final factors of
 `target` or a two-factor split that still needs further work.  When no proper factor degree
 is consistent with every admissible probe, `target`, which is primitive in `x_i`, is
-irreducible and nothing is lifted. -/
+irreducible and nothing is lifted.  A `linearPrimitive` target is returned as an atom before
+any of this. -/
 def splitAt (lower : LowerFactor n) (cfg : Config) (i : Fin (n + 1))
     (target : MvPoly (n + 1) Int cmp) (r : Rand) :
     Except EezError (SplitResult cmp × Rand) :=
+  if linearPrimitive target then .ok (.atoms [target], r) else
   let leadingCoeff := MvHensel.lcIn i Mono.lex target
   match lower leadingCoeff r with
   | .error progress => .error progress.error
@@ -884,6 +903,7 @@ def splitAtM {m : Type → Type} [Monad m] (tick : m PUnit)
     (target : MvPoly (n + 1) Int cmp) (r : Rand) :
     m (Except EezError (SplitResult cmp × Rand)) := do
   tick
+  if ← linearPrimitiveM tick target then return .ok (.atoms [target], r)
   let leadingCoeff := MvHensel.lcIn i Mono.lex target
   match ← lower leadingCoeff r with
   | .error progress => pure (.error progress.error)

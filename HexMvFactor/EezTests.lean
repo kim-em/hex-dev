@@ -227,7 +227,7 @@ private def unitLeading : Decomp 1 Mono.lex := { content := 1, factors := [] }
    controlled failure after the first target succeeds. -/
 #guard
   let first := x + 1
-  let later := x ^ 2 + y
+  let later := x ^ 2 + y ^ 2
   match factorQueue structuralLower oneOrigin 0 5 [first, later] []
       (Rand.ofSeed 11) with
   | .ok _ => false

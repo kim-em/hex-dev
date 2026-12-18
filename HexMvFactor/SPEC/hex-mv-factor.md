@@ -686,6 +686,17 @@ impossible, it is the hypothesis of the `image` and `degreeOne`
 certificates, and it is what makes "the image never hides a
 factorization" below true.
 
+**Degree one.** Before step 3, and again for every target the same-arity
+queue takes up, a target `s` of degree one in some variable `x_j` with
+`contentIn j cmp' s = 1` is reported as a single factor with no point
+search (`linearPrimitive`). Then `s = a · x_j + b` with `a` and `b`
+coprime, and a factorization of `s` has a factor of degree zero in `x_j`
+dividing both, so `s` is irreducible. The test costs one degree scan per
+variable and a content only for variables of degree one. It matters when
+the main-variable rule keeps a large degree: on `y − z^900` the rule picks
+`z`, and the probes factor degree-900 images for more than 120 s; the test
+answers in 1 ms.
+
 **Choosing `i` is a heuristic with two opposed costs, and no rule
 dominates.** The lift costs `O(∏_{j ≠ i} (d_j + 1))` univariate solves,
 which argues for keeping the *largest* degree in the main variable so
