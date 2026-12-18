@@ -25,7 +25,7 @@ namespace Hex.RCF.RealCoefficients.Finite
 
 open Lean Meta Qq Hex.OrderedFn.Oracle
 open Retry (retryTag depthTag taggedWith throwRetry throwDepth depthError limit? namingDepth
-  spent recover tagging replayed)
+  spent recover tagging replayed final)
 open Hex.RCF (throwInvariant)
 
 initialize registerTraceClass `Hex.RCF.Finite
@@ -123,12 +123,6 @@ private def ordinary (proof : Expr) (expected : Expr) (replay := false) : MetaM 
 change it. -/
 private def zeroDivisor : String := Hex.RCF.Reify.zeroDivisor
 
-/-- A replayed false verdict or a zero divisor is final: finer bounds, another
-pass or a reduced target cannot change it. -/
-private def final (error : Exception) : MetaM Bool := do
-  return #[PolynomialLiteral.falseVerdict, zeroDivisor].contains
-    (← error.toMessageData.toString)
-
 /-- Marks a cell failure that no provider request can change. -/
 private def repeatedTag : Name := `rcfRepeatedRoot
 
@@ -188,8 +182,7 @@ private def after (first : Exception) (action : MetaM α) : MetaM α :=
 failure is a failure of that request (`tagging`). A final verdict and a failure
 `retried` already recognises propagate unchanged. -/
 private def retryable (action : MetaM α) : MetaM α :=
-  tagging (fun error => return (retried error && !error.isMaxRecDepth) || (← final error))
-    action
+  tagging (fun error => return retried error && !error.isMaxRecDepth) action
 
 /-- `EvalGuard.bits` at the endpoint limit. Endpoints depend on the request, so a
 declined enclosure fails only its request. -/

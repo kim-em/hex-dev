@@ -71,9 +71,6 @@ private meta def prove (target : Expr) (script : Syntax) : MetaM Expr := do
   unless remaining.isEmpty do throwRetry "rcf: polynomial certificate replay left unproved checks"
   checkReplay target candidate
 
-/-- The diagnostic for a replayed false verdict. Finer bounds cannot change it. -/
-meta def falseVerdict : String := "rcf: real-coefficient statement is false"
-
 /-- Run the replay of a verdict. Replaying either verdict that reaches the maximum
 recursion depth, or a timeout of a fresh allowance, is an ordinary failure (`limit?`),
 so the caller retries it as it retries a failed replay. Exhaustion of the caller's
