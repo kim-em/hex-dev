@@ -668,7 +668,7 @@ Measured at `56fddeba3` in the same run as the target table
 (`reports/bench-results/hex-mv-factor-56fddeba3/phase4/`). Rungs with a FLINT
 arm take both columns from their `orient-*` `compare` group, each of which
 agreed; the others are from `factor-all.txt` (one child per target, five
-repeats). Ratios here are raw, Hex median over FLINT median. Peak RSS is
+repeats, three on the smoke registrations). Ratios here are raw, Hex median over FLINT median. Peak RSS is
 75–76 MB on every rung, which is the process baseline.
 
 | family | rungs | Hex | FLINT | raw ratio |
@@ -721,10 +721,10 @@ There is no FLINT coefficient-size arm, because python-flint 0.9.0's
 coefficients wider than a C `long`.
 
 **Main-variable choice.** Two rungs force the main variable through
-`factorQueue`, one at each candidate. The larger-degree `x` takes 1.68 ms and
-the smaller-degree `y` takes 1.04 ms. The rule (constant leading
+`factorQueue`, one at each candidate. In their paired `compare` group the
+larger-degree `x` takes 1.69 ms and the smaller-degree `y` takes 1.05 ms. The rule (constant leading
 coefficient, then fewer leading-coefficient terms, then larger degree) picks
-`x`, the slower of the two; the full `factor?` call takes 1.83 ms. The 1.6×
+`x`, the slower of the two; the full `factor?` call takes 1.82 ms. The 1.6×
 gap is recorded, not a defect: the rule is a heuristic the SPEC asks to be
 measured, and the two forced rungs agree on the answer.
 

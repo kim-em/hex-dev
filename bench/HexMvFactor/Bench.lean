@@ -266,6 +266,79 @@ def splitOnce {m : Nat} (f : P (m + 1)) : IO Nat :=
 def runDenseSplit3r2e2 (_ : Unit) : IO Nat := do splitOnce (← dense3r2e2.get)
 def runDenseSplit4r2e2 (_ : Unit) : IO Nat := do splitOnce (← dense4r2e2.get)
 
+/-! # Recombination-stress phase attribution
+
+`runRecomb3` takes many times longer than `runRecomb3Default` on the same
+input. These rungs time the phases of the first `splitAt` call on that input
+separately, through the public entry points `splitAt` itself runs:
+`scoutPoints`, the full lift `tryLift` at the best probe, and the grouping
+search `tryRecombine` at that probe. Under `shellsOnly` the best shell probe
+has four images for three factors, so the full lift fails to reconstruct and
+the grouping search runs; under the default configuration the
+prime-coordinate phase supplies a probe with exactly three images, whose full
+lift succeeds. The scouting pass and the leading-coefficient decomposition
+are computed at startup, so each lift rung times only its lift. -/
+
+/-- The scouting pass of `splitAt` on `f` in the main variable `x₀`, from the
+same generator state `splitAt` starts with. -/
+def scoutAt (cfg : Config) (f : P 2) : Option (PointSearchResult 1 Mono.lex Mono.lex) :=
+  match lowerOf 1 (MvHensel.lcIn 0 Mono.lex f) cfg.rand with
+  | .ok (d, r) => some (scoutPoints cfg 0 Mono.lex f d.raw r)
+  | .error _ => none
+
+initialize recomb3Shells : IO.Ref (Option (PointSearchResult 1 Mono.lex Mono.lex)) ←
+  IO.mkRef (scoutAt shellsOnly (recombination 3))
+initialize recomb3Default : IO.Ref (Option (PointSearchResult 1 Mono.lex Mono.lex)) ←
+  IO.mkRef (scoutAt Config.default (recombination 3))
+
+/-- The best probe of a stored scouting pass, with the generator state after it. -/
+def bestProbe (search : IO.Ref (Option (PointSearchResult 1 Mono.lex Mono.lex))) :
+    IO (Probe 1 Mono.lex Mono.lex × Rand) := do
+  match ← search.get with
+  | some s => match s.accepted with
+    | head :: _ => return (head, s.rand)
+    | [] => throw <| IO.userError "hex-mv-factor: no admissible probe"
+  | none => throw <| IO.userError "hex-mv-factor: leading coefficient not factored"
+
+/-- Code of a full-lift outcome: 0 when the lift fails to reconstruct, otherwise the
+number of factors found. -/
+def liftCode : Except EezError (Option (ProbeSearch (n := 2) Mono.lex)) → Nat
+  | .ok none => 0
+  | .ok (some (.found (.atoms fs))) => fs.length
+  | .ok (some (.found (.grouped ..))) => 2
+  | .ok (some (.declined _)) => 100
+  | .error _ => 101
+
+/-- Code of a grouping-search outcome: the number of pieces of the split found. -/
+def recombineCode : Except EezError (ProbeSearch (n := 2) Mono.lex) → Nat
+  | .ok (.found (.atoms fs)) => fs.length
+  | .ok (.found (.grouped ..)) => 2
+  | .ok (.declined _) => 100
+  | .error _ => 101
+
+/-- Admissible probes found by the scouting pass. -/
+def runRecombScout3 (_ : Unit) : IO Nat := do
+  return ((scoutAt shellsOnly (← recomb3.get)).map (·.accepted.length)).getD 0
+def runRecombScout3Default (_ : Unit) : IO Nat := do
+  return ((scoutAt Config.default (← recomb3.get)).map (·.accepted.length)).getD 0
+/-- The full lift at the best probe. -/
+def runRecombLift3 (_ : Unit) : IO Nat := do
+  let (head, r) ← bestProbe recomb3Shells
+  return liftCode (tryLift shellsOnly (0 : Fin 2) (← recomb3.get) head r)
+def runRecombLift3Default (_ : Unit) : IO Nat := do
+  let (head, r) ← bestProbe recomb3Default
+  return liftCode (tryLift Config.default (0 : Fin 2) (← recomb3.get) head r)
+/-- The grouping search at the best probe, after its full lift failed. -/
+def runRecombGroup3 (_ : Unit) : IO Nat := do
+  let (head, r) ← bestProbe recomb3Shells
+  return recombineCode (tryRecombine shellsOnly (0 : Fin 2) (← recomb3.get) head r)
+/-- The whole first `splitAt` call, for the share of the phases above. -/
+def runRecombSplit3 (_ : Unit) : IO Nat := do
+  match splitAt (lowerOf 1) shellsOnly 0 (← recomb3.get) shellsOnly.rand with
+  | .ok (.atoms factors, _) => return factors.length
+  | .ok (.grouped .., _) => return 2
+  | .error _ => throw <| IO.userError "hex-mv-factor: splitAt stopped"
+
 /-! # Registrations -/
 
 /-- Merge-gated smoke rungs: each completes in milliseconds. -/
@@ -342,6 +415,15 @@ setup_fixed_benchmark runFlintRepeated4e2m21 where Flint.flintConfig "repeated" 
 setup_fixed_benchmark runDenseSqf3r2e2 where scientific 0x0000000000000001
 setup_fixed_benchmark runDenseSplit4r2e2 where scientific 0x0000000000000002
 setup_fixed_benchmark runRepeatedSqf3e2m21 where scientific 0x0000000000000002
+/- Phase attribution for the recombination-stress gap. The expected hashes are
+the outcome codes: four probes; a failed full lift (0) under `shellsOnly` and
+three factors under the default; a two-piece split from the grouping search. -/
+setup_fixed_benchmark runRecombScout3 where scientific 0x0000000000000004
+setup_fixed_benchmark runRecombScout3Default where scientific 0x0000000000000004
+setup_fixed_benchmark runRecombLift3 where scientific 0x0000000000000000
+setup_fixed_benchmark runRecombLift3Default where scientific 0x0000000000000003
+setup_fixed_benchmark runRecombGroup3 where scientific 0x0000000000000002
+setup_fixed_benchmark runRecombSplit3 where scientific 0x0000000000000002
 
 /- The other families' larger rungs. -/
 setup_fixed_benchmark runLeading3 where scientific 0xec8d44816656f025
