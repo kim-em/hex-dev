@@ -8,6 +8,7 @@ import HexMvGcd.Divide
 import HexMvGcd.Instances
 import HexPolyZ.IntegerPolynomial
 import HexRealCoefficients.PolynomialBounds
+import HexCoverings
 
 open Lean Meta
 
@@ -150,5 +151,71 @@ product), and of an enclosure sign (per term and per interval multiplication). -
   let bounds : Fin 1 → Hex.OrderedFn.Oracle.Bounds := fun _ => .singleton 2
   countTicks (fun t => Hex.RCF.RealCoefficients.PolynomialBounds.sign?M t bounds denseFactor) ==
     (Hex.RCF.RealCoefficients.PolynomialBounds.sign? bounds denseFactor, 357)
+
+/-! Tick counts of Brown runs whose coefficient products and exact quotients tick
+(`Coverings.pscsWithM`, `Poly.pscWithM`, `DensePoly.resultantM`), against the same values from
+`pscsM` and `Poly.pscM`, which tick once per Brown step or, for a resultant, once before the
+whole run. `brownF = x⁶ + y·x + z` and
+`brownG = (y² + yz + z² + y + z + 1)·x² + x + 1` over `ℤ[y, z]`; the resultant in `y` of
+`y² - 2` and `(t - y)² - 3` is `t⁴ - 10t² + 1`. -/
+
+def brownTerm (a b : Nat) (c : Int) : Mono 2 × Int := (⟨#[a, b], rfl⟩, c)
+
+def brownF : DensePoly (RealFormula.Poly 2) :=
+  DensePoly.ofList ([MvPoly.ofTerms [brownTerm 0 1 1], MvPoly.ofTerms [brownTerm 1 0 1]] ++
+    List.replicate 4 0 ++ [1])
+
+def brownG : DensePoly (RealFormula.Poly 2) :=
+  DensePoly.ofList [1, 1, MvPoly.ofTerms [brownTerm 2 0 1, brownTerm 1 1 1, brownTerm 0 2 1,
+    brownTerm 1 0 1, brownTerm 0 1 1, brownTerm 0 0 1]]
+
+#guard
+  let w := countTicks fun t => Coverings.pscsWithM t brownF brownG
+  let o := countTicks fun t => Coverings.pscsM t brownF brownG
+  w.1 == o.1 && w.2 == 908 && o.2 == 3
+
+-- At `j = 0` the resultant (in `Poly.pscM`, one tick before `resultantM`, which ticks
+-- through its run), at `j = 1` a run stopped at degree 1, at `j = 2` the closed form
+-- `lc(g)^4`, whose squarings tick in `Poly.pscWithM` and not at all in `Poly.pscM`.
+#guard (List.range 3).map (fun j =>
+    let w := countTicks fun t => Coverings.Poly.pscWithM t brownF brownG j
+    (w.1 == Coverings.Poly.pscAt brownF brownG j, w.2,
+      (countTicks fun t => Coverings.Poly.pscM t brownF brownG j).2)) ==
+  [(true, 909, 55), (true, 262, 2), (true, 21, 0)]
+
+-- Reversed inputs: the swap signs go through `MvPoly.mulM` too.
+#guard
+  let w := countTicks fun t => Coverings.pscsWithM t brownG brownF
+  w.1 == (countTicks fun t => Coverings.pscsM t brownG brownF).1 && w.2 == 911 &&
+    (countTicks fun t => Coverings.Poly.pscWithM t brownG brownF 0) ==
+      (Coverings.Poly.pscAt brownG brownF 0, 910)
+
+def linF : DensePoly (RealFormula.Poly 2) :=
+  DensePoly.ofList [MvPoly.ofTerms [brownTerm 0 1 1], MvPoly.ofTerms [brownTerm 1 0 1]]
+
+def linG : DensePoly (RealFormula.Poly 2) :=
+  DensePoly.ofList [MvPoly.ofTerms [brownTerm 1 0 1, brownTerm 0 1 1], 1]
+
+-- The `2 × 2` resultant of two linear views is a direct expansion: `Poly.pscM` does not tick,
+-- `Poly.pscWithM` ticks in the products of `SubresultantMinor.detWith`.
+#guard
+  let w := countTicks fun t => Coverings.Poly.pscWithM t linF linG 0
+  w == (Coverings.Poly.pscAt linF linG 0, 8) &&
+    (countTicks fun t => Coverings.Poly.pscM t linF linG 0).2 == 0
+
+-- A Collins projection's pairs, with the closed-form self pairs, in the order of `pairPscsM`.
+#guard
+  let w := countTicks fun t => Coverings.pairPscsWithM t [brownF, brownG, linG]
+  let o := countTicks fun t => Coverings.pairPscsM t [brownF, brownG, linG]
+  w.1 == o.1 && w.1.length == 19 && w.2 == 1024 && o.2 == 7
+
+def eliminandF : DensePoly ZPoly := DensePoly.ofList [DensePoly.C (-2), 0, 1]
+
+def eliminandG : DensePoly ZPoly :=
+  DensePoly.ofList [DensePoly.ofList [-3, 0, 1], DensePoly.ofList [0, -2], 1]
+
+#guard countTicks (fun t => DensePoly.resultantM t eliminandF eliminandG) ==
+  (DensePoly.resultant eliminandF eliminandG, 78) &&
+  DensePoly.resultant eliminandF eliminandG == DensePoly.ofList [1, 0, -10, 0, 1]
 
 end Hex.RealTactic.Ticks
