@@ -38,7 +38,9 @@ input fails validation. -/
 inductive InputReject where
   /-- The prime divides the leading coefficient of some image. -/
   | primeDividesLeading
-  /-- The images are not pairwise coprime modulo the prime. -/
+  /-- `MvHensel.witnessOf?` built no coprimality witness: the images are not pairwise
+  coprime modulo the prime, or the list is empty, an image is constant, or the exponent is
+  zero. Zero images and degree loss are rejected earlier, as `primeDividesLeading`. -/
   | notCoprime
   /-- The assembled input fails `MvHensel.failure?`. -/
   | invalid (failure : MvHensel.Failure)

@@ -29,12 +29,14 @@ open Hex.MvPoly
 
 /-- Arity-independent failures produced inside one EEZ component. -/
 inductive EezFailure where
-  /-- Evaluation-point search used `attempts` candidates without an accepted
-  point; `last` is the most recent rejection. -/
+  /-- Evaluation-point search used `attempts` candidates without a usable point: none was
+  accepted, or every accepted point exhausted the supplied primes. `last` is the most
+  recent rejection. -/
   | point (attempts : Nat) (last : Option PointReject)
   /-- Multivariate Hensel lifting rejected the constructed input or stopped. -/
   | lift (inner : MvHensel.Failure)
-  /-- Grouped recombination exhausted its budget of `levels` levels. -/
+  /-- No grouping within the configured limit of `levels` smaller-block sizes gave a split
+  (at two images there is no grouping to try), or the same-arity queue ran out of fuel. -/
   | recombine (levels : Nat)
   /-- Random-word generation failed. -/
   | random (error : RandError)
@@ -77,7 +79,8 @@ two-block grouping that must be put back through the EEZ queue. -/
 inductive SplitResult {n : Nat}
     (cmp : Mono n → Mono n → Ordering)
     [Std.TransCmp cmp] [Std.LawfulEqCmp cmp] where
-  /-- Final pieces, each certified irreducible by its image at the point. -/
+  /-- Final pieces, each irreducible: certified by its image at a point, by the degree
+  masks of several probes, or by the degree-one rule. -/
   | atoms (factors : List (MvPoly n Int cmp))
   /-- A two-block split whose blocks go back through the EEZ queue. -/
   | grouped (left right : MvPoly n Int cmp)

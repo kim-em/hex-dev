@@ -152,7 +152,7 @@ private def oneOrigin : Config :=
     pointShell := 0
     primePoints := 0 }
 
-/- The multiplicity-one component succeeds at the origin; the later
+/- The multiplicity-one component is degree one and needs no point; the later
    multiplicity-two component has the nonsquarefree image `x^2` and stops.
    The checked partial keeps the earlier factor and only leaves the stopped
    component coarse. -/

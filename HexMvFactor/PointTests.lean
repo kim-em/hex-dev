@@ -124,10 +124,13 @@ private def splitLeading : Decomp 1 Mono.lex :=
 #guard (shellPointInto 23 2 1000 #[]).size == 23 &&
   shellPointInto 23 2 1000 #[] == Array.ofFn (shellPointAt 23 2 1000)
 
-/- Ordering consumes one generator word per point and remains replayable. -/
+/- Ordering permutes the shell and consumes one generator word per point. -/
 #guard
-  (orderShell (shellPoints 1 1) (Rand.ofSeed 17)).2 =
-    (orderShell (shellPoints 1 1) (Rand.ofSeed 17)).2
+  let r := Rand.ofSeed 17
+  let points := shellPoints 1 1
+  let ordered := orderShell points r
+  ordered.2 == r.next.2.next.2 &&
+    (ordered.1.map coordinates).isPerm (points.map coordinates)
 
 /- The production enumerator is capped before constructing any cube. -/
 #guard
