@@ -89,9 +89,9 @@ to Smith's reciprocal when an output is not finite. -/
   (b.1 / d, -b.2 / d)
 
 /-- `z` with a component set to zero when its modulus is below `2^-500` and
-at most `2^-200` times the other one. The iteration would otherwise carry such
-a component into the range where its products are subnormal, and so slow, and
-it is far below binary64 precision relative to `|z|`. -/
+at most `2^-200` times the other one, so far below the binary64 spacing at
+`|z|`. The iteration would otherwise carry such a component into the range
+where its products are subnormal, and so slow. -/
 @[inline] private def flush (z : C) : C :=
   let t := Float.scaleB 1 (-200)
   let tiny := Float.scaleB 1 (-500)
@@ -139,8 +139,9 @@ private def newton (cs rs : Array Float) (w : C) : C × C × Float :=
     let (v, d, b) := eval rs u
     (mul w v, sub (nf * v.1, nf * v.2) (mul u d), abs w * eps * b)
 
-/-- Cap on Aberth iterations. The loop stops earlier once every step `Δz`
-satisfies `|Δz| / (1 + |z|) < 10⁻¹⁵` in the coordinates of `p`. -/
+/-- Cap on Aberth iterations. The loop stops earlier once the computed maximum
+over the iterates of `|w| / (2^-R + |z|)` is below `10⁻¹⁵`, where `w` is the
+Aberth correction and `z` the new iterate in the scaled coordinates. -/
 private def iterations : Nat := 400
 
 /-- Aberth–Ehrlich estimates for the roots of the polynomial with coefficients
@@ -183,8 +184,11 @@ polynomial with the stored binary64 coefficients (a root of that polynomial
 lies within it in exact arithmetic), with `|q(w)|` raised by `ε·Σ |qⱼ| |w|ʲ`,
 the scale of the evaluation's rounding error. Nothing about the estimates or
 radii is trusted. The iteration first uses the textbook reciprocal on
-differences of iterates and is rerun with Smith's reciprocal when an output
-field is not finite. -/
+differences of iterates, and is rerun with Smith's reciprocal when an output
+field is not finite or a scaled estimate has modulus below `2^-450`: two
+distinct binary64 points of modulus at least `2^-450` differ by at least the
+spacing of binary64 numbers there, so the squared moduli of their differences
+stay in the normal range. -/
 def approx (p : ZPoly) : Array Approx := Id.run do
   let n := p.natDegree
   if n = 0 then return #[]
@@ -204,8 +208,11 @@ def approx (p : ZPoly) : Array Approx := Id.run do
       { re := Float.scaleB wi.1 bound, im := Float.scaleB wi.2 bound,
         err := Float.scaleB err bound }
     if out.all (fun a => a.re.isFinite && a.im.isFinite && a.err.isFinite) then out else #[]
-  let fast := finish (aberth recip cs rs n unit z)
-  if fast.isEmpty then finish (aberth inv cs rs n unit z) else fast
+  let ws := aberth recip cs rs n unit z
+  let fast := finish ws
+  if fast.isEmpty || ws.any (fun (wi, _) => abs wi < Float.scaleB 1 (-450)) then
+    finish (aberth inv cs rs n unit z)
+  else fast
 
 /-- A dyadic as a binary64 value. -/
 private def toFloat : Dyadic → Float

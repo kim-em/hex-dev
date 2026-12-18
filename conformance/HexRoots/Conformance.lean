@@ -377,8 +377,8 @@ private def eliminantCore : ZPoly := DensePoly.ofCoeffs #[
 #guard (Seed.approx eliminantCore).size == 78
 
 /-- `x·(2⁵¹x − 1)·(x − 3·2⁴⁹⁸)`: root bound exponent 500, so the two small
-roots lie within `2⁻⁵⁰⁰` of each other in the scaled iteration, where the
-square of their difference underflows. -/
+roots are `2⁻⁵⁵¹` apart in the scaled iteration, where the square of their
+difference underflows. -/
 private def spreadRoots : ZPoly :=
   let a : Int := 3 * 2 ^ 498
   let b : Int := 2 ^ 51
