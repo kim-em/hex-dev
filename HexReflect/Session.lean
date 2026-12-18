@@ -606,7 +606,7 @@ def convert (r : ReifiedRing) (s : Sealed) (order : MonoOrder)
   let some ts ← (polyTermsM s.n poly : MetaM _)
     | failWith (.internal "conversion failed after the variable bound check")
   let usage := (← consumed)
-  let c : Conversion := { key := key, reflected := r, sealed := s, provider := provider, order := order, terms := ts, usage := usage }
+  let c : Conversion := { key := key, reflected := r, sealed := s, provider := provider, order := order, normal := poly, terms := ts, usage := usage }
   modifyThe State fun st =>
     let i := st.converted.entries.size
     { st with converted := {
@@ -693,11 +693,16 @@ private def Conversion.mkProofWith (c : Conversion) (input : Expr) (cfg : Config
       if isSameExpr carrier ring.type && u == ring.u then pure ctx else contextExpr ring c.sealed
     | none => contextExpr ring c.sealed
   let shared := if c.sealed.atoms.isEmpty then none else some (ring.type, ring.u, ctx)
-  let tsE ← (quoteTermsM n c.terms : MetaM Expr)
+  -- The certificate is the sparse normal form: the kernel replays `normalize`
+  -- and checks its variables against `n`, and the term list is
+  -- `(polyTerms? n p).getD []` rather than a literal of exponent vectors.
   let eE := toExpr c.reflected.expr
+  let pE := toExpr c.normal
   let listTy := mkApp (mkConst ``List [.zero]) (termType n)
-  let someTs := mkApp2 (mkConst ``Option.some [.zero]) listTy tsE
-  let hE := mkApp2 (mkConst ``Eq.refl [.succ .zero]) (mkApp (mkConst ``Option [.zero]) listTy) someTs
+  let tsE := mkApp3 (mkConst ``Option.getD [.zero]) listTy
+    (mkApp2 (mkConst ``polyTerms?) (mkNatLit n) pE) (mkApp (mkConst ``List.nil [.zero]) (termType n))
+  let hv := mkApp2 (mkConst ``Eq.refl [.succ .zero]) (mkConst ``Bool) (mkConst ``Bool.true)
+  let hE := mkApp2 (mkConst ``Eq.refl [.succ .zero]) (mkConst ``Lean.Grind.CommRing.Poly) pE
   let common := #[ring.type, mkNatLit n, c.provider.coeffType, c.provider.zeroInst,
     c.provider.addInst, c.provider.beqInst, c.provider.lawfulBEqInst, c.order.quoteCmp n,
     c.order.quoteTransCmp n, c.order.quoteLawfulEqCmp n, c.provider.ofInt, c.provider.interp,
@@ -705,11 +710,11 @@ private def Conversion.mkProofWith (c : Conversion) (input : Expr) (cfg : Config
   let proofCanon :=
     match normalizingChar? ring with
     | some (charInst, char) =>
-      mkAppN (mkConst ``eval₂_convertTermsC_ctx [ring.u])
-        (common ++ #[mkNatLit char, charInst, c.provider.laws, ctx, eE, tsE, hE])
+      mkAppN (mkConst ``eval₂_normalizeC_ctx [ring.u])
+        (common ++ #[mkNatLit char, charInst, c.provider.laws, ctx, eE, pE, hv, hE])
     | none =>
-      mkAppN (mkConst ``eval₂_convertTerms_ctx [ring.u])
-        (common ++ #[c.provider.laws, ctx, eE, tsE, hE])
+      mkAppN (mkConst ``eval₂_normalize_ctx [ring.u])
+        (common ++ #[c.provider.laws, ctx, eE, pE, hv, hE])
   let ty ← (inferType proofCanon : MetaM Expr)
   let some (_, lhs, rhs) := ty.eq?
     | failWith (.internal "the soundness theorem did not produce an equality")
@@ -743,8 +748,9 @@ private def Conversion.mkProofWith (c : Conversion) (input : Expr) (cfg : Config
 
 /-- Assemble the interpretation proof of a conversion. The proof applies the
 general soundness theorem to the quoted reflected syntax, sealed context, and
-term list; the equality between the pure conversion and the quoted term list
-is left to reduction of concrete reflected data; and the result is related to
+sparse normal form; the equality between `normalize` and the quoted normal form
+and the variable bound are left to reduction of concrete reflected data; the
+term list is read off the normal form by `polyTerms?`; and the result is related to
 the canonical source and to the caller's instantiated source by definitional
 equality. -/
 def Conversion.mkProof (c : Conversion) (input : Expr) (cfg : Config := {}) :
