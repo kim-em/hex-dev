@@ -251,6 +251,12 @@ private def nonneg : Kernel.Tree := .body (.atom [([1], 1)] .ge)
 -- Above the work cap the pivot is skipped, and the decline names the refused pivot.
 #guard Kernel.elim 0 (.and (.atom [([1], 2), ([0], -1)] .eq) (.atom [([7], 1), ([0], -1)] .gt))
   { maxTerms := 2 } == .declined (.pivotBudget 0 7)
+-- A pivot refused only for the size of its result also declines as `pivotBudget`.
+#guard Kernel.elim 0 (.and (.atom [([1], 2), ([0], -1)] .eq) (.atom [([7], 1), ([0], -1)] .gt))
+  { maxNodes := 0 } == .declined (.pivotBudget 0 7)
+-- Without Gauss elimination (`maxSteps = 0`) no pivot was refused: the degree bound applies.
+#guard Kernel.elim 0 (.and (.atom [([1], 2), ([0], -1)] .eq) (.atom [([7], 1), ([0], -1)] .gt))
+  { maxSteps := 0 } == .declined (.degreeExceeded 0 7 2)
 -- A pivot over the cap gives way to a later one: `x = y + z` would expand
 -- `(y + z)³⁰`, while `x = 0` substitutes directly.
 #guard Kernel.elim 2 (.and (.atom [([0, 0, 1], 1), ([1, 0, 0], -1), ([0, 1, 0], -1)] .eq)

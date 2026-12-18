@@ -696,9 +696,12 @@ The companion exposes:
 
 Diagnostics name the stage, variable, offending atom and degree, remaining
 prefix, and consumed budget. Stable reasons include `degreeExceeded`,
-`pivotBudget` (a Gauss pivot exists but `maxTerms` or `maxNodes` refused
-it, so the degree bound applied), `stepBudget`, `nodeBudget`, `termBudget`,
-`sizeEstimate`, `replayBudget`, and `certificateRejected`. As a **tactic surface
+`pivotBudget` (Gauss elimination was tried, the coordinate has at least one
+linear pivot, every pivot's estimated work exceeded what remained of
+`maxTerms` (each refused attempt spends its estimate) or its result exceeded
+`maxNodes` or `maxTerms`, and the coordinate has degree above two),
+`stepBudget`, `nodeBudget`, `termBudget`, `sizeEstimate`, `replayBudget`, and
+`certificateRejected`. As a **tactic surface
 policy**, a closed computation of `false` is diagnostic only, following
 [hex-rcf](../../HexRCF/SPEC/hex-rcf.md): neither tactic closes the goal or emits
 an automatic proof of its negation. Unlike RCF's one-sided decision contract,

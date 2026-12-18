@@ -240,7 +240,7 @@ example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by virtual_subst (maxTerms := 
 -- A cubic coordinate with a Gauss pivot that `maxTerms` refuses declines as `pivotBudget`,
 -- naming the budgets, not the degree bound; the default budget substitutes the pivot.
 /--
-error: virtual_subst: pivotBudget: `x` has degree 3 and a Gauss pivot, but each pivot's substitution exceeds maxTerms = 1 or maxNodes = 1000000; residual prefix `∀ ∃`. The nested route also declined: pivotBudget: the binder at depth 1 has degree 3 and a Gauss pivot, but each pivot's substitution exceeds maxTerms = 1 or maxNodes = 1000000. The rcf fallback declined: it needs exactly one remaining quantifier.
+error: virtual_subst: pivotBudget: `x` has degree 3 and a Gauss pivot, but every pivot's estimated work exceeds what remains of maxTerms = 1 or its result exceeds maxNodes = 1000000 or maxTerms = 1; residual prefix `∀ ∃`. The nested route also declined: pivotBudget: the binder at depth 1 has degree 3 and a Gauss pivot, but every pivot's estimated work exceeds what remains of maxTerms = 1 or its result exceeds maxNodes = 1000000 or maxTerms = 1. The rcf fallback declined: it needs exactly one remaining quantifier.
 -/
 #guard_msgs in
 example : ∀ y : ℝ, ∃ x : ℝ, 2 * x = y ∧ 8 * x ^ 3 = y ^ 3 := by virtual_subst (maxTerms := 1)

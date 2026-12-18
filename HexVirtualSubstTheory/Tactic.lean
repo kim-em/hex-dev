@@ -110,8 +110,9 @@ def describe (r : Reify.Result) (b : Budget) : Reason → MessageData
   | .degreeExceeded i d bound =>
       m!"degreeExceeded: {coordinateName r i} has degree {d}, above the quadratic bound {bound}"
   | .pivotBudget i d =>
-      m!"pivotBudget: {coordinateName r i} has degree {d} and a Gauss pivot, but each pivot's \
-        substitution exceeds maxTerms = {b.maxTerms} or maxNodes = {b.maxNodes}"
+      m!"pivotBudget: {coordinateName r i} has degree {d} and a Gauss pivot, but every pivot's \
+        estimated work exceeds what remains of maxTerms = {b.maxTerms} or its result exceeds \
+        maxNodes = {b.maxNodes} or maxTerms = {b.maxTerms}"
   | .malformed => m!"malformed list-form input"
   | .stepBudget => m!"stepBudget: more than maxSteps = {b.maxSteps} test points"
   | .nodeBudget => m!"nodeBudget: the eliminated formula built so far exceeds maxNodes = {b.maxNodes}"
@@ -128,8 +129,9 @@ def describeNested (r : Reify.Result) (b : Budget) : Reason → MessageData
   | .degreeExceeded i d bound =>
       m!"degreeExceeded: the binder at depth {i} has degree {d}, above the quadratic bound {bound}"
   | .pivotBudget i d =>
-      m!"pivotBudget: the binder at depth {i} has degree {d} and a Gauss pivot, but each \
-        pivot's substitution exceeds maxTerms = {b.maxTerms} or maxNodes = {b.maxNodes}"
+      m!"pivotBudget: the binder at depth {i} has degree {d} and a Gauss pivot, but every \
+        pivot's estimated work exceeds what remains of maxTerms = {b.maxTerms} or its result \
+        exceeds maxNodes = {b.maxNodes} or maxTerms = {b.maxTerms}"
   | reason => describe r b reason
 
 /-- What a successful run reports. -/
