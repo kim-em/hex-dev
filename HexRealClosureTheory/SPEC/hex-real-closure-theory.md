@@ -651,8 +651,16 @@ failure is a bug to exclude by proof, not an allowed failure of `roots`.
 
 At real-constant levels, total order requires caller-supplied certified
 approximations, convergence and transcendence relative to the embedded
-preceding field. Individual hypotheses for `π` and `e` do not imply the joint
-condition for `ℚ(π,e)`; those theorems are not on the pin. Named demonstrations
+preceding field. Transcendence of `π` and of `e` over `ℚ` (Mathlib's
+`Real.transcendental_pi` and `Complex.transcendental_e`, stated over `ℤ`,
+with the results over `ℚ` via `IsFractionRing.isAlgebraic_iff` and, for `e`,
+the pullback along `ℝ → ℂ` using `Complex.ofReal_exp`) does not give the
+joint condition for `ℚ(π,e)`, which is their algebraic independence; the
+pinned dependencies prove it only conditionally on Schanuel's conjecture. At
+the `e` stage of a `π`-then-`e` tower, the `transcendental` argument of
+`RealPrefix.Model.register` requires a proof that `e` is transcendental over
+the embedded field `ℚ(π)` (see the tower rule in hex-real-closure's Phase 4
+section). Named demonstrations
 remain conditional on caller evidence; this companion supplies no analytic
 provider. Optional bounded sign attempts have separate soundness from finite
 certificates, but cannot be installed as coefficient field operations.
