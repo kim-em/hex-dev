@@ -24,6 +24,7 @@ Covered operations:
   `Poly.pscAt`, the kernel specification `Poly.psc`, `collinsRaw`, `project` (reusing
   `HexResultant.Collins`).
 - Resultant certificates: `Chain.produce`, `Chain.check`, `Chain.Kron.check`, `Chain.certify`,
+  the tick of `Chain.certifyM` and of its fallback `Chain.laplaceM` through Brown's sequence,
   `Chain.resultant`, `Chain.checkFor`, `Chain.linearRes`, `Chain.subst`.
 - Lifting: `specialize`, `rootsOver`, `nullified`, `ratBetween`, `simplestBetween`.
 - Search: `search`, `holdsAt`, the covering tree and its cell data, and the tick of `searchWithStatsM`.
@@ -425,6 +426,83 @@ private def linearAgrees (v w : DensePoly (RealFormula.Poly 1)) : Bool :=
 #guard linearAgrees linB (DensePoly.ofList [2, b + 1])
 #guard linearAgrees sqDiff linD
 #guard (resL none sqDiff linD).isEmpty
+
+/-! Heartbeats reach Brown's sequence. `Chain.produceM` ticks before each Brown step,
+coefficient product and exact division other than sign changes, so producing the certificate of
+`Res(x²⁵⁶ + y·x + z, (y + z + 1)·x² + x + 1)` in `x` under 1000 heartbeats stops with the
+heartbeat error named after the tick. -/
+
+/-- `x²⁵⁶ + y·x + z`, with `y = x₀` and `z = x₁`. -/
+private def brownF : DensePoly (RealFormula.Poly 2) :=
+  DensePoly.ofList ([MvPoly.X 1, MvPoly.X 0] ++ List.replicate 254 0 ++ [1])
+
+/-- `(y + z + 1)·x² + x + 1`. -/
+private def brownG : DensePoly (RealFormula.Poly 2) :=
+  DensePoly.ofList [1, 1, MvPoly.X 0 + MvPoly.X 1 + 1]
+
+/--
+info: (deterministic) timeout at `«resultant certificate»`, maximum number of heartbeats (1000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs in
+run_meta do
+  let init ← IO.getNumHeartbeats
+  Lean.tryCatchRuntimeEx (do
+    let _ ← withTheReader Lean.Core.Context
+        (fun c => { c with maxHeartbeats := 1000 * 1000, initHeartbeats := init }) <|
+      Chain.produceM (Lean.Core.checkSystem "resultant certificate") brownF brownG
+    Lean.logInfo "completed") fun e => do Lean.logInfo e.toMessageData
+
+/-! `Chain.certifyM` passes its tick to `Chain.produceM`. On
+`Res(x¹⁶ + y·x + z, (y + z + 1)·x² + x + 1)`, accepted at its point, it ticks once first,
+through `produceM` (`P` ticks), once before the point check and through the check (`K` ticks),
+so at least `P + K + 2` times; producing the certificate without the tick would give `K + 2`. -/
+
+/-- `x¹⁶ + y·x + z`. -/
+private def brownF16 : DensePoly (RealFormula.Poly 2) :=
+  DensePoly.ofList ([MvPoly.X 1, MvPoly.X 0] ++ List.replicate 14 0 ++ [1])
+
+/-- A tick that counts. -/
+private def countTick : StateM Nat Unit := modify (· + 1)
+
+#guard
+  let ((w, _), n) := (Chain.certifyM countTick brownF16 brownG).run 0
+  let p := ((Chain.produceM countTick brownF16 brownG).run 0).2
+  match w with
+  | some w =>
+    let k := ((Chain.checkForM countTick 2 w (Chain.coeffLists brownF16)
+      (Chain.coeffLists brownG)).run 0).2
+    w.point.isSome && 0 < p && p + k + 2 ≤ n
+  | none => false
+
+/-! The fallback `Chain.laplaceM`, which `certifyM` runs when it rejects its certificate, computes
+the same resultant by `Poly.pscM`'s Brown's sequence. It ticks once before the sequence, so a
+second tick is one inside it. -/
+
+/--
+info: (deterministic) timeout at `«resultant fallback»`, maximum number of heartbeats (1000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+---
+info: ticked inside Brown's sequence: true
+-/
+#guard_msgs in
+run_meta do
+  let ticks ← IO.mkRef (0 : Nat)
+  let init ← IO.getNumHeartbeats
+  Lean.tryCatchRuntimeEx (do
+    let _ ← withTheReader Lean.Core.Context
+        (fun c => { c with maxHeartbeats := 1000 * 1000, initHeartbeats := init }) <|
+      Chain.laplaceM (do ticks.modify (· + 1); Lean.Core.checkSystem "resultant fallback")
+        brownF brownG
+    Lean.logInfo "completed") fun e => do Lean.logInfo e.toMessageData
+  Lean.logInfo m!"ticked inside Brown's sequence: {decide (1 < (← ticks.get))}"
+
 -- The kernel reduces the substitution: `Res(x³ + 2, 2b·x + 1) = 1 - 16b³`, on coefficient lists
 -- and from the dense inputs.
 example : (Chain.subst 1 (Chain.coeffLists linE)[1]! (Chain.coeffLists linE)[0]!

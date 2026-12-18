@@ -416,8 +416,8 @@ def requiredMcProjectionImpl (k : Nat) (fam : List KPoly) (fams : List (List Nat
 linear (`Chain.linearRes`, no witness needed), `some (some w)` for a chain certificate accepted
 at an integer point or packed, and `none` when neither is accepted, where `Chain.certify` would
 compute the resultant without a certificate (`laplaceM`). Unlike `Chain.certify`, it never
-computes that fallback resultant. Runs `tick` before and through each check
-(`Chain.checkForM`). -/
+computes that fallback resultant. Runs `tick` through Brown's sequence of the certificate
+(`Chain.produceM`) and before and through each check (`Chain.checkForM`). -/
 def witnessM {m : Type → Type} [Monad m] (tick : m Unit) {k : Nat} (f g : DensePoly (Poly k)) :
     m (Option (Option Chain.Witness)) := do
   let cf := Chain.coeffLists f
@@ -426,7 +426,7 @@ def witnessM {m : Type → Type} [Monad m] (tick : m Unit) {k : Nat} (f g : Dens
   | some _ => return some none
   | none =>
     let ordered := g.size ≤ f.size
-    let cert := if ordered then Chain.produce f g else Chain.produce g f
+    let cert ← if ordered then Chain.produceM tick f g else Chain.produceM tick g f
     let packed : Chain.Witness := ⟨cf, cg, cert, none⟩
     let (a, b) := if ordered then (cf, cg) else (cg, cf)
     let pt := Chain.Kron.pointFor k a b cert
@@ -446,8 +446,8 @@ def witnessM {m : Type → Type} [Monad m] (tick : m Unit) {k : Nat} (f g : Dens
 no accepted chain certificate, so that neither export nor the replay of an exported
 certificate expands a large Laplace determinant. The checker itself does not bound the
 Laplace fallback for a certificate with missing or rejected witnesses. Runs `tick` before each
-resultant's witness, through its checks (`witnessM`) and through the primitivity certificates
-(`Hex.CAD.Cert.primCertsM`). -/
+resultant's witness, through its Brown's sequence and checks (`witnessM`) and through the
+primitivity certificates (`Hex.CAD.Cert.primCertsM`). -/
 def mcCertsM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (family : List KPoly) :
     m (Option Hex.CAD.Cert.ResCerts) := do
   let cs := Hex.CAD.Cert.members k family

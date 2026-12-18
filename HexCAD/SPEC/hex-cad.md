@@ -89,10 +89,11 @@ All of this is untrusted producer code. No budget bounds a run: the
 compiled loops run a `tick` (in the tactic, `Core.checkSystem`) before each
 projection level, factorization, Brown step of a Collins pair's coefficient
 list (`pscsM`; self pairs are in closed form and run none), resultant evaluated
-through `Poly.pscM` (none inside Brown's sequence), lifted stack member and cell,
+through `Poly.pscM` (and inside its Brown's sequence before each step, coefficient product and exact division other than sign changes), lifted stack member and cell,
 re-evaluated free cell, step of answer synthesis (`solutionM`), and exported
-sample, root-count fact, stack root isolation, resultant certificate, member and
-cell, so `maxHeartbeats` and cancellation stop a long run. Free-cell
+sample, root-count fact, stack root isolation, resultant certificate (and
+inside it before each Brown step, coefficient product and exact division of Brown's sequence
+other than its sign changes, `Chain.produceM`), member and cell, so `maxHeartbeats` and cancellation stop a long run. Free-cell
 collection and a single root isolation run between two ticks.
 
 ## Certificates for quantifier elimination

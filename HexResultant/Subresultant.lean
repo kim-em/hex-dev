@@ -26,7 +26,7 @@ is exhausted.
 -/
 namespace Hex
 
-universe u
+universe u v
 
 /-- Executable result of a degree-ordered Brown PRS run.
 
@@ -1376,6 +1376,81 @@ def resultantOrdered [One R] [Add R] [Sub R] [Mul R] [Div R]
   let run := subresultantOrdered f g
   let last := run.chain.getD (run.chain.size - 1) 0
   if last.size = 1 then run.scale else 0
+
+/-- `subresultantAux` in a monad, running `tick` before each step and through its scale
+(`divExpM`), pseudo-remainder (`pseudoDivModM`), divisor (`powNatM`, and before each of its two
+products) and exact division (`divScalarM`). With `tick = pure ()` in `Id` it is
+`subresultantAux` (`subresultantAuxM_pure`). -/
+def subresultantAuxM {m : Type u → Type v} [Monad m] [One R] [Add R] [Sub R] [Mul R] [Div R]
+    (tick : m PUnit) (prev curr : DensePoly R) (hPrev : R) (chain : Array (DensePoly R)) :
+    Nat → m (PRSResult R)
+  | 0 => pure ⟨chain, hPrev⟩
+  | fuel + 1 => do
+    tick
+    let delta := prev.size - curr.size
+    let hCurr ← divExpM tick curr.leadingCoeff hPrev delta
+    if curr.size == 1 then return ⟨chain, hCurr⟩
+    let p := (← pseudoDivModM tick prev curr).2
+    if p.isZero then return ⟨chain, hCurr⟩
+    let s ← powNatM tick hPrev delta
+    tick
+    let a := negOnePow (delta + 1) * prev.leadingCoeff
+    tick
+    let next ← divScalarM tick p (a * s)
+    if next.isZero then return ⟨chain, hCurr⟩
+    subresultantAuxM tick curr next hCurr (chain.push next) fuel
+
+theorem subresultantAuxM_pure [One R] [Add R] [Sub R] [Mul R] [Div R]
+    (prev curr : DensePoly R) (hPrev : R) (chain : Array (DensePoly R)) (fuel : Nat) :
+    Id.run (subresultantAuxM (pure PUnit.unit) prev curr hPrev chain fuel) =
+      subresultantAux prev curr hPrev chain fuel := by
+  induction fuel generalizing prev curr hPrev chain with
+  | zero => rfl
+  | succ fuel ih =>
+    simp only [subresultantAuxM, subresultantAux, beq_iff_eq]
+    by_cases h1 : curr.size = 1
+    · simp [h1, divExpM_pure]
+    by_cases h2 : (pseudoDivMod prev curr).2.isZero = true
+    · simp [h1, h2, divExpM_pure, pseudoDivModM_pure]
+    · simp only [h1, h2, divExpM_pure, pseudoDivModM_pure, powNatM_pure, divScalarM_pure,
+        Id.run_bind, ite_false, Bool.false_eq_true]
+      split <;> simp [ih]
+
+/-- `subresultantOrdered` in a monad, running `tick` first and through its scale (`powNatM`),
+pseudo-remainder (`pseudoDivModM`) and later steps (`subresultantAuxM`). With
+`tick = pure ()` in `Id` it is `subresultantOrdered` (`subresultantOrderedM_pure`). -/
+def subresultantOrderedM {m : Type u → Type v} [Monad m] [One R] [Add R] [Sub R] [Mul R]
+    [Div R] (tick : m PUnit) (f g : DensePoly R) : m (PRSResult R) := do
+  tick
+  let delta := f.size - g.size
+  let h₂ ← powNatM tick g.leadingCoeff delta
+  let p := (← pseudoDivModM tick f g).2
+  if p.isZero then return ⟨#[f, g], h₂⟩
+  let g₃ := scaleImpl (negOnePow (delta + 1)) p
+  if g₃.isZero then return ⟨#[f, g], h₂⟩
+  subresultantAuxM tick g g₃ h₂ #[f, g, g₃] (g.size + 1)
+
+theorem subresultantOrderedM_pure [One R] [Add R] [Sub R] [Mul R] [Div R]
+    (f g : DensePoly R) :
+    Id.run (subresultantOrderedM (pure PUnit.unit) f g) = subresultantOrdered f g := by
+  simp only [subresultantOrderedM, subresultantOrdered, subresultantOrderedFuel]
+  by_cases h : (pseudoDivMod f g).2.isZero = true
+  · simp [h, powNatM_pure, pseudoDivModM_pure]
+  · simp only [h, powNatM_pure, pseudoDivModM_pure, Id.run_bind, ite_false,
+      Bool.false_eq_true]
+    split <;> simp [subresultantAuxM_pure]
+
+/-- `resultantOrdered` in a monad, by `subresultantOrderedM`. With `tick = pure ()` in `Id`
+it is `resultantOrdered` (`resultantOrderedM_pure`). -/
+def resultantOrderedM {m : Type u → Type v} [Monad m] [One R] [Add R] [Sub R] [Mul R] [Div R]
+    (tick : m PUnit) (f g : DensePoly R) : m R := do
+  let run ← subresultantOrderedM tick f g
+  let last := run.chain.getD (run.chain.size - 1) 0
+  return if last.size = 1 then run.scale else 0
+
+theorem resultantOrderedM_pure [One R] [Add R] [Sub R] [Mul R] [Div R] (f g : DensePoly R) :
+    Id.run (resultantOrderedM (pure PUnit.unit) f g) = resultantOrdered f g := by
+  simp [resultantOrderedM, resultantOrdered, ← subresultantOrderedM_pure]
 
 /-- For ordered nonzero inputs, Brown's corrected terminal value is the
 zeroth generalized subresultant coefficient. -/

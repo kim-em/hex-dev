@@ -59,8 +59,9 @@ def laplaceImpl (f g : DensePoly (Poly k)) : KPoly :=
 /-- `laplace` in a monad (`Poly.pscM`): the same value, expanded directly with no checkpoint
 when the Sylvester matrix is at most `2 × 2`; otherwise, with no checkpoint, a power of a
 leading coefficient when an input is a nonzero constant (`Poly.topPsc`) and the closed form for
-a zero input; otherwise computed by Brown's subresultant sequence after one `tick` (no
-checkpoint inside it). -/
+a zero input; otherwise computed by Brown's subresultant sequence after one `tick`, ticking
+inside it before each step, coefficient product and exact division other than sign changes
+(`Poly.resultantM`). -/
 def laplaceM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly k)) : m KPoly :=
   return MvPoly.Kernel.toList (← Poly.pscM tick f g 0)
 
@@ -199,8 +200,8 @@ def resultant (k : Nat) (w : Option Witness) (f g : List KPoly) : KPoly :=
       | none => laplace (Fp (k := k) f) (Fp g)
 
 /-- `resultant` in a monad, running `tick` before the resultant, through the witness's check
-(`checkForM`) and as `laplaceM` in its fallback (one tick before Brown's sequence when it runs,
-none inside it). Native only: it is not proved equal to `resultant`, and serves the
+(`checkForM`) and as `laplaceM` in its fallback (Brown's sequence, ticked inside, when it runs).
+Native only: it is not proved equal to `resultant`, and serves the
 native pre-checks (`Hex.CAD.Cert.mcProjectionM`), whose verdicts only decide early rejection
 before the kernel evaluates `resultant` itself. -/
 def resultantM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (w : Option Witness)
@@ -233,9 +234,9 @@ def preferPoint (pt : Kron.Point) (squares : Nat) : Bool :=
 the substitution when an input is linear (`linearRes`), and `none` with the Laplace resultant
 when `produce`'s certificate is rejected (a constant input, or exponents beyond the packing
 bounds). The certificate is checked at its point when `preferPoint` says so, and in packed
-monomials otherwise or if the point rejects it. Runs `tick` first, before and through each
-check (`checkForM`) and as `laplaceM` in the fallback (one tick before Brown's sequence when it
-runs, none inside it). -/
+monomials otherwise or if the point rejects it. Runs `tick` first, through Brown's sequence of
+the certificate (`produceM`), before and through each check (`checkForM`), and as `laplaceM` in
+the fallback, through its own Brown's sequence. -/
 def certifyM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly k)) :
     m (Option Witness × KPoly) := do
   tick
@@ -245,7 +246,7 @@ def certifyM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Pol
   | some r => return (none, r)
   | none =>
     let ordered := g.size ≤ f.size
-    let cert := if ordered then produce f g else produce g f
+    let cert ← if ordered then produceM tick f g else produceM tick g f
     let packed : Witness := ⟨cf, cg, cert, none⟩
     let (a, b) := if ordered then (cf, cg) else (cg, cf)
     let pt := Kron.pointFor k a b cert
