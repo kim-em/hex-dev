@@ -185,7 +185,7 @@ variable (hnat : ∀ n : Nat, f (n : E) = (n : K))
 variable (hpos : ∀ a, sign a = 1 ↔ 0 < f a)
 
 include hz hm hneg hn hi in
-omit [One E] [Add E] [Sub E] [NatCast E] in
+omit [Add E] [Sub E] [NatCast E] in
 /-- Field normalization divides by a positive absolute leading coefficient,
 so even a negative leading sign is retained by the actual chain entry. -/
 theorem normalize_eq (p : DensePoly E) (hp : p ≠ 0) :
@@ -203,8 +203,23 @@ theorem normalize_eq (p : DensePoly E) (hp : p ≠ 0) :
     · rename_i h
       exact lt_of_le_of_ne (le_of_not_gt (fun hh => h ((hneg _).mpr hh))) (Ne.symm hl)
   refine ⟨hfactor, ?_⟩
-  simp only [Sturm.normalize, interpret_scale f hz hm, hi]
-  rw [← mul_assoc, ← Polynomial.C_mul, mul_inv_cancel₀ (ne_of_gt hfactor), Polynomial.C_1, one_mul]
+  by_cases hunit : p.size = 1 ∧ (1 : E) * 1 = 1 ∧ (1 : E) ≠ 0
+  · obtain ⟨hsize, hone, hnz⟩ := hunit
+    have hf1 : f (1 : E) = 1 := by
+      have h := hm (1 : E) 1
+      rw [hone] at h
+      have hne : f (1 : E) ≠ 0 := fun h0 => hnz ((hz _).mp h0)
+      exact (mul_eq_left₀ hne).mp h.symm
+    have hdeg : (interpret f hz p).natDegree = 0 := by
+      rw [natDegree_interpret, DensePoly.natDegree_eq_size_sub_one, hsize]
+    have hconst : interpret f hz p = Polynomial.C (f p.leadingCoeff) := by
+      rw [← leadingCoeff_interpret f hz p, Polynomial.leadingCoeff, hdeg]
+      exact Polynomial.eq_C_of_natDegree_eq_zero hdeg
+    simp only [Sturm.normalize, hsize, hone, hnz, ne_eq, not_false_eq_true, and_self,
+      ↓reduceIte, interpret_C, hconst, ← Polynomial.C_mul]
+    by_cases hs : sign p.leadingCoeff < 0 <;> simp [hs, hn, hf1]
+  · simp only [Sturm.normalize, hunit, ↓reduceIte, interpret_scale f hz hm, hi]
+    rw [← mul_assoc, ← Polynomial.C_mul, mul_inv_cancel₀ (ne_of_gt hfactor), Polynomial.C_1, one_mul]
 
 include hz ha hs hm h1 hn hi hpos hneg in
 /-- The field frontend uses the shared producer with positive normalization. -/

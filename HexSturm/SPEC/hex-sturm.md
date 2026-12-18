@@ -204,7 +204,11 @@ independently making every entry positive-leading is unsound.
 
 Backends may use exact content division or signed subresultant normalization
 to control coefficient growth. Field backends can divide by nonzero
-coefficients using ordinary field inversion. These are optimized realizations of the
+coefficients using ordinary field inversion. The field normalizer sends a
+nonzero constant entry to the literal `1` or `-1` when the storage satisfies
+`1 * 1 = 1` and `1 ≠ 0`, instead of the product of the inverse factor with the
+constant, whose stored representative need not be reduced and would be raised
+to a power by the following pseudo-division. These are optimized realizations of the
 same kernel, requiring backend equality and the same positive identities.
 If a subresultant factor is negative, the backend must correct the affected
 entry's sign and all associated identities, recording positive absolute scale

@@ -1,0 +1,676 @@
+{
+  "schema": 1,
+  "status": "completed",
+  "started_utc": "2026-12-17T10:00:59.948742+00:00",
+  "host": "dev-desktop",
+  "platform": "Linux-6.18.65-133.195.amzn2023.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.16 (main, Oct 26 2026, 11:37:43) [GCC 15.3.0]",
+  "degrees": [
+    3,
+    5,
+    7,
+    9
+  ],
+  "trials": 6,
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "stdout": "0.stdout",
+      "stderr": "0.stderr",
+      "load": [
+        75.58,
+        92.77,
+        78.59
+      ],
+      "started_utc": "2026-12-17T10:00:59.951216+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 4534251
+    },
+    {
+      "argv": [
+        "git",
+        "status",
+        "--porcelain"
+      ],
+      "stdout": "1.stdout",
+      "stderr": "1.stderr",
+      "load": [
+        75.58,
+        92.77,
+        78.59
+      ],
+      "started_utc": "2026-12-17T10:00:59.955902+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 266013883
+    },
+    {
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "--version"
+      ],
+      "stdout": "2.stdout",
+      "stderr": "2.stderr",
+      "load": [
+        75.58,
+        92.77,
+        78.59
+      ],
+      "started_utc": "2026-12-17T10:01:00.223926+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 1680218665
+    },
+    {
+      "argv": [
+        "lscpu",
+        "--json"
+      ],
+      "stdout": "3.stdout",
+      "stderr": "3.stderr",
+      "load": [
+        75.58,
+        92.77,
+        78.59
+      ],
+      "started_utc": "2026-12-17T10:01:01.904692+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 125254405
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/work/w22i-p4-normmeti/.lake/packages/lean-bench",
+        "rev-parse",
+        "HEAD"
+      ],
+      "stdout": "4.stdout",
+      "stderr": "4.stderr",
+      "load": [
+        75.58,
+        92.77,
+        78.59
+      ],
+      "started_utc": "2026-12-17T10:01:02.030556+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 5688582
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        "/work/w22i-p4-normmeti/.lake/packages/lean-bench",
+        "status",
+        "--porcelain"
+      ],
+      "stdout": "5.stdout",
+      "stderr": "5.stderr",
+      "load": [
+        75.58,
+        92.77,
+        78.59
+      ],
+      "started_utc": "2026-12-17T10:01:02.036546+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 11159442
+    },
+    {
+      "argv": [
+        "lake",
+        "build",
+        "hexrealclosure_bench",
+        "hexrealclosure_phase4"
+      ],
+      "stdout": "6.stdout",
+      "stderr": "6.stderr",
+      "load": [
+        75.58,
+        92.77,
+        78.59
+      ],
+      "started_utc": "2026-12-17T10:01:02.048020+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 2484841665
+    },
+    {
+      "argv": [
+        "~/hex-tools/env/bin/python3",
+        "-c",
+        "import flint; print(flint.__version__,flint.__FLINT_VERSION__)"
+      ],
+      "stdout": "7.stdout",
+      "stderr": "7.stderr",
+      "load": [
+        75.05,
+        92.37,
+        78.54
+      ],
+      "started_utc": "2026-12-17T10:01:04.774515+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 65717462
+    },
+    {
+      "argv": [
+        "/var/tmp/w22i-p4-meti-normalize/hexrealclosure_phase4",
+        "metitarski",
+        "scaling",
+        "3"
+      ],
+      "stdout": "8.stdout",
+      "stderr": "8.stderr",
+      "load": [
+        75.05,
+        92.37,
+        78.54
+      ],
+      "started_utc": "2026-12-17T10:01:04.842546+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 315835972
+    },
+    {
+      "argv": [
+        "/var/tmp/w22i-p4-meti-normalize/hexrealclosure_bench",
+        "meti-input",
+        "3"
+      ],
+      "stdout": "9.stdout",
+      "stderr": "9.stderr",
+      "load": [
+        75.05,
+        92.37,
+        78.54
+      ],
+      "started_utc": "2026-12-17T10:01:05.159051+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 167535680
+    },
+    {
+      "argv": [
+        "~/hex-tools/env/bin/python3",
+        "scripts/oracle/real_closure_metitarski_scaling.py",
+        "/var/tmp/w22i-p4-meti-normalize/8.stdout"
+      ],
+      "stdout": "10.stdout",
+      "stderr": "10.stderr",
+      "load": [
+        75.05,
+        92.37,
+        78.54
+      ],
+      "started_utc": "2026-12-17T10:01:05.327673+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 319279696
+    },
+    {
+      "argv": [
+        "/var/tmp/w22i-p4-meti-normalize/hexrealclosure_phase4",
+        "metitarski",
+        "scaling",
+        "5"
+      ],
+      "stdout": "11.stdout",
+      "stderr": "11.stderr",
+      "load": [
+        75.05,
+        92.37,
+        78.54
+      ],
+      "started_utc": "2026-12-17T10:01:05.647545+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 519557653
+    },
+    {
+      "argv": [
+        "/var/tmp/w22i-p4-meti-normalize/hexrealclosure_bench",
+        "meti-input",
+        "5"
+      ],
+      "stdout": "12.stdout",
+      "stderr": "12.stderr",
+      "load": [
+        75.05,
+        92.37,
+        78.54
+      ],
+      "started_utc": "2026-12-17T10:01:06.167759+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 168706048
+    },
+    {
+      "argv": [
+        "~/hex-tools/env/bin/python3",
+        "scripts/oracle/real_closure_metitarski_scaling.py",
+        "/var/tmp/w22i-p4-meti-normalize/11.stdout"
+      ],
+      "stdout": "13.stdout",
+      "stderr": "13.stderr",
+      "load": [
+        75.05,
+        92.37,
+        78.54
+      ],
+      "started_utc": "2026-12-17T10:01:06.337677+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 319188947
+    },
+    {
+      "argv": [
+        "/var/tmp/w22i-p4-meti-normalize/hexrealclosure_phase4",
+        "metitarski",
+        "scaling",
+        "7"
+      ],
+      "stdout": "14.stdout",
+      "stderr": "14.stderr",
+      "load": [
+        75.05,
+        92.37,
+        78.54
+      ],
+      "started_utc": "2026-12-17T10:01:06.657498+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 1070587110
+    },
+    {
+      "argv": [
+        "/var/tmp/w22i-p4-meti-normalize/hexrealclosure_bench",
+        "meti-input",
+        "7"
+      ],
+      "stdout": "15.stdout",
+      "stderr": "15.stderr",
+      "load": [
+        75.05,
+        92.37,
+        78.54
+      ],
+      "started_utc": "2026-12-17T10:01:07.728799+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 167806828
+    },
+    {
+      "argv": [
+        "~/hex-tools/env/bin/python3",
+        "scripts/oracle/real_closure_metitarski_scaling.py",
+        "/var/tmp/w22i-p4-meti-normalize/14.stdout"
+      ],
+      "stdout": "16.stdout",
+      "stderr": "16.stderr",
+      "load": [
+        73.92,
+        91.85,
+        78.44
+      ],
+      "started_utc": "2026-12-17T10:01:07.897809+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 319113147
+    },
+    {
+      "argv": [
+        "/var/tmp/w22i-p4-meti-normalize/hexrealclosure_phase4",
+        "metitarski",
+        "scaling",
+        "9"
+      ],
+      "stdout": "17.stdout",
+      "stderr": "17.stderr",
+      "load": [
+        73.92,
+        91.85,
+        78.44
+      ],
+      "started_utc": "2026-12-17T10:01:08.217637+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 1821889785
+    },
+    {
+      "argv": [
+        "/var/tmp/w22i-p4-meti-normalize/hexrealclosure_bench",
+        "meti-input",
+        "9"
+      ],
+      "stdout": "18.stdout",
+      "stderr": "18.stderr",
+      "load": [
+        73.92,
+        91.85,
+        78.44
+      ],
+      "started_utc": "2026-12-17T10:01:10.040313+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 169787339
+    },
+    {
+      "argv": [
+        "~/hex-tools/env/bin/python3",
+        "scripts/oracle/real_closure_metitarski_scaling.py",
+        "/var/tmp/w22i-p4-meti-normalize/17.stdout"
+      ],
+      "stdout": "19.stdout",
+      "stderr": "19.stderr",
+      "load": [
+        73.92,
+        91.85,
+        78.44
+      ],
+      "started_utc": "2026-12-17T10:01:10.211384+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 325519890
+    },
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "stdout": "20.stdout",
+      "stderr": "20.stderr",
+      "load": [
+        73.92,
+        91.85,
+        78.44
+      ],
+      "started_utc": "2026-12-17T10:01:10.537632+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 4280023
+    },
+    {
+      "argv": [
+        "git",
+        "status",
+        "--porcelain"
+      ],
+      "stdout": "21.stdout",
+      "stderr": "21.stderr",
+      "load": [
+        73.92,
+        91.85,
+        78.44
+      ],
+      "started_utc": "2026-12-17T10:01:10.542327+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 290210866
+    },
+    {
+      "argv": [
+        "/var/tmp/w22i-p4-meti-normalize/hexrealclosure_bench",
+        "run",
+        "Hex.RealClosure.Bench.measureMetiSecond",
+        "--outer-trials",
+        "6",
+        "--target-inner-nanos",
+        "500000000",
+        "--signal-floor-multiplier",
+        "1",
+        "--export-file",
+        "/var/tmp/w22i-p4-meti-normalize/measurements.json"
+      ],
+      "stdout": "22.stdout",
+      "stderr": "22.stderr",
+      "load": [
+        73.92,
+        91.85,
+        78.44
+      ],
+      "started_utc": "2026-12-17T10:01:10.834640+00:00",
+      "acceptable_exit_codes": [
+        0,
+        2
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 18311203101
+    },
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "stdout": "23.stdout",
+      "stderr": "23.stderr",
+      "load": [
+        69.24,
+        89.65,
+        78.01
+      ],
+      "started_utc": "2026-12-17T10:01:29.146563+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 4688031
+    },
+    {
+      "argv": [
+        "git",
+        "status",
+        "--porcelain"
+      ],
+      "stdout": "24.stdout",
+      "stderr": "24.stderr",
+      "load": [
+        69.24,
+        89.65,
+        78.01
+      ],
+      "started_utc": "2026-12-17T10:01:29.151694+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 260311340
+    }
+  ],
+  "schedule": "lean-bench custom schedule; six trial-major rounds, 3/5/7/9 in each",
+  "hypothesis": "n^3 over one fixed algebraic coefficient context; no bit-complexity bound",
+  "inference": "descriptive shared-host medians and complete ranges; no significance test",
+  "reruns": "one fixed capture; retain every completed or failed point; no automatic rerun",
+  "target_inner_nanos": 500000000,
+  "child_timeout_seconds": 120,
+  "process_timeout_seconds": 3600,
+  "inside": "input-function IO.Ref read, full coefficient-prefix extraction/normalization, native complete second-stage root production, root-count check and ordinary harness hash/consumer",
+  "outside": "degree15 root construction, least-root checks, input powers and initial forcing/hash, one explicit warm-up per child, functional queries and serialization",
+  "source_hashes": {
+    "bench/HexRealClosure/Bench.lean": "0759867facf93609ebede04c1e0e95b28468bde800ea2f9cae15396fa8b0bc4f",
+    "bench/HexRealClosure/Phase4.lean": "6220f6b123b28e52f6b3952ffe9dcc6696ab0a4125eb923c572a3b937fb61d7a",
+    "scripts/bench/real_closure_metitarski_scaling.py": "5922acdd720ed926287595238235e8e575bf657274d14c82d4a06217adb59311",
+    "scripts/oracle/real_closure_metitarski_scaling.py": "1880a835d3226c2f24f36a920b675170ebb0c07419328f9881139704f7ac14e0",
+    "scripts/bench/analyze_real_closure_metitarski_scaling.py": "2e5d13f2cd3823488c8f0b4c6d0a11f7572b1c4f8bf31e18ccd621b88407fdbc",
+    "scripts/bench/cpu_lease.py": "2da6fe01f5637f57b1f92a4baf743c8cfaa47ed61a51632f8b60173bc6436cdb",
+    "scripts/oracle/real_algebraic_qqbar.py": "50ace8c9b7807e263932ca1ae49e98c14e53a465e68e502b35999119d37770a6"
+  },
+  "commit": "04641923f47d72ba3bf5ce1c18ffa15e52726f97",
+  "dirty": false,
+  "lean_version": "Lean (version 4.37.0-rc2, x86_64-unknown-linux-gnu, commit 97c12b4b3a30da846df0acb6ea9bedffa21428ea, Release)",
+  "cpu_info": "{\n   \"lscpu\": [\n      {\n         \"field\": \"Architecture:\",\n         \"data\": \"x86_64\"\n      },{\n         \"field\": \"CPU op-mode(s):\",\n         \"data\": \"32-bit, 64-bit\"\n      },{\n         \"field\": \"Address sizes:\",\n         \"data\": \"48 bits physical, 48 bits virtual\"\n      },{\n         \"field\": \"Byte Order:\",\n         \"data\": \"Little Endian\"\n      },{\n         \"field\": \"CPU(s):\",\n         \"data\": \"192\"\n      },{\n         \"field\": \"On-line CPU(s) list:\",\n         \"data\": \"0-191\"\n      },{\n         \"field\": \"Vendor ID:\",\n         \"data\": \"AuthenticAMD\"\n      },{\n         \"field\": \"Model name:\",\n         \"data\": \"AMD EPYC 9R14\"\n      },{\n         \"field\": \"CPU family:\",\n         \"data\": \"25\"\n      },{\n         \"field\": \"Model:\",\n         \"data\": \"17\"\n      },{\n         \"field\": \"Thread(s) per core:\",\n         \"data\": \"1\"\n      },{\n         \"field\": \"Core(s) per socket:\",\n         \"data\": \"96\"\n      },{\n         \"field\": \"Socket(s):\",\n         \"data\": \"2\"\n      },{\n         \"field\": \"Stepping:\",\n         \"data\": \"1\"\n      },{\n         \"field\": \"BogoMIPS:\",\n         \"data\": \"5200.00\"\n      },{\n         \"field\": \"Flags:\",\n         \"data\": \"fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid extd_apicid aperfmperf tsc_known_freq pni pclmulqdq monitor ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy cr8_legacy abm sse4a misalignsse 3dnowprefetch topoext perfctr_core ssbd perfmon_v2 ibrs ibpb stibp ibrs_enhanced vmmcall fsgsbase bmi1 avx2 smep bmi2 invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx512_bf16 clzero xsaveerptr rdpru wbnoinvd arat avx512vbmi pku ospke avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid flush_l1d\"\n      },{\n         \"field\": \"Hypervisor vendor:\",\n         \"data\": \"KVM\"\n      },{\n         \"field\": \"Virtualization type:\",\n         \"data\": \"full\"\n      },{\n         \"field\": \"L1d cache:\",\n         \"data\": \"6 MiB (192 instances)\"\n      },{\n         \"field\": \"L1i cache:\",\n         \"data\": \"6 MiB (192 instances)\"\n      },{\n         \"field\": \"L2 cache:\",\n         \"data\": \"192 MiB (192 instances)\"\n      },{\n         \"field\": \"L3 cache:\",\n         \"data\": \"768 MiB (24 instances)\"\n      },{\n         \"field\": \"NUMA node(s):\",\n         \"data\": \"2\"\n      },{\n         \"field\": \"NUMA node0 CPU(s):\",\n         \"data\": \"0-95\"\n      },{\n         \"field\": \"NUMA node1 CPU(s):\",\n         \"data\": \"96-191\"\n      },{\n         \"field\": \"Vulnerability Gather data sampling:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerability Ghostwrite:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerability Indirect target selection:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerability Itlb multihit:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerability L1tf:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerability Mds:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerability Meltdown:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerability Mmio stale data:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerability Old microcode:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerability Reg file data sampling:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerability Retbleed:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerability Spec rstack overflow:\",\n         \"data\": \"Mitigation; Safe RET\"\n      },{\n         \"field\": \"Vulnerability Spec store bypass:\",\n         \"data\": \"Mitigation; Speculative Store Bypass disabled via prctl\"\n      },{\n         \"field\": \"Vulnerability Spectre v1:\",\n         \"data\": \"Mitigation; usercopy/swapgs barriers and __user pointer sanitization\"\n      },{\n         \"field\": \"Vulnerability Spectre v2:\",\n         \"data\": \"Mitigation; Enhanced / Automatic IBRS; IBPB conditional; STIBP disabled; PBRSB-eIBRS Not affected; BHI Not affected\"\n      },{\n         \"field\": \"Vulnerability Srbds:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerability Tsa:\",\n         \"data\": \"Mitigation; Clear CPU buffers\"\n      },{\n         \"field\": \"Vulnerability Tsx async abort:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerability Vmscape:\",\n         \"data\": \"Not affected\"\n      }\n   ]\n}\n",
+  "dependency_pins": {
+    "mathlib": "a7bad5ae42e320dcf36ebf887120108d5239c727",
+    "TauCeti": "72c256cf62d0869c61eec2b325b9c445354a8cd0",
+    "lean-bench": "6bec307b3cc9ca2031d044df4a555a851b5884c1",
+    "NautyFFI": "c3aa3d03b4f35bc220b6e5fc262b9138a807bc06",
+    "verso": "822fb5789080d95bd20302e90cea438d1c2af396",
+    "plausible": "10a034bc597af9a00d9a375e525ec4a2cc927a07",
+    "LeanSearchClient": "ea7f49dfb79d83c4be55752d361cac9a90586fb4",
+    "importGraph": "8ed31b1765ebc5b43f2076e6c166c578db04cc12",
+    "proofwidgets": "5ba14dbfd751c6cabd0e00ec7e483dbb058a4d1a",
+    "aesop": "b6c08e4ab3d2e53692e6ff1d59c05756b30633a7",
+    "Qq": "7a1919c71246628c549c802b971212a21af77eb3",
+    "batteries": "9366b6c3c179c5467e413af7137bd07c5e3b573b",
+    "Cli": "ede83ee5d3be8ccd213d851768a67f53536c52b1",
+    "illuminate": "4cd138b97ba9b81a9f297f54c252936827009a84",
+    "MD4Lean": "1651a1ae9f51979811c934203503a2c383c79d3e",
+    "subverso": "afe54f502fc65cbb8a970a5fc76b64d1ca5a4c7e"
+  },
+  "hexrealclosure_bench_sha256": "bbc8e967a2677759c72160cd43e92dd0c393c93afbe79db55d0d479b8d5aa57b",
+  "hexrealclosure_phase4_sha256": "2a2674baa27efcd75bd93bf3d36aa5afd0d12eaea100ef2dd6cb4a7a483a97b7",
+  "oracle_version": "0.9.0 3.6.0",
+  "cpu": 103,
+  "affinity": [
+    103
+  ],
+  "load": [
+    75.05,
+    92.37,
+    78.54
+  ],
+  "functional": [
+    {
+      "degree": 3,
+      "fixture": "8.stdout",
+      "measured_input": "9.stdout",
+      "oracle": "10.stdout"
+    },
+    {
+      "degree": 5,
+      "fixture": "11.stdout",
+      "measured_input": "12.stdout",
+      "oracle": "13.stdout"
+    },
+    {
+      "degree": 7,
+      "fixture": "14.stdout",
+      "measured_input": "15.stdout",
+      "oracle": "16.stdout"
+    },
+    {
+      "degree": 9,
+      "fixture": "17.stdout",
+      "measured_input": "18.stdout",
+      "oracle": "19.stdout"
+    }
+  ],
+  "ended_utc": "2026-12-17T10:01:29.412812+00:00",
+  "artifacts": {
+    "0.stdout": "b4ee36bdc485ac70e6da08f190d09aa87818a60db40343890414487c3feac5fa",
+    "0.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2.stdout": "ec4081d6960ed7c1abbfcba63a5756a979c77fce2c663e8bc6c9cf9f9f72c902",
+    "2.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3.stdout": "b0349dd718d56ecef5842f615a314f533c0f8a37b4dbb9e7fc194f6290dd2ce4",
+    "3.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "4.stdout": "d456504718c70318f97de02f52012569ddcdcb80ce81f2ab368f5df8bdae8b11",
+    "4.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "5.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "5.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "6.stdout": "76d1349f40912a363ed20f9554fe19adca10a17e2f52283c8c8e3f52f3196f34",
+    "6.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "hexrealclosure_bench": "bbc8e967a2677759c72160cd43e92dd0c393c93afbe79db55d0d479b8d5aa57b",
+    "hexrealclosure_phase4": "2a2674baa27efcd75bd93bf3d36aa5afd0d12eaea100ef2dd6cb4a7a483a97b7",
+    "7.stdout": "503e2e5c7860e50497d1298ce16fca594ab7659d5e576d918100333901573cce",
+    "7.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "8.stdout": "998d9fa6b6cf85f56b36a13ca5d6f5aa7e0610d892f745689e8b293909238ffe",
+    "8.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "9.stdout": "f6da00c38c9af23a2ba7ab9d7328935151f72e555fafd4b77bba21d9fce10f16",
+    "9.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "10.stdout": "bc36e14080c70c7e8df358d7d23877d416e9676ece4413ed36df54020abdbb48",
+    "10.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "11.stdout": "afff599843a4b388548a397f5f248bd858980d10b056b13e5317decc08f16e32",
+    "11.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "12.stdout": "58b54558c14a868b8a8b99bf6ebf7a9d0839b10d3dc7b5ced7754d0daef073a1",
+    "12.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "13.stdout": "cb1aa983d0b9bb4ad5b35f6427c6a8d35009d3dd01b8d73be76bcfd148b8eb11",
+    "13.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "14.stdout": "8a57890fbbe30979691179ff2003fbceb888d0214294c43c60a35fdf85cbf44a",
+    "14.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "15.stdout": "062f2a4632baf931469ebe317d331b8b035586851cf3d98912882c401c20de0a",
+    "15.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "16.stdout": "23d6c6a1d06a56e5f4ed8520755404fb10fc16e5620e64b0824ebf1f91bc0061",
+    "16.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "17.stdout": "4a5ea8fa9c561e26c5c63b3470cd799b803a9bd53cd339dba7c15ed5b30c1175",
+    "17.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "18.stdout": "0ad09e4ef582bb56217b59aa3ffa54937142da774b588baec9788d8edf32d4c8",
+    "18.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "19.stdout": "3aadc3252e3a9426feea34eb8a0debc0b42db1c7f18c1d5ecc4d1dcdaa85ef56",
+    "19.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "20.stdout": "b4ee36bdc485ac70e6da08f190d09aa87818a60db40343890414487c3feac5fa",
+    "20.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "21.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "21.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "22.stdout": "0a89c44e0de9c126adf922e8137437a0060319ad5884daaf3fda5de72e1c4653",
+    "22.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "measurements.json": "2988ae7c7f48aeafb85187cf1ce85176acf164eb7c39c48c51498075dcc841c8",
+    "23.stdout": "b4ee36bdc485ac70e6da08f190d09aa87818a60db40343890414487c3feac5fa",
+    "23.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "24.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "24.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sources/bench/HexRealClosure/Bench.lean": "0759867facf93609ebede04c1e0e95b28468bde800ea2f9cae15396fa8b0bc4f",
+    "sources/bench/HexRealClosure/Phase4.lean": "6220f6b123b28e52f6b3952ffe9dcc6696ab0a4125eb923c572a3b937fb61d7a",
+    "sources/scripts/bench/real_closure_metitarski_scaling.py": "5922acdd720ed926287595238235e8e575bf657274d14c82d4a06217adb59311",
+    "sources/scripts/bench/analyze_real_closure_metitarski_scaling.py": "2e5d13f2cd3823488c8f0b4c6d0a11f7572b1c4f8bf31e18ccd621b88407fdbc",
+    "sources/scripts/bench/cpu_lease.py": "2da6fe01f5637f57b1f92a4baf743c8cfaa47ed61a51632f8b60173bc6436cdb",
+    "sources/scripts/oracle/real_closure_metitarski_scaling.py": "1880a835d3226c2f24f36a920b675170ebb0c07419328f9881139704f7ac14e0",
+    "sources/scripts/oracle/real_algebraic_qqbar.py": "50ace8c9b7807e263932ca1ae49e98c14e53a465e68e502b35999119d37770a6"
+  }
+}
