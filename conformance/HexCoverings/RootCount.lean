@@ -1,0 +1,73 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+import HexCoverings
+
+/-!
+Oracle: none (core).
+Mode: always (core).
+Covered operations:
+- Lifting over a prefix with more than one irrational coordinate: `specializationRootCount`,
+  `prefixSign`, `permanencesMinusVariations`, `refineRootsM` through `rootsOver`.
+Covered properties:
+- The count of distinct real roots matches the roots `rootsOver` keeps, including a
+  specialization whose principal subresultant coefficient vanishes exactly at the prefix, where
+  `prefixSign` decides the zero by exact evaluation.
+- The level-2 stack of Collins' projection of Kahan's ellipse with free centre and free axis
+  (`kahan-axis` in the HexCAD corpus) over its first irrational prefix of degrees 3 and 6:
+  two candidates, two roots.
+Covered edge cases:
+- An exactly vanishing coefficient among the principal subresultant coefficients.
+-/
+
+namespace Hex.Coverings.RootCountConformance
+
+open Hex Hex.RealFormula Hex.Coverings
+
+private def X (i : Nat) : RealFormula.Poly 3 := MvPoly.X i
+private def C (k : Int) : RealFormula.Poly 3 := MvPoly.C k
+
+private def sqrt2 : RAN := (ZPoly.realAlgebraicRoots (DensePoly.ofList [-2, 0, 1]))[1]!
+private def sqrt3 : RAN := (ZPoly.realAlgebraicRoots (DensePoly.ofList [-3, 0, 1]))[1]!
+
+/-! # A vanishing principal subresultant coefficient -/
+
+/-- `y³ + (x0² + x1² - 5) y + x0 x1` over `(x0, x1) = (√2, √3)`: the specialization is
+`y³ + √6`, with one real root. The linear coefficient vanishes at the prefix, and with it the
+principal subresultant coefficient of index 1 of the polynomial and its derivative. -/
+private def cubic : RealFormula.Poly 3 :=
+  X 2 * X 2 * X 2 + (X 0 * X 0 + X 1 * X 1 - C 5) * X 2 + X 0 * X 1
+
+private def prefix2 : Array RAN := #[sqrt2, sqrt3]
+
+-- The index-1 coefficient is zero at the prefix, which interval evaluation cannot decide, so
+-- `prefixSign` falls back to exact evaluation.
+#guard prefixSign prefix2
+  (Poly.pscAt (Poly.toDense 2 cubic) (Poly.toDense 2 (Poly.derivIn 2 cubic)) 1) == 0
+#guard specializationRootCount prefix2 cubic (specialize prefix2 cubic) == 1
+#guard (rootsOver prefix2 cubic).size == 1
+#guard (rootsOver prefix2 cubic).all (·.sign == -1)
+
+/-! # Collins' `kahan-axis`, level 2 -/
+
+/-- The smallest real roots of `x³ - 4x² + 32` and of
+`64x⁶ + 384x⁵ + 784x⁴ + 576x³ + 60x² - 8x + 3`: the first prefix of degrees 3 and 6 that
+lifting reaches at level 2 of Collins' projection of `kahan-axis`. -/
+private def kahanPrefix : Array RAN :=
+  #[(ZPoly.realAlgebraicRoots (DensePoly.ofList [32, 0, -4, 1]))[0]!,
+    (ZPoly.realAlgebraicRoots (DensePoly.ofList [3, -8, 60, 576, 784, 384, 64]))[0]!]
+
+/-- The level-2 factor of that projection of degree 2 in `x2`:
+`16 - 16 x2² - x0² + 4 x0² x2² - 8 x0² x1 x2 + 4 x0² x1²`. Its eliminant has degree 36, and
+two of its real roots survive interval exclusion; both are roots. -/
+private def kahanFactor : RealFormula.Poly 3 :=
+  C 16 - C 16 * X 2 * X 2 - X 0 * X 0 + C 4 * X 0 * X 0 * X 2 * X 2
+    - C 8 * X 0 * X 0 * X 1 * X 2 + C 4 * X 0 * X 0 * X 1 * X 1
+
+#guard specializationRootCount kahanPrefix kahanFactor (specialize kahanPrefix kahanFactor) == 2
+#guard (rootsOver kahanPrefix kahanFactor).size == 2
+
+end Hex.Coverings.RootCountConformance
