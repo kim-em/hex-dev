@@ -76,10 +76,9 @@ meta def pointFive : MetaM Expr := do
   mkAppOptM ``OfScientific.ofScientific
     #[mkConst ``Real, none, mkRawNatLit 5, mkConst ``Bool.true, mkRawNatLit 1]
 
-/-- The rational cast `((1 / 2 : ℚ) : ℝ)`, outside the reflected syntax. -/
+/-- The rational cast `((2⁻¹ : ℚ) : ℝ)`, outside the reflected syntax. -/
 meta def castHalf : MetaM Expr := do
-  let q ← mkAppM ``HDiv.hDiv #[← mkAppOptM ``OfNat.ofNat #[mkConst ``Rat, mkRawNatLit 1, none],
-    ← mkAppOptM ``OfNat.ofNat #[mkConst ``Rat, mkRawNatLit 2, none]]
+  let q ← mkAppM ``Inv.inv #[← mkAppOptM ``OfNat.ofNat #[mkConst ``Rat, mkRawNatLit 2, none]]
   mkAppOptM ``Rat.cast #[mkConst ``Real, none, q]
 
 elab "dag_square% " d:num : term => shared ``HMul.hMul d.getNat
@@ -116,17 +115,17 @@ example : dag_half% 50 := by rcf
 -- `0.5` is reflected, so the doubling DAG stays on the reflected path.
 example : dag_point% 50 := by rcf
 
--- A rational cast sends the doubling DAG to the parser, whose `rcf_ring`
+-- A cast of a nonliteral rational sends the doubling DAG to the parser, whose `rcf_ring`
 -- identity proof would walk it as a tree.
 /-- error: rcf: a comparison outside the reflected syntax expands to more than 100000 syntax nodes -/
 #guard_msgs in
 example : dag_cast% 50 := by rcf
 
--- A rational cast sends the power to the parser, which declines a product past
+-- A cast of a nonliteral rational sends the power to the parser, which declines a product past
 -- its coefficient-bit guard before computing it.
 /-- error: rcf: polynomial coefficient bits (uninterruptible-evaluation guard) exceeded: limit 4096 -/
 #guard_msgs in
-example : ∀ x : ℝ, 0 ≤ (((3 / 2 : ℚ) : ℝ) * x) ^ 4000 := by rcf
+example : ∀ x : ℝ, 0 ≤ (((3 * 2⁻¹ : ℚ) : ℝ) * x) ^ 4000 := by rcf
 
 -- `√2` sends the parser's closed coefficient `c` to `norm_num`, which would
 -- walk it as a tree.

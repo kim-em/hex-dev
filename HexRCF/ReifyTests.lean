@@ -105,13 +105,33 @@ example : ∀ x : ℝ, x ^ 2 - 0.0 + -0.5 > -1 := by
 example : ∀ x : ℝ, x ^ 2 + 1e-5000 > 0 := by
   rcf
 
--- Rational casts are outside `RealExpr`; the `norm_num` reifier handles them.
-example : ∀ x : ℝ, x ^ 2 + ((1 / 2 : ℚ) : ℝ) > 0 := by
+-- Casts of natural, integer and rational literals are reflected at any degree.
+example : ∀ x : ℝ, x ^ 256 + ((3 : ℕ) : ℝ) > 0 := by
+  rcf
+
+example : ∀ x : ℝ, x ^ 256 + ((-3 : ℤ) : ℝ) + 4 > 0 := by
+  rcf
+
+example : ∀ x : ℝ, x ^ 256 + ((1 / 2 : ℚ) : ℝ) > 0 := by
+  rcf
+
+example : ∀ x : ℝ, x ^ 256 + ((-1 / 2 : ℚ) : ℝ) + ((-(1 / 2) : ℚ) : ℝ) + 2 > 0 := by
+  rcf
+
+example : ∀ x : ℝ, x ^ 2 + ((0 : ℕ) : ℝ) + ((1 : ℤ) : ℝ) + ((7 / 0 : ℚ) : ℝ) > 0 := by
+  rcf
+
+example : ∀ x : ℝ, x ∈ Set.Ioc ((1 / 2 : ℚ) : ℝ) 1 → x > 0 := by
+  rcf
+
+-- A cast of a rational expression that is not a literal is outside `RealExpr`;
+-- the `norm_num` reifier handles it.
+example : ∀ x : ℝ, x ^ 2 + ((2⁻¹ : ℚ) : ℝ) > 0 := by
   rcf
 
 -- A parsed atom of degree 64, past the depth at which unfolding its trimmed
 -- coefficient array in Meta used to exceed `maxRecDepth`.
-example : ∀ x : ℝ, x ^ 64 + ((1 / 2 : ℚ) : ℝ) > 0 := by
+example : ∀ x : ℝ, x ^ 64 + ((2⁻¹ : ℚ) : ℝ) > 0 := by
   rcf
 
 -- A reflected atom past degree 1020, where the kernel's trimming of an
@@ -131,12 +151,12 @@ run_meta do
       instantiateMVars e
     let .ok r ← (Reify.recognizeSentence target).run | throwError "reification failed"
     return r
-  let r ← reify (← `(∀ x : ℝ, x ^ 2 + ((1 / 2 : ℚ) : ℝ) > 0 ∧ x ^ 2 + 1 > 0))
+  let r ← reify (← `(∀ x : ℝ, x ^ 2 + ((2⁻¹ : ℚ) : ℝ) > 0 ∧ x ^ 2 + 1 > 0))
   unless ← Reify.sentenceMatches r.sentence r.expr do throwError "literal rejected"
   if ← Reify.sentenceMatches (.forallReal .tt) r.expr then throwError "shape mismatch accepted"
-  let parsed ← reify (← `(∀ x : ℝ, x ^ 2 + ((1 / 4 : ℚ) : ℝ) > 0 ∧ x ^ 2 + 1 > 0))
+  let parsed ← reify (← `(∀ x : ℝ, x ^ 2 + ((4⁻¹ : ℚ) : ℝ) > 0 ∧ x ^ 2 + 1 > 0))
   if ← Reify.sentenceMatches parsed.sentence r.expr then throwError "parsed mismatch accepted"
-  let reflected ← reify (← `(∀ x : ℝ, x ^ 2 + ((1 / 2 : ℚ) : ℝ) > 0 ∧ x ^ 2 + 2 > 0))
+  let reflected ← reify (← `(∀ x : ℝ, x ^ 2 + ((2⁻¹ : ℚ) : ℝ) > 0 ∧ x ^ 2 + 2 > 0))
   if ← Reify.sentenceMatches reflected.sentence r.expr then
     throwError "reflected mismatch accepted"
 
