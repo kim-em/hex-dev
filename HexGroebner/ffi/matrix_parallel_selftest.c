@@ -55,6 +55,9 @@ static int dense_off=0;
 static _Atomic uint64_t dense_targets=0;
 #define HEX_GROEBNER_GROUP_DENSE (!dense_off)
 #define HEX_GROEBNER_GROUP_DENSE_USED() atomic_fetch_add(&dense_targets,1)
+/* Sparse F2 frames without known pivots on dense support vectors. */
+static uint64_t bare_frames=0;
+#define HEX_GROEBNER_GROUP_BARE(nfree) (++bare_frames,assert((nfree)>0))
 #include "matrix_eliminate.c"
 
 static _Atomic uint64_t head_searches=0;
@@ -381,6 +384,61 @@ static void check_retry(void) {
     lean_dec(l);lean_dec(rs);lean_dec(ts);lean_dec(ss);
 }
 
+/* Sparse F2 frames without reducers (group_start_bare) against the sequential
+   frame: back-substitution shapes, monic pivots with distinct heads in
+   decreasing head order, sparse and wide; and general targets with repeated
+   heads, copies and empty rows. Every work allowance near and below the
+   reference total, payload byte allowances around the dense reservation and
+   output cuts restart sequentially or decline exactly as the sequential frame. */
+static void check_bare(uint64_t columns,uint64_t nt,unsigned density,int echelon) {
+    uint32_t *cols=malloc(4*columns);uint64_t *vals=malloc(8*columns);
+    for(uint64_t j=0;j<columns;++j) vals[j]=1;
+    lean_object *rs=matrix_empty(),*ts=matrix_empty(),*ss=matrix_empty();
+    /* Support columns: a spread subset, so the dense map compresses. */
+    uint64_t span=columns/3;
+    for(uint64_t t=0;t<nt;++t) {
+        size_t n=0;
+        if(echelon) {
+            uint64_t head=(nt-1-t)*(span/nt)+next()%(span/nt);
+            cols[n++]=(uint32_t)(3*head);
+            for(uint64_t j=head+1;j<span;++j) if(next()%density==0) cols[n++]=(uint32_t)(3*j);
+            if(t%4==0) cols[n++]=(uint32_t)(columns-1);
+        } else if(t%9==4) n=0;
+        else if(t%11==7 && t) {lean_object *r=lean_array_cptr(ts)[t/2];lean_inc(r);ts=lean_array_push(ts,r);continue;}
+        else {
+            uint64_t s=next()%span;
+            for(uint64_t j=s;j<span;++j) if(next()%density==0) cols[n++]=(uint32_t)(3*j);
+            if(t%3==0) cols[n++]=(uint32_t)(columns-1);
+        }
+        ts=lean_array_push(ts,row(cols,vals,n,1));
+    }
+    for(uint64_t i=0;i<nt;++i) ss=lean_array_push(ss,lean_box(next()%97));
+    lean_object *cs=lean_box(columns);
+    lean_object *l=limits(UINT64_C(1)<<40,UINT64_C(1)<<34,UINT64_C(1)<<30,1,1);
+    group_off=1;
+    lean_object *reference=lean_hex_groebner_eliminate_matrix(2,l,cs,rs,ts,ss,0);
+    group_off=0;
+    uint64_t before=bare_frames;
+    lean_object *actual=lean_hex_groebner_eliminate_matrix(2,l,cs,rs,ts,ss,0);
+    assert(!lean_is_scalar(reference) && same_result(actual,reference) && bare_frames==before+1);
+    lean_dec(actual);lean_dec(l);++checked;
+    uint64_t work=stat(reference,0),bytes=stat(reference,3),output=stat(reference,2);
+    uint64_t scratch=7*columns+40*(nt<columns?nt:columns);
+    for(uint64_t k=0;k<64;++k) {
+        uint64_t w=k<32?work-k*(work/640+1):work/2+(work/2)*(k-32)/32;
+        uint64_t b=k%2?UINT64_C(1)<<34:bytes+scratch+6*k*(columns/8+nt*64);
+        uint64_t o=k%7==3?output-1-k:output;
+        lean_object *sl=limits(w,b,o,1,1);
+        group_off=1;
+        lean_object *x=lean_hex_groebner_eliminate_matrix(2,sl,cs,rs,ts,ss,0);
+        group_off=0;
+        lean_object *y=lean_hex_groebner_eliminate_matrix(2,sl,cs,rs,ts,ss,0);
+        assert(same_result(x,y));
+        lean_dec(x);lean_dec(y);lean_dec(sl);++checked;
+    }
+    lean_dec(reference);lean_dec(rs);lean_dec(ts);lean_dec(ss);free(cols);free(vals);
+}
+
 int main(void) {
     lean_initialize_runtime_module();
     uint64_t primes[]={3,251,257,65521,65537,2147483647};
@@ -411,6 +469,12 @@ int main(void) {
     check_offsets(2147483647);
     check_chain();
     check_retry();
+    check_bare(131075,300,5,1);
+    check_bare(131075,300,400,1);
+    check_bare(140001,64,3,1);
+    check_bare(131075,257,6,0);
+    check_bare(140001,40,50,0);
+    assert(bare_frames>=5);
     assert(started && restarts && atomic_load(&group_updates) && atomic_load(&head_searches) && atomic_load(&f2_widths)==15 &&
         atomic_load(&packed_widths)==15 && packed_restarts);
     printf("parallel matrix frames: %u comparisons, %u parallel starts, %u sequential restarts (%u packed), %llu grouped lane updates, %llu F2 jobs (%llu packed), %llu dense F2 targets\n",

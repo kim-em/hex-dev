@@ -761,8 +761,9 @@ static lean_object *matrix_gather(matrix_context *c,uint64_t column,uint64_t las
    stack bitmap is allocated. A charged decline can discard a bounded prefix
    before the reference-equivalent matrix path runs.
    F2 frames with at least 32 nonempty targets reduce them by the known pivots
-   in bit-sliced jobs (matrix_group.h); rows, counters and declines equal the
-   sequential frame's.
+   in bit-sliced jobs (matrix_group.h), and sparse F2 frames without reducers
+   finish their targets on dense support-column vectors; rows, counters and
+   declines equal the sequential frame's.
    Opt-in delayed frames over primes below 2^31 use the sparse F2 column and
    reducer ceilings, at most 2^20 targets (a whole degree class), a 2^48
    admission bound and a 2^40 charged-work cap. Their UInt64 accumulator
@@ -835,7 +836,8 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
     int concurrent=0;
 #endif
     group_frame group;memset(&group,0,sizeof(group));
-    int grouped=0;
+    /* bare: targets finish on dense vectors without known pivots (group_start_bare). */
+    int grouped=0,bare=0;
     if(sizeof(void*)!=8 || p<2 || p>=UINT64_C(2147483648) ||
        !lean_is_scalar(column_arg)) goto defer;
     c.p=p;c.width=p<=256?1:p<=65536?2:4;c.columns=lean_unbox(column_arg);
@@ -982,8 +984,9 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
                without the projection's table savings, which grouping forgoes. */
             if(!c.project || c.physical<=BINARY_WORD_QUANTUM)
                 grouped=group_start(&group,&c,targets,sugars,nr,nt,ns,threads,!independent);
+            if(!grouped && !independent) bare=group_start_bare(&group,&c,targets,nt);
 #ifdef HEX_GROEBNER_PARALLEL
-            if(!grouped) concurrent=parallel_start(&parallel,&c,targets,sugars,nr,nt,ns,threads);
+            if(!grouped && !bare) concurrent=parallel_start(&parallel,&c,targets,sugars,nr,nt,ns,threads);
 #endif
         }
         /* A failed parallel or grouped target restarts sequentially from these
@@ -993,14 +996,15 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
 #ifdef HEX_GROEBNER_PARALLEL
 #define STOP_PARALLEL() do { if(concurrent) { HEX_GROEBNER_PARALLEL_RESTART(); \
         parallel_stop(&parallel,&c);concurrent=0; } } while(0)
-#define SPECULATING (concurrent || grouped)
+#define SPECULATING (concurrent || grouped || bare)
 #else
 #define STOP_PARALLEL() ((void)0)
-#define SPECULATING grouped
+#define SPECULATING (grouped || bare)
 #endif
 #define TARGET_FAIL() do { if(SPECULATING) { STOP_PARALLEL(); \
         if(grouped) {if(group.started) HEX_GROEBNER_PARALLEL_RESTART(); \
             group_stop(&group,&c);grouped=0;} \
+        if(bare) {group_stop(&group,&c);bare=0;} \
         memcpy(c.stats,before,sizeof(before)); \
         memset(lean_sarray_cptr(c.dense),0,lean_sarray_size(c.dense)); \
         if(c.binary) {memset(matrix_binary_dense(&c),0,(size_t)c.words*8);} goto retry; } goto defer; } while(0)
@@ -1062,17 +1066,26 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
         } else {
             if(!c.project && !matrix_work(&c,n)) TARGET_FAIL();
             uint64_t last=matrix_read(lean_sarray_cptr(cs)+(n-1)*4,4),leading=0;
-            if(grouped) {
-                group_job *job=group_wait(&group,&c,i-nr);
-                if(job->failed) TARGET_FAIL();
-                const group_lane *lane=&job->lanes[job->taken];
+            if(grouped || bare) {
+                group_job *job=NULL;
+                const group_lane *lane=NULL;
+                if(grouped) {
+                    job=group_wait(&group,&c,i-nr);
+                    if(job->failed) TARGET_FAIL();
+                    lane=&job->lanes[job->taken];
+                }
                 if(group.dense) {
-                    /* Finish the F2 remainder on the dense free-column vector. */
-                    uint64_t lead=group_take_dense(&group,job);
-                    last=lane->last;sugar=lane->sugar;
-                    if(!matrix_work(&c,(lead?group.free[lead-1]:last+1)-first) ||
-                       !matrix_work(&c,lane->updates)) TARGET_FAIL();
-                    c.stats[6]+=lane->reductions;
+                    /* Finish the F2 remainder on the dense free-column vector:
+                       a target itself when there are no known pivots. */
+                    uint64_t lead;
+                    if(bare) lead=group_load_dense(&group,lean_sarray_cptr(cs),n);
+                    else {
+                        lead=group_take_dense(&group,job);
+                        last=lane->last;sugar=lane->sugar;
+                        if(!matrix_work(&c,(lead?group.free[lead-1]:last+1)-first) ||
+                           !matrix_work(&c,lane->updates)) TARGET_FAIL();
+                        c.stats[6]+=lane->reductions;
+                    }
                     if(lead && !group_scan_dense(&group,&c,lead-1,&last,&leading,&sugar)) TARGET_FAIL();
                     if(leading) {
                         uint64_t col=leading-1;
@@ -1172,6 +1185,7 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
     if(concurrent) {parallel_stop(&parallel,&c);concurrent=0;}
 #endif
     if(grouped) {group_stop(&group,&c);grouped=0;}
+    if(bare) {group_stop(&group,&c);bare=0;}
 #undef TARGET_FAIL
 #undef SPECULATING
 #undef STOP_PARALLEL
