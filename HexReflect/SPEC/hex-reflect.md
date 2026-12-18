@@ -95,7 +95,8 @@ exact-instance scope check, which needs the `HexMvPolyTheory` scope, is
 elaboration time; no operation is emitted as a fixture, so no external oracle
 applies. Performance checks belong in
 `bench/HexReflect/Bench.lean`; the families exercise batch sharing through
-the real session, characteristic-aware normalization, proof reconstruction,
+the real session, including proof reconstruction from each entry's sparse
+normal form, characteristic-aware normalization, dense term-list quotation,
 and condition deduplication. The proof-probe examples in
 `bench/HexReflect/ProofProbe/` run the proof-producing batch on representative
 inputs and kernel-check every proof. The companion layout and ownership are

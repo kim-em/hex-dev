@@ -47,9 +47,11 @@ context).
 * [run.jsonl](bench-results/hex-reflect-64587c154/run.jsonl)
   ([context](bench-results/hex-reflect-64587c154/run.context.json)):
   `HEX_BENCH_HOST=shared-build-host python3 scripts/bench/reflect_sweep.py
-  --output …/run.jsonl --outer-trials 4` at `64587c154`, whose measured sources
-  are this report's. lean-bench's fixed trial-major schedule with 4 outer
-  trials per rung. This is the scientific run.
+  --output …/run.jsonl --outer-trials 4` at `64587c154`. lean-bench's fixed
+  trial-major schedule with 4 outer trials per rung. This is the scientific
+  run. At `64587c154` proof reconstruction quoted dense term-list
+  certificates, so its `runSession` timings measure that reconstruction, not
+  the sparse normal-form certificates of the current session.
 * [char3-rerun.jsonl](bench-results/hex-reflect-64587c154/char3-rerun.jsonl)
   ([context](bench-results/hex-reflect-64587c154/char3-rerun.context.json)):
   the one unchanged rerun of the inconclusive `runConvertChar3`, the same
