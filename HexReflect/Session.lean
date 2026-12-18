@@ -652,8 +652,27 @@ def quoteTermsM (n : Nat) (ts : List (Mono n × Int)) : MetaM Expr := do
       acc
   return acc
 
+/-- Quote a Grind monomial as `ToExpr` does, polling `Core.checkSystem` at
+every variable and without recursion over the variables. -/
+def quoteMonM (m : Lean.Grind.CommRing.Mon) : MetaM Expr := do
+  let mut powers : Array Lean.Grind.CommRing.Power := #[]
+  let mut q := m
+  repeat
+    match q with
+    | .unit => break
+    | .mult pw rest =>
+      Core.checkSystem "hex-reflect quotation"
+      powers := powers.push pw
+      q := rest
+  let mut acc := mkConst ``Lean.Grind.CommRing.Mon.unit
+  while let some pw := powers.back? do
+    Core.checkSystem "hex-reflect quotation"
+    powers := powers.pop
+    acc := mkApp2 (mkConst ``Lean.Grind.CommRing.Mon.mult) (Lean.Meta.Sym.Arith.ofPower pw) acc
+  return acc
+
 /-- Quote a Grind normal form as `ToExpr` does, polling `Core.checkSystem` at
-every term and without recursion over the terms. -/
+every term and every variable and without recursion over either. -/
 def quoteNormalM (p : Lean.Grind.CommRing.Poly) : MetaM Expr := do
   let mut terms : Array (Int × Lean.Grind.CommRing.Mon) := #[]
   let mut q := p
@@ -671,7 +690,7 @@ def quoteNormalM (p : Lean.Grind.CommRing.Poly) : MetaM Expr := do
     Core.checkSystem "hex-reflect quotation"
     terms := terms.pop
     acc := mkApp3 (mkConst ``Lean.Grind.CommRing.Poly.add) (Lean.Meta.Sym.Arith.mkIntLitK k)
-      (toExpr mon) acc
+      (← quoteMonM mon) acc
   return acc
 
 /-- The denotation context of a sealed environment as an `RArray` literal. An
