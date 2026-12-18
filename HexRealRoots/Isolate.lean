@@ -46,8 +46,8 @@ def ZPoly.isolateRealRoots? (p : ZPoly) : Option (RealRootIsolations p) :=
 Polynomials are kept tiny so kernel reduction of `ZPoly.isolateRealRoots?` is fast; the
 higher-degree fixtures live in the `#eval`-driven conformance suite. -/
 
--- The zero polynomial and constants classify as `none`/isolations-of-a-root
--- exactly as the Descartes engine does.
+-- The zero polynomial gives `none` and a nonzero constant `some` with no
+-- isolations, exactly as the Descartes engine does.
 example : ZPoly.isolateRealRoots? (DensePoly.ofCoeffs (#[] : Array Int)) = none := by decide
 example : (ZPoly.isolateRealRoots? (DensePoly.ofCoeffs #[(7 : Int)])).isSome = true := by decide
 

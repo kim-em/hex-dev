@@ -481,8 +481,8 @@ engine trusts neither: every candidate is certified by computing its
 Sturm count, and a candidate whose count is not `1` aborts the engine
 with `none`. Bisection past `isolationDepth p` also returns `none`,
 as does a failed final `complete` check. The classical analysis says
-none of these happen (see "Termination"), but nothing here depends on
-that: the Descartes engine is a search heuristic wrapped in Sturm
+none of these happen (see "Termination"); the driver's completeness rests
+on that, but the soundness of returned certificates does not: the Descartes engine is a search heuristic wrapped in Sturm
 certificates, and it carries **no proof obligations** in the
 companion beyond its termination theorem `isolateDescartes?_isSome`.
 
@@ -752,10 +752,11 @@ certified complex-root balls, FLINT/Arb), in
 `scripts/oracle/realroots_flint.py`.
 
 The Descartes engine's termination is carried by
-`isolateDescartes?_isSome`, so the suite has no per-fixture `some` checks for
-it. It is exercised through `ZPoly.isolateRealRoots?`, which `EmitFixtures`
-emits from, on its input contract (`none` on zero and non-squarefree input),
-and on the `mobiusTransform`/`descartesVar` transforms.
+`isolateDescartes?_isSome`. The per-fixture checks run through the default
+driver `ZPoly.isolateRealRoots?`, which is that engine and which `EmitFixtures`
+emits from; the suite also tests `ZPoly.isolateDescartes?` directly on its input
+contract (`none` on zero and non-squarefree input) and on the
+`mobiusTransform`/`descartesVar` transforms.
 
 ## Complexity contract
 
