@@ -312,10 +312,10 @@ private def fallsBack (p : ZPoly) (estimate : ZPoly → Array Seed.Approx) : Boo
 #guard [rat1, rat2, phi5, phi12, cheb10, mignotte].all fun p =>
   seedAccepted p 32 Seed.approx
 
-/-! Seeding must not overflow binary64. Aberth starts on the circle of radius
-`2^(rootBoundExp p − 1)`, where `|p|` is about `2^(n·(rootBoundExp p − 1))`; a
-division that squares its denominator overflows there once that exponent
-passes about 511, and every estimate became NaN. -/
+/-! Seeding stays finite for large degree and root bound. Aberth starts on the
+circle of radius `2^(rootBoundExp p − 1)`, where `|p|` and `|p′|` are about
+`2^(n·(rootBoundExp p − 1))`; these fixtures put that exponent above 511, where
+the square of `|p′|` exceeds the binary64 range. -/
 
 /-- `x²⁰ − 2⁶⁰⁰`: twenty roots of modulus `2³⁰`, root bound exponent 31, so
 `n·(rootBoundExp − 1) = 600`. -/
@@ -324,7 +324,7 @@ private def wideRoots : ZPoly :=
 
 #guard rootBoundExp wideRoots = 31
 
--- A full set of finite estimates, each of modulus `2³⁰` to binary64 accuracy.
+-- A full set of finite estimates, each of modulus `2³⁰` within relative error `10⁻⁹`.
 #guard
   let rs := Seed.approx wideRoots
   rs.size == 20 && rs.all fun a =>

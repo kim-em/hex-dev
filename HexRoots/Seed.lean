@@ -59,8 +59,7 @@ private abbrev C := Float × Float
     let x := a.1 / m
     let y := a.2 / m
     m * Float.sqrt (x * x + y * y)
-/-- Smith's complex division. It never squares a component of `b`, so it stays
-finite whenever the quotient is representable. -/
+/-- Smith's complex division. It never squares a component of `b`. -/
 @[inline] private def div (a b : C) : C :=
   if b.2.abs ≤ b.1.abs then
     let r := b.2 / b.1
@@ -92,14 +91,14 @@ private def eval (cs : Array Float) (z : C) : C × C × Float := Id.run do
     b := b * az + c.abs
   return (v, d, b)
 
-/-- The unit roundoff of binary64. -/
+/-- Machine epsilon of binary64, `2^-52`. -/
 private def eps : Float := 2.220446049250313e-16
 
 /-- The Newton correction `q(w)/q′(w)` of the polynomial `q` with coefficients
 `cs`, and the error radius `n·(|q(w)| + ε·Σ|qⱼ||w|ʲ)/|q′(w)|`. For `|w| > 1`
 both come from the reversed polynomial `q̃(u) = uⁿ q(1/u)` at `u = 1/w`, using
-`q(w) = wⁿ q̃(u)` and `q′(w) = wⁿ⁻¹ (n q̃(u) − u q̃′(u))`. With coefficients of
-modulus at most one, every intermediate is then bounded by `Σ|qⱼ|`. -/
+`q(w) = wⁿ q̃(u)` and `q′(w) = wⁿ⁻¹ (n q̃(u) − u q̃′(u))`, so the Horner values
+are bounded by `n·Σ|qⱼ|` on both sides of the unit circle. -/
 private def newton (cs : Array Float) (w : C) : C × Float :=
   let nf := Float.ofNat (cs.size - 1)
   if abs w ≤ 1 then
@@ -116,13 +115,13 @@ the cap only matters for inputs whose estimates are later discarded. -/
 private def iterations : Nat := 400
 
 /-- Aberth–Ehrlich estimates for the roots of `p`, or `#[]` when `p` is
-constant, when the binary64 coefficients lose a nonzero coefficient, or when
-some value is not finite. The iteration runs on
+constant or when some value is not finite. The iteration runs on
 `q(w) = p(2^R w) / (lc p · 2^{nR})` with `R = rootBoundExp p`, whose roots lie
-in the unit disc and whose coefficients have modulus at most one up to rounding, so no
-coefficient size overflows the conversion; points outside the unit disc are
-evaluated through the reversed polynomial. The estimates and radii are scaled
-back by `2^R`. The heuristic error radius is `n·|p(z)|/|p′(z)|` (a root lies
+in the unit disc and whose coefficients have modulus at most one up to
+rounding, so the conversion does not overflow for any coefficient size (a
+coefficient below the binary64 range becomes zero, which only perturbs the
+untrusted estimates). Points outside the unit disc are evaluated through the
+reversed polynomial. The estimates and radii are scaled back by `2^R`. The heuristic error radius is `n·|p(z)|/|p′(z)|` (a root lies
 within it in exact arithmetic) with `|p(z)|` raised by `ε·Σ |cⱼ| |z|ʲ`, the
 scale of the evaluation's rounding error. -/
 def approx (p : ZPoly) : Array Approx := Id.run do
@@ -133,10 +132,7 @@ def approx (p : ZPoly) : Array Approx := Id.run do
   let lead := scaled p.leadingCoeff shift
   let cs : Array Float := (Array.range p.size).map fun i =>
     scaled (p.coeff i) (shift + (n - i) * bound) / lead
-  let lost := (Array.range p.size).any fun i =>
-    let c := cs[i]!
-    !c.isFinite || (c == 0 && p.coeff i != 0)
-  if lost then return #[]
+  if !(cs.all Float.isFinite) then return #[]
   let unit : Float := Float.scaleB 1 (-(bound : Int))
   let mut z : Array C := (Array.range n).map fun i =>
     let t := 6.283185307179586 * (Float.ofNat i + 0.25) / Float.ofNat n + 0.4
