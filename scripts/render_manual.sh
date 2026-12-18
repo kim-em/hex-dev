@@ -8,6 +8,12 @@
 # render fails with "Could not find native implementation of external
 # declaration 'MD4Lean.parse'".
 #
+# `lake lean` rather than `lake env lean`: with Lake's artifact cache enabled
+# (`LAKE_ARTIFACT_CACHE=true`) the imported `.olean` files live in the cache,
+# not under `.lake/build`, so `LEAN_PATH` alone cannot find them. `lake lean`
+# passes Lean a setup file naming each import's artifacts wherever they are
+# stored, and works the same way without the cache.
+#
 # Run after `lake build HexManual HexManual.Theme`.
 
 set -euo pipefail
@@ -16,4 +22,8 @@ set -euo pipefail
 lib="$(lake query @MD4Lean/MD4Lean:shared)"
 test -f "$lib" || { echo "render_manual.sh: no shared library at '$lib'" >&2; exit 1; }
 
-exec lake env lean --load-dynlib="$lib" --run Main.lean "$@"
+# `lake lean` writes its setup file to `$TMPDIR` and does not remove it.
+tmp="$(mktemp -d)"
+trap 'rm -rf -- "$tmp" || :' EXIT
+
+TMPDIR="$tmp" lake lean Main.lean -- --load-dynlib="$lib" --run Main.lean "$@"

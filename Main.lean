@@ -32,8 +32,8 @@ def config : RenderConfig where
 
 /--
 Renders the `HexManual` document to static HTML when run with
-`scripts/render_manual.sh`, which runs `lake env lean --run Main.lean` with
-MD4Lean's shared library loaded. Pass `--output <dir>` to choose the
+`scripts/render_manual.sh`, which runs `lake lean Main.lean` with `--run`
+and MD4Lean's shared library loaded. Pass `--output <dir>` to choose the
 destination (defaults to `_out`); the browsable site lands in
 `<dir>/html-multi`.
 -/

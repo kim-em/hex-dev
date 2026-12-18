@@ -124,10 +124,12 @@ checked as the chapters elaborate. To produce the browsable site, run
     lake build HexManual HexManual.Theme
     scripts/render_manual.sh --output _out
 
-The script runs `lake env lean --run Main.lean`, passing MD4Lean's shared
-library with `--load-dynlib`: Verso parses Markdown with MD4Lean's C code,
-and the interpreter does not load the shared libraries of precompiled
-imports by itself. Rendering through the interpreter avoids compiling Mathlib and every Hex
+The script runs `Main.lean` through `lake lean` with `--run`, passing
+MD4Lean's shared library with `--load-dynlib`: Verso parses Markdown with
+MD4Lean's C code, and the interpreter does not load the shared libraries of
+precompiled imports by itself. `lake lean`, unlike `lake env lean`, tells
+Lean where each import's artifacts are stored, so the script also works when
+Lake's artifact cache holds them outside `.lake/build`. Rendering through the interpreter avoids compiling Mathlib and every Hex
 library imported by the manual to C, which a native executable requires.
 
 The multi-page site lands in `_out/html-multi`; open its `index.html`, or
