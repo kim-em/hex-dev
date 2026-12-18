@@ -9,6 +9,7 @@ module
 public import HexRealFormulaTheory.Normalization
 public import HexReflectTheory.Carrier
 public import Mathlib.Tactic.NormNum.Result
+public import Mathlib.Data.List.OfFn
 import Mathlib.Tactic.Ring
 
 @[expose] public section
