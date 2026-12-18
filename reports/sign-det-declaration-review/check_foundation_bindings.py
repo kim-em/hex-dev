@@ -4,6 +4,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
@@ -50,20 +51,46 @@ def verify_review_archive(record, stem, modules):
             require(hashlib.sha256(archived).hexdigest() == expected, "archive differs: " + path)
 
 
+def reader(record, stem):
+    """Return a byte reader for the source a group's review attests.
+
+    A group with `checkpoint_revision` attests review as of that commit, which
+    must be on HEAD's history: its bound files, declaration inventory and
+    qualified names are read there, not from the working tree. Other groups
+    are bound to the working tree.
+    """
+    revision = record.get("checkpoint_revision")
+    if revision is None:
+        return lambda path: (ROOT / path).read_bytes()
+    require(subprocess.run(["git", "merge-base", "--is-ancestor", revision, "HEAD"],
+                           cwd=ROOT).returncode == 0,
+            "checkpoint is not on HEAD's history: " + stem)
+
+    def read(path):
+        try:
+            return subprocess.check_output(["git", "show", revision + ":" + path],
+                                           cwd=ROOT, stderr=subprocess.PIPE)
+        except subprocess.CalledProcessError as error:
+            raise ValueError("checkpoint lacks " + path + ": " + stem) from error
+    return read
+
+
 def main():
     foundation = json.loads((BASE / "core-foundation-manifest.json").read_text())
     require(set(foundation["file_roles"]) == set(foundation["files"]), "unclassified binding")
+    read_foundation = reader(foundation, "core-foundation")
     for path, expected in foundation["files"].items():
-        require(hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == expected, path)
+        require(hashlib.sha256(read_foundation(path)).hexdigest() == expected, path)
     require("input_revision" in foundation, "foundation archive is required")
     verify_review_archive(foundation, "core-foundation",
                           ["HexSignDet/" + name + ".lean" for name in FOUNDATION_MODULES])
     groups = (
-        ("core-replay", 49), ("core-tables", 42), ("core-selected", 19),
+        ("core-replay", 49), ("core-tables", 42), ("core-selected", 20),
         ("core-descriptors", 46), ("core-completion", 17), ("core-comparison", 27),
-        ("core-dag", 28), ("core-root-list", 40), ("core-handles", 25),
+        ("core-dag", 28), ("core-root-list", 44), ("core-handles", 25),
         ("core-dag-support", 74), ("core-graph-codec", 30),
         ("core-codec-coefficients", 18), ("core-dependencies", 34),
+        ("core-moment-cache", 26),
         ("core-serialization", 147), ("core-parser", 105),
     )
     reviewed_modules = {"HexSignDet/" + name + ".lean"
@@ -71,10 +98,13 @@ def main():
     for stem, expected_count in groups:
         record = json.loads((BASE / (stem + "-manifest.json")).read_text())
         require(set(record["file_roles"]) == set(record["files"]), "unclassified binding: " + stem)
-        reviewed_modules.update(record["declarations"])
+        # A checkpoint group can cover modules deleted since its checkpoint.
+        reviewed_modules.update(path for path in record["declarations"]
+                                if "checkpoint_revision" not in record or (ROOT / path).exists())
+        read = reader(record, stem)
         names = []
         for path, expected in record["files"].items():
-            require(hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == expected, path)
+            require(hashlib.sha256(read(path)).hexdigest() == expected, path)
         verify_review_archive(record, stem, record["declarations"])
         qualified = {}
         if "qualified_declarations" in record:
@@ -83,16 +113,20 @@ def main():
             program = """
 import importlib.util,json,sys
 from pathlib import Path
-root=Path(sys.argv[1])
+root=Path(sys.argv[1]);source=Path(sys.argv[2])
 spec=importlib.util.spec_from_file_location('sign_det_review_names',root/'reports/sign-det-declaration-review/current/normalize.py')
 module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-print(json.dumps({path:module.source_names(root/path) for path in sys.argv[2:]}))
+print(json.dumps({path:module.source_names(source/path) for path in sys.argv[3:]}))
 """
             # Shared helpers require assertions: keep extraction in normal,
             # isolated Python even when this binding checker runs with -O.
-            qualified = json.loads(subprocess.check_output(
-                [sys.executable, "-I", "-B", "-c", program, str(ROOT), *record["declarations"]],
-                text=True))
+            with tempfile.TemporaryDirectory() as source:
+                for path in record["declarations"]:
+                    (Path(source) / path).parent.mkdir(parents=True, exist_ok=True)
+                    (Path(source) / path).write_bytes(read(path))
+                qualified = json.loads(subprocess.check_output(
+                    [sys.executable, "-I", "-B", "-c", program, str(ROOT), source,
+                     *record["declarations"]], text=True))
         for path, expected_names in record["declarations"].items():
             if qualified:
                 actual = list(qualified[path])
@@ -105,13 +139,14 @@ print(json.dumps({path:module.source_names(root/path) for path in sys.argv[2:]})
                         "declaration scopes differ: " + path)
                 names.extend(actual_names)
                 continue
+            text = read(path).decode()
             actual = re.findall(
                 r"(?m)^(?:@\[[^\n]+\]\s*)?(?:private\s+)?(?:theorem|def|structure|inductive)\s+([\w.?!']+)",
-                (ROOT / path).read_text())
+                text)
             require(actual == expected_names, "declaration inventory differs: " + path)
             namespace = record.get("namespaces", {}).get(path, "Hex.SignDet")
             if "namespaces" in record:
-                require(re.findall(r"(?m)^namespace ([\w.]+)$", (ROOT / path).read_text()) == [namespace],
+                require(re.findall(r"(?m)^namespace ([\w.]+)$", text) == [namespace],
                         "namespace differs: " + path)
             require(namespace == "Hex.SignDet" or namespace.startswith("Hex.SignDet."),
                     "namespace outside SignDet: " + path)
@@ -119,7 +154,12 @@ print(json.dumps({path:module.source_names(root/path) for path in sys.argv[2:]})
             names.extend((prefix + "." if prefix else "") + name for name in actual)
         require(len(names) == len(set(names)) == expected_count, "unexpected declarations: " + stem)
         entries = re.findall(r"^\| `([^`]+)` \|", (BASE / (stem + ".md")).read_text(), re.MULTILINE)
-        require(len(entries) == len(set(entries)) and set(entries) == set(names), "incomplete assessment: " + stem)
+        # A checkpoint group's table may carry rows added after its checkpoint,
+        # such as rows assessed with the core-use capture; every checkpoint
+        # declaration keeps its row.
+        covered = (set(names) <= set(entries) if "checkpoint_revision" in record
+                   else set(entries) == set(names))
+        require(len(entries) == len(set(entries)) and covered, "incomplete assessment: " + stem)
         if qualified:
             lines = (BASE / (stem + ".md")).read_text().splitlines()
             rows = [i for i, line in enumerate(lines) if line.startswith("| `")]

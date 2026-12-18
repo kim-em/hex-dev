@@ -1,15 +1,15 @@
 {
-  "scope": "40 named declarations in full root-list assembly and finite comparison laws; partial review, no phase or performance attestation",
+  "scope": "44 named declarations in full root-list assembly and finite comparison laws; partial review, no phase or performance attestation",
   "files": {
-    "HexSignDet/RootList.lean": "5750478148e17a70acf64855f73e33b0b525dce4c8910488424016fabb53bcfa",
+    "HexSignDet/RootList.lean": "c76f9c31255546b88d6e705bf3856360072c4baa81b29a20c1e1cff38f9acf06",
     "HexSignDet/ThomOrder.lean": "bca9190e31fe7f29cc606c396e6d565a92bdeaf9b748991f30b3d5ae9e187898",
-    "conformance/HexSignDet/Conformance.lean": "a8a37b03f7b99208b550644289e0d668a2a4f5bf7426c18531244fc2a1e1782c",
-    "conformance/HexSignDet/FastCheck.lean": "2a7d8133571cfc134c7f5dd33d9cb9409a3e5e4eb98f21af4b8e015a809a4930",
+    "conformance/HexSignDet/Conformance.lean": "d34ad133244d6e90d45a8d5cc70c9509c4992b018cf70af34afdc164a9d387fc",
+    "conformance/HexSignDet/FastCheck.lean": "8805e6d4c05477ae9bfc95e131a15ef9053da678ba96a3874127521fbeab315c",
     "conformance/HexSignDet/FieldChecks.lean": "157447991ac47fe7a9c7491636b46849667c18803a8e5711a370114a3d92c9f6",
     "HexSignDetTheory/RootList.lean": "aead98f0d004fb1407a437c0eacec5235287a8669e56a6856bad4e3d7ec3d088",
     "HexSignDetTheory/ThomRoots.lean": "b37b36fec150e23165101ecf05b4105ba429c52050efb3452df496cecc0a456e",
-    "HexManual/Chapters/HexSignDet.lean": "6cf774c0d04b484265c361d16b061b8e57039511c025810520f383169ecfb8e1",
-    "reports/sign-det-declaration-review/check_foundation_bindings.py": "83520887f6307511e2db9aa18862adaa47d66df6aadcdf2870cd6c2b635c8928",
+    "HexManual/Chapters/HexSignDet.lean": "a8bde2fbf2ccc7397e34e214bd815baf31c71955491f8f6ed17e0b6b1ab24682",
+    "reports/sign-det-declaration-review/check_foundation_bindings.py": "5eec130cf5f8fcd6c50e8e6ce56719762a57bd750fcbd8091bbebec1599a417a",
     "conformance/HexSignDetTheory/Diagnostics/RootSemantics.lean": "7ffdbb198194f68b33a289f845b56b7f013b88bf9ccf64557a5505aa9eeac80e"
   },
   "file_roles": {
@@ -48,6 +48,10 @@
       "Descriptor.rootsFromTable_sorted",
       "Descriptor.buildRoots",
       "Descriptor.buildRoots_none",
+      "Descriptor.buildRootsWith",
+      "Descriptor.buildRootsWith_eq",
+      "Descriptor.buildRootsImpl",
+      "Descriptor.buildRoots_eq_impl",
       "Descriptor.buildRoots_ofTable",
       "Descriptor.buildRoots_ofEmpty",
       "Descriptor.buildRoots_ofSingle",

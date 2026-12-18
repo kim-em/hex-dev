@@ -1,6 +1,6 @@
 # Full root-list assembly assessment
 
-This assessment covers the 30 named declarations in `HexSignDet/RootList.lean`
+This assessment covers the 34 named declarations in `HexSignDet/RootList.lean`
 and all ten finite comparison laws in `HexSignDet/ThomOrder.lean`.
 It is partial computational core review. Finite acceptance and actual successful
 producer execution are distinguished from root interpretation and producer
@@ -31,6 +31,10 @@ No phase promotion or performance verdict follows from this assessment.
 | `Descriptor.rootsFromTable_sorted` | Transfers strict finite order through that same agreement. |
 | `Descriptor.buildRoots` | Prepares the requested domain and builds its full derivative table. Positive-degree heads use shared extraction; constants use the literal reference path. Internal errors are retained; invalid domains return absence. |
 | `Descriptor.buildRoots_none` | Public absence is equivalent to failed actual preparation. Internal errors and successful extraction cannot be mistaken for absence. |
+| `Descriptor.buildRootsWith` | `buildRoots` on new endpoints for an already prepared head: retargets the domain with `withEndpoints?` instead of preparing again, and takes moment data from and adds it to a `MomentCache`. Absence, internal errors and both degree branches are those of `buildRoots`. |
+| `Descriptor.buildRootsWith_eq` | The result component is exactly `buildRoots` for the same head and endpoints, through `withEndpoints_eq` and `buildPreparedWith_eq`; retargeting and the cache change no output. |
+| `Descriptor.buildRootsImpl` | The compiled form: prepares once, then runs `buildRootsWith` with an empty cache, so every node shares one domain replay and each moment chain is replayed once. |
+| `Descriptor.buildRoots_eq_impl` | The `@[csimp]` registration replacing `buildRoots` by `buildRootsImpl` in compiled code, proved by `buildRootsWith_eq`; kernel and proof clients still see `buildRoots`. |
 | `Descriptor.buildRoots_ofTable` | Given actual preparation, table production and extraction equations, returns the actual positive-degree producer result. It is an assembly theorem, not an unconditional success assertion. |
 | `Descriptor.buildRoots_ofEmpty` | An actual empty produced full table yields successful empty output in both degree branches, without an ordering assumption. |
 | `Descriptor.buildRoots_ofSingle` | Actual single-row production with count one and positive degree gives success; insertion into an empty list needs no comparator result. |

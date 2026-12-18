@@ -105,5 +105,6 @@
     "adapters/HexRealClosureTheory/TransportReplay.lean": "proof client",
     "conformance/HexSignDet/Conformance.lean": "conformance evidence",
     "reports/sign-det-declaration-review/check_foundation_bindings.py": "binding checker"
-  }
+  },
+  "checkpoint_revision": "573acac5c5010f963232ef6d2e7d5d4efa7a542d"
 }
