@@ -557,7 +557,8 @@ theorem cover_sound {fuel : ℕ} (ih : NodeOK n φ fuel) : CoverOK n φ (fuel + 
   have hk : k < (List.ofFn ρ).length := by simp; omega
   have hok := chainOK_of_check hmapM hptsc
   obtain ⟨child, hmem, hin⟩ := exists_assigned hgood.length
-    (fun hne ↦ (nonempty_famDelineation hgood hfam hproj hne).map (·.rootStack)) hmapM hok hpairs
+    (fun hne ↦ (nonempty_famDelineation hgood hfam hproj hne).map Delineation.rootStack) hmapM hok
+    hpairs
     (fun c : Cert.Node ↦ c.head.1) hassignlen (fun c i hci ↦ by
       have := List.all_eq_true.1 hassign _ hci
       simp only at this
@@ -565,8 +566,8 @@ theorem cover_sound {fuel : ℕ} (ih : NodeOK n φ fuel) : CoverOK n φ (fuel + 
       · exact ⟨_, ‹_›, this⟩
       · contradiction) hk hρ
   obtain ⟨D⟩ := nonempty_famDelineation hgood hfam hproj ⟨⟨_, bx_mem hgood.length hk.le hρ⟩⟩
-  exact ih path k fam pts child hgood hkn hfam hproj D.rootStack
-    (idxOK_of_check hgood.length D.rootStack hmapM hok)
+  exact ih path k fam pts child hgood hkn hfam hproj (Delineation.rootStack D)
+    (idxOK_of_check hgood.length (Delineation.rootStack D) hmapM hok)
     (List.all_eq_true.1 hchildren child hmem) ρ (hin _)
 
 theorem checkCover_sound (hφ : φ.Valid n) : ∀ fuel, NodeOK n φ fuel ∧ CoverOK n φ fuel

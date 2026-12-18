@@ -23,7 +23,8 @@ universal statement from a refutation of its negation under either operator, as 
   with analytic stack cells on which every member not nullified on the base has constant order.
   McCallum's lifting theorem delineates the dense family of the members not nullified on the
   base (`McGood.exists_delineation`), and the delineation is read back at the covering's indices
-  (`TauCeti.Delineation.ofMembers`). The required families are then delineated (`famsOK_mc`).
+  (`HexCoveringsTheory.Delineation.ofMembers`). The required families are then delineated
+  (`famsOK_mc`).
 * `child_mcGood`: a checked child extends the path to one satisfying `McGood`. A section is the
   graph of a root of its defining polynomial `d`, so a section of the stack of `{d}`, and of the
   stack of every required pair `{q, d}`; a member `q` of the child whose pair with `d` is omitted
@@ -143,7 +144,7 @@ theorem _root_.HexCoveringsTheory.McGood.exists_delineation_of [Nonempty (pathSe
     simp only [subBase, List.mem_range, hj, ite_true]
     exact onBase_eq_rmember (fun f hf ↦ hlocar f (hsub.subset hf))
       (List.getElem?_eq_getElem hj) x
-  refine ⟨D.ofMembers _ (fun i ↦ ?_) (fun j ↦ ?_), fun E hE ↦ ?_⟩
+  refine ⟨Delineation.ofMembers D _ (fun i ↦ ?_) (fun j ↦ ?_), fun E hE ↦ ?_⟩
   · by_cases hMi : M i
     · obtain ⟨f, hf, hfi⟩ := hM i hMi
       by_cases hnn : NN f

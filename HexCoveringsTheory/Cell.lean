@@ -109,9 +109,9 @@ theorem exists_isRoot (i : Fin D.count) (x : X) :
 theorem exists_root_eq_of_isIndexedRoot {k : ι} {a : ℕ} {x₀ : X} {s : ℝ}
     (hs : IsIndexedRoot (P k x₀) a s) :
     ∃ i, D.root i x₀ = s ∧ ∀ x t, IsIndexedRoot (P k x) a t ↔ D.root i x = t := by
-  obtain ⟨h, hi⟩ := (D.isIndexedRoot_iff hs.1).1 hs
-  refine ⟨D.rootEmb k ⟨a, h⟩, hi, fun x t ↦ ?_⟩
-  rw [D.isIndexedRoot_iff (D.ne_zero_of_ne_zero hs.1 x)]
+  obtain ⟨h, hi⟩ := (Delineation.isIndexedRoot_iff D hs.1).1 hs
+  refine ⟨Delineation.rootEmb D k ⟨a, h⟩, hi, fun x t ↦ ?_⟩
+  rw [Delineation.isIndexedRoot_iff D (Delineation.ne_zero_of_ne_zero D hs.1 x)]
   exact ⟨fun ⟨_, h'⟩ ↦ h', fun h' ↦ ⟨h, h'⟩⟩
 
 end Delineation

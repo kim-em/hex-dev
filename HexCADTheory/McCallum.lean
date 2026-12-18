@@ -104,8 +104,9 @@ theorem levelSound_mcCallum : LevelSound .mcCallum fun path σ k ↦ σ = path �
         exact orderConst_of_check hpr hgood.arity (hs.arity q hq) hgood.order
       obtain ⟨D, hD⟩ := hgood.exists_delineation hfam hs hord
         (McSpec.exists_fibre_ne_zero hs hfam hgood.length hP hff hne)
-      refine ⟨⟨D.rootStack⟩, fun {cell x₀} hbounds hvalid ↦ ?_⟩
-      obtain ⟨E, hE, heq⟩ := exists_stackCell_pathSet_append hgood.length hbounds D.rootStack hvalid
+      refine ⟨⟨Delineation.rootStack D⟩, fun {cell x₀} hbounds hvalid ↦ ?_⟩
+      obtain ⟨E, hE, heq⟩ :=
+        exists_stackCell_pathSet_append hgood.length hbounds (Delineation.rootStack D) hvalid
       obtain ⟨⟨e, he⟩, hEord⟩ := hD E hE
       refine ⟨rfl, hgood.toPathGood.snoc hfam hbounds D hvalid,
         ⟨e, heq ▸ isAnalyticSubmanifold_consToSnoc_image he⟩, fun x hx ↦ ?_⟩

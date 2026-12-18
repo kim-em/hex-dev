@@ -67,7 +67,7 @@ theorem nonempty_delineation {k : ℕ} {S : Set (Fin k → ℝ)} [Nonempty S] (h
         famFibre fam i (List.ofFn x.1) := by
     rw [famFibre, hget hi]
     exact map_finSuccEquiv_eq_fibre (harity _ (List.getElem_mem hi)) x.1
-  refine ⟨D.ofMembers _ (fun i ↦ ?_) (fun p ↦ ?_)⟩
+  refine ⟨Delineation.ofMembers D _ (fun i ↦ ?_) (fun p ↦ ?_)⟩
   · by_cases hi : M i ∧ i < fam.length
     · refine Or.inr ⟨⟨member k (fam.getD i []), ?_⟩, funext fun x ↦ ?_⟩
       · simp only [F, List.mem_toFinset, List.mem_map, List.mem_filter, List.mem_range,
@@ -93,21 +93,25 @@ variable {X : Type*} [TopologicalSpace X] {P : ℕ → X → ℝ[X]} (D : Deline
 /-- Counts at a stack root are counts of stack positions. -/
 theorem CountOK.stack {g : ℕ} {i : Fin D.count} {x : X} {c : Count}
     (hc : CountOK c (P g x) (D.root i x)) (hz : c.zero = false) :
-    c.total = (D.rootIndices g).card ∧ c.below = ((D.rootIndices g).filter (· < i)).card ∧
-      c.below + (if c.isRoot then 1 else 0) = ((D.rootIndices g).filter (· ≤ i)).card := by
+    c.total = (Delineation.rootIndices D g).card ∧
+      c.below = ((Delineation.rootIndices D g).filter (· < i)).card ∧
+      c.below + (if c.isRoot then 1 else 0) =
+        ((Delineation.rootIndices D g).filter (· ≤ i)).card := by
   obtain ⟨htotal, hbelow, -⟩ := hc.2 (hc.ne_zero hz)
-  refine ⟨htotal.trans (D.card_roots_toFinset_eq g x), hbelow.trans (D.card_filter_lt_root g i x),
-    ?_⟩
-  rw [← hc.card_le hz, D.card_filter_le_root]
+  refine ⟨htotal.trans (Delineation.card_roots_toFinset_eq D g x),
+    hbelow.trans (Delineation.card_filter_lt_root D g i x), ?_⟩
+  rw [← hc.card_le hz, Delineation.card_filter_le_root D]
 
 theorem not_root_between {g : ℕ} {i j : Fin D.count}
-    (hcard : ((D.rootIndices g).filter (· < j)).card ≤ ((D.rootIndices g).filter (· ≤ i)).card)
+    (hcard : ((Delineation.rootIndices D g).filter (· < j)).card ≤
+      ((Delineation.rootIndices D g).filter (· ≤ i)).card)
     {x : X} {t : ℝ} (hg : P g x ≠ 0) (ht : (P g x).IsRoot t) (hlo : D.root i x < t)
     (hhi : t < D.root j x) : False := by
   obtain ⟨i', rfl, hi'⟩ := (D.isRoot_iff hg t).1 ht
-  rw [D.root_lt_root_iff] at hlo hhi
-  have hmem := D.mem_rootIndices.2 hi'
-  have hsub : insert i' ((D.rootIndices g).filter (· ≤ i)) ⊆ (D.rootIndices g).filter (· < j) := by
+  rw [Delineation.root_lt_root_iff D] at hlo hhi
+  have hmem := (Delineation.mem_rootIndices D).2 hi'
+  have hsub : insert i' ((Delineation.rootIndices D g).filter (· ≤ i)) ⊆
+      (Delineation.rootIndices D g).filter (· < j) := by
     intro u hu
     rcases Finset.mem_insert.1 hu with rfl | hu
     · exact Finset.mem_filter.2 ⟨hmem, hhi⟩
@@ -118,21 +122,26 @@ theorem not_root_between {g : ℕ} {i j : Fin D.count}
   omega
 
 theorem not_root_below {g : ℕ} {j : Fin D.count}
-    (hcard : ((D.rootIndices g).filter (· < j)).card = 0) {x : X} {t : ℝ} (hg : P g x ≠ 0)
+    (hcard : ((Delineation.rootIndices D g).filter (· < j)).card = 0) {x : X} {t : ℝ}
+    (hg : P g x ≠ 0)
     (ht : (P g x).IsRoot t) (hhi : t < D.root j x) : False := by
   obtain ⟨i', rfl, hi'⟩ := (D.isRoot_iff hg t).1 ht
-  rw [D.root_lt_root_iff] at hhi
+  rw [Delineation.root_lt_root_iff D] at hhi
   rw [Finset.card_eq_zero] at hcard
-  have : i' ∈ (D.rootIndices g).filter (· < j) := Finset.mem_filter.2 ⟨D.mem_rootIndices.2 hi', hhi⟩
+  have : i' ∈ (Delineation.rootIndices D g).filter (· < j) :=
+    Finset.mem_filter.2 ⟨(Delineation.mem_rootIndices D).2 hi', hhi⟩
   simp [hcard] at this
 
 theorem not_root_above {g : ℕ} {i : Fin D.count}
-    (hcard : (D.rootIndices g).card ≤ ((D.rootIndices g).filter (· ≤ i)).card) {x : X} {t : ℝ}
+    (hcard : (Delineation.rootIndices D g).card ≤
+      ((Delineation.rootIndices D g).filter (· ≤ i)).card)
+    {x : X} {t : ℝ}
     (hg : P g x ≠ 0) (ht : (P g x).IsRoot t) (hlo : D.root i x < t) : False := by
   obtain ⟨i', rfl, hi'⟩ := (D.isRoot_iff hg t).1 ht
-  rw [D.root_lt_root_iff] at hlo
+  rw [Delineation.root_lt_root_iff D] at hlo
   have heq := Finset.eq_of_subset_of_card_le (Finset.filter_subset _ _) hcard
-  have : i' ∈ (D.rootIndices g).filter (· ≤ i) := by rw [heq]; exact D.mem_rootIndices.2 hi'
+  have : i' ∈ (Delineation.rootIndices D g).filter (· ≤ i) := by
+    rw [heq]; exact (Delineation.mem_rootIndices D).2 hi'
   exact absurd (Finset.mem_filter.1 this).2 (not_le.2 hlo)
 
 /-- The root of index `a` of a member, seen at one point, is a fixed stack root. -/
@@ -152,8 +161,8 @@ theorem below_root {lo : Option (ℕ × ℕ)} {i : Fin D.count} {x₀ : X}
   | none, _ => trivial
   | some β, ⟨s, hs, hsi⟩ =>
     obtain ⟨i', hi', -, hb, -⟩ := exists_index D hs
-    rw [← hi', D.root_lt_root_iff] at hsi
-    exact (hb x _).2 ((D.root_lt_root_iff x).2 hsi)
+    rw [← hi', Delineation.root_lt_root_iff D] at hsi
+    exact (hb x _).2 ((Delineation.root_lt_root_iff D x).2 hsi)
 
 /-- An upper bound above a stack root at one point is above it at every point. -/
 theorem above_root {hi : Option (ℕ × ℕ)} {i : Fin D.count} {x₀ : X}
@@ -162,8 +171,8 @@ theorem above_root {hi : Option (ℕ × ℕ)} {i : Fin D.count} {x₀ : X}
   | none, _ => trivial
   | some β, ⟨s, hs, hsi⟩ =>
     obtain ⟨i', hi', -, -, ha⟩ := exists_index D hs
-    rw [← hi', D.root_lt_root_iff] at hsi
-    exact (ha x _).2 ((D.root_lt_root_iff x).2 hsi)
+    rw [← hi', Delineation.root_lt_root_iff D] at hsi
+    exact (ha x _).2 ((Delineation.root_lt_root_iff D x).2 hsi)
 
 end Stack
 
@@ -248,7 +257,7 @@ structure RootStack {X : Type*} [TopologicalSpace X] (T : ℕ → X → ℝ[X]) 
   same : ∀ k x, SameRoots (P k x) (T k x)
 
 /-- A delineation of `T` is a stack of `T`. -/
-def _root_.TauCeti.Delineation.rootStack {X : Type*} [TopologicalSpace X] {T : ℕ → X → ℝ[X]}
+def Delineation.rootStack {X : Type*} [TopologicalSpace X] {T : ℕ → X → ℝ[X]}
     (D : Delineation T) : RootStack T :=
   ⟨T, D, fun _ _ ↦ .refl _⟩
 
@@ -263,19 +272,19 @@ abbrev count : ℕ := R.D.count
 abbrev root : Fin R.count → X → ℝ := R.D.root
 
 /-- The stack positions of the roots of member `k`. -/
-abbrev rootIndices (k : ℕ) : Finset (Fin R.count) := R.D.rootIndices k
+abbrev rootIndices (k : ℕ) : Finset (Fin R.count) := Delineation.rootIndices R.D k
 
 theorem strictMono_root (x : X) : StrictMono fun i ↦ R.root i x := R.D.strictMono_root x
 
 theorem root_lt_root_iff {i j : Fin R.count} (x : X) : R.root i x < R.root j x ↔ i < j :=
-  R.D.root_lt_root_iff x
+  Delineation.root_lt_root_iff R.D x
 
 theorem root_le_root_iff {i j : Fin R.count} (x : X) : R.root i x ≤ R.root j x ↔ i ≤ j :=
-  R.D.root_le_root_iff x
+  Delineation.root_le_root_iff R.D x
 
 include R in
 theorem ne_zero_of_ne_zero {k : ℕ} {x₀ : X} (h : T k x₀ ≠ 0) (x : X) : T k x ≠ 0 :=
-  (R.same k x).ne_zero.1 (R.D.ne_zero_of_ne_zero ((R.same k x₀).ne_zero.2 h) x)
+  (R.same k x).ne_zero.1 (Delineation.ne_zero_of_ne_zero R.D ((R.same k x₀).ne_zero.2 h) x)
 
 /-- The root of index `a` of a member, seen at one point, is a fixed stack root. -/
 theorem exists_index {β : ℕ × ℕ} {x₀ : X} {s : ℝ} (hs : IsIndexedRoot (T β.1 x₀) β.2 s) :

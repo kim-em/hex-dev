@@ -18,7 +18,7 @@ the Lazard evaluations. Certificate cells read only real roots and their indices
 (`IsIndexedRoot`), which a Lazard delineation does fix. Each Lazard evaluation is replaced by its
 *real-root part* `∏ᵢ (X - θᵢ)^{mᵢ}` (`LazardDelineation.realPart`), which has the same real roots
 and a constant degree, and so an ordinary delineation with the same root functions
-(`LazardDelineation.toDelineation`).
+(`HexCADTheory.LazardDelineation.toDelineation`).
 
 * `LazardDelineation.isStackCell`: a certificate cell valid for the Lazard evaluations at one
   base point is a section or a sector of the Lazard stack over the whole base.
@@ -85,7 +85,9 @@ theorem continuous_coeff_X_sub_C {X : Type*} [TopologicalSpace X] {θ : X → �
 
 end HexCADTheory
 
-namespace TauCeti.LazardDelineation
+namespace HexCADTheory.LazardDelineation
+
+open TauCeti
 
 open HexCADTheory
 
@@ -100,129 +102,132 @@ noncomputable def realPart (k : ι) (x : S) : ℝ[X] :=
   else ∏ i : Fin D.count, (Polynomial.X - Polynomial.C (D.root i x)) ^ D.multiplicity k i
 
 theorem realPart_of_ne_zero {k : ι} (hk : F k ≠ 0) (x : S) :
-    D.realPart k x =
+    realPart D k x =
       ∏ i : Fin D.count, (Polynomial.X - Polynomial.C (D.root i x)) ^ D.multiplicity k i := by
   simp [realPart, hk]
 
-theorem realPart_of_eq_zero {k : ι} (hk : F k = 0) (x : S) : D.realPart k x = 0 := by
+theorem realPart_of_eq_zero {k : ι} (hk : F k = 0) (x : S) : realPart D k x = 0 := by
   simp [realPart, hk]
 
-theorem realPart_ne_zero_iff {k : ι} (x : S) : D.realPart k x ≠ 0 ↔ F k ≠ 0 := by
+theorem realPart_ne_zero_iff {k : ι} (x : S) : realPart D k x ≠ 0 ↔ F k ≠ 0 := by
   by_cases hk : F k = 0
-  · simp [D.realPart_of_eq_zero hk, hk]
-  · rw [D.realPart_of_ne_zero hk]
+  · simp [realPart_of_eq_zero D hk, hk]
+  · rw [realPart_of_ne_zero D hk]
     simp only [ne_eq, hk, not_false_eq_true, iff_true, Finset.prod_eq_zero_iff, not_exists,
       not_and]
     exact fun i _ ↦ pow_ne_zero _ (X_sub_C_ne_zero _)
 
 theorem rootMultiplicity_realPart (k : ι) (i : Fin D.count) (x : S) :
-    (D.realPart k x).rootMultiplicity (D.root i x) = D.multiplicity k i := by
+    (realPart D k x).rootMultiplicity (D.root i x) = D.multiplicity k i := by
   classical
   by_cases hk : F k = 0
-  · rw [D.realPart_of_eq_zero hk, rootMultiplicity_zero, D.multiplicity_eq_zero hk]
+  · rw [realPart_of_eq_zero D hk, rootMultiplicity_zero, D.multiplicity_eq_zero hk]
   have hne : ∏ j : Fin D.count,
       (Polynomial.X - Polynomial.C (D.root j x)) ^ D.multiplicity k j ≠ 0 :=
     Finset.prod_ne_zero_iff.2 fun j _ ↦ pow_ne_zero _ (X_sub_C_ne_zero _)
   have hinj : ∀ j, D.root i x = D.root j x ↔ i = j := fun j ↦
     (D.strictMono_root x).injective.eq_iff
-  rw [D.realPart_of_ne_zero hk, ← count_roots, roots_prod _ _ hne, Multiset.count_bind]
+  rw [realPart_of_ne_zero D hk, ← count_roots, roots_prod _ _ hne, Multiset.count_bind]
   simp [roots_pow, roots_X_sub_C, Multiset.count_nsmul, Multiset.count_singleton, hinj,
     List.sum_ofFn]
 
 theorem isRoot_realPart {k : ι} (hk : F k ≠ 0) (x : S) (t : ℝ) :
-    (D.realPart k x).IsRoot t ↔ ∃ i, D.root i x = t ∧ 0 < D.multiplicity k i := by
-  rw [D.realPart_of_ne_zero hk, IsRoot, eval_prod, Finset.prod_eq_zero_iff]
+    (realPart D k x).IsRoot t ↔ ∃ i, D.root i x = t ∧ 0 < D.multiplicity k i := by
+  rw [realPart_of_ne_zero D hk, IsRoot, eval_prod, Finset.prod_eq_zero_iff]
   simp only [Finset.mem_univ, true_and, eval_pow, eval_sub, eval_X, eval_C, pow_eq_zero_iff',
     sub_eq_zero, Nat.pos_iff_ne_zero]
   exact ⟨fun ⟨i, h, hm⟩ ↦ ⟨i, h.symm, hm⟩, fun ⟨i, h, hm⟩ ↦ ⟨i, h.symm, hm⟩⟩
 
 theorem natDegree_realPart (k : ι) (x : S) :
-    (D.realPart k x).natDegree = open Classical in
+    (realPart D k x).natDegree = open Classical in
       if F k = 0 then 0 else ∑ i : Fin D.count, D.multiplicity k i := by
   classical
   by_cases hk : F k = 0
-  · simp [D.realPart_of_eq_zero hk, hk]
+  · simp [realPart_of_eq_zero D hk, hk]
   simp only [hk, ↓reduceIte]
-  rw [D.realPart_of_ne_zero hk, natDegree_prod _ _ (fun j _ ↦ pow_ne_zero _ (X_sub_C_ne_zero _))]
+  rw [realPart_of_ne_zero D hk, natDegree_prod _ _ (fun j _ ↦ pow_ne_zero _ (X_sub_C_ne_zero _))]
   simp [natDegree_pow]
 
 /-- The real-root parts of the Lazard evaluations are delineated by the root functions of the
-Lazard stack. -/
-noncomputable def toDelineation [PreconnectedSpace S] : Delineation D.realPart :=
+Lazard stack. This delineates `realPart D`, not the ordinary fibres, so members may be nullified
+and their fibre degrees may change along the base. Tau Ceti's
+`TauCeti.LazardDelineation.toDelineation` instead delineates the ordinary fibres, assuming that
+no nonzero member is nullified and that each fibre degree is constant. -/
+noncomputable def toDelineation [PreconnectedSpace S] : Delineation (realPart D) :=
   Delineation.ofRoots (θ := D.root) (m := D.multiplicity)
     (fun k j ↦ by
       by_cases hk : F k = 0
-      · simp only [D.realPart_of_eq_zero hk, coeff_zero]
+      · simp only [realPart_of_eq_zero D hk, coeff_zero]
         exact continuous_const
-      · simp only [D.realPart_of_ne_zero hk]
+      · simp only [realPart_of_ne_zero D hk]
         exact continuous_coeff_prod _ (fun i j ↦ continuous_coeff_pow
           (continuous_coeff_X_sub_C ((D.continuous_root i))) _ j) j)
     (fun k ↦ by
       by_cases hk : F k = 0
-      · exact Or.inl fun x ↦ D.realPart_of_eq_zero hk x
-      · exact Or.inr fun x ↦ (D.realPart_ne_zero_iff x).2 hk)
-    (fun k x y ↦ by rw [D.natDegree_realPart, D.natDegree_realPart])
-    D.continuous_root D.strictMono_root D.rootMultiplicity_realPart
+      · exact Or.inl fun x ↦ realPart_of_eq_zero D hk x
+      · exact Or.inr fun x ↦ (realPart_ne_zero_iff D x).2 hk)
+    (fun k x y ↦ by rw [natDegree_realPart D, natDegree_realPart D])
+    D.continuous_root D.strictMono_root (rootMultiplicity_realPart D)
     (fun k x hk t ht ↦ by
-      obtain ⟨i, hi, -⟩ := (D.isRoot_realPart ((D.realPart_ne_zero_iff x).1 hk) x t).1 ht
+      obtain ⟨i, hi, -⟩ := (isRoot_realPart D ((realPart_ne_zero_iff D x).1 hk) x t).1 ht
       exact ⟨i, hi⟩)
     D.exists_multiplicity_pos
 
-theorem toDelineation_count [PreconnectedSpace S] : D.toDelineation.count = D.count :=
+theorem toDelineation_count [PreconnectedSpace S] : (toDelineation D).count = D.count :=
   Delineation.ofRoots_count _ _ _ _ _ _ _ _
 
 theorem toDelineation_root [PreconnectedSpace S] :
-    D.toDelineation.root = fun i ↦ D.root (Fin.cast D.toDelineation_count i) :=
+    (toDelineation D).root = fun i ↦ D.root (Fin.cast (toDelineation_count D) i) :=
   funext fun i ↦ funext fun x ↦ Delineation.ofRoots_root _ _ _ _ _ _ _ _ i x
 
 theorem roots_toFinset_realPart {k : ι} (hk : F k ≠ 0) (x : S) :
-    (D.realPart k x).roots.toFinset = (lazardFibre F S k x).roots.toFinset := by
+    (realPart D k x).roots.toFinset = (lazardFibre F S k x).roots.toFinset := by
   ext t
   rw [Multiset.mem_toFinset, Multiset.mem_toFinset,
-    mem_roots ((D.realPart_ne_zero_iff x).2 hk), mem_roots ((lazardFibre_ne_zero_iff x).2 hk),
-    D.isRoot_realPart hk]
+    mem_roots ((realPart_ne_zero_iff D x).2 hk), mem_roots ((lazardFibre_ne_zero_iff x).2 hk),
+    isRoot_realPart D hk]
   exact (D.isRoot_iff hk x t).symm
 
 theorem isIndexedRoot_realPart (k : ι) (x : S) (a : ℕ) (t : ℝ) :
-    IsIndexedRoot (D.realPart k x) a t ↔ IsIndexedRoot (lazardFibre F S k x) a t := by
+    IsIndexedRoot (realPart D k x) a t ↔ IsIndexedRoot (lazardFibre F S k x) a t := by
   by_cases hk : F k = 0
-  · simp only [IsIndexedRoot, D.realPart_of_eq_zero hk, ne_eq, not_true_eq_false, false_and,
+  · simp only [IsIndexedRoot, realPart_of_eq_zero D hk, ne_eq, not_true_eq_false, false_and,
       false_iff, not_and]
     exact fun h ↦ absurd ((lazardFibre_ne_zero_iff x).1 h) (not_not.2 hk)
   · unfold IsIndexedRoot
-    rw [D.roots_toFinset_realPart hk, D.isRoot_realPart hk, ← D.isRoot_iff hk]
-    exact and_congr_left' (by rw [D.realPart_ne_zero_iff, lazardFibre_ne_zero_iff])
+    rw [roots_toFinset_realPart D hk, isRoot_realPart D hk, ← D.isRoot_iff hk]
+    exact and_congr_left' (by rw [realPart_ne_zero_iff D, lazardFibre_ne_zero_iff])
 
 theorem below_realPart (lo : Option (ι × ℕ)) (x : S) (t : ℝ) :
-    Below D.realPart lo x t ↔ Below (lazardFibre F S) lo x t := by
+    Below (realPart D) lo x t ↔ Below (lazardFibre F S) lo x t := by
   match lo with
   | none => exact Iff.rfl
-  | some (k, a) => simp only [Below, D.isIndexedRoot_realPart]
+  | some (k, a) => simp only [Below, isIndexedRoot_realPart D]
 
 theorem above_realPart (hi : Option (ι × ℕ)) (x : S) (t : ℝ) :
-    Above D.realPart hi x t ↔ Above (lazardFibre F S) hi x t := by
+    Above (realPart D) hi x t ↔ Above (lazardFibre F S) hi x t := by
   match hi with
   | none => exact Iff.rfl
-  | some (k, a) => simp only [Above, D.isIndexedRoot_realPart]
+  | some (k, a) => simp only [Above, isIndexedRoot_realPart D]
 
-theorem set_realPart (c : Cell ι) : c.set D.realPart = c.set (lazardFibre F S) := by
+theorem set_realPart (c : Cell ι) : c.set (realPart D) = c.set (lazardFibre F S) := by
   ext z
   cases c with
-  | root k a => exact D.isIndexedRoot_realPart k z.1 a z.2
+  | root k a => exact isIndexedRoot_realPart D k z.1 a z.2
   | sector lo hi =>
-    simp only [Cell.mem_set_sector, D.below_realPart, D.above_realPart]
+    simp only [Cell.mem_set_sector, below_realPart D, above_realPart D]
 
 theorem valid_realPart {c : Cell ι} {x₀ : S} :
-    c.Valid D.realPart x₀ ↔ c.Valid (lazardFibre F S) x₀ := by
+    c.Valid (realPart D) x₀ ↔ c.Valid (lazardFibre F S) x₀ := by
   cases c with
-  | root k a => simp only [Cell.Valid, D.isIndexedRoot_realPart]
+  | root k a => simp only [Cell.Valid, isIndexedRoot_realPart D]
   | sector lo hi =>
-    simp only [Cell.Valid, D.below_realPart, D.above_realPart]
+    simp only [Cell.Valid, below_realPart D, above_realPart D]
     refine and_congr_right' (forall_congr' fun k ↦ forall_congr' fun t ↦ ?_)
     by_cases hk : F k = 0
-    · simp [D.realPart_of_eq_zero hk, (lazardFibre_ne_zero_iff x₀).not_left.2 hk]
-    · rw [D.isRoot_realPart hk, ← D.isRoot_iff hk]
-      simp only [ne_eq, (D.realPart_ne_zero_iff x₀).2 hk, (lazardFibre_ne_zero_iff x₀).2 hk,
+    · simp [realPart_of_eq_zero D hk, (lazardFibre_ne_zero_iff x₀).not_left.2 hk]
+    · rw [isRoot_realPart D hk, ← D.isRoot_iff hk]
+      simp only [ne_eq, (realPart_ne_zero_iff D x₀).2 hk, (lazardFibre_ne_zero_iff x₀).2 hk,
         not_false_eq_true, forall_true_left]
       rfl
 
@@ -233,13 +238,13 @@ theorem isStackCell [PreconnectedSpace S] {c : Cell ι} {x₀ : S}
     (hc : c.Valid (lazardFibre F S) x₀) :
     (∃ i, c.set (lazardFibre F S) = sectionSet D.root i) ∨
       ∃ j, c.set (lazardFibre F S) = sectorSet D.root j := by
-  rw [← D.set_realPart]
-  have h := c.isStackCell D.toDelineation (D.valid_realPart.2 hc)
+  rw [← set_realPart D]
+  have h := c.isStackCell (toDelineation D) ((valid_realPart D).2 hc)
   unfold IsStackCell at h
-  rw [D.toDelineation_root] at h
-  generalize D.toDelineation_count = e at h
-  generalize D.toDelineation.count = m at e h
+  rw [toDelineation_root D] at h
+  generalize (toDelineation_count D) = e at h
+  generalize (toDelineation D).count = m at e h
   subst e
   exact h
 
-end TauCeti.LazardDelineation
+end HexCADTheory.LazardDelineation

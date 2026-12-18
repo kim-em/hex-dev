@@ -81,12 +81,12 @@ theorem PairOK.bound_spec {q d a : ℕ} (h : PairOK k fam S q d) {x₀ : S} {s :
   refine ⟨hb ▸ D.continuous_root i, fun x ↦ ?_, fun x y ↦ ?_, fun x y ↦ ?_⟩
   · rw [hb, ← ed]
     exact (hdesc x _).2 rfl
-  · have hx := D.card_filter_lt_root q i x
-    have hy := D.card_filter_lt_root q i y
+  · have hx := Delineation.card_filter_lt_root D q i x
+    have hy := Delineation.card_filter_lt_root D q i y
     rw [eq] at hx hy
     rw [hb, hx, hy]
-  · have hx := D.card_filter_le_root q i x
-    have hy := D.card_filter_le_root q i y
+  · have hx := Delineation.card_filter_le_root D q i x
+    have hy := Delineation.card_filter_le_root D q i y
     rw [eq] at hx hy
     rw [hb, hx, hy]
 
@@ -98,7 +98,7 @@ theorem PairOK.eq_zero {q d : ℕ} (h : PairOK k fam S q d) {x : S} (hx : onBase
   obtain ⟨D⟩ := h
   have eq (x : S) : (if q = q ∨ q = d then onBase fam S q x else 0) = onBase fam S q x := by simp
   by_contra hy
-  have := D.ne_zero_of_ne_zero (k := q) (x₀ := y) (by rw [eq]; exact hy) x
+  have := Delineation.ne_zero_of_ne_zero D (k := q) (x₀ := y) (by rw [eq]; exact hy) x
   rw [eq] at this
   exact this hx
 
@@ -108,8 +108,8 @@ theorem PairOK.card_roots {q d : ℕ} (h : PairOK k fam S q d) (x y : S) :
   classical
   obtain ⟨D⟩ := h
   have eq (x : S) : (if q = q ∨ q = d then onBase fam S q x else 0) = onBase fam S q x := by simp
-  have hx := D.card_roots_toFinset_eq q x
-  have hy := D.card_roots_toFinset_eq q y
+  have hx := Delineation.card_roots_toFinset_eq D q x
+  have hy := Delineation.card_roots_toFinset_eq D q y
   rw [eq] at hx hy
   rw [hx, hy]
 
@@ -132,7 +132,7 @@ theorem PairOK.bound_lt {d e a b : ℕ} (h : PairOK k fam S d e) {x₀ x₁ : S}
   have hbj : bound fam S e b = D.root j :=
     funext fun x ↦ bound_eq (by rw [← ee]; exact (hj x _).2 rfl)
   rw [hbi, hbj] at hlt ⊢
-  exact (D.root_lt_root_iff x).2 ((D.root_lt_root_iff x').1 hlt)
+  exact (Delineation.root_lt_root_iff D x).2 ((Delineation.root_lt_root_iff D x').1 hlt)
 
 section Sector
 

@@ -45,7 +45,7 @@ theorem nonempty_delineation_of [Nonempty S] (hS : IsPreconnected S)
         famFibre fam i (List.ofFn x.1) := by
     rw [famFibre, hget hi]
     exact map_finSuccEquiv_eq_fibre (harity _ (List.getElem_mem hi)) x.1
-  refine ⟨D.ofMembers _ (fun i ↦ ?_) (fun p ↦ ?_)⟩
+  refine ⟨Delineation.ofMembers D _ (fun i ↦ ?_) (fun p ↦ ?_)⟩
   · by_cases hi : M i ∧ i < fam.length
     · refine Or.inr ⟨⟨member k (fam.getD i []), ?_⟩, funext fun x ↦ ?_⟩
       · simp only [subMembers, List.mem_toFinset, List.mem_map, List.mem_filter, List.mem_range,

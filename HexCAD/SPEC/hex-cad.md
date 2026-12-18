@@ -504,7 +504,7 @@ Lazard-valuation-invariant. Valuation-invariance implies sign-invariance.
   the cell the specialization of the divided derivative replayed at the
   sample is the Lazard evaluation there (`lazardOf_sound`, `lazardFibre_eq`). Cells
   valid for the Lazard evaluations at a sample are cells of the Lazard
-  stack (`HexCADTheory/LazardStack.lean`, `LazardDelineation.isStackCell`):
+  stack (`HexCADTheory/LazardStack.lean`, `HexCADTheory.LazardDelineation.isStackCell`):
   the real-root part `∏ (X - θᵢ)^{mᵢ}` of each evaluation has the same real
   roots and a constant degree, so it is delineated by the stack's root
   functions.

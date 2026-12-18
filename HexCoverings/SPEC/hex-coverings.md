@@ -161,9 +161,9 @@ The glue is bookkeeping, with no new mathematics. In dependency order:
   `q`, and exactly `a` distinct real roots of `q` lie below `t`. Complete
   root counts at a sample certify this predicate. For a member `k` with
   `P k x ≠ 0`, `IsIndexedRoot (P k x) a t` holds exactly when
-  `a < (D.rootIndices k).card` and `D.root (D.rootEmb k a) x = t`. Here
-  `D.rootIndices k` is the set of stack positions with positive multiplicity,
-  and `D.rootEmb k` is its increasing enumeration. Neither depends on `x`. A
+  `a < (rootIndices D k).card` and `D.root (rootEmb D k a) x = t`. Here
+  `rootIndices D k` is the set of stack positions with positive multiplicity,
+  and `rootEmb D k` is its increasing enumeration. Neither depends on `x`. A
   member nonzero at one sample is nonzero everywhere (`eq_zero_or_ne_zero`).
 - **C. Cell identification.** A cell is `root k a` (a section) or
   `sector lo hi`, with boundaries `(k, a)` or infinite (`none`). Its
@@ -192,6 +192,15 @@ and coverage of the sample fibre for coverage.
 
 R, C and V are general facts about `Delineation` and may be upstreamed to Tau
 Ceti. Nothing else is needed from the Tau Ceti roadmap for the first version.
+
+Hex declares nothing in a `TauCeti.*` namespace, so a Tau Ceti repin cannot
+collide with these names. Facts about Tau Ceti's `Delineation` and
+`LazardDelineation` live in `HexCoveringsTheory.Delineation` and
+`HexCoveringsTheory.LazardDelineation` (`rootIndices`, `rootEmb`,
+`isIndexedRoot_iff`, `ofMembers`, `rootStack`, …), and HexCADTheory's in
+`HexCADTheory.LazardDelineation` (`realPart`, `toDelineation`, `isStackCell`).
+They are applied by name, for example `Delineation.rootIndices D k`, since dot
+notation on a Tau Ceti structure reaches only Tau Ceti's own namespace.
 
 ## Literal samples and checked export
 

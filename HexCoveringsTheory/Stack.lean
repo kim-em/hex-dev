@@ -14,11 +14,12 @@ A refutation certificate reads root counts of family members at samples over dif
 of a base. Over a delineated base these counts are taken at stack roots, whose positions do not
 depend on the point, so a count read at one sample holds over the whole base:
 
-* `TauCeti.Delineation.ofMembers`: a family with the same members as a delineated family, up to
-  identically zero ones, is delineated by the same root functions. This reindexes a delineation
-  of a `Finset` family by list positions, and pads a subfamily by zeros.
-* `TauCeti.Delineation.card_filter_lt_root`, `card_filter_le_root`: the number of distinct roots
-  of a member below a stack root is a fixed number of stack positions.
+* `HexCoveringsTheory.Delineation.ofMembers`: a family with the same members as a delineated
+  family, up to identically zero ones, is delineated by the same root functions. This reindexes a
+  delineation of a `Finset` family by list positions, and pads a subfamily by zeros.
+* `HexCoveringsTheory.Delineation.card_filter_lt_root`, `card_filter_le_root`: the number of
+  distinct roots of a member below, or at or below, a stack root is a fixed number of stack
+  positions.
 * `HexCoveringsTheory.exists_chainCell`: a strictly increasing list of values splits the real
   line into its values and the open intervals between them.
 -/
@@ -27,7 +28,9 @@ depend on the point, so a count read at one sample holds over the whole base:
 
 open Polynomial Set
 
-namespace TauCeti.Delineation
+namespace HexCoveringsTheory.Delineation
+
+open TauCeti
 
 variable {X ι ι' : Type*} [TopologicalSpace X] {P : ι → X → ℝ[X]}
 
@@ -94,39 +97,39 @@ theorem root_lt_root_iff {i j : Fin D.count} (x : X) : D.root i x < D.root j x �
 theorem root_le_root_iff {i j : Fin D.count} (x : X) : D.root i x ≤ D.root j x ↔ i ≤ j :=
   (D.strictMono_root x).le_iff_le
 
-theorem rootIndices_eq_empty {k : ι} {x : X} (hk : P k x = 0) : D.rootIndices k = ∅ := by
+theorem rootIndices_eq_empty {k : ι} {x : X} (hk : P k x = 0) : rootIndices D k = ∅ := by
   ext i
   simp only [mem_rootIndices, ← D.rootMultiplicity_root k i x, hk, rootMultiplicity_zero,
     lt_irrefl, Finset.notMem_empty]
 
 theorem card_roots_toFinset_eq (k : ι) (x : X) :
-    (P k x).roots.toFinset.card = (D.rootIndices k).card := by
+    (P k x).roots.toFinset.card = (rootIndices D k).card := by
   by_cases hk : P k x = 0
-  · simp [hk, D.rootIndices_eq_empty hk]
-  · exact D.card_roots_toFinset hk
+  · simp [hk, rootIndices_eq_empty D hk]
+  · exact card_roots_toFinset D hk
 
 /-- The distinct roots of a member below a stack root occupy a fixed set of stack positions. -/
 theorem card_filter_lt_root (k : ι) (i : Fin D.count) (x : X) :
     ((P k x).roots.toFinset.filter (· < D.root i x)).card =
-      ((D.rootIndices k).filter (· < i)).card := by
+      ((rootIndices D k).filter (· < i)).card := by
   by_cases hk : P k x = 0
-  · simp [hk, D.rootIndices_eq_empty hk]
-  · rw [D.roots_toFinset_eq hk, Finset.filter_image,
+  · simp [hk, rootIndices_eq_empty D hk]
+  · rw [roots_toFinset_eq D hk, Finset.filter_image,
       Finset.card_image_of_injective _ (D.strictMono_root x).injective]
-    simp only [D.root_lt_root_iff]
+    simp only [root_lt_root_iff D]
 
 /-- The distinct roots of a member at or below a stack root occupy a fixed set of stack
 positions. -/
 theorem card_filter_le_root (k : ι) (i : Fin D.count) (x : X) :
     ((P k x).roots.toFinset.filter (· ≤ D.root i x)).card =
-      ((D.rootIndices k).filter (· ≤ i)).card := by
+      ((rootIndices D k).filter (· ≤ i)).card := by
   by_cases hk : P k x = 0
-  · simp [hk, D.rootIndices_eq_empty hk]
-  · rw [D.roots_toFinset_eq hk, Finset.filter_image,
+  · simp [hk, rootIndices_eq_empty D hk]
+  · rw [roots_toFinset_eq D hk, Finset.filter_image,
       Finset.card_image_of_injective _ (D.strictMono_root x).injective]
-    simp only [D.root_le_root_iff]
+    simp only [root_le_root_iff D]
 
-end TauCeti.Delineation
+end HexCoveringsTheory.Delineation
 
 namespace HexCoveringsTheory
 

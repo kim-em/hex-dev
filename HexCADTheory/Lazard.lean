@@ -27,8 +27,8 @@ path factor has constant Lazard valuation.
   of the family. The evaluation replayed at the parent sample (`lazardOf_sound`) has the removed
   exponents there, and the exponents are the same over the whole base (`LazardDelineation`).
 * `levelSound_lazard`: the real-root parts of the Lazard evaluations are a stack of `famL`
-  (`LazardDelineation.toDelineation`); each child is the rotation of a Lazard stack cell, an
-  analytic submanifold on which every member has constant Lazard valuation
+  (`HexCADTheory.LazardDelineation.toDelineation`); each child is the rotation of a Lazard
+  stack cell, an analytic submanifold on which every member has constant Lazard valuation
   (`lazardValuation_snoc_eq_of_mem_stackCells`), which re-establishes `LzGood`.
 -/
 
@@ -143,15 +143,17 @@ theorem lazardFibre_eq {S : Set (Fin k → ℝ)} (D : LazardDelineation (lzFamil
 
 /-- The real-root parts of the Lazard evaluations have the vanishing and the real roots of the
 Lazard evaluations. -/
-theorem _root_.TauCeti.LazardDelineation.sameRoots_realPart {n : ℕ} {ι : Type*}
+theorem LazardDelineation.sameRoots_realPart {n : ℕ} {ι : Type*}
     {F : ι → MvPolynomial (Fin (n + 1)) ℝ} {S : Set (Fin n → ℝ)} (D : LazardDelineation F S)
-    (i : ι) (x : S) : SameRoots (D.realPart i x) (lazardFibre F S i x) := by
-  refine ⟨by rw [← not_iff_not, ← ne_eq, ← ne_eq, D.realPart_ne_zero_iff, lazardFibre_ne_zero_iff],
+    (i : ι) (x : S) : SameRoots (LazardDelineation.realPart D i x) (lazardFibre F S i x) := by
+  refine ⟨by
+      rw [← not_iff_not, ← ne_eq, ← ne_eq, LazardDelineation.realPart_ne_zero_iff D,
+        lazardFibre_ne_zero_iff],
     fun t ↦ ?_⟩
   by_cases hi : F i = 0
   · have h0 : lazardFibre F S i x = 0 := not_not.1 fun h ↦ (lazardFibre_ne_zero_iff x).1 h hi
-    simp [D.realPart_of_eq_zero hi, h0]
-  · rw [D.isRoot_realPart hi, ← D.isRoot_iff hi]
+    simp [LazardDelineation.realPart_of_eq_zero D hi, h0]
+  · rw [LazardDelineation.isRoot_realPart D hi, ← D.isRoot_iff hi]
     rfl
 
 /-- **Lazard's operator is sound**, with the invariant `LzGood`. -/
@@ -180,7 +182,8 @@ theorem levelSound_lazard : LevelSound .lazard LzGood where
     have hsub : subBase famL (List.range fam.length) S = lazardFibre (lzFamily k fam) S := by
       rw [← hlen, subBase_range, lazardFibre_eq D hfam hgood.semLength rfl hP hff]
     let R : RootStack (subBase famL (List.range fam.length) S) :=
-      ⟨D.realPart, D.toDelineation, fun i x ↦ hsub ▸ D.sameRoots_realPart i x⟩
+      ⟨LazardDelineation.realPart D, LazardDelineation.toDelineation D,
+        fun i x ↦ hsub ▸ LazardDelineation.sameRoots_realPart D i x⟩
     refine ⟨⟨R⟩, fun {cell x₀} hbounds hvalid ↦ ?_⟩
     have : ConnectedSpace S := isConnected_iff_connectedSpace.1 ⟨⟨_, x₀.2⟩, hgood.conn⟩
     have himage := pathSet_append_eq_image (fam := famL) hgood.semLength hbounds
@@ -191,7 +194,7 @@ theorem levelSound_lazard : LevelSound .lazard LzGood where
         pathSet (σ ++ [⟨cell, famL, List.range fam.length⟩]) (k + 1) = consToSnoc k '' E := by
       rw [himage, snocCylinder_image, hsub]
       rw [hsub] at hvalid
-      rcases D.isStackCell hvalid with ⟨i, hE⟩ | ⟨j, hE⟩
+      rcases LazardDelineation.isStackCell D hvalid with ⟨i, hE⟩ | ⟨j, hE⟩
       · exact ⟨_, mem_stackCells.2 (Or.inl ⟨i, rfl⟩), by rw [hE]⟩
       · exact ⟨_, mem_stackCells.2 (Or.inr ⟨j, rfl⟩), by rw [hE]⟩
     obtain ⟨e, -, he⟩ := D.exists_isAnalyticSubmanifold_of_mem_stackCells hd hE
