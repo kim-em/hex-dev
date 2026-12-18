@@ -391,6 +391,46 @@ class CactusTests(unittest.TestCase):
                 self.assertFalse(any(cactus.OMITTED in name for name in tar.getnames()))
             self.assertEqual(len(omitted), 4)
 
+    def test_omit_outputs_per_run(self):
+        """Dropping each run's large outputs right after it (`--omit-outputs`) packs the same capsule."""
+        import shutil
+        import subprocess
+        import sys
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            sweep = root / "sweep"
+            out = sweep / "kat" / "kat1" / "msolve"
+            out.mkdir(parents=True)
+            big = b"basis line\n" * (cactus.packer.MAX_OUTPUT // 8)
+            prefixes = [f"kat1-b{block}-{arm}" for block in range(2) for arm in "ABP"]
+            for i, prefix in enumerate(prefixes):
+                (out / f"{prefix}.stdout").write_bytes(big + bytes([i]) if i % 3 != 1 else b"{}\n")
+                (out / f"{prefix}.stderr").write_text(f"ran in {cactus.ROOT}\n")
+                (out / f"{prefix}.rss").write_text("1234\n")
+                if i % 3 == 1:
+                    (out / f"{prefix}.basis").write_bytes(big[::-1] + bytes([i]))
+            (out / "metadata.json").write_text(json.dumps(dict(repo=str(cactus.ROOT))) + "\n")
+            (sweep / "frame.json").write_text("{}\n")
+
+            def pack(name, tree, stage):
+                staged = root / name / "f4-cactus-x"
+                staged.parent.mkdir()
+                stage(tree, staged)
+                capsule = root / name / "capsule.tar.xz"
+                subprocess.run([sys.executable, str(cactus.ROOT / "scripts/bench/groebner_comparator_capsule.py"),
+                                str(staged), str(capsule)], check=True, capture_output=True)
+                return capsule.read_bytes()
+
+            current = pack("current", sweep, shutil.copytree)  # the packer hashes every output itself
+            for prefix in prefixes:  # as the runner does after each run's checks
+                cactus.packer.omit(out, out.glob(prefix + ".*"))
+            cactus.omit_outputs(sweep, sweep / "kat" / "kat1")  # the end-of-campaign pass finds nothing left
+            self.assertEqual(sorted(p.name for p in out.iterdir() if p.suffix in (".stdout", ".basis")),
+                             [f"{p}.stdout" for p in prefixes[1::3]])
+            self.assertEqual([p.name for p in out.glob(".*")], [cactus.OMITTED])
+            self.assertEqual(len((out / cactus.OMITTED).read_text().splitlines()), 6)
+            self.assertEqual(pack("per-run", sweep, cactus.stage_sweep), current)
+
     def test_limits_revision(self):
         """A revision re-measures a frame's limit-stopped inputs under the new limits."""
         def revision(compute="e" * 64, coverage=("kat8",)):
