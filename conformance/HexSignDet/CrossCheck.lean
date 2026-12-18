@@ -38,7 +38,7 @@ theorem full_kernel : check full (singletonRaw.full []).queries = true := by
   simp only [check, Dag.check, Dag.replay_eq, Dag.step_eq, full,
     Replay.check, Node.check_eq, checkMoment_eq, queryPoly, Sturm.check,
     TarskiCertificate.check_eq, SignedRemainderChain.check,
-    ← Array.all_toList, Array.toList_range]
+    ← Array.all_toList]
   decide +kernel
 
 set_option maxRecDepth 32768 in
@@ -48,7 +48,7 @@ theorem shared_kernel : check shared sharedParent.queries = true := by
   simp only [check, Dag.check, Dag.replay_eq, Dag.step_eq, shared,
     Replay.check, Node.check_eq, checkMoment_eq, queryPoly, Sturm.check,
     TarskiCertificate.check_eq, SignedRemainderChain.check,
-    ← Array.all_toList, Array.toList_range]
+    ← Array.all_toList]
   decide +kernel
 
 /-- The finite cache returns 42 outside its keys; graph replay requires only
@@ -86,7 +86,7 @@ theorem rejected_kernel :
   simp only [check, Dag.check, Dag.replay_eq, Dag.step_eq, full,
     Replay.check, Node.check_eq, checkMoment_eq, queryPoly, Sturm.check,
     TarskiCertificate.check_eq, SignedRemainderChain.check,
-    ← Array.all_toList, Array.toList_range]
+    ← Array.all_toList]
   decide +kernel
 
 theorem cached_rejections :
@@ -122,7 +122,7 @@ theorem extra_kernel : cachedCheck extraGraph fullNode.queries = true := by
     ← Array.foldlM_toList, Array.toList_push,
     Replay.check, Node.check_eq, checkMoment_eq, queryPoly, Sturm.check,
     TarskiCertificate.check_eq, SignedRemainderChain.check,
-    ← Array.all_toList, Array.toList_range]
+    ← Array.all_toList]
   decide +kernel
 
 set_option maxRecDepth 32768 in
@@ -136,7 +136,7 @@ theorem missing_signs_kernel :
     ← Array.foldlM_toList, Array.toList_push,
     Replay.check, Node.check_eq, checkMoment_eq, queryPoly, Sturm.check,
     TarskiCertificate.check_eq, SignedRemainderChain.check,
-    ← Array.all_toList, Array.toList_range]
+    ← Array.all_toList]
   decide +kernel
 
 set_option maxRecDepth 32768 in
@@ -147,7 +147,7 @@ theorem descriptor_kernel :
   simp only [Dag.descriptor?, Dag.replay_eq, Dag.step_eq, full, Replay.table_lookup,
     Replay.check, Node.check_eq, checkMoment_eq, queryPoly, Sturm.check,
     TarskiCertificate.check_eq, SignedRemainderChain.check,
-    ← Array.all_toList, Array.toList_range]
+    ← Array.all_toList]
   decide +kernel
 
 /-- Finite graph agreement transfers the existing kernel-checked count-one
@@ -211,7 +211,7 @@ theorem encoded_rejected_kernel :
   rw [Dag.check_encode_eq]
   simp only [Replay.check, Node.check_eq, checkMoment_eq, queryPoly, Sturm.check,
     TarskiCertificate.check_eq, SignedRemainderChain.check,
-    ← Array.all_toList, Array.toList_range]
+    ← Array.all_toList]
   decide +kernel
 
 /-- Structural expansion retains the forged witness, without assuming that
@@ -254,7 +254,7 @@ theorem reduction_kernel :
       singletonRaw.lower singletonRaw.upper reductionNode.queries = true := by
   simp only [Replay.check, Node.check_eq, checkMoment_eq, queryPoly, Sturm.check,
     TarskiCertificate.check_eq, SignedRemainderChain.check,
-    ← Array.all_toList, Array.toList_range]
+    ← Array.all_toList]
   decide +kernel
 
 -- Run the structural expander itself, including invalid unreachable entries.
@@ -326,7 +326,7 @@ theorem domain_kernel :
   simp only [check, Dag.check, Dag.replay_eq, Dag.step_eq,
     Replay.check, Node.check_eq, checkMoment_eq, queryPoly, Sturm.check,
     TarskiCertificate.check_eq, SignedRemainderChain.check,
-    ← Array.all_toList, Array.toList_range]
+    ← Array.all_toList]
   decide +kernel
 
 #guard check ⟨#[⟨firstNode, none⟩, ⟨alternate, none⟩,
