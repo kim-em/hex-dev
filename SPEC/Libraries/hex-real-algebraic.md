@@ -479,12 +479,21 @@ are canonical real numbers unless a row explicitly says otherwise.
 
 | Strategy and required theorem | Equality to the reference | Finite work bound |
 | --- | --- | --- |
-| `compareRat_eq` | `a.compareRat q = a.realCompare (ofRat q)` | One derivative Sturm chain, one prefix count, exact evaluation at `q`; degree descent and finite Horner loops, no refinement or factorization |
+| `AlgebraicNumber.compareRat_eq` (planned) | `a.compareRat q = a.realCompare (ofRat q)` | One derivative Sturm chain, one prefix count, exact evaluation at `q`; degree descent and finite Horner loops, no refinement or factorization |
 | `compareDyadic_eq` | `a.compareDyadic q = a.realCompare (ofRat q.toRat)` | Same chain/count bound, dyadic integer arithmetic |
 | `AlgebraicRoot.compare_eq` | `r.compare s = r.exact.realCompare s.exact` for real lazy roots | One subtraction resultant and one isolation at its computable separation depth, followed by zero and certified sign; a supplied shallower representative is refined once to that depth |
 | `QAdjoin.signTarski_eq` | `orderOfSign (signTarski f) = A(f).realCompare 0` for a real generator | One query on `(p, F*p')`, where `F` clears the positive denominators of `f`; at most `deg p + 1` chain entries after the initial reduction |
 | `QAdjoin.signApprox_eq` | `orderOfSign (signApprox f) = A(f).realCompare 0` | Optional certified early probes, then one evaluation resultant and a finite endpoint. The direct evaluator uses `P = evalDisambiguationLimit E C`; the guarded `PolyQuot.approx` evaluator uses an output precision at least `ceilLog2 (3*B) + 1` |
 | `QAdjoin.compareTarski_eq`, `compareApprox_eq` | `compareTarski f g = A(f).realCompare A(g)` and likewise for approximation | Sign of the reduced fixed-field difference `f-g`, with the respective sign bound |
+
+The implemented `RealAlgebraicNumber.compareRat` is a different algorithm and
+belongs to this library, not to the number-field contract; its theorem
+`compareRat_eq` (`HexRealAlgebraicTheory/Rational.lean`) states
+`a.compareRat q = compare a (ofRat q)`. A rational `a` compares as a rational.
+Otherwise the stored isolation is probed, then refined along a precision
+schedule capped at `separationPrec (p * lin) + 1` (at most `cap - start + 1`
+targets) until its interval excludes `q`; if the schedule ends first, it
+executes the exact comparison `compare a (ofRat q)`.
 
 Reality hypotheses and checked/total wrappers are specified by the owner;
 proof arguments are suppressed in this table. Exactification on the right

@@ -1,6 +1,6 @@
 # hex-real-algebraic
 
-The implemented surface records Phase 4 in `libraries.yml`. The
+The current phase is recorded in `libraries.yml`. The
 [readiness audit](../reports/real-closure-prerequisites.md) documents proved APIs,
 verification and performance limits. Split-package publication is separate.
 
