@@ -108,57 +108,12 @@ theorem eq_coeffLists {L : List KPoly} {v : DensePoly (RealFormula.Poly k)} (hL 
 
 /-! ## Buckets -/
 
-theorem le_foldl_max (f : KPoly) :
-    ∀ d, d ≤ f.foldl (fun d t => max d (t.1.getD k 0)) d ∧
-      ∀ t ∈ f, t.1.getD k 0 ≤ f.foldl (fun d t => max d (t.1.getD k 0)) d := by
-  induction f with
-  | nil => intro d; simp
-  | cons u f ih =>
-    intro d
-    obtain ⟨h1, h2⟩ := ih (max d (u.1.getD k 0))
-    refine ⟨le_trans (le_max_left _ _) h1, fun t ht => ?_⟩
-    rcases List.mem_cons.1 ht with rfl | ht
-    · exact le_trans (le_max_right _ _) h1
-    · exact h2 t ht
-
-theorem le_degIn {f : KPoly} {t : List ℕ × ℤ} (ht : t ∈ f) :
-    t.1.getD k 0 ≤ Hex.CAD.Cert.degIn k f :=
-  (le_foldl_max f 0).2 t ht
-
 theorem bucket_cons (d : ℕ) (t : List ℕ × ℤ) (f : KPoly) :
     Hex.CAD.Cert.bucket k d (t :: f) =
       if t.1.getD k 0 = d then (t.1.take k, t.2) :: Hex.CAD.Cert.bucket k d f
       else Hex.CAD.Cert.bucket k d f := by
   simp only [Hex.CAD.Cert.bucket, List.filterMap_cons]
   split <;> simp_all
-
-theorem getD_foldr (f : KPoly) {n : ℕ} (hf : ∀ t ∈ f, t.1.getD k 0 < n) (d : ℕ) :
-    (f.foldr (fun t acc => acc.modify (t.1.getD k 0) ((t.1.take k, t.2) :: ·))
-      (List.replicate n [])).getD d [] = Hex.CAD.Cert.bucket k d f ∧
-    (f.foldr (fun t acc => acc.modify (t.1.getD k 0) ((t.1.take k, t.2) :: ·))
-      (List.replicate n [])).length = n := by
-  induction f generalizing d with
-  | nil =>
-    refine ⟨?_, by simp⟩
-    simp only [List.foldr_nil, Hex.CAD.Cert.bucket, List.filterMap_nil]
-    rw [List.getD_eq_getElem?_getD]
-    by_cases hd : d < n <;> simp [hd]
-  | cons u f ih =>
-    have ih' := ih (fun t ht => hf t (List.mem_cons_of_mem _ ht))
-    have hu := hf u (List.mem_cons_self ..)
-    simp only [List.foldr_cons]
-    refine ⟨?_, by rw [List.length_modify, (ih' d).2]⟩
-    rw [bucket_cons, ← (ih' d).1]
-    have hlen := (ih' d).2
-    generalize List.foldr _ _ f = L at hlen ⊢
-    generalize u.1.getD k 0 = i at hu ⊢
-    rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_modify]
-    by_cases he : i = d
-    · subst he
-      rw [List.getElem?_eq_getElem (by omega)]
-      simp
-    · simp only [he, ite_false]
-      cases (L[d]?) <;> rfl
 
 theorem getD_buckets (f : KPoly) (d : ℕ) :
     (Hex.CAD.Cert.buckets k f).getD d [] = Hex.CAD.Cert.bucket k d f :=

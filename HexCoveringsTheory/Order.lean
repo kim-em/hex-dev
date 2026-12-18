@@ -84,14 +84,6 @@ theorem eq_zero_of_toList_eq_nil {p : RealFormula.Poly k} (h : MvPoly.Kernel.toL
   rw [← MvPoly.Kernel.denote_toList p, h]
   rfl
 
-/-- A single term with zero exponents is a constant. -/
-theorem kpoly_const {e : List ℕ} {c : ℤ} (he : ∀ x ∈ e, x = 0) (hlen : e.length = k) :
-    kpoly k [(e, c)] = MvPolynomial.C (c : ℝ) := by
-  apply MvPolynomial.funext
-  intro z
-  rw [eval_kpoly (by simp [hlen]) z, MvPolynomial.eval_C]
-  simp [Kernel.evalPoly, evalMono_eq_one he]
-
 /-- The checker's dense view of a level member, in its main variable. -/
 abbrev view (k : ℕ) (f : KPoly) : DensePoly (RealFormula.Poly k) :=
   MvPoly.toUnivariate 0 Mono.lex

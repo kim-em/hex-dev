@@ -80,11 +80,6 @@ noncomputable def ofMembers (D : LazardDelineation F S) (G : ι' → MvPolynomia
       rw [dite_eq_left h, ← D.rootMultiplicity_root _ i ⟨x, hx⟩, e, D.rootMultiplicity_root]
       exact hj }
 
-theorem ofMembers_root (D : LazardDelineation F S) (G : ι' → MvPolynomial (Fin (n + 1)) ℝ)
-    (hG : ∀ k, G k = 0 ∨ ∃ i, G k = F i) (hF : ∀ i, ∃ k, G k = F i) :
-    (ofMembers D G hG hF).root = D.root :=
-  rfl
-
 end HexCoveringsTheory.LazardDelineation
 
 namespace HexCoveringsTheory

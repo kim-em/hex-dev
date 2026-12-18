@@ -714,8 +714,6 @@ theorem ev_map {pt : Point} (hn : pt.listed.Nodup) {L : List KPoly}
   simp only [dl, List.map_map]
   exact List.map_congr_left fun x hx => ev_eq hn (fits_spec (hL x hx)).1.1
 
-theorem ev_nil (pt : Point) : ev pt [] = 0 := rfl
-
 theorem getLastD_ev (pt : Point) (L : List KPoly) :
     (L.map (ev pt)).getLastD 0 = ev pt (L.getLastD []) := getLastD_map (ev pt) L []
 

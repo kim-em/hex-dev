@@ -1258,11 +1258,6 @@ theorem check_sound {v w : DensePoly (RealFormula.Poly k)} {c : Cert} {r : KPoly
     (MvPoly.Kernel.denote r : RealFormula.Poly k) = Poly.psc v w v.natDegree w.natDegree 0 :=
   start_psc (check_start h)
 
-/-- An accepted certificate returns a canonical kernel list. -/
-theorem check_canonical {f g : List KPoly} {c : Cert} {r : KPoly} (h : check k f g c = some r) :
-    MvPoly.Kernel.Canonical k r :=
-  start_canonical (check_start h)
-
 end Dense
 
 end Hex.Coverings.Chain

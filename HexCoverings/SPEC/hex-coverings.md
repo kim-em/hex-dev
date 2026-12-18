@@ -149,8 +149,8 @@ The glue is bookkeeping, with no new mathematics. In dependency order:
   `MvPolynomial.finSuccEquiv' A (Fin.last n)`, which keeps the base in Hex
   order, and cells sit in `ℝ^(n + 1)` through `Fin.snoc`. On the Hex side,
   `recursiveMap (toUnivariate i cmp' p) = finSuccEquiv' R i (toMvPolynomial p)`
-  for every `i`. The fibre of `p` over `x` evaluates at `t` to `p` at
-  `Fin.snoc x t`. The projection correspondence (P) splits at coordinate `0`
+  for every `i`. The fibre of `finSuccEquiv' A (Fin.last n) f` over `x`
+  evaluates at `t` to `f` at `Fin.snoc x t`. The projection correspondence (P) splits at coordinate `0`
   (`toUnivariate 0`, `finSuccEquiv`). It composes through
   `finSuccEquiv' R i = renameEquiv (Fin.cycleRange i) ≫ finSuccEquiv`: a Hex
   level's formula polynomials `G` are passed to P as
