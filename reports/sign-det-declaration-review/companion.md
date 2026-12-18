@@ -1,6 +1,6 @@
 # Sign-determination companion declarations
 
-The [manifest](manifest.json) identifies the 228 handwritten declarations in
+The [manifest](manifest.json) identifies the 229 handwritten declarations in
 37 production modules. Names below are relative to `Hex.SignDet`, except for
 `Vector.toList_transport` and the three `Dag` theorems. Private helpers are
 included; generated projections and elaborator declarations are not separate
@@ -367,6 +367,7 @@ Compiled references and their limitations are described in the [overview](README
 
 | Declaration | Assessment |
 | --- | --- |
+| `exists_derivativeSign_ne` (private) | Distinct Thom encodings have a last disagreement strictly below the degree, with all higher derivative signs equal. It restates locally the lemma Tau Ceti dropped when it split `TauCeti.Algebra.Polynomial.Thom`; `full_lt` uses it. |
 | `sign_int_inj` (private) | Equality of integer ternary codes reflects equality of sign constructors. This justifies moving executable words into the foundation's sign-valued encoding. |
 | `sign_int_lt` (private) | Integer codes preserve strict order of sign constructors, supplying the executed comparison orientation. |
 | `RawDescriptor.full_unique` | Tau Ceti Thom injectivity and polynomial Rolle derived from real-closedness establish uniqueness among roots of a nonzero head, including non-Archimedean fields. |

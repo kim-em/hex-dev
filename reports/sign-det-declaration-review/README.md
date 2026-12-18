@@ -4,7 +4,7 @@ The [Theory acceptance](theory-acceptance.md) completes the companion’s indepe
 Phases 6–7. The computational library remains at Phase 5. The source assessments
 and earlier compiler captures below retain their stated checkpoints and scopes.
 
-The [assessment](companion.md) treats all 228 handwritten declarations in the 37
+The [assessment](companion.md) treats all 229 handwritten declarations in the 37
 production modules exported by `HexSignDetTheory`, including private helpers and the
 fields of `Node.Counted`. The [manifest](manifest.json) records the current declaration names and
 reviewed module hashes. Its `sha256` fields retain the source snapshot at
@@ -13,8 +13,8 @@ current assessed modules. Nine checked-system proof
 clients use the foundation acceptance API; their updated bindings are also
 recorded in the foundation manifest. Generated projections and elaborator
 declarations are not separate assessment entries. The computational library's earlier inventory contains 693 handwritten
-declarations in 58 production modules. The foundation, replay, table, selected-sign, descriptor, completion, common-polynomial comparison, graph, root-list, prepared-handle, graph-codec, stored-coefficient, DAG-support, dependency-envelope, serialization and parser
-assessments below cover 736 named declarations, including newly added APIs; the
+declarations in 58 production modules. The foundation, replay, table, selected-sign, descriptor, completion, common-polynomial comparison, graph, root-list, prepared-handle, graph-codec, stored-coefficient, shared moment-data, DAG-support, dependency-envelope, serialization and parser
+assessments below cover 767 named declarations, including newly added APIs; the
 source inventory now has an individual assessment for every inventoried named
 computational declaration. The checker enforces coverage of every production
 module under `HexSignDet/`; the import-only root umbrella is outside that set. Named declaration forms are those recorded and extracted by each group;
@@ -22,12 +22,18 @@ anonymous instances, constructors and fields have separate dispositions. These i
 attestation above and the core’s final computational acceptance are separate.
 
 The per-group source bindings are review snapshots checked locally, rather
-than automatic CI currency checks. The complete handle-review source is
+than automatic CI currency checks. A group whose manifest records
+`checkpoint_revision` attests review as of that commit, not current source:
+`check_foundation_bindings.py` reads its bound files, declaration inventory and
+qualified names at that commit, which must be on HEAD's history, and checks
+that every HexSignDet module belongs to some group. It does not check those
+groups against the working tree. The root-list, selected-sign and shared
+moment-data groups have no checkpoint and are bound to current source. The complete handle-review source is
 preserved by `audit/issue-10575-sign-det-handles-reviewed-v2`; that historical
 reference is retained. Current byte bindings include the separately reviewed
-DAG documentation, guard and checker changes. Changed inputs cause the
-checker to refuse the current bindings; updating them requires assessment
-of the changed inputs. The three handle modules have exact namespace checks. The nine DAG-support
+DAG documentation, guard and checker changes. For the groups bound to current source,
+changed inputs cause the checker to refuse the bindings; updating them requires
+assessment of the changed inputs. The three handle modules have exact namespace checks. The nine DAG-support
 and four codec modules use the shared namespace-aware extractor; older groups
 retain their own naming conventions. The declaration-list check covers the declaration forms listed
 in those records, while the file hashes bind the complete source bytes.
@@ -38,6 +44,26 @@ validated-binding laws are used by exact root restoration, including partial
 predecessor readers. The [759-declaration compiler-use capture](core-use/README.md) is bound to main
 commit `5b4e41d98b41b5d6e3fc704810be665598c07bc7` and includes these additions,
 their reference counts and kernel axiom inventories.
+
+### Changed since review
+
+These reviewed modules of checkpoint groups changed after their checkpoint:
+
+| Module | Group (checkpoint) | Change |
+| --- | --- | --- |
+| `HexSignDet/QueryHandle.lean` | handles (`76c566678d`) | [#11264](https://github.com/kim-em/hex-dev/pull/11264): `QueryHandle.buildSigns` calls `Descriptor.buildSignsFrom`; statements unchanged. |
+| `HexSignDet/Codec.lean`, `Codec/Basic.lean`, `Codec/Evidence.lean`, `Codec/Node.lean` | serialization (`7c08a8e8f1`) | [#10954](https://github.com/kim-em/hex-dev/pull/10954), [#10984](https://github.com/kim-em/hex-dev/pull/10984), [#11007](https://github.com/kim-em/hex-dev/pull/11007), [#11034](https://github.com/kim-em/hex-dev/pull/11034): public field equations; their 22 rows are assessed with the core-use capture (below). |
+| `HexSignDet/Codec/Json.lean`, `Codec/Value.lean` | serialization, parser (`7c08a8e8f1`) | [#11104](https://github.com/kim-em/hex-dev/pull/11104): one `#print axioms` expectation each gains `Classical.choice`; no declaration changes. |
+
+The selected-sign group was re-assessed for #11264 (`Descriptor.buildSignsFrom`
+and `Descriptor.checkSigns_accept` replace `Descriptor.buildSignsPrepared`), the
+root-list group for the four declarations of
+[#11749](https://github.com/kim-em/hex-dev/pull/11749), and the shared
+moment-data module of #11749 has its own assessment; these three groups are
+bound to current source. The dependency-envelope group still covers
+`HexSignDet/Convert.lean`; its `Dependencies` and `DependenciesCodec` modules
+were deleted by [#11576](https://github.com/kim-em/hex-dev/pull/11576), so
+their rows attest the checkpoint only.
 
 ## Contracts and hypotheses
 
@@ -184,8 +210,14 @@ The supplied-replay exports `Descriptor.rootsFrom_coverage` and
 The producer theorems reuse them. Coverage requires accepted full replay and
 extraction of the complete actual table; order alone also applies to a partial
 row list. The [root-list assessment](core-root-list.md) explains the boundary.
+The [shared moment-data assessment](core-moment-cache.md) covers the cache that
+`Descriptor.buildRootsImpl`, the compiled form of `buildRoots`, threads through
+every cell of one head, with each cached operation proved equal to its
+uncached counterpart.
 The original reference capture retains its recorded environment. The refreshed
-companion capture covers the current 228-declaration API; source review and
+companion capture covers the 228-declaration API of its revision; the private
+`Thom` helper `exists_derivativeSign_ne` added by
+[#11170](https://github.com/kim-em/hex-dev/pull/11170) is assessed individually; source review and
 compiled-reference evidence remain separate.
 
 The [literal graph and memo assessment](core-dag.md) covers 28 named

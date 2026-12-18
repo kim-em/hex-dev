@@ -1,7 +1,7 @@
 {
   "source_revision": "7433524020514b3907653c5a3fe3b95212ae8f59",
   "scope": "228 handwritten declarations in 37 companion production modules. Fields are assessed with their structure; generated declarations are not separate handwritten entries. This companion record does not attest computational-pair acceptance.",
-  "declaration_count": 228,
+  "declaration_count": 229,
   "changes": [
     "26 docstrings: six public lemmas, five Node.Counted fields and fifteen private helpers",
     "Remove two unused simp arguments in Descriptor.constraints_at_root",
@@ -139,7 +139,7 @@
     {
       "path": "HexSignDetTheory/Foundation.lean",
       "sha256": "d7aae350a5f494cc2ce2ac1ea1a90a3ca39ea893f7e76054af01145fb0d1a635",
-      "reviewed_sha256": "9381b25165b6a84e952f886ed5a1982760326c4694790a79ecc1833dbd567248",
+      "reviewed_sha256": "c22df4d996778d2ad126939f1de38b8ad7ebb231a9ffd417b69e68c0fe80f6d8",
       "handwritten_declarations": [
         "occCount_getElem",
         "sum_getElem",
@@ -467,8 +467,9 @@
     {
       "path": "HexSignDetTheory/Thom.lean",
       "sha256": "06f885dee14de99a0d7f024979b1eb169fc36ba8c3b18d2e897cdf7edf403b4d",
-      "reviewed_sha256": "a8851fdcd9a9419fc8ec5ba10698bf959242dcf7fab864baddd80ddc91c3220e",
+      "reviewed_sha256": "776529afca182797447db7e7992c6a70c5ba57047b204bb2af2f9618566260e8",
       "handwritten_declarations": [
+        "exists_derivativeSign_ne",
         "sign_int_inj",
         "sign_int_lt",
         "RawDescriptor.full_unique",

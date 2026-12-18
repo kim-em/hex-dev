@@ -77,5 +77,6 @@
     "HexSignDet/Table.lean": "reviewed module",
     "HexSignDet/TableProducer.lean": "reviewed module",
     "conformance/HexSignDet/Conformance.lean": "conformance evidence"
-  }
+  },
+  "checkpoint_revision": "573acac5c5010f963232ef6d2e7d5d4efa7a542d"
 }

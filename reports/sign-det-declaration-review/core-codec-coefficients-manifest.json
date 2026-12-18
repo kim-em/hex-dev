@@ -92,5 +92,6 @@
   "archive_files": {
     "HexSignDet/Codec/Coefficients.lean": "0fef85cb8c11fe614705ca230f437785c9c7c6b76d9362449f834bb25e82d3aa",
     "reports/sign-det-declaration-review/core-codec-coefficients.md": "5bf1459f784da495b072c7eba031336f6c385ede2004251b7ebf8a427c767c9f"
-  }
+  },
+  "checkpoint_revision": "7c08a8e8f19b1f774d42f1077fa41db62a9beb40"
 }
