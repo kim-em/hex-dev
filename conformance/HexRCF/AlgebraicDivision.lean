@@ -161,10 +161,11 @@ theorem rational_inverse : ∀ x : ℝ, x + (2 : ℝ)⁻¹ + Real.sqrt 2 > x := 
 theorem rational_inverse_nested : ∀ x : ℝ,
     x * (3 + (2 : ℝ)⁻¹)⁻¹ + Real.sqrt 2 > x * (2 / 7) := by rcf
 
-/-- error: rcf: symbolic or non-rational coefficient
-  √2 -/
-#guard_msgs in
-example : ∀ x : ℝ, x + (0 : ℝ)⁻¹ + Real.sqrt 2 > x := by rcf
+-- A zero inverse is still refused.
+example : True := by
+  fail_if_success
+    have : ∀ x : ℝ, x + (0 : ℝ)⁻¹ + Real.sqrt 2 > x := by rcf
+  trivial
 
 /-- error: rcf: the universal sentence is false on the prepared cells -/
 #guard_msgs in

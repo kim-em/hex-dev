@@ -221,6 +221,22 @@ run_meta do
   let proof ← back (← mkFreshExprMVar reduced)
   unless ← isDefEq (← inferType proof) target do
     throwError "reduced target is not mapped back to the original"
+-- A real power is a closed leaf: `sin 1 ^ (1 / 2)` is opaque, and
+-- `2 ^ (1 / 3)` is algebraic, so `(2 ^ (1 / 3)) ^ 3 - 2` is the zero coefficient.
+open Lean Meta Qq in
+run_meta do
+  for target in #[
+      q(∀ x : ℝ, x ^ 2 + Real.sin 1 ^ (1 / 2 : ℝ) * (Real.sqrt 2 * Real.sqrt 2) -
+        2 * Real.sin 1 ^ (1 / 2 : ℝ) ≥ 0),
+      q(∀ x : ℝ, x ^ 2 + Real.sin 1 * ((2 : ℝ) ^ (1 / 3 : ℝ)) ^ 3 - 2 * Real.sin 1 ≥ 0)] do
+    let some (reduced, back) ← Relations.reduce? #[] target |
+      throwError "a real-power leaf was not collected: {target}"
+    if (reduced.find? fun e => e.isConstOf ``Real.sin || e.isConstOf ``Real.sqrt ||
+        e.isConstOf ``Real.rpow).isSome then
+      throwError "reduced target kept the cancelled monomial: {reduced}"
+    let proof ← back (← mkFreshExprMVar reduced)
+    unless ← isDefEq (← inferType proof) target do
+      throwError "reduced target is not mapped back to the original"
 theorem relationHalf : ∀ x : ℝ,
     x ^ 2 + Real.pi * Real.sqrt 2 * Real.sqrt 2 / 2 - Real.pi ≥ 0 := by rcf
 theorem relationVacuous : ∀ _ : ℝ,

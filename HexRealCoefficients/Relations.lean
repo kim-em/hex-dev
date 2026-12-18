@@ -183,8 +183,10 @@ private partial def collectStep (entries : Array (Name × Expr)) (x : Option Exp
     let p := (← collect entries x args[4]!).scale q⁻¹
     unless p.small do fail
     return p
-  if op == ``HPow.hPow && args.size == 6 then
-    unless ← isNatExponent args[5]! do fail
+  -- A real exponent is a closed leaf, classified below.
+  let natPower ← if op == ``HPow.hPow && args.size == 6 then isNatExponent args[5]!
+    else pure false
+  if natPower then
     let some n ← natExponent? (← instantiateMVars args[5]!) | fail
     if n > maxExponent then fail
     unless ← isReal args[4]! do fail
