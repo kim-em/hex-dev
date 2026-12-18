@@ -164,6 +164,28 @@ theorem check_squarefree [One D] (h1 : f (1 : D) = 1)
     ← Polynomial.separable_def, PerfectField.separable_iff_squarefree]
 
 include ha hs hm hn hpos in
+/-- An accepted squarefree witness proves the head squarefree over the
+semantic ordered field. -/
+theorem checkSquarefree_squarefree [One D] (h1 : f (1 : D) = 1)
+    (p : DensePoly D) (cert : SignedRemainderChain D)
+    (h : TarskiCertificate.checkSquarefree sign p cert = true) : Squarefree (interpret f hz p) := by
+  simp only [TarskiCertificate.checkSquarefree, SignedRemainderChain.checkList_eq_check,
+    Bool.and_eq_true] at h
+  exact (check_squarefree f hz ha hs hm hn sign hpos h1 p cert h.1).mp h.2
+
+include ha hs hm hn hpos in
+/-- For a nonzero head, the squarefree producer succeeds exactly on squarefree input. -/
+theorem squarefree?_isSome [One D] [Neg D] (h1 : f (1 : D) = 1)
+    (normalize : DensePoly D → D × DensePoly D)
+    (hchains : ∀ p g : DensePoly D, p ≠ 0 →
+      SignedRemainderChain.check sign p g (SignedRemainderChain.build sign normalize p g) = true)
+    (p : DensePoly D) (hp : p ≠ 0) :
+    (TarskiCertificate.squarefree? sign normalize p).isSome = true ↔ Squarefree (interpret f hz p) := by
+  rw [← check_squarefree f hz ha hs hm hn sign hpos h1 p _ (hchains p 1 hp)]
+  simp only [TarskiCertificate.squarefree?]
+  cases SignedRemainderChain.lastIsConstant (SignedRemainderChain.build sign normalize p 1) <;> rfl
+
+include ha hs hm hn hpos in
 /-- Query production succeeds exactly when the endpoint guards and semantic
 squarefreeness hold. There is no exhaustion case hidden in the `Option`. -/
 theorem query_isSome [One D] [Neg D] (h1 : f (1 : D) = 1)

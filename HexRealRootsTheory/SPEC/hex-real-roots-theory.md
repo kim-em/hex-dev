@@ -673,11 +673,16 @@ distinct-root set under squarefreeness and endpoint nonvanishing.
 query-one identity with the mathematical root sum; the rational companion
 transports this identity through positive denominator clearing.
 `TarskiFoundation.lean` connects accepted positive-scaled remainder chains to
-Tau Ceti’s abstract Sturm–Tarski identity. `Tarski.check_rootSum` proves the
-shared checker’s semantics for arbitrary coefficient and endpoint
-representations over an ordered real closed field. `TarskiReal.lean` specializes
+Tau Ceti’s abstract Sturm–Tarski identity. `Tarski.checkRootSum_rootSum` proves the
+root-sum checker’s semantics for arbitrary coefficient and endpoint
+representations over an ordered real closed field, with no squarefree
+hypothesis; `Tarski.check_rootSum` is its consequence for the full checker.
+`Tarski.checkSquarefree_squarefree` proves the separate squarefree witness
+sound, and `Tarski.squarefree?_isSome` characterizes its producer. `TarskiReal.lean` specializes
 it to integer coefficients and dyadic endpoints, including the query producer
-and unique-root sign theorem. The existing derivative-Sturm proofs remain
+and unique-root sign theorem, and gives
+`IntTarskiCertificate.checkRootSum_sound`, `certifyRootSum_checks`,
+`certifyRootSum_sound` and `certifyRootSum_isSome` for the integer root-sum layer. The existing derivative-Sturm proofs remain
 available independently.
 
 ### Shared foundation and proof ownership
@@ -687,14 +692,17 @@ The foundation is imported through
 `TauCeti.Sturm.sum_sign`, `sum_sign_Ioi`, `sum_sign_Iio`, and `sum_sign_univ`
 provide the finite, right-unbounded, left-unbounded, and whole-field identities.
 They assume `[Field R] [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R]`,
-a signed remainder sequence, a Tarski seed, simple roots in the relevant
-interval, and nonvanishing at finite endpoints. `IsTarskiSeed` expresses
-agreement of the second chain entry with `F * P′` at roots of `P`, so initial
+a signed remainder sequence and a Tarski seed; the finite identity also needs
+`a < b` and nonvanishing at both endpoints, while the half-line identities use one-sided
+variations at their finite endpoint. Repeated roots are allowed and the sums
+run over distinct roots. `IsTarskiSeed` states `u*(F*P′) = A*P + v*S₁` for the
+second entry `S₁` and some `u,v > 0`, with no degree bound on `S₁`, so initial
 reduction modulo `P` is supported. No coprimality hypothesis is imposed.
 
 Hex proves the passage from its checked positive-scaled recurrence identities
-to these hypotheses, the squarefree-to-simple-root implication, the endpoint
-variation correspondence, and the zero-seed singleton-chain case. The resulting
+to these hypotheses, the endpoint variation correspondence with ordinary
+variations under finite endpoint nonvanishing, and the zero-seed
+singleton-chain case. The resulting
 shared theorem covers zero queries, nonconstant terminal gcds, constant heads,
 and infinite endpoints. Root count is its query-one specialization. Its exact
 upstream revision is recorded by the Tau Ceti dependency in the Lake manifest;
@@ -705,8 +713,8 @@ the Mathlib pin alone does not supply this foundation.
 Use `sgn : R → Int` with values `-1,0,1`, and the finite set
 `Roots(P;a,b)` of **distinct** roots (`P.roots.toFinset` filtered by strict
 endpoint inequalities). Infinite endpoint inequalities impose no bound on
-that side. Require `P≠0`, `Squarefree P`, `a<b` and nonzero evaluations of
-`P` at finite endpoints. For arbitrary `F : Polynomial R`, the
+that side. Require `P≠0`, `a<b` and nonzero evaluations of
+`P` at finite endpoints; repeated roots of `P` are allowed. For arbitrary `F : Polynomial R`, the
 checker accepts the following explicit certificate identities:
 
 ```text
@@ -729,7 +737,7 @@ All branches retain the domain guards.
 `check_signed` translates the checked recurrence and terminal identities into
 `TauCeti.Sturm.IsSignedRemainderSeq`; `check_seed` translates the initial
 identity into `TauCeti.Sturm.IsTarskiSeed`. The proved `variation_eq` takes
-these two predicates, `Squarefree P`, ordered endpoints and nonvanishing at
+these two predicates, ordered endpoints and nonvanishing at
 finite endpoints. It does not take the raw certificate identities separately.
 
 For a chain entry at a finite endpoint use its evaluation sign. At `+∞`

@@ -312,4 +312,40 @@ theorem certify_checks [Neg D] [DecidableEq E] [DecidableEq Ctx]
       simp only [decide_true, hg, hsf, hchains p _ hp,
         signs_bounded sign endpointSigns hvalues, Bool.and_true]
 
+/-- The root-sum producer's certificate passes root-sum replay under the same
+chain backend and endpoint sign laws as `certify_checks`. -/
+theorem certifyRootSum_checks [Neg D] [DecidableEq E] [DecidableEq Ctx]
+    (sign : D → Int) (endpointSigns : EndpointSigns D E)
+    (normalize : DensePoly D → D × DensePoly D)
+    (hchains : ∀ p g : DensePoly D, p ≠ 0 →
+      SignedRemainderChain.check sign p g (SignedRemainderChain.build sign normalize p g) = true)
+    (hvalues : ∀ p : DensePoly D, ∀ e : Endpoint E,
+      -1 ≤ e.signAt sign endpointSigns p ∧ e.signAt sign endpointSigns p ≤ 1)
+    (context : Ctx) (p g : DensePoly D) (a b : Endpoint E) (cert : TarskiCertificate D E Ctx)
+    (hcert : certifyRootSum sign endpointSigns normalize context p g a b = some cert) :
+    checkRootSum sign endpointSigns context p g a b cert.value cert = true := by
+  simp only [certifyRootSum] at hcert
+  split at hcert
+  · contradiction
+  · rename_i hguard
+    have hg : checkEndpoints endpointSigns p a b = true := by
+      apply Bool.of_not_eq_false
+      intro hh
+      apply hguard
+      rw [hh]
+      rfl
+    have hp : p ≠ 0 := by
+      have hg' := hg
+      simp only [checkEndpoints, Bool.and_eq_true] at hg'
+      have hpn := hg'.1.1.1
+      rw [Bool.not_eq_true', DensePoly.isZero_eq_false_iff] at hpn
+      intro hz
+      have hs := (DensePoly.size_eq_zero_iff p).mpr hz
+      omega
+    cases Option.some.inj hcert
+    simp only [checkRootSum, checkBindings, checkQuery, fromChains,
+      SignedRemainderChain.checkList_eq_check, Array.all_toList]
+    simp only [decide_true, hg, hchains p _ hp,
+      signs_bounded sign endpointSigns hvalues, Bool.and_true]
+
 end Hex.TarskiCertificate
