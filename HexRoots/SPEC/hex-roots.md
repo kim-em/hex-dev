@@ -653,16 +653,22 @@ refinement loop (`refineLoopM`, `refineAtomM?`) and the `T₀` discard
 (`rootFreeM`, `coarseRootFreeM`). Ticks fall between components of a
 certification round, before each child's `T₀` test, before each Graeffe level,
 and before each output coefficient of a Graeffe step (`graeffeM`).
-`certifyAtomM?` computes the Taylor shift through `taylorM`, which ticks before
-each synthetic-division pass. It also decides the soft Pellet witness through
+`Component.certifyM?` computes the component's Taylor shift through
+`TaylorShift.computeM`, then runs the Newton–Kantorovich half of `certify?`
+(`certifyNkM?`) and its Pellet half (`certifyWideM?`). The Pellet half ticks
+before each count of the soft candidate search and of the exact fallback, and
+computes a recentred candidate's shift through `computeM`. `certifyAtomM?`
+computes the Taylor shift through `taylorM`, which ticks before each
+synthetic-division pass. It also decides the soft Pellet witness through
 `TaylorShift.softWitnessCheckM`, which ticks before each Taylor ball, each
-working precision and each Graeffe level.
+working precision, each Graeffe level and each term of a Pellet comparison.
 
-The following steps run whole between two ticks:
-- one component's `certify?`;
+Each of the following runs to completion with no tick inside it:
+- one Newton–Kantorovich witness check (`TaylorShift.nkWitnessCheck`);
+- one exact Pellet count (`certifyPelletExactAt?`);
 - `refineFastAtom?`;
 - the deep-square soft and exact `T₀` tests;
-- one Taylor ball's coefficient.
+- the computation of one coefficient of one Taylor ball.
 
 ### Floating-point seeding
 

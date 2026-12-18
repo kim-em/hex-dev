@@ -680,17 +680,17 @@ and `Sample.signM`, used by `specializeM`, the exact fallback of `prefixSignM`,
 the search's atom signs and `holdsAtM`) runs `tick` before each top-level
 canonical power, product, sum and sign; a power is one `RealAlgebraicNumber`
 operation, computed by repeated squaring inside it. `realRootsZM` runs `tick`
-before each factor's Sturm count, before its isolation and before the final
-sort, and `eliminantRootsM` runs `tick` before each candidate's interval
+before each factor's Sturm count and before its isolation, isolates through the
+ticked `ZPoly.realAlgebraicRootsM` (`HexRealAlgebraic`), and runs `tick` before
+the final sort, and `eliminantRootsM` runs `tick` before each candidate's interval
 exclusion at 64 and 512 bits and before each candidate's field-root test. The
 `realRoots` fallback, reached when the bound on the eliminant's degree exceeds
 `eliminantCap`, a resultant vanishes identically or a field-root test is
 undecided, has a tick on each side. No interruption point lies inside a single
-`RealAlgebraicNumber` operation, the isolation of one integer factor's roots,
-the `realRoots` call (a common field of the specialized coefficients, then the
-isolation of the complex roots of each norm), the eliminant's resultant chain,
-or a sort of canonical numbers. Ticks inside the first three need a monadic seam
-in `HexRealAlgebraic` and `HexRoots`. Two measured single operations were long:
+`RealAlgebraicNumber` operation, the `realRoots` call (a common field of the
+specialized coefficients, then the isolation of the complex roots of each norm),
+the eliminant's resultant chain, or a sort of canonical numbers. Ticks inside
+the first two need a monadic seam in `HexRealAlgebraic` and `HexNumberField`. Two measured single operations were long:
 for `∃ x : ℝ, x ^ 5 - x - 1 = 0` the sign at its own root took 47 s in canonical
 arithmetic, and for `∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y` the isolation of a
 degree-12 projection factor without real roots took about 9 s. The `ℚ(γ)` sign
