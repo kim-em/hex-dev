@@ -172,8 +172,8 @@ private def finish (params : Array Expr) (source : Expr) (tree : Tree) : ReifyM 
     | _, _ => pure none
   let u : Universal := {
     source := ← instantiateMVars u.source
-    proof := ShareCommon.shareCommon (← instantiateMVars u.proof)
-    qfProof? := ← u.qfProof?.mapM fun h => return ShareCommon.shareCommon (← instantiateMVars h) }
+    proof := ← instantiateMVars u.proof
+    qfProof? := ← u.qfProof?.mapM instantiateMVars }
   if u.proof.hasFVar || u.source.hasFVar then
     abort (.unsupported source "equivalence depends on an undeclared parameter or local hypothesis")
   if u.proof.hasMVar || u.source.hasMVar || u.qfProof?.any (·.hasMVar) then
