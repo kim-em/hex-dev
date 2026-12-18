@@ -1,0 +1,31 @@
+HexCoveringsTheory Phase 2 scaffolding reviewed.
+
+Independent review against HexCoveringsTheory/SPEC/hex-coverings-theory.md and
+the PLAN/Phase2.md questions, at source 9486e4a757, by an independent reviewer
+agent (Opus; not the scaffolding author), with Sol (second read). The findings
+are in status/reviews/hex-coverings-theory-phase2.md and
+status/reviews/hex-coverings-phase2-sol.md. This token attests main at
+26753ed3ff8a24cb07888c4d5d0f7bb78e3963f8.
+
+The headline theorems (`checkModel_sound`, `checkRefutation_sound`,
+`Covering.checkRefutation_sound`, `Covering.checkRefutationMc_sound`, their
+`_qf` and `_not` forms, and `Chain.check_sound`) state the SPEC's content over
+the real semantics of `Kernel.Body`. Each has checker acceptance as its only
+hypothesis, apart from the `Lifting` premise of the generic form. Every
+SPEC-listed name exists, and the library has no data-level placeholder, `sorry`,
+`axiom`, `native_decide` or `@[extern]`. The review findings were fixed in
+#11555, #11561 and #11563. The axiom guards are in
+conformance/HexCoveringsTheory/Conformance.lean. Changes since the reviewed
+source are the cited fixes, proof updates for HexCoverings checker changes
+(#11550, #11551, #11692, #11703, #11708, #11726, #11773) that add or restate
+internal lemmas and leave the headline statements unchanged, and a revert with
+its restoration (#11627, #11631) that has no net effect.
+
+Open follow-ups (none is a proof gap):
+- https://github.com/kim-em/hex-dev/issues/11787 (SPEC theorem surface,
+  `Lazard.lean` and `Analytic.lean` coverage, duplicate definitions, names, the
+  umbrella's test exports, the `Ambient` API)
+- https://github.com/kim-em/hex-dev/pull/11883 (Hex lemmas in Tau Ceti's
+  `Delineation` namespaces)
+
+Carried deferrals: reports/deferrals/HexCoveringsTheory.md.
