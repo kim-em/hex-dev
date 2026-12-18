@@ -90,6 +90,28 @@ def Formula.polys : Formula → List ZPoly
   | .not φ => φ.polys
   | .and φ ψ | .or φ ψ | .imp φ ψ => φ.polys ++ ψ.polys
 
+/-- `φ.polys ++ acc`, walking the right subformula first so that no list is
+copied: linear in the size of `φ` however it nests, where `Formula.polys`
+copies the accumulated left list at each binary connective. Compiled code runs
+`Formula.polys` through it (`polys_eq_polysTR`); the kernel still reduces
+`Formula.polys` (issue #11770). -/
+def Formula.polysAux : Formula → List ZPoly → List ZPoly
+  | .atom a, acc => a.p :: acc
+  | .tt, acc | .ff, acc => acc
+  | .not φ, acc => φ.polysAux acc
+  | .and φ ψ, acc | .or φ ψ, acc | .imp φ ψ, acc => φ.polysAux (ψ.polysAux acc)
+
+theorem Formula.polysAux_eq (φ : Formula) (acc : List ZPoly) :
+    φ.polysAux acc = φ.polys ++ acc := by
+  induction φ generalizing acc <;> simp [polysAux, polys, *]
+
+/-- `Formula.polys` by `Formula.polysAux`, which compiled code runs. -/
+def Formula.polysTR (φ : Formula) : List ZPoly := φ.polysAux []
+
+@[csimp] theorem Formula.polys_eq_polysTR : @Formula.polys = @Formula.polysTR := by
+  funext φ
+  simp [polysTR, polysAux_eq]
+
 /-- The body of a one-quantifier sentence. -/
 @[expose]
 def Sentence.formula : Sentence → Formula

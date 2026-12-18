@@ -8,6 +8,7 @@ module
 
 public import HexRCF.Carrier
 import all HexRCF.Carrier
+public meta import HexRCF.Syntax
 
 public section
 
@@ -138,5 +139,21 @@ private def boundedExists : Sentence :=
 
 example : bounded.polys.length = 1 := by decide
 example : boundedExists.polys.length = 1 := by decide
+
+/-! `Formula.polys` runs compiled through `Formula.polysAux`, which keeps the
+left-to-right order and is linear on a left-nested formula (issue #11770). -/
+
+private def mixed : Formula :=
+  .and (.or (.atom ⟨quad, .lt⟩) (.not (.atom ⟨x, .eq⟩))) (.imp .tt (.atom ⟨twiceX, .le⟩))
+
+#guard mixed.polys == [quad, x, twiceX]
+example : mixed.polys = [quad, x, twiceX] := by decide
+
+/-- `((a ∧ a) ∧ a) ∧ …` with `n` atoms. -/
+private def leftChain (n : Nat) : Formula :=
+  (List.range (n - 1)).foldl (fun φ _ => .and φ (.atom ⟨x, .lt⟩)) (.atom ⟨x, .lt⟩)
+
+-- Quadratic copying took 12 s at this size.
+#guard (leftChain 100000).polys.length == 100000
 
 end Hex.RCF.CarrierTests
