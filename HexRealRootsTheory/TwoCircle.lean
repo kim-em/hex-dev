@@ -184,10 +184,6 @@ private theorem node_candidate (hdeg : 1 ≤ p.natDegree)
     (hC : dispatchC p lo hi hlt = true) :
     (Hex.sturmVarAt (Hex.ZPoly.sturmChain p) lo : Int)
       - Hex.sturmVarAt (Hex.ZPoly.sturmChain p) hi = 1 := by
-  have hp0 : p ≠ 0 := by
-    intro hh; rw [hh] at hdeg; simp only [Hex.DensePoly.degree?_zero_getD] at hdeg; omega
-  have hP0 : toPolyℝ p ≠ 0 := fun h => hp0 (toPolyℝ_eq_zero_iff.mp h)
-  have hab : Dyadic.toReal lo < Dyadic.toReal hi := toReal_lt_toReal_iff.mpr hlt
   set M := mobiusPoly (p.natDegree) (Dyadic.toReal lo) (Dyadic.toReal hi) (toPolyℝ p) with hM
   have hV : Hex.descartesVar (Hex.mobiusTransform p ⟨lo, hi, hlt⟩) = Polynomial.signVariations M :=
     descartesVar_mobiusTransform p ⟨lo, hi, hlt⟩ hdeg
@@ -347,10 +343,6 @@ theorem bisect_refute_double (hdeg : 1 ≤ p.natDegree)
     (hV1 : Hex.descartesVar (Hex.mobiusTransform p ⟨lo, hi, hlt⟩) = 1)
     (hbz : (Hex.dyadicSign (p.evalDyadic hi) == 0) = true) :
     False := by
-  have hp0 : p ≠ 0 := by
-    intro hh; rw [hh] at hdeg; simp only [Hex.DensePoly.degree?_zero_getD] at hdeg; omega
-  have hP0 : toPolyℝ p ≠ 0 := fun h => hp0 (toPolyℝ_eq_zero_iff.mp h)
-  have hab : Dyadic.toReal lo < Dyadic.toReal hi := toReal_lt_toReal_iff.mpr hlt
   set M := mobiusPoly (p.natDegree) (Dyadic.toReal lo) (Dyadic.toReal hi) (toPolyℝ p) with hM
   have hV : Hex.descartesVar (Hex.mobiusTransform p ⟨lo, hi, hlt⟩) = Polynomial.signVariations M :=
     descartesVar_mobiusTransform p ⟨lo, hi, hlt⟩ hdeg
