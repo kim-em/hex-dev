@@ -30,8 +30,10 @@ Over a prefix with irrational coordinates, the roots are selected from the
 real roots of an integer *eliminant*: the polynomial obtained from `p` by
 taking resultants with the minimal polynomial of each prefix coordinate,
 which vanishes at every root of the specialization. A candidate is discarded
-when interval evaluation of the specialization excludes zero, and kept only
-after an exact zero test. `realRoots`, which computes all complex roots of
+when interval evaluation of the specialization excludes zero. Over a single
+irrational coordinate the rest are decided by a gcd over its field; over two or
+more, interval exclusion is refined until as many remain as the specialization
+has distinct real roots, counted by signed subresultants. `realRoots`, which computes all complex roots of
 the specialization, remains the fallback when an elimination degenerates.
 -/
 
@@ -310,16 +312,22 @@ def boxBounds (s : Array RAN) (p : Poly n) (prec : Int) : Rat × Rat :=
     (acc.1 + mb.1, acc.2 + mb.2)) (0, 0)
 
 /-- Sign of a polynomial of level at most `s.size` at the sample `s`: interval evaluation at
-doubling precision from 32 bits, ten times, then exact evaluation (`Sample.sign`), which also
-decides a zero. -/
-def prefixSign (s : Array RAN) (q : Poly n) : Int :=
-  go 10 32
-where
-  go : Nat → Int → Int
-    | 0, _ => Sample.sign s q
-    | fuel + 1, prec =>
-      let (lo, hi) := boxBounds s q prec
-      if decide (0 < lo) then 1 else if decide (hi < 0) then -1 else go fuel (2 * prec)
+doubling precision from 32 bits, ten times, running `tick` before each, then exact evaluation
+(`Sample.sign`), which also decides a zero. The exact evaluation is canonical arithmetic with no
+interruption point. -/
+def prefixSignM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN) (q : Poly n) :
+    m Int := do
+  let mut prec : Int := 32
+  for _ in [0:10] do
+    tick
+    let (lo, hi) := boxBounds s q prec
+    if decide (0 < lo) then return 1
+    if decide (hi < 0) then return -1
+    prec := 2 * prec
+  return Sample.sign s q
+
+/-- `prefixSignM` without interruption points. -/
+def prefixSign (s : Array RAN) (q : Poly n) : Int := Id.run (prefixSignM (pure ()) s q)
 
 /-- Generalized permanences minus variations of a sequence `a_p, …, a_0` with `a_p ≠ 0`, given
 by its signs, first entry `a_p`: over each pair of consecutive nonzero entries `a_i, a_j`
@@ -347,8 +355,8 @@ classical one; the classical signs alone give wrong counts. Since `lc(f)` is `cs
 `s`, the principal subresultant coefficients specialize to those of the specialization. The
 two leading entries are the leading coefficients of `f` and `f'`, of the sign of `cs[d]`; the
 others come from one Brown run (`pscsM`, running `tick` before each of its steps), with signs
-decided at the prefix by `prefixSign`. `prefixSign`'s exact fallback, `Sample.sign`, is
-canonical arithmetic with no interruption point. -/
+decided at the prefix by `prefixSignM`. Its exact fallback, `Sample.sign`, is canonical
+arithmetic with no interruption point. -/
 def specializationRootCountM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN)
     (p : Poly n) (cs : Array RAN) : m Nat := do
   let k := s.size
@@ -357,7 +365,7 @@ def specializationRootCountM {m : Type → Type} [Monad m] (tick : m Unit) (s : 
   let f : Poly n := MvPoly.ofTerms (p.termsList.filter fun (m, _) => m.toArray.getD k 0 ≤ d)
   let pscs ← pscsM tick (Poly.toDense k f) (Poly.toDense k (Poly.derivIn k f))
   let lc := cs[d]!.sign
-  let lower := (List.range (d - 1)).reverse.map fun j => prefixSign s (pscs.getD j 0)
+  let lower ← (List.range (d - 1)).reverse.mapM fun j => prefixSignM tick s (pscs.getD j 0)
   let classical := lc :: lc :: lower
   let signed := classical.zipIdx.map fun (a, i) => if (i * (i - 1) / 2) % 2 == 0 then a else -a
   return (permanencesMinusVariations signed).toNat
@@ -366,13 +374,14 @@ def specializationRootCountM {m : Type → Type} [Monad m] (tick : m Unit) (s : 
 def specializationRootCount (s : Array RAN) (p : Poly n) (cs : Array RAN) : Nat :=
   Id.run (specializationRootCountM (pure ()) s p cs)
 
-/-- Of the candidates `xs`, which contain every real root of the specialization `cs`, those
-that are roots: interval exclusion at doubling precision from 1024 bits, running `tick` before
-each round, until as many remain as the specialization has distinct real roots (`count`). Each
-round keeps every root, and a candidate that is not a root is excluded once the precision
-separates its value from zero, so the rounds end. Termination relies on `count` being exactly
-the number of real roots: a smaller `count` is never reached. No exact evaluation at a
-candidate is made. -/
+/-- Of the candidates `xs`, those that are roots of the specialization `cs`: interval exclusion
+at doubling precision from 1024 bits, running `tick` before each round, until at most `count`
+remain. The caller supplies distinct candidates that include every real root of `cs`, and the
+exact number `count` of its distinct real roots. Then each round keeps every root, and a
+candidate that is not a root is excluded once the precision separates its value from zero, so
+the rounds end with exactly the roots. With a `count` that is too small, or repeated
+candidates, the rounds need not end; with one that is too large, or a missing root, the result
+is not the root set. No exact evaluation at a candidate is made. -/
 def refineRootsM {m : Type → Type} [Monad m] (tick : m PUnit) (cs : Array RAN) (count : Nat)
     (xs : Array RAN) : m (Array RAN) := do
   let mut left := xs

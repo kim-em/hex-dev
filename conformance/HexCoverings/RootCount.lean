@@ -20,7 +20,9 @@ Covered properties:
   (`kahan-axis` in the HexCAD corpus) over its first irrational prefix of degrees 3 and 6:
   two candidates, two roots.
 Covered edge cases:
-- An exactly vanishing coefficient among the principal subresultant coefficients.
+- An exactly vanishing coefficient among the principal subresultant coefficients, and an odd
+  gap of vanishing coefficients.
+- A refinement round of `refineRootsM` that removes a candidate, with its tick.
 -/
 
 namespace Hex.Coverings.RootCountConformance
@@ -50,6 +52,29 @@ private def prefix2 : Array RAN := #[sqrt2, sqrt3]
 #guard specializationRootCount prefix2 cubic (specialize prefix2 cubic) == 1
 #guard (rootsOver prefix2 cubic).size == 1
 #guard (rootsOver prefix2 cubic).all (·.sign == -1)
+
+/-- `y⁴ ± x0 x1` over `(√2, √3)`: the principal subresultant coefficients of indices 2 and 1
+vanish, so the last nonzero one, of index 0, follows the derivative's leading coefficient after
+an odd gap of three. `y⁴ + √6` has no real root and `y⁴ - √6` has two. -/
+private def quarticPlus : RealFormula.Poly 3 := X 2 * X 2 * X 2 * X 2 + X 0 * X 1
+private def quarticMinus : RealFormula.Poly 3 := X 2 * X 2 * X 2 * X 2 - X 0 * X 1
+
+#guard specializationRootCount prefix2 quarticPlus (specialize prefix2 quarticPlus) == 0
+#guard (rootsOver prefix2 quarticPlus).size == 0
+#guard specializationRootCount prefix2 quarticMinus (specialize prefix2 quarticMinus) == 2
+#guard (rootsOver prefix2 quarticMinus).size == 2
+
+/-! # A refinement round -/
+
+/-- `y - 1/3` with the candidates `1/3` and `1/3 + 2⁻⁶⁰⁰`, of which one is a root: one round
+of `refineRootsM` removes the other, after one tick. -/
+private def third : RAN := RealAlgebraicNumber.ofRat (1 / 3)
+private def nearThird : RAN := RealAlgebraicNumber.ofRat (1 / 3 + 1 / 2 ^ 600)
+
+#guard
+  let (left, ticks) := (refineRootsM (modify (· + 1)) #[-third, 1] 1 #[third, nearThird]).run 0
+    |>.run
+  left == #[third] && ticks == 1
 
 /-! # Collins' `kahan-axis`, level 2 -/
 

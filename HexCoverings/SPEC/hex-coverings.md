@@ -570,11 +570,14 @@ eliminant that interval evaluation does not exclude are filtered by counting,
 not by evaluating the specialization at each candidate. The number of distinct
 real roots of the specialization (`specializationRootCountM`) is the generalized
 permanences minus variations of the signed principal subresultant coefficients
-of the factor and its derivative in `x_k` (Basu, Pollack and Roy, Theorem 4.32).
-The signs `ε` are required: the classical coefficients give wrong counts. The
-coefficients come from one ticked Brown run (`pscsM`). Their signs at the
-prefix are decided by interval evaluation and, failing that, by `Sample.sign`,
-which is canonical arithmetic with no interruption point. `refineRootsM` then
+of `f` and `∂f/∂x_k`, where `f` is the factor truncated to the specialized
+degree `d` in `x_k`, so that its leading coefficient is nonzero at the prefix
+and its coefficients specialize to the specialization's (Basu, Pollack and
+Roy, Theorem 4.32). The signs `ε` are required: the classical coefficients give
+wrong counts. The coefficients come from one ticked Brown run (`pscsM`). Their
+signs at the prefix are decided by interval evaluation, ticking before each
+round, and, failing that, by `Sample.sign`, which is canonical arithmetic with
+no interruption point. `refineRootsM` then
 doubles the precision of interval exclusion from 1024 bits, ticking before each
 round, until that many candidates remain. The lifting search is untrusted: no
 checked fact depends on which roots it finds.
