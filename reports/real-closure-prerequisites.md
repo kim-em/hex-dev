@@ -49,9 +49,9 @@ linear polynomial; `toRat?_formula` proves the former quotient result. The
 rounding fast path and degree-one arithmetic are tested, including denominator
 2^100.
 
-The forward comparison-strategy extension at the end of
-[Exact comparison strategies](../SPEC/Libraries/hex-real-algebraic.md#exact-comparison-strategies)
-is outside this attestation. Its new point/lazy/fixed-field/tower comparison
+The forward comparison strategies, now
+[future work of hex-number-field](../HexNumberField/SPEC/hex-number-field.md#comparison-strategies-future-work),
+are outside this attestation. Their new point/lazy/fixed-field/tower comparison
 algorithms and six comparator families belong to HexNumberField and
 HexNumberFieldTower implementation work. This boundary does not waive the
 implemented `realCompare`, `signField` or `RealAlgebraicPoly.roots` audit.

@@ -273,13 +273,15 @@ remain available for compatibility independently of the tag implementation.
 The [computational sign contract](../../HexNumberField/SPEC/hex-number-field.md#real-sign-and-comparison)
 adds the following proof obligations. These are extensions of the shipped
 surface, not assertions that its current phase attestations cover new APIs.
-The implementation adds the direct `HexRealRootsTheory` dependency when
-rational Sturm and Tarski correspondence is imported.
+The implementation adds the direct `HexRealRootsTheory` dependency when its
+dyadic Sturm-count and Tarski-query theorems are imported. Rational-endpoint
+Sturm correspondence is owned here as future work, not imported.
 
 | Obligation | Required statement and proof dependencies |
 | --- | --- |
 | `realCompare_eq_exact` | Under reality of both operands, the existing `realCompare_eq` and `realCompareExact_eq` give equality of the two executable orderings |
-| `realInterval_spec` | The interval `re ± 2*halfWidth` strictly encloses the selected real root, has no endpoint roots, and has Sturm count one; use the existing Mahler separation and rational/dyadic count theorems |
+| `realInterval_spec` | The interval `re ± 2*halfWidth` strictly encloses the selected real root, has no endpoint roots, and has Sturm count one; use the existing Mahler separation and the dyadic `sturmCount` theorems of `hex-real-roots-theory` |
+| Rational-endpoint Sturm evaluation (future work) | For the rational chain evaluation of the [computational contract](../../HexNumberField/SPEC/hex-number-field.md#real-isolating-intervals-and-point-comparison): agreement with real polynomial evaluation by positivity of the homogeneous denominator factor in each chain entry; agreement with `sturmVarAt` at a dyadic's rational value; and the root count in `(lower,upper]` from the half-open Sturm theorem at rational endpoints cast to `ℝ`. An upper endpoint root contributes one and a lower endpoint root zero; no root-free endpoint guard is needed |
 | `compareRat_eq`, `compareDyadic_eq` | The point algorithms return `a.realCompare (ofRat q)`; use exact evaluation and the half-open prefix root count |
 | `ofEliminant_prec` | A successful eliminant constructor retains the `isolateComplexRoots?_prec` lower bound, so its sign guard does not refine again |
 | `signDepth_spec` | At `separationDepth`, a real nonzero root of degree at least two has the strict sign of its centre; prove the height inequality and reciprocal-Cauchy/root-separation alternatives explicitly |

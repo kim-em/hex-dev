@@ -101,34 +101,6 @@ every input explicitly:
 functions. For `deg p ≤ 0` they return the empty chain, `1`, `0`,
 and `depthSlack` respectively, and no theorem reads those values.
 
-## Rational Sturm evaluation
-
-The point-comparison consumer also needs exact rational endpoints:
-
-```lean
-def sturmVarAtRat (chain : Array ZPoly) (x : Rat) : Nat
-def ZPoly.sturmCountRat (p : ZPoly) (lower upper : Rat) : Int
-```
-
-For `x=u/v`, `v>0`, compute the sign of each entry `s` by homogeneous
-integer Horner evaluation of `v^deg(s) * s(u/v)`, then count nonzero sign
-variations. Positive denominator powers preserve signs, including exact zero.
-`sturmCountRat` is the variation difference of the derivative chain at its
-two rational endpoints. It is total; the root-count theorem requires nonzero
-squarefree `p` and `lower < upper`, with the same half-open convention as the
-dyadic count. A root at `upper` is included and one at `lower` is excluded.
-
-Require companion `sturmVarAtRat_eq` identifying the result with real
-polynomial evaluation, `sturmVarAtRat_dyadic` for agreement at `x.toRat`, and
-`sturmCountRat_eq` for the root count in `(lower,upper]`. Point comparison
-builds one shared chain and uses its two variation evaluations directly;
-it need not rebuild a chain for each endpoint. Each evaluation takes one
-finite Horner walk per chain entry, with at most `deg p + 1` entries for a
-derivative chain. Computing denominator powers is bounded exponentiation in
-the entry degrees. This adds no refinement, isolation or factorization.
-Test non-dyadic rational endpoints, exact roots, and agreement with the
-dyadic counts. These primitives belong here, not in the number-field layer.
-
 ## Tarski queries
 
 The query and replay declarations are implemented in `SignedRemainderChain.lean` and
@@ -136,9 +108,21 @@ The query and replay declarations are implemented in `SignedRemainderChain.lean`
 The ordered-domain kernel is shared with the
 [ordered-field frontend](../../HexSturm/SPEC/hex-sturm.md). The companion
 proves algebraic correspondence, produced-certificate acceptance and exact
-semantic domain equivalence. The root-sum theorem is proved in the development
-`HexQuerySemantics` adapters. Publication of that semantic layer and the
-remaining Phase-4 evidence are still required.
+semantic domain equivalence. Its `TarskiReal.lean` publishes the semantic
+layer for the integer frontend below:
+
+- `ZPoly.tarskiQuery_eq`: a returned value equals `Tarski.rootSum`, the sum of
+  `sign (f(α))` over the distinct real roots `α` of `p` in the open interval
+  `(I.lower, I.upper)`.
+- `ZPoly.tarskiQuery_isSome`: the query returns a value exactly when `p ≠ 0`,
+  `p` is squarefree over `ℝ`, and neither endpoint is a root of `p`.
+- `ZPoly.tarskiQuery_sign`: when that interval contains exactly one root `α`,
+  the value is `sign (f(α))`.
+
+The `HexQuerySemantics` adapters hold regression tests only. Phase-4 evidence
+for the query is the `ZPoly.tarskiQuery` registration `runInteger` and its
+companion stages in `hexsturm_bench`, recorded in the
+[Sturm–Tarski performance report](../../reports/hex-sturm-performance.md).
 
 Preserve the following public integer/dyadic frontend for the
 [fixed-field sign consumer](../../HexNumberField/SPEC/hex-number-field.md#fixed-field-sign):
@@ -328,9 +312,10 @@ elaborator is deferred under the consumer's certificate policy.
 Conformance covers queries `-1,0,1`, several roots with cancelling signs,
 `f=0`, `f` divisible by `p`, a proper common factor, degree `f ≥ deg p`,
 constant/zero/nonsquarefree `p`, and endpoint-root rejection. Generate expected
-signed sums from python-flint's exact selected roots and signs. Benchmark chain
-construction separately from endpoint evaluation under the
-[consumer's comparison evidence contract](../../SPEC/Libraries/hex-real-algebraic.md#comparison-conformance-and-phase-4-evidence).
+signed sums from python-flint's exact selected roots and signs. Chain
+construction and endpoint evaluation are benchmarked as separate stages in
+`hexsturm_bench`; see the
+[Sturm–Tarski performance report](../../reports/hex-sturm-performance.md).
 
 ## Sturm counts
 
@@ -794,16 +779,24 @@ Write `n = deg p` and `h = log ‖p‖∞`.
 
 ## Time budgets (Phase 4 validation)
 
-Rough first guesses, to be measured against SageMath and Arb on the
-same fixtures during Phase 4:
+The budgets are for isolation of well-separated roots, one call of
+`ZPoly.isolateRealRoots?` on `∏_{k=1}^{n} (x−k)`:
 
-- Degree 10, well-separated roots: under 1 second.
-- Degree 50: under 10 seconds.
-- Degree 100: under 1 minute.
+| Degree `n` | Budget | Measured per call |
+| ---: | --- | ---: |
+| 10 | under 1 second | 1.903 ms |
+| 50 | under 10 seconds | 1.110 s |
+| 100 | under 1 minute | 24.621 s |
 
-Mignotte clusters at `a = 10⁶` may exceed these. Bench will surface
-the constants and whether the Descartes engine's node cost advantage
-holds where it should.
+The [performance report](../../reports/hex-real-roots-performance.md#spec-time-budgets)
+records these single-rung `runIsolateWellSep` measurements at commit
+`49cf630a3c21`; the degree-100 value is one point measurement, not a scaling
+verdict. Absolute times are observations on the measuring host. No external
+isolation timing comparison has been run: the SageMath and python-flint
+real-root comparators are informational and are not wired into the bench, so
+the report records no comparator ratios. Its Descartes-versus-Sturm compare
+group covers the engine comparison. Mignotte clusters at `a = 10⁶` may exceed
+these budgets.
 
 ## References
 

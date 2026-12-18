@@ -619,15 +619,6 @@ nonconstant terminal gcds. `TarskiSigns.lean` turns that comparison into finite 
 endpoint sign-array equality and extracts the checked variation value.
 These algebraic proofs do not assume the signed-remainder/root-sum theorem.
 
-First extend endpoint evaluation to the computational owner's
-`sturmVarAtRat`. Prove `sturmVarAtRat_eq` by positivity of the homogeneous
-denominator factor in each chain entry, `sturmVarAtRat_dyadic` by equality
-of exact signs at a dyadic's rational value, and `sturmCountRat_eq` by the
-existing half-open Sturm theorem at rational endpoints cast to `ℝ`.
-An upper endpoint root contributes one; a lower endpoint root contributes
-zero. This rational-count extension does not require the root-free guards
-of the separate Tarski-query API.
-
 The [Tarski-query primitive](../../HexRealRoots/SPEC/hex-real-roots.md#tarski-queries)
 uses the general signed-remainder/Cauchy-index semantics proved in the
 companion semantic modules. Its contract requires

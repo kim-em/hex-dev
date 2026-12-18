@@ -7,9 +7,9 @@ for that surface. The [historical report](hex-real-algebraic-performance-history
 preserves the original declarations, failures, measurements and source-scoped
 investigations verbatim. Final attestation requires local checks and green CI.
 
-The forward comparison-strategy extension at the end of the shared SPEC's
-[Exact comparison strategies](../SPEC/Libraries/hex-real-algebraic.md#exact-comparison-strategies)
-is excluded. Its new Tarski/approximation algorithms and six comparator
+The forward comparison strategies, now
+[future work of hex-number-field](../HexNumberField/SPEC/hex-number-field.md#comparison-strategies-future-work),
+are excluded. Their new Tarski/approximation algorithms and six comparator
 families are not implemented obligations of the shipped owners. The implemented
 `realCompare`, `signField` and `RealAlgebraicPoly.roots` remain in scope.
 

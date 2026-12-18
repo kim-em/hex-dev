@@ -45,9 +45,10 @@ def p : ZPoly := DensePoly.ofCoeffs #[-2, 0, 0, 0, 1]
 The query uses the shared `SignedRemainderChain` kernel, also available with generic
 endpoint sign operations and noncanonical coefficient representations. Produced-chain
 and certificate acceptance and exact semantic domain equivalence are proved in
-the companion. The Sturm–Tarski root-sum theorem is proved in the monorepo’s
-development adapters, outside the published package. Its publication and the
-remaining query performance evidence are specified in the SPEC.
+the companion, which also publishes the Sturm–Tarski root-sum theorem
+`Hex.ZPoly.tarskiQuery_eq`, the exact domain `tarskiQuery_isSome` and the
+single-root sign `tarskiQuery_sign`. The SPEC links the query's performance
+evidence.
 
 `TarskiCertificate.Domain.replay?` validates supplied endpoint and squarefree
 chain evidence once. `checkHit` reuses that evidence after exact context,

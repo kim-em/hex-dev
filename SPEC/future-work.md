@@ -1170,6 +1170,67 @@ The new real-root API explicitly sorts with `realCompare`.
 This library provides exact real values for later sign determination and
 algebraic sample points without depending on a quantifier-elimination tactic.
 
+Array comparison of `RealAlgebraicNumber` is further work owned by
+hex-real-algebraic. Specification sketch:
+
+`RealAlgebraicNumber`'s `Ord`, `min`, and `max` keep the conventions of
+[hex-real-algebraic](Libraries/hex-real-algebraic.md#order-and-core-instances).
+Provide `sort : Array RealAlgebraicNumber → Array RealAlgebraicNumber` as a
+stable mergesort: `sort_perm` preserves all entries and multiplicities, and
+`sort_sorted` states nondecreasing reference order. Equal keys are equal
+canonical values, so there is no additional observable stability obligation
+on this untagged carrier; tagged callers may retain indices if needed. Its
+comparison count is at most
+`r * ceilLog2 (max 1 r)` for `r` entries; each call has the canonical bound.
+Use Lean's array `min?` and `max?` with these scalar instances, returning
+`none` on empty input and the first extremum on ties, with
+`min?_eq`/`max?_eq` equating them to folds of the reference binary operations.
+They use at most `r-1` comparisons. Lean's existing `Ord (Array α)` is
+lexicographic: require `compareArray_eq` identifying its result with
+`Array.compareLex` applied to the underlying `realCompare` reference. It
+uses at most `min r s` element comparisons for lengths `r,s`, followed by
+the length comparison if the common prefix is equal. Reuse that instance;
+sorting an array and comparing two arrays are separate operations.
+
+For values supplied with indices into one certified strictly increasing
+real-root array, compare indices instead. Require `compareIndex_eq` against
+`realCompare`, using the value-sortedness and distinctness witnesses. The
+existing `ZPoly.realAlgebraicRoots` supplies such an array by exact sorting.
+
+Raw `ZPoly.algebraicRoots` indices do not have this guarantee across different
+minimal polynomials: its `rootLe` sort uses canonical centres, as documented
+in the hex-real-algebraic proof inventory. Reuse that order without an additional sort
+only when the real entries share one minimal polynomial. Require the new
+`rootLe_real` bridge, proving centre order agrees with real order under this
+same-polynomial hypothesis and the stored separation bound. For a general
+reducible input, build the exact-sorted `realAlgebraicRoots` view once and
+retain its indices, charging that initial sort. Neither a shared enclosing
+polynomial nor raw array indices alone license the shortcut. General input
+arrays preserve duplicates and never order values by polynomial coefficients
+or unrelated centres.
+
+Companion obligations: `sort_perm` and `sort_sorted` identify the sort with
+a permutation in nondecreasing `realCompare` order; on canonical values equal
+comparison keys are equal values, so an untagged array needs no separate
+stability theorem. `min?_eq` and `max?_eq` identify Lean's array extrema with
+folds of the reference scalar operations, including empty arrays.
+`compareArray_eq` identifies the existing array `Ord` with lexicographic
+`realCompare` after projecting to canonical algebraic numbers.
+`compareIndex_eq` requires indices into a certified strictly increasing array
+of distinct real values; use the existing `realAlgebraicRoots_sorted` and
+`realAlgebraicRoots_nodup` for the exact-sorted root view. Reusing raw
+`algebraicRoots` order needs the number-field `rootLe_real` bridge, which is
+future work of the
+[number-field companion](../HexNumberFieldTheory/SPEC/hex-number-field-theory.md#real-comparison-correspondence);
+`algebraicRoots_sorted` concerns stored centre keys and gives no value order
+across different factors. The initial exact sort for a general reducible
+polynomial is part of the computational cost.
+
+Evidence: conformance uses shuffled real-root arrays, unrelated values and
+duplicates, empty and singleton arrays, and first-on-tie extrema; sort
+fixtures check permutation and ties. Benchmarks compare index reuse with the
+generic sort, measuring common-minimal-polynomial index reuse separately.
+
 ### Real closures of ordered fields
 
 This family extends exact real computation to the real closure of
