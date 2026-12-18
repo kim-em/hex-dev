@@ -303,8 +303,9 @@ shared recurrence helpers can move downward without creating an import cycle.
 
 Require `tarskiQuery_eq` for the displayed signed sum and `tarskiQuery_isSome`
 for exactly the guarded domain. When the query returns a value and `I`
-contains one root `α`, derive `tarskiQuery_sign`, equating the query to `sign (f(α))`. In the number-field
-companion this composes into `signTarski_eq` against `realCompare`; the
+contains one root `α`, derive `tarskiQuery_sign`, equating the query to `sign (f(α))`. The planned
+number-field `signTarski_eq`, future work of that companion, composes this
+against `realCompare`; the
 root library itself never imports algebraic-number semantics. The theorem
 and the literal checker are required delivery, while a user-facing comparison
 elaborator is deferred under the consumer's certificate policy.

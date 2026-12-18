@@ -483,8 +483,10 @@ termination argument.
 `compareRat_eq` (`HexRealAlgebraicTheory/Rational.lean`) states
 `a.compareRat q = compare a (ofRat q)`. A rational `a` compares as a rational.
 Otherwise the stored isolation is probed, then refined along a precision
-schedule capped at `cap = separationPrec (p * lin) + 1` (at most
-`(cap - start).toNat + 1` targets) until its interval excludes `q`; if a
+schedule capped at `cap = separationPrec (p * lin) + 1`, where `lin` is the
+primitive integer linear factor of `q`, starting from
+`start = max 1 (stored square precision)` (at most `(cap - start).toNat + 1`
+targets) until its interval excludes `q`; if a
 checked refinement fails or the schedule ends first, it executes the exact
 comparison `compare a (ofRat q)`. It does not use the
 number-field Sturm-count point comparison, which is future work.
@@ -493,7 +495,8 @@ number-field Sturm-count point comparison, which is future work.
 A rational coordinate returns the sign of its constant directly. Otherwise
 certified early probes run in turn, the stored enclosure first and then a
 32-bit `PolyQuot.approx`; only if both are inconclusive does the guarded
-`PolyQuot.approx` evaluator run at output precision `evalDisambiguationLimit E 1`. For a real generator, the number-field
+`PolyQuot.approx` evaluator run at output precision `evalDisambiguationLimit E 1`,
+where `E` is the evaluation eliminant of the selected coordinate. For a real generator, the number-field
 companion proves `signApprox?_isSome` and `signApprox_eq :
 orderOfSign (signApprox f) = A(f).realCompare 0`, where `A(f)` is
 `QAdjoin.toAlgebraicNumber f`.

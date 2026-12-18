@@ -55,7 +55,8 @@ future work of [hex-number-field](../HexNumberField/SPEC/hex-number-field.md#com
 and [real-algebraic arrays](../SPEC/future-work.md#ordered-real-algebraic-numbers),
 are outside this attestation. Their new point/lazy/fixed-field/tower comparison
 algorithms and six comparator families belong to HexNumberField and
-HexNumberFieldTower implementation work. This boundary does not waive the
+HexNumberFieldTower implementation work, and the array family to
+HexRealAlgebraic future work. This boundary does not waive the
 implemented `realCompare`, `signField` or `RealAlgebraicPoly.roots` audit.
 
 ## Performance readiness and supported limits
