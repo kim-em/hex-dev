@@ -110,7 +110,12 @@ more than 4096 bits (`polynomial coefficient bits`), and a closed rational
 coefficient any of whose intermediate numerators or denominators could, from its
 syntax, have more than 262144 bits (`coefficient bits`, the default limit and
 report of the real-coefficient handler's coefficient-bit guard), are declined by
-name before they are computed. The last bound runs over the whole goal before
+name before they are computed. When the first bound declines a closed subterm,
+one with no free variable, while it is reflected, `norm_num` is tried on the
+innermost such subterm: if it computes the value, the comparison or endpoint is
+left to the parser or to the endpoint's `norm_num` evaluation, which compute it
+under the last bound, and otherwise the decline stands. The bound on the
+difference of a comparison's two reflected sides is not retried. The last bound runs over the whole goal before
 any coefficient is parsed or offered to a handler, and again before `norm_num`
 evaluates a coefficient, so a decline ends `rcf` and no handler evaluates the
 coefficient instead. For each reached subterm it bounds the base-2 exponents of
