@@ -20,9 +20,8 @@ records default to none. Over a compatible realized target base, the
 nested exporter succeeds exactly when every owner's claims hold
 (`Tower.Live.Nested.export?_isSome`, `exportReconciled?_isSome`). For a registered constant the caller supplies its real value,
 containment, relative transcendence and accessibility of its sign search.
-Transport of the full live dependency DAG and the ordinary-kernel replay route (`Replay.check_sound`,
-`Replay.checks` and the kernel-replay assembly paragraphs below) are listed, with what closes
-them, in [`reports/deferrals/HexRealClosureTheory.md`](../../reports/deferrals/HexRealClosureTheory.md).
+The ordinary-kernel replay route (`Replay.check_sound`, `Replay.checks` and the
+kernel-replay assembly paragraphs below) is listed, with what closes it, in [`reports/deferrals/HexRealClosureTheory.md`](../../reports/deferrals/HexRealClosureTheory.md).
 Publication into a split companion
 requires target, dependency and managed-path integration separately.
 
@@ -286,29 +285,42 @@ with checked scalar inversion. A linear remainder `r` with nonzero constant
 pseudo-remainder `c` of `bⁿ·p = Q·r + c` gives `(−Q)·q ≡ c (mod p)` and inverse
 `−Q(α)/c`. The returned value times the original is one.
 
-`Context.transport_sound` quantifies over the full finite live context DAG,
-not just the inverted element. Re-encode `α` using derivatives of **h**,
-retaining joint selection evidence with the old descriptor. Transport every
-live representative, downstream defining polynomial, selected root, interval,
-sign, domain guard and cache claim in predecessor order. Required diagrams
-commute with denotation, and embeddings preserve equality and strict order.
-Prove identity/composition of transport extensionally. Bind evidence to full
-context versions and literal operands; a hash or a copied derivative vector
-is not evidence. Persistent refinements return the new immutable context together with all
-requested transports; old contexts remain valid. Prove denotation preservation for dependent
-polynomials, endpoints, re-encoded roots and live values, as well as identity
-and composition of the transport maps. A stale literal binding remains
-invalid even for an operand whose serialization did not change. Old handles cannot be used in
-new contexts without transport. Pure local inversion and a persisted split
-must give equal quotient values.
+The persisted split is `Tower.Split.build?` (not the one-root
+`Expression.split?` of the rational `Expression` API). It re-encodes `α` with
+derivatives of **h** on the same interval, retaining joint selection evidence
+with the old descriptor; a copied derivative vector is not evidence. It
+rebuilds the caller-supplied later suffix and transports the submitted
+`Live.Frame` of values, polynomials and root descriptors. Old contexts remain
+valid. `Split.build?_success` proves that a split succeeds under a real-closed
+model for an operand nonzero at the selected root whose cofactor
+`Split.cofactor` has smaller degree than the defining polynomial.
+`Split.build?_spec` proves that the new head is that
+cofactor, of positive and strictly smaller degree, and that every submitted
+value, polynomial and selected root keeps its interpretation.
+`Split.model` is an `Inclusion.Model` of `Split.inclusion`, so
+`Inclusion.Model.value`, `polynomial`, `sign`, `equal` and `compare` preserve
+every value and polynomial of the old final context, submitted or not.
+`Split.inv_equal` and `Split.value_inv` prove that pure local inversion and the
+persisted split give equal values. Identity and composition of transport are
+`Inclusion.identity_value`, `Inclusion.comp_value` and
+`Live.Frame.transport?_comp`.
 
-For a submitted live frame, `Context.transport?_success` and
-`Context.transport?_sound` give this for a `Conversion.Model` into a real
-closed ordered field: transport succeeds, the interpreted values,
-interpreted polynomials and selected roots of the transported frame equal
-those of the submitted frame in order, and the conversion preserves native
-comparison of every pair of source values. Discovery and transport of the
-full live DAG, with identity and composition of that transport, remain.
+The transport covers the supplied suffix and the submitted frame. A context
+records only its predecessors, so a tower built on the split level outside
+that suffix is not rebuilt and needs its own split, and a descriptor outside
+the frame is not revalidated. Cached evidence (sign facts, sample claims, guard
+lists, certificates) is not carried. Evidence binds full context versions and
+literal operands: a packet bound to another signature is rejected
+(`Context.read_stale`), even when its serialized operand is unchanged, and new
+evidence is recomputed in the new context. The persisted split is available but
+unconsumed: inversion uses the local split.
+
+For a submitted live frame along any conversion, `Context.transport?_success`
+and `Context.transport?_sound` give the same preservation for a
+`Conversion.Model` into a real closed ordered field: transport succeeds, the
+interpreted values, interpreted polynomials and selected roots of the
+transported frame equal those of the submitted frame in order, and the
+conversion preserves native comparison of every pair of source values.
 
 `Tower.Inclusion.Model` interprets the actual native inclusion; its target is
 the conversion model with the checked target ownership. It preserves original

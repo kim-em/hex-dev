@@ -8,16 +8,19 @@ module
 public import HexRealClosure.TowerRefinement
 public import HexRealClosure.TowerCatalog
 public import HexRealClosure.TowerOrder
+public import HexRealClosure.TowerSplit
 public meta import HexRealClosure.TowerRefinement
 public meta import HexRealClosure.TowerCatalog
 public meta import HexRealClosure.TowerOrder
+public meta import HexRealClosure.TowerSplit
 
 /-!
 # Tower refinement conformance checks
 
 Checks `Context.refine`, which replaces a reducible non-monic defining polynomial by a factor, over
 the algebraic predecessor `ℚ(√2)` and over `ℚ`, together with transport of values, polynomials and
-a later root.
+a later root, and `Split.build?`, which persists the split of `(X² - 2)(X² - 3)` at `√2` when
+inverting `X² - 3`.
 
 - **Oracle:** none (expected values are hand-determined root equations, inverses and order, and
   round-trips of values written by the code under test)
@@ -31,6 +34,8 @@ a later root.
   - `later?`
   - `polynomial`
   - `pack`
+  - `Split.build?`
+  - `Split.inclusion`
 - **Covered properties:**
   - refinement changes the signature and transports the root `β = √√2` to the refined generator,
     preserving `β² = √2`, inverses, a noncanonical one, zero and `β < 3`
@@ -39,11 +44,16 @@ a later root.
   - a later root over the refined context is rebound to the refined signature, keeps its equation
     and inverse, and its stale descriptor is rejected
   - over `ℚ`, refinement to the fractional factor `(X² - 2)/2` keeps an unreduced `x⁷`
+  - the split re-encodes `√2` by `X² - 2`, rebuilds the downstream root `√√2`, transports the
+    submitted values, polynomial and root with their equations and order, maps an unsubmitted
+    old inverse and the operand's inverse through `Split.inclusion`, keeps the old context valid,
+    and rejects an old packet and a stale descriptor binding in the new context
   - `Refinement.mk` and `Later.mk` are not accessible
 - **Covered edge cases:**
   - a non-monic reducible defining polynomial `3(Y² - √2)(Y - 3)`
   - a fractional non-monic factor
   - an element that is zero at the root but not as a polynomial
+  - a split operand with constant gcd, and one vanishing at the root, both return `none`
 -/
 
 namespace Hex.RealClosure.Tower.RefinementTests
@@ -158,7 +168,74 @@ private def baseSample : Option (Array Bool) :=
 #guard_msgs in
 #eval baseSample
 
-#check_failure Refinement.mk
+#check_failure Tower.Refinement.mk
 #check_failure Later.mk
+
+/-- Persist the split of `(X² - 2)(X² - 3)` at `√2` when inverting `X² - 3`,
+with the downstream root `γ = √√2` and a submitted frame containing `γ`, `α`,
+`Z² - γ` and the root `√γ`. -/
+private def splitSample : Option (Array Bool) :=
+  let base := Context.base (BaseContext.rational registry)
+  let two : base.Value := 1 + 1
+  let three : base.Value := two + 1
+  let x : DensePoly base.Value := DensePoly.ofCoeffs #[0, 1]
+  let raw₁ : RawDescriptor base.Value Signature :=
+    { context := base.signature,
+      head := (x * x - DensePoly.C two) * (x * x - DensePoly.C three),
+      lower := .finite 1, upper := .finite (three / two), indices := [], signs := [] }
+  (Descriptor.validate base.sign base.signature raw₁).bind fun d₁ =>
+  let first := base.adjoin d₁
+  let alpha := first.generator
+  let raw₂ : RawDescriptor first.context.Value Signature :=
+    { context := first.context.signature, head := DensePoly.ofCoeffs #[-alpha, 0, 1],
+      lower := .finite 1, upper := .finite (1 + 1), indices := [1], signs := [1] }
+  (Descriptor.validate first.context.sign first.context.signature raw₂).bind fun d₂ =>
+  let second := first.context.adjoin d₂
+  let gamma := second.generator
+  let raw₃ : RawDescriptor second.context.Value Signature :=
+    { context := second.context.signature, head := DensePoly.ofCoeffs #[-gamma, 0, 1],
+      lower := .finite 1, upper := .finite (1 + 1), indices := [1], signs := [1] }
+  (Descriptor.validate second.context.sign second.context.signature raw₃).bind fun d₃ =>
+  let empty : Suffix base := .nil
+  let later : Suffix first.context := .root d₂ .nil
+  let old := second.context
+  let oldAlpha := second.embed alpha
+  let operand := oldAlpha * oldAlpha - second.embed (first.embed three)
+  let unsubmitted := (gamma - second.embed (first.embed three))⁻¹
+  let frame : Live.Frame old :=
+    { values := [gamma, oldAlpha], polynomials := [DensePoly.ofCoeffs #[-gamma, 0, 1]],
+      descriptors := [d₃] }
+  let q := x * x - DensePoly.C three
+  let constant := x - DensePoly.C three
+  (Split.build? empty d₁ later q frame).bind fun split =>
+  match split.frame.values, split.frame.descriptors with
+  | [movedGamma, movedAlpha], [movedRoot] =>
+    let next := split.rebuilt.result.context
+    let map := split.inclusion.value
+    let fourth := next.adjoin movedRoot
+    let stale := { movedRoot.raw with context := old.signature }
+    some #[
+      decide (split.head.natDegree = 2), decide (d₁.raw.head.natDegree = 4),
+      decide (split.encoding.target.raw.head.natDegree = 2),
+      decide (old.signature ≠ next.signature),
+      next.equal movedAlpha (map oldAlpha), next.equal movedGamma (map gamma),
+      next.equal (movedAlpha * movedAlpha) (map (second.embed (first.embed two))),
+      next.equal (movedGamma * movedGamma) movedAlpha,
+      decide (next.compare movedGamma 1 = .gt),
+      decide (next.compare movedAlpha (map (second.embed (first.embed (three / two)))) = .lt),
+      fourth.context.equal (fourth.generator * fourth.generator) (fourth.embed movedGamma),
+      next.equal (map unsubmitted * (movedGamma - map (second.embed (first.embed three)))) 1,
+      next.equal (map operand⁻¹) (map operand)⁻¹,
+      next.equal (map operand⁻¹ * map operand) 1,
+      old.equal (gamma * gamma) oldAlpha, old.equal (operand * operand⁻¹) 1,
+      (old.read (old.write gamma)).toOption.isSome,
+      (next.read (old.write gamma)).toOption.isNone,
+      (next.read (next.write movedGamma)).toOption.isSome,
+      (Descriptor.validate next.sign next.signature stale).isNone,
+      (Split.build? empty d₁ later constant frame).isNone,
+      (Split.build? empty d₁ later (x * x - DensePoly.C two) frame).isNone]
+  | _, _ => none
+
+#guard splitSample == some (Array.replicate 22 true)
 
 end Hex.RealClosure.Tower.RefinementTests
