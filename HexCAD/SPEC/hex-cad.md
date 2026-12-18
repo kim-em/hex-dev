@@ -304,9 +304,11 @@ goal may hold under it. The elimination and
 export run compiled (HexCoverings and HexCAD are precompiled), the compiled
 checker vets the certificate before it is quoted, and the kernel evaluates
 `checkQE`. The compiled check is `checkQEM`, a copy of `checkQE` with a tick at
-every cover, node, chain point, projection member and resultant. The kernel
-evaluates `checkQE` independently, so the compiled check only decides whether a
-certificate is rejected early. A free cell at whose sample
+every cover, node, chain point, projection member and resultant. At `Id` with
+the no-op tick it equals `checkQE` (`checkQEM_id`). The tactic runs it in `EIO`,
+where a tick either returns or throws (cancellation, heartbeats), so when the
+compiled check returns `false` the kernel's `checkQE` is `false` too. A proof
+still has the kernel evaluate `checkQE` itself. A free cell at whose sample
 the stated answer differs from the run's answer shows that the stated answer
 is wrong, so a false goal, a goal false at some parameter value, or a wrong
 answer is reported by name, separately from a certificate the checker

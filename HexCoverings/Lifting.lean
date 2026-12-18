@@ -157,6 +157,50 @@ def signM {m : Type → Type} [Monad m] (tick : m PUnit) (s : Array RAN) (p : Po
       tick
       return v.sign
 
+theorem monoRANM_id (s : Array RAN) (m' : Mono n) :
+    Id.run (monoRANM (pure ()) s m') = monoRAN s m' := by
+  unfold monoRANM monoRAN
+  rw [List.idRun_foldlM]
+  rfl
+
+theorem evalM_id (s : Array RAN) (p : Poly n) : Id.run (evalM (pure ()) s p) = eval s p := by
+  unfold evalM eval
+  generalize toRats? s = o
+  rcases o with _ | q
+  · have h : Id.run (p.termsList.foldlM (fun acc (m', c) => do
+          let v ← monoRANM (pure ()) s m'
+          pure ()
+          let t := (c : RAN) * v
+          pure ()
+          return acc + t) 0) =
+        p.termsList.foldl (fun acc (m, c) => acc + (c : RAN) * monoRAN s m) 0 := by
+      rw [List.idRun_foldlM]
+      refine congrArg (fun f => List.foldl f 0 p.termsList) (funext fun acc => funext fun mc => ?_)
+      obtain ⟨m', c⟩ := mc
+      simp only [Id.run_bind, Id.run_pure, monoRANM_id]
+    generalize irrational s = l
+    rcases l with _ | ⟨i, _ | ⟨j, l⟩⟩
+    · simp only; exact h
+    · simp only [Id.run_bind, Id.run_pure]
+    · simp only; exact h
+  · simp only [Id.run_pure]
+
+theorem signM_id (s : Array RAN) (p : Poly n) : Id.run (signM (pure ()) s p) = sign s p := by
+  unfold signM sign
+  generalize toRats? s = o
+  rcases o with _ | q
+  · have h : Id.run (do
+          let v ← evalM (pure ()) s p
+          pure ()
+          return v.sign) = (eval s p).sign := by
+      simp only [Id.run_bind, Id.run_pure, evalM_id]
+    generalize irrational s = l
+    rcases l with _ | ⟨i, _ | ⟨j, l⟩⟩
+    · simp only; exact h
+    · simp only [Id.run_bind, Id.run_pure]
+    · simp only; exact h
+  · simp only [Id.run_pure]
+
 end Sample
 
 /-- The specialization of a polynomial at a prefix, as coefficients in the
@@ -168,6 +212,10 @@ def specialize (s : Array RAN) (p : Poly n) : Array RAN :=
 def specializeM {m : Type → Type} [Monad m] (tick : m PUnit) (s : Array RAN) (p : Poly n) :
     m (Array RAN) :=
   (Poly.coeffsIn s.size p).mapM (Sample.evalM tick s)
+
+theorem specializeM_id (s : Array RAN) (p : Poly n) :
+    Id.run (specializeM (pure ()) s p) = specialize s p := by
+  simp only [specializeM, specialize, Array.idRun_mapM, Sample.evalM_id]
 
 /-- Whether every specialized coefficient is zero. -/
 def nullified (s : Array RAN) (p : Poly n) : Bool :=
