@@ -1235,7 +1235,7 @@ example : ∀ x : ℝ, (x ^ 2 - 2) ^ 8 + (x - 1) ^ 6 + 1 > 0 := by rcf
 
 -- A false conjunct is the error, by its position.
 /--
-error: rcf: conjunct 2 of 3 is not proved:
+error: rcf: conjunct 2 of 3 is false, so the goal is false:
   ∀ (x : ℝ), x ^ 2 > 0
 rcf: the goal is false, so no further method was tried.
   univariate  the universal sentence is false on the root cell isolated in (-2, 2]
@@ -1253,7 +1253,7 @@ example : ∀ x : ℝ, x ^ 2 + 1 > 0 ∧ ∃ y : ℝ, y * y < x := by rcf
 
 -- A failing conjunct of a nested block is named with the binders of both blocks.
 /--
-error: rcf: conjunct 3 of 3 is not proved:
+error: rcf: conjunct 3 of 3 is false, so the goal is false:
   ∀ (x y : ℝ), y ^ 2 > 0
 rcf: the goal is false, so no further method was tried.
   psatz          no Positivstellensatz certificate within the search budget
@@ -1261,6 +1261,21 @@ rcf: the goal is false, so no further method was tried.
 -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + 1 > 0 ∧ ∀ y : ℝ, (x - y) ^ 2 ≥ 0 ∧ y ^ 2 > 0 := by rcf
+
+-- With a hypothesis, a conjunct's false verdict does not decide it, and the head says so.
+/--
+error: rcf: conjunct 2 of 2 is not proved:
+  ∀ (x : ℝ), x ^ 2 > a
+rcf: no method proved the goal.
+  psatz          no Positivstellensatz certificate within the search budget
+  virtual_subst  the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
+  nra            the goal is false; the search found a counterexample: a = 1, x = 0
+  cad            the goal is false for some value of the parameters
+  univariate     not applicable: the goal mentions 1 real variable(s) of the local context
+The goal may be false: nra reports a false verdict under the hypotheses it reads. With hypotheses or hints, `rcf` does not take one method's false verdict as final.
+-/
+#guard_msgs in
+example (a : ℝ) (_h : a > 0) : ∀ x : ℝ, x ^ 2 + a > 0 ∧ x ^ 2 > a := by rcf
 
 /-- The conjuncts see the local context. -/
 example (a : ℝ) (h : a > 0) : ∀ x : ℝ, x ^ 2 + a > 0 ∧ a * x ^ 2 ≥ 0 := by rcf

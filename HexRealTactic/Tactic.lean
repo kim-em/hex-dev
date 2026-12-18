@@ -945,8 +945,8 @@ failure restores the state before the split. Under a nonzero `maxHeartbeats` the
 one budget, counted from the start of the split: each is dispatched with what the earlier ones
 left in place of the whole limit, so no conjunct starts once the limit is spent, and no attempt
 on a conjunct runs longer than what remained when the conjunct started, in the elaborator or
-in a kernel check of an auxiliary declaration. Under `maxHeartbeats 0`, each conjunct is dispatched as an unsplit goal is. The
-other goals are kept. -/
+in a kernel check of an auxiliary declaration. Under `maxHeartbeats 0`, each conjunct is
+dispatched as an unsplit goal is. The other goals are kept. -/
 def splitDispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
     TacticM Bool := do
   let limit := (← readThe Core.Context).maxHeartbeats
@@ -986,8 +986,19 @@ def splitDispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
         withOptions (maxHeartbeats.set · (max 1 (left / 1000))) <|
           withTheReader Core.Context (fun c => { c with maxHeartbeats := left })
             (withCurrHeartbeats run))
-      fun e => do fail m!"rcf: conjunct {i + 1} of {n} is not proved:{← statement}\n\
-        {e.toMessageData}"
+      fun e => do
+        -- The head names how the conjunct's own report below ends: a false verdict that ended
+        -- its dispatch, heartbeat exhaustion, or a fixed limit.
+        let report ← (← addMessageContext e.toMessageData).toString
+        let head := (report.splitOn "\n").headD ""
+        let how := if report.startsWith "rcf: the goal is false" then
+            "is false, so the goal is false"
+          else if (head.splitOn "ran out of heartbeats").length > 1 then
+            "is not proved: it ran out of heartbeats"
+          else if (report.splitOn "(fixed limit)").length > 1 then
+            "is not proved: it reached a fixed limit"
+          else "is not proved"
+        fail m!"rcf: conjunct {i + 1} of {n} {how}:{← statement}\n{e.toMessageData}"
   goal.assign proof
   setGoals rest
   return true
