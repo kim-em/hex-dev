@@ -64,20 +64,6 @@ theorem nonempty_delineation_of [Nonempty S] (hS : IsPreconnected S)
     obtain ⟨i, ⟨hi, hMi⟩, rfl⟩ := hp
     exact ⟨i, funext fun x ↦ by simp only [hMi, ite_true]; exact (hfib hi x).symm⟩
 
-theorem subMembers_single {q : ℕ} {f : KPoly} (hf : fam[q]? = some f) :
-    subMembers k fam (· = q) = ([f].map (member k)).toFinset := by
-  classical
-  have hq : q < fam.length := (List.getElem?_eq_some_iff.1 hf).1
-  have hget : fam.getD q [] = f := by simp [List.getD_eq_getElem?_getD, hf]
-  ext p
-  simp only [subMembers, List.mem_toFinset, List.mem_map, List.mem_filter, List.mem_range,
-    decide_eq_true_eq, List.mem_singleton]
-  constructor
-  · rintro ⟨i, ⟨-, rfl⟩, rfl⟩
-    exact ⟨f, rfl, by rw [hget]⟩
-  · rintro ⟨g, rfl, rfl⟩
-    exact ⟨q, ⟨hq, rfl⟩, by rw [hget]⟩
-
 theorem subMembers_pair {q d : ℕ} {f g : KPoly} (hf : fam[q]? = some f) (hg : fam[d]? = some g) :
     subMembers k fam (fun i ↦ i = q ∨ i = d) = ([f, g].map (member k)).toFinset := by
   classical

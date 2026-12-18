@@ -24,13 +24,10 @@ out coordinate `0`. So no reversal of coordinates is needed: singling out the la
 with `MvPolynomial.finSuccEquiv' A (Fin.last n)` keeps the base coordinates in Hex order, and a
 point of the cylinder over `S` sits in `ℝ^(n + 1)` as `Fin.snoc x t`.
 
-* `HexCoveringsTheory.append_eq_snoc`: Hex's `append` is `Fin.snoc`.
 * `HexCoveringsTheory.recursiveMap_toUnivariate`: the executable recursive view at any
   variable `i` agrees with `MvPolynomial.finSuccEquiv' R i`.
 * `HexCoveringsTheory.eval_map_finSuccEquiv'_last`: evaluating the fibre of
   `finSuccEquiv' A (Fin.last n) f` over `x` at `t` is evaluating `f` at `Fin.snoc x t`.
-* `HexCoveringsTheory.eval_map_recursiveMap`: the same for a Hex integer polynomial and its
-  recursive view.
 -/
 
 @[expose] public section
@@ -42,13 +39,6 @@ open scoped HexMvPolyTheory
 namespace HexCoveringsTheory
 
 variable {n : ℕ}
-
-/-- Hex's `append` is `Fin.snoc`. -/
-theorem append_eq_snoc (ρ : Fin n → ℝ) (x : ℝ) : Hex.RealFormula.append ρ x = Fin.snoc ρ x := by
-  funext i
-  refine Fin.lastCases ?_ (fun j ↦ ?_) i
-  · simp [Hex.RealFormula.append]
-  · simp [Hex.RealFormula.append, Fin.snoc_castSucc]
 
 section Coefficients
 
@@ -133,14 +123,5 @@ theorem eval_map_finSuccEquiv'_last {A : Type*} [CommRing A] (φ : A →+* ℝ) 
     ((MvPolynomial.finSuccEquiv' A (Fin.last n) f).map (MvPolynomial.eval₂Hom φ x)).eval t =
       MvPolynomial.eval₂ φ (Fin.snoc x t) f := by
   rw [MvPolynomial.polynomial_eval_map_finSuccEquiv', Fin.insertNth_last']
-
-/-- The fibre over `x` of the recursive view of a Hex integer polynomial at its last variable
-evaluates at `t` to the polynomial at `Fin.snoc x t`. -/
-theorem eval_map_recursiveMap (p : Hex.RealFormula.Poly (n + 1)) (x : Fin n → ℝ) (t : ℝ) :
-    ((recursiveMap (cmp' := Mono.lex) (toUnivariate (Fin.last n) Mono.lex p)).map
-        (MvPolynomial.eval₂Hom (Int.castRingHom ℝ) x)).eval t =
-      p.eval (Fin.snoc x t) := by
-  rw [recursiveMap_toUnivariate, eval_map_finSuccEquiv'_last, Hex.RealFormula.Poly.eval,
-    eval₂_toMvPolynomial]
 
 end HexCoveringsTheory
