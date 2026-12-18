@@ -1,6 +1,6 @@
 # Grouped bit-sliced reduction of sparse F2 frames
 
-Sparse F2 frames with at least 32 nonempty targets reduce their targets by the
+Sparse F2 frames with at least four nonempty targets reduce their targets by the
 known reducers in jobs of up to 512 consecutive targets
 (`HexGroebner/ffi/matrix_group.h`), following msolve's GF(2) linear algebra
 (`src/neogb/la_gf2.c`). A job stores one bit per target in each column's cell of
