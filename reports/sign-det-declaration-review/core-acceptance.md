@@ -11,18 +11,16 @@ the real-closure family.
 
 The individual source assessments indexed in the [review README](README.md)
 cover every handwritten core declaration. The
-[core declaration-use capture](core-use/README.md), bound to main commit
-`5b4e41d98b41b5d6e3fc704810be665598c07bc7`, checks them against a scoped kernel
-capture: 759 handwritten declarations, 98 structure fields and 46 private
-helpers in 58 core modules, each private helper on a path to a handwritten
-public interface. It records an individual retain or remove decision for each
-of the 167 public declarations outside every production path, and leaves no
-API or integration decision open. The 137 retained declarations have stated
-reasons in the [public dispositions](core-use/public-dispositions.md). The 30
-`remove` decisions are the unused cross-level dependency envelope;
-[#11576](https://github.com/kim-em/hex-dev/pull/11576) deleted `Dependencies`,
-`DependenciesCodec`, their fixture, example and manual section. Hex-real-closure
-owns the cross-level requirement and its producer accounting in its SPEC.
+[core declaration-use capture](core-use/README.md), bound to source
+`SOURCE_REV`, checks them against a scoped kernel capture: 758 handwritten
+declarations, 90 structure fields and 45 private helpers in 57 core modules,
+each private helper on a path to a handwritten public interface. It records an
+individual decision for each of the 139 public declarations outside every
+production path, and leaves no API or integration decision open. All 139 are
+retained, with stated reasons in the
+[public dispositions](core-use/public-dispositions.md); none is removed.
+Hex-real-closure owns the cross-level dependency requirement and its producer
+accounting in its SPEC.
 No declaration is retained because it compiled, passed a linter or has a
 reference count.
 
@@ -63,7 +61,7 @@ pass. Bisection and its limits are in the
 ## Native computation and trust
 
 Production and checking run natively in Lean. A comment- and string-aware scan
-of the umbrella, the 56 core modules and the 15 core conformance modules finds
+of the umbrella, the 57 core modules and the 15 core conformance modules finds
 no admission token, no `native_decide`, no `implemented_by` and no `@[extern]`.
 No core module imports Mathlib or Tau Ceti. External CAS results are
 conformance oracles only, never runtime inputs. The library exposes no
@@ -71,13 +69,14 @@ irreducibility or field-construction claim: coefficient fields and their sign
 functions are caller-supplied, and the compiled `hexsigndet_field_checks`
 exercises the public operations over ℚ(∛2) and the quartic field of √2 and √3.
 
-On source `4d0f8ca43`, main `04d851bef` with this report's documentation
-commits, the following passes on `leanprover/lean4:v4.37.0-rc2` (21,163 jobs):
+On source `SOURCE_REV`, the following passes on `leanprover/lean4:v4.37.0`
+(31,349 jobs, including the complete manual and `HexRCF.LintTests`):
 
 ```sh
 lake build HexSignDet HexSignDetTheory HexSignDetTheoryDiagnostics \
   HexSignDetTheoryProofProbe HexManual.Chapters.HexSignDet \
   hexsigndet_field_checks hexsigndet_bench hexsigndet_interacting_bench \
+  HexRCF.LintTests HexManual HexManual.Theme \
   $(for f in conformance/HexSignDet/*.lean; do m=${f#conformance/}; echo "+${m%.lean}" | tr / .; done)
 .lake/build/bin/hexsigndet_field_checks   # 33/33 checks pass
 .lake/build/bin/hexsigndet_bench verify
@@ -88,7 +87,9 @@ python3 scripts/ci/check_named_admissions.py
 python3 scripts/release/check_manual_split.py
 ```
 
-No warning comes from a SignDet module. The source scan is reproducible from
+The only warning from a SignDet module is the module-system advisory on
+`Diagnostics.Lint`'s import of Mathlib's linter, which every non-module
+Mathlib importer receives. The source scan is reproducible from
 the repository root:
 
 ```sh
@@ -120,11 +121,13 @@ Signatures and docstrings are pulled from source; its examples are checked
 Sturm chapter for the shared query. The correspondence section pulls
 `determine_correct` and `buildRoots_roots` from source.
 
-The complete manual was rendered from `1e8f05d`, whose chapter is
-byte-identical to current main. The rendered chapter, sections 39.8.1–39.8.8,
-was visually inspected at 1,440 and 390 pixels. Navigation, prose, declaration
-cards and example code render correctly; only wide signature and code boxes
-scroll horizontally at 390 pixels. The chapter has no tables, and the removed
+The complete manual was rendered from `SOURCE_REV` with
+`scripts/render_manual.sh`. The rendered chapter, sections 39.9.1–39.9.8, was
+visually inspected in headless Chromium at 1,440 and 390 pixels, including the
+compiled root enumeration and its shared moment data in section 39.9.4.
+Navigation, prose, declaration cards and example code render correctly; only
+wide signature and code boxes scroll horizontally at 390 pixels, and long
+declaration names wrap within the word. The chapter has no tables, and the removed
 "Shared coefficient evidence" section is absent. No tutorial is anchored to
 this library. The library is unreleased; its development
 [README](../../HexSignDet/README.md) describes development imports.
