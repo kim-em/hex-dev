@@ -12,9 +12,10 @@ public meta import HexRealClosureTheory.FiniteDependencies
 /-!
 # Natural-number casts in `Level.lower`, from a module
 
-`FiniteData.Level.lower` lowers a cast only when its instance is the carrier's global one, also
-while a foreign local instance is in scope. A `Nat.cast`, `NatCast.natCast` or `OfNat.ofNat`
-through a different dictionary on the stored carrier, including a local instance, stays
+`FiniteData.Level.lower` lowers a cast only through the owner's own `Element` instance, also while
+a foreign local or higher-priority global instance is in scope, and its premises use the
+predecessor cast stored in the owner even under a local `NatCast Rat`. A `Nat.cast`,
+`NatCast.natCast` or `OfNat.ofNat` through a different dictionary on the stored carrier stays
 unresolved.
 
 The canonical case runs from a module because lowering a canonical cast from an ordinary file
@@ -36,6 +37,12 @@ open Hex.SignDet FiniteDataProbe
 /-- An `OfNat` dictionary for `2` on the stored carrier, through `foreignCast`. -/
 @[expose, instance_reducible] def foreignOfNat : OfNat (Element FiniteTower.first) 2 :=
   ⟨foreignCast.natCast 2⟩
+
+/-- A `NatCast` dictionary on the predecessor `Rat` other than its own. -/
+@[expose, instance_reducible] def zeroRatCast : NatCast Rat := ⟨fun _ => 0⟩
+
+/-- The owner's cast, fixed before `foreignCast` becomes a global instance below. -/
+@[expose, reducible] def ownerCast : NatCast (Element FiniteTower.first) := inferInstance
 
 open Lean Meta in
 run_meta do
@@ -68,5 +75,39 @@ run_meta do
           throwError "cast through a local foreign instance was lowered"
         unless ← lower (← mkAppOptM ``Nat.cast #[some carrier, some canonical, some two]) do
           throwError "canonical cast under a local foreign instance was not lowered"
+    -- The premises use the predecessor cast stored in the owner, not a local one.
+    let lowered (value : Expr) : MetaM (Option (Array Expr)) := do
+      level.lower ⟨← mkEq (mkApp reader value) real, ← getLCtx, ← getLocalInstances⟩
+    let value ← mkAppOptM ``Nat.cast #[some carrier, some canonical, some two]
+    let premises ← lowered value
+    unless premises.isSome do throwError "canonical cast was not lowered"
+    withLetDecl `rational (← mkAppM ``NatCast #[mkConst ``Rat]) (mkConst ``zeroRatCast)
+      fun rational => withNewLocalInstances #[rational] 0 do
+        unless (← lowered value) == premises do
+          throwError "a local predecessor cast changed the lowered premises"
+
+section
+attribute [local instance high] foreignCast
+
+open Lean Meta in
+run_meta do
+  let owner := mkConst ``FiniteTower.first
+  let carrier ← inferType (mkConst ``FiniteTower.generator)
+  withLocalDeclD `reader (← mkArrow carrier (mkConst ``Real)) fun reader => do
+    let level : FiniteData.Level := {
+      context := owner, entries := mkConst ``noEntries, records := mkConst ``noRecords,
+      facts := mkConst ``noFacts, read := mkConst ``FiniteDataProbe.read, reader }
+    let two := mkNatLit 2
+    let real ← mkAppOptM ``Nat.cast #[some (mkConst ``Real), none, some two]
+    let lower (value : Expr) : MetaM Bool := do
+      let type ← mkEq (mkApp reader value) real
+      let leaf : FiniteData.Leaf := ⟨type, ← getLCtx, ← getLocalInstances⟩
+      return (← level.lower leaf).isSome
+    if ← lower (← mkAppOptM ``Nat.cast #[some carrier, some (mkConst ``foreignCast), some two])
+    then throwError "cast through a global foreign instance was lowered"
+    unless ← lower (← mkAppOptM ``Nat.cast #[some carrier, some (mkConst ``ownerCast), some two])
+    do throwError "owner cast under a global foreign instance was not lowered"
+
+end
 
 end Hex.RealClosure.Algebraic.KernelReplay.LoweredCastModule

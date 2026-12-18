@@ -12,7 +12,8 @@ import HexRealClosureTheory.FiniteDependencies
 
 `FiniteData.Level.lower` lowers a cast only when its instance is the carrier's global one. A
 `Nat.cast`, `NatCast.natCast` or `OfNat.ofNat` through a different dictionary on the stored
-carrier, including a local instance, stays unresolved, also from an ordinary file.
+carrier, including a local or higher-priority global instance, stays unresolved, also from an
+ordinary file.
 `LoweredCastModule` checks that the owner's own cast still lowers.
 -/
 
@@ -56,5 +57,27 @@ run_meta do
       withNewLocalInstances #[shadow] 0 do
         if ← lower (← mkAppOptM ``Nat.cast #[some carrier, some shadow, some two]) then
           throwError "cast through a local foreign instance was lowered"
+
+section
+attribute [local instance high] foreignCast
+
+open Lean Meta in
+run_meta do
+  let owner := mkConst ``FiniteTower.first
+  let carrier ← inferType (mkConst ``FiniteTower.generator)
+  withLocalDeclD `reader (← mkArrow carrier (mkConst ``Real)) fun reader => do
+    let level : FiniteData.Level := {
+      context := owner, entries := mkConst ``noEntries, records := mkConst ``noRecords,
+      facts := mkConst ``noFacts, read := mkConst ``FiniteDataProbe.read, reader }
+    let two := mkNatLit 2
+    let real ← mkAppOptM ``Nat.cast #[some (mkConst ``Real), none, some two]
+    let lower (value : Expr) : MetaM Bool := do
+      let type ← mkEq (mkApp reader value) real
+      let leaf : FiniteData.Leaf := ⟨type, ← getLCtx, ← getLocalInstances⟩
+      return (← level.lower leaf).isSome
+    if ← lower (← mkAppOptM ``Nat.cast #[some carrier, some (mkConst ``foreignCast), some two])
+    then throwError "cast through a global foreign instance was lowered"
+
+end
 
 end Hex.RealClosure.Algebraic.KernelReplay.LoweredCast
