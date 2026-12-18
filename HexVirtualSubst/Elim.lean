@@ -1223,7 +1223,7 @@ def nested (n : Nat) (t : Tree) (budget : Budget := {}) : ElimResult Formula :=
     match nested n s budget with
     | .success ψ =>
       match nested n t budget with
-      | .success χ => .success (mkAnd (mkOr (mkNot ψ) χ) (mkOr (mkNot χ) ψ))
+      | .success χ => .success (mkIff ψ χ)
       | .declined r => .declined r
     | .declined r => .declined r
   | .quant q t =>
@@ -1301,11 +1301,13 @@ theorem evalClosed_mkOr (φ ψ : Formula) :
     evalClosed (mkOr φ ψ) = (evalClosed φ || evalClosed ψ) := by
   cases φ <;> cases ψ <;> simp [mkOr, evalClosed]
 
+theorem evalClosed_mkIff (φ ψ : Formula) :
+    evalClosed (mkIff φ ψ) = (evalClosed φ == evalClosed ψ) := by
+  cases φ <;> cases ψ <;> simp [mkIff, evalClosed, evalClosed_mkNot] <;> grind
+
 /-- `nested` with the value of `evalClosed` on its output (`nestedVal_eq`), computed from
-the values of the subformulas. An `iff` uses each side's result twice, and those results
-are shared, so `evalClosed` on the output of an `iff` chain of depth `h` can take
-`Θ(2ʰ)` steps. Here each connective node of the tree takes constant time beyond its
-children; a leaf matrix, and each output of `elimQuant`, is evaluated by `evalClosed`.
+the values of the subformulas. Each connective node of the tree, a biconditional
+included, takes constant time beyond its children; a leaf matrix, and each output of `elimQuant`, is evaluated by `evalClosed`.
 The values of both sides of a connective are computed, where `evalClosed` on the output
 could skip one. -/
 def nestedVal (n : Nat) (t : Tree) (budget : Budget := {}) : ElimResult (Formula × Bool) :=
@@ -1334,7 +1336,7 @@ def nestedVal (n : Nat) (t : Tree) (budget : Budget := {}) : ElimResult (Formula
     | .success (ψ, v) =>
       match nestedVal n t budget with
       | .success (χ, w) =>
-        .success (mkAnd (mkOr (mkNot ψ) χ) (mkOr (mkNot χ) ψ), (!v || w) && (!w || v))
+        .success (mkIff ψ χ, v == w)
       | .declined r => .declined r
     | .declined r => .declined r
   | .quant q t =>
@@ -1352,7 +1354,7 @@ theorem nestedVal_eq (n : Nat) (t : Tree) (budget : Budget) :
   | and s t ihs iht | or s t ihs iht | iff s t ihs iht =>
     simp only [nestedVal, nested, ihs, iht]
     cases nested n s budget <;> cases nested n t budget <;>
-      simp [withVal, evalClosed_mkNot, evalClosed_mkAnd, evalClosed_mkOr]
+      simp [withVal, evalClosed_mkAnd, evalClosed_mkOr, evalClosed_mkIff]
   | quant q t ih =>
     simp only [nestedVal, nested, ih]
     cases nested (n + 1) t budget <;> rfl
@@ -1650,7 +1652,7 @@ def nestedM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (t : Kernel.
     match ← nestedM tick n s budget with
     | .success ψ =>
       match ← nestedM tick n t budget with
-      | .success χ => pure (.success (mkAnd (mkOr (mkNot ψ) χ) (mkOr (mkNot χ) ψ)))
+      | .success χ => pure (.success (mkIff ψ χ))
       | .declined r => pure (.declined r)
     | .declined r => pure (.declined r)
   | .quant q t => do
@@ -1705,7 +1707,7 @@ def nestedValM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (t : Kern
     | .success (ψ, v) =>
       match ← nestedValM tick n t budget with
       | .success (χ, w) =>
-        pure (.success (mkAnd (mkOr (mkNot ψ) χ) (mkOr (mkNot χ) ψ), (!v || w) && (!w || v)))
+        pure (.success (mkIff ψ χ, v == w))
       | .declined r => pure (.declined r)
     | .declined r => pure (.declined r)
   | .quant q t => do
@@ -1736,8 +1738,8 @@ theorem nestedValM_eq {m : Type → Type} [Monad m] [LawfulMonad m] (tick : m Un
       simp only [Kernel.withVal, map_bind]
       refine bind_congr fun r' => ?_
       cases r' <;>
-        simp [Kernel.withVal, Kernel.evalClosed_mkNot, Kernel.evalClosed_mkAnd,
-          Kernel.evalClosed_mkOr]
+        simp [Kernel.withVal, Kernel.evalClosed_mkAnd,
+          Kernel.evalClosed_mkOr, Kernel.evalClosed_mkIff]
   | quant q t ih =>
     simp only [nestedValM, nestedM, ih, bind_map_left, map_bind]
     refine bind_congr fun r => ?_
@@ -1788,7 +1790,7 @@ each step's continuation is a tail call, it runs at constant native stack. -/
   | .and :: todo, χ :: ψ :: rs => nestedLoop tick budget todo (mkAnd ψ χ :: rs)
   | .or :: todo, χ :: ψ :: rs => nestedLoop tick budget todo (mkOr ψ χ :: rs)
   | .iff :: todo, χ :: ψ :: rs =>
-    nestedLoop tick budget todo (mkAnd (mkOr (mkNot ψ) χ) (mkOr (mkNot χ) ψ) :: rs)
+    nestedLoop tick budget todo (mkIff ψ χ :: rs)
   | .quant q n :: todo, ψ :: rs => do
     tick
     match ← elimQuantM tick q n ψ budget with
@@ -1867,7 +1869,7 @@ each step's continuation is a tail call, it runs at constant native stack. -/
     nestedValLoop tick budget todo ((mkOr ψ χ, v || w) :: rs)
   | .iff :: todo, (χ, w) :: (ψ, v) :: rs =>
     nestedValLoop tick budget todo
-      ((mkAnd (mkOr (mkNot ψ) χ) (mkOr (mkNot χ) ψ), (!v || w) && (!w || v)) :: rs)
+      ((mkIff ψ χ, v == w) :: rs)
   | .quant q n :: todo, (ψ, _) :: rs => do
     tick
     let r ← elimQuantM tick q n ψ budget
@@ -1949,7 +1951,7 @@ def nestedCut (budget : Budget) (k : UInt8) (n : Nat) (t : @& Kernel.Tree) : Eli
     match nestedCut budget (k - 1) n s with
     | .success ψ =>
       match nestedCut budget (k - 1) n t with
-      | .success χ => .success (mkAnd (mkOr (mkNot ψ) χ) (mkOr (mkNot χ) ψ))
+      | .success χ => .success (mkIff ψ χ)
       | .declined r => .declined r
     | .declined r => .declined r
   | .quant q t =>
@@ -2016,7 +2018,7 @@ def nestedValCut (budget : Budget) (k : UInt8) (n : Nat) (t : @& Kernel.Tree) :
     | .success (ψ, v) =>
       match nestedValCut budget (k - 1) n t with
       | .success (χ, w) =>
-        .success (mkAnd (mkOr (mkNot ψ) χ) (mkOr (mkNot χ) ψ), (!v || w) && (!w || v))
+        .success (mkIff ψ χ, v == w)
       | .declined r => .declined r
     | .declined r => .declined r
   | .quant q t =>
