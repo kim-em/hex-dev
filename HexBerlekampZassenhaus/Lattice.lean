@@ -1179,6 +1179,32 @@ section Ticked
 
 variable {M : Type → Type} [Monad M]
 
+/-- `bhksLatticeBasis f p a liftedFactors`, running `tick` before the
+logarithmic-derivative row of each lifted factor. -/
+@[expose]
+def bhksLatticeBasisM (tick : M Unit) (f : ZPoly) (p a : Nat) (liftedFactors : Array ZPoly) :
+    M BhksLatticeBasis := do
+  let r := liftedFactors.size
+  let n := f.natDegree
+  let thresholds := bhksCutThresholds f p
+  let cldRows ← liftedFactors.mapM fun g => do
+    tick
+    pure (cldCoeffs f p a g)
+  pure
+    { p
+      precision := a
+      factorCount := r
+      coeffWidth := n
+      liftedFactors
+      cutThresholds := thresholds
+      cldRows
+      basis := Matrix.ofFn (bhksLatticeEntry r n p a thresholds cldRows) }
+
+theorem bhksLatticeBasisM_id (f : ZPoly) (p a : Nat) (liftedFactors : Array ZPoly) :
+    Id.run (bhksLatticeBasisM (pure ()) f p a liftedFactors) =
+      bhksLatticeBasis f p a liftedFactors := by
+  simp [bhksLatticeBasisM, bhksLatticeBasis]
+
 /-- `bhksCutPrefixCount L reduced`, with the leading Gram determinants through
 `GramSchmidt.Int.gramDetVecM`, which runs `tick` before each Gram row and each
 Schur entry. -/

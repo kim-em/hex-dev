@@ -226,12 +226,13 @@ private def bhksRecoverClassifiedWithAllOnes (f : ZPoly) (d : LiftData) :
   else
     (.degenerate, false)
 
-/-- `bhksRecoverClassifiedWithAllOnes f d`, with the LLL reduction and the
-Gram-Schmidt cut through `bhksProjectedRowsM`, which runs `tick` before each Gram
-row, each Schur entry, each size reduction and each swap. -/
+/-- `bhksRecoverClassifiedWithAllOnes f d`, with the lattice built by
+`bhksLatticeBasisM` and the LLL reduction and Gram-Schmidt cut through
+`bhksProjectedRowsM`, which run `tick` before each logarithmic-derivative row, each
+Gram row, each Schur entry, each size reduction and each swap. -/
 def bhksRecoverClassifiedWithAllOnesM {M : Type → Type} [Monad M] (tick : M Unit)
     (f : ZPoly) (d : LiftData) : M (BhksRecoveryResult × Bool) := do
-  let L := bhksLatticeBasis f d.p d.k d.liftedFactors
+  let L ← bhksLatticeBasisM tick f d.p d.k d.liftedFactors
   if hrows : 1 ≤ L.factorCount + L.coeffWidth then
     let projected ← bhksProjectedRowsM tick L hrows
     tick
@@ -257,7 +258,10 @@ private theorem bhksRecoverClassifiedWithAllOnesM_id (f : ZPoly) (d : LiftData) 
     Id.run (bhksRecoverClassifiedWithAllOnesM (pure ()) f d) =
       bhksRecoverClassifiedWithAllOnes f d := by
   unfold bhksRecoverClassifiedWithAllOnesM bhksRecoverClassifiedWithAllOnes
-  dsimp only
+  rw [show bhksLatticeBasisM (pure ()) f d.p d.k d.liftedFactors =
+      (pure (bhksLatticeBasis f d.p d.k d.liftedFactors) : Id _) from
+    bhksLatticeBasisM_id f d.p d.k d.liftedFactors]
+  simp only [pure_bind]
   split
   · rename_i hrows
     rw [show bhksProjectedRowsM (pure ()) _ hrows =
