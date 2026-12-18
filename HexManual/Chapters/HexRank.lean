@@ -120,10 +120,13 @@ modulo that modulus, that `B * V` is lower triangular with unit diagonal for
 the pivot block `B`, so `det B` is nonzero over `ℤ`. It checks the upper bound
 as exact integer identities: `denom` times each non-pivot row is the
 combination of the pivot rows with coefficients `z`. It uses only structural
-recursion on lists of numbers. {name Hex.Matrix.rankWitness}`rankWitness` produces one, trying
-moduli in turn; the `rank` tactic below uses it, and
-{name HexMatrixTheory.rank_eq_of_checkList}`rank_eq_of_checkList` proves it
-sound.
+recursion on lists of numbers. {name Hex.Matrix.rankWitness}`rankWitness`
+tries a fixed list of three moduli in turn and returns an error if the pivot
+block is singular modulo each of them; this is rare but possible, for
+instance for a `1 × 1` matrix whose entry is the product of the three moduli.
+The `rank` tactic below uses it, and
+{name HexMatrixTheory.rank_eq_of_checkList}`rank_eq_of_checkList` proves a
+passing witness sound.
 
 # Worked example
 %%%
@@ -185,7 +188,9 @@ supplies it. Over `Rat` it divides. Over `ZMod64 p` it divides once
 a `ZMod64.Bounds` instance (`0 < p < 2^31`) and a `ZMod64.PrimeModulus`
 instance. Over `DensePoly F` for a field `F`, and over
 `ZPoly`, it is exact polynomial division from `HexResultant.ExactDiv`. Over
-`MvPoly` it is exact multivariate division from `HexMvGcd.Divide`.
+`MvPoly` it is exact multivariate division from `HexMvGcd.Divide`, under a
+monomial order (`IsMonomialOrder cmp`); its exact-division law, which the
+correctness theorems use, also needs `LawfulGcdOps R`.
 
 Over a polynomial ring the certified rank is the rank over the fraction field:
 over `F(x)` for `DensePoly F`, over `ℚ(x)` for `ZPoly`, and the generic rank
@@ -310,13 +315,15 @@ of rank `1`.
 
 {docstring HexMatrixTheory.exists_rankCert_of_decomposition}
 
-The `rank` tactic closes `M.rank = r`, `r = M.rank`, `M.rank ≤ r` and
+The `rank` tactic targets `M.rank = r`, `r = M.rank`, `M.rank ≤ r` and
 `r ≤ M.rank` (with `≥` for the mirror images) for a closed natural number
 `r` and a closed `Fin`-indexed Mathlib matrix literal, written `!![…]`,
 `Matrix.of ![…]`, `fun i j => …` or `Matrix.ofArray`, possibly behind
 definitions, whose entries are closed integer or rational expressions that
 evaluate to numerals. It produces a {name Hex.Matrix.RankWitness}`RankWitness`
-at elaboration time, after scaling rational rows to integer rows. By default
+at elaboration time, after scaling rational rows to integer rows, and closes
+a true goal whenever that production succeeds; when it fails, the tactic
+declines. By default
 the kernel evaluates the packed checker `checkRankListPacked`, which computes
 dot products on Kronecker-packed rows (one packed multiplication for each
 modular dot product, four for each signed integer one), and derives
