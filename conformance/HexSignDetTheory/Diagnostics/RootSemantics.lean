@@ -76,9 +76,10 @@ theorem literal_extraction :
   rw [← Descriptor.rootsFromTable_eq raw fullReplay hp hctx hc
     (fullReplay.table hc).rows.toList (fun _ h => h)]
   simp only [rows]
-  rw [Descriptor.rootsFromTable_cons raw fullReplay hp hctx hc ([1, 1], 1) [] _ rfl]
-  rw [Descriptor.rootsFromTable_nil]
-  simp only [Except.bind, Thom.insert_nil]
+  rw [Descriptor.rootsFromTable_eq_sort,
+    Descriptor.extractTable_cons raw fullReplay hp hctx hc ([1, 1], 1) [] _ rfl,
+    Descriptor.extractTable_nil]
+  simp only [Except.map, Except.bind, Thom.sort_singleton]
   rfl
 
 /-- The supplied literal replay has one root in its requested real interval,

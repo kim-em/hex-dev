@@ -15,102 +15,222 @@ namespace Hex.SignDet
 variable {E : Type u} {Ctx : Type v} [Zero E] [DecidableEq E]
 variable [One E] [Add E] [Sub E] [Mul E] [NatCast E] [DecidableEq Ctx]
 
-/-- Insert a realized full encoding by the largest-differing-index rule.
-An impossible rule or duplicate word is an internal error, never a guessed
-order. Every comparison checks the common head and full derivative slots. -/
-def Thom.insert {sign : E → Int} {context : Ctx}
-    (d : Descriptor E Ctx sign context) :
-    List (Descriptor E Ctx sign context) → Except BuildError (List (Descriptor E Ctx sign context))
-  | [] => .ok [d]
-  | e :: es =>
-    match d.fullOrder e with
-    | some .lt => .ok (d :: e :: es)
-    | some .gt => match insert d es with
-      | .ok rest => .ok (e :: rest)
+/-- Strict comparability of two descriptors under the finite Thom comparator. -/
+abbrev Thom.Comparable {sign : E → Int} {context : Ctx}
+    (a b : Descriptor E Ctx sign context) : Prop :=
+  a.fullOrder b = some .lt ∨ a.fullOrder b = some .gt
+
+/-- Merge two lists by the largest-differing-index rule. An impossible rule or
+duplicate word between the compared heads is an internal error, never a
+guessed order. -/
+def Thom.merge {sign : E → Int} {context : Ctx} :
+    List (Descriptor E Ctx sign context) → List (Descriptor E Ctx sign context) →
+      Except BuildError (List (Descriptor E Ctx sign context))
+  | [], ys => .ok ys
+  | x :: xs, [] => .ok (x :: xs)
+  | x :: xs, y :: ys =>
+    match x.fullOrder y with
+    | some .lt => match merge xs (y :: ys) with
+      | .ok rest => .ok (x :: rest)
+      | .error err => .error err
+    | some .gt => match merge (x :: xs) ys with
+      | .ok rest => .ok (y :: rest)
       | .error err => .error err
     | _ => .error .system
+termination_by xs ys => xs.length + ys.length
 
-/-- Inserting into an empty list preserves the supplied descriptor. -/
-@[simp] theorem Thom.insert_nil {sign : E → Int} {context : Ctx}
-    (d : Descriptor E Ctx sign context) : insert d [] = .ok [d] := by
-  simp only [insert]
+/-- Sort realized full encodings by the largest-differing-index rule with a
+top-down merge sort. Every comparison it makes checks the common head and full
+derivative slots; an impossible rule or duplicate word is an internal error.
+Every pair adjacent in the final order is compared, so a duplicate word is
+always detected. -/
+def Thom.sort {sign : E → Int} {context : Ctx}
+    (ds : List (Descriptor E Ctx sign context)) :
+    Except BuildError (List (Descriptor E Ctx sign context)) :=
+  if ds.length < 2 then .ok ds
+  else do
+    let left ← sort (ds.take (ds.length / 2))
+    let right ← sort (ds.drop (ds.length / 2))
+    merge left right
+termination_by ds.length
+decreasing_by all_goals simp only [List.length_take, List.length_drop]; omega
 
-/-- Insertion succeeds whenever the inserted root strictly compares with
-every existing descriptor. This follows the executable insertion branches. -/
-theorem Thom.insert_success {sign : E → Int} {context : Ctx}
-    (d : Descriptor E Ctx sign context) (ds : List (Descriptor E Ctx sign context))
-    (hstrict : ∀ e ∈ ds, d.fullOrder e = some .lt ∨ d.fullOrder e = some .gt) :
-    ∃ out, insert d ds = .ok out := by
-  induction ds with
-  | nil => exact ⟨[d], rfl⟩
-  | cons e es ih =>
-    rcases hstrict e (by simp) with hlt | hgt
-    · exact ⟨d :: e :: es, by simp [insert, hlt]⟩
-    · obtain ⟨rest, hr⟩ := ih (fun e he => hstrict e (List.mem_cons_of_mem _ he))
-      exact ⟨e :: rest, by simp [insert, hgt, hr]⟩
+/-- Sorting the empty list succeeds with no comparison. -/
+@[simp] theorem Thom.sort_nil {sign : E → Int} {context : Ctx} :
+    sort ([] : List (Descriptor E Ctx sign context)) = .ok [] := by
+  unfold sort
+  simp
 
-/-- Successful ordering preserves every descriptor and introduces none. -/
-theorem Thom.insert_perm {sign : E → Int} {context : Ctx}
-    (d : Descriptor E Ctx sign context) {ds out : List (Descriptor E Ctx sign context)}
-    (h : insert d ds = .ok out) : out.Perm (d :: ds) := by
-  induction ds generalizing out with
-  | nil => simpa [insert] using h.symm
-  | cons e es ih =>
-    cases hc : d.fullOrder e with
-    | none => simp [insert, hc] at h
-    | some order =>
-      cases order with
-      | eq => simp [insert, hc] at h
-      | lt =>
-        have he : out = d :: e :: es := by simpa [insert, hc] using h.symm
-        rw [he]
-      | gt =>
-        cases hi : insert d es with
-        | error err => simp [insert, hc, hi] at h
-        | ok rest =>
-          have he : out = e :: rest := by simpa [insert, hc, hi] using h.symm
-          rw [he]
-          exact (List.Perm.cons e (ih hi)).trans (List.Perm.swap _ _ _)
+/-- Sorting one descriptor succeeds with no comparison. -/
+@[simp] theorem Thom.sort_singleton {sign : E → Int} {context : Ctx}
+    (d : Descriptor E Ctx sign context) : sort [d] = .ok [d] := by
+  unfold sort
+  simp
 
-/-- Finite insertion preserves strict sortedness by the proved comparator
-laws. The companion's `rootsFrom_ordered` identifies the mathematical order. -/
-theorem Thom.insert_sorted {sign : E → Int} {context : Ctx}
-    (d : Descriptor E Ctx sign context) {ds out : List (Descriptor E Ctx sign context)}
-    (hs : ds.Pairwise (fun a b => a.fullOrder b = some .lt))
-    (h : insert d ds = .ok out) : out.Pairwise (fun a b => a.fullOrder b = some .lt) := by
-  induction ds generalizing out with
+private theorem Thom.merge_perm {sign : E → Int} {context : Ctx}
+    {xs ys out : List (Descriptor E Ctx sign context)}
+    (h : merge xs ys = .ok out) : out.Perm (xs ++ ys) := by
+  induction xs generalizing ys out with
   | nil =>
-    have he : out = [d] := by simpa [insert] using h.symm
+    have he : out = ys := by simpa [merge] using h.symm
     simp [he]
-  | cons e es ih =>
-    obtain ⟨he, hes⟩ := List.pairwise_cons.mp hs
-    cases hc : d.fullOrder e with
-    | none => simp [insert, hc] at h
-    | some order =>
-      cases order with
-      | eq => simp [insert, hc] at h
-      | lt =>
-        have hout : out = d :: e :: es := by simpa [insert, hc] using h.symm
-        rw [hout]
-        apply List.pairwise_cons.mpr
-        refine ⟨?_, List.pairwise_cons.mpr ⟨he, hes⟩⟩
-        intro x hx
-        rcases List.mem_cons.mp hx with rfl | hx
-        · exact hc
-        · exact Descriptor.fullOrder_trans hc (he x hx)
-      | gt =>
-        cases hi : insert d es with
-        | error err => simp [insert, hc, hi] at h
-        | ok rest =>
-          have hout : out = e :: rest := by simpa [insert, hc, hi] using h.symm
-          rw [hout]
-          apply List.pairwise_cons.mpr
-          refine ⟨?_, ih hes hi⟩
-          intro x hx
-          have hm := (insert_perm d hi).mem_iff.mp hx
-          rcases List.mem_cons.mp hm with rfl | hm
-          · exact Descriptor.fullOrder_reverse hc
-          · exact he x hm
+  | cons x xs ihx =>
+    induction ys generalizing out with
+    | nil =>
+      have he : out = x :: xs := by simpa [merge] using h.symm
+      simp [he]
+    | cons y ys ihy =>
+      cases hc : x.fullOrder y with
+      | none => simp [merge, hc] at h
+      | some order =>
+        cases order with
+        | eq => simp [merge, hc] at h
+        | lt =>
+          cases hr : merge xs (y :: ys) with
+          | error err => simp [merge, hc, hr] at h
+          | ok rest =>
+            have he : out = x :: rest := by simpa [merge, hc, hr] using h.symm
+            subst he
+            exact List.Perm.cons x (ihx hr)
+        | gt =>
+          cases hr : merge (x :: xs) ys with
+          | error err => simp [merge, hc, hr] at h
+          | ok rest =>
+            have he : out = y :: rest := by simpa [merge, hc, hr] using h.symm
+            subst he
+            exact (List.Perm.cons y (ihy hr)).trans List.perm_middle.symm
+
+private theorem Thom.merge_sorted {sign : E → Int} {context : Ctx}
+    {xs ys out : List (Descriptor E Ctx sign context)}
+    (hx : xs.Pairwise (fun a b => a.fullOrder b = some .lt))
+    (hy : ys.Pairwise (fun a b => a.fullOrder b = some .lt))
+    (h : merge xs ys = .ok out) : out.Pairwise (fun a b => a.fullOrder b = some .lt) := by
+  induction xs generalizing ys out with
+  | nil =>
+    have he : out = ys := by simpa [merge] using h.symm
+    rw [he]
+    exact hy
+  | cons x xs ihx =>
+    induction ys generalizing out with
+    | nil =>
+      have he : out = x :: xs := by simpa [merge] using h.symm
+      rw [he]
+      exact hx
+    | cons y ys ihy =>
+      obtain ⟨hxh, hxt⟩ := List.pairwise_cons.mp hx
+      obtain ⟨hyh, hyt⟩ := List.pairwise_cons.mp hy
+      cases hc : x.fullOrder y with
+      | none => simp [merge, hc] at h
+      | some order =>
+        cases order with
+        | eq => simp [merge, hc] at h
+        | lt =>
+          cases hr : merge xs (y :: ys) with
+          | error err => simp [merge, hc, hr] at h
+          | ok rest =>
+            have he : out = x :: rest := by simpa [merge, hc, hr] using h.symm
+            subst he
+            refine List.pairwise_cons.mpr ⟨?_, ihx hxt hy hr⟩
+            intro z hz
+            rcases List.mem_append.mp ((merge_perm hr).mem_iff.mp hz) with hz | hz
+            · exact hxh z hz
+            · rcases List.mem_cons.mp hz with rfl | hz
+              · exact hc
+              · exact Descriptor.fullOrder_trans hc (hyh z hz)
+        | gt =>
+          cases hr : merge (x :: xs) ys with
+          | error err => simp [merge, hc, hr] at h
+          | ok rest =>
+            have he : out = y :: rest := by simpa [merge, hc, hr] using h.symm
+            subst he
+            refine List.pairwise_cons.mpr ⟨?_, ihy hyt hr⟩
+            intro z hz
+            have hyx := Descriptor.fullOrder_reverse hc
+            rcases List.mem_append.mp ((merge_perm hr).mem_iff.mp hz) with hz | hz
+            · rcases List.mem_cons.mp hz with rfl | hz
+              · exact hyx
+              · exact Descriptor.fullOrder_trans hyx (hxh z hz)
+            · exact hyh z hz
+
+private theorem Thom.merge_success {sign : E → Int} {context : Ctx}
+    {xs ys : List (Descriptor E Ctx sign context)}
+    (h : ∀ a ∈ xs, ∀ b ∈ ys, Comparable a b) : ∃ out, merge xs ys = .ok out := by
+  induction xs generalizing ys with
+  | nil => exact ⟨ys, by simp [merge]⟩
+  | cons x xs ihx =>
+    induction ys with
+    | nil => exact ⟨x :: xs, by simp [merge]⟩
+    | cons y ys ihy =>
+      rcases h x (by simp) y (by simp) with hlt | hgt
+      · obtain ⟨rest, hr⟩ := ihx (ys := y :: ys)
+          (fun a ha b hb => h a (List.mem_cons_of_mem _ ha) b hb)
+        exact ⟨x :: rest, by simp [merge, hlt, hr]⟩
+      · obtain ⟨rest, hr⟩ := ihy (fun a ha b hb => h a ha b (List.mem_cons_of_mem _ hb))
+        exact ⟨y :: rest, by simp [merge, hgt, hr]⟩
+
+/-- Successful sorting preserves every descriptor and introduces none. -/
+theorem Thom.sort_perm {sign : E → Int} {context : Ctx}
+    {ds out : List (Descriptor E Ctx sign context)}
+    (h : sort ds = .ok out) : out.Perm ds := by
+  unfold sort at h
+  split at h
+  · have he : out = ds := by simpa using h.symm
+    rw [he]
+  · cases hl : sort (ds.take (ds.length / 2)) with
+    | error err => simp [hl, bind, Except.bind] at h
+    | ok left =>
+      cases hr : sort (ds.drop (ds.length / 2)) with
+      | error err => simp [hl, hr, bind, Except.bind] at h
+      | ok right =>
+        have hm : merge left right = .ok out := by simpa [hl, hr, bind, Except.bind] using h
+        have hp := (sort_perm hl).append (sort_perm hr)
+        rw [List.take_append_drop] at hp
+        exact (merge_perm hm).trans hp
+termination_by ds.length
+decreasing_by all_goals simp only [List.length_take, List.length_drop]; omega
+
+/-- Successful sorting is strictly sorted by the actual finite comparator. -/
+theorem Thom.sort_sorted {sign : E → Int} {context : Ctx}
+    {ds out : List (Descriptor E Ctx sign context)}
+    (h : sort ds = .ok out) : out.Pairwise (fun a b => a.fullOrder b = some .lt) := by
+  unfold sort at h
+  split at h
+  · rename_i hlen
+    have he : out = ds := by simpa using h.symm
+    rw [he]
+    match ds, hlen with
+    | [], _ => simp
+    | [_], _ => simp
+    | _ :: _ :: _, hlen => exact absurd hlen (by simp)
+  · cases hl : sort (ds.take (ds.length / 2)) with
+    | error err => simp [hl, bind, Except.bind] at h
+    | ok left =>
+      cases hr : sort (ds.drop (ds.length / 2)) with
+      | error err => simp [hl, hr, bind, Except.bind] at h
+      | ok right =>
+        have hm : merge left right = .ok out := by simpa [hl, hr, bind, Except.bind] using h
+        exact merge_sorted (sort_sorted hl) (sort_sorted hr) hm
+termination_by ds.length
+decreasing_by all_goals simp only [List.length_take, List.length_drop]; omega
+
+/-- Sorting succeeds whenever every pair of descriptors compares strictly. -/
+theorem Thom.sort_success {sign : E → Int} {context : Ctx}
+    {ds : List (Descriptor E Ctx sign context)} (h : ds.Pairwise Comparable) :
+    ∃ out, sort ds = .ok out := by
+  unfold sort
+  split
+  · exact ⟨ds, rfl⟩
+  · have hsplit : (ds.take (ds.length / 2) ++ ds.drop (ds.length / 2)).Pairwise Comparable := by
+      rw [List.take_append_drop]
+      exact h
+    obtain ⟨hleft, hright, hcross⟩ := List.pairwise_append.mp hsplit
+    obtain ⟨left, hl⟩ := sort_success hleft
+    obtain ⟨right, hr⟩ := sort_success hright
+    obtain ⟨out, hm⟩ := merge_success (xs := left) (ys := right) (fun a ha b hb =>
+      hcross a ((sort_perm hl).mem_iff.mp ha) b ((sort_perm hr).mem_iff.mp hb))
+    exact ⟨out, by simp [hl, hr, bind, Except.bind, hm]⟩
+termination_by ds.length
+decreasing_by all_goals simp only [List.length_take, List.length_drop]; omega
 
 /-- Extract a full count-one row from a shared checked table. Table invariants
 prove the sign shape and lookup; no derivative computation or replay is repeated. -/
@@ -146,9 +266,10 @@ theorem Descriptor.ofReplay_ofFullRow {sign : E → Int} {context : Ctx}
   unfold ofFullRow
   exact ofReplay_ofTable _ _ _ _ _ _
 
-/-- Enumerate rows from one checked full table. Only the count-one guard and
-Thom insertion run per row; domain/query replay and derivative extraction are shared. -/
-def Descriptor.rootsFromTable {sign : E → Int} {context : Ctx}
+/-- Extract the rows of one checked full table as descriptors, in row order.
+Only the count-one guard runs per row; domain/query replay and derivative
+extraction are shared. -/
+def Descriptor.extractTable {sign : E → Int} {context : Ctx}
     (raw : RawDescriptor E Ctx) (t : Replay E Ctx)
     (hp : 0 < raw.head.natDegree) (hctx : raw.context = context)
     (hc : t.check sign context raw.head raw.lower raw.upper (raw.full []).queries = true) :
@@ -157,11 +278,35 @@ def Descriptor.rootsFromTable {sign : E → Int} {context : Ctx}
     Except BuildError (List (Descriptor E Ctx sign context))
   | [], _ => .ok []
   | row :: rows, hrows =>
-    if hone : row.2 = 1 then do
-      let rest ← rootsFromTable raw t hp hctx hc rows
-        (fun row hr => hrows row (List.mem_cons_of_mem _ hr))
-      Thom.insert (ofFullRow raw t hp hctx hc row (hrows row (by simp)) hone) rest
+    if hone : row.2 = 1 then
+      match extractTable raw t hp hctx hc rows
+          (fun row hr => hrows row (List.mem_cons_of_mem _ hr)) with
+      | .ok rest => .ok (ofFullRow raw t hp hctx hc row (hrows row (by simp)) hone :: rest)
+      | .error err => .error err
     else .error .system
+
+/-- Enumerate rows from one checked full table and sort them by Thom's rule.
+Domain/query replay and derivative extraction are shared. -/
+def Descriptor.rootsFromTable {sign : E → Int} {context : Ctx}
+    (raw : RawDescriptor E Ctx) (t : Replay E Ctx)
+    (hp : 0 < raw.head.natDegree) (hctx : raw.context = context)
+    (hc : t.check sign context raw.head raw.lower raw.upper (raw.full []).queries = true)
+    (rows : List (List Int × Nat)) (hrows : ∀ row ∈ rows, row ∈ (t.table hc).rows.toList) :
+    Except BuildError (List (Descriptor E Ctx sign context)) :=
+  match extractTable raw t hp hctx hc rows hrows with
+  | .ok ds => Thom.sort ds
+  | .error err => .error err
+
+/-- Shared-table enumeration is extraction followed by the Thom merge sort. -/
+theorem Descriptor.rootsFromTable_eq_sort {sign : E → Int} {context : Ctx}
+    (raw : RawDescriptor E Ctx) (t : Replay E Ctx)
+    (hp : 0 < raw.head.natDegree) (hctx : raw.context = context)
+    (hc : t.check sign context raw.head raw.lower raw.upper (raw.full []).queries = true)
+    (rows : List (List Int × Nat)) (hrows : ∀ row ∈ rows, row ∈ (t.table hc).rows.toList) :
+    rootsFromTable raw t hp hctx hc rows hrows =
+      (extractTable raw t hp hctx hc rows hrows).bind Thom.sort := by
+  unfold rootsFromTable
+  cases extractTable raw t hp hctx hc rows hrows <;> rfl
 
 /-- Empty shared-table extraction returns the empty descriptor list. -/
 theorem Descriptor.rootsFromTable_nil {sign : E → Int} {context : Ctx}
@@ -170,27 +315,52 @@ theorem Descriptor.rootsFromTable_nil {sign : E → Int} {context : Ctx}
     (hc : t.check sign context raw.head raw.lower raw.upper (raw.full []).queries = true)
     (hrows : ∀ row ∈ ([] : List (List Int × Nat)), row ∈ (t.table hc).rows.toList) :
     rootsFromTable raw t hp hctx hc [] hrows = .ok [] := by
-  simp only [rootsFromTable]
+  simp only [rootsFromTable, extractTable, Thom.sort_nil]
 
-/-- A count-one row follows the actual recursive extraction and insertion. -/
-theorem Descriptor.rootsFromTable_cons {sign : E → Int} {context : Ctx}
+/-- Extraction of no rows succeeds with no descriptors. -/
+@[simp] theorem Descriptor.extractTable_nil {sign : E → Int} {context : Ctx}
+    (raw : RawDescriptor E Ctx) (t : Replay E Ctx)
+    (hp : 0 < raw.head.natDegree) (hctx : raw.context = context)
+    (hc : t.check sign context raw.head raw.lower raw.upper (raw.full []).queries = true)
+    (hrows : ∀ row ∈ ([] : List (List Int × Nat)), row ∈ (t.table hc).rows.toList) :
+    extractTable raw t hp hctx hc [] hrows = .ok [] := by
+  simp only [extractTable]
+
+/-- A count-one row is extracted in front of the extraction of the remaining rows. -/
+theorem Descriptor.extractTable_cons {sign : E → Int} {context : Ctx}
     (raw : RawDescriptor E Ctx) (t : Replay E Ctx)
     (hp : 0 < raw.head.natDegree) (hctx : raw.context = context)
     (hc : t.check sign context raw.head raw.lower raw.upper (raw.full []).queries = true)
     (row : List Int × Nat) (rows : List (List Int × Nat))
     (hrows : ∀ r ∈ row :: rows, r ∈ (t.table hc).rows.toList) (hone : row.2 = 1) :
-    rootsFromTable raw t hp hctx hc (row :: rows) hrows =
-      (rootsFromTable raw t hp hctx hc rows
-        (fun r hr => hrows r (List.mem_cons_of_mem _ hr))).bind
-        (fun rest => Thom.insert
-          (ofFullRow raw t hp hctx hc row (hrows row (by simp)) hone) rest) := by
-  simp only [rootsFromTable, hone, ↓reduceDIte]
-  rfl
+    extractTable raw t hp hctx hc (row :: rows) hrows =
+      (extractTable raw t hp hctx hc rows
+        (fun r hr => hrows r (List.mem_cons_of_mem _ hr))).map
+        (ofFullRow raw t hp hctx hc row (hrows row (by simp)) hone :: ·) := by
+  simp only [extractTable, hone, ↓reduceDIte]
+  cases extractTable raw t hp hctx hc rows _ <;> rfl
 
-/-- Convert a full table to count-one descriptors in Thom order. This helper
-checks each raw descriptor against the same complete replay, so an invented
-word or a count greater than one cannot become a root descriptor. -/
-def Descriptor.rootsFrom (sign : E → Int) (context : Ctx) (raw : RawDescriptor E Ctx)
+/-- Shared-table extraction succeeds whenever every row has count one. -/
+theorem Descriptor.extractTable_success {sign : E → Int} {context : Ctx}
+    (raw : RawDescriptor E Ctx) (t : Replay E Ctx)
+    (hp : 0 < raw.head.natDegree) (hctx : raw.context = context)
+    (hc : t.check sign context raw.head raw.lower raw.upper (raw.full []).queries = true)
+    (rows : List (List Int × Nat)) (hrows : ∀ row ∈ rows, row ∈ (t.table hc).rows.toList)
+    (hones : ∀ row ∈ rows, row.2 = 1) :
+    ∃ ds, extractTable raw t hp hctx hc rows hrows = .ok ds := by
+  induction rows with
+  | nil => exact ⟨[], rfl⟩
+  | cons row rows ih =>
+    have hone := hones row (by simp)
+    obtain ⟨rest, hr⟩ := ih (fun r hr => hrows r (List.mem_cons_of_mem _ hr))
+      (fun r hr => hones r (List.mem_cons_of_mem _ hr))
+    exact ⟨ofFullRow raw t hp hctx hc row (hrows row (by simp)) hone :: rest,
+      by simp only [extractTable, hone, ↓reduceDIte, hr]⟩
+
+/-- Check every row against the complete replay and collect the descriptors,
+in row order. An invented word or a count greater than one cannot become a
+root descriptor. -/
+def Descriptor.extract (sign : E → Int) (context : Ctx) (raw : RawDescriptor E Ctx)
     (t : Replay E Ctx) : List (List Int × Nat) →
       Except BuildError (List (Descriptor E Ctx sign context))
   | [] => .ok []
@@ -198,9 +368,40 @@ def Descriptor.rootsFrom (sign : E → Int) (context : Ctx) (raw : RawDescriptor
     if count ≠ 1 then .error .system
     else match Descriptor.ofReplay? sign context (raw.full signs) t with
       | none => .error .replay
-      | some d => match rootsFrom sign context raw t rows with
+      | some d => match extract sign context raw t rows with
+        | .ok ds => .ok (d :: ds)
         | .error err => .error err
-        | .ok ds => Thom.insert d ds
+
+/-- Convert a full table to count-one descriptors in Thom order. This helper
+checks each raw descriptor against the same complete replay, so an invented
+word or a count greater than one cannot become a root descriptor. -/
+def Descriptor.rootsFrom (sign : E → Int) (context : Ctx) (raw : RawDescriptor E Ctx)
+    (t : Replay E Ctx) (rows : List (List Int × Nat)) :
+      Except BuildError (List (Descriptor E Ctx sign context)) :=
+  match extract sign context raw t rows with
+  | .ok ds => Thom.sort ds
+  | .error err => .error err
+
+/-- Shared extraction is exactly the literal per-descriptor checking path,
+including its diagnostics, on rows of the accepted full table. -/
+theorem Descriptor.extractTable_eq {sign : E → Int} {context : Ctx}
+    (raw : RawDescriptor E Ctx) (t : Replay E Ctx)
+    (hp : 0 < raw.head.natDegree) (hctx : raw.context = context)
+    (hc : t.check sign context raw.head raw.lower raw.upper (raw.full []).queries = true)
+    (rows : List (List Int × Nat)) (hrows : ∀ row ∈ rows, row ∈ (t.table hc).rows.toList) :
+    extractTable raw t hp hctx hc rows hrows = extract sign context raw t rows := by
+  induction rows with
+  | nil => rfl
+  | cons row rows ih =>
+    obtain ⟨signs, count⟩ := row
+    by_cases hone : count = 1
+    · subst count
+      simp only [extractTable, extract, ne_eq, not_true_eq_false,
+        ↓reduceDIte, ↓reduceIte]
+      rw [ofReplay_ofFullRow raw t hp hctx hc (signs, 1) (hrows _ (by simp)) rfl]
+      simp only [ih]
+    · simp only [extractTable, extract, hone, ne_eq, not_false_eq_true,
+        ↓reduceDIte, ↓reduceIte]
 
 /-- Shared extraction is exactly the literal per-descriptor checking path,
 including its ordering and diagnostics, on rows of the accepted full table. -/
@@ -210,19 +411,93 @@ theorem Descriptor.rootsFromTable_eq {sign : E → Int} {context : Ctx}
     (hc : t.check sign context raw.head raw.lower raw.upper (raw.full []).queries = true)
     (rows : List (List Int × Nat)) (hrows : ∀ row ∈ rows, row ∈ (t.table hc).rows.toList) :
     rootsFromTable raw t hp hctx hc rows hrows = rootsFrom sign context raw t rows := by
-  induction rows with
-  | nil => rfl
+  simp only [rootsFromTable, rootsFrom, extractTable_eq]
+
+/-- Successful extraction keeps exactly the rows' encoding words, in order. -/
+theorem Descriptor.extract_signs (sign : E → Int) (context : Ctx)
+    (raw : RawDescriptor E Ctx) (t : Replay E Ctx) {rows : List (List Int × Nat)}
+    {ds : List (Descriptor E Ctx sign context)}
+    (h : extract sign context raw t rows = .ok ds) :
+    ds.map (fun d => d.raw.signs) = rows.map Prod.fst := by
+  induction rows generalizing ds with
+  | nil =>
+    have he : ds = [] := by simpa [extract] using h.symm
+    simp [he]
   | cons row rows ih =>
     obtain ⟨signs, count⟩ := row
-    by_cases hone : count = 1
-    · subst count
-      simp only [rootsFromTable, rootsFrom, ne_eq, not_true_eq_false,
-        ↓reduceDIte, ↓reduceIte]
-      rw [ofReplay_ofFullRow raw t hp hctx hc (signs, 1) (hrows _ (by simp)) rfl]
-      simp only [ih, bind, Except.bind]
-      cases rootsFrom sign context raw t rows <;> rfl
-    · simp only [rootsFromTable, rootsFrom, hone, ne_eq, not_false_eq_true,
-        ↓reduceDIte, ↓reduceIte]
+    by_cases hn : count ≠ 1
+    · simp [extract, hn] at h
+    · cases hd : ofReplay? sign context (raw.full signs) t with
+      | none => simp [extract, hn, hd] at h
+      | some d =>
+        cases hr : extract sign context raw t rows with
+        | error err => simp [extract, hn, hd, hr] at h
+        | ok rest =>
+          have he : ds = d :: rest := by simpa [extract, hn, hd, hr] using h.symm
+          have hs : d.raw.signs = signs := by rw [ofReplay_raw hd]; rfl
+          simp [he, hs, ih hr]
+
+/-- Every row accepted by extraction has count one. -/
+theorem Descriptor.extract_counts (sign : E → Int) (context : Ctx)
+    (raw : RawDescriptor E Ctx) (t : Replay E Ctx) {rows : List (List Int × Nat)}
+    {ds : List (Descriptor E Ctx sign context)}
+    (h : extract sign context raw t rows = .ok ds) :
+    ∀ row ∈ rows, row.2 = 1 := by
+  induction rows generalizing ds with
+  | nil => simp
+  | cons row rows ih =>
+    obtain ⟨signs, count⟩ := row
+    by_cases hn : count ≠ 1
+    · simp [extract, hn] at h
+    · cases hd : ofReplay? sign context (raw.full signs) t with
+      | none => simp [extract, hn, hd] at h
+      | some d =>
+        cases hr : extract sign context raw t rows with
+        | error err => simp [extract, hn, hd, hr] at h
+        | ok rest =>
+          intro row hm
+          rcases List.mem_cons.mp hm with rfl | hm
+          · exact Classical.byContradiction hn
+          · exact ih hr row hm
+
+/-- Every extracted descriptor retains the caller's literal domain and the
+canonical full derivative slots. -/
+theorem Descriptor.extract_raw (sign : E → Int) (context : Ctx)
+    (raw : RawDescriptor E Ctx) (t : Replay E Ctx) {rows : List (List Int × Nat)}
+    {ds : List (Descriptor E Ctx sign context)}
+    (h : extract sign context raw t rows = .ok ds) :
+    ∀ d ∈ ds, ∃ signs, d.raw = raw.full signs := by
+  induction rows generalizing ds with
+  | nil =>
+    have he : ds = [] := by simpa [extract] using h.symm
+    simp [he]
+  | cons row rows ih =>
+    obtain ⟨signs, count⟩ := row
+    by_cases hn : count ≠ 1
+    · simp [extract, hn] at h
+    · cases hd : ofReplay? sign context (raw.full signs) t with
+      | none => simp [extract, hn, hd] at h
+      | some d =>
+        cases hr : extract sign context raw t rows with
+        | error err => simp [extract, hn, hd, hr] at h
+        | ok rest =>
+          have he : ds = d :: rest := by simpa [extract, hn, hd, hr] using h.symm
+          intro e hm
+          rw [he] at hm
+          rcases List.mem_cons.mp hm with rfl | hm
+          · exact ⟨signs, ofReplay_raw hd⟩
+          · exact ih hr e hm
+
+private theorem Descriptor.rootsFrom_extract {sign : E → Int} {context : Ctx}
+    {raw : RawDescriptor E Ctx} {t : Replay E Ctx} {rows : List (List Int × Nat)}
+    {out : List (Descriptor E Ctx sign context)}
+    (h : rootsFrom sign context raw t rows = .ok out) :
+    ∃ ds, extract sign context raw t rows = .ok ds ∧ Thom.sort ds = .ok out := by
+  unfold rootsFrom at h
+  split at h
+  · rename_i ds hds
+    exact ⟨ds, hds, h⟩
+  · cases h
 
 /-- Successful root-list construction keeps exactly the table's encoding
 words. It cannot drop a difficult row or add a guessed root while sorting. -/
@@ -231,25 +506,9 @@ theorem Descriptor.rootsFrom_perm (sign : E → Int) (context : Ctx)
     {out : List (Descriptor E Ctx sign context)}
     (h : rootsFrom sign context raw t rows = .ok out) :
     (out.map fun d => d.raw.signs).Perm (rows.map Prod.fst) := by
-  induction rows generalizing out with
-  | nil =>
-    have he : out = [] := by simpa [rootsFrom] using h.symm
-    simp [he]
-  | cons row rows ih =>
-    obtain ⟨signs, count⟩ := row
-    by_cases hn : count ≠ 1
-    · simp [rootsFrom, hn] at h
-    · cases hd : ofReplay? sign context (raw.full signs) t with
-      | none => simp [rootsFrom, hn, hd] at h
-      | some d =>
-        cases hr : rootsFrom sign context raw t rows with
-        | error err => simp [rootsFrom, hn, hd, hr] at h
-        | ok ds =>
-          have hi : Thom.insert d ds = .ok out := by simpa [rootsFrom, hn, hd, hr] using h
-          have hs : d.raw.signs = signs := by rw [ofReplay_raw hd]; rfl
-          have hp := (Thom.insert_perm d hi).map (fun d => d.raw.signs)
-          simp only [List.map_cons, hs] at hp
-          exact hp.trans (List.Perm.cons signs (ih hr))
+  obtain ⟨ds, hds, hs⟩ := rootsFrom_extract h
+  rw [← extract_signs sign context raw t hds]
+  exact (Thom.sort_perm hs).map _
 
 /-- Successful extraction produces exactly one descriptor per supplied row.
 This is a finite assembly fact, separate from mathematical root completeness. -/
@@ -266,22 +525,8 @@ theorem Descriptor.rootsFrom_counts (sign : E → Int) (context : Ctx)
     {out : List (Descriptor E Ctx sign context)}
     (h : rootsFrom sign context raw t rows = .ok out) :
     ∀ row ∈ rows, row.2 = 1 := by
-  induction rows generalizing out with
-  | nil => simp
-  | cons row rows ih =>
-    obtain ⟨signs, count⟩ := row
-    by_cases hn : count ≠ 1
-    · simp [rootsFrom, hn] at h
-    · cases hd : ofReplay? sign context (raw.full signs) t with
-      | none => simp [rootsFrom, hn, hd] at h
-      | some d =>
-        cases hr : rootsFrom sign context raw t rows with
-        | error err => simp [rootsFrom, hn, hd, hr] at h
-        | ok ds =>
-          intro row hm
-          rcases List.mem_cons.mp hm with rfl | hm
-          · exact Classical.byContradiction hn
-          · exact ih hr row hm
+  obtain ⟨ds, hds, _⟩ := rootsFrom_extract h
+  exact extract_counts sign context raw t hds
 
 /-- Every extracted descriptor retains the caller's literal domain and the
 canonical full derivative slots. Sorting changes only its list position. -/
@@ -290,26 +535,9 @@ theorem Descriptor.rootsFrom_raw (sign : E → Int) (context : Ctx)
     {out : List (Descriptor E Ctx sign context)}
     (h : rootsFrom sign context raw t rows = .ok out) :
     ∀ d ∈ out, ∃ signs, d.raw = raw.full signs := by
-  induction rows generalizing out with
-  | nil =>
-    have he : out = [] := by simpa [rootsFrom] using h.symm
-    simp [he]
-  | cons row rows ih =>
-    obtain ⟨signs, count⟩ := row
-    by_cases hn : count ≠ 1
-    · simp [rootsFrom, hn] at h
-    · cases hd : ofReplay? sign context (raw.full signs) t with
-      | none => simp [rootsFrom, hn, hd] at h
-      | some d =>
-        cases hr : rootsFrom sign context raw t rows with
-        | error err => simp [rootsFrom, hn, hd, hr] at h
-        | ok ds =>
-          have hi : Thom.insert d ds = .ok out := by simpa [rootsFrom, hn, hd, hr] using h
-          intro e he
-          have he := (Thom.insert_perm d hi).mem_iff.mp he
-          rcases List.mem_cons.mp he with rfl | he
-          · exact ⟨signs, ofReplay_raw hd⟩
-          · exact ih hr e he
+  obtain ⟨ds, hds, hs⟩ := rootsFrom_extract h
+  intro d hd
+  exact extract_raw sign context raw t hds d ((Thom.sort_perm hs).mem_iff.mp hd)
 
 /-- Successful enumeration is strictly sorted by the actual finite comparator.
 The companion identifies this order with the mathematical root order. -/
@@ -318,22 +546,8 @@ theorem Descriptor.rootsFrom_sorted (sign : E → Int) (context : Ctx)
     {out : List (Descriptor E Ctx sign context)}
     (h : rootsFrom sign context raw t rows = .ok out) :
     out.Pairwise (fun a b => a.fullOrder b = some .lt) := by
-  induction rows generalizing out with
-  | nil =>
-    have he : out = [] := by simpa [rootsFrom] using h.symm
-    simp [he]
-  | cons row rows ih =>
-    obtain ⟨signs, count⟩ := row
-    by_cases hn : count ≠ 1
-    · simp [rootsFrom, hn] at h
-    · cases hd : ofReplay? sign context (raw.full signs) t with
-      | none => simp [rootsFrom, hn, hd] at h
-      | some d =>
-        cases hr : rootsFrom sign context raw t rows with
-        | error err => simp [rootsFrom, hn, hd, hr] at h
-        | ok ds =>
-          have hi : Thom.insert d ds = .ok out := by simpa [rootsFrom, hn, hd, hr] using h
-          exact Thom.insert_sorted d (ih hr) hi
+  obtain ⟨_, _, hs⟩ := rootsFrom_extract h
+  exact Thom.sort_sorted hs
 
 /-- Shared extraction preserves every input row, by its exact correspondence
 with the literal per-descriptor checking path. -/
@@ -543,11 +757,11 @@ theorem Descriptor.buildRoots_ofEmpty {sign : E → Int} {context : Ctx}
     have he : other = domain := Option.some.inj (hother.symm.trans hd)
     subst other
     by_cases hp : 0 < p.natDegree
-    · simp only [ht, Replay.table_rows, hr, hp, ↓reduceDIte, rootsFromTable]
-    · simp only [ht, Replay.table_rows, hr, hp, ↓reduceDIte, rootsFrom]
+    · simp only [ht, Replay.table_rows, hr, hp, ↓reduceDIte, rootsFromTable, extractTable, Thom.sort_nil]
+    · simp only [ht, Replay.table_rows, hr, hp, ↓reduceDIte, rootsFrom, extract, Thom.sort_nil]
 
-/-- A full table with one unit-count row makes enumeration succeed. Inserting
-into the empty list requires no Thom ordering theorem. -/
+/-- A full table with one unit-count row makes enumeration succeed. Sorting
+one descriptor requires no Thom ordering theorem. -/
 theorem Descriptor.buildRoots_ofSingle {sign : E → Int} {context : Ctx}
     (p : DensePoly E) (a b : Endpoint E) (domain : Sturm.PreparedDomain E)
     (hd : Sturm.prepare sign p a b = some domain)
@@ -566,7 +780,7 @@ theorem Descriptor.buildRoots_ofSingle {sign : E → Int} {context : Ctx}
   · rename_i other hother
     have he : other = domain := Option.some.inj (hother.symm.trans hd)
     subst other
-    simp [ht, Replay.table_rows, hr, hp, rootsFromTable, hone, bind, Except.bind, Thom.insert]
+    simp [ht, Replay.table_rows, hr, hp, rootsFromTable, extractTable, hone]
 
 /-- Successful public root construction extracts from its actual prepared
 BKR table. Both degree branches agree with literal per-descriptor replay. -/

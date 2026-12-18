@@ -68,7 +68,7 @@ theorem Descriptor.buildRoots_empty (context : Ctx) (p : DensePoly E) (a b : End
 
 include hz h1 ha hs hm hnat hn hi hsign in
 /-- Actual enumeration succeeds on every valid domain containing at most
-one root. Count-one extraction and insertion into the empty list need no
+one root. Count-one extraction and sorting one descriptor need no
 Thom injectivity or ordering foundation, including for non-Archimedean fields.
 Table production success and counts use the shared proved root-sum theorem. -/
 theorem Descriptor.buildRoots_subsingleton (context : Ctx) (p : DensePoly E)

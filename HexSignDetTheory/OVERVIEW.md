@@ -318,9 +318,9 @@ and `buildRoots_domain` proves validity of the original input without using the 
 `Descriptor.buildRoots_success` in `HexSignDetTheory.ThomRoots` proves actual
 success on every valid domain, not just domains containing at most one root.
 `RawDescriptor.full_fiber` derives count one for every realized row, table-word
-distinctness excludes duplicate insertion, and `Descriptor.fullOrder_root`
-discharges every actual comparison guard. `Thom.insert_success` and
-`rootsFromTable_success` follow the existing recursive operations.
+distinctness excludes a duplicate word, and `Descriptor.fullOrder_root`
+discharges every actual comparison guard. `rootsFromTable_success` extracts
+the table rows and then applies `Thom.sort_success` to the Thom merge sort.
 `Descriptor.buildRoots_ordered` interprets the existing finite sorting result
 as strict mathematical order. `Descriptor.buildRoots_roots` combines actual
 success, exact coverage, no duplicates and strict ordering. Constants and
