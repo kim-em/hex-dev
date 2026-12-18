@@ -534,111 +534,30 @@ theorem sqfGcdCof_eq {m : Nat} {cmp : Mono (m + 1) → Mono (m + 1) → Ordering
   · exact intGcdCofCommon_eq f h
   · exact intGcdCof_eq f h
 
-/-- Fold `intGcd` over `qs` from `acc`. An empty list returns `acc` unchanged; while a
-coefficient remains to be folded, a unit running gcd short-circuits the fold to `1`. -/
-def gcdFold [IsMonomialOrder cmp] (acc : MvPoly n Int cmp) :
+/-- Fold `intGcd` over `qs` from `acc`, as `gcdFold` folds `gcd`. -/
+def intGcdFold [IsMonomialOrder cmp] (acc : MvPoly n Int cmp) :
     List (MvPoly n Int cmp) → MvPoly n Int cmp
   | [] => acc
-  | q :: qs => if polyIsUnit acc then 1 else gcdFold (intGcd acc q) qs
+  | q :: qs => if acc.termCount == 1 && polyIsUnit acc then 1 else intGcdFold (intGcd acc q) qs
 
-/-- The size key of `sparseFirst`: term count times total degree plus one. -/
-def sparseKey [IsMonomialOrder cmp] (q : MvPoly n Int cmp) : Nat :=
-  q.termCount * (q.totalDegree + 1)
-
-/-- Nonzero entries of `coeffs`, smallest `sparseKey` first. A small
-coefficient makes an early running gcd small, often a unit. -/
-def sparseFirst [IsMonomialOrder cmp] (coeffs : List (MvPoly n Int cmp)) :
-    List (MvPoly n Int cmp) :=
-  ((coeffs.filter (·.termCount != 0)).map fun q => (sparseKey q, q)).mergeSort
-    (fun a b => a.1 ≤ b.1) |>.map (·.2)
-
-/-- A polynomial with no terms is zero. -/
-private theorem eq_zero_of_termCount [IsMonomialOrder cmp] {q : MvPoly n Int cmp}
-    (h : q.termCount = 0) : q = 0 := by
-  apply termsList_inj
-  have hq : q.termsList = [] := by
-    unfold termsList
-    unfold termCount at h
-    simp [Array.size_eq_zero_iff.mp h]
-  rw [hq]
-  rfl
-
-/-- `sparseFirst` keeps exactly the nonzero entries of `coeffs`. -/
-private theorem mem_sparseFirst [IsMonomialOrder cmp] (coeffs : List (MvPoly n Int cmp))
-    (q : MvPoly n Int cmp) :
-    q ∈ sparseFirst coeffs ↔ q ∈ coeffs ∧ q.termCount ≠ 0 := by
-  simp [sparseFirst, List.mem_mergeSort, List.mem_filter]
-
-/-- Divisibility of integer polynomials is transitive. -/
-private theorem dvd_trans' [IsMonomialOrder cmp] {a b c : MvPoly n Int cmp} (hab : a ∣ b) (hbc : b ∣ c) :
-    a ∣ c := by
-  rcases hab with ⟨x, hx⟩
-  rcases hbc with ⟨y, hy⟩
-  exact ⟨y * x, by rw [hy, hx, MvPoly.mul_assoc]⟩
-
-/-- `1` divides every integer polynomial. -/
-private theorem one_dvd' [IsMonomialOrder cmp] (a : MvPoly n Int cmp) : (1 : MvPoly n Int cmp) ∣ a :=
-  ⟨a, (MvPoly.mul_one a).symm⟩
-
-/-- The result of `gcdFold` divides the start and every folded entry. -/
-theorem gcdFold_dvd [IsMonomialOrder cmp] (acc : MvPoly n Int cmp)
-    (qs : List (MvPoly n Int cmp)) :
-    gcdFold acc qs ∣ acc ∧ ∀ q ∈ qs, gcdFold acc qs ∣ q := by
+/-- `intGcdFold` is `gcdFold`, since `intGcd` is `gcd`. -/
+theorem intGcdFold_eq [IsMonomialOrder cmp] (acc : MvPoly n Int cmp)
+    (qs : List (MvPoly n Int cmp)) : intGcdFold acc qs = gcdFold acc qs := by
   induction qs generalizing acc with
-  | nil => exact ⟨⟨1, (MvPoly.one_mul acc).symm⟩, by simp⟩
+  | nil => rfl
   | cons q qs ih =>
-      unfold gcdFold
-      split
-      · exact ⟨one_dvd' acc, fun r _ => one_dvd' r⟩
-      · rw [intGcd_eq]
-        rcases ih (gcd acc q) with ⟨hacc, hqs⟩
-        refine ⟨dvd_trans' hacc (gcd_dvd_left acc q), ?_⟩
-        intro r hr
-        rcases List.mem_cons.mp hr with rfl | hr
-        · exact dvd_trans' hacc (gcd_dvd_right acc r)
-        · exact hqs r hr
-
-/-- A common divisor of the start and every folded entry divides `gcdFold`. -/
-theorem dvd_gcdFold [IsMonomialOrder cmp] (d acc : MvPoly n Int cmp)
-    (qs : List (MvPoly n Int cmp)) (hacc : d ∣ acc) (hqs : ∀ q ∈ qs, d ∣ q) :
-    d ∣ gcdFold acc qs := by
-  induction qs generalizing acc with
-  | nil => exact hacc
-  | cons q qs ih =>
-      unfold gcdFold
-      split
-      · rename_i hunit
-        rcases (polyIsUnit_iff acc).mp hunit with ⟨u, hu⟩
-        rcases hacc with ⟨x, hx⟩
-        refine ⟨u * x, ?_⟩
-        rw [← hu, hx]
-        grind
-      · rw [intGcd_eq]
-        apply ih
-        · exact dvd_gcd acc q d hacc (hqs q List.mem_cons_self)
-        · exact fun r hr => hqs r (List.mem_cons_of_mem q hr)
-
-/-- `gcdFold` from a normalized start is normalized. -/
-theorem gcdFold_normalized [IsMonomialOrder cmp] (acc : MvPoly n Int cmp)
-    (qs : List (MvPoly n Int cmp)) (hacc : polyNormalize acc = acc) :
-    polyNormalize (gcdFold acc qs) = gcdFold acc qs := by
-  induction qs generalizing acc with
-  | nil => exact hacc
-  | cons q qs ih =>
-      unfold gcdFold
-      split
-      · exact polyNormalize_unit 1 ((polyIsUnit_iff 1).mpr ⟨1, MvPoly.mul_one 1⟩)
-      · exact ih _ (by rw [intGcd_eq]; exact gcd_normalized acc q)
+      unfold intGcdFold gcdFold
+      rw [intGcd_eq, ih]
 
 /-- `contentIn` over `Int`: `1` when some coefficient is a unit, otherwise
-`intGcd` folded over the nonzero coefficients in `sparseFirst` order, stopping
+`intGcd` folded over the nonzero coefficients in `sparseFirst` order (`intGcdFold`), stopping
 at a unit. The canonical content does not depend on the order of the fold. -/
 def intContentIn {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [IsMonomialOrder cmp] (i : Fin (n + 1)) (cmp' : Mono n → Mono n → Ordering)
     [IsMonomialOrder cmp'] (p : MvPoly (n + 1) Int cmp) : MvPoly n Int cmp' :=
   let view := toUnivariate i cmp' p
   if (List.range view.size).any fun k => polyIsUnit (view.coeff k) then 1
-  else gcdFold 0 (sparseFirst view.toArray.toList)
+  else intGcdFold 0 (sparseFirst view.toArray.toList)
 
 /-- `intContentIn` agrees with `contentIn`: both are normalized and each
 divides the other. -/
@@ -660,6 +579,7 @@ theorem intContentIn_eq {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
       grind
     rw [← contentIn_normalized i cmp' p, polyNormalize_unit _ hunit]
   · let view := toUnivariate i cmp' p
+    rw [intGcdFold_eq]
     have hnorm : polyNormalize (gcdFold 0 (sparseFirst view.toArray.toList)) =
         gcdFold 0 (sparseFirst view.toArray.toList) :=
       gcdFold_normalized 0 _ polyNormalize_zero
@@ -881,17 +801,17 @@ def sqfGcdCofM {m : Type → Type v} [Monad m] (tick : m PUnit)
   | some false => intGcdCofCommonM tick f h
   | none => intGcdCofM tick f h
 
-/-- Ticked twin of `gcdFold`, through `intGcdM`. Not specialized: callers that
+/-- Ticked twin of `intGcdFold`, through `intGcdM`. Not specialized: callers that
 specialize the ticked squarefree decomposition to a concrete monad would each
 clone the content fold and the ticked gcd calls inside it. -/
-@[nospecialize] def gcdFoldM {m : Type → Type v} [Monad m] (tick : m PUnit) [IsMonomialOrder cmp]
+@[nospecialize] def intGcdFoldM {m : Type → Type v} [Monad m] (tick : m PUnit) [IsMonomialOrder cmp]
     (acc : MvPoly n Int cmp) : List (MvPoly n Int cmp) → m (MvPoly n Int cmp)
   | [] => pure acc
   | q :: qs => do
-      if polyIsUnit acc then pure 1
+      if acc.termCount == 1 && polyIsUnit acc then pure 1
       else
         tick
-        gcdFoldM tick (← intGcdM tick acc q) qs
+        intGcdFoldM tick (← intGcdM tick acc q) qs
 
 /-- Ticked twin of `intContentIn`. -/
 def intContentInM {m : Type → Type v} [Monad m] (tick : m PUnit)
@@ -900,7 +820,7 @@ def intContentInM {m : Type → Type v} [Monad m] (tick : m PUnit)
     [IsMonomialOrder cmp'] (p : MvPoly (n + 1) Int cmp) : m (MvPoly n Int cmp') :=
   let view := toUnivariate i cmp' p
   if (List.range view.size).any fun k => polyIsUnit (view.coeff k) then pure 1
-  else gcdFoldM tick 0 (sparseFirst view.toArray.toList)
+  else intGcdFoldM tick 0 (sparseFirst view.toArray.toList)
 
 /-- Ticked twin of `intYunLoop`: `tick` runs before each Yun step. -/
 def intYunLoopM {m : Type → Type v} [Monad m] (tick : m PUnit) [IsMonomialOrder cmp]

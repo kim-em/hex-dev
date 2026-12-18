@@ -259,7 +259,10 @@ through Gauss's lemma for polynomials over a gcd domain:
 {docstring Hex.MvPoly.cofactors_coprime}
 
 {name}`Hex.MvPoly.isCoprime` tests whether the gcd is a unit,
-{name}`Hex.MvPoly.gcdList` folds the gcd over a list starting from `0`, and
+{name}`Hex.MvPoly.gcdList` is the gcd of a list, equal to the left fold of the gcd
+from `0`: it returns `1` at once when some entry is a unit, and otherwise drops the
+zero entries and folds smallest first by term count times total degree plus one,
+stopping at a unit, and
 {name}`Hex.MvPoly.lcm` normalizes the product of the gcd and both
 cofactors. The structural
 reduction is visible in the second example: the common monomial `xy` and the
