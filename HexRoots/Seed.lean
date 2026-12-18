@@ -82,8 +82,8 @@ private abbrev C := Float × Float
     (r * t, -t)
 
 /-- `1 / b` by the textbook formula `conj b / |b|²`, with no branch. It loses
-accuracy when `|b|²` leaves the normal binary64 range, so `approx` falls back
-to Smith's reciprocal when an output is not finite. -/
+accuracy when `|b|²` leaves the normal binary64 range, so `approx` reruns with
+Smith's reciprocal when an output is not finite or an estimate is tiny. -/
 @[inline] private def recip (b : C) : C :=
   let d := b.1 * b.1 + b.2 * b.2
   (b.1 / d, -b.2 / d)
@@ -185,10 +185,10 @@ lies within it in exact arithmetic), with `|q(w)|` raised by `ε·Σ |qⱼ| |w|�
 the scale of the evaluation's rounding error. Nothing about the estimates or
 radii is trusted. The iteration first uses the textbook reciprocal on
 differences of iterates, and is rerun with Smith's reciprocal when an output
-field is not finite or a scaled estimate has modulus below `2^-450`: two
-distinct binary64 points of modulus at least `2^-450` differ by at least the
-spacing of binary64 numbers there, so the squared moduli of their differences
-stay in the normal range. -/
+field is not finite or a scaled estimate has modulus below `2^-450`. The
+modulus test is a heuristic for iterates whose differences have squares near
+or below the bottom of the normal range; it looks only at the final
+estimates. -/
 def approx (p : ZPoly) : Array Approx := Id.run do
   let n := p.natDegree
   if n = 0 then return #[]
