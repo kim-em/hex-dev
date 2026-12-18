@@ -14,19 +14,14 @@ depends on [`hex-bareiss`](https://github.com/leanprover/hex-bareiss),
 [`hex-matrix`](https://github.com/leanprover/hex-matrix),
 [`hex-arith`](https://github.com/leanprover/hex-arith) and
 [`hex-basic`](https://github.com/leanprover/hex-basic). See
-[`hex-rank-theory`](https://github.com/leanprover/hex-rank-theory) for the
+[`hex-rank-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRankTheory) for the
 correspondence with Mathlib's `Matrix.rank`.
 
 # Quickstart
 
-Add to your `lakefile.toml`:
-
-```toml
-[[require]]
-name = "hex-rank"
-git = "https://github.com/leanprover/hex-rank.git"
-rev = "main"
-```
+`hex-rank` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexRank`.
 
 ```lean
 import HexRank
@@ -95,11 +90,11 @@ The loop-step lemmas of `rowReduceWith` are structural. That the producer's
 certificate checks, that its denominator is the determinant of the pivot
 block, and that the certified rank is Mathlib's `Matrix.rank` over the domain
 and over any fraction field, are proven in
-[`hex-rank-theory`](https://github.com/leanprover/hex-rank-theory).
+[`hex-rank-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRankTheory).
 
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo, not in this published mirror. Contributions are welcome as pull
-requests to the `SPEC/` directory: describe the behaviour you want, and leave
-the implementation to the maintainer.
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
+describe the behaviour you want, and leave the implementation to the
+maintainer.

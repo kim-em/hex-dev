@@ -11,22 +11,17 @@ a prenex formula, returning an equivalent quantifier-free formula in the
 free variables, builds full sign-invariant decompositions for exploring
 semialgebraic sets, and exports quantifier-elimination certificates with a
 Boolean checker. It depends on
-[`hex-coverings`](https://github.com/leanprover/hex-coverings), whose
+[`hex-coverings`](https://github.com/kim-em/hex-dev/tree/main/HexCoverings), whose
 Collins projection, lifting and exact sample evaluation it reuses, and on
-[`hex-real-formula`](https://github.com/leanprover/hex-real-formula). The
+[`hex-real-formula`](https://github.com/kim-em/hex-dev/tree/main/HexRealFormula). The
 soundness proof of the checker and the `cad` tactic are in
-[`hex-cad-theory`](https://github.com/leanprover/hex-cad-theory).
+[`hex-cad-theory`](https://github.com/kim-em/hex-dev/tree/main/HexCADTheory).
 
 # Quickstart
 
-Add to your `lakefile.toml`:
-
-```toml
-[[require]]
-name = "hex-cad"
-git = "https://github.com/leanprover/hex-cad.git"
-rev = "main"
-```
+`hex-cad` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexCAD`.
 
 ```lean
 import HexCAD
@@ -88,7 +83,7 @@ def sqrt : Prenex 0 := .quant .forallReal (.quant .existsReal
 `qe`, `truthValue`, `decompose` and `Cert.certify` are untrusted producer
 code with no correctness theorem of their own; an answer is trusted only
 when `Cert.checkQE` accepts its certificate.
-[`hex-cad-theory`](https://github.com/leanprover/hex-cad-theory) proves the
+[`hex-cad-theory`](https://github.com/kim-em/hex-dev/tree/main/HexCADTheory) proves the
 checker sound for certificates under Collins', McCallum's and Lazard's
 operators. A McCallum or Lazard run of `Cert.certify` that fails, or whose
 certificate does not export or check, is rerun with Collins' operator. Full
@@ -99,6 +94,6 @@ each operator.
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo, not in this published mirror. Contributions are welcome as pull
-requests to the `SPEC/` directory: describe the behaviour you want and leave
-the implementation to the maintainer.
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
+describe the behaviour you want and leave the implementation to the
+maintainer.

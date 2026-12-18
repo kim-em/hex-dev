@@ -6,25 +6,20 @@ with spec-driven development.
 
 `hex-ordered-fn` supplies positive infinitesimals, exact rational bounds and
 total refinement for canonical rational functions. It depends on
-[`hex-rational-fn`](https://github.com/leanprover/hex-rational-fn),
+[`hex-rational-fn`](https://github.com/kim-em/hex-dev/tree/main/HexRationalFn),
 [`hex-poly`](https://github.com/leanprover/hex-poly) and
 [`hex-poly-fast`](https://github.com/leanprover/hex-poly-fast) and does not
 import Mathlib. See
-[`hex-ordered-fn-theory`](https://github.com/leanprover/hex-ordered-fn-theory)
+[`hex-ordered-fn-theory`](https://github.com/kim-em/hex-dev/tree/main/HexOrderedFnTheory)
 for the interpretation and order proofs. The
 [manual](https://kim-em.github.io/hex-dev/find/?domain=Verso.Genre.Manual.section&name=hex-ordered-fn)
 explains the computational and semantic APIs with checked examples.
 
 # Quickstart
 
-Add to your `lakefile.toml`:
-
-```toml
-[[require]]
-name = "hex-ordered-fn"
-git = "https://github.com/leanprover/hex-ordered-fn.git"
-rev = "main"
-```
+`hex-ordered-fn` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexOrderedFn`.
 
 ```lean
 import HexOrderedFn
@@ -66,7 +61,7 @@ The computational library proves first-success search laws, width bounds and
 literal preservation through provider transport. Termination evidence alone
 proves no semantic validity.
 
-[`hex-ordered-fn-theory`](https://github.com/leanprover/hex-ordered-fn-theory)
+[`hex-ordered-fn-theory`](https://github.com/kim-em/hex-dev/tree/main/HexOrderedFnTheory)
 proves containment, finite-sign soundness, infinitesimal order
 laws and total progress under containment, shrinking widths and relative
 transcendence over the entire predecessor field. Provider transport preserves
@@ -82,6 +77,6 @@ check. See [the specification](SPEC/hex-ordered-fn.md) for the full contract.
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo, not in this published mirror. Contributions are welcome as pull
-requests to the `SPEC/` directory: describe the behaviour you want and leave
-the implementation to the maintainer.
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
+describe the behaviour you want and leave the implementation to the
+maintainer.

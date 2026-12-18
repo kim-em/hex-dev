@@ -12,21 +12,16 @@ and proper fraction, coefficient-field transport, and Bézout certificates
 that let the kernel check a normalization without a gcd search. It depends on
 [`hex-poly`](https://github.com/leanprover/hex-poly),
 [`hex-poly-fast`](https://github.com/leanprover/hex-poly-fast) and
-[`hex-poly-z-gcd`](https://github.com/leanprover/hex-poly-z-gcd) and does not
+[`hex-poly-z-gcd`](https://github.com/kim-em/hex-dev/tree/main/HexPolyZGcd) and does not
 import Mathlib. See
-[`hex-rational-fn-theory`](https://github.com/leanprover/hex-rational-fn-theory)
+[`hex-rational-fn-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRationalFnTheory)
 for the equivalence with Mathlib's `RatFunc K`.
 
 # Quickstart
 
-Add to your `lakefile.toml`:
-
-```toml
-[[require]]
-name = "hex-rational-fn"
-git = "https://github.com/leanprover/hex-rational-fn.git"
-rev = "main"
-```
+`hex-rational-fn` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexRationalFn`.
 
 ```lean
 import HexRationalFn
@@ -95,13 +90,13 @@ theorem certify_checks (plan : MulPlan K) (p q : DensePoly K) (hq : q ≠ 0) :
     check p q (certifyWith plan p q hq) = true
 ```
 
-[`hex-rational-fn-theory`](https://github.com/leanprover/hex-rational-fn-theory)
+[`hex-rational-fn-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRationalFnTheory)
 identifies `RationalFn K` with Mathlib's `RatFunc K` and every operation with
 its Mathlib counterpart.
 
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo, not in this published mirror. Contributions are welcome as pull
-requests to the `SPEC/` directory: describe the behaviour you want and leave
-the implementation to the maintainer.
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
+describe the behaviour you want and leave the implementation to the
+maintainer.

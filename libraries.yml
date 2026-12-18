@@ -691,7 +691,7 @@ libraries:
     done_through: 7
     status: active
   HexCoverings:
-    deps: [HexRealFormula, HexMvPoly, HexMvGcd, HexMvFactor, HexResultant, HexRealRoots, HexRealAlgebraic, HexNumberField, HexSturm]
+    deps: [HexRealFormula, HexMvPoly, HexMvGcd, HexMvFactor, HexResultant, HexRealRoots, HexRealAlgebraic, HexNumberField]
     mathlib: false
     done_through: 1
     status: active

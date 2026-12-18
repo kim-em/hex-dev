@@ -8,21 +8,16 @@ with spec-driven development.
 integers. It translates an evaluation point to the origin, solves the
 univariate partial-fraction equation, introduces the remaining variables one
 at a time, and independently checks the reconstructed factor tuple. It
-builds on [`hex-mv-gcd`](https://github.com/leanprover/hex-mv-gcd) and
+builds on [`hex-mv-gcd`](https://github.com/kim-em/hex-dev/tree/main/HexMvGcd) and
 [`hex-poly-z`](https://github.com/leanprover/hex-poly-z). See
-[`hex-mv-hensel-theory`](https://github.com/leanprover/hex-mv-hensel-theory)
+[`hex-mv-hensel-theory`](https://github.com/kim-em/hex-dev/tree/main/HexMvHenselTheory)
 for the correspondence with Mathlib.
 
 # Quickstart
 
-Add to your `lakefile.toml`:
-
-```toml
-[[require]]
-name = "hex-mv-hensel"
-git = "https://github.com/leanprover/hex-mv-hensel.git"
-rev = "main"
-```
+`hex-mv-hensel` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexMvHensel`.
 
 The example lifts the images `x + 2` and `x + 1` of `(x + y) * (x + 1)` at
 `y = 2` back to the two bivariate factors.
@@ -82,6 +77,6 @@ UFD-facing consequences belong in its theory companion package.
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo, not in this published mirror. Contributions are welcome as pull
-requests to the `SPEC/` directory: describe the behaviour you want, and
-leave the implementation to the maintainer.
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
+describe the behaviour you want, and leave the implementation to the
+maintainer.

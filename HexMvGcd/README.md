@@ -8,20 +8,15 @@ with spec-driven development.
 divisors, and square-free decomposition for sparse multivariate polynomials
 over the integers, the rationals, and word-sized prime fields. It builds on
 [`hex-mv-poly`](https://github.com/leanprover/hex-mv-poly) and
-[`hex-poly-z-gcd`](https://github.com/leanprover/hex-poly-z-gcd). See
-[`hex-mv-gcd-theory`](https://github.com/leanprover/hex-mv-gcd-theory) for
+[`hex-poly-z-gcd`](https://github.com/kim-em/hex-dev/tree/main/HexPolyZGcd). See
+[`hex-mv-gcd-theory`](https://github.com/kim-em/hex-dev/tree/main/HexMvGcdTheory) for
 the correspondence with Mathlib's `MvPolynomial`.
 
 # Quickstart
 
-Add to your `lakefile.toml`:
-
-```toml
-[[require]]
-name = "hex-mv-gcd"
-git = "https://github.com/leanprover/hex-mv-gcd.git"
-rev = "main"
-```
+`hex-mv-gcd` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexMvGcd`.
 
 ```lean
 import HexMvGcd
@@ -84,6 +79,6 @@ Mathlib's `MvPolynomial` belongs in the sibling theory companion package.
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo, not in this published mirror. Contributions are welcome as pull
-requests to the `SPEC/` directory: describe the behaviour you want, and
-leave the implementation to the maintainer.
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
+describe the behaviour you want, and leave the implementation to the
+maintainer.

@@ -5,14 +5,14 @@ library for Lean 4. The aim is fast executable code, fully verified, built
 with spec-driven development.
 
 `hex-coverings-theory` is the theory companion of
-[`hex-coverings`](https://github.com/leanprover/hex-coverings). It proves
+[`hex-coverings`](https://github.com/kim-em/hex-dev/tree/main/HexCoverings). It proves
 that the model and refutation checkers of `hex-coverings` are sound for real
 satisfiability, and provides the `nra` tactic, which decides whether a
 system of polynomial constraints in several real variables has a solution.
 A universal goal is proved by refuting its negation with a covering of `ℝⁿ`
 by cells, and an existential goal by an exact algebraic model. It depends on
-[`hex-coverings`](https://github.com/leanprover/hex-coverings),
-[`hex-real-formula-theory`](https://github.com/leanprover/hex-real-formula-theory),
+[`hex-coverings`](https://github.com/kim-em/hex-dev/tree/main/HexCoverings),
+[`hex-real-formula-theory`](https://github.com/kim-em/hex-dev/tree/main/HexRealFormulaTheory),
 [`hex-real-roots-theory`](https://github.com/leanprover/hex-real-roots-theory),
 [`hex-resultant-theory`](https://github.com/leanprover/hex-resultant-theory),
 [`hex-poly-theory`](https://github.com/leanprover/hex-poly-theory),
@@ -22,14 +22,9 @@ Collins delineability theorem the cell arguments rest on.
 
 # Quickstart
 
-Add to your `lakefile.toml`:
-
-```toml
-[[require]]
-name = "hex-coverings-theory"
-git = "https://github.com/leanprover/hex-coverings-theory.git"
-rev = "main"
-```
+`hex-coverings-theory` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexCoveringsTheory`.
 
 ```lean
 import HexCoveringsTheory
@@ -66,7 +61,7 @@ example (x : ℝ) (hx : x > 0) : x * x * x > 0 := by nra
   `nonempty_delineation_of_signInvariant_collinsProjection`; the
   correspondence between Hex's Collins projection and Tau Ceti's
   `Finset.collinsProjection`; and McCallum's projection glue used by
-  [`hex-cad-theory`](https://github.com/leanprover/hex-cad-theory).
+  [`hex-cad-theory`](https://github.com/kim-em/hex-dev/tree/main/HexCADTheory).
 - The `nra` tactic proves a quantifier-free polynomial goal over `ℝ` under a
   block of `∀` or a block of `∃` real binders. The compiled search builds
   the certificate, which is quoted as a literal and checked by kernel
@@ -98,6 +93,6 @@ then `nra` fails and leaves the goal open.
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo, not in this published mirror. Contributions are welcome as pull
-requests to the `SPEC/` directory: describe the behaviour you want and leave
-the implementation to the maintainer.
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
+describe the behaviour you want and leave the implementation to the
+maintainer.

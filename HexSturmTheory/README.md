@@ -5,11 +5,11 @@ library for Lean 4. The aim is fast executable code, fully verified, built
 with spec-driven development.
 
 `hex-sturm-theory` is the theory companion of
-[`hex-sturm`](https://github.com/leanprover/hex-sturm). It proves that a
+[`hex-sturm`](https://github.com/kim-em/hex-dev/tree/main/HexSturm). It proves that a
 Sturm–Tarski query succeeds exactly on its domain and returns the signed root
 sum over a real closed field, that every accepted certificate is sound, and
 that the producer's certificates are accepted. It depends on
-[`hex-sturm`](https://github.com/leanprover/hex-sturm),
+[`hex-sturm`](https://github.com/kim-em/hex-dev/tree/main/HexSturm),
 [`hex-poly-theory`](https://github.com/leanprover/hex-poly-theory) and
 [`hex-real-roots-theory`](https://github.com/leanprover/hex-real-roots-theory),
 which brings in Mathlib and Tau Ceti. The
@@ -18,14 +18,9 @@ documents the computations alongside their correspondence theorems.
 
 # Quickstart
 
-Add to your `lakefile.toml`:
-
-```toml
-[[require]]
-name = "hex-sturm-theory"
-git = "https://github.com/leanprover/hex-sturm-theory.git"
-rev = "main"
-```
+`hex-sturm-theory` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexSturmTheory`.
 
 ```lean
 import HexSturmTheory
@@ -101,6 +96,6 @@ construct a common field for arbitrary extensions. See the
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo, not in this published mirror. Contributions are welcome as pull
-requests to the `SPEC/` directory: describe the behaviour you want and leave
-the implementation to the maintainer.
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
+describe the behaviour you want and leave the implementation to the
+maintainer.

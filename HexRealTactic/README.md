@@ -12,27 +12,22 @@ goal, reports it false, or explains why it could not decide it. It reads the
 shape of the goal and tries five methods in turn: the univariate method of
 [`hex-rcf`](https://github.com/leanprover/hex-rcf), `psatz` and
 `virtual_subst` from
-[`hex-virtual-subst-theory`](https://github.com/leanprover/hex-virtual-subst-theory),
+[`hex-virtual-subst-theory`](https://github.com/kim-em/hex-dev/tree/main/HexVirtualSubstTheory),
 `nra` from
-[`hex-coverings-theory`](https://github.com/leanprover/hex-coverings-theory)
+[`hex-coverings-theory`](https://github.com/kim-em/hex-dev/tree/main/HexCoveringsTheory)
 and `cad` from
-[`hex-cad-theory`](https://github.com/leanprover/hex-cad-theory). It depends
+[`hex-cad-theory`](https://github.com/kim-em/hex-dev/tree/main/HexCADTheory). It depends
 on those four libraries and Mathlib. With `import HexRealTactic`,
 coefficients are rational; the separate library
-[`hex-real-coefficients`](https://github.com/leanprover/hex-real-coefficients)
+[`hex-real-coefficients`](https://github.com/kim-em/hex-dev/tree/main/HexRealCoefficients)
 adds closed real coefficients such as `√2` and `π`, and
 `import HexRealCoefficients` imports this library as well.
 
 # Quickstart
 
-Add to your `lakefile.toml`:
-
-```toml
-[[require]]
-name = "hex-real-tactic"
-git = "https://github.com/leanprover/hex-real-tactic.git"
-rev = "main"
-```
+`hex-real-tactic` is not released as a separate repository yet. It builds in
+the [`hex-dev`](https://github.com/kim-em/hex-dev) monorepo with
+`lake build HexRealTactic`.
 
 ```lean
 import HexRealTactic
@@ -104,9 +99,9 @@ The front-end adds no trusted step. Each method closes a goal only through
 its own certificate, which the kernel checks, and its own soundness theorem;
 the theorems are in the method libraries
 ([`hex-rcf`](https://github.com/leanprover/hex-rcf),
-[`hex-virtual-subst-theory`](https://github.com/leanprover/hex-virtual-subst-theory),
-[`hex-coverings-theory`](https://github.com/leanprover/hex-coverings-theory),
-[`hex-cad-theory`](https://github.com/leanprover/hex-cad-theory)). Every
+[`hex-virtual-subst-theory`](https://github.com/kim-em/hex-dev/tree/main/HexVirtualSubstTheory),
+[`hex-coverings-theory`](https://github.com/kim-em/hex-dev/tree/main/HexCoveringsTheory),
+[`hex-cad-theory`](https://github.com/kim-em/hex-dev/tree/main/HexCADTheory)). Every
 theorem `rcf` proves depends only on `propext`, `Classical.choice` and
 `Quot.sound`; the tests check this with `#print axioms`.
 
@@ -118,6 +113,6 @@ statement. A false verdict is not a proof of the negation.
 # Contributing
 
 Development happens in the [`hex-dev`](https://github.com/kim-em/hex-dev)
-monorepo, not in this published mirror. Contributions are welcome as pull
-requests to the `SPEC/` directory: describe the behaviour you want and leave
-the implementation to the maintainer.
+monorepo. Contributions are welcome as pull requests to the `SPEC/` directory:
+describe the behaviour you want and leave the implementation to the
+maintainer.
