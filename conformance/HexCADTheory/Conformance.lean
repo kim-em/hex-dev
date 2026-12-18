@@ -252,9 +252,9 @@ example (a : ℝ) : (∀ z : ℝ, z ^ 2 + a * z + 1 ≥ 0) ↔ a ^ 2 * (4 - a ^ 
 
 /-! The first-order form `HexCADTheory.checkQE_formula`, applied to the certificate that `cad`
 quotes. `cad_formula` runs `cad`'s elimination on a goal `P ↔ R`, applies `checkQE_formula` to
-the kernel-checked certificate, type-checks the resulting proof of
-`ψ.formula.IsQF ∧ ∀ v, φ.formula.Realize v ↔ ψ.formula.Realize v`, and then proves the goal by
-`cad`. -/
+the kernel-checked certificate, and proves the goal from its first-order equivalence
+`∀ v, φ.formula.Realize v ↔ ψ.formula.Realize v` through `Prenex.realize_formula` and
+`QF.realize_formula`. -/
 
 section FirstOrder
 
@@ -272,7 +272,8 @@ private meta unsafe def evalQFUnsafe (n : Nat) (e : Expr) : MetaM (QF n) :=
 @[implemented_by evalQFUnsafe]
 private meta opaque evalQF (n : Nat) (e : Expr) : MetaM (QF n)
 
-/-- Check `checkQE_formula` on `cad`'s certificate for the goal `P ↔ R`, then run `cad`. -/
+/-- Prove the goal `P ↔ R` over the real variables of the context from `checkQE_formula` applied
+to `cad`'s certificate. -/
 elab "cad_formula" : tactic => do
   let goal ← getMainGoal
   goal.withContext do
@@ -292,10 +293,19 @@ elab "cad_formula" : tactic => do
     let sound ← Hex.CAD.Tactic.soundness n rp.formula ψE S.operator cert
     -- `soundness` ends in `checkQE_sound_prenex … checked`; reuse the kernel-checked `checked`.
     let fo ← mkAppM ``HexCADTheory.checkQE_formula #[sound.appArg!]
-    Meta.check fo
-    let ty ← whnfR (← inferType fo)
-    unless ty.isAppOfArity ``And 2 do throwError "cad_formula: unexpected type {ty}"
-  Hex.CAD.Tactic.run
+    let some hψ := rr.qfProof? | throwError "cad_formula: no quantifier-free proof"
+    let ρ ← Reify.valuation params
+    -- `P ↔ φ ↔ φ.formula ↔ ψ.formula ↔ ψ ↔ R` at the valuation of the variables
+    let first ← mkAppM ``Iff.trans #[
+      ← mkAppM ``Iff.symm #[← mkAppM ``Hex.RealFormula.Prenex.realize_formula #[rp.formula, ρ]],
+      ← mkAppM ``Iff.trans #[mkApp (← mkAppM ``And.right #[fo]) ρ,
+        ← mkAppM ``Hex.RealFormula.QF.realize_formula #[ψE, ρ]]]
+    let proof ← mkAppM ``Iff.trans #[← mkAppM ``Iff.symm #[mkApp rp.proof ρ],
+      ← mkAppM ``Iff.trans #[first, mkApp hψ ρ]]
+    unless ← isDefEq (← inferType proof) (← goal.getType) do
+      throwError "cad_formula: the proof does not match the goal"
+    goal.assign proof
+  replaceMainGoal []
 
 example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a ≥ 0 := by cad_formula
 

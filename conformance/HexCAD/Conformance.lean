@@ -107,6 +107,8 @@ private def agrees1 (c : Case) (h : c.free = 1) (ref : Rat → Bool) (pts : List
   List (RealFormula.Poly 2)) (certified := true)).isSome
 #guard (Projection.mcCallumRaw 1 ([(X 1 - X 0) * (X 1 - X 0)] : List (RealFormula.Poly 2))
   (certified := true)).isNone
+#guard (Projection.mcCallumRaw 1 ([(X 1 - K 1) * (X 1 - X 0), (X 1 - K 1) * (X 1 + X 0)] :
+  List (RealFormula.Poly 2)) (certified := true)).isNone
 
 /-! # Stacks and full decompositions -/
 
