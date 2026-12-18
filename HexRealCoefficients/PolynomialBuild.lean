@@ -101,6 +101,183 @@ def buildResult (bounds : Fin n → Bounds) (formula : QF (n + 1)) (depth : Nat)
   let cert : Certificate n := ⟨radical, isolation, rows, entries, index⟩
   if check bounds formula cert then return cert else throw .replay
 
+/-! # Guarded construction
+
+`buildResultM` is `buildResult` in a monad: it runs `guard prev cur` before every
+pseudo-division of every signed remainder chain it builds, the squarefree chain of the
+radical core and each atom's query chain, and computes everything else as `buildResult`
+does. Each pseudo-division is one uninterruptible native step whose cost grows with its
+operands, and without content removal (`SignedRemainderChain.normalizeId`) those grow
+exponentially along the chain; the tactic's guard polls heartbeats and bounds each step
+before it runs (`Finite.chainGuard`). With a trivial guard it is `buildResult`
+(`buildResultM_pure`). -/
+
+/-- The largest number of terms of a coefficient of `p`. -/
+def maxTerms (p : DensePoly (Poly n)) : Nat :=
+  p.coeffs.foldl (init := 0) fun m c => max m c.termsList.length
+
+/-- The largest degree in variable `i` of a coefficient of `p`. -/
+def degreeOf (p : DensePoly (Poly n)) (i : Fin n) : Nat :=
+  p.coeffs.foldl (init := 0) fun m c =>
+    c.termsList.foldl (init := m) fun m (mono, _) => max m (mono.degreeOf i)
+
+/-- A bound on the number of terms of every coefficient formed while pseudo-dividing
+`prev` by `cur` with `d` quotient terms. Each of the `d` steps multiplies the running
+coefficients by the leading coefficient of `cur` and subtracts a multiple of a
+coefficient of `cur`, so with `s` and `t` the largest term counts of a coefficient of
+`prev` and of `cur`, a coefficient has at most `(2 t) ^ d s` terms; its degree in each
+variable is also at most that of `prev` plus `d` times that of `cur`. -/
+def stepTerms (prev cur : DensePoly (Poly n)) (d : Nat) : Nat :=
+  let box := (List.finRange n).foldl (init := 1) fun acc i =>
+    acc * (degreeOf prev i + d * degreeOf cur i + 1)
+  min ((2 * maxTerms cur) ^ d * maxTerms prev) box
+
+/-- The estimated work of the pseudo-division of `prev` by `cur`, zero when `cur` is
+zero or `prev` is already shorter. With `d` the number of quotient terms and `T` the
+bound `stepTerms`, each of the `d` steps multiplies the at most `prev.size` running
+coefficients, of at most `T` terms, by the leading coefficient of `cur`, and one of
+them by every coefficient of `cur`. The estimate counts the term products of that
+schoolbook division, `d * T * (prev.size * t + c)` with `t` the largest term count of
+a coefficient of `cur` and `c` its total term count, times `(d + 1)` times the largest
+numerator-plus-denominator bit size of a coefficient term of either. It is an
+estimate, not a bound: `DensePoly.pseudoDivMod` also multiplies stored powers of the
+leading coefficient with each other, and rational sizes can grow faster than `d + 1`
+times. -/
+def chainWork (prev cur : DensePoly (Poly n)) : Nat :=
+  let bits := fun (p : DensePoly (Poly n)) =>
+    p.coeffs.foldl (init := 0) fun acc c => c.termsList.foldl (init := acc) fun acc (_, q) =>
+      max acc (q.num.natAbs.log2 + q.den.log2 + 2)
+  if cur.isZero || prev.size < cur.size then 0 else
+    let d := prev.size - cur.size + 1
+    let total := cur.coeffs.foldl (init := 0) fun acc c => acc + c.termsList.length
+    d * stepTerms prev cur d * (prev.size * maxTerms cur + total) *
+      ((d + 1) * max (bits prev) (bits cur))
+
+/-- `SignedRemainderChain.buildAux` with `normalizeId`, running `guard prev cur` before
+each pseudo-division. -/
+def chainAuxM {m : Type → Type} [Monad m]
+    (guard : DensePoly (Poly n) → DensePoly (Poly n) → m Unit) (sign : Poly n → Int) :
+    Nat → DensePoly (Poly n) → DensePoly (Poly n) → Array (DensePoly (Poly n)) →
+      Array (RemainderStep (Poly n)) →
+      m (Array (DensePoly (Poly n)) × Array (RemainderStep (Poly n)) ×
+        Option (Poly n × DensePoly (Poly n)))
+  | 0, _, _, chain, steps => pure (chain, steps, none)
+  | fuel + 1, prev, cur, chain, steps => do
+    guard prev cur
+    let r := DensePoly.positivePseudoDiv sign prev cur
+    if r.remainder.isZero then
+      pure (chain, steps, some (r.multiplier, r.quotient))
+    else
+      let (factor, reduced) := SignedRemainderChain.normalizeId r.remainder
+      let next := -reduced
+      chainAuxM guard sign fuel cur next (chain.push next)
+        (steps.push ⟨r.multiplier, r.quotient, factor⟩)
+
+theorem chainAuxM_pure (sign : Poly n → Int) (fuel : Nat) (prev cur : DensePoly (Poly n))
+    (chain : Array (DensePoly (Poly n))) (steps : Array (RemainderStep (Poly n))) :
+    Id.run (chainAuxM (fun _ _ => pure ()) sign fuel prev cur chain steps) =
+      SignedRemainderChain.buildAux sign SignedRemainderChain.normalizeId fuel prev cur
+        chain steps := by
+  induction fuel generalizing prev cur chain steps with
+  | zero => rfl
+  | succ fuel ih =>
+    simp only [chainAuxM, SignedRemainderChain.buildAux, pure_bind]
+    split
+    · rfl
+    · exact ih ..
+
+/-- `SignedRemainderChain.build` with `normalizeId`, running `guard` before each
+pseudo-division, the initial one included. -/
+def chainM {m : Type → Type} [Monad m]
+    (guard : DensePoly (Poly n) → DensePoly (Poly n) → m Unit) (sign : Poly n → Int)
+    (p f : DensePoly (Poly n)) : m (SignedRemainderChain (Poly n)) := do
+  let dividend := f * p.derivative
+  guard dividend p
+  let r := DensePoly.positivePseudoDiv sign dividend p
+  if r.remainder.isZero then
+    pure { chain := #[p], degrees := #[p.natDegree]
+           initial := ⟨r.multiplier, r.quotient, 1⟩, steps := #[], terminal := none }
+  else
+    let (factor, second) := SignedRemainderChain.normalizeId r.remainder
+    let result ← chainAuxM guard sign p.natDegree p second #[p, second] #[]
+    pure { chain := result.1, degrees := Hex.Array.map' DensePoly.natDegree result.1
+           initial := ⟨r.multiplier, r.quotient, factor⟩
+           steps := result.2.1, terminal := result.2.2 }
+
+theorem chainM_pure (sign : Poly n → Int) (p f : DensePoly (Poly n)) :
+    Id.run (chainM (fun _ _ => pure ()) sign p f) =
+      SignedRemainderChain.build sign SignedRemainderChain.normalizeId p f := by
+  simp only [chainM, SignedRemainderChain.build, pure_bind]
+  split
+  · rfl
+  · simp only [Id.run, bind, ← chainAuxM_pure]
+    rfl
+
+/-- `buildResult`, running `guard prev cur` before each pseudo-division of every signed
+remainder chain it builds. -/
+def buildResultM {m : Type → Type} [Monad m]
+    (guard : DensePoly (Poly n) → DensePoly (Poly n) → m Unit)
+    (bounds : Fin n → Bounds) (formula : QF (n + 1)) (depth : Nat)
+    (refine : (Poly n → Int) → DensePoly (Poly n) → TarskiCertificate (Poly n) (Poly n) Unit →
+      IsolationCert → Option IsolationCert := fun _ _ _ => some) :
+    m (Except Error (Certificate n)) := do
+  let sign := fun q : Poly n => (PolynomialBounds.sign? bounds q).getD 0
+  let product := RepresentationCarrier.product (formula.polys.map query)
+  let some radical := PolynomialRadical.build () product | return .error .radical
+  if !TarskiCertificate.checkEndpoints (EndpointSigns.ofSign sign) radical.core .negInf .posInf then
+    return .error .query
+  let squarefree ← chainM guard sign radical.core 1
+  if !SignedRemainderChain.lastIsConstant squarefree then return .error .query
+  let total := TarskiCertificate.fromChains sign (EndpointSigns.ofSign sign) () radical.core 1
+    .negInf .posInf squarefree squarefree
+  let some intervals := FieldIsolate.fromQuery? sign point radical.core total depth |
+    return .error .isolation
+  let some intervals := refine sign radical.core total intervals | return .error .isolation
+  let isolation : IsolationReplay (Poly n) Unit := {
+    isolations := intervals
+    total
+    counts := Vector.ofFn fun i =>
+      let interval := intervals.intervals[i]
+      TarskiCertificate.fromChains sign (EndpointSigns.ofSign sign) () radical.core 1
+        (.finite (point interval.lower)) (.finite (point interval.upper))
+        total.squarefree total.remainders }
+  let remainders ← formula.polys.mapM fun atom => chainM guard sign radical.core (query atom)
+  let some rows := FieldRootSigns.Table.buildFrom sign point () radical.core isolation query
+    formula remainders | return .error .query
+  let keys := QueryCells.keys point query formula radical.core isolation rows
+  let some (entries, index) := PolynomialSigns.build? bounds keys | return .error .signs
+  let cert : Certificate n := ⟨radical, isolation, rows, entries, index⟩
+  return if check bounds formula cert then .ok cert else .error .replay
+
+theorem buildResultM_pure (bounds : Fin n → Bounds) (formula : QF (n + 1)) (depth : Nat)
+    (refine : (Poly n → Int) → DensePoly (Poly n) → TarskiCertificate (Poly n) (Poly n) Unit →
+      IsolationCert → Option IsolationCert) :
+    Id.run (buildResultM (fun _ _ => pure ()) bounds formula depth refine) =
+      buildResult bounds formula depth refine := by
+  have chains : ∀ {α β : Type} (f : α → Id β) (l : List α), List.mapM f l = l.map f := by
+    intro α β f l
+    induction l with
+    | nil => rfl
+    | cons a l ih => simp only [List.mapM_cons, List.map_cons, ih]; rfl
+  have idBind : ∀ {α β : Type} (x : Id α) (f : α → Id β), x >>= f = f x := fun _ _ => rfl
+  have chain := chainM_pure (n := n)
+  simp only [Id.run] at chain
+  simp only [buildResultM, buildResult, TarskiCertificate.certify, FieldRootSigns.Table.buildWith,
+    Id.run, chain, chains, idBind]
+  rcases PolynomialRadical.build () (RepresentationCarrier.product (formula.polys.map query))
+    with _ | radical
+  · rfl
+  · by_cases h₁ : TarskiCertificate.checkEndpoints (EndpointSigns.ofSign fun q => (sign? bounds q).getD 0)
+        radical.core .negInf .posInf
+    · by_cases h₂ : (SignedRemainderChain.build (fun q => (sign? bounds q).getD 0)
+          SignedRemainderChain.normalizeId radical.core 1).lastIsConstant
+      · simp only [h₁, h₂, Bool.not_true, Bool.false_eq_true, ite_false]
+        rfl
+      · simp only [h₁, h₂, Bool.not_true, Bool.not_false, Bool.false_eq_true, ite_true, ite_false]
+        rfl
+    · simp only [h₁, Bool.not_false, ite_true]
+      rfl
+
 /-- Optional proposal interface for existing numerical callers. `buildResult`
 retains the typed failure stage needed by the tactic and diagnostics. -/
 def build (bounds : Fin n → Bounds) (formula : QF (n + 1)) (depth : Nat) :

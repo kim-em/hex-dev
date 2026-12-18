@@ -1,0 +1,95 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+module
+
+public import HexRealCoefficients
+
+/-! # `rcf` in asynchronously elaborated theorems
+
+One representative goal per method, at the default `Elab.async` and `maxHeartbeats`.
+These must stay `theorem`s, not `example`s: Lean elaborates a theorem's proof in a
+separate task, and in that task a tactic may only add declarations named under the
+theorem (`mkAuxDeclName`). An `example` is elaborated in the command itself, where any
+name is accepted, so a tactic that names an auxiliary declaration otherwise fails only
+in a theorem. -/
+
+namespace Hex.RealTactic.Async
+
+public theorem univariate : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf (method := .rcf)
+
+public theorem psatz (a b c d x u v : ℝ) (ab : a ≤ b) (cd : c ≤ d) (xac : x ≤ a * c)
+    (xad : x ≤ a * d) (xbc : x ≤ b * c) (xbd : x ≤ b * d) (au : a ≤ u) (ub : u ≤ b)
+    (cv : c ≤ v) (vd : v ≤ d) : x ≤ u * v := by
+  rcf (method := .psatz)
+
+public theorem virtualSubst : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by
+  rcf (method := .virtualSubst)
+
+public theorem nra : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf (method := .nra)
+
+public theorem cad : ∀ x : ℝ, ∃ y : ℝ, y * y = x ∨ x < 0 := by rcf (method := .cad)
+
+public theorem sqrtTwo : ∀ x : ℝ, x ^ 2 + Real.sqrt 2 > 0 := by rcf
+
+public theorem pi : ∀ x : ℝ, x ^ 2 > Real.pi - 4 := by rcf
+
+/-- Exact linear atoms beside `π`: `PolynomialLiteral.checkLinear` freezes the split
+certificate as an auxiliary definition and replays it in the kernel. -/
+public theorem linearAtoms : ∀ x : ℝ, x ^ 2 - Real.pi > 0 ∨ x < 2 ∨ x = 1 / 7 ∨ x = 2 / 7 ∨
+    x = 3 / 7 ∨ x = 4 / 7 ∨ x = 5 / 7 ∨ x = 6 / 7 ∨ x = 7 / 7 ∨ x = 8 / 7 := by
+  rcf
+
+-- `linearAtoms` took the split route: the closure of its proof over auxiliary
+-- declarations named under it reaches the frozen certificate.
+run_meta do
+  let env := (← Lean.getEnv).setExporting false
+  let under (n : Lean.Name) := (n.toString.splitOn "Async.linearAtoms").length > 1
+  let mut todo := [`Hex.RealTactic.Async.linearAtoms]
+  let mut seen : Lean.NameSet := {}
+  while true do
+    let n :: rest := todo | break
+    todo := rest
+    if seen.contains n then continue
+    seen := seen.insert n
+    let some value := (env.find? n).bind (·.value? (allowOpaque := true)) | continue
+    todo := value.getUsedConstants.toList.filter under ++ todo
+  unless seen.toList.any (fun n => (n.toString.splitOn "LinearData").length > 1) do
+    throwError "linearAtoms did not use PolynomialLiteral.checkLinear: {seen.toList}"
+
+/-! The same split without `x < 2` is false at `0`: `checkLinear` replays the false
+verdict, which is final. -/
+/--
+error: rcf: the goal is false, so no other method was tried.
+rcf: failed: rcf: real-coefficient statement is false
+-/
+#guard_msgs in
+private theorem falseLinear : ∀ x : ℝ, x ^ 2 - Real.pi > 0 ∨ x = 1 / 7 ∨ x = 2 / 7 ∨
+    x = 3 / 7 ∨ x = 4 / 7 ∨ x = 5 / 7 ∨ x = 6 / 7 ∨ x = 7 / 7 ∨ x = 8 / 7 := by
+  rcf
+
+/-! Cells over the whole product: the remainder chain of its radical grows past the work
+limit within a few divisions, and the guard ends the attempt by name. The goal is false
+at `0`. -/
+
+/--
+error: rcf: no method proved the goal.
+rcf: failed: rcf: remainder-chain work 15893401500 of one pseudo-division exceeds the limit 10000000000
+psatz: not applicable: the goal is not polynomial: it contains Real.pi
+virtual_subst: not applicable: the goal is not polynomial: it contains Real.pi
+nra: not applicable: the goal is not polynomial: it contains Real.pi
+cad: not applicable: the goal is not polynomial: it contains Real.pi
+purified: ρ₁ := Real.pi (opaque terms generalized)
+virtual_subst after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal
+nra after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal
+cad after purification: could not decide: the formula it read from the purified goal is false, which does not decide the goal
+-/
+#guard_msgs in
+private theorem chainWork : ∀ x : ℝ, x ^ 2 - Real.pi > 0 ∨ x ^ 3 = 1 / 7 ∨ x ^ 3 = 2 / 7 ∨
+    x ^ 3 = 3 / 7 ∨ x ^ 3 = 4 / 7 ∨ x ^ 3 = 5 / 7 ∨ x ^ 3 = 6 / 7 ∨ x ^ 3 = 8 / 7 ∨
+    x ^ 3 = 9 / 7 := by
+  rcf
+
+end Hex.RealTactic.Async

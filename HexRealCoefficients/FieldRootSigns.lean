@@ -130,17 +130,18 @@ theorem query_checked (table : Table E Ctx n roots) (sign : E → Int)
       (table.value fallback i atom) (table.evidence fallback i atom) = true :=
   table.query_checkedWith formula _ h i atom ha fallback
 
-/-- Produce every atom row using an explicit signed-remainder normalizer.
-Each atom's remainder chain is shared across its root intervals. No coefficient
-inverse or field instance is needed. The complete retained inventory is checked. -/
-@[expose] def buildWith [Neg E] (sign : E → Int) (point : Dyadic → E)
-    (normalize : DensePoly E → E × DensePoly E)
+/-- Produce every atom row from supplied remainder chains, the `i`-th for the `i`-th
+atom of `formula.polys`, each shared across the atom's root intervals; chains past the
+last atom are ignored. No coefficient inverse or field instance is needed. The
+retained rows are checked as in replay, which requires a row for every atom in order,
+so the result is `none` unless every atom has a chain that checks as its query. -/
+@[expose] def buildFrom (sign : E → Int) (point : Dyadic → E)
     (context : Ctx) (head : DensePoly E)
     (cert : IsolationReplay E Ctx) (query : RealFormula.Poly n → DensePoly E)
-    (formula : QF n) : Option (Table E Ctx n cert.isolations.intervals.size) :=
-  let entries := formula.polys.map fun atom =>
+    (formula : QF n) (remainders : List (SignedRemainderChain E)) :
+    Option (Table E Ctx n cert.isolations.intervals.size) :=
+  let entries := (formula.polys.zip remainders).map fun (atom, remainders) =>
     let q := query atom
-    let remainders := SignedRemainderChain.build sign normalize head q
     (⟨atom, Vector.ofFn fun i =>
       let interval := cert.isolations.intervals[i]
       TarskiCertificate.fromChains sign (EndpointSigns.ofSign sign) context head q
@@ -153,6 +154,16 @@ inverse or field instance is needed. The complete retained inventory is checked.
         (.finite (point interval.lower)) (.finite (point interval.upper)) evidence.value evidence) then
     some table
   else none
+
+/-- Produce every atom row using an explicit signed-remainder normalizer: `buildFrom`
+with each atom's producer chain. -/
+@[expose] def buildWith [Neg E] (sign : E → Int) (point : Dyadic → E)
+    (normalize : DensePoly E → E × DensePoly E)
+    (context : Ctx) (head : DensePoly E)
+    (cert : IsolationReplay E Ctx) (query : RealFormula.Poly n → DensePoly E)
+    (formula : QF n) : Option (Table E Ctx n cert.isolations.intervals.size) :=
+  buildFrom sign point context head cert query formula
+    (formula.polys.map fun atom => SignedRemainderChain.build sign normalize head (query atom))
 
 /-- Produce one literal query per formula atom and root cell. Successful
 construction returns only a table accepted by the same checker used in replay. -/
