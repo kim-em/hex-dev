@@ -475,6 +475,66 @@ attributed to HexRank source. One attribution-split result has no identified
 cause: the two-block `Certify.dense` regression in y4→candidate
 (1.1016/1.1795@96), which passes there in four blocks.
 
+## Head check
+
+The comparison above ends at the candidate `9486e4a75`, built with Lean
+v4.37.0-rc2. The Phase 6 head is on Lean v4.37.0 with updated package pins,
+so the candidate was compared with the head executable on the same schedule
+and verdict rule ([head-check/](head-check/)). The arms are `head-check-candidate`
+and `head-check-head` in [binaries.json](binaries.json). Both were rebuilt on
+the measurement host and are statically linked to the Lean runtime
+([head-check/ldd.txt](head-check/ldd.txt)). The head executable reports a
+dirty tree because an untracked audit module was present; no tracked file
+differed.
+
+The 68 registrations ran in four two-block shards, one CPU each (140, 177,
+148, 179), host load 55–96
+([head-check/campaign/merged.json](head-check/campaign/merged.json)): 62 pass,
+2 regressions, 2 inconclusive, 2 incomplete. The polynomial-carrier
+registrations (`RatPoly`, `Mv`) all pass; the median of their 60 rung medians
+is 0.963. The 64 `Certify` rungs have median 1.002. The non-pass set is
+`Certify.deficientHalfShifted` (regression, 1.2551/1.2527 at 128),
+`Certify.lowRank8At64` (regression, 1.1878/1.2009 at 128),
+`Certify.deficientMinusOne` and `Certify.deficientHalf` (inconclusive), and
+`Certify.dense` and `Certify.lowRank2At64` (incomplete).
+
+These six were split in four blocks at `b15d55216` (`head-check-deps`: every
+dependency change and the HexRank changes before the toolchain bump, still on
+Lean v4.37.0-rc2) and `d67fba118` (`head-check-lean`: the Lean v4.37.0 bump),
+one CPU per pair, host load 76–134
+([head-check/attribution/](head-check/attribution/)). The HexRank changes in
+the first step are docstrings and the removal of the unused `nthInt` from
+`HexRank/Kernel.lean`; from `d67fba118` to the head HexRank gains one
+docstring. Rung medians at the head and in the two steps, for every rung
+with a head median above 1.10 and every rung a step flags (– where a step has
+no eligible pair at that rung):
+
+| registration | rung | head | candidate → `b15d55216` | `b15d55216` → `d67fba118` |
+|---|---|---|---|---|
+| deficientHalfShifted | 128 | 1.254 regression | 1.265 regression | 0.960 pass |
+| deficientHalfShifted | 64 | 1.127 regression | – | 1.011 pass |
+| lowRank8At64 | 128 | 1.194 regression | 1.105 inconclusive | – |
+| lowRank8At64 | 256 | 1.135 inconclusive | 1.130 regression | 0.916 pass (rerun) |
+| lowRank8At64 | 32 | 1.184 regression | – | – |
+| deficientMinusOne | 32 | 1.143 inconclusive | 0.983 pass | – |
+| deficientMinusOne | 128 | 1.104 inconclusive | 0.864 pass | 1.060 pass |
+| deficientHalf | 256 | 1.105 inconclusive | 1.026 pass | 0.982 pass |
+| deficientHalf | 128 | 1.013 pass | 1.109 inconclusive | 1.124 regression |
+| dense | 64 | 1.216 inconclusive | – | – |
+| dense | 96 | 1.122 inconclusive | 0.991 pass | 0.916 pass |
+| lowRank2At64 | 192 | 1.152 inconclusive | – | 1.001 pass (rerun) |
+
+The `deficientHalfShifted` and `lowRank8At64` regressions at the head
+reproduce in the dependency step and not in the toolchain step. The other
+flags do not reproduce at the same rung in either step, and two step results
+(`deficientMinusOne` at 48, 1.192, and `deficientHalf` at 128, 1.124) flag
+rungs that pass at the head. At this load many rungs fell below the signal
+floor and have no eligible pair: the first `b15d55216` → `d67fba118` pairs of
+`lowRank2At64` and `lowRank8At64` were invalid for that reason (no eligible
+row), and their unchanged reruns left one rung each. No flag lands on a HexRank
+code change: the HexRank changes over the span are documentation and the
+removal of a definition no executable used.
+
 ## Data
 
 | path | collection | blocks |
@@ -489,6 +549,8 @@ cause: the two-block `Certify.dense` regression in y4→candidate
 | [fixed-floor/](fixed-floor/) | 23 names, base→candidate, floor 1.0 | 2 |
 | [attribution/open-four-block/](attribution/open-four-block/) | 2 names, base→candidate and every adjacent span, floor 1.0 | 4 |
 | [raised-cap/](raised-cap/) | 2 Rat native256 names, base→candidate, cap 1800 s, 1 repeat | 2 |
+| [head-check/campaign/](head-check/campaign/) | 68 names, candidate→head | 2 |
+| [head-check/attribution/](head-check/attribution/) | 6 names, candidate→`b15d55216` and `b15d55216`→`d67fba118`, with the rerun of two | 4 |
 
 The ASLR sweeps (`layout-y1-y2.txt`, `layout-all-arms.txt`), the `perf stat`
 counters (`perf/stat.tsv`), the benchmark stdout of the profiled runs

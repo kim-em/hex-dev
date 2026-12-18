@@ -1,0 +1,6 @@
+Hex.RankBench.Certify.deficientMinusOne
+Hex.RankBench.Certify.dense
+Hex.RankBench.Certify.deficientHalfShifted
+Hex.RankBench.Certify.lowRank8At64
+Hex.RankBench.Certify.lowRank2At64
+Hex.RankBench.Certify.deficientHalf
