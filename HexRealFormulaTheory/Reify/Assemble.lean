@@ -112,6 +112,8 @@ structure ScopedResult where
   expr : Expr
   proof : Expr
   qf? : Option Expr
+  /-- A proof of `Scoped.toQF? expr = some qf`, built alongside `qf?`. -/
+  qfEq? : Option Expr
 
 /-- A proof of `stated' ↔ source`, where `stated'` is `stated` over the source's
 carrier, when the two comparisons have the same operands and differ only in
@@ -164,7 +166,8 @@ private def atom (batch : Reflect.RingBatch) (source : Expr) (scope : Array Expr
   let clearProof ← mkEqTrans view.proof (← mkEqSymm evalProof)
   let dQ : Q(ℕ) := toExpr view.denominator
   let hd ← mkDecideProof q(0 < $dQ)
-  let proof ← mkAppM ``Cmp.clear_correct #[quoteCmp cmp, hd, clearProof]
+  let c := quoteCmp cmp
+  let proof ← mkAppM ``Cmp.clear_correct #[c, hd, clearProof]
   let some (_, rel) := (← instantiateMVars (← inferType proof)).iff?
     | abort (.internal "the clearing proof is not an equivalence")
   let rel := rel.getAppArgs
@@ -174,14 +177,15 @@ private def atom (batch : Reflect.RingBatch) (source : Expr) (scope : Array Expr
   let proof ← match ← instanceBridge stated (← instantiateMVars source) with
     | some bridge => mkAppM ``Iff.trans #[proof, bridge]
     | none => pure proof
-  let proof ← mkAppM ``Iff.trans #[← mkAppM ``Scoped.toProp_atom #[p, quoteCmp cmp, ρ], proof]
-  let a ← mkAppM ``Atom.mk #[p, quoteCmp cmp]
+  let proof ← mkAppM ``Iff.trans #[← mkAppM ``Scoped.toProp_atom #[p, c, ρ], proof]
+  let a ← mkAppM ``Atom.mk #[p, c]
   let qf ← mkAppM ``QF.atom #[a]
   let expr ← mkAppM ``Scoped.matrix #[qf]
   let target := mkApp2 (mkConst ``Iff) (← mkAppM ``Scoped.toProp #[expr, ρ]) source
   unless ← isDefEq (← inferType proof) target do
     abort (.unsupported source "comparison or arithmetic instances differ from real arithmetic")
-  return ⟨expr, ← mkExpectedTypeHint proof target, some qf⟩
+  return ⟨expr, ← mkExpectedTypeHint proof target, some qf,
+    some (mkApp2 (mkConst ``Scoped.toQF?_matrix) n qf)⟩
 
 /-- Assemble `tree`, whose binder scope is `scope`. The scope is carried down
 rather than recomputed from the left subtree at each binary node. -/
@@ -191,19 +195,21 @@ def assemble (batch : Reflect.RingBatch) (scope : Array Expr) : Tree → ReifyM 
     let qf := mkApp (mkConst (if value then ``QF.tt else ``QF.ff)) (mkNatLit scope.size)
     let expr ← mkAppM ``Scoped.matrix #[qf]
     let proposition := mkConst (if value then ``True else ``False)
-    return ⟨expr, mkApp (mkConst ``Iff.rfl) proposition, some qf⟩
+    return ⟨expr, mkApp (mkConst ``Iff.rfl) proposition, some qf,
+      some (mkApp2 (mkConst ``Scoped.toQF?_matrix) (mkNatLit scope.size) qf)⟩
   | .not _ p => do
     let p ← assemble batch scope p
     let qf? ← p.qf?.mapM fun q => mkAppM ``QF.not #[q]
-    return ⟨← mkAppM ``Scoped.not #[p.expr], ← mkAppM ``not_congr #[p.proof], qf?⟩
+    let qfEq? ← p.qfEq?.mapM fun h => mkAppM ``Scoped.toQF?_not #[h]
+    return ⟨← mkAppM ``Scoped.not #[p.expr], ← mkAppM ``not_congr #[p.proof], qf?, qfEq?⟩
   | .binary _ op p q => do
     let p ← assemble batch scope p
     let q ← assemble batch scope q
-    let (ctor, qctor, congruence) := match op with
-      | .and => (``Scoped.and, ``QF.and, ``and_congr)
-      | .or => (``Scoped.or, ``QF.or, ``or_congr)
-      | .imp => (``Scoped.imp, ``QF.imp, ``imp_congr)
-      | .iff => (``Scoped.iff, ``QF.iff, ``iff_congr)
+    let (ctor, qctor, congruence, qfRule) := match op with
+      | .and => (``Scoped.and, ``QF.and, ``and_congr, ``Scoped.toQF?_and)
+      | .or => (``Scoped.or, ``QF.or, ``or_congr, ``Scoped.toQF?_or)
+      | .imp => (``Scoped.imp, ``QF.imp, ``imp_congr, ``Scoped.toQF?_imp)
+      | .iff => (``Scoped.iff, ``QF.iff, ``iff_congr, ``Scoped.toQF?_iff)
     let expr ← mkAppM ctor #[p.expr, q.expr]
     let proof ← mkAppM congruence #[p.proof, q.proof]
     let proof ← match op with
@@ -217,12 +223,15 @@ def assemble (batch : Reflect.RingBatch) (scope : Array Expr) : Tree → ReifyM 
     let qf? ← match p.qf?, q.qf? with
       | some a, some b => pure (some (← mkAppM qctor #[a, b]))
       | _, _ => pure none
-    return ⟨expr, proof, qf?⟩
+    let qfEq? ← match p.qfEq?, q.qfEq? with
+      | some hp, some hq => pure (some (← mkAppM qfRule #[hp, hq]))
+      | _, _ => pure none
+    return ⟨expr, proof, qf?, qfEq?⟩
   | .quant _ kind x _ p => do
     let p ← assemble batch (scope.push x) p
     let predicateProof ← mkLambdaFVars #[x] p.proof
     let proof ← mkAppM (if kind == .existsReal then ``exists_congr else ``forall_congr')
       #[predicateProof]
-    return ⟨← mkAppM ``Scoped.quant #[quoteQuantifier kind, p.expr], proof, none⟩
+    return ⟨← mkAppM ``Scoped.quant #[quoteQuantifier kind, p.expr], proof, none, none⟩
 
 end Hex.RealFormula.Reify

@@ -32,14 +32,22 @@ a common image added, or `none` when `e` has a positive exponent at a
 coordinate outside the scope, whose term `project` drops. Only the coordinates
 with a positive exponent are looked up in `σ`. -/
 def projectMono (σ : Fin m → Option (Fin n)) (e : Mono m) : Option (Mono n) :=
-  ((List.finRange m).zip e.toList).foldl (projectStep σ) (some (Vector.replicate n 0))
+  projectMono.go σ (Vector.replicate n 0) ((List.finRange m).zip e.toList)
+where
+  /-- The fold of `projectStep` from `some v`, stopping at the first rejection. -/
+  go (σ : Fin m → Option (Fin n)) (v : Mono n) : List (Fin m × Nat) → Option (Mono n)
+    | [] => some v
+    | t :: ts => if t.2 = 0 then go σ v ts else
+      match σ t.1 with
+      | some j => go σ (v.set j (v[j] + t.2)) ts
+      | none => none
 
 /-! # Collecting terms in the kernel
 
 `MvPoly.ofTerms` is the insertion fold, and only its compiled form sorts. A
 kernel reduction of it costs quadratic time in the number of terms, which
 projection meets in its common case, an order-preserving renaming, whose terms
-arrive increasing. `Collect.sum` builds the same term list by structural
+arrive increasing. `Collect.normalize` builds the same term list by structural
 recursion: it splits the terms into maximal strictly monotone runs, summing
 equal neighbours, and merges the runs pairwise for 64 rounds, then folds any
 remaining runs in from the right. For `t` terms in at most `2 ^ 64` runs this
@@ -61,7 +69,9 @@ def mergeGo (x : Mono n × Int) (xs : List (Mono n × Int))
     match cmp x.1 y.1 with
     | .lt => x :: merge (y :: ys)
     | .gt => y :: mergeGo x xs merge ys
-    | .eq => if x.2 + y.2 = 0 then merge ys else (x.1, x.2 + y.2) :: merge ys
+    | .eq =>
+      let c := x.2 + y.2
+      if c = 0 then merge ys else (x.1, c) :: merge ys
 
 /-- `Terms.merge` with addition, by structural recursion. -/
 def merge : List (Mono n × Int) → List (Mono n × Int) → List (Mono n × Int)
@@ -119,7 +129,7 @@ def runs (dir : Ordering) (last : Mono n × Int) (rest : List (Mono n × Int)) :
 /-- The sorted term list with the coefficients of equal monomials summed and
 zero sums dropped: `Terms.ofList`, by structural recursion. Sixty-four rounds of
 pairwise merging suffice for `2 ^ 64` runs; any more are merged from the right. -/
-def sum : List (Mono n × Int) → List (Mono n × Int)
+def normalize : List (Mono n × Int) → List (Mono n × Int)
   | [] => []
   | [t] => if t.2 = 0 then [] else [t]
   | t :: ts => mergeAll cmp 64 (runs cmp .eq t [] ts)
@@ -419,12 +429,13 @@ theorem runs_spec : ∀ (dir : Ordering) (last : Mono n × Int) (rest ts : List 
       | gt => simpa only [runs, hc] using hcont .gt (strict_dec h hc (by decide))
       | eq => simpa only [runs, hc] using hcont .gt (strict_dec h hc (by decide))
 
-/-- `sum` builds the insertion fold's term list. -/
-theorem sum_eq_ofList (ts : List (Mono n × Int)) : sum cmp ts = MvPoly.Terms.ofList cmp ts := by
+/-- `normalize` builds the insertion fold's term list. -/
+theorem normalize_eq_ofList (ts : List (Mono n × Int)) :
+    normalize cmp ts = MvPoly.Terms.ofList cmp ts := by
   match ts with
   | [] => rfl
   | [t] =>
-    by_cases h : t.2 = 0 <;> simp [sum, MvPoly.Terms.ofList, MvPoly.Terms.insert, h]
+    by_cases h : t.2 = 0 <;> simp [normalize, MvPoly.Terms.ofList, MvPoly.Terms.insert, h]
   | t :: u :: ts =>
     obtain ⟨hr₁, hr₂⟩ := runs_spec .eq t [] (u :: ts) (cmp := cmp) (by simp [Strict])
     obtain ⟨h₁, h₂⟩ := mergeAll_spec 64 _ hr₁
@@ -449,18 +460,18 @@ outside that scope are set to zero, rather than becoming new parameters: a term
 with a positive exponent at one of them is dropped, and every other term is
 renamed by `projectMono`. This is the substitution `x i := (σ i).elim 0 X`,
 computed term by term without polynomial multiplication. The renamed terms are
-collected by `Collect.sum`, which the kernel reduces with `O(t log t)` term
+collected by `Collect.normalize`, which the kernel reduces with `O(t log t)` term
 comparisons and coefficient additions for `t` terms, and `O(t)` when the
 renaming keeps or reverses their order. Compiled code uses `MvPoly.ofTerms`,
 which sorts at most once (`project_eq_impl`). -/
 def Poly.project (σ : Fin m → Option (Fin n)) (p : Poly m) : Poly n :=
   let ts := projectTerms σ p
-  { terms := (Collect.sum Mono.lex ts).toArray
+  { terms := (Collect.normalize Mono.lex ts).toArray
     sorted := by
-      rw [List.toList_toArray, Collect.sum_eq_ofList]
+      rw [List.toList_toArray, Collect.normalize_eq_ofList]
       exact MvPoly.Terms.sorted_ofList ts
     nonzero := by
-      rw [List.toList_toArray, Collect.sum_eq_ofList]
+      rw [List.toList_toArray, Collect.normalize_eq_ofList]
       exact MvPoly.Terms.nonzero_ofList ts }
 
 /-- Compiled `Poly.project`: one sort and one combining pass. -/
@@ -472,7 +483,7 @@ def Poly.projectImpl (σ : Fin m → Option (Fin n)) (p : Poly m) : Poly n :=
   apply MvPoly.termsList_inj
   rw [Poly.projectImpl, MvPoly.termsList_ofTerms]
   unfold Poly.project MvPoly.termsList
-  rw [List.toList_toArray, Collect.sum_eq_ofList]
+  rw [List.toList_toArray, Collect.normalize_eq_ofList]
 
 private theorem foldl_projectStep_none (σ : Fin m → Option (Fin n)) :
     ∀ L : List (Fin m × Nat), L.foldl (projectStep σ) none = none
@@ -481,6 +492,19 @@ private theorem foldl_projectStep_none (σ : Fin m → Option (Fin n)) :
     simp only [List.foldl_cons]
     have : projectStep σ none t = none := by unfold projectStep; split <;> rfl
     rw [this, foldl_projectStep_none σ L]
+
+private theorem projectMono.go_eq (σ : Fin m → Option (Fin n)) :
+    ∀ (v : Mono n) (L : List (Fin m × Nat)),
+      projectMono.go σ v L = L.foldl (projectStep σ) (some v)
+  | v, [] => rfl
+  | v, t :: L => by
+    simp only [projectMono.go, List.foldl_cons, projectStep]
+    by_cases h0 : t.2 = 0
+    · simp only [h0, ↓reduceIte, projectMono.go_eq σ v L]
+    · simp only [h0, ↓reduceIte]
+      cases σ t.1 with
+      | some j => exact projectMono.go_eq σ _ L
+      | none => exact (foldl_projectStep_none σ L).symm
 
 private theorem prod_set [CommSemiring S] (x : Fin n → S) (v : Mono n) (j : Fin n) (k : Nat) :
     Mono.prod x (v.set j (v[j] + k)) = Mono.prod x v * x j ^ k := by
@@ -552,6 +576,7 @@ theorem projectMono_spec [CommSemiring S] (σ : Fin m → Option (Fin n)) (x : F
     simp [HexMvPolyTheory.monoEquiv_apply, Function.comp_def]
   have h := foldl_projectStep σ x ((List.finRange m).zip e.toList) (Vector.replicate n 0)
   unfold projectMono
+  rw [projectMono.go_eq]
   cases he : ((List.finRange m).zip e.toList).foldl (projectStep σ)
       (some (Vector.replicate n 0)) with
   | some e' =>
@@ -740,6 +765,28 @@ def Scoped.toQF? : Scoped n → Option (QF n)
     | some a, some b => some (a.iff b)
     | _, _ => none
   | .quant _ _ => none
+
+theorem Scoped.toQF?_matrix (p : QF n) : (Scoped.matrix p).toQF? = some p := rfl
+
+theorem Scoped.toQF?_not {p : Scoped n} {a : QF n} (h : p.toQF? = some a) :
+    p.not.toQF? = some a.not := by
+  simp only [toQF?, h]
+
+theorem Scoped.toQF?_and {p q : Scoped n} {a b : QF n} (hp : p.toQF? = some a)
+    (hq : q.toQF? = some b) : (p.and q).toQF? = some (a.and b) := by
+  simp only [toQF?, hp, hq]
+
+theorem Scoped.toQF?_or {p q : Scoped n} {a b : QF n} (hp : p.toQF? = some a)
+    (hq : q.toQF? = some b) : (p.or q).toQF? = some (a.or b) := by
+  simp only [toQF?, hp, hq]
+
+theorem Scoped.toQF?_imp {p q : Scoped n} {a b : QF n} (hp : p.toQF? = some a)
+    (hq : q.toQF? = some b) : (p.imp q).toQF? = some (a.imp b) := by
+  simp only [Scoped.imp, toQF?, hp, hq, QF.imp]
+
+theorem Scoped.toQF?_iff {p q : Scoped n} {a b : QF n} (hp : p.toQF? = some a)
+    (hq : q.toQF? = some b) : (p.iff q).toQF? = some (a.iff b) := by
+  simp only [toQF?, hp, hq]
 
 theorem Scoped.toQF?_correct {p : Scoped n} {q : QF n} (h : p.toQF? = some q)
     (ρ : Fin n → ℝ) : q.toProp ρ ↔ p.toProp ρ := by

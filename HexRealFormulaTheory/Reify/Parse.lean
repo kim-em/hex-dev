@@ -43,19 +43,45 @@ def Tree.nodeCount : Tree → Nat
   | .binary _ .imp p q => 2 + p.nodeCount + q.nodeCount
   | .binary _ _ p q => 1 + p.nodeCount + q.nodeCount
 
+/-- The binder skeleton of a `Tree`: its quantifiers and the Boolean nodes
+above them, with every binder-free subtree collapsed to `none`. -/
+inductive Binders where
+  | none
+  | not (p : Binders)
+  | quant (q : Quantifier) (id : Nat) (p : Binders)
+  | imp (p q : Binders)
+  | iff (p q : Binders)
+  | both (p q : Binders)
+
+/-- The binder skeleton, in one walk of the tree. -/
+def Tree.binders : Tree → Binders
+  | .atom .. | .truth .. => .none
+  | .not _ p => match p.binders with
+    | .none => .none
+    | b => .not b
+  | .quant _ q _ id p => .quant q id p.binders
+  | .binary _ op p q => match p.binders, q.binders, op with
+    | .none, .none, _ => .none
+    | a, b, .imp => .imp a b
+    | a, b, .iff => .iff a b
+    | a, b, _ => .both a b
+
 /-- Source binder identifiers in normalized prefix order; repetitions are
-distinct output binders created by biconditional expansion. -/
+distinct output binders created by biconditional expansion. A biconditional
+visits each operand under both polarities, so the walk runs over the binder
+skeleton, where every visited node other than a `none` leaf lies above an
+emitted binder. -/
 def Tree.prefix (neg : Bool) (t : Tree) : Array (Nat × Quantifier) :=
-  go neg t #[]
+  go neg t.binders #[]
 where
-  /-- Push the prefix of `t` under polarity `neg` onto `acc`. -/
-  go (neg : Bool) : Tree → Array (Nat × Quantifier) → Array (Nat × Quantifier)
-  | .atom .., acc | .truth .., acc => acc
-  | .not _ p, acc => go (!neg) p acc
-  | .quant _ q _ id p, acc => go neg p (acc.push (id, if neg then q.dual else q))
-  | .binary _ .imp p q, acc => go neg q (go (!neg) p acc)
-  | .binary _ .iff p q, acc => go neg p (go (!neg) q (go neg q (go (!neg) p acc)))
-  | .binary _ _ p q, acc => go neg q (go neg p acc)
+  /-- Push the prefix of `b` under polarity `neg` onto `acc`. -/
+  go (neg : Bool) : Binders → Array (Nat × Quantifier) → Array (Nat × Quantifier)
+  | .none, acc => acc
+  | .not p, acc => go (!neg) p acc
+  | .quant q id p, acc => go neg p (acc.push (id, if neg then q.dual else q))
+  | .imp p q, acc => go neg q (go (!neg) p acc)
+  | .iff p q, acc => go neg p (go (!neg) q (go neg q (go (!neg) p acc)))
+  | .both p q, acc => go neg q (go neg p acc)
 
 /-- Run `k` on a fresh real local constant named `name`. A decline whose source mentions the
 local constant names it by `name` instead, since it is reported outside the binder. -/

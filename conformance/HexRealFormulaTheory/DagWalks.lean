@@ -100,4 +100,28 @@ run_meta do
   unless stopped do throwError "the scalar walk finished or declined instead of polling"
   logInfo "stopped at maxHeartbeats"
 
+-- A divisor built from a parameter `z` that is not a coordinate, `z * z`
+-- iterated 60 times with shared operands: the coordinate check visits each
+-- distinct subterm once, and the divisor walk then declines `z` as an
+-- undeclared parameter, rather than the divisor being walked as a tree before
+-- any heartbeat check.
+/-- info: declined -/
+#guard_msgs in
+run_meta do
+  withLocalDeclD `x (mkConst ``Real) fun x => do
+  withLocalDeclD `z (mkConst ``Real) fun z => do
+    let mut t := z
+    for _ in [0:60] do t ← mkAppM ``HMul.hMul #[t, t]
+    let config : Reify.Config := {}
+    let r ← withTheReader Core.Context (fun ctx => { ctx with maxHeartbeats := 1000 * 1000 }) <|
+      withCurrHeartbeats <| ((Reify.arithmetic #[x] (← mkAppM ``HDiv.hDiv #[x, t])).run
+        { config, budget := .ofBudget config.ring.budget }).run
+    match r with
+    | .error (.unsupported s reason) =>
+      unless s == z && reason == "undeclared real parameter" do
+        throwError "unexpected decline: {reason}"
+      logInfo "declined"
+    | .error _ => throwError "unexpected decline"
+    | .ok _ => throwError "a divisor with a free parameter was accepted"
+
 end Hex.RealFormula.DagWalksTests
