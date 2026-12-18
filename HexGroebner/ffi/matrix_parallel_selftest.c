@@ -39,6 +39,14 @@ static _Atomic uint64_t extended=0;
 static _Atomic uint64_t moved=0;
 #define HEX_GROEBNER_GROUP_EXTENDED(n,m) (atomic_fetch_add(&extended,(n)),atomic_fetch_add(&moved,(m)))
 #define HEX_GROEBNER_GROUP_MIN_TARGETS 2
+/* The rank of every delayed head search's stopping column among the sorted
+   known heads, which fixes the job's per-head charges and pivot choices. */
+struct group_frame;
+static void head_rank(const struct group_frame *f,uint64_t col,uint64_t rank);
+#define HEX_GROEBNER_GROUP_HEAD(f,col,rank) head_rank((f),(col),(rank))
+/* Every delayed job finds its slot's touched map cleared by the previous one. */
+#define HEX_GROEBNER_GROUP_CLEAN(map,bytes) \
+    for(uint64_t clean_i=0;clean_i<(bytes);++clean_i) assert(!(map)[clean_i])
 #define HEX_GROEBNER_GROUP_BINARY(packed,words) (atomic_fetch_add(&f2_jobs,1),atomic_fetch_or(&f2_widths,(words)), \
     (packed)?(atomic_fetch_add(&packed_jobs,1),atomic_fetch_or(&packed_widths,(words))):0)
 #define HEX_GROEBNER_GROUP_USED(active) atomic_fetch_add(&group_updates,(active))
@@ -48,6 +56,14 @@ static _Atomic uint64_t dense_targets=0;
 #define HEX_GROEBNER_GROUP_DENSE (!dense_off)
 #define HEX_GROEBNER_GROUP_DENSE_USED() atomic_fetch_add(&dense_targets,1)
 #include "matrix_eliminate.c"
+
+static _Atomic uint64_t head_searches=0;
+static void head_rank(const struct group_frame *f,uint64_t col,uint64_t rank) {
+    uint64_t lo=0,hi=f->nheads;
+    while(lo<hi) {uint64_t mid=(lo+hi)/2;if(f->heads[mid]<col) lo=mid+1;else hi=mid;}
+    assert(rank==lo);
+    atomic_fetch_add(&head_searches,1);
+}
 
 /* Ordinary scans live in the Lean matrix carrier; delayed and sparse frames never call them. */
 lean_obj_res lean_hex_scan_transition(uint64_t p,b_lean_obj_arg a,b_lean_obj_arg b,
@@ -303,6 +319,46 @@ static void check_singletons(uint64_t p) {
     lean_dec(x);lean_dec(y);lean_dec(l);lean_dec(rs);lean_dec(ts);lean_dec(ss);checked+=1;
 }
 
+/* Targets starting anywhere in a wide frame: each job's column range, and so
+   the packed live-column map at the front of its touched map, moves between
+   the jobs that reuse a ring slot, and lane ranges begin and end inside map
+   words. */
+static void check_offsets(uint64_t p) {
+    const uint64_t columns=4000;
+    unsigned width=p<=256?1:p<=65536?2:4;
+    uint32_t cols[420];uint64_t vals[420];
+    lean_object *rs=matrix_empty(),*ts=matrix_empty(),*ss=matrix_empty();
+    for(uint64_t h=0;h<columns;++h) {
+        if(next()%3==0) continue;
+        size_t n=0;cols[n]=(uint32_t)h;vals[n++]=next()%(p-1)+1;
+        for(uint64_t j=h+1;j<columns && j<h+300 && n<400;++j)
+            if(next()%8==0) {cols[n]=(uint32_t)j;vals[n++]=next()%(p-1)+1;}
+        rs=lean_array_push(rs,row(cols,vals,n,width));
+    }
+    size_t nr=lean_array_size(rs);
+    for(uint64_t t=0;t<700;++t) {
+        uint64_t s=next()%(columns-1);
+        size_t n=0;cols[n]=(uint32_t)s;vals[n++]=next()%(p-1)+1;
+        for(uint64_t j=s+1;j<columns && j<s+400;++j)
+            if(next()%4==0) {cols[n]=(uint32_t)j;vals[n++]=next()%(p-1)+1;}
+        ts=lean_array_push(ts,row(cols,vals,n,width));
+    }
+    for(size_t i=0;i<nr+700;++i) ss=lean_array_push(ss,lean_box(next()%97));
+    lean_object *cs=lean_box(columns);
+    for(uint8_t independent=0;independent<2;++independent) {
+        lean_object *l=limits(UINT64_C(1)<<40,UINT64_C(1)<<34,UINT64_C(1)<<32,1,0);
+        lean_object *pl=limits(UINT64_C(1)<<40,UINT64_C(1)<<34,UINT64_C(1)<<32,4,0);
+        group_off=1;
+        lean_object *x=lean_hex_groebner_eliminate_matrix(p,l,cs,rs,ts,ss,independent);
+        group_off=0;
+        lean_object *y=lean_hex_groebner_eliminate_matrix(p,l,cs,rs,ts,ss,independent);
+        lean_object *z=lean_hex_groebner_eliminate_matrix(p,pl,cs,rs,ts,ss,independent);
+        assert(!lean_is_scalar(x) && same_result(x,y) && same_result(x,z));
+        lean_dec(x);lean_dec(y);lean_dec(z);lean_dec(l);lean_dec(pl);checked+=2;
+    }
+    lean_dec(rs);lean_dec(ts);lean_dec(ss);
+}
+
 /* A packed F2 frame that groups, spends most of its work allowance on known
    pivots and declines at its first remainder's output charge, so the sparse
    retry runs too: the helper work of both attempts stays within the first
@@ -350,9 +406,12 @@ int main(void) {
     check_large(65521);
     check_large(2147483647);
     check_singletons(65521);
+    check_offsets(251);
+    check_offsets(65521);
+    check_offsets(2147483647);
     check_chain();
     check_retry();
-    assert(started && restarts && atomic_load(&group_updates) && atomic_load(&f2_widths)==15 &&
+    assert(started && restarts && atomic_load(&group_updates) && atomic_load(&head_searches) && atomic_load(&f2_widths)==15 &&
         atomic_load(&packed_widths)==15 && packed_restarts);
     printf("parallel matrix frames: %u comparisons, %u parallel starts, %u sequential restarts (%u packed), %llu grouped lane updates, %llu F2 jobs (%llu packed), %llu dense F2 targets\n",
         checked,started,restarts,packed_restarts,(unsigned long long)atomic_load(&group_updates),
