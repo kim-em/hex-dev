@@ -1528,6 +1528,115 @@ theorem cmpCut_eq (k : Nat) : ∀ (φ ψ : Formula), cmpCut k φ ψ = cmp φ ψ 
 @[csimp] theorem cmp_eq_cmpImpl : @cmp = @cmpImpl := by
   funext φ ψ; exact (cmpCut_eq 64 φ ψ).symm
 
+/-- A token of `encode`: a rank and a polynomial. -/
+abbrev Token := Nat × ListPoly
+
+/-- Tokens compared by rank and then polynomial. -/
+def tokCmp : Token → Token → Ordering :=
+  compareLex (fun a b => compare a.1 b.1) (fun a b => ListPoly.cmp a.2 b.2)
+
+instance : Std.TransCmp tokCmp :=
+  letI : Std.TransCmp (fun a b : Token => compare a.1 b.1) :=
+    { eq_swap := fun {a b} => Std.OrientedCmp.eq_swap (cmp := (compare : Nat → Nat → Ordering))
+        (a := a.1) (b := b.1)
+      isLE_trans := fun {a b c} => Std.TransCmp.isLE_trans
+        (cmp := (compare : Nat → Nat → Ordering)) (a := a.1) (b := b.1) (c := c.1) }
+  letI : Std.TransCmp (fun a b : Token => ListPoly.cmp a.2 b.2) :=
+    { eq_swap := fun {a b} => Std.OrientedCmp.eq_swap (cmp := ListPoly.cmp) (a := a.2)
+        (b := b.2)
+      isLE_trans := fun {a b c} => Std.TransCmp.isLE_trans (cmp := ListPoly.cmp)
+        (a := a.2) (b := b.2) (c := c.2) }
+  inferInstanceAs (Std.TransCmp (compareLex _ _))
+
+/-- The preorder token sequence of a formula: each constructor is its `ctorRank`, an atom
+adds its polynomial and the `cmpRank` of its comparison. Lexicographic comparison of the
+sequences by `tokCmp` agrees with `cmp` (`cmp_eq_encode`). -/
+def encode : Formula → List Token
+  | .atom p c => [(ctorRank (.atom p c), p), (cmpRank c, [])]
+  | .tt => [(ctorRank .tt, [])]
+  | .ff => [(ctorRank .ff, [])]
+  | .not p => (ctorRank (.not p), []) :: encode p
+  | .and p q => (ctorRank (.and p q), []) :: (encode p ++ encode q)
+  | .or p q => (ctorRank (.or p q), []) :: (encode p ++ encode q)
+  | .iff p q => (ctorRank (.iff p q), []) :: (encode p ++ encode q)
+
+theorem compareLex_encode (φ : Formula) : ∀ (ψ : Formula) (x y : List Token),
+    List.compareLex tokCmp (encode φ ++ x) (encode ψ ++ y) =
+      (cmp φ ψ).then (List.compareLex tokCmp x y) := by
+  induction φ with
+  | atom | tt | ff =>
+    intro ψ x y
+    cases ψ <;> simp only [encode, cmp, List.cons_append, List.nil_append,
+      List.compareLex_cons_cons] <;>
+      simp [tokCmp, compareLex, Nat.compare_eq_ite_lt, ctorRank, ListPoly.cmp,
+        Ordering.then_assoc]
+  | not p ih =>
+    intro ψ x y
+    cases ψ <;> simp only [encode, cmp, List.cons_append, List.nil_append,
+      List.compareLex_cons_cons, ih] <;>
+      simp [tokCmp, compareLex, Nat.compare_eq_ite_lt, ctorRank, ListPoly.cmp]
+  | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq =>
+    intro ψ x y
+    cases ψ <;> simp only [encode, cmp, List.cons_append, List.nil_append, List.append_assoc,
+      List.compareLex_cons_cons, ihp, ihq] <;>
+      simp [tokCmp, compareLex, Nat.compare_eq_ite_lt, ctorRank, ListPoly.cmp,
+        Ordering.then_assoc]
+
+theorem cmp_eq_encode (φ ψ : Formula) : cmp φ ψ = List.compareLex tokCmp (encode φ) (encode ψ) := by
+  have h := compareLex_encode φ ψ [] []
+  simp only [List.append_nil] at h
+  rw [h]
+  cases cmp φ ψ <;> rfl
+
+instance : Std.TransCmp cmp where
+  eq_swap {a b} := by
+    rw [cmp_eq_encode, cmp_eq_encode]; exact Std.OrientedCmp.eq_swap
+  isLE_trans {a b c} h₁ h₂ := by
+    rw [cmp_eq_encode] at *; exact Std.TransCmp.isLE_trans h₁ h₂
+
+theorem eq_of_cmp : ∀ {φ ψ : Formula}, cmp φ ψ = .eq → φ = ψ := by
+  intro φ
+  induction φ with
+  | atom p c =>
+    intro ψ h
+    cases ψ with
+    | atom q d =>
+      simp only [cmp, Ordering.then_eq_eq] at h
+      obtain ⟨h₁, h₂⟩ := h
+      rw [Std.LawfulEqCmp.eq_of_compare h₁]
+      cases c <;> cases d <;> simp_all [cmpRank]
+    | _ => simp [cmp, ctorRank] at h
+  | tt | ff => intro ψ h; cases ψ <;> simp_all [cmp, ctorRank]
+  | not p ih =>
+    intro ψ h
+    cases ψ <;> simp_all [cmp, ctorRank]
+    exact ih h
+  | and p q ihp ihq =>
+    intro ψ h
+    cases ψ with
+    | and r s =>
+      simp only [cmp, Ordering.then_eq_eq] at h
+      rw [ihp h.1, ihq h.2]
+    | _ => simp [cmp, ctorRank] at h
+  | or p q ihp ihq =>
+    intro ψ h
+    cases ψ with
+    | or r s =>
+      simp only [cmp, Ordering.then_eq_eq] at h
+      rw [ihp h.1, ihq h.2]
+    | _ => simp [cmp, ctorRank] at h
+  | iff p q ihp ihq =>
+    intro ψ h
+    cases ψ with
+    | iff r s =>
+      simp only [cmp, Ordering.then_eq_eq] at h
+      rw [ihp h.1, ihq h.2]
+    | _ => simp [cmp, ctorRank] at h
+
+instance : Std.LawfulEqCmp cmp where
+  compare_self {a} := by rw [cmp_eq_encode]; exact Std.ReflCmp.compare_self
+  eq_of_compare h := eq_of_cmp h
+
 /-- Equality of the two formulas of each pair of `l`, with the pending pairs held on the list,
 so that compiled code runs at constant native stack (`eqvGo_cons`). -/
 def eqvGo : List (Formula × Formula) → Bool
