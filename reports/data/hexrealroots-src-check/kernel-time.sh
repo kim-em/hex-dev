@@ -25,13 +25,13 @@ r=0
 for arm in $(echo "$order" | grep -o .); do
   r=$((r+1)); cd "${tree[$arm]}" || exit 1
   for f in $files; do
-    t=$(mktemp -d -p /var/tmp w22qk.XXXX)
+    t=$(mktemp -d -p /var/tmp hexk.XXXX)
     u0=$(uptime); s=$(date +%s.%N)
     TMPDIR=$t LAKE_ARTIFACT_CACHE=false systemd-run --user --scope --quiet -p MemoryMax=32G -p MemorySwapMax=0 taskset -c "$cpu" lake lean "$f" -- -Dprofiler=true > "$t/o" 2>&1; rc=$?
     e=$(date +%s.%N); u1=$(uptime)
-    tc=$(grep -A40 "cumulative profiling" "$t/o" | grep -E "^\s+type checking" | awk '{print $3}')
+    tc=$(grep -A40 "cumulative profiling" "$t/o" | grep -E "^\s+type checking" | awk '{print $3}'); it=$(grep -A40 "cumulative profiling" "$t/o" | grep -E "^\s+interpretation" | awk '{print $2}'); tcs=$(grep -E "^type checking took" "$t/o" | awk '{print $4}' | paste -sd,)
     [ $rc = 0 ] || cp "$t/o" "$out.err.$arm.$r.$(basename $f)"
-    echo "{\"order\":\"$order\",\"arm\":\"$arm\",\"round\":$r,\"cpu\":$cpu,\"file\":\"$f\",\"exit\":$rc,\"wall_s\":$(python3 -c "print(round($e-$s,3))"),\"type_checking\":\"$tc\",\"load_before\":\"$u0\",\"load_after\":\"$u1\"}" >> "$out"
+    echo "{\"order\":\"$order\",\"arm\":\"$arm\",\"round\":$r,\"cpu\":$cpu,\"file\":\"$f\",\"exit\":$rc,\"wall_s\":$(python3 -c "print(round($e-$s,3))"),\"type_checking\":\"$tc\",\"interpretation\":\"$it\",\"type_checking_each\":\"$tcs\",\"load_before\":\"$u0\",\"load_after\":\"$u1\"}" >> "$out"
     rm -rf "$t"
   done
 done
