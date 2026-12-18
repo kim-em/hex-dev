@@ -406,7 +406,10 @@ static void group_update_avx2(uint32_t *restrict acc,uint8_t *restrict touched,g
 #endif
 
 #if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
+/* Hot kernels start on a 64-byte boundary, so their inner loops keep the same
+   cache-line and fetch-window offsets whatever code precedes them. */
 __attribute__((target("avx512f")))
+__attribute__((aligned(64)))
 static void group_update_avx512(uint32_t *restrict acc,uint8_t *restrict touched,group_pivot pv,
         const uint32_t *a,const uint32_t *m,uint32_t p,unsigned width) {
     const __m512i pv16=_mm512_set1_epi32((int)p);
@@ -659,6 +662,7 @@ static void group_xor_pivot(uint64_t *bits,const delayed_pivot *pv,const uint64_
 }
 #if HEX_GROEBNER_AVX2
 __attribute__((target("avx2")))
+__attribute__((aligned(64)))
 static void group_xor_pivot_avx2(uint64_t *bits,const delayed_pivot *pv,const uint64_t *m,unsigned words) {
     __m256i lo=_mm256_loadu_si256((const __m256i_u *)m);
     __m256i hi=words==8?_mm256_loadu_si256((const __m256i_u *)(m+4)):_mm256_setzero_si256();
@@ -671,6 +675,7 @@ static void group_xor_pivot_avx2(uint64_t *bits,const delayed_pivot *pv,const ui
 #endif
 #if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
 __attribute__((target("avx512f")))
+__attribute__((aligned(64)))
 static void group_xor_pivot_avx512(uint64_t *bits,const delayed_pivot *pv,const uint64_t *m) {
     /* Locals: the cell stores cannot change the descriptor's fields. */
     const uint8_t *ids=pv->columns;

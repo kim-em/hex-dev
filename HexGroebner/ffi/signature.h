@@ -573,7 +573,10 @@ static void sig_sub32_scalar(uint32_t *restrict bd,const struct sig_pivot *pv,
     }
 }
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+/* Hot kernels start on a 64-byte boundary, so their inner loops keep the same
+   cache-line and fetch-window offsets whatever code precedes them. */
 __attribute__((target("avx512f")))
+__attribute__((aligned(64)))
 static void sig_sub32_avx512(uint32_t *restrict bd,const struct sig_pivot *pv,
         const uint32_t *a,const uint32_t *m,uint32_t p) {
     const __m512i pv16=_mm512_set1_epi32((int)p),p2=_mm512_set1_epi32((int)(2*p));
@@ -882,6 +885,7 @@ static void sig_group16(struct sig_frame *f,uint16_t *bd,const sig_u32 *const *b
    rows: the same fates, remainders and records, with sig_band32's lazy cells
    in [0,2p) and Shoup multiplication. */
 __attribute__((noinline))
+__attribute__((aligned(64)))
 static void sig_group32(struct sig_frame *f,uint32_t *bd,const sig_u32 *const *bc,
         const sig_u32 *const *bv,const uint32_t *bn,unsigned nb,uint32_t **oc,uint32_t **ov,
         uint32_t *on,int simd,uint64_t pinv,const uint8_t *cand,struct sig_lane *ln,
@@ -1116,6 +1120,7 @@ static size_t sig_scan_scalar(const uint8_t *masks,const uint8_t *vecs,size_t fr
 }
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
 __attribute__((target("avx512f")))
+__attribute__((aligned(64)))
 static size_t sig_scan_avx512(const uint8_t *masks,const uint8_t *vecs,size_t from,size_t to,
         uint64_t arity,const uint8_t *q,unsigned w,uint64_t qm,uint64_t *work) {
     /* (m & ~qm) == 0 exactly when m is a submask of qm. */
