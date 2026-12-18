@@ -1015,7 +1015,7 @@ of the gather's canonical target model (`Shared.Model.realizeReplay`, through
 `Sample.realizeModel`), so it satisfies every owner law of `Shared.Realized`.
 It also binds the target's parameters, levels and packing records and realizes
 every refreshed descriptor (`Collection.Exported`). Pulled back through each
-owner's inclusion, it realizes that owner's original descriptors and submitted
+owner's inclusion, it realizes that owner's original frame descriptors and submitted
 selected-sign replays, with the owner's native signs and zero tests on their
 reached inventories (`Collection.OwnerRealized`). For every selected root in
 the request it reads the carried child generator as a root of the refreshed

@@ -2469,9 +2469,10 @@ follows each owner's retained inclusion into a gathered collection's shared
 target. One reader there satisfies every owner law of the gather
 (`Shared.Realized`) and realizes every carried operand and every refreshed and
 original descriptor. It reads each selected root's carried child generator as a
-root of its refreshed descriptor (`Collection.Selected`). It realizes each
-owner's selected-sign replays through that owner's inclusion
-(`Collection.OwnerRealized`), together with the target's own replays and
+root of its refreshed descriptor (`Collection.Selected`). Through each
+owner's inclusion it realizes that owner's original frame descriptors and
+selected-sign replays, with the owner's native signs and zero tests on their
+reached inventories (`Collection.OwnerRealized`), together with the target's own replays and
 packing records. `Live.Enlargement.realizeReplay` and `realizeReplay_model` do
 the same after any number of enlargements, adding the predecessor and
 parameter laws of `Enlargement.Realized`. Reconciled gathers use
