@@ -125,6 +125,27 @@ product), and of an enclosure sign (per term and per interval multiplication). -
     r.1.remainder == pure.remainder && r.2 == 95 &&
     (countTicks fun t => DensePoly.positivePseudoDivM t (fun _ => 1) prev cur).2 == 9
 
+-- An odd pseudo-exponent with a negative leading coefficient runs the sign callback, which
+-- ticks here, and negates the results.
+#guard
+  let x : Poly := MvPoly.ofTerms [(#v[1], 1)]
+  let prev : DensePoly Poly := DensePoly.ofCoeffs #[1, x]
+  let cur : DensePoly Poly := DensePoly.ofCoeffs #[x + 1, -x]
+  let r := countTicks fun t => DensePoly.positivePseudoDivWith t (MvPoly.mulM t)
+    (fun _ => do t; pure (ULift.up (-1))) prev cur
+  let pure := DensePoly.positivePseudoDiv (fun _ => -1) prev cur
+  r.1.multiplier == pure.multiplier && r.1.quotient == pure.quotient &&
+    r.1.remainder == pure.remainder && r.2 == 16
+
+-- Integer division with remainder: `2x` divides the term `2x` of `3x² + 2x + 1` and neither
+-- of the others (one by its coefficient, one by its monomial), so the quotient is `1` and the
+-- remainder `3x² + 1`; one tick per monomial read and one when none is left.
+#guard
+  let f : MvPoly 1 Int Mono.lex := MvPoly.ofTerms [(#v[2], 3), (#v[1], 2), (#v[0], 1)]
+  let g : MvPoly 1 Int Mono.lex := MvPoly.ofTerms [(#v[1], 2)]
+  countTicks (fun t => MvPoly.divModM t f g) == (MvPoly.divMod f g, 4) &&
+    MvPoly.divMod f g == (1, MvPoly.ofTerms [(#v[2], 3), (#v[0], 1)])
+
 #guard
   let bounds : Fin 1 → Hex.OrderedFn.Oracle.Bounds := fun _ => .singleton 2
   countTicks (fun t => Hex.RCF.RealCoefficients.PolynomialBounds.sign?M t bounds denseFactor) ==

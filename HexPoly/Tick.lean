@@ -61,6 +61,37 @@ theorem mulM_id [Add R] [Mul R] (p q : DensePoly R) :
   · rfl
   · simp only [Id.run_pure, pure_bind, List.foldlM_pure]
 
+/-- `mulM` with the coefficient products through `mul`: when neither factor is zero it runs
+`tick` before each row and once after the last, and `mul` runs each coefficient product
+of a row, so a caller whose coefficients are polynomials can also poll within each
+product. A zero factor returns `0` without ticking. -/
+@[expose] def mulWithM [Add R] (tick : m Unit) (mul : R → R → m R) (p q : DensePoly R) :
+    m (DensePoly R) := do
+  if p.isZero || q.isZero then pure 0 else
+    let size := p.size + q.size - 1
+    let coeffs ← (List.range p.size).foldlM
+      (fun acc i => do
+        tick
+        let pi := p.coeff i
+        (List.range q.size).foldlM
+          (fun acc j => do
+            let k := i + j
+            let c ← mul pi (q.coeff j)
+            pure (acc.set! k (acc.getD k (Zero.zero : R) + c)))
+          acc)
+      (Array.replicate size (Zero.zero : R))
+    tick
+    pure (ofCoeffs coeffs)
+
+/-- With the trivial tick and `mul a b = pure (a * b)` in `Id`, `mulWithM` is `p * q`. -/
+theorem mulWithM_pure [Add R] [Mul R] (p q : DensePoly R) :
+    Id.run (mulWithM (pure ()) (fun a b => pure (a * b)) p q) = p * q := by
+  rw [← mulM_id]
+  unfold mulWithM mulM
+  split
+  · rfl
+  · simp only [pure_bind, List.foldlM_pure]
+
 /-- `compose p q` by Horner's rule, running `tick` before each step and once
 after the last. Each step multiplies by `q`, so the work between ticks is one
 product with `q`: linear in the degree for a Taylor shift. -/
