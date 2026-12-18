@@ -5,9 +5,9 @@ theory of real closed fields: a Boolean combination of polynomial comparisons
 in one real variable, under one quantifier over `ℝ` or over a half-open dyadic
 interval. Decidability of the whole theory is Tarski's theorem. In one variable
 the cell decomposition of `ℝ` by the real roots of a single squarefree
-polynomial takes the place of cylindrical algebraic decomposition. Neither
-`polyrith` nor `nlinarith` is complete on this fragment, and `decide` does not
-apply to quantifiers over `ℝ`.
+polynomial takes the place of cylindrical algebraic decomposition. `nlinarith`
+is not complete on this fragment, and `decide` does not apply to quantifiers
+over `ℝ`.
 
 The tactic runs a compiled search, emits a certificate as a literal, and has
 the kernel evaluate a small Boolean checker on it. Only a `true` verdict

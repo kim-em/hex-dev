@@ -36,9 +36,8 @@ example : ∃ x : ℝ, x ^ 3 - x - 1 = 0 ∧ 1 < x ∧ x < 2 := by rcf
 For an in-fragment sentence the compiled builder constructs a squarefree
 carrier polynomial, isolates its real roots with Sturm certificates, and
 decides the sentence on the resulting cell decomposition of `ℝ`, the
-one-variable case of Tarski's theorem. Neither `polyrith` nor `nlinarith`
-is complete on this fragment, and `decide` does not apply to quantifiers
-over `ℝ`.
+one-variable case of Tarski's theorem. `nlinarith` is not complete on this
+fragment, and `decide` does not apply to quantifiers over `ℝ`.
 
 - The `rcf` tactic reifies a goal, runs the builder, and replays the
   returned certificate through a small kernel checker.

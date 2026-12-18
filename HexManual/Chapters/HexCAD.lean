@@ -18,42 +18,47 @@ tag := "hex-cad"
 %%%
 
 `cad` decides first-order formulas over `ℝ` built from polynomial equations
-and inequalities, with any alternation of quantifiers, and checks quantifier
-elimination statements. It is the last method of
-{ref "hex-real-tactic"}[`rcf`], the most general and usually the most
-expensive. It lives in `HexCADTheory`.
+and inequalities, with any alternation of quantifiers and with parameters. It
+also checks quantifier elimination statements: you state a quantifier-free
+answer, and `cad` checks that it is equivalent to the quantified formula. It
+does not print an answer. It is the most general method of
+{ref "hex-real-tactic"}[`rcf`], and usually the most expensive. It lives in
+`HexCADTheory`.
 
-# The problem it solves
+# What `cad` can establish
 %%%
-tag := "hex-cad-problem"
+tag := "hex-cad-examples"
 %%%
 
-*Quantifier elimination* over the reals asks, for a formula
-`Q₁ y₁ … Qₘ yₘ, φ(x, y)` with free variables `x`, for a quantifier-free
-formula `ψ(x)` equivalent to it for every `x`. Tarski proved that such a `ψ`
-always exists; Collins' cylindrical algebraic decomposition (CAD) computes it.
-With no free variables, `ψ` is `True` or `False`, and the formula is decided.
-
-`cad` proves true goals of any quantifier structure:
+Alternating quantifiers. The parabola `x = y ^ 2` has points above every
+`x ≥ 0` and none above `x < 0`:
 
 ```lean
 example : ∀ x : ℝ, ∃ y : ℝ, y * y = x ∨ x < 0 := by
   cad
+```
 
-example : ∃ x : ℝ, ∀ y : ℝ, x ≤ y ^ 2 := by
+An existential statement over a parameter, using a hypothesis. This is the
+shape that {ref "hex-coverings"}[`nra`] refuses:
+
+```lean
+example (x : ℝ) (h : 0 < x) : ∃ y : ℝ, x * y = 1 := by
   cad
 ```
 
-A top-level goal `P ↔ R` with `R` quantifier-free is read as a quantifier
-elimination statement: `cad` checks that `R` is equivalent to `P` for every
-value of the free variables that satisfies the hypotheses it uses. You state
-the answer; `cad` checks it.
+A quantifier elimination statement. For some `x`, the quadratic
+`y ^ 2 - x * y + a` is nonnegative for every `y` exactly when `a ≥ 0`:
 
 ```lean
 example (a : ℝ) :
     (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0 := by
   cad
+```
 
+A wrong answer. With `a > 0` the statement fails at `a = 0`, where the left
+side holds (take `x = 0`):
+
+```lean
 /--
 error: cad: the stated answer disagrees with the elimination
 -/
@@ -63,15 +68,46 @@ example (a : ℝ) :
   cad
 ```
 
-An equivalence whose right-hand side is quantified is proved as an ordinary
-sentence. Real variables of the local context are free variables, and
-hypotheses about them that are quantifier-free polynomial formulas are
-assumptions:
+A correct answer that `cad` cannot certify. Since `a ^ 2 + 1 > 0`, the answer
+`a * (a ^ 2 + 1) ≥ 0` is equivalent to `a ≥ 0`, which is right. But the
+certificate must state the answer in terms of the polynomials that the
+decomposition computes, and `a ^ 2 + 1` is not one of them:
 
 ```lean
-example (x : ℝ) (h : 0 < x) : ∃ y : ℝ, x * y = 1 := by
+/--
+error: cad: certificate export failed: the answer's atoms
+  must be products of projection factors
+-/
+#guard_msgs (whitespace := lax) in
+example (a : ℝ) :
+    (∃ y : ℝ, y * y = a) ↔ a * (a ^ 2 + 1) ≥ 0 := by
   cad
+```
 
+Stated as `a ≥ 0`, the same answer is certified:
+
+```lean
+example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a ≥ 0 := by
+  cad
+```
+
+# Using `cad`
+%%%
+tag := "hex-cad-usage"
+%%%
+
+## Goals and parameters
+%%%
+tag := "hex-cad-goals"
+%%%
+
+`cad` accepts any formula of {ref "hex-real-tactic-language"}[the formula
+language]. Real variables of the local context are parameters, and
+hypotheses about them that are quantifier-free polynomial formulas are
+assumptions. A goal that fails for some value of the parameters is reported
+as false:
+
+```lean
 /--
 error: cad: the goal is false for some value of the
   parameters
@@ -81,54 +117,38 @@ example (x : ℝ) : ∃ y : ℝ, x * y = 1 := by
   cad
 ```
 
-# How a decomposition decides a formula
+Here no `y` satisfies `0 * y = 1`. As for every method, a false verdict is a
+diagnostic and not a proof of the negation, and it is reported only when no
+hypothesis was dropped.
+
+## Checking a stated answer
 %%%
-tag := "hex-cad-method"
+tag := "hex-cad-iff"
 %%%
 
-Order the variables with the free ones first and the bound ones in
-quantifier order. A CAD of `ℝⁿ` for a family of polynomials is a partition
-into connected *cells* on which every polynomial has constant sign, arranged
-in cylinders: over each cell of `ℝᵏ⁻¹`, the cells of `ℝᵏ` above it are the
-graphs of finitely many continuous root functions (*sections*) and the
-regions between them (*sectors*), a *stack*.
+A top-level goal `P ↔ R` with `R` quantifier-free is read as a quantifier
+elimination statement. `cad` checks that `R` is equivalent to `P` for every
+value of the free variables that satisfies the hypotheses it uses. An
+equivalence whose right-hand side is quantified is proved as an ordinary
+sentence instead.
 
-* *Projection* runs first and eliminates variables from the innermost
-  outwards. It replaces the polynomials in `xₖ` by polynomials in
-  `x₁ … xₖ₋₁`: for Collins' operator, the coefficients of the polynomials and
-  the principal subresultant coefficients of their reducta, among them
-  discriminants and resultants. Over a connected cell of `ℝᵏ⁻¹` on which all
-  of these have constant sign, each polynomial in `xₖ` either vanishes
-  identically over the whole cell or has a constant number of distinct real
-  roots, given by continuous ordered functions that do not cross
-  (delineability). McCallum's and Lazard's operators are smaller: both keep
-  the discriminant of each factor and the resultants of pairs of factors.
-  McCallum's adds the coefficients in the main variable and needs a
-  squarefree, well-oriented basis; the implementation is stricter and
-  refuses any factor that vanishes identically over a sample. Lazard's adds
-  the leading and trailing coefficients, needs only a squarefree basis, and
-  handles such a factor by its Lazard evaluation.
-* *Lifting* builds the cells from the bottom up. Over each cell it isolates
-  the real roots of the polynomials at a sample point of the cell, giving the
-  stack's sections and sectors, each with an exact sample point.
-* *Evaluation* reads off the truth value of the quantifier-free matrix on
-  each cell of the full space at its sample point, and folds the quantifiers
-  over stacks: an `∃` cell is true when some cell of its stack is, a `∀` cell
-  when every cell is. Partial CAD (Collins and Hong) does not lift a cell
-  whose truth value the signs known so far already fix, and stops a stack
-  at the first true cell under `∃` or false cell under `∀`. The free
-  variables are always lifted completely.
-* The *solution formula* describes the true cells of the free variables by
-  sign conditions on projection polynomials that separate them from the
-  false ones. When true and false cells have the same signs, the projection
-  is enlarged with derivatives (Hong's augmented projection) and the
-  construction retried; it can still decline.
+To be certified, the atoms of `R` must compare products of *projection
+factors* of `P` with zero, up to constant factors: the factors, in the free
+variables, of the polynomials that the decomposition of `P` actually uses. In
+practice, state `R` with the polynomials that occur in `P` and
+in its natural case distinctions (leading coefficients, discriminants,
+resultants), and remove factors that are known to be positive, as in the
+example above. When `R` is not of this form, the check declines with
+`certificate export failed`, even when `R` is correct.
 
-`cad` tries Lazard's operator first. A level whose factors are not a
-certified squarefree basis, a run whose answer cannot be stated in the
-projection factors even after augmentation, or a certificate that fails to
-export or check, falls back to Collins' operator. `cad (operator := .mcCallum)` or
-`cad (operator := .collins)` chooses the operator tried first:
+## Options and tracing
+%%%
+tag := "hex-cad-options"
+%%%
+
+`cad` tries Lazard's projection operator first. `(operator := .mcCallum)` or
+`(operator := .collins)` chooses the operator tried first, and Collins' is
+always the fallback:
 
 ```lean
 example : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by
@@ -138,31 +158,51 @@ example : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by
   cad (operator := .collins)
 ```
 
-The certificate records its operator. The kernel checks a certificate built
-from the decomposition, not the search that found it: projection identities by polynomial multiplication, each
-sample point and its cell by root counts, coverage of each stack where a
-quantifier needs it, the signs of the atoms at the samples, and the
-quantifier folds. Soundness rests on the delineability theorem of the
-operator used: Collins', McCallum's, or Lazard's as proved by McCallum,
-Parusiński and Paunescu, through the Tau Ceti library, as for
-{ref "hex-coverings"}[`nra`].
+`set_option trace.cad true` shows which operator certified the result:
 
-# Limits and failures
+```lean
+/--
+trace: [cad] certified under Hex.CAD.Operator.lazard
+-/
+#guard_msgs in
+set_option trace.cad true in
+example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a ≥ 0 := by
+  cad
+```
+
+The tactic's default operator is Lazard's. The library's own
+`Hex.CAD.Options` default to Collins' operator.
+
+# Results and limits
 %%%
 tag := "hex-cad-limits"
 %%%
 
+`cad` ends in one of these ways:
+
+* the goal is proved;
+* `the goal is false`, `the goal is false for some value of the
+  parameters`, or `the stated answer disagrees with the elimination`;
+* `could not decide the goal`, when a false verdict was reached without a
+  hypothesis it could not read;
+* `certificate export failed`, when the decomposition finished but its
+  result could not be certified; the message says why;
+* `stopped at maxHeartbeats`.
+
 The number of cells of a CAD is in the worst case doubly exponential in the
 number of variables (Davenport and Heintz), and the degrees of the projection
-polynomials grow with each elimination. `cad` has no cell budget and no
-projection degree bound:
-a long decomposition runs until it finishes or reaches `maxHeartbeats`
-(see {ref "hex-real-tactic-hard-goals"}[hard goals]). The
-exporter keeps two uninterruptible-evaluation guards, on the product of a
-sample's coordinate degrees (`exportDegree`, default 64), which bounds the
-compiled search for one number field containing them, and on the precision of
-its isolating interval (`exportFuel`). A decline at one names the guard and its
-value:
+polynomials grow with each elimination. `cad` has no cell budget: a long
+decomposition runs until it finishes or reaches `maxHeartbeats` (see
+{ref "hex-real-tactic-hard-goals"}[hard goals]). Two guards on certificate
+export remain, each bounding one compiled step that cannot be interrupted:
+
+* `exportDegree` (default 64) bounds the product of the degrees of a
+  sample's coordinates. This product bounds the degree of a number field
+  containing them, and can be much larger than the degree actually needed;
+* `exportFuel` (default 12) bounds the number of refinements of a sample's
+  isolating interval, each doubling its precision.
+
+A decline names the guard and its value:
 
 ```lean
 /--
@@ -176,11 +216,107 @@ example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by
   cad
 ```
 
-To certify a stated answer `R`, the polynomials of its atoms must be,
-up to constant factors, products of projection factors of `P`. Otherwise the
-check declines with `certificate export failed`, even when `R` is
-equivalent to `P`; restating `R` in terms of the polynomials of `P` can
-help.
+The operator can also change. When a projection level is not accepted by
+the certified McCallum or Lazard check (see
+{ref "hex-cad-operators"}[projection operators]), the whole run is repeated
+with Collins' operator. So is a McCallum or Lazard run whose certificate
+fails to export, for example because its answer cannot be stated in its
+projection factors, or is rejected by the compiled checker. A certificate
+uses a single operator, and `trace.cad` shows which. A failure in the
+kernel's own check does not cause a retry.
+
+# How a decomposition decides a formula
+%%%
+tag := "hex-cad-method"
+%%%
+
+*Quantifier elimination* over the reals asks, for a formula
+`Q₁ y₁ … Qₘ yₘ, φ(x, y)` with free variables `x`, for a quantifier-free
+formula `ψ(x)` equivalent to it for every `x`. Tarski proved that such a `ψ`
+always exists, and Collins' cylindrical algebraic decomposition (CAD)
+computes one. With no free variables, `ψ` is `True` or `False`, and the
+formula is decided.
+
+Order the variables with the free ones first and the bound ones in
+quantifier order. A CAD of `ℝⁿ` for a family of polynomials is a partition
+of `ℝⁿ` into connected *cells* on which every polynomial has constant sign,
+arranged in cylinders. Over each cell of `ℝᵏ⁻¹`, the cells of `ℝᵏ` above it
+are the graphs of finitely many continuous root functions (*sections*) and
+the regions between them (*sectors*): a *stack*.
+
+For `y ^ 2 - x` in the plane, with `x` first, the line of `x` splits into the
+cells `x < 0`, `x = 0` and `x > 0`. Above `x < 0` the polynomial has no root
+in `y`, and the stack is one sector. Above `x = 0` it has the one root
+`y = 0`. Above `x > 0` it has the two roots `y = ±√x`, and the stack has two
+sections and three sectors. To decide `∀ x, ∃ y, y * y = x ∨ x < 0`, it is
+enough to look at one sample point of each cell.
+
+The decomposition is built in three phases.
+
+* *Projection* eliminates the variables from the innermost outwards. As the
+  other coordinates vary, the real roots of a polynomial in `xₖ` can change
+  only where a leading coefficient vanishes, where two roots meet (a zero of
+  a discriminant), or where the roots of two polynomials meet (a zero of a
+  resultant). Projection replaces the polynomials in `xₖ` by polynomials in
+  `x₁ … xₖ₋₁` that detect these events. Over a connected cell on which all
+  of them have constant sign, each polynomial in `xₖ` either vanishes
+  identically or has a constant number of distinct real roots, given by
+  continuous functions that do not cross (*delineability*).
+* *Lifting* builds the cells from the bottom up. Over each cell it isolates
+  the real roots of the polynomials at a sample point of the cell, giving the
+  stack's sections and sectors, each with an exact sample point.
+* *Evaluation* reads off the truth value of the quantifier-free matrix on
+  each cell of the full space at its sample point, and folds the quantifiers
+  over stacks: an `∃` cell is true when some cell of its stack is, a `∀` cell
+  when every cell is. Partial CAD (Collins and Hong) does not lift a cell
+  whose truth value the signs known so far already fix, and stops a stack at
+  the first true cell under `∃` or false cell under `∀`. The free variables
+  are always lifted completely.
+
+The *solution formula* describes the true cells of the free variables by
+sign conditions on projection polynomials. The available projection
+polynomials may not distinguish a true cell from a false one; the projection
+is then enlarged with derivatives (Hong's augmented projection) and the
+construction retried, and it can still fail.
+
+## Projection operators
+%%%
+tag := "hex-cad-operators"
+%%%
+
+*Collins' operator* takes the coefficients of the polynomials and the
+principal subresultant coefficients of their reducta, among them
+discriminants and resultants. It is valid without conditions, and large.
+
+*McCallum's operator* keeps the discriminant of each factor, the resultants
+of pairs of factors, and the coefficients in the main variable. It needs a
+squarefree basis that is well-oriented: no factor may vanish identically
+over a cell of positive dimension. The implementation is stricter and
+refuses any factor that vanishes identically over a sample.
+
+*Lazard's operator* keeps the discriminants, the resultants, and the leading
+and trailing coefficients. It needs only a squarefree basis, and handles a
+factor that vanishes identically over a sample by evaluating it at the sample
+in a way that keeps the lowest nonvanishing term (*Lazard evaluation*). Its
+validity was proved by McCallum, Parusiński and Paunescu.
+
+The certified McCallum and Lazard checks also need a certificate that each
+factor is primitive, with coefficients small enough for the kernel to replay,
+so a basis that is mathematically suitable can still fall back to Collins'
+operator.
+
+# What the kernel checks
+%%%
+tag := "hex-cad-kernel"
+%%%
+
+The certificate records its operator. The kernel checks a certificate built
+from the decomposition, not the search that found it: the projection
+identities by polynomial multiplication, each sample point and its cell by
+root counts, the coverage of each stack where a quantifier needs it, the
+signs of the atoms at the samples, and the quantifier folds. Soundness rests
+on the delineability theorem of the operator used, Collins', McCallum's or
+Lazard's, from the Tau Ceti library.
 
 References: G. E. Collins, _Quantifier elimination for real closed fields by
 cylindrical algebraic decomposition_, 1975; G. E. Collins and H. Hong,

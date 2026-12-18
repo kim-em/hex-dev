@@ -79,11 +79,12 @@ has a separately stated proof dependency below.
 The tactics Mathlib already provides do something different. `nlinarith` and
 `positivity` are heuristics: they succeed on many true inequalities of this
 shape, may need hints such as `sq_nonneg (x - 1)` supplied by hand, and give
-no verdict when they fail. `polyrith` proves equalities only. `decide` does
-not apply to quantifiers over `ℝ`. None of them proves an existential
-statement without a named witness, and the witness in the cubic above is
-irrational. `rcf` needs neither hints nor a witness, and on this fragment it
-always answers.
+no verdict when they fail. `linear_combination` needs the combination of
+hypotheses supplied by hand. `decide` does not apply to quantifiers over
+`ℝ`. None of them proves an existential statement without a named witness,
+and the witness in the cubic above is irrational. `rcf` needs neither hints
+nor a witness, and on this fragment it answers true or false unless it
+reaches one of its limits or cannot build its certificate.
 
 Import `HexRCF` and write `rcf` at the goal. Here it proves that the Chebyshev
 polynomial `T₅` is bounded by one on `(−1, 1]` and attains the bound, that a
