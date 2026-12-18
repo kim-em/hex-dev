@@ -535,6 +535,47 @@ row), and their unchanged reruns left one rung each. No flag lands on a HexRank
 code change: the HexRank changes over the span are documentation and the
 removal of a definition no executable used.
 
+For the two head regressions, every eligible rung of the head pair (median,
+then the AB and BA ratios) and of the first step (four-block median, then the
+four ratios):
+
+`Certify.deficientHalfShifted`:
+
+| rung | head | candidate → `b15d55216` |
+|---|---|---|
+| 24 | 0.911 (0.83, 0.99) | 0.734 (0.74, 0.73, 0.71, 1.01) |
+| 32 | 0.992 (1.03, 0.95) | – |
+| 64 | 1.127 (1.12, 1.14) | – |
+| 128 | 1.254 (1.26, 1.25) | 1.265 (0.97, 1.28, 1.25, 1.28) |
+| 192 | 0.964 (0.93, 1.00) | 1.000 (0.96, 1.04, 0.92, 1.19) |
+| 256 | 1.114 (1.09, 1.13) | 0.997 (0.91, 0.91, 1.13, 1.08) |
+
+`Certify.lowRank8At64`:
+
+| rung | head | candidate → `b15d55216` |
+|---|---|---|
+| 16 | 0.939 (0.87, 1.01) | – |
+| 24 | 0.988 (0.99, 0.98) | 0.980 (0.99, 0.97, 0.95, 0.99) |
+| 32 | 1.184 (1.12, 1.25) | – |
+| 48 | 1.050 (1.10, 1.00) | – |
+| 64 | – | 1.014 (0.97, 1.25, 1.03, 1.00) |
+| 96 | 0.993 (0.89, 1.09) | 1.085 (0.97, 1.18, 1.21, 0.99) |
+| 128 | 1.194 (1.19, 1.20) | 1.105 (1.13, 1.08, 1.14, 1.05) |
+| 192 | 1.000 (1.00, 1.00) | 1.003 (1.00, 0.99, 1.01, 1.01) |
+| 256 | 1.135 (1.09, 1.18) | 1.130 (1.15, 1.11, 1.22, 0.97) |
+
+The excess is at the power-of-two sizes (32, 64, 128, 256) and is worst at
+128 in both registrations; the neighbouring sizes 24, 96 and 192 read
+0.91–1.00, and 256 is no worse than 128, so the excess does not grow with
+size. It is attributed to the first step, whose executable changes are in the
+dependencies (`HexPoly/Dense.lean`, `HexPoly/Tick.lean`, `HexBasic/Sort.lean`
+and small changes in `HexPoly/Euclid/Content.lean`, `HexPoly/Interpret.lean`
+and `HexPoly/Operations.lean`); the first step reproduces it clearly only at 128, and has no
+eligible pair at 32 or 64 at this load. It was not profiled, so the mechanism
+is not established. The coordinator accepted it as a constant factor
+attributed to the dependency step, not a HexRank change (coordinator ruling,
+2026-12-18 00:27Z); the dependency step is followed up in its own issue.
+
 ## Data
 
 | path | collection | blocks |
