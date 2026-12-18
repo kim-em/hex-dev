@@ -47,7 +47,7 @@ theorem coeffLaws_ofRingHom {C : Type} [Ring C] (f : C →+* R) (ofInt : Int →
   interp_add a b := map_add f a b
 
 /-- Mathlib characteristic evidence gives the Grind form used by
-`Expr.toPolyC`. This helper is a theorem, not a global instance. Importing
+`toPolyC`. This helper is a theorem, not a global instance. Importing
 `Mathlib.Algebra.CharP.Basic` separately supplies a global instance for
 cancellative semirings, so frontends may already obtain characteristic
 evidence through instance search. This theorem also permits supplying the

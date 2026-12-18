@@ -239,7 +239,7 @@ accepted. Provider lookup uses the same exact instance expressions.
 Natural and integer casts are recognized only through the exact cached cast
 functions and only when the source value has the literal form accepted by the
 pinned reifier. Other casts become atoms. `RingExpr` preserves the distinction
-between `.num`, `.natCast`, and `.intCast`; `Expr.toPoly` and `Expr.toPolyC`
+between `.num`, `.natCast`, and `.intCast`; `toPoly` and `toPolyC`
 then normalize those nodes to integer coefficients. Their denotation theorems,
 rather than an independent Hex rewrite, justify that collapse.
 
@@ -279,18 +279,19 @@ Hex does not add a special case to make the two positions agree.
 
 `Sym.Arith.Ring.charInst?` contains the exact `IsCharP` proof and
 characteristic when Lean can synthesize them. When the characteristic is
-positive, conversion uses `Lean.Grind.CommRing.Expr.toPolyC` and its
-`denote_toPolyC` theorem. In characteristic `0`, or without evidence, it uses
-`Expr.toPoly` and `denote_toPoly`: reducing modulo `0` changes no coefficient,
+positive, conversion uses `toPolyC` and its `denote_toPolyC` theorem. In
+characteristic `0`, or without evidence, it uses `toPoly` and `denote_toPoly`.
+These are core's `Lean.Grind.CommRing.Expr.toPolyC` and `Expr.toPoly` with
+powers computed as described under "Powers". Reducing modulo `0` changes no coefficient,
 and the kernel reduces `Expr.toPolyC` (and core's `Expr.toPolyC_k`) poorly on
 large coefficients. Measured as one kernel check of the conversion of
 `x ^ 2 + 3 ^ k` over `ℝ`: `Expr.toPolyC` takes about 100 ms at `k = 500` and
 exceeds the kernel's recursion limit at `k = 2000` (3170 bits), while
 `Expr.toPoly` takes about 3 ms at every `k` up to 41348. The two modes treat
 literal powers differently: both evaluate a power of a numeral as one native
-call charged to the coefficient-bits guard, and `Expr.toPoly` does the same for
-a power of an `Int` or `Nat` cast literal, which `Expr.toPolyC` computes through
-the polled product loop. A conversion's key therefore records the characteristic and its
+call charged to the coefficient-bits guard, and `toPoly` does the same for
+a power of an `Int` or `Nat` cast literal, which `toPolyC` reduces modulo the
+characteristic and squares as a one-term base. A conversion's key therefore records the characteristic and its
 evidence only when the characteristic is positive (`Conversion.char?` is
 `none` over `Int`, `Rat` or `Real`, and `some p` over a ring of characteristic
 `p`); the classification's `Ring.charInst?`, and the reified view's copy of
@@ -307,10 +308,41 @@ Only literal natural exponents recognized by `reifyRing?` are polynomial
 powers. A symbolic exponent makes the whole power application an atom. A power of a
 variable is one monomial at any exponent; a power of a numeral is one bignum
 power, checked against the coefficient-bit guard before it runs, and so is a
-power of an `Int` or `Nat` cast literal under `Expr.toPoly`; any other power
-`a ^ k`, including a cast-literal power under `Expr.toPolyC`, is the `k - 1`
-products of core's `Poly.pow`, computed by a loop that polls
-`Core.checkSystem` at every step.
+power of an `Int` or `Nat` cast literal under `toPoly`. Any other power `a ^ k`,
+including a cast-literal power under `toPolyC`, is computed by `powPoly` from
+the normal form `p` of `a`:
+
+- when `p` has one term, a constant or one monomial with its coefficient, by
+  squaring on the bits of `k`, `O(log k)` products of single terms;
+  normalization runs it as a loop over the bits that polls at every bit. For
+  `k ≥ 2` the coefficient's power is checked against the coefficient-bit
+  guard first, since the last product of the squaring (a square, or the
+  product by the base after it) is one bignum product whose result has that
+  size, except modulo a positive characteristic, where the coefficients stay
+  reduced;
+- otherwise by the `k - 1` products of core's `Poly.pow`, `p` times the
+  previous power, in core's order, so the result is `Poly.pow p k` (or
+  `Poly.powC`; `mulRuns_eq_pow`, `mulRuns_eq_powC`). Normalization computes
+  them by a loop that polls `Core.checkSystem` at every step.
+
+The proof replays `normalize` in the kernel, which evaluates lazily: core's
+recursive `Poly.pow` nests one unevaluated product per unit of the exponent
+and stops with `(kernel) deep recursion detected` at the default
+`maxRecDepth` once the exponent passes a few hundred (`(x * y) ^ 400` over
+`Int`, `(1 + x) ^ 512` over `ZMod64 2`). Squaring nests one level per bit of
+the exponent. The kernel form of the products,
+`mulRuns`, groups them in runs of `powRun = 64` and reduces a sum over every
+coefficient, variable and exponent of the accumulator (`weight`) to a numeral
+between runs, which evaluates it in full, so at most one run of unevaluated
+products is ever nested and the nesting of products does not grow with the
+exponent. Recursion over the terms of one polynomial remains, in `weight` as in
+every product, so a power whose normal form has very many terms can still
+reach the limit. Its
+kernel time is that of core's `Poly.pow` within the spread of the measurement
+([data](../../reports/hex-reflect-performance.md#kernel-replay-of-powers-in-normalization)).
+Squaring is not used for a base with several terms: on bases with
+several terms it costs 1.2 to 4 times as much in the kernel as repeated
+multiplication by the base.
 
 ### Division and other operations
 
@@ -330,8 +362,8 @@ The conversion consumes the reflected value directly. It never denotes a
 
 For a sealed environment of size `n`, the initial conversion path is:
 
-1. normalize `RingExpr` as `Expr.toPolyC c` when evidence of a positive
-   characteristic `c` is available, and as `Expr.toPoly` otherwise, computed
+1. normalize `RingExpr` as `toPolyC c` when evidence of a positive
+   characteristic `c` is available, and as `toPoly` otherwise, computed
    by `normalizeM` (see "Budgets and declines");
 2. traverse the resulting `Lean.Grind.CommRing.Poly`;
 3. translate each ordered `Nat` variable and exponent to a `Hex.Mono n`;
@@ -384,8 +416,10 @@ eval₂ coeffInterpret atomInterpret (convert ringExpr sealed) =
 ```
 
 The theorem is proved from the public `Lean.Grind.CommRing` denotation
-theorems and the evaluation laws of `Hex.MvPoly`. Its characteristic-aware
-arm uses `Expr.denote_toPolyC`; the other arm uses `Expr.denote_toPoly`.
+theorems of the `Poly` operations and the evaluation laws of `Hex.MvPoly`. Its
+characteristic-aware arm uses `denote_toPolyC`; the other arm uses
+`denote_toPoly`. Both follow core's `Expr.denote_toPolyC` and
+`Expr.denote_toPoly`, with `denote_powPoly` and `denote_powPolyC` for powers.
 
 The Meta proof returned to a caller is assembled as follows:
 
@@ -614,18 +648,17 @@ Every successful or declined expensive request reports its consumed budget.
 ## Budgets and declines
 
 Ring normalization is interruptible. `Conversion` normalizes with
-`Hex.Reflect.normalizeM`, which computes the same polynomial as core's
-`Expr.toPoly`, or `Expr.toPolyC c` with evidence of a positive characteristic
-`c`, step by step:
+`Hex.Reflect.normalizeM`, which computes the same polynomial as `toPoly`, or
+`toPolyC c` with evidence of a positive characteristic `c`, step by step:
 it runs core's own `Poly` operations (`combine`, `mulConst`, `mulMon` and their
 characteristic forms) in core's order, polls `Core.checkSystem` at every term
-of every product, at every step of every power and before every power it
-evaluates natively, and computes a power by a
-loop of products rather than by core's recursive descent, so neither its time
+of every product, at every step of every power (a product by a base with
+several terms, or one bit of the exponent of a base with one term) and before
+every power it evaluates natively or by squaring, and computes every power by a
+loop rather than by recursive descent, so neither its time
 nor its stack depth is unbounded between polls. With a pure tick and guard it
 is `normalize` (`normalizeM_pure`), and the kernel replays `normalize` on the
-quoted result in every proof, so the proof term is the one core's
-normalization would give. Lean's own interruptible mirror,
+quoted result in every proof. Lean's own interruptible mirror,
 `Lean.Meta.Sym.Arith.toPoly?`, is not usable here: it recurses with
 `withIncRecDepth` once per term and once per exponent step, so `maxRecDepth`
 limits the size of polynomial it can build, and with that limit raised its
@@ -634,16 +667,21 @@ power descent recurses once per exponent step on the native stack.
 Each remaining native call (one `combine`, `mulConst` or `mulMon`, or the
 final product of a power step) takes time proportional to its operands, which
 earlier polled steps built, so the polls bound it. The exception is a power of
-a numeral literal, or under `Expr.toPoly` of an `Int` or `Nat` cast literal:
+a numeral literal, or under `toPoly` of an `Int` or `Nat` cast literal:
 `n ^ k` is one GMP call whose result is exponentially larger than the syntax
-that requests it, computed in full before `toPolyC` reduces it.
+that requests it, computed in full before `toPolyC` reduces it. The
+squaring of a base with one term is the same unless a positive characteristic
+reduces it: its last product is one GMP call of the size of its coefficient's
+power.
 The common budget has one dimension, `coefficientBits`, a named
 *uninterruptible-evaluation guard* (decision 21(d), issue #11435) on the size
 in bits of such a result, checked on its operands before it runs:
 
 - in normalization, every literal power `n ^ k` evaluated natively, at most
   `bits n * k` bits
-  (one bit when `|n| ≤ 1`);
+  (one bit when `|n| ≤ 1`), and every power `k ≥ 2` of a base with one term
+  and coefficient `n`, bounded the same way, except modulo a positive
+  characteristic;
 - in a consumer, a rational it evaluates (a scalar, a denominator, or a power of
   either), as the real-formula reifier charges before Lean's `Rat` arithmetic
   runs.
@@ -715,9 +753,9 @@ about 0.3 µs a summand; on `(x+y+z+w+1)^30` it takes 15 ms more. A guard that s
 would cost as much as the product itself, which is why products are not
 guarded. `(x^2+1)^6000` stops at `maxHeartbeats` 1000 after 49 ms and at 10000
 after 0.58 s, and finishes within 100000 in 7.3 s; `(x+y+1)^400` stops after
-48 ms, 0.58 s and 17.4 s at 1000, 10000 and 100000. `(x+0)^(10^7)` normalizes
-in 11.7 s at constant stack depth, and a balanced sum of `10^6` variables in
-0.70 s.
+48 ms, 0.58 s and 17.4 s at 1000, 10000 and 100000. The power loop runs at
+constant stack depth. `(x+0)^(10^7)`, whose base has one term, is squared in
+under a millisecond, and a balanced sum of `10^6` variables normalizes in 0.70 s.
 
 A product of two large polynomials is not one native call: `normalizeM` polls
 at every term of the left factor, so the longest uninterrupted step is one
@@ -910,7 +948,7 @@ Lean.
 | `ToExpr.lean` | `ofRingExpr`, the `ToExpr Lean.Grind.CommRing.Expr` instance, `mkIntLitK` and `ofPower` | Public; unstable. They quote the concrete reflected syntax and the monomials and coefficients of the normal form used by proof reconstruction. |
 | `VarRename.lean` | no required declaration | Public `Lean.Grind.CommRing.Expr.renameVars` and `Expr.collectVars` were checked. They remain in the Grind namespace and are optional utilities, not substitutes for sealing checks. |
 | `Poly.lean` | no required declaration | Its public `Lean.Grind.CommRing.Mon` and `Poly` utilities were checked. The initial conversion instead uses the normalization functions and soundness theorems in `Init/Grind/Ring/CommSolver.lean`. |
-| `SafePoly.lean` | no required declaration | Public `toPoly?` and `PolyConfig` were checked. `toPoly?` is an interruptible `SymM` mirror of `Expr.toPoly`, `Expr.toPolyC`, and `Expr.toPolyS`, with optional term and degree limits; the conversion here calls the `Init` normalizers directly. |
+| `SafePoly.lean` | no required declaration | Public `toPoly?` and `PolyConfig` were checked. `toPoly?` is an interruptible `SymM` mirror of `Expr.toPoly`, `Expr.toPolyC`, and `Expr.toPolyS`, with optional term and degree limits; the conversion here uses copies of the `Init` normalizers that differ only in powers. |
 | `Norm.lean` | no required declaration | Public `normalize?` is Lean's own polynomial normalizer. It owns its traversal (`visit`), reifies each node itself and builds polynomials with the `SafePoly` mirrors; it does not call `reifyRing?`, and it is not part of the H0 boundary. |
 | `Kronecker.lean` | no required declaration | Public degree, coefficient and saturation estimates (`exprDegB`, `exprMajorant`, `satMul`, `satPow`) over reflected `RingExpr` syntax for the Kronecker certificates of `Init/Grind/Ring/Kronecker.lean`; not used by the conversion here. |
 
@@ -921,10 +959,12 @@ Lean.
 `Lean/Meta/Sym/SynthInstance.lean` and
 `Lean/Meta/Sym/InstantiateMVarsS.lean` respectively.
 
-The pure ring normalization and soundness declarations used by conversion are
+The pure ring normalization and soundness declarations conversion follows are
 `Lean.Grind.CommRing.Expr.toPoly`, `Expr.toPolyC`,
 `Expr.denote_toPoly`, and `Expr.denote_toPolyC` in
-`src/lean/Init/Grind/Ring/CommSolver.lean`. They are public under that file's
+`src/lean/Init/Grind/Ring/CommSolver.lean`; `toPoly` and `toPolyC` copy the
+first two with powers computed by `powPoly`, and use that file's `Poly`
+operations and their denotation theorems. They are public under that file's
 `@[expose] public section`, but their namespace and representation are also
 unstable until the Grind migration is complete.
 
@@ -964,9 +1004,14 @@ An implementation is accepted only when all of the following hold:
 - a DAG-shaped source (repeated squaring, 60 deep) stops at `maxHeartbeats`
   in the reifier walk rather than running without polling;
 - `normalizeM` with a pure tick and guard agrees with `normalize` in every
-  mode, reports every power it evaluates natively (a numeral power in either
-  mode, and a cast-literal power under `Expr.toPoly`) and nothing else to its
-  guard, and a large power of a sum
+  mode, reports to its guard every literal power it evaluates natively (a
+  numeral power in either mode, a cast-literal power under `toPoly`) and the
+  coefficient of every power `k ≥ 2` of a one-term base that it squares outside
+  positive characteristic, and nothing else, `normalize` gives core's normal form on powers past `powRun` and on
+  one-term bases, proofs of powers past core's kernel recursion limit
+  (`(x₀ * x₁) ^ 1000` over `Int`, `(x₀ * x₁) ^ 600` over `ZMod64 2`, and
+  `(1 + x₀) ^ 128` over `ZMod64 2` at `maxRecDepth` 128) are kernel-checked,
+  and a large power of a sum
   stops at `maxHeartbeats` during normalization;
 - importing a provider changes provider selection only, never the
   `Sym.Arith` view;

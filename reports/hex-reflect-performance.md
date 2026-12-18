@@ -222,6 +222,42 @@ squaring multiplies large intermediate powers where repeated multiplication
 multiplies by the three-term base. Squaring is kept because repeated
 multiplication fails outright past a few thousand.
 
+## Kernel replay of powers in normalization
+
+Every proof checks `normalize char? e = p` by `Eq.refl`, so the kernel replays
+normalization. Core's `Poly.pow p k` is `p.mul (Poly.pow p (k - 1))`; the kernel
+evaluates it lazily and nests one product per unit of the exponent, so at the
+default `maxRecDepth` of 512 it stops with `(kernel) deep recursion detected` at
+`(x * y) ^ 400` and `(x + 1) ^ 400` over `Int` and `(1 + x) ^ 512` over
+`ZMod64 2`. `powPoly` squares a base with one term and, for any other base,
+runs core's products in runs of `powRun = 64`, evaluating the accumulator in
+full between runs. Data and drivers:
+[`hex-reflect-11942/`](bench-results/hex-reflect-11942/README.md).
+
+Kernel time of the normalization step, core's `Expr.toPoly` (A) against
+`normalize` (B), medians of six adjacent `AB`/`BA` blocks, in ms:
+
+| power | A | B |
+| --- | ---: | ---: |
+| `(x + 1) ^ 16` | 29.8 | 28.8 |
+| `(x + 1) ^ 64` | 697 | 709 |
+| `(x + y + 1) ^ 16` | 602 | 560 |
+| `(x + 1) ^ 256` | 13400 | 13310 |
+| `(x + 1) ^ 350` | 34240 | 31960 |
+| `(x * y) ^ 64` | 22.8 | 4.0 |
+| `(x * y) ^ 256` | 113.7 | 4.9 |
+| `(x + 1) ^ 400` | depth | 29750, 30730 |
+| `(x * y) ^ 1000` | depth | 7.6, 6.8 |
+
+The runs of a base with several terms differ from core's power by less than the
+spread of the blocks. Two alternatives were measured and rejected. Squaring
+every base costs 1.2 to 4 times as much as core's power on bases with several
+terms (`(x + y + 1) ^ 16`: 750 against 3030 ms), and squaring them only from
+exponent 256 costs 35 to 70% more on `(x + 1) ^ 256 … 350`, where core's power
+still succeeds. Evaluating the accumulator after every product, rather than
+after every run, costs 11 to 22% more. Neither linear form stops for depth up
+to `(x * y) ^ 50000` (38.5 s in runs).
+
 ## Budget measurements
 
 The SPEC's §Budgets and declines reports measured figures: wall times of the

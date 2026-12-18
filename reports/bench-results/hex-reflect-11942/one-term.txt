@@ -1,0 +1,3 @@
+436 us Lean.Grind.CommRing.Poly.add
+14 us Lean.Grind.CommRing.Poly.add
+12 us Lean.Grind.CommRing.Poly.add

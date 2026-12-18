@@ -35,9 +35,14 @@ def mul (a b : Expr) : MetaM Expr := mkAppM ``HMul.hMul #[a, b]
 /-- `a ^ k` for a literal exponent `k`. -/
 def pow (a : Expr) (k : Nat) : MetaM Expr := mkAppM ``HPow.hPow #[a, mkNatLit k]
 
+/-- Run `k` with `n` atoms `x₀, …, x_(n-1)` of type `ty` in the local context. -/
+def withAtomsOf {α : Type} [Inhabited α] (ty : Expr) (n : Nat) (k : Array Expr → MetaM α) :
+    MetaM α :=
+  withLocalDeclsDND ((Array.range n).map fun i => (Name.mkNum `x i, ty)) k
+
 /-- Run `k` with `n` integer atoms `x₀, …, x_(n-1)` in the local context. -/
 def withAtoms {α : Type} [Inhabited α] (n : Nat) (k : Array Expr → MetaM α) : MetaM α :=
-  withLocalDeclsDND ((Array.range n).map fun i => (Name.mkNum `x i, intExpr)) k
+  withAtomsOf intExpr n k
 
 /-- Reflect `inputs` as one batch with `checkProofs`, and add the
 interpretation proof of entry `i` as the theorem `pre.e<i>`, abstracted over

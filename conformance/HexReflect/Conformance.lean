@@ -20,7 +20,7 @@ import HexReflect.TestProviders
 * conditions: `Conditions.add`, `dedupConditions`, and `dischargeConditions`;
 * result records: `PropertyResult` with each `PropertyEvidence` form;
 * pure conversion: `RingExpr.size`, `RingExpr.varBound`, `RingExpr.sizeBound`, `RingExpr.satPow`,
-  `normalizeM`, `monoOfMon?`, `polyTerms?`, `convertTerms?`, and `ofIntTerms`;
+  `normalize`, `normalizeM`, `monoOfMon?`, `polyTerms?`, `convertTerms?`, and `ofIntTerms`;
 * sessions: `run`, `reifyCommRing`, `reifyCommSemiring`, `getAtom`, `sealAtoms`,
   `sealSemiring`, `selectProvider`, `convert`, `Conversion.mkProof`,
   `reflectRingBatch`, and `reflectRing`.
@@ -142,9 +142,19 @@ private def stopAt (limit : Nat) (char? : Option Nat) (e : RingExpr) :
 
 private def big : RingExpr := .pow (.add (.mul (.num 3) (.var 0)) (.num 1)) 40
 
--- With pure `tick` and `guard`, `normalizeM` is core's normalization, in every mode.
-#guard [e1, e2, e3, e4, e5, big, .pow (.num 3) 100, .pow (.intCast (-3)) 7,
-    .pow (.natCast 5) 4, .neg (.num 100), .pow e3 4].all fun e =>
+private def runPower : RingExpr := .pow (.add (.var 0) (.num 1)) 200
+private def termPowers : List RingExpr :=
+  [.pow (.mul (.var 0) (.var 1)) 300, .pow (.mul (.num 2) (.var 0)) 300,
+    .pow (.mul (.num (-3)) (.var 1)) 77, .pow (.add (.num 2) (.num 3)) 50, .pow (.neg (.var 0)) 7]
+
+-- `normalize` computes core's normal form: a power of a base with several terms
+-- past the run length, and powers of one-term bases, which it squares.
+#guard (runPower :: termPowers).all fun e =>
+  normalize none e == e.toPoly && [2, 7, 101].all fun c => normalize (some c) e == e.toPolyC c
+
+-- With pure `tick` and `guard`, `normalizeM` is `normalize`, in every mode.
+#guard ([e1, e2, e3, e4, e5, big, .pow (.num 3) 100, .pow (.intCast (-3)) 7,
+    .pow (.natCast 5) 4, .neg (.num 100), .pow e3 4, runPower] ++ termPowers).all fun e =>
   [none, some 0, some 2, some 7, some 101].all fun c =>
     Id.run (normalizeM (pure ()) (fun _ => pure ()) c e) == normalize c e
 -- A power of a variable is one monomial, whatever its exponent: no literal power.
@@ -165,6 +175,15 @@ private def ticks (char? : Option Nat) (e : RingExpr) : Nat :=
 #guard ticks none (.mul (.add (.var 0) (.num 1)) (.var 1)) == 2
 #guard ticks (some 7) (.mul (.num 2) (.var 0)) == 1
 #guard ticks none (.pow (.add (.var 0) (.num 1)) 5) == 4 + 4 * 2
+-- A power of a base with one term is squared: one step, then one per bit below
+-- the leading one.
+#guard ticks none (.pow (.mul (.var 0) (.var 1)) 1000) == 2 + 1 + 9
+#guard ticks (some 7) (.pow (.mul (.var 0) (.var 1)) 1000) == 2 + 1 + 9
+#guard ticks none (.pow (.mul (.var 0) (.var 1)) (2 ^ 100)) == 2 + 1 + 100
+-- Without characteristic a power of a one-term base passes its coefficient to the
+-- guard; modulo the characteristic the coefficients stay reduced.
+#guard steps none (.pow (.mul (.num 2) (.var 0)) 100) == [⟨2, 100⟩]
+#guard steps (some 7) (.pow (.mul (.num 2) (.var 0)) 100) == []
 -- A sum of literal powers polls before each power.
 #guard ticks none (.add (.pow (.num 3) 5) (.pow (.num 2) 7)) == 2
 #guard ticks (some 7) (.pow (.num 3) 5) == 1

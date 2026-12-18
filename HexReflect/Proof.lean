@@ -15,9 +15,10 @@ public section
 Conversion commutes with interpretation.
 
 The theorems here relate `Hex.MvPoly.eval₂` of a converted polynomial to the
-Grind denotation of the reflected source. They are proved from the public
-`Lean.Grind.CommRing` denotation theorems (`Expr.denote_toPoly` and
-`Expr.denote_toPolyC`) together with the evaluation laws of `Hex.MvPoly`.
+Grind denotation of the reflected source. They are proved from the denotation
+theorems of `toPoly` and `toPolyC` (`denote_toPoly`, `denote_toPolyC`), which
+follow core's `Expr.denote_toPoly` and `Expr.denote_toPolyC` with the power
+lemma `denote_powPoly`, together with the evaluation laws of `Hex.MvPoly`.
 The valuation of the sealed atoms is read from the same `RArray` context that
 denotes the reflected syntax, so no side condition relates the two.
 -/
@@ -82,6 +83,98 @@ theorem foldl_polyTerms [Lean.Grind.CommRing α] (ctx : Lean.RArray α) (x : Fin
     simp [Poly.denote, Lean.Grind.Ring.zsmul_eq_intCast_mul,
       prod_monoOfMon ctx x hx m mo hmo, Lean.Grind.AddCommMonoid.zero_add]
 
+section Powers
+
+open Lean.Grind
+
+variable [Lean.Grind.CommRing α] (ctx : Lean.RArray α)
+
+/-- Squaring computes the power for any product that denotes multiplication. -/
+theorem denote_powSq {mul : Poly → Poly → Poly}
+    (hmul : ∀ a b, (mul a b).denote ctx = a.denote ctx * b.denote ctx) (p : Poly) :
+    ∀ fuel n, n ≤ fuel → (powSq mul p fuel n).denote ctx = p.denote ctx ^ n
+  | 0, n, hn => by
+    obtain rfl : n = 0 := by omega
+    simp [powSq, Poly.denote, Ring.intCast_one, Semiring.pow_zero]
+  | fuel + 1, n, hn => by
+    unfold powSq
+    split
+    · next h0 =>
+      obtain rfl : n = 0 := by simpa using h0
+      simp [Poly.denote, Ring.intCast_one, Semiring.pow_zero]
+    split
+    · next h1 =>
+      obtain rfl : n = 1 := by simpa using h1
+      rw [Semiring.pow_one]
+    have ih := denote_powSq hmul p fuel (n / 2) (by omega)
+    dsimp only
+    split
+    · next he =>
+      rw [hmul, ih, ← Semiring.pow_add]
+      congr 1
+      have : n % 2 = 0 := by simpa using he
+      omega
+    · next he =>
+      rw [hmul, hmul, ih, ← Semiring.pow_add, CommSemiring.mul_comm, ← Semiring.pow_succ]
+      congr 1
+      have : n % 2 = 1 := by simp at he; omega
+      omega
+
+/-- `powPoly` with integer products is the power. -/
+theorem denote_powPoly (p : Poly) (n : Nat) :
+    (powPoly Poly.mul p n).denote ctx = p.denote ctx ^ n := by
+  unfold powPoly
+  split
+  · next h0 =>
+    obtain rfl : n = 0 := by simpa using h0
+    simp [Poly.denote, Ring.intCast_one, Semiring.pow_zero]
+  split
+  · exact denote_powSq ctx (Poly.denote_mul ctx) p n n (Nat.le_refl n)
+  · next h0 _ =>
+    rw [mulRuns_eq_pow p n (by simpa using h0), Poly.denote_pow]
+
+/-- `powPoly` with products modulo the characteristic is the power. -/
+theorem denote_powPolyC {c : Nat} [Lean.Grind.IsCharP α c] (p : Poly) (n : Nat) :
+    (powPoly (fun p q => p.mulC q c) p n).denote ctx = p.denote ctx ^ n := by
+  unfold powPoly
+  split
+  · next h0 =>
+    obtain rfl : n = 0 := by simpa using h0
+    simp [Poly.denote, Ring.intCast_one, Semiring.pow_zero]
+  split
+  · exact denote_powSq ctx (fun a b => Poly.denote_mulC ctx a b) p n n (Nat.le_refl n)
+  · next h0 _ =>
+    rw [mulRuns_eq_powC c p n (by simpa using h0), Poly.denote_powC]
+
+open Lean.Grind.AddCommMonoid Lean.Grind.Semiring Lean.Grind.Ring in
+/-- `toPoly` denotes the reflected expression. -/
+theorem denote_toPoly (e : RingExpr) : (toPoly e).denote ctx = e.denote ctx := by
+  fun_induction toPoly
+    <;> simp [Expr.denote, Poly.denote, Poly.denote_ofVar, Poly.denote_combine,
+          Poly.denote_mul, Poly.denote_mulConst, denote_powPoly, intCast_pow, intCast_neg,
+          intCast_one, neg_mul, one_mul, sub_eq_add_neg, denoteInt_eq, *]
+  next => rw [Ring.intCast_natCast]
+  next a k h => simp at h; simp [h, Semiring.pow_zero]
+  next => rw [Ring.intCast_natCast]
+  next => simp [Poly.denote_ofMon, Mon.denote, Power.denote_eq, mul_one]
+
+open Lean.Grind.AddCommMonoid Lean.Grind.Semiring Lean.Grind.Ring in
+/-- `toPolyC c` denotes the reflected expression in characteristic `c`. -/
+theorem denote_toPolyC {c : Nat} [Lean.Grind.IsCharP α c] (e : RingExpr) :
+    (toPolyC c e).denote ctx = e.denote ctx := by
+  fun_induction toPolyC
+    <;> simp [Expr.denote, Poly.denote, Poly.denote_ofVar, Poly.denote_combineC,
+          Poly.denote_mulC, Poly.denote_mulConstC, denote_powPolyC, denoteInt_eq, *]
+  case case1 | case3 => rw [IsCharP.intCast_emod]
+  case case2 => rw [IsCharP.intCast_emod, Ring.intCast_natCast]
+  case case7 => rw [intCast_neg, neg_mul, intCast_one, one_mul]
+  case case8 => rw [intCast_neg, neg_mul, intCast_one, one_mul, sub_eq_add_neg]
+  case case9 h => simp at h; simp [h, Semiring.pow_zero, intCast_one]
+  case case10 => rw [IsCharP.intCast_emod, intCast_pow]
+  case case11 => simp [Poly.denote_ofMon, Mon.denote, Power.denote_eq, mul_one]
+
+end Powers
+
 section Conversion
 
 variable {C : Type} [Zero C] [Add C] [BEq C] [LawfulBEq C]
@@ -110,7 +203,7 @@ theorem eval₂_convertTerms [Lean.Grind.CommRing α] (laws : CoeffLaws ofInt in
     {e : RingExpr} {ts : List (Mono n × Int)} (h : convertTerms? n none e = some ts) :
     MvPoly.eval₂ interp x (ofIntTerms (cmp := cmp) ofInt ts) = e.denote ctx := by
   rw [eval₂_ofIntTerms laws ctx x hx (polyTerms_of_convertTerms h)]
-  exact Expr.denote_toPoly ctx e
+  exact denote_toPoly ctx e
 
 /-- Conversion modulo the characteristic commutes with interpretation. -/
 theorem eval₂_convertTermsC [Lean.Grind.CommRing α] {c : Nat} [Lean.Grind.IsCharP α c]
@@ -119,7 +212,7 @@ theorem eval₂_convertTermsC [Lean.Grind.CommRing α] {c : Nat} [Lean.Grind.IsC
     {e : RingExpr} {ts : List (Mono n × Int)} (h : convertTerms? n (some c) e = some ts) :
     MvPoly.eval₂ interp x (ofIntTerms (cmp := cmp) ofInt ts) = e.denote ctx := by
   rw [eval₂_ofIntTerms laws ctx x hx (polyTerms_of_convertTerms h)]
-  exact Expr.denote_toPolyC ctx e
+  exact denote_toPolyC ctx e
 
 set_option linter.deprecated false in
 /-- The `convert?` form of `eval₂_convertTerms`. Unused; scheduled for removal. -/
@@ -188,7 +281,7 @@ theorem eval₂_normalize_ctx [Lean.Grind.CommRing α] (laws : CoeffLaws ofInt i
       e.denote ctx := by
   obtain ⟨ts, hts⟩ := Option.isSome_iff_exists.mp (polyTerms?_isSome hv)
   rw [hts, Option.getD_some, eval₂_ofIntTerms laws ctx _ (fun _ => rfl) hts, ← h]
-  exact Expr.denote_toPoly ctx e
+  exact denote_toPoly ctx e
 
 /-- `eval₂_normalize_ctx` modulo the characteristic. -/
 theorem eval₂_normalizeC_ctx [Lean.Grind.CommRing α] {c : Nat} [Lean.Grind.IsCharP α c]
@@ -200,7 +293,7 @@ theorem eval₂_normalizeC_ctx [Lean.Grind.CommRing α] {c : Nat} [Lean.Grind.Is
       e.denote ctx := by
   obtain ⟨ts, hts⟩ := Option.isSome_iff_exists.mp (polyTerms?_isSome hv)
   rw [hts, Option.getD_some, eval₂_ofIntTerms laws ctx _ (fun _ => rfl) hts, ← h]
-  exact Expr.denote_toPolyC ctx e
+  exact denote_toPolyC ctx e
 
 end Conversion
 

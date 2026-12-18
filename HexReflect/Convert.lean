@@ -14,8 +14,9 @@ public import HexMvPoly
 Direct conversion of reflected commutative-ring syntax to `Hex.MvPoly`.
 
 The conversion consumes `Lean.Grind.CommRing.Expr` directly. It normalizes
-with `Expr.toPoly`, or with `Expr.toPolyC c` when characteristic evidence is
-available, traverses the resulting `Lean.Grind.CommRing.Poly`, translates each
+with `toPoly`, or with `toPolyC c` when characteristic evidence is available
+(core's `Expr.toPoly` and `Expr.toPolyC c` with powers computed by `powPoly`),
+traverses the resulting `Lean.Grind.CommRing.Poly`, translates each
 ordered variable and exponent to a `Hex.Mono n`, maps every integer
 coefficient through the requested coefficient map, and builds the polynomial
 with `Hex.MvPoly.ofTerms` under the requested monomial comparator. Every
@@ -290,35 +291,217 @@ theorem polyTerms?_isSome {n : Nat} : ∀ {p : Poly}, varsBelow n p = true →
     obtain ⟨rest, hrest⟩ := Option.isSome_iff_exists.mp (polyTerms?_isSome h.2)
     simp [polyTerms?, hmo, hrest]
 
+/-! # Powers with bounded kernel recursion
+
+Core's `Poly.pow p k` is `p.mul (p.pow (k - 1))`. The kernel evaluates it lazily,
+so a proof that replays it nests `k` products and stops with a deep-recursion
+error once `k` passes a few hundred. `powPoly` computes the same powers without
+that nesting. A power of a polynomial with one term is computed by squaring on
+the bits of the exponent, which costs `log k` products of single terms and
+nests one level per bit. Any other base is multiplied by `p` the same
+`k - 1` times as `Poly.pow`, in the same order, so the result is `Poly.pow p k`
+(`mulRuns_eq_pow`); the products are grouped in runs of `powRun` steps, and the
+accumulator is evaluated in full between runs, so the kernel never nests more
+than one run of unevaluated products, whatever the exponent. -/
+
+/-- The number of products by the base between two full evaluations of the
+accumulator. A run of `64` keeps the kernel's recursion depth well below the
+default `maxRecDepth`, and its kernel time is within the measurement spread of
+core's `Poly.pow` (`reports/hex-reflect-performance.md`, "Kernel replay of
+powers in normalization"). -/
+def powRun : Nat := 64
+
+/-- A sum over every coefficient, variable and exponent of a monomial. -/
+def monWeight : Mon → Nat
+  | .unit => 0
+  | .mult pw m => pw.x + pw.k + monWeight m
+
+/-- A sum over every coefficient, variable and exponent of a polynomial.
+Reducing it to a numeral evaluates the whole polynomial. -/
+def weight : Poly → Nat
+  | .num k => k.natAbs
+  | .add k m p => k.natAbs + monWeight m + weight p
+
+/-- `j` products by `p` into `acc`: `p * (p * ⋯ (p * acc))`. -/
+def mulRun (mul : Poly → Poly → Poly) (p : Poly) : Nat → Poly → Poly
+  | 0, acc => acc
+  | j + 1, acc => mulRun mul p j (mul p acc)
+
+/-- `r` products by `p` into `acc`, in runs of `powRun` products with the
+accumulator evaluated in full between runs. `fuel` bounds the number of runs;
+the result does not depend on it (`mulRuns_eq_mulRun`). -/
+def mulRuns (mul : Poly → Poly → Poly) (p : Poly) : Nat → Nat → Poly → Poly
+  | 0, r, acc => mulRun mul p r acc
+  | fuel + 1, r, acc =>
+    if Nat.ble r powRun then mulRun mul p r acc else
+      let a := mulRun mul p powRun acc
+      match weight a with
+      | 0 => mulRuns mul p fuel (r - powRun) a
+      | _ + 1 => mulRuns mul p fuel (r - powRun) a
+
+/-- `p ^ n` by squaring on the binary digits of `n`. The first argument is fuel
+for structural recursion: each step halves `n`, so `powSq mul p n n` recurses
+once per bit of `n`. -/
+def powSq (mul : Poly → Poly → Poly) (p : Poly) : Nat → Nat → Poly
+  | 0, _ => .num 1
+  | fuel + 1, n =>
+    if n == 0 then .num 1 else if n == 1 then p else
+      let h := powSq mul p fuel (n / 2)
+      if n % 2 == 0 then mul h h else mul p (mul h h)
+
+/-- Whether a polynomial has a single term, a constant or one monomial. -/
+def isTerm : Poly → Bool
+  | .num _ => true
+  | .add _ _ (.num c) => c == 0
+  | _ => false
+
+/-- The coefficient of the first term. -/
+def headCoeff : Poly → Int
+  | .num k | .add k _ _ => k
+
+/-- `p ^ n` for the product `mul`: by squaring when `p` has one term, and by
+`n - 1` products by `p` in runs otherwise. -/
+def powPoly (mul : Poly → Poly → Poly) (p : Poly) (n : Nat) : Poly :=
+  if n == 0 then .num 1
+  else if isTerm p then powSq mul p n n
+  else mulRuns mul p n (n - 1) p
+
+/-- Core's `Expr.toPoly`, with every power other than one of a numeral or a
+variable computed by `powPoly`. -/
+def toPoly : RingExpr → Poly
+  | .num k => .num k
+  | .intCast k => .num k
+  | .natCast k => .num k
+  | .var x => Poly.ofVar x
+  | .add a b => (toPoly a).combine (toPoly b)
+  | .mul a b => (toPoly a).mul (toPoly b)
+  | .neg a => (toPoly a).mulConst (-1)
+  | .sub a b => (toPoly a).combine ((toPoly b).mulConst (-1))
+  | .pow a k =>
+    bif k == 0 then
+      .num 1
+    else match a with
+    | .num n => .num (n^k)
+    | .intCast n => .num (n^k)
+    | .natCast n => .num (n^k)
+    | .var x => Poly.ofMon (.mult {x, k} .unit)
+    | a => powPoly Poly.mul (toPoly a) k
+
+/-- Core's `Expr.toPolyC c`, with every power other than one of a numeral or a
+variable computed by `powPoly`. -/
+def toPolyC (c : Nat) : RingExpr → Poly
+  | .num k => .num (k % c)
+  | .natCast k => .num (k % c)
+  | .intCast k => .num (k % c)
+  | .var x => Poly.ofVar x
+  | .add a b => (toPolyC c a).combineC (toPolyC c b) c
+  | .mul a b => (toPolyC c a).mulC (toPolyC c b) c
+  | .neg a => (toPolyC c a).mulConstC (-1) c
+  | .sub a b => (toPolyC c a).combineC ((toPolyC c b).mulConstC (-1) c) c
+  | .pow a k =>
+    bif k == 0 then
+      .num 1
+    else match a with
+    | .num n => .num ((n^k) % c)
+    | .var x => Poly.ofMon (.mult {x, k} .unit)
+    | a => powPoly (fun p q => p.mulC q c) (toPolyC c a) k
+
+/-- `j` products by `p` from `p.pow (i + 1)` reach `p.pow (i + 1 + j)`. -/
+theorem mulRun_pow (p : Poly) : ∀ j i, mulRun Poly.mul p j (p.pow (i + 1)) = p.pow (i + 1 + j)
+  | 0, _ => rfl
+  | j + 1, i => by
+    show mulRun Poly.mul p j (p.mul (p.pow (i + 1))) = _
+    rw [show p.mul (p.pow (i + 1)) = p.pow (i + 1 + 1) from rfl, mulRun_pow p j (i + 1)]
+    congr 1
+    omega
+
+/-- `j` products by `p` from `p.powC (i + 1) c` reach `p.powC (i + 1 + j) c`. -/
+theorem mulRun_powC (c : Nat) (p : Poly) :
+    ∀ j i, mulRun (fun p q => p.mulC q c) p j (p.powC (i + 1) c) = p.powC (i + 1 + j) c
+  | 0, _ => rfl
+  | j + 1, i => by
+    show mulRun (fun p q => p.mulC q c) p j (p.mulC (p.powC (i + 1) c) c) = _
+    rw [show p.mulC (p.powC (i + 1) c) c = p.powC (i + 1 + 1) c from rfl,
+      mulRun_powC c p j (i + 1)]
+    congr 1
+    omega
+
+/-- Runs of products compose. -/
+theorem mulRun_add (mul : Poly → Poly → Poly) (p : Poly) :
+    ∀ i j acc, mulRun mul p (i + j) acc = mulRun mul p j (mulRun mul p i acc)
+  | 0, j, acc => by simp [mulRun]
+  | i + 1, j, acc => by
+    rw [show i + 1 + j = (i + j) + 1 by omega]
+    exact mulRun_add mul p i j (mul p acc)
+
+/-- Grouping the products into runs does not change them. -/
+theorem mulRuns_eq_mulRun (mul : Poly → Poly → Poly) (p : Poly) :
+    ∀ fuel r acc, mulRuns mul p fuel r acc = mulRun mul p r acc
+  | 0, _, _ => rfl
+  | fuel + 1, r, acc => by
+    unfold mulRuns
+    split
+    · rfl
+    · rename_i h
+      have hr : powRun ≤ r := by simp [Nat.ble_eq] at h; omega
+      have := mulRun_add mul p powRun (r - powRun) acc
+      rw [show powRun + (r - powRun) = r by omega] at this
+      rw [this]
+      dsimp only
+      split <;> exact mulRuns_eq_mulRun mul p fuel _ _
+
+/-- Runs of integer products from `p` compute core's `Poly.pow`. -/
+theorem mulRuns_eq_pow (p : Poly) (n : Nat) (hn : n ≠ 0) :
+    mulRuns Poly.mul p n (n - 1) p = p.pow n := by
+  rw [mulRuns_eq_mulRun]
+  have := mulRun_pow p (n - 1) 0
+  rw [show p.pow (0 + 1) = p from rfl, show 0 + 1 + (n - 1) = n by omega] at this
+  exact this
+
+/-- Runs of products modulo `c` from `p` compute core's `Poly.powC`. -/
+theorem mulRuns_eq_powC (c : Nat) (p : Poly) (n : Nat) (hn : n ≠ 0) :
+    mulRuns (fun p q => p.mulC q c) p n (n - 1) p = p.powC n c := by
+  rw [mulRuns_eq_mulRun]
+  have := mulRun_powC c p (n - 1) 0
+  rw [show p.powC (0 + 1) c = p from rfl, show 0 + 1 + (n - 1) = n by omega] at this
+  exact this
+
 /-- Normalize reflected syntax, modulo the characteristic when evidence is
 available. -/
 def normalize (char? : Option Nat) (e : RingExpr) : Poly :=
   match char? with
-  | none => e.toPoly
-  | some c => e.toPolyC c
+  | none => toPoly e
+  | some c => toPolyC c e
 
 /-! # Interruptible normalization
 
-`normalize` runs core's `Expr.toPoly` or `Expr.toPolyC` as one native call,
-which neither heartbeats nor cancellation can stop. `normalizeM` computes the
-same polynomial step by step: it runs the same `Poly` operations of core
-(`combine`, `mulConst`, `mulMon` and their characteristic forms) in the same
-order and calls `tick` at every term of the first factor of every product, at
-every step of every power and before every power of a numeral literal. A power is computed by a loop rather than by core's recursive descent, so
-its depth does not grow with the exponent. Each remaining native call costs time
-proportional to its operands, which earlier ticked steps built, except a power
-of a numeral literal: its result is exponentially larger than the syntax. Every
-such power is passed to `guard` before it runs. With `tick` and `guard` pure,
+`normalize` runs `toPoly` or `toPolyC` as one native call, which neither
+heartbeats nor cancellation can stop. `normalizeM` computes the same polynomial
+step by step: it runs the same `Poly` operations (`combine`, `mulConst`,
+`mulMon` and their characteristic forms) in the same order and calls `tick` at
+every term of the first factor of every product, at every step of every power
+(a product by a base with several terms, or one bit of the exponent of a base
+with one term, which it squares), and before every power of a numeral literal
+or of a base with one term. Powers are computed by loops rather than by
+recursive descent, so their stack depth does not grow with the exponent. Each
+remaining native call costs time proportional to its operands, which earlier
+ticked steps built, except two whose coefficient can be exponentially larger
+than the syntax: a power of a numeral literal, which is one native call, and a
+squaring of a base with one term. Each such power is passed to `guard` before
+it runs. Two cases of a base with one term are exempt: modulo a positive
+characteristic its coefficients stay reduced, and with exponent `1` it computes
+nothing. With `tick` and `guard` pure,
 `normalizeM` is `normalize` (`normalizeM_pure`), and the kernel replays
 `normalize` on the result in every proof. -/
 
 /-- Bits of an integer: `Nat.log2 |k| + 1`. -/
 def intBits (k : Int) : Nat := Nat.log2 k.natAbs + 1
 
-/-- A power of a numeral literal, which normalization evaluates as one native
-call. -/
+/-- A power whose coefficient can be exponentially larger than the syntax: a
+power of a numeral literal, which normalization evaluates as one native call,
+or the power of the coefficient that squaring a base with one term reaches. -/
 structure LiteralPower where
-  /-- Bits of the literal. -/
+  /-- Bits of the literal or coefficient. -/
   base : Nat
   /-- The exponent. -/
   exponent : Nat
@@ -347,13 +530,13 @@ structure PolyOps where
   /-- Product of a coefficient times a monomial and a polynomial. -/
   mulMon : Int → Mon → Poly → Poly
 
-/-- The operations of `Expr.toPoly`. -/
+/-- The operations of `toPoly`. -/
 def PolyOps.int : PolyOps where
   combine := Poly.combine
   mulConst := Poly.mulConst
   mulMon := Poly.mulMon
 
-/-- The operations of `Expr.toPolyC c`. -/
+/-- The operations of `toPolyC c`. -/
 def PolyOps.mod (c : Nat) : PolyOps where
   combine p q := p.combineC q c
   mulConst k p := p.mulConstC k c
@@ -393,7 +576,45 @@ where
       let acc ← mulM tick o p acc
       loop j acc
 
-/-- `Expr.toPoly`, step by step. -/
+/-- `powSq mul p n n` for `n ≠ 0` by a loop over the bits of `n` below the
+leading one, from the top, calling `tick` at every bit: square, then multiply
+by `p` when the bit is set (`Nat.testBit`). It performs the products of `powSq` in the same
+order (`powSqM_pure`), at constant stack depth. -/
+def powSqM (mul : Poly → Poly → Poly) (p : Poly) (n : Nat) : m Poly :=
+  loop (Nat.log2 n) p
+where
+  /-- Process the bits `i - 1, …, 0` of `n` into the accumulator. -/
+  loop : Nat → Poly → m Poly
+    | 0, acc => pure acc
+    | i + 1, acc => do
+      tick
+      let sq := mul acc acc
+      loop i (if n.testBit i then mul p sq else sq)
+
+/-- `powPoly Poly.mul p k` for `k ≠ 0`, step by step. A base with one term is
+squared on the bits of `k`, after the power of its coefficient is passed to
+`guard` when `k ≥ 2`, since the last product of the squaring (a square, or the
+product by the base after it) is one bignum product whose result has that size;
+any other base is the loop `powM`. -/
+def powPolyM (p : Poly) (k : Nat) : m Poly :=
+  if isTerm p then do
+    tick
+    unless k == 1 do guard ⟨intBits (headCoeff p), k⟩
+    powSqM tick Poly.mul p k
+  else powM tick .int p k
+
+/-- `powPoly` modulo `c` for `k ≠ 0`, step by step. Modulo a positive `c` the
+coefficients stay reduced, so a base with one term is squared without a guard;
+modulo `0` nothing is reduced, and the power of its coefficient is passed to
+`guard` when `k ≥ 2`, as in `powPolyM`. -/
+def powPolyCM (c : Nat) (p : Poly) (k : Nat) : m Poly :=
+  if isTerm p then do
+    tick
+    unless c != 0 || k == 1 do guard ⟨intBits (headCoeff p), k⟩
+    powSqM tick (fun p q => p.mulC q c) p k
+  else powM tick (.mod c) p k
+
+/-- `toPoly`, step by step. -/
 def toPolyM : RingExpr → m Poly
   | .num k => pure (.num k)
   | .intCast k => pure (.num k)
@@ -411,9 +632,9 @@ def toPolyM : RingExpr → m Poly
     | .intCast n => do tick; guard ⟨intBits n, k⟩; pure (.num (n^k))
     | .natCast n => do tick; guard ⟨intBits n, k⟩; pure (.num (n^k))
     | .var x => pure (Poly.ofMon (.mult {x, k} .unit))
-    | a => do powM tick .int (← toPolyM a) k
+    | a => do powPolyM tick guard (← toPolyM a) k
 
-/-- `Expr.toPolyC c`, step by step. -/
+/-- `toPolyC c`, step by step. -/
 def toPolyCM (c : Nat) : RingExpr → m Poly
   | .num k => pure (.num (k % c))
   | .natCast k => pure (.num (k % c))
@@ -429,13 +650,14 @@ def toPolyCM (c : Nat) : RingExpr → m Poly
     else match a with
     | .num n => do tick; guard ⟨intBits n, k⟩; pure (.num ((n^k) % c))
     | .var x => pure (Poly.ofMon (.mult {x, k} .unit))
-    | a => do powM tick (.mod c) (← toPolyCM c a) k
+    | a => do powPolyCM tick guard c (← toPolyCM c a) k
 
-/-- `normalize`, step by step: core's `Expr.toPoly`, or `Expr.toPolyC c` when
-`char? = some c`, computed with the same `Poly` operations in the same order.
-`tick` runs at every term of the first factor of every product, at every step
-of every power and before every power of a numeral literal;
-`guard` receives every power of a numeral literal before it runs. With both pure
+/-- `normalize`, step by step: `toPoly`, or `toPolyC c` when `char? = some c`,
+computed with the same `Poly` operations in the same order. `tick` runs at
+every term of the first factor of every product, at every step of every power
+and before every power of a numeral literal or of a base with one term; `guard` receives every power of a numeral literal, and
+every power above `1` of a base with one term except modulo a positive
+characteristic, before it runs. With both pure
 it is `normalize` (`normalizeM_pure`). -/
 def normalizeM (char? : Option Nat) (e : RingExpr) : m Poly :=
   match char? with
@@ -510,9 +732,110 @@ theorem powM_mod (c : Nat) (p : Poly) (k : Nat) :
     rw [show p.powC (0 + 1) c = p from rfl, show 0 + 1 + k = k + 1 by omega] at h
     exact h
 
-/-- With pure `tick` and `guard`, `toPolyM` is core's `Expr.toPoly`. -/
+/-- Squaring with more fuel than the exponent does not depend on the fuel. -/
+theorem powSq_fuel (mul : Poly → Poly → Poly) (p : Poly) :
+    ∀ fuel n, n ≤ fuel → powSq mul p fuel n = powSq mul p n n := by
+  suffices h : ∀ fuel₁ fuel₂ n, n ≤ fuel₁ → n ≤ fuel₂ →
+      powSq mul p fuel₁ n = powSq mul p fuel₂ n from
+    fun fuel n hn => h fuel n n hn (Nat.le_refl n)
+  intro fuel₁
+  induction fuel₁ with
+  | zero =>
+    intro fuel₂ n h₁ h₂
+    obtain rfl : n = 0 := by omega
+    cases fuel₂ <;> simp [powSq]
+  | succ f₁ ih =>
+    intro fuel₂ n h₁ h₂
+    cases fuel₂ with
+    | zero => obtain rfl : n = 0 := by omega
+              simp [powSq]
+    | succ f₂ =>
+      simp only [powSq]
+      split
+      · rfl
+      split
+      · rfl
+      · next h0 h1 =>
+        have : n ≠ 0 := by simpa using h0
+        rw [ih f₂ (n / 2) (by omega) (by omega)]
+
+/-- One step of squaring: `p ^ n` from `p ^ (n / 2)` for `n ≥ 2`. -/
+theorem powSq_step (mul : Poly → Poly → Poly) (p : Poly) (n : Nat) (hn : 2 ≤ n) :
+    powSq mul p n n =
+      if n % 2 == 0 then mul (powSq mul p (n / 2) (n / 2)) (powSq mul p (n / 2) (n / 2))
+      else mul p (mul (powSq mul p (n / 2) (n / 2)) (powSq mul p (n / 2) (n / 2))) := by
+  obtain ⟨f, rfl⟩ : ∃ f, n = f + 1 := ⟨n - 1, by omega⟩
+  conv => lhs; unfold powSq
+  have h0 : (f + 1 == 0) = false := by simp
+  have h1 : (f + 1 == 1) = false := by simp; omega
+  simp only [h0, h1, Bool.false_eq_true, ite_false]
+  rw [powSq_fuel mul p f ((f + 1) / 2) (by omega)]
+
+/-- `n / 2 ^ i` is at least `2` below the leading bit. -/
+private theorem two_le_div_pow (n i : Nat) (hi : i < Nat.log2 n) : 2 ≤ n / 2 ^ i := by
+  have hn : n ≠ 0 := by intro h; subst h; simp at hi
+  have hlog := Nat.log2_self_le hn
+  rw [Nat.le_div_iff_mul_le (Nat.two_pow_pos i)]
+  calc 2 * 2 ^ i = 2 ^ (i + 1) := by rw [Nat.pow_succ, Nat.mul_comm]
+    _ ≤ 2 ^ Nat.log2 n := Nat.pow_le_pow_right (by decide) hi
+    _ ≤ n := hlog
+
+/-- The bit loop from `p ^ (n / 2 ^ i)` reaches `p ^ n`. -/
+theorem powSqM_loop_pure (mul : Poly → Poly → Poly) (p : Poly) (n : Nat) :
+    ∀ i, i ≤ Nat.log2 n →
+      powSqM.loop (m := Id) (pure ()) mul p n i (powSq mul p (n / 2 ^ i) (n / 2 ^ i)) =
+        powSq mul p n n
+  | 0, _ => by simp only [powSqM.loop, Nat.pow_zero, Nat.div_one]; rfl
+  | i + 1, hi => by
+    show powSqM.loop (m := Id) (pure ()) mul p n i
+      (if n.testBit i then mul p (mul _ _) else mul _ _) = _
+    have hdiv : n / 2 ^ (i + 1) = n / 2 ^ i / 2 := by
+      rw [Nat.pow_succ, Nat.div_div_eq_div_mul]
+    have hstep := powSq_step mul p (n / 2 ^ i) (two_le_div_pow n i (by omega))
+    rw [hdiv, Nat.testBit_eq_decide_div_mod_eq]
+    rcases Nat.mod_two_eq_zero_or_one (n / 2 ^ i) with h | h <;>
+      simp only [h, beq_self_eq_true, ite_true, decide_true, decide_false,
+        Nat.zero_ne_one, Nat.reduceBEq, Bool.false_eq_true, ite_false] at hstep ⊢ <;>
+      rw [← hstep] <;> exact powSqM_loop_pure mul p n i (by omega)
+
+/-- With a pure `tick`, `powSqM` is `powSq`. -/
+theorem powSqM_pure (mul : Poly → Poly → Poly) (p : Poly) (n : Nat) (hn : n ≠ 0) :
+    powSqM (m := Id) (pure ()) mul p n = powSq mul p n n := by
+  have h1 : n / 2 ^ Nat.log2 n = 1 := by
+    have hlo := Nat.log2_self_le hn
+    have hhi := Nat.lt_log2_self (n := n)
+    apply Nat.le_antisymm
+    · have : n < 2 * 2 ^ Nat.log2 n := by rw [← Nat.pow_succ']; exact hhi
+      exact Nat.lt_succ_iff.mp ((Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).mpr (by omega))
+    · exact (Nat.le_div_iff_mul_le (Nat.two_pow_pos _)).mpr (by omega)
+  have := powSqM_loop_pure mul p n (Nat.log2 n) (Nat.le_refl _)
+  rw [h1] at this
+  have hp : powSq mul p 1 1 = p := by simp [powSq]
+  rw [hp] at this
+  exact this
+
+/-- With pure `tick` and `guard`, `powPolyM` is `powPoly Poly.mul`. -/
+theorem powPolyM_int (p : Poly) (k : Nat) :
+    powPolyM (m := Id) (pure ()) (fun _ => pure ()) p (k + 1) = powPoly Poly.mul p (k + 1) := by
+  unfold powPolyM powPoly
+  simp only [Nat.add_one_ne_zero, beq_iff_eq, ite_false]
+  split
+  · split <;> exact powSqM_pure _ _ _ (Nat.add_one_ne_zero k)
+  · rw [powM_int, mulRuns_eq_pow p _ (Nat.add_one_ne_zero k)]
+
+/-- With pure `tick` and `guard`, `powPolyCM c` is `powPoly` modulo `c`. -/
+theorem powPolyCM_mod (c : Nat) (p : Poly) (k : Nat) :
+    powPolyCM (m := Id) (pure ()) (fun _ => pure ()) c p (k + 1) =
+      powPoly (fun p q => p.mulC q c) p (k + 1) := by
+  unfold powPolyCM powPoly
+  simp only [Nat.add_one_ne_zero, beq_iff_eq, ite_false]
+  split
+  · split <;> exact powSqM_pure _ _ _ (Nat.add_one_ne_zero k)
+  · rw [powM_mod, mulRuns_eq_powC c p _ (Nat.add_one_ne_zero k)]
+
+/-- With pure `tick` and `guard`, `toPolyM` is `toPoly`. -/
 theorem toPolyM_pure (e : RingExpr) :
-    toPolyM (m := Id) (pure ()) (fun _ => pure ()) e = e.toPoly := by
+    toPolyM (m := Id) (pure ()) (fun _ => pure ()) e = toPoly e := by
   induction e with
   | num | intCast | natCast | var => rfl
   | add a b iha ihb => simp only [toPolyM, iha, ihb]; rfl
@@ -527,12 +850,11 @@ theorem toPolyM_pure (e : RingExpr) :
     | succ k =>
       cases a <;> first
         | rfl
-        | (simp only [toPolyM] at ih ⊢; rw [ih]; simp only [powM_int]; rfl)
+        | (simp only [toPolyM] at ih ⊢; rw [ih]; simp only [powPolyM_int]; rfl)
 
-/-- With pure `tick` and `guard`, `toPolyCM c` is core's `Expr.toPolyC c`. -/
+/-- With pure `tick` and `guard`, `toPolyCM c` is `toPolyC c`. -/
 theorem toPolyCM_pure (c : Nat) (e : RingExpr) :
-    toPolyCM (m := Id) (pure ()) (fun _ => pure ()) c e = e.toPolyC c := by
-  unfold Expr.toPolyC
+    toPolyCM (m := Id) (pure ()) (fun _ => pure ()) c e = toPolyC c e := by
   induction e with
   | num | intCast | natCast | var => rfl
   | add a b iha ihb => simp only [toPolyCM, iha, ihb]; rfl
@@ -547,7 +869,7 @@ theorem toPolyCM_pure (c : Nat) (e : RingExpr) :
     | succ k =>
       cases a <;> first
         | rfl
-        | (simp only [toPolyCM] at ih ⊢; rw [ih]; simp only [powM_mod]; rfl)
+        | (simp only [toPolyCM] at ih ⊢; rw [ih]; simp only [powPolyCM_mod]; rfl)
 
 /-- With pure `tick` and `guard`, `normalizeM` is `normalize`. -/
 theorem normalizeM_pure (char? : Option Nat) (e : RingExpr) :

@@ -1,0 +1,4 @@
+xy^20000 mode=1 t=64 terms=1 A=[none] B=[(some 18752272)]
+xy^50000 mode=1 t=64 terms=1 A=[none] B=[(some 46718838)]
+xy^20000 mode=2 t=64 terms=1 A=[none] B=[(some 14848667)]
+xy^50000 mode=2 t=64 terms=1 A=[none] B=[(some 38528082)]
