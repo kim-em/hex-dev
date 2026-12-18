@@ -59,10 +59,10 @@ theorem signs (embedding : F →+* ℝ) (values : Fin n → F) (formula : QF (n 
   simpa only [List.map_map, Function.comp_def, RepresentationSpecialize.evaluate] using
     congrArg (List.map (fun a : ℝ => (SignType.sign a : Int))) same
 
-/-- An accepted count-one replay and true complete row give an ordinary real
-witness for the shared formula. The owner's finite realization theorem supplies
-one parameter and root for all signs together; the infinitesimal is not itself
-a real witness. No search or convergence premise is used. Frontend quotation
+/-- An accepted replay and a true complete row of positive count give an
+ordinary real witness for the interpreted shared formula. The owner's finite
+realization theorem supplies one parameter and root for all signs together; the
+infinitesimal is not itself a real witness. No search or convergence premise is used. Frontend quotation
 still needs authenticated fixed coefficients, original divisor proofs and the
 original-goal reification equivalence. -/
 theorem exists_real [LinearOrder F] [IsStrictOrderedRing F]
@@ -72,13 +72,13 @@ theorem exists_real [LinearOrder F] [IsStrictOrderedRing F]
     (r : SignDet.Replay (RationalFn F) Ctx)
     (accepted : r.check (OrderedFn.Infinitesimal.sign OrderedFn.orderSign)
       context p a b (queries values formula) = true)
-    (condition : List Int) (one : (r.table accepted).count condition = 1)
+    (condition : List Int) (positive : 0 < (r.table accepted).count condition)
     (truth : Samples.Row.eval formula condition = some true) :
     ∃ x : ℝ, formula.toProp (append (fun i => embedding (values i)) x) := by
-  obtain ⟨t, _, _, x, hx, _⟩ := Specialize.realizeBelow embedding ordered context p a b
-    (queries values formula) r accepted condition one 1 (by norm_num)
-  have row := hx.2
-  rw [signs embedding values formula t x] at row
+  obtain ⟨η, hη, near⟩ := Specialize.exists_near embedding ordered context p a b
+    (queries values formula) r accepted
+  obtain ⟨x, -, row⟩ := near (η / 2) (by linarith) (by linarith) condition positive
+  rw [signs embedding values formula (η / 2) x] at row
   exact ⟨x, (Samples.Row.eval_true formula condition _ row.symm).mp truth⟩
 
 end Hex.RCF.RealCoefficients.Realization
