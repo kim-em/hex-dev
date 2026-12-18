@@ -64,8 +64,8 @@ context).
   were separate expressions, so pointer-identity keys never matched and every
   condition was kept. Every verdict was
   `consistent_with_declared_complexity` except deduplication, inconclusive in
-  the run and its rerun (β +0.220 and +0.185). The other measured sources are
-  this report's.
+  the run and its rerun (β +0.220 and +0.185). Its `runSession` also
+  reconstructed proofs from dense term-list certificates.
 * [run.jsonl](bench-results/hex-reflect-9838d6aa5/run.jsonl)
   ([context](bench-results/hex-reflect-9838d6aa5/run.context.json)): the first
   four registrations at `3dab67bfd` (sources of main `9838d6aa5`), before the
@@ -251,6 +251,9 @@ shape at 64 entries over four atoms; `Power.lean`, `x ^ 4096`, `(x + 1) ^ 30`,
 no timing obligation.
 
 ## Reproduction
+
+Run at the recorded revision (`64587c154` for the scientific run); at a later
+revision `runSession` measures sparse normal-form reconstruction.
 
 ```
 lake build hexreflect_bench

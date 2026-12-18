@@ -147,7 +147,7 @@ def runConvertChar3 (e : RingExpr) : UInt64 :=
   | some ts => termsHash ts
   | none => 0
 
-/-! # Proof reconstruction -/
+/-! # Term-list quotation -/
 
 /-- A converted term list over two variables. -/
 structure TermsInput where
