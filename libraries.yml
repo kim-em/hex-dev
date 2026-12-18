@@ -5,6 +5,8 @@
 # advance through phases or are activated/deactivated.
 #
 # Semantics:
+# - deps: every library whose API L's code uses directly, even when another
+#   dep already brings it in transitively.
 # - done_through: K means phases 1..K are all complete for L (linear,
 #   no skipping — enforced by the phase-dep table in PLAN/README.md).
 # - done_through: 0 means no per-library phases are complete; L is
