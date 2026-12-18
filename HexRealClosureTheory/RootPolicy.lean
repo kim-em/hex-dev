@@ -69,7 +69,7 @@ theorem factorEntries_success (context : Ctx) (factors : List (DensePoly E × Na
     exact ⟨completion.entries.map (fun root => ⟨root, label, positive⟩) ++ entries,
       by simp [factorEntries_cons_eq, positive, completed, remaining]⟩
 
-include hz h1 ha hs hm hnat hsign hn hi hd in
+include hz h1 ha hs hm hnat hsign hn hi in
 /-- The actual raw Yun result satisfies the premises needed to complete all
 of its factors, including a constant input's empty factor list. -/
 theorem factorEntries_yun (context : Ctx) (p : DensePoly E)
@@ -80,7 +80,7 @@ theorem factorEntries_yun (context : Ctx) (p : DensePoly E)
   let mappedFactors := factors.map fun factor =>
     (DensePoly.Interpret.map φ hz factor.1, factor.2)
   have produced : Yun.decomposeRaw mapped = .factors (φ unit) mappedFactors := by
-    have transported := Yun.map_decomposeRaw φ hz hs hm hd hi hnat p
+    have transported := Yun.map_decomposeRaw φ hz hs hm hi hnat p
     rw [decomposed] at transported
     exact transported.symm
   have checked : Yun.check mapped (.factors (φ unit) mappedFactors) = true := by
@@ -140,7 +140,7 @@ theorem factorEntries_perm (context : Ctx) (factors : List (DensePoly E × Nat))
     apply List.Perm.append _ (ih entries oldEntries remaining oldRemaining)
     simpa only [List.map_map, Function.comp_def, Entry.value] using labeled
 
-include hz h1 ha hs hm hnat hsign hn hi hd in
+include hz h1 ha hs hm hnat hsign hn hi in
 /-- Root assembly succeeds for every input. Semantic zero retains `all`;
 every other input completes its actual zero extraction and Yun factors. -/
 theorem assemble_success (context : Ctx) (p : DensePoly E) :
@@ -165,7 +165,7 @@ theorem assemble_success (context : Ctx) (p : DensePoly E) :
     simp only [Yun.decomposeRaw, notZero, Bool.false_eq_true, ↓reduceIte] at decomposed
     split at decomposed <;> cases decomposed
   | factors unit factors =>
-    obtain ⟨entries, completed⟩ := factorEntries_yun φ hz h1 ha hs hm hnat hsign hn hi hd
+    obtain ⟨entries, completed⟩ := factorEntries_yun φ hz h1 ha hs hm hnat hsign hn hi
       policy context (ZeroFactor.remove p).1 decomposed
     by_cases positive : 0 < (ZeroFactor.remove p).2
     · exact ⟨.finite (⟨.point 0, (ZeroFactor.remove p).2, positive⟩ :: entries),
@@ -292,12 +292,12 @@ theorem assemble_all {sign : E → Int} (context : Ctx) (p : DensePoly E) :
   rw [raw, DensePoly.isZero_eq_true_iff, DensePoly.size_eq_zero_iff,
     interpret_eq_zero φ hz]
 
-include hz h1 ha hs hm hnat hsign hn hi hd in
+include hz h1 ha hs hm hnat hsign hn hi in
 /-- Every policy emits each original root once before the global merge. -/
 theorem assemble_nodup (context : Ctx) (p : DensePoly E)
     (out : List (Entry sign context)) (built : assemble policy sign context p = .ok (.finite out)) :
     (out.map (Entry.value φ hz h1 ha hs hm hnat hsign)).Nodup := by
-  obtain ⟨original, standard⟩ := Roots.assemble_success φ hz h1 ha hs hm hnat hsign hn hi hd context p
+  obtain ⟨original, standard⟩ := Roots.assemble_success φ hz h1 ha hs hm hnat hsign hn hi context p
   cases original with
   | error error => exact absurd standard (Roots.assemble_ne_error _ _ _ _)
   | all =>
@@ -309,32 +309,32 @@ theorem assemble_nodup (context : Ctx) (p : DensePoly E)
     have preserved := (assemble_perm φ hz h1 ha hs hm hnat hsign hn hi
       policy context p out entries built standard).map Prod.fst
     simp only [List.map_map, Function.comp_def] at preserved
-    exact preserved.nodup_iff.mpr (Roots.assemble_nodup φ hz h1 ha hs hm hnat hsign hn hi hd p standard)
+    exact preserved.nodup_iff.mpr (Roots.assemble_nodup φ hz h1 ha hs hm hnat hsign hn hi p standard)
 
 include hz h1 ha hs hm hnat hsign hn hi hd in
 /-- Complete roots with the chosen policy succeed on every polynomial. -/
 theorem roots?_success (context : Ctx) (p : DensePoly E) :
     ∃ output, roots? policy sign context p = .ok output := by
-  obtain ⟨output, flattened⟩ := assemble_success φ hz h1 ha hs hm hnat hsign hn hi hd policy context p
+  obtain ⟨output, flattened⟩ := assemble_success φ hz h1 ha hs hm hnat hsign hn hi policy context p
   cases assembled : assembleRuns policy sign context p with
   | error error => simp [assemble, assembled] at flattened
   | ok result =>
     cases result with
     | all => exact ⟨.all, by simp [roots?, assembled]⟩
     | finite runs =>
-      have distinct := assemble_nodup φ hz h1 ha hs hm hnat hsign hn hi hd policy context p
+      have distinct := assemble_nodup φ hz h1 ha hs hm hnat hsign hn hi policy context p
         runs.flatten (assemble_of_runs assembled)
       obtain ⟨out, merged⟩ := Isolation.Root.mergeBy_success φ hz h1 ha hs hm hnat hsign
         hn hi hd Entry.root runs distinct
       exact ⟨.finite out, by simp [roots?, assembled, merged]⟩
 
-include hz h1 ha hs hm hnat hsign hn hi hd in
+include hz h1 ha hs hm hnat hsign hn hi in
 /-- Every policy retains the exact original multiplicity for every root. -/
 theorem assemble_spec (context : Ctx) (p : DensePoly E) (out : List (Entry sign context))
     (built : assemble policy sign context p = .ok (.finite out)) (x : K) (label : Nat) :
     (∃ entry ∈ out, entry.value φ hz h1 ha hs hm hnat hsign = x ∧ entry.multiplicity = label) ↔
       (interpret φ hz p).IsRoot x ∧ label = (interpret φ hz p).rootMultiplicity x := by
-  obtain ⟨original, standard⟩ := Roots.assemble_success φ hz h1 ha hs hm hnat hsign hn hi hd context p
+  obtain ⟨original, standard⟩ := Roots.assemble_success φ hz h1 ha hs hm hnat hsign hn hi context p
   cases original with
   | error error => exact absurd standard (Roots.assemble_ne_error _ _ _ _)
   | all =>
@@ -346,9 +346,9 @@ theorem assemble_spec (context : Ctx) (p : DensePoly E) (out : List (Entry sign 
     have preserved := assemble_perm φ hz h1 ha hs hm hnat hsign hn hi policy context p out entries built standard
     have membership := preserved.mem_iff (a := (x, label))
     simp only [List.mem_map, Prod.mk.injEq] at membership
-    exact membership.trans (Roots.assemble_spec φ hz h1 ha hs hm hnat hsign hn hi hd p standard x label)
+    exact membership.trans (Roots.assemble_spec φ hz h1 ha hs hm hnat hsign hn hi p standard x label)
 
-include hz h1 ha hs hm hnat hsign hn hi hd in
+include hz h1 ha hs hm hnat hsign hn hi in
 /-- The global merge preserves every root and its original multiplicity under
 all permitted finite isolation choices. -/
 theorem roots?_spec (context : Ctx) (p : DensePoly E) (out : List (Entry sign context))
@@ -357,7 +357,7 @@ theorem roots?_spec (context : Ctx) (p : DensePoly E) (out : List (Entry sign co
       (interpret φ hz p).IsRoot x ∧ label = (interpret φ hz p).rootMultiplicity x := by
   obtain ⟨runs, assembled, merged⟩ := roots?_finite built
   have preserved := Isolation.Root.mergeBy_perm Entry.root merged
-  rw [← assemble_spec φ hz h1 ha hs hm hnat hsign hn hi hd policy context p runs.flatten
+  rw [← assemble_spec φ hz h1 ha hs hm hnat hsign hn hi policy context p runs.flatten
     (assemble_of_runs assembled) x label]
   constructor
   · rintro ⟨entry, member, value, multiplicity⟩
@@ -382,7 +382,7 @@ theorem roots_success (context : Ctx) (p : DensePoly E) :
   obtain ⟨output, built⟩ := roots?_success φ hz h1 ha hs hm hnat hsign hn hi hd policy context p
   exact ⟨output, built, roots_of_success built⟩
 
-include hz h1 ha hs hm hnat hsign hn hi hd in
+include hz h1 ha hs hm hnat hsign hn hi in
 /-- All policies return the same mathematical RootSet, including labels. -/
 theorem roots?_agreement (other : Isolation.Policy) (context : Ctx) (p : DensePoly E)
     (first second : List (Entry sign context))
@@ -390,8 +390,8 @@ theorem roots?_agreement (other : Isolation.Policy) (context : Ctx) (p : DensePo
     (again : roots? other sign context p = .ok (.finite second)) (x : K) (label : Nat) :
     (∃ entry ∈ first, entry.value φ hz h1 ha hs hm hnat hsign = x ∧ entry.multiplicity = label) ↔
       (∃ entry ∈ second, entry.value φ hz h1 ha hs hm hnat hsign = x ∧ entry.multiplicity = label) :=
-  (roots?_spec φ hz h1 ha hs hm hnat hsign hn hi hd policy context p first built x label).trans
-    (roots?_spec φ hz h1 ha hs hm hnat hsign hn hi hd other context p second again x label).symm
+  (roots?_spec φ hz h1 ha hs hm hnat hsign hn hi policy context p first built x label).trans
+    (roots?_spec φ hz h1 ha hs hm hnat hsign hn hi other context p second again x label).symm
 
 include hz h1 ha hs hm hnat hsign hn hi hd in
 /-- The ordinary API retains semantic zero's separate universal result. -/
@@ -415,7 +415,7 @@ theorem roots_spec (context : Ctx) (p : DensePoly E) (out : List (Entry sign con
   obtain ⟨output, built, computed⟩ := roots_success φ hz h1 ha hs hm hnat hsign hn hi hd policy context p
   rw [returned] at computed
   cases computed
-  exact roots?_spec φ hz h1 ha hs hm hnat hsign hn hi hd policy context p out built x label
+  exact roots?_spec φ hz h1 ha hs hm hnat hsign hn hi policy context p out built x label
 
 include hz h1 ha hs hm hnat hsign hn hi hd in
 /-- Ordinary finite root values are strictly increasing. -/
@@ -453,7 +453,7 @@ theorem roots?_equal (other : Isolation.Policy) (context : Ctx) (p : DensePoly E
   have members (a : K × Nat) : a ∈ first.map observation ↔ a ∈ second.map observation := by
     rcases a with ⟨value, label⟩
     simpa only [List.mem_map, observation, Prod.mk.injEq] using
-      roots?_agreement φ hz h1 ha hs hm hnat hsign hn hi hd policy other context p
+      roots?_agreement φ hz h1 ha hs hm hnat hsign hn hi policy other context p
         first second built again value label
   have same := (List.subperm_of_subset firstNodup (fun a h => (members a).mp h)).antisymm
     (List.subperm_of_subset secondNodup (fun a h => (members a).mpr h))

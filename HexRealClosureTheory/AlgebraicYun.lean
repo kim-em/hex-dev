@@ -55,7 +55,6 @@ theorem Context.mapYun (context : Context E Ctx coeffSign parent)
     (Element.denote_eq_zero f hz h1 ha hs hm hnat hsign hn hi)
     (Element.denote_sub f hz h1 ha hs hm hnat hsign hn hi)
     (Element.denote_mul f hz h1 ha hs hm hnat hsign hn hi)
-    (Element.denote_div f hz h1 ha hs hm hnat hsign hn hi)
     (Element.denote_inv f hz h1 ha hs hm hnat hsign hn hi)
     (Element.denote_nat f hz h1 ha hs hm hnat hsign hn hi) p
 

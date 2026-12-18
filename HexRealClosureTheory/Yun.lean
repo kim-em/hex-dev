@@ -43,7 +43,6 @@ theorem map_packed {context : Nat} {d : Root context}
     (fun a => (Root.Handle.Value.eq_zero_iff a).symm)
     (fun a b => Root.Handle.Value.value_sub a b)
     (fun a b => Root.Handle.Value.value_mul a b)
-    (fun a b => Root.Handle.Value.value_div a b)
     (fun a => Root.Handle.Value.value_inv a)
     (fun n => Root.Handle.Value.value_natCast n) f
 

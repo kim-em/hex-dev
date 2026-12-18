@@ -42,13 +42,10 @@ variable (hm : ∀ a b, f (a * b) = f a * f b)
 variable (hnat : ∀ n : Nat, f (n : E) = (n : K))
 variable (hsign : ∀ a, coeffSign a = (SignType.sign (f a) : Int))
 variable (hn : ∀ a, f (-a) = -f a) (hi : ∀ a, f a⁻¹ = (f a)⁻¹)
-variable (hd : ∀ a b, f (a / b) = f a / f b)
 
 /-- The selected values form a genuine subfield; closure follows from the
-actual executable operations, rather than field laws on representatives. The
-coefficient division law is kept in the signature of this subfield and of `Value`;
-the closure proofs do not use it. -/
-@[expose] noncomputable def Context.field (_hd : ∀ a b, f (a / b) = f a / f b)
+actual executable operations, rather than field laws on representatives. -/
+@[expose] noncomputable def Context.field
     (context : Context E Ctx coeffSign parent) : Subfield K where
   carrier := Set.range (Element.denote f hz h1 ha hs hm hnat hsign (context := context))
   zero_mem' := ⟨0, Element.denote_zero f hz h1 ha hs hm hnat hsign⟩
@@ -69,31 +66,31 @@ the closure proofs do not use it. -/
 /-- Mathematical selected values, with the field and order inherited from
 their image subfield. Core constructors do not consume these semantic laws. -/
 noncomputable abbrev Value (context : Context E Ctx coeffSign parent) :=
-  context.field f hz h1 ha hs hm hnat hsign hn hi hd
+  context.field f hz h1 ha hs hm hnat hsign hn hi
 
 -- The value type has lawful field and order instances inherited from the image.
 noncomputable example (context : Context E Ctx coeffSign parent) :
-    Field (Value f hz h1 ha hs hm hnat hsign hn hi hd context) := inferInstance
+    Field (Value f hz h1 ha hs hm hnat hsign hn hi context) := inferInstance
 noncomputable example (context : Context E Ctx coeffSign parent) :
-    LinearOrder (Value f hz h1 ha hs hm hnat hsign hn hi hd context) := inferInstance
+    LinearOrder (Value f hz h1 ha hs hm hnat hsign hn hi context) := inferInstance
 noncomputable example (context : Context E Ctx coeffSign parent) :
-    IsStrictOrderedRing (Value f hz h1 ha hs hm hnat hsign hn hi hd context) := inferInstance
+    IsStrictOrderedRing (Value f hz h1 ha hs hm hnat hsign hn hi context) := inferInstance
 
 @[expose] noncomputable def Element.toValue {context : Context E Ctx coeffSign parent}
-    (a : Element context) : context.field f hz h1 ha hs hm hnat hsign hn hi hd :=
+    (a : Element context) : context.field f hz h1 ha hs hm hnat hsign hn hi :=
   ⟨a.denote f hz h1 ha hs hm hnat hsign, ⟨a, rfl⟩⟩
 
-include hn hi hd in
+include hn hi in
 theorem Element.toValue_equal {context : Context E Ctx coeffSign parent}
     (a b : Element context) :
-    a.toValue f hz h1 ha hs hm hnat hsign hn hi hd =
-      b.toValue f hz h1 ha hs hm hnat hsign hn hi hd ↔ a.equal b = true := by
+    a.toValue f hz h1 ha hs hm hnat hsign hn hi =
+      b.toValue f hz h1 ha hs hm hnat hsign hn hi ↔ a.equal b = true := by
   rw [Subtype.ext_iff, toValue, toValue]
   exact (Element.equal_spec f hz h1 ha hs hm hnat hsign hn hi a b).symm
 
-include hn hi hd in
+include hn hi in
 theorem Element.toValue_surjective {context : Context E Ctx coeffSign parent} :
-    Function.Surjective (Element.toValue f hz h1 ha hs hm hnat hsign hn hi hd
+    Function.Surjective (Element.toValue f hz h1 ha hs hm hnat hsign hn hi
       (context := context)) := by
   intro y
   obtain ⟨a, ha⟩ := y.property
@@ -104,73 +101,73 @@ theorem Element.toValue_surjective {context : Context E Ctx coeffSign parent} :
 namespace Element
 variable {context : Context E Ctx coeffSign parent}
 
-include hn hi hd in
-theorem toValue_zero : toValue f hz h1 ha hs hm hnat hsign hn hi hd
+include hn hi in
+theorem toValue_zero : toValue f hz h1 ha hs hm hnat hsign hn hi
     (0 : Element context) = 0 := by
   apply Subtype.ext
   exact denote_zero f hz h1 ha hs hm hnat hsign
 
-include hn hi hd in
-theorem toValue_one : toValue f hz h1 ha hs hm hnat hsign hn hi hd
+include hn hi in
+theorem toValue_one : toValue f hz h1 ha hs hm hnat hsign hn hi
     (1 : Element context) = 1 := by
   apply Subtype.ext
   exact denote_one f hz h1 ha hs hm hnat hsign hn hi
 
-include hn hi hd in
+include hn hi in
 theorem toValue_add (a b : Element context) :
-    (a + b).toValue f hz h1 ha hs hm hnat hsign hn hi hd =
-      a.toValue f hz h1 ha hs hm hnat hsign hn hi hd +
-        b.toValue f hz h1 ha hs hm hnat hsign hn hi hd := by
+    (a + b).toValue f hz h1 ha hs hm hnat hsign hn hi =
+      a.toValue f hz h1 ha hs hm hnat hsign hn hi +
+        b.toValue f hz h1 ha hs hm hnat hsign hn hi := by
   apply Subtype.ext
   exact denote_add f hz h1 ha hs hm hnat hsign hn hi a b
 
-include hn hi hd in
+include hn hi in
 theorem toValue_sub (a b : Element context) :
-    (a - b).toValue f hz h1 ha hs hm hnat hsign hn hi hd =
-      a.toValue f hz h1 ha hs hm hnat hsign hn hi hd -
-        b.toValue f hz h1 ha hs hm hnat hsign hn hi hd := by
+    (a - b).toValue f hz h1 ha hs hm hnat hsign hn hi =
+      a.toValue f hz h1 ha hs hm hnat hsign hn hi -
+        b.toValue f hz h1 ha hs hm hnat hsign hn hi := by
   apply Subtype.ext
   exact denote_sub f hz h1 ha hs hm hnat hsign hn hi a b
 
-include hn hi hd in
+include hn hi in
 theorem toValue_neg (a : Element context) :
-    (-a).toValue f hz h1 ha hs hm hnat hsign hn hi hd =
-      -(a.toValue f hz h1 ha hs hm hnat hsign hn hi hd) := by
+    (-a).toValue f hz h1 ha hs hm hnat hsign hn hi =
+      -(a.toValue f hz h1 ha hs hm hnat hsign hn hi) := by
   apply Subtype.ext
   exact denote_neg f hz h1 ha hs hm hnat hsign hn hi a
 
-include hn hi hd in
+include hn hi in
 theorem toValue_mul (a b : Element context) :
-    (a * b).toValue f hz h1 ha hs hm hnat hsign hn hi hd =
-      a.toValue f hz h1 ha hs hm hnat hsign hn hi hd *
-        b.toValue f hz h1 ha hs hm hnat hsign hn hi hd := by
+    (a * b).toValue f hz h1 ha hs hm hnat hsign hn hi =
+      a.toValue f hz h1 ha hs hm hnat hsign hn hi *
+        b.toValue f hz h1 ha hs hm hnat hsign hn hi := by
   apply Subtype.ext
   exact denote_mul f hz h1 ha hs hm hnat hsign hn hi a b
 
-include hn hi hd in
+include hn hi in
 theorem toValue_inv (a : Element context) :
-    (a⁻¹).toValue f hz h1 ha hs hm hnat hsign hn hi hd =
-      (a.toValue f hz h1 ha hs hm hnat hsign hn hi hd)⁻¹ := by
+    (a⁻¹).toValue f hz h1 ha hs hm hnat hsign hn hi =
+      (a.toValue f hz h1 ha hs hm hnat hsign hn hi)⁻¹ := by
   apply Subtype.ext
   exact denote_inv f hz h1 ha hs hm hnat hsign hn hi a
 
-include hn hi hd in
+include hn hi in
 theorem toValue_div (a b : Element context) :
-    (a / b).toValue f hz h1 ha hs hm hnat hsign hn hi hd =
-      a.toValue f hz h1 ha hs hm hnat hsign hn hi hd /
-        b.toValue f hz h1 ha hs hm hnat hsign hn hi hd := by
+    (a / b).toValue f hz h1 ha hs hm hnat hsign hn hi =
+      a.toValue f hz h1 ha hs hm hnat hsign hn hi /
+        b.toValue f hz h1 ha hs hm hnat hsign hn hi := by
   apply Subtype.ext
   exact denote_div f hz h1 ha hs hm hnat hsign hn hi a b
 
-include hn hi hd in
+include hn hi in
 theorem toValue_nat (n : Nat) :
-    (n : Element context).toValue f hz h1 ha hs hm hnat hsign hn hi hd = n := by
+    (n : Element context).toValue f hz h1 ha hs hm hnat hsign hn hi = n := by
   apply Subtype.ext
   exact denote_nat f hz h1 ha hs hm hnat hsign hn hi n
 
-include hn hi hd in
+include hn hi in
 theorem sign_toValue (a : Element context) : a.sign =
-    (SignType.sign (a.toValue f hz h1 ha hs hm hnat hsign hn hi hd) : Int) := by
+    (SignType.sign (a.toValue f hz h1 ha hs hm hnat hsign hn hi) : Int) := by
   rw [a.sign_spec f hz h1 ha hs hm hnat hsign hn hi]
   congr 1
 
@@ -195,15 +192,15 @@ from the actual sign-query semantics; no representative field laws are assumed. 
 
 @[expose] noncomputable def Context.quotientMap (context : Context E Ctx coeffSign parent) :
     Quotient (context.setoid f hz h1 ha hs hm hnat hsign hn hi) →
-      context.field f hz h1 ha hs hm hnat hsign hn hi hd :=
-  Quotient.lift (Element.toValue f hz h1 ha hs hm hnat hsign hn hi hd)
-    (fun a b h => (Element.toValue_equal f hz h1 ha hs hm hnat hsign hn hi hd a b).mpr h)
+      context.field f hz h1 ha hs hm hnat hsign hn hi :=
+  Quotient.lift (Element.toValue f hz h1 ha hs hm hnat hsign hn hi)
+    (fun a b h => (Element.toValue_equal f hz h1 ha hs hm hnat hsign hn hi a b).mpr h)
 
 /-- The field of selected values is precisely the semantic quotient of storage. -/
 noncomputable def Context.quotientEquiv (context : Context E Ctx coeffSign parent) :
     Quotient (context.setoid f hz h1 ha hs hm hnat hsign hn hi) ≃
-      context.field f hz h1 ha hs hm hnat hsign hn hi hd :=
-  Equiv.ofBijective (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd) (by
+      context.field f hz h1 ha hs hm hnat hsign hn hi :=
+  Equiv.ofBijective (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi) (by
     constructor
     · intro x y hxy
       induction x using Quotient.inductionOn with
@@ -211,9 +208,9 @@ noncomputable def Context.quotientEquiv (context : Context E Ctx coeffSign paren
         induction y using Quotient.inductionOn with
         | _ b =>
           apply Quotient.sound
-          exact (Element.toValue_equal f hz h1 ha hs hm hnat hsign hn hi hd a b).mp hxy
+          exact (Element.toValue_equal f hz h1 ha hs hm hnat hsign hn hi a b).mp hxy
     · intro y
-      obtain ⟨a, ha⟩ := Element.toValue_surjective f hz h1 ha hs hm hnat hsign hn hi hd y
+      obtain ⟨a, ha⟩ := Element.toValue_surjective f hz h1 ha hs hm hnat hsign hn hi y
       exact ⟨Quotient.mk _ a, ha⟩)
 
 include hn hi in
@@ -237,20 +234,20 @@ private theorem Element.compare_eq_lt {context : Context E Ctx coeffSign parent}
   · simp [heq]
   · simp [hlt]
 
-include hn hi hd in
+include hn hi in
 /-- Executable comparison decides the transferred non-strict order. -/
 theorem Context.compare_le_iff (context : Context E Ctx coeffSign parent)
     (a b : Element context) :
     a.compare b ≠ .gt ↔
-      (context.quotientEquiv f hz h1 ha hs hm hnat hsign hn hi hd) (Quotient.mk (context.setoid f hz h1 ha hs hm hnat hsign hn hi) a) ≤ (context.quotientEquiv f hz h1 ha hs hm hnat hsign hn hi hd) (Quotient.mk (context.setoid f hz h1 ha hs hm hnat hsign hn hi) b) :=
+      (context.quotientEquiv f hz h1 ha hs hm hnat hsign hn hi) (Quotient.mk (context.setoid f hz h1 ha hs hm hnat hsign hn hi) a) ≤ (context.quotientEquiv f hz h1 ha hs hm hnat hsign hn hi) (Quotient.mk (context.setoid f hz h1 ha hs hm hnat hsign hn hi) b) :=
   Element.compare_ne_gt f hz h1 ha hs hm hnat hsign hn hi a b
 
-include hn hi hd in
+include hn hi in
 /-- Executable comparison decides the transferred strict order. -/
 theorem Context.compare_lt_iff (context : Context E Ctx coeffSign parent)
     (a b : Element context) :
     a.compare b = .lt ↔
-      (context.quotientEquiv f hz h1 ha hs hm hnat hsign hn hi hd) (Quotient.mk (context.setoid f hz h1 ha hs hm hnat hsign hn hi) a) < (context.quotientEquiv f hz h1 ha hs hm hnat hsign hn hi hd) (Quotient.mk (context.setoid f hz h1 ha hs hm hnat hsign hn hi) b) :=
+      (context.quotientEquiv f hz h1 ha hs hm hnat hsign hn hi) (Quotient.mk (context.setoid f hz h1 ha hs hm hnat hsign hn hi) a) < (context.quotientEquiv f hz h1 ha hs hm hnat hsign hn hi) (Quotient.mk (context.setoid f hz h1 ha hs hm hnat hsign hn hi) b) :=
   Element.compare_eq_lt f hz h1 ha hs hm hnat hsign hn hi a b
 
 /-- Executable equality decides equality of semantic classes. -/
@@ -262,22 +259,21 @@ theorem Context.equal_iff (context : Context E Ctx coeffSign parent)
 section Quotient
 
 variable (context : Context E Ctx coeffSign parent)
-include f hz h1 ha hs hm hnat hsign hn hi hd
+include f hz h1 ha hs hm hnat hsign hn hi
 
 local notation "S" => Context.setoid f hz h1 ha hs hm hnat hsign hn hi context
 local notation "Q" => Quotient (Context.setoid f hz h1 ha hs hm hnat hsign hn hi context)
-local notation "V" => Element.toValue f hz h1 ha hs hm hnat hsign hn hi hd
+local notation "V" => Element.toValue f hz h1 ha hs hm hnat hsign hn hi
 
 /-- Related representatives have equal values. -/
 theorem Context.value_eq {a b : Element context} (h : a.equal b = true) : V a = V b :=
-  (Element.toValue_equal f hz h1 ha hs hm hnat hsign hn hi hd a b).mpr h
+  (Element.toValue_equal f hz h1 ha hs hm hnat hsign hn hi a b).mpr h
 
 /-- Representatives with equal values have equal classes. -/
 theorem Context.class_eq {a b : Element context} (h : V a = V b) :
     Quotient.mk S a = Quotient.mk S b :=
-  Quotient.sound ((Element.toValue_equal f hz h1 ha hs hm hnat hsign hn hi hd a b).mp h)
+  Quotient.sound ((Element.toValue_equal f hz h1 ha hs hm hnat hsign hn hi a b).mp h)
 
-omit hd in
 /-- The executable comparison respects the semantic relation. -/
 theorem Context.compare_congr {a b a' b' : Element context} (h : a.equal a' = true)
     (h' : b.equal b' = true) : a.compare b = a'.compare b' := by
@@ -289,50 +285,49 @@ theorem Context.compare_congr {a b a' b' : Element context} (h : a.equal a' = tr
 /-- The packed sum of representatives, on classes. -/
 @[expose] def Context.quotientAdd : Q → Q → Q :=
   Quotient.lift₂ (fun a b => Quotient.mk S (a + b)) fun a b a' b' h h' =>
-    context.class_eq f hz h1 ha hs hm hnat hsign hn hi hd (by
+    context.class_eq f hz h1 ha hs hm hnat hsign hn hi (by
       rw [Element.toValue_add, Element.toValue_add,
-        context.value_eq f hz h1 ha hs hm hnat hsign hn hi hd h,
-        context.value_eq f hz h1 ha hs hm hnat hsign hn hi hd h'])
+        context.value_eq f hz h1 ha hs hm hnat hsign hn hi h,
+        context.value_eq f hz h1 ha hs hm hnat hsign hn hi h'])
 
 /-- The packed difference of representatives, on classes. -/
 @[expose] def Context.quotientSub : Q → Q → Q :=
   Quotient.lift₂ (fun a b => Quotient.mk S (a - b)) fun a b a' b' h h' =>
-    context.class_eq f hz h1 ha hs hm hnat hsign hn hi hd (by
+    context.class_eq f hz h1 ha hs hm hnat hsign hn hi (by
       rw [Element.toValue_sub, Element.toValue_sub,
-        context.value_eq f hz h1 ha hs hm hnat hsign hn hi hd h,
-        context.value_eq f hz h1 ha hs hm hnat hsign hn hi hd h'])
+        context.value_eq f hz h1 ha hs hm hnat hsign hn hi h,
+        context.value_eq f hz h1 ha hs hm hnat hsign hn hi h'])
 
 /-- The packed product of representatives, on classes. -/
 @[expose] def Context.quotientMul : Q → Q → Q :=
   Quotient.lift₂ (fun a b => Quotient.mk S (a * b)) fun a b a' b' h h' =>
-    context.class_eq f hz h1 ha hs hm hnat hsign hn hi hd (by
+    context.class_eq f hz h1 ha hs hm hnat hsign hn hi (by
       rw [Element.toValue_mul, Element.toValue_mul,
-        context.value_eq f hz h1 ha hs hm hnat hsign hn hi hd h,
-        context.value_eq f hz h1 ha hs hm hnat hsign hn hi hd h'])
+        context.value_eq f hz h1 ha hs hm hnat hsign hn hi h,
+        context.value_eq f hz h1 ha hs hm hnat hsign hn hi h'])
 
 /-- The packed quotient of representatives, on classes. -/
 @[expose] def Context.quotientDiv : Q → Q → Q :=
   Quotient.lift₂ (fun a b => Quotient.mk S (a / b)) fun a b a' b' h h' =>
-    context.class_eq f hz h1 ha hs hm hnat hsign hn hi hd (by
+    context.class_eq f hz h1 ha hs hm hnat hsign hn hi (by
       rw [Element.toValue_div, Element.toValue_div,
-        context.value_eq f hz h1 ha hs hm hnat hsign hn hi hd h,
-        context.value_eq f hz h1 ha hs hm hnat hsign hn hi hd h'])
+        context.value_eq f hz h1 ha hs hm hnat hsign hn hi h,
+        context.value_eq f hz h1 ha hs hm hnat hsign hn hi h'])
 
 /-- The packed negation of a representative, on classes. -/
 @[expose] def Context.quotientNeg : Q → Q :=
   Quotient.lift (fun a => Quotient.mk S (-a)) fun a a' h =>
-    context.class_eq f hz h1 ha hs hm hnat hsign hn hi hd (by
+    context.class_eq f hz h1 ha hs hm hnat hsign hn hi (by
       rw [Element.toValue_neg, Element.toValue_neg,
-        context.value_eq f hz h1 ha hs hm hnat hsign hn hi hd h])
+        context.value_eq f hz h1 ha hs hm hnat hsign hn hi h])
 
 /-- The packed total inverse of a representative, on classes. -/
 @[expose] def Context.quotientInv : Q → Q :=
   Quotient.lift (fun a => Quotient.mk S a⁻¹) fun a a' h =>
-    context.class_eq f hz h1 ha hs hm hnat hsign hn hi hd (by
+    context.class_eq f hz h1 ha hs hm hnat hsign hn hi (by
       rw [Element.toValue_inv, Element.toValue_inv,
-        context.value_eq f hz h1 ha hs hm hnat hsign hn hi hd h])
+        context.value_eq f hz h1 ha hs hm hnat hsign hn hi h])
 
-omit hd in
 /-- The executable comparison of representatives, on classes. -/
 @[expose] def Context.quotientCompare : Q → Q → Ordering :=
   Quotient.lift₂ Element.compare fun _ _ _ _ h h' =>
@@ -360,31 +355,31 @@ omit hd in
 
 /-- Natural powers by repeated packed multiplication. -/
 @[expose] def Context.quotientNpow (n : ℕ) (x : Q) : Q :=
-  @npowRec Q ⟨Quotient.mk S 1⟩ ⟨context.quotientMul f hz h1 ha hs hm hnat hsign hn hi hd⟩ n x
+  @npowRec Q ⟨Quotient.mk S 1⟩ ⟨context.quotientMul f hz h1 ha hs hm hnat hsign hn hi⟩ n x
 
 /-- Integer powers through packed inversion of natural powers. -/
 @[expose] def Context.quotientZpow (n : ℤ) (x : Q) : Q :=
-  @zpowRec Q ⟨Quotient.mk S 1⟩ ⟨context.quotientMul f hz h1 ha hs hm hnat hsign hn hi hd⟩
-    ⟨context.quotientInv f hz h1 ha hs hm hnat hsign hn hi hd⟩
-    (context.quotientNpow f hz h1 ha hs hm hnat hsign hn hi hd) n x
+  @zpowRec Q ⟨Quotient.mk S 1⟩ ⟨context.quotientMul f hz h1 ha hs hm hnat hsign hn hi⟩
+    ⟨context.quotientInv f hz h1 ha hs hm hnat hsign hn hi⟩
+    (context.quotientNpow f hz h1 ha hs hm hnat hsign hn hi) n x
 
 /-- Evaluation is injective on classes. -/
 theorem Context.quotientMap_injective :
-    Function.Injective (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd) := by
+    Function.Injective (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi) := by
   intro x y hxy
   induction x using Quotient.inductionOn with | _ a =>
   induction y using Quotient.inductionOn with | _ b =>
-  exact context.class_eq f hz h1 ha hs hm hnat hsign hn hi hd hxy
+  exact context.class_eq f hz h1 ha hs hm hnat hsign hn hi hxy
 
 /-- The field laws of the classes, transported from evaluation along the lifted
 operations. `Context.quotientField` restates its data computably. -/
 @[instance_reducible, expose] noncomputable def Context.quotientTransport : Field Q :=
-  letI : Add Q := ⟨context.quotientAdd f hz h1 ha hs hm hnat hsign hn hi hd⟩
-  letI : Sub Q := ⟨context.quotientSub f hz h1 ha hs hm hnat hsign hn hi hd⟩
-  letI : Mul Q := ⟨context.quotientMul f hz h1 ha hs hm hnat hsign hn hi hd⟩
-  letI : Div Q := ⟨context.quotientDiv f hz h1 ha hs hm hnat hsign hn hi hd⟩
-  letI : Neg Q := ⟨context.quotientNeg f hz h1 ha hs hm hnat hsign hn hi hd⟩
-  letI : Inv Q := ⟨context.quotientInv f hz h1 ha hs hm hnat hsign hn hi hd⟩
+  letI : Add Q := ⟨context.quotientAdd f hz h1 ha hs hm hnat hsign hn hi⟩
+  letI : Sub Q := ⟨context.quotientSub f hz h1 ha hs hm hnat hsign hn hi⟩
+  letI : Mul Q := ⟨context.quotientMul f hz h1 ha hs hm hnat hsign hn hi⟩
+  letI : Div Q := ⟨context.quotientDiv f hz h1 ha hs hm hnat hsign hn hi⟩
+  letI : Neg Q := ⟨context.quotientNeg f hz h1 ha hs hm hnat hsign hn hi⟩
+  letI : Inv Q := ⟨context.quotientInv f hz h1 ha hs hm hnat hsign hn hi⟩
   letI : Zero Q := ⟨Quotient.mk S 0⟩
   letI : One Q := ⟨Quotient.mk S 1⟩
   letI : NatCast Q := ⟨fun n => Quotient.mk S (n : Element context)⟩
@@ -395,68 +390,68 @@ operations. `Context.quotientField` restates its data computably. -/
   letI : SMul ℤ Q := ⟨fun n x => (n : Q) * x⟩
   letI : SMul ℚ≥0 Q := ⟨fun q x => (q : Q) * x⟩
   letI : SMul ℚ Q := ⟨fun q x => (q : Q) * x⟩
-  letI : Pow Q ℕ := ⟨fun x n => context.quotientNpow f hz h1 ha hs hm hnat hsign hn hi hd n x⟩
-  letI : Pow Q ℤ := ⟨fun x n => context.quotientZpow f hz h1 ha hs hm hnat hsign hn hi hd n x⟩
+  letI : Pow Q ℕ := ⟨fun x n => context.quotientNpow f hz h1 ha hs hm hnat hsign hn hi n x⟩
+  letI : Pow Q ℤ := ⟨fun x n => context.quotientZpow f hz h1 ha hs hm hnat hsign hn hi n x⟩
   have value (a : Element context) :
-      context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd (Quotient.mk S a) = V a := rfl
-  have zero : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd 0 = 0 :=
-    Element.toValue_zero f hz h1 ha hs hm hnat hsign hn hi hd
-  have one : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd 1 = 1 :=
-    Element.toValue_one f hz h1 ha hs hm hnat hsign hn hi hd
-  have add (x y : Q) : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd (x + y) =
-      context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd x +
-        context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd y := by
+      context.quotientMap f hz h1 ha hs hm hnat hsign hn hi (Quotient.mk S a) = V a := rfl
+  have zero : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi 0 = 0 :=
+    Element.toValue_zero f hz h1 ha hs hm hnat hsign hn hi
+  have one : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi 1 = 1 :=
+    Element.toValue_one f hz h1 ha hs hm hnat hsign hn hi
+  have add (x y : Q) : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi (x + y) =
+      context.quotientMap f hz h1 ha hs hm hnat hsign hn hi x +
+        context.quotientMap f hz h1 ha hs hm hnat hsign hn hi y := by
     induction x using Quotient.inductionOn with | _ a =>
     induction y using Quotient.inductionOn with | _ b =>
-    exact Element.toValue_add f hz h1 ha hs hm hnat hsign hn hi hd a b
-  have sub (x y : Q) : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd (x - y) =
-      context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd x -
-        context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd y := by
+    exact Element.toValue_add f hz h1 ha hs hm hnat hsign hn hi a b
+  have sub (x y : Q) : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi (x - y) =
+      context.quotientMap f hz h1 ha hs hm hnat hsign hn hi x -
+        context.quotientMap f hz h1 ha hs hm hnat hsign hn hi y := by
     induction x using Quotient.inductionOn with | _ a =>
     induction y using Quotient.inductionOn with | _ b =>
-    exact Element.toValue_sub f hz h1 ha hs hm hnat hsign hn hi hd a b
-  have mul (x y : Q) : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd (x * y) =
-      context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd x *
-        context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd y := by
+    exact Element.toValue_sub f hz h1 ha hs hm hnat hsign hn hi a b
+  have mul (x y : Q) : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi (x * y) =
+      context.quotientMap f hz h1 ha hs hm hnat hsign hn hi x *
+        context.quotientMap f hz h1 ha hs hm hnat hsign hn hi y := by
     induction x using Quotient.inductionOn with | _ a =>
     induction y using Quotient.inductionOn with | _ b =>
-    exact Element.toValue_mul f hz h1 ha hs hm hnat hsign hn hi hd a b
-  have div (x y : Q) : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd (x / y) =
-      context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd x /
-        context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd y := by
+    exact Element.toValue_mul f hz h1 ha hs hm hnat hsign hn hi a b
+  have div (x y : Q) : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi (x / y) =
+      context.quotientMap f hz h1 ha hs hm hnat hsign hn hi x /
+        context.quotientMap f hz h1 ha hs hm hnat hsign hn hi y := by
     induction x using Quotient.inductionOn with | _ a =>
     induction y using Quotient.inductionOn with | _ b =>
-    exact Element.toValue_div f hz h1 ha hs hm hnat hsign hn hi hd a b
-  have neg (x : Q) : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd (-x) =
-      -context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd x := by
+    exact Element.toValue_div f hz h1 ha hs hm hnat hsign hn hi a b
+  have neg (x : Q) : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi (-x) =
+      -context.quotientMap f hz h1 ha hs hm hnat hsign hn hi x := by
     induction x using Quotient.inductionOn with | _ a =>
-    exact Element.toValue_neg f hz h1 ha hs hm hnat hsign hn hi hd a
-  have inv (x : Q) : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd x⁻¹ =
-      (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd x)⁻¹ := by
+    exact Element.toValue_neg f hz h1 ha hs hm hnat hsign hn hi a
+  have inv (x : Q) : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi x⁻¹ =
+      (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi x)⁻¹ := by
     induction x using Quotient.inductionOn with | _ a =>
-    exact Element.toValue_inv f hz h1 ha hs hm hnat hsign hn hi hd a
-  have nat (n : ℕ) : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd n = n :=
-    Element.toValue_nat f hz h1 ha hs hm hnat hsign hn hi hd n
-  have int (n : ℤ) : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd n = n := by
+    exact Element.toValue_inv f hz h1 ha hs hm hnat hsign hn hi a
+  have nat (n : ℕ) : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi n = n :=
+    Element.toValue_nat f hz h1 ha hs hm hnat hsign hn hi n
+  have int (n : ℤ) : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi n = n := by
     cases n with
     | ofNat n =>
-      exact (Element.toValue_nat f hz h1 ha hs hm hnat hsign hn hi hd n).trans
+      exact (Element.toValue_nat f hz h1 ha hs hm hnat hsign hn hi n).trans
         (by rw [Int.ofNat_eq_natCast, Int.cast_natCast])
     | negSucc n =>
-      exact (Element.toValue_neg f hz h1 ha hs hm hnat hsign hn hi hd _).trans
+      exact (Element.toValue_neg f hz h1 ha hs hm hnat hsign hn hi _).trans
         (by rw [Element.toValue_nat, Int.cast_negSucc])
-  have npow (x : Q) (m : ℕ) : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd
-      (npowRec m x) = context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd x ^ m := by
+  have npow (x : Q) (m : ℕ) : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi
+      (npowRec m x) = context.quotientMap f hz h1 ha hs hm hnat hsign hn hi x ^ m := by
     induction m with
     | zero => rw [npowRec, pow_zero]; exact one
     | succ m ih => exact (mul _ x).trans (by rw [ih, pow_succ])
-  have zpow (x : Q) (n : ℤ) : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd
-      (zpowRec npowRec n x) = context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd x ^ n := by
+  have zpow (x : Q) (n : ℤ) : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi
+      (zpowRec npowRec n x) = context.quotientMap f hz h1 ha hs hm hnat hsign hn hi x ^ n := by
     cases n with
     | ofNat m => exact (npow x m).trans (by rw [Int.ofNat_eq_natCast, zpow_natCast])
     | negSucc m => exact (inv _).trans (by rw [npow, zpow_negSucc])
-  Function.Injective.field (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd)
-    (context.quotientMap_injective f hz h1 ha hs hm hnat hsign hn hi hd)
+  Function.Injective.field (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi)
+    (context.quotientMap_injective f hz h1 ha hs hm hnat hsign hn hi)
     zero one add mul neg sub inv div
     (fun n x => (mul (n : Q) x).trans (by rw [nat, nsmul_eq_mul]))
     (fun n x => (mul (n : Q) x).trans (by rw [int, zsmul_eq_mul]))
@@ -469,9 +464,9 @@ operations. `Context.quotientField` restates its data computably. -/
     (fun q => (div _ _).trans (by rw [nat, nat, NNRat.cast_def]))
     (fun q => (div _ _).trans (by rw [int, nat, Rat.cast_def]))
 
-local notation "qT" => context.quotientTransport f hz h1 ha hs hm hnat hsign hn hi hd
-local notation "qmul" => context.quotientMul f hz h1 ha hs hm hnat hsign hn hi hd
-local notation "qdiv" => context.quotientDiv f hz h1 ha hs hm hnat hsign hn hi hd
+local notation "qT" => context.quotientTransport f hz h1 ha hs hm hnat hsign hn hi
+local notation "qmul" => context.quotientMul f hz h1 ha hs hm hnat hsign hn hi
+local notation "qdiv" => context.quotientDiv f hz h1 ha hs hm hnat hsign hn hi
 local notation "qint" => context.quotientIntCast f hz h1 ha hs hm hnat hsign hn hi
 
 /-- The field of classes of stored representatives. Every operation is the class
@@ -480,7 +475,7 @@ quotients, scalar actions multiply by casts, and powers repeat packed
 multiplication and inversion. The laws come from evaluation, which is injective
 on classes. -/
 @[instance_reducible, expose] def Context.quotientField : Field Q where
-  add := context.quotientAdd f hz h1 ha hs hm hnat hsign hn hi hd
+  add := context.quotientAdd f hz h1 ha hs hm hnat hsign hn hi
   add_assoc := (qT).add_assoc
   zero := Quotient.mk S 0
   zero_add := (qT).zero_add
@@ -494,7 +489,7 @@ on classes. -/
   one := Quotient.mk S 1
   one_mul := (qT).one_mul
   mul_one := (qT).mul_one
-  npow := context.quotientNpow f hz h1 ha hs hm hnat hsign hn hi hd
+  npow := context.quotientNpow f hz h1 ha hs hm hnat hsign hn hi
   npow_zero := (qT).npow_zero
   npow_succ := (qT).npow_succ
   zero_mul := (qT).zero_mul
@@ -504,8 +499,8 @@ on classes. -/
   natCast n := Quotient.mk S (n : Element context)
   natCast_zero := (qT).natCast_zero
   natCast_succ := (qT).natCast_succ
-  neg := context.quotientNeg f hz h1 ha hs hm hnat hsign hn hi hd
-  sub := context.quotientSub f hz h1 ha hs hm hnat hsign hn hi hd
+  neg := context.quotientNeg f hz h1 ha hs hm hnat hsign hn hi
+  sub := context.quotientSub f hz h1 ha hs hm hnat hsign hn hi
   zsmul n x := qmul (qint n) x
   sub_eq_add_neg := (qT).sub_eq_add_neg
   zsmul_zero' := (qT).zsmul_zero'
@@ -516,9 +511,9 @@ on classes. -/
   intCast_ofNat := (qT).intCast_ofNat
   intCast_negSucc := (qT).intCast_negSucc
   mul_comm := (qT).mul_comm
-  inv := context.quotientInv f hz h1 ha hs hm hnat hsign hn hi hd
+  inv := context.quotientInv f hz h1 ha hs hm hnat hsign hn hi
   div := qdiv
-  zpow := context.quotientZpow f hz h1 ha hs hm hnat hsign hn hi hd
+  zpow := context.quotientZpow f hz h1 ha hs hm hnat hsign hn hi
   div_eq_mul_inv := (qT).div_eq_mul_inv
   zpow_zero' := (qT).zpow_zero'
   zpow_succ' := (qT).zpow_succ'
@@ -561,21 +556,21 @@ and `max` choose by that decision. The laws come from evaluation. -/
   letI : DecidableEq Q := context.decideEq f hz h1 ha hs hm hnat hsign hn hi
   letI : Min Q := ⟨fun x y => if x ≤ y then x else y⟩
   letI : Max Q := ⟨fun x y => if x ≤ y then y else x⟩
-  have cmp (x y : Q) : compare (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd x)
-      (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd y) = compare x y := by
+  have cmp (x y : Q) : compare (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi x)
+      (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi y) = compare x y := by
     induction x using Quotient.inductionOn with | _ a =>
     induction y using Quotient.inductionOn with | _ b =>
-    exact (context.compare_value f hz h1 ha hs hm hnat hsign hn hi hd a b).symm
-  have le {x y : Q} : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd x ≤
-      context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd y ↔ x ≤ y := by
+    exact (context.compare_value f hz h1 ha hs hm hnat hsign hn hi a b).symm
+  have le {x y : Q} : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi x ≤
+      context.quotientMap f hz h1 ha hs hm hnat hsign hn hi y ↔ x ≤ y := by
     rw [← not_lt, ← compare_gt_iff_gt, cmp]
     exact Iff.rfl
-  have lt {x y : Q} : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd x <
-      context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd y ↔ x < y := by
+  have lt {x y : Q} : context.quotientMap f hz h1 ha hs hm hnat hsign hn hi x <
+      context.quotientMap f hz h1 ha hs hm hnat hsign hn hi y ↔ x < y := by
     rw [← compare_lt_iff_lt, cmp]
     exact Iff.rfl
-  Function.Injective.linearOrder (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd)
-    (context.quotientMap_injective f hz h1 ha hs hm hnat hsign hn hi hd) le lt
+  Function.Injective.linearOrder (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi)
+    (context.quotientMap_injective f hz h1 ha hs hm hnat hsign hn hi) le lt
     (fun x y => by
       by_cases h : x ≤ y
       · exact (congrArg _ (ite_eq_left h)).trans (min_eq_left (le.mpr h)).symm
@@ -588,7 +583,7 @@ and `max` choose by that decision. The laws come from evaluation. -/
           (max_eq_left (le_of_lt (lt_of_not_ge (mt le.mp h)))).symm)
     cmp
 
-local notation "qOT" => context.quotientOrderTransport f hz h1 ha hs hm hnat hsign hn hi hd
+local notation "qOT" => context.quotientOrderTransport f hz h1 ha hs hm hnat hsign hn hi
 local notation "qcmp" => context.quotientCompare f hz h1 ha hs hm hnat hsign hn hi
 local notation "qdecLE" => context.decideLE f hz h1 ha hs hm hnat hsign hn hi
 
@@ -615,28 +610,28 @@ and `max` choose by that decision. The laws come from evaluation. -/
 
 /-- With the quotient field and order, the classes form a strictly ordered field. -/
 theorem Context.quotientOrdered :
-    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi hd
-    letI := context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi hd
+    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
+    letI := context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi
     IsStrictOrderedRing Q := by
-  let := context.quotientField f hz h1 ha hs hm hnat hsign hn hi hd
-  let := context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi hd
-  have cmp (x y : Q) : compare (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd x)
-      (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd y) = compare x y := by
+  let := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
+  let := context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi
+  have cmp (x y : Q) : compare (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi x)
+      (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi y) = compare x y := by
     induction x using Quotient.inductionOn with | _ a =>
     induction y using Quotient.inductionOn with | _ b =>
-    exact (context.compare_value f hz h1 ha hs hm hnat hsign hn hi hd a b).symm
+    exact (context.compare_value f hz h1 ha hs hm hnat hsign hn hi a b).symm
   apply Function.Injective.isStrictOrderedRing
-    (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd)
-  · exact Element.toValue_zero f hz h1 ha hs hm hnat hsign hn hi hd
-  · exact Element.toValue_one f hz h1 ha hs hm hnat hsign hn hi hd
+    (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi)
+  · exact Element.toValue_zero f hz h1 ha hs hm hnat hsign hn hi
+  · exact Element.toValue_one f hz h1 ha hs hm hnat hsign hn hi
   · intro x y
     induction x using Quotient.inductionOn with | _ a =>
     induction y using Quotient.inductionOn with | _ b =>
-    exact Element.toValue_add f hz h1 ha hs hm hnat hsign hn hi hd a b
+    exact Element.toValue_add f hz h1 ha hs hm hnat hsign hn hi a b
   · intro x y
     induction x using Quotient.inductionOn with | _ a =>
     induction y using Quotient.inductionOn with | _ b =>
-    exact Element.toValue_mul f hz h1 ha hs hm hnat hsign hn hi hd a b
+    exact Element.toValue_mul f hz h1 ha hs hm hnat hsign hn hi a b
   · intro x y
     rw [← not_lt, ← compare_gt_iff_gt, cmp, compare_gt_iff_gt, not_lt]
   · intro x y
@@ -645,134 +640,134 @@ theorem Context.quotientOrdered :
 /-! Every quotient operation is, definitionally, the class of the packed operation. -/
 
 theorem Context.quotient_add (a b : Element context) :
-    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi hd
+    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
     Quotient.mk S (a + b) = Quotient.mk S a + Quotient.mk S b := rfl
 
 theorem Context.quotient_sub (a b : Element context) :
-    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi hd
+    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
     Quotient.mk S (a - b) = Quotient.mk S a - Quotient.mk S b := rfl
 
 theorem Context.quotient_mul (a b : Element context) :
-    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi hd
+    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
     Quotient.mk S (a * b) = Quotient.mk S a * Quotient.mk S b := rfl
 
 theorem Context.quotient_div (a b : Element context) :
-    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi hd
+    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
     Quotient.mk S (a / b) = Quotient.mk S a / Quotient.mk S b := rfl
 
 theorem Context.quotient_neg (a : Element context) :
-    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi hd
+    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
     Quotient.mk S (-a) = -Quotient.mk S a := rfl
 
 theorem Context.quotient_inv (a : Element context) :
-    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi hd
+    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
     Quotient.mk S a⁻¹ = (Quotient.mk S a)⁻¹ := rfl
 
 theorem Context.quotient_zero :
-    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi hd
+    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
     Quotient.mk S (0 : Element context) = 0 := rfl
 
 theorem Context.quotient_one :
-    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi hd
+    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
     Quotient.mk S (1 : Element context) = 1 := rfl
 
 theorem Context.quotient_nat (n : Nat) :
-    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi hd
+    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
     Quotient.mk S (n : Element context) = n := rfl
 
 /-- Quotient `compare` is the executable comparison of representatives. -/
 theorem Context.quotient_compare_mk (a b : Element context) :
-    (context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi hd).compare
+    (context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi).compare
         (Quotient.mk S a) (Quotient.mk S b) = a.compare b := rfl
 
 /-- The order's `≤` is `compare ≠ .gt` on representatives, decided by it. -/
 theorem Context.quotient_le (a b : Element context) :
-    letI := context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi hd
+    letI := context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi
     (Quotient.mk S a ≤ Quotient.mk S b) = (a.compare b ≠ .gt) := rfl
 
 theorem Context.quotient_lt (a b : Element context) :
-    letI := context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi hd
+    letI := context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi
     (Quotient.mk S a < Quotient.mk S b) = (a.compare b = .lt) := rfl
 
 /-- Quotient order decisions are the executable comparison of representatives. -/
 theorem Context.quotient_decidableLT (a b : Element context) :
-    (context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi hd).toDecidableLT
+    (context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi).toDecidableLT
         (Quotient.mk S a) (Quotient.mk S b) = inferInstanceAs (Decidable (a.compare b = .lt)) :=
   rfl
 
 /-- Quotient non-strict order decisions are the executable comparison of representatives. -/
 theorem Context.quotient_decidableLE (a b : Element context) :
-    (context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi hd).toDecidableLE
+    (context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi).toDecidableLE
         (Quotient.mk S a) (Quotient.mk S b) = inferInstanceAs (Decidable (a.compare b ≠ .gt)) :=
   rfl
 
 /-- Quotient equality decisions are the executable equality of representatives. -/
 theorem Context.quotient_decidableEq (a b : Element context) :
-    (context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi hd).toDecidableEq
+    (context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi).toDecidableEq
         (Quotient.mk S a) (Quotient.mk S b) =
       decidable_of_iff (a.equal b = true) (context.equal_iff f hz h1 ha hs hm hnat hsign hn hi a b) :=
   rfl
 
 /-- Evaluation of classes is a ring homomorphism onto the selected values. -/
 noncomputable def Context.quotientHom :
-    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi hd
-    Q →+* context.field f hz h1 ha hs hm hnat hsign hn hi hd :=
-  letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi hd
-  { toFun := context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd
-    map_one' := Element.toValue_one f hz h1 ha hs hm hnat hsign hn hi hd
-    map_zero' := Element.toValue_zero f hz h1 ha hs hm hnat hsign hn hi hd
+    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
+    Q →+* context.field f hz h1 ha hs hm hnat hsign hn hi :=
+  letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
+  { toFun := context.quotientMap f hz h1 ha hs hm hnat hsign hn hi
+    map_one' := Element.toValue_one f hz h1 ha hs hm hnat hsign hn hi
+    map_zero' := Element.toValue_zero f hz h1 ha hs hm hnat hsign hn hi
     map_add' := fun x y => by
       induction x using Quotient.inductionOn with | _ a =>
       induction y using Quotient.inductionOn with | _ b =>
-      exact Element.toValue_add f hz h1 ha hs hm hnat hsign hn hi hd a b
+      exact Element.toValue_add f hz h1 ha hs hm hnat hsign hn hi a b
     map_mul' := fun x y => by
       induction x using Quotient.inductionOn with | _ a =>
       induction y using Quotient.inductionOn with | _ b =>
-      exact Element.toValue_mul f hz h1 ha hs hm hnat hsign hn hi hd a b }
+      exact Element.toValue_mul f hz h1 ha hs hm hnat hsign hn hi a b }
 
 /-- Evaluation of classes is strictly monotone for the quotient order. -/
 theorem Context.quotientHom_strictMono :
-    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi hd
-    letI := context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi hd
-    StrictMono (context.quotientHom f hz h1 ha hs hm hnat hsign hn hi hd) := by
-  let := context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi hd
+    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
+    letI := context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi
+    StrictMono (context.quotientHom f hz h1 ha hs hm hnat hsign hn hi) := by
+  let := context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi
   intro x y h
   induction x using Quotient.inductionOn with | _ a =>
   induction y using Quotient.inductionOn with | _ b =>
   rw [← compare_lt_iff_lt]
-  exact (context.compare_value f hz h1 ha hs hm hnat hsign hn hi hd a b).symm.trans h
+  exact (context.compare_value f hz h1 ha hs hm hnat hsign hn hi a b).symm.trans h
 
 /-- The dictionaries are exactly the lifted operations and decisions. -/
-example : (context.quotientField f hz h1 ha hs hm hnat hsign hn hi hd).toAdd =
-    ⟨context.quotientAdd f hz h1 ha hs hm hnat hsign hn hi hd⟩ := rfl
-example : (context.quotientField f hz h1 ha hs hm hnat hsign hn hi hd).toMul =
-    ⟨context.quotientMul f hz h1 ha hs hm hnat hsign hn hi hd⟩ := rfl
-example : (context.quotientField f hz h1 ha hs hm hnat hsign hn hi hd).toNeg =
-    ⟨context.quotientNeg f hz h1 ha hs hm hnat hsign hn hi hd⟩ := rfl
-example : (context.quotientField f hz h1 ha hs hm hnat hsign hn hi hd).toSub =
-    ⟨context.quotientSub f hz h1 ha hs hm hnat hsign hn hi hd⟩ := rfl
-example : (context.quotientField f hz h1 ha hs hm hnat hsign hn hi hd).toInv =
-    ⟨context.quotientInv f hz h1 ha hs hm hnat hsign hn hi hd⟩ := rfl
-example : (context.quotientField f hz h1 ha hs hm hnat hsign hn hi hd).toDiv =
-    ⟨context.quotientDiv f hz h1 ha hs hm hnat hsign hn hi hd⟩ := rfl
-example : (context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi hd).toOrd =
+example : (context.quotientField f hz h1 ha hs hm hnat hsign hn hi).toAdd =
+    ⟨context.quotientAdd f hz h1 ha hs hm hnat hsign hn hi⟩ := rfl
+example : (context.quotientField f hz h1 ha hs hm hnat hsign hn hi).toMul =
+    ⟨context.quotientMul f hz h1 ha hs hm hnat hsign hn hi⟩ := rfl
+example : (context.quotientField f hz h1 ha hs hm hnat hsign hn hi).toNeg =
+    ⟨context.quotientNeg f hz h1 ha hs hm hnat hsign hn hi⟩ := rfl
+example : (context.quotientField f hz h1 ha hs hm hnat hsign hn hi).toSub =
+    ⟨context.quotientSub f hz h1 ha hs hm hnat hsign hn hi⟩ := rfl
+example : (context.quotientField f hz h1 ha hs hm hnat hsign hn hi).toInv =
+    ⟨context.quotientInv f hz h1 ha hs hm hnat hsign hn hi⟩ := rfl
+example : (context.quotientField f hz h1 ha hs hm hnat hsign hn hi).toDiv =
+    ⟨context.quotientDiv f hz h1 ha hs hm hnat hsign hn hi⟩ := rfl
+example : (context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi).toOrd =
     ⟨context.quotientCompare f hz h1 ha hs hm hnat hsign hn hi⟩ := rfl
-example : (context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi hd).toDecidableLE =
+example : (context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi).toDecidableLE =
     context.decideLE f hz h1 ha hs hm hnat hsign hn hi := rfl
-example : (context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi hd).toDecidableLT =
+example : (context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi).toDecidableLT =
     context.decideLT f hz h1 ha hs hm hnat hsign hn hi := rfl
-example : (context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi hd).toDecidableEq =
+example : (context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi).toDecidableEq =
     context.decideEq f hz h1 ha hs hm hnat hsign hn hi := rfl
 
 /-- Executable comparison agrees with the quotient order. -/
 theorem Context.quotient_compare (a b : Element context) :
-    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi hd
-    letI := context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi hd
+    letI := context.quotientField f hz h1 ha hs hm hnat hsign hn hi
+    letI := context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi
     a.compare b =
       if Quotient.mk S a < Quotient.mk S b then .lt
       else if Quotient.mk S a = Quotient.mk S b then .eq else .gt := by
-  let := context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi hd
-  rw [← context.quotient_compare_mk f hz h1 ha hs hm hnat hsign hn hi hd a b,
+  let := context.quotientOrder f hz h1 ha hs hm hnat hsign hn hi
+  rw [← context.quotient_compare_mk f hz h1 ha hs hm hnat hsign hn hi a b,
     LinearOrder.compare_eq_compareOfLessAndEq, compareOfLessAndEq]
   split_ifs <;> rfl
 

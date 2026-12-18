@@ -410,15 +410,21 @@ For a checked inverse of `q(α)`:
    identity with `h = p`. Steps 2–4 are skipped and this result replaces the
    extended gcd of step 5, whose certificate, that the product with the
    original operand is one, is still required.
-2. Compute `g=gcd(p,q)` using the predecessor field operations. Since `g | q`,
-   `g(α) ≠ 0`. If `degree g>0`, set `h=p/g` by exact division, retain
+2. Otherwise compute the one-sided extended gcd `A*q+B*p=c` against `p` first,
+   using the predecessor field operations. If `c` is a nonzero constant, keep
+   `h=p` without dividing: this is the pseudo-Bézout identity of step 5, steps
+   3–4 are skipped and `A(α)/c` is returned after the certificate of step 5.
+   Only when this gcd is nonconstant, compute `g=gcd(p,q)` and split; the
+   executable inverse splits locally, computing `h` and the extended gcd of
+   step 5 in the original context, and steps 3–4 apply only when the split is
+   persisted. Since
+   `g | q`, `g(α) ≠ 0`. With `degree g>0`, set `h=p/g` by exact division, retain
    `p=g*h`, and prove `h(α)=0`, `h` squarefree and `gcd(h,q)=1`. Squarefreeness
    of `p` is essential to the last claim. Consume the validated descriptor’s
    executable witness that their computed gcd is a nonzero constant
    (or that its monic associate equals one under interpretation);
    core derivative/divisibility identities derive coprimality of `h` and `q`
    from it. A semantic squarefree assertion without this bridge is insufficient.
-   With constant gcd keep `h=p`, without dividing by the gcd.
 3. Re-encode the same root for `h` using **derivatives of h** via
    `SignDet.reencode`. Retain the old descriptor and joint selection
    evidence; copying the old Thom vector is invalid. A root-free old interval
@@ -429,7 +435,7 @@ For a checked inverse of `q(α)`:
    identity, equality and order. Changed literals require certificate transport or recomputation. Construct
    the new immutable context and all requested transports together; old
    handles remain valid in their original context.
-5. Compute extended gcd `A*q+B*h=1` and return `A(α)`. A pseudo-xgcd result
+5. After a split, compute the extended gcd `A*q+B*h=1` and return `A(α)`. A pseudo-xgcd result
    `A*q+B*h=c`, `c≠0`, instead gives `A(α)/c` after checked scalar inversion.
    Certify the product with the original operand is one.
 
@@ -1086,6 +1092,11 @@ contract and are not prerequisites of that integration. It may certify
 statements such as `∀ x : ℝ, x² > π-4` when the caller supplies a certified `π<4`
 source through its constant registration; no completeness covers unresolved
 constant relations. Emit only evidence required by the final real statement.
+Tower arithmetic over a generic `ℚ(ε)` base polls neither heartbeats nor
+cancellation, so a computation started from elaboration cannot be interrupted
+([#12057](https://github.com/kim-em/hex-dev/issues/12057)); no `rcf` handler
+builds such towers, and one that does needs ticked operations along the gcd,
+inverse, sign-determination replay and certificate-check chain first.
 This SPEC implements neither a tactic nor multivariate CAD/coverings.
 
 ## Conformance and Phase-4 evidence
@@ -1190,11 +1201,12 @@ transcendence over the embedded preceding field. Otherwise the original case
 is recorded as unsupported, and a derived workload uses an algebraic or
 infinitesimal substitute and records the substitution. The archived `tower8.py` uses Z3's
 `Pi()` and `E()`; registering both needs `π` and `e` to be algebraically
-independent over `ℚ`. They are, as a consequence of Schanuel's conjecture,
-proved in OpenAI, "Schanuel's conjecture", preprint, 11 December 2026,
-<https://github.com/openai/math/blob/main/preprints/Schanuels-conjecture-December-11-2026/paper.pdf>
-(see also <https://math.mit.edu/~drew/schanuel/>). That proof is not in Mathlib
-or in any library this project depends on, so the Phase-4 tower keeps its five
+independent over `ℚ`, which follows from Schanuel's conjecture. The preprint
+OpenAI, "Schanuel's conjecture", 11 December 2026,
+<https://github.com/openai/math/blob/main/preprints/Schanuels-conjecture-December-11-2026/paper.pdf>,
+claims a proof of the conjecture, and an independent check of its Lean
+formalization is reported at <https://math.mit.edu/~drew/schanuel/>. No proof
+of the conjecture is in Mathlib or in any library this project depends on, so the Phase-4 tower keeps its five
 stage polynomials over one positive infinitesimal, with the integers 3 and 2
 substituted for `π` and `e` (recorded in the module docstring of
 `bench/HexRealClosure/TowerMeasurements.lean`), and selects the least real root

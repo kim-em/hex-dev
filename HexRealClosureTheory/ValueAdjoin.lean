@@ -53,7 +53,7 @@ include hn hi in
 /-- The selected root is the value of packing the polynomial `X`. -/
 theorem Context.rootValue_mem (context : Context E Ctx coeffSign parent) :
     context.rootValue f hz h1 ha hs hm hnat hsign ∈
-      context.field f hz h1 ha hs hm hnat hsign hn hi hd := by
+      context.field f hz h1 ha hs hm hnat hsign hn hi := by
   refine ⟨Element.ofPoly (DensePoly.monomial 1 (1 : E)), ?_⟩
   rw [Element.denote_ofPoly f hz h1 ha hs hm hnat hsign hn hi, Context.evalPoly,
     interpret_X f hz h1, Polynomial.eval_X]
@@ -63,7 +63,7 @@ include hn hi in
 predecessor's values and the selected root: the predecessor's value field with
 `α` adjoined. -/
 theorem Context.field_eq_closure (context : Context E Ctx coeffSign parent) :
-    context.field f hz h1 ha hs hm hnat hsign hn hi hd =
+    context.field f hz h1 ha hs hm hnat hsign hn hi =
       Subfield.closure (Set.range f ∪ {context.rootValue f hz h1 ha hs hm hnat hsign}) := by
   apply le_antisymm
   · rintro _ ⟨a, rfl⟩
@@ -76,14 +76,14 @@ theorem Context.field_eq_closure (context : Context E Ctx coeffSign parent) :
     rintro x (⟨c, rfl⟩ | hx)
     · exact ⟨Element.ofCoeff c, Element.denote_ofCoeff f hz h1 ha hs hm hnat hsign hn hi c⟩
     · rw [Set.mem_singleton_iff.mp hx]
-      exact context.rootValue_mem f hz h1 ha hs hm hnat hsign hn hi hd
+      exact context.rootValue_mem f hz h1 ha hs hm hnat hsign hn hi
 
 include hn hi in
 /-- Evaluation of the semantic quotient of stored representatives is injective
 and its image is exactly the predecessor's value field with `α` adjoined. -/
 theorem Context.quotient_eval (context : Context E Ctx coeffSign parent) :
-    Function.Injective (fun x => (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd x : K)) ∧
-      Set.range (fun x => (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd x : K)) =
+    Function.Injective (fun x => (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi x : K)) ∧
+      Set.range (fun x => (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi x : K)) =
         Subfield.closure (Set.range f ∪ {context.rootValue f hz h1 ha hs hm hnat hsign}) := by
   constructor
   · intro x y h
@@ -92,14 +92,14 @@ theorem Context.quotient_eval (context : Context E Ctx coeffSign parent) :
       induction y using Quotient.inductionOn with
       | _ b =>
         apply Quotient.sound
-        exact (Element.toValue_equal f hz h1 ha hs hm hnat hsign hn hi hd a b).mp (Subtype.ext h)
-  · rw [← context.field_eq_closure f hz h1 ha hs hm hnat hsign hn hi hd]
+        exact (Element.toValue_equal f hz h1 ha hs hm hnat hsign hn hi a b).mp (Subtype.ext h)
+  · rw [← context.field_eq_closure f hz h1 ha hs hm hnat hsign hn hi]
     ext y
     constructor
     · rintro ⟨x, rfl⟩
-      exact (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi hd x).property
+      exact (context.quotientMap f hz h1 ha hs hm hnat hsign hn hi x).property
     · intro hy
-      obtain ⟨a, ha⟩ := Element.toValue_surjective f hz h1 ha hs hm hnat hsign hn hi hd
+      obtain ⟨a, ha⟩ := Element.toValue_surjective f hz h1 ha hs hm hnat hsign hn hi
         (context := context) ⟨y, hy⟩
       exact ⟨Quotient.mk _ a, congrArg Subtype.val ha⟩
 

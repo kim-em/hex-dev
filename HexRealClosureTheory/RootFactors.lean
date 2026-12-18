@@ -85,7 +85,6 @@ include hz h1 ha hs hm hnat hsign hn hi in
 /-- Labels attached to roots of actual Yun factors equal the input's root
 multiplicity. The raw coefficient type needs no field instance. -/
 theorem factorEntries_multiplicity
-    (hd : ∀ a b, φ (a / b) = φ a / φ b)
     {context : Ctx} (p : DensePoly E)
     {unit : E} {factors : Array (DensePoly E × Nat)}
     (decomposed : Yun.decomposeRaw p = .factors unit factors)
@@ -105,7 +104,7 @@ theorem factorEntries_multiplicity
       exact same.2.symm
     have output : out = [] := by simpa [empty, factorEntries_nil] using accepted.symm
     simp [output] at member
-  have mapped := Yun.map_decomposeRaw φ hz hs hm hd hi hnat p
+  have mapped := Yun.map_decomposeRaw φ hz hs hm hi hnat p
   rw [decomposed] at mapped
   have produced : Yun.decomposeRaw (DensePoly.Interpret.map φ hz p) =
       .factors (φ unit) (factors.map fun factor =>
@@ -185,7 +184,6 @@ include hz h1 ha hs hm hnat hsign hn hi in
 /-- Every input root occurs among the completed actual Yun factors with its
 original multiplicity. This statement is tied to both producer results. -/
 theorem factorEntries_complete
-    (hd : ∀ a b, φ (a / b) = φ a / φ b)
     {context : Ctx} (p : DensePoly E) (nonzero : interpret φ hz p ≠ 0)
     {unit : E} {factors : Array (DensePoly E × Nat)}
     (decomposed : Yun.decomposeRaw p = .factors unit factors)
@@ -194,7 +192,7 @@ theorem factorEntries_complete
     (x : K) (root : (interpret φ hz p).IsRoot x) :
     ∃ entry ∈ out, entry.value φ hz h1 ha hs hm hnat hsign = x ∧
       entry.multiplicity = (interpret φ hz p).rootMultiplicity x := by
-  have mapped := Yun.map_decomposeRaw φ hz hs hm hd hi hnat p
+  have mapped := Yun.map_decomposeRaw φ hz hs hm hi hnat p
   rw [decomposed] at mapped
   have produced : Yun.decomposeRaw (DensePoly.Interpret.map φ hz p) =
       .factors (φ unit) (factors.map fun factor =>
@@ -217,7 +215,7 @@ theorem factorEntries_complete
 include hz h1 ha hs hm hnat hsign hn hi in
 /-- Actual Yun completion has exact coverage and multiplicities over the
 common ambient field, including the empty output for a nonzero constant. -/
-theorem factorEntries_roots (hd : ∀ a b, φ (a / b) = φ a / φ b)
+theorem factorEntries_roots
     {context : Ctx} (p : DensePoly E) (nonzero : interpret φ hz p ≠ 0)
     {unit : E} {factors : Array (DensePoly E × Nat)}
     (decomposed : Yun.decomposeRaw p = .factors unit factors)
@@ -230,13 +228,13 @@ theorem factorEntries_roots (hd : ∀ a b, φ (a / b) = φ a / φ b)
   constructor
   · rintro ⟨entry, member, value, multiplicity⟩
     have exactLabel := factorEntries_multiplicity φ hz h1 ha hs hm hnat hsign hn hi
-      hd p decomposed accepted member
+      p decomposed accepted member
     rw [value] at exactLabel
     refine ⟨(Polynomial.rootMultiplicity_pos nonzero).mp ?_, multiplicity.symm.trans exactLabel.symm⟩
     rw [exactLabel]
     exact entry.positive
   · rintro ⟨root, rfl⟩
-    exact factorEntries_complete φ hz h1 ha hs hm hnat hsign hn hi hd p nonzero
+    exact factorEntries_complete φ hz h1 ha hs hm hnat hsign hn hi p nonzero
       decomposed accepted x root
 
 private theorem assemble_result {context : Ctx} (p : DensePoly E)
@@ -266,7 +264,7 @@ private theorem assemble_result {context : Ctx} (p : DensePoly E)
 include hz h1 ha hs hm hnat hsign hn hi in
 /-- Successful finite assembly covers exactly the original roots and their
 positive original multiplicities, including the single restored zero root. -/
-theorem assemble_spec (hd : ∀ a b, φ (a / b) = φ a / φ b)
+theorem assemble_spec
     {context : Ctx} (p : DensePoly E) {out : List (Entry sign context)}
     (accepted : assemble sign context p = .ok (.finite out)) (x : K) (label : Nat) :
     (∃ entry ∈ out, entry.value φ hz h1 ha hs hm hnat hsign = x ∧
@@ -281,7 +279,7 @@ theorem assemble_spec (hd : ∀ a b, φ (a / b) = φ a / φ b)
       (DensePoly.isZero_eq_true_iff _).mpr DensePoly.size_zero
     simp [isZero] at notZero
   have removed := ZeroFactor.remove_spec φ hz p nonzero
-  have coverage := factorEntries_roots φ hz h1 ha hs hm hnat hsign hn hi hd
+  have coverage := factorEntries_roots φ hz h1 ha hs hm hnat hsign hn hi
     (ZeroFactor.remove p).1 removed.1 decomposed completed x label
   rw [output]
   by_cases atZero : x = 0
@@ -322,7 +320,7 @@ theorem assemble_spec (hd : ∀ a b, φ (a / b) = φ a / φ b)
 
 include hz h1 ha hs hm hnat hsign hn hi in
 /-- Successful finite assembly lists each original mathematical root once. -/
-theorem assemble_nodup (hd : ∀ a b, φ (a / b) = φ a / φ b)
+theorem assemble_nodup
     {context : Ctx} (p : DensePoly E) {out : List (Entry sign context)}
     (accepted : assemble sign context p = .ok (.finite out)) :
     (out.map (Entry.value φ hz h1 ha hs hm hnat hsign)).Nodup := by
@@ -342,7 +340,7 @@ theorem assemble_nodup (hd : ∀ a b, φ (a / b) = φ a / φ b)
         (entry.value φ hz h1 ha hs hm hnat hsign) = entry.multiplicity := by
     intro entry member
     exact factorEntries_multiplicity φ hz h1 ha hs hm hnat hsign hn hi
-      hd (ZeroFactor.remove p).1 decomposed completed member
+      (ZeroFactor.remove p).1 decomposed completed member
   have hfactorNo := factorEntries_nodup φ hz h1 ha hs hm hnat hsign hn hi
     (ZeroFactor.remove p).1 factors.toList hlabels completed hvalues
   rw [output]
@@ -351,7 +349,7 @@ theorem assemble_nodup (hd : ∀ a b, φ (a / b) = φ a / φ b)
       intro member
       obtain ⟨entry, present, value⟩ := List.mem_map.mp member
       have root := ((factorEntries_roots φ hz h1 ha hs hm hnat hsign hn hi
-        hd (ZeroFactor.remove p).1 removed.1 decomposed completed
+        (ZeroFactor.remove p).1 removed.1 decomposed completed
         0 entry.multiplicity).mp ⟨entry, present, value, rfl⟩).1
       exact removed.2.1 root
     have zeroValue : (⟨.point 0, (ZeroFactor.remove p).2, positive⟩ :

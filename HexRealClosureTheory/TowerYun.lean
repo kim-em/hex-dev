@@ -62,7 +62,7 @@ at every tower depth. No field instance is introduced on stored expressions. -/
 theorem decompose_map (p : DensePoly context.Value) :
     Yun.Decomposition.map model.value model.zero_iff (Yun.decomposeRaw p) =
       Yun.decomposeRaw (model.mapPoly p) :=
-  Yun.map_decomposeRaw model.value model.zero_iff model.sub model.mul model.div
+  Yun.map_decomposeRaw model.value model.zero_iff model.sub model.mul
     model.inv model.nat p
 
 /-- A successful native result retains the same unit and multiplicity labels
