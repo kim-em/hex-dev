@@ -49,8 +49,9 @@ The recursion is structural on a fuel argument, the node count plus the two leve
 expansion adds, so the kernel reduces it directly; exhausted fuel returns the formula
 unchanged.
 
-The compiled implementation, and `Formula.simplify` itself, are in
-`HexVirtualSubst.SimplifyCompiled`.-/
+The compiled implementation is in `HexVirtualSubst.SimplifyCompiled`. `Formula.simplify`
+(`HexVirtualSubst.SimplifyTree`) reduces in the kernel through `Simplify.Tree.goImpl`, which
+computes `go` and keeps a chain that may still grow as a collect state.-/
 
 namespace Hex.VirtualSubst
 

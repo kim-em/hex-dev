@@ -860,9 +860,10 @@ theorem valid_go {n : Nat} :
 end Simplify
 
 @[simp] theorem holds_simplify (l : List ℝ) (φ : Formula) : holds l (Formula.simplify φ) ↔ holds l φ := by
-  simp [Formula.simplify, Simplify.holds_go, Simplify.Lit]
+  simp [Formula.simplify_eq_go, Simplify.holds_go, Simplify.Lit]
 
-theorem valid_simplify {n : Nat} {φ : Formula} (h : φ.Valid n) : (Formula.simplify φ).Valid n :=
-  Simplify.valid_go _ true h
+theorem valid_simplify {n : Nat} {φ : Formula} (h : φ.Valid n) : (Formula.simplify φ).Valid n := by
+  rw [Formula.simplify_eq_go]
+  exact Simplify.valid_go _ true h
 
 end Hex.VirtualSubst

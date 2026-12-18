@@ -11,10 +11,11 @@ public import HexVirtualSubst.Simplify
 @[expose] public section
 
 /-!
-The compiled simplifier, and `Formula.simplify`.
+The compiled simplifier.
 
-`Formula.simplify` is defined here, after the `@[csimp]` lemma `go_eq_goC`, so that its
-compiled code runs `goC`. The kernel definitions it unfolds to are in
+The `@[csimp]` lemma `go_eq_goC` makes compiled code for `Simplify.go` run `goC`.
+`Formula.simplify` (`HexVirtualSubst.SimplifyTree`) compiles to `go`, and so to `goC`; it
+reduces in the kernel through `Simplify.Tree.goImpl`. The reference `go` is in
 `HexVirtualSubst.Simplify`.
 
 `go` combines each chain from the simplified children, flattening a child that is a chain
@@ -1702,10 +1703,5 @@ theorem goImpl_spec : ∀ (fuel : Nat) (pos : Bool) (φ : Formula),
   · exact (goImpl_spec fuel pos φ).2.symm
 
 end Simplify
-
-/-- An equivalent formula in negation normal form, apart from biconditionals, with
-primitive atoms and merged sign conditions (see the module docstring). The fuel covers the
-depth of `φ` and the two levels an expansion of a biconditional adds. -/
-def Formula.simplify (φ : Formula) : Formula := Simplify.go (Formula.nodeCount φ + 2) true φ
 
 end Hex.VirtualSubst

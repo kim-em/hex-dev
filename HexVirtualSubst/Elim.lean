@@ -8,7 +8,7 @@ module
 
 public import HexVirtualSubst.Substitution
 public import HexVirtualSubst.Order
-public import HexVirtualSubst.SimplifyCompiled
+public import HexVirtualSubst.SimplifyTree
 
 @[expose] public section
 
