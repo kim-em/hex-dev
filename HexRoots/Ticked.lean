@@ -1,0 +1,435 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+
+module
+
+public import HexRoots.IsolateAll
+
+public section
+
+/-!
+Ticked twins of the complex root isolation driver. Each twin runs a caller-supplied `tick`
+between the steps of its pure counterpart and returns that counterpart's value together with
+the equation identifying them, so a caller in any monad keeps the facts stated about the pure
+result. The steps are the components of a certification round, the children of a subdivision
+and the rounds of the refinement loops; a single certification attempt or `T₀` test runs
+between two ticks.
+-/
+
+namespace Hex
+
+namespace Ticked
+
+variable {m : Type → Type} [Monad m]
+
+/-- `l.map f` with `tick` before each element, accumulating into `acc`. -/
+@[expose] def listMapAux {α β : Type} (tick : m Unit) (f : α → β) :
+    (l : List α) → (acc : Array β) → m {r : Array β // r.toList = acc.toList ++ l.map f}
+  | [], acc => pure ⟨acc, by simp⟩
+  | a :: l, acc => do
+    tick
+    let r ← listMapAux tick f l (acc.push (f a))
+    pure ⟨r.1, by simp [r.2]⟩
+
+/-- `xs.map f` with `tick` before each element. -/
+@[expose] def arrayMap {α β : Type} (tick : m Unit) (f : α → β) (xs : Array α) :
+    m {r : Array β // r = xs.map f} := do
+  let r ← listMapAux tick f xs.toList #[]
+  pure ⟨r.1, Array.ext' (by simp [r.2])⟩
+
+/-- `l.filter f` through its twin `g`, with `tick` before each element, accumulating into
+`acc`. -/
+@[expose] def listFilterAux {α : Type} (tick : m Unit) {f : α → Bool}
+    (g : (a : α) → m {b : Bool // b = f a}) :
+    (l : List α) → (acc : Array α) → m {r : Array α // r.toList = acc.toList ++ l.filter f}
+  | [], acc => pure ⟨acc, by simp⟩
+  | a :: l, acc => do
+    tick
+    let b ← g a
+    if h : b.1 = true then do
+      let r ← listFilterAux tick g l (acc.push a)
+      pure ⟨r.1, by rw [b.2] at h; simp [r.2, h]⟩
+    else do
+      let r ← listFilterAux tick g l acc
+      pure ⟨r.1, by rw [b.2] at h; simp [r.2, h]⟩
+
+/-- `xs.filter f` through its twin `g`, with `tick` before each element. -/
+@[expose] def arrayFilter {α : Type} (tick : m Unit) {f : α → Bool}
+    (g : (a : α) → m {b : Bool // b = f a}) (xs : Array α) :
+    m {r : Array α // r = xs.filter f} := do
+  let r ← listFilterAux tick g xs.toList #[]
+  pure ⟨r.1, Array.ext' (by simp [r.2])⟩
+
+/-- `l.flatMap` of `f` through its twin `g`, accumulating into `acc`. -/
+@[expose] def listFlatMapAux {α β : Type} {f : α → Array β}
+    (g : (a : α) → m {b : Array β // b = f a}) :
+    (l : List α) → (acc : Array β) →
+      m {r : Array β // r.toList = acc.toList ++ l.flatMap fun a => (f a).toList}
+  | [], acc => pure ⟨acc, by simp⟩
+  | a :: l, acc => do
+    let b ← g a
+    let r ← listFlatMapAux g l (acc ++ b.1)
+    pure ⟨r.1, by simp [r.2, b.2]⟩
+
+/-- `xs.flatMap f` through its twin `g`. -/
+@[expose] def arrayFlatMap {α β : Type} {f : α → Array β}
+    (g : (a : α) → m {b : Array β // b = f a}) (xs : Array α) :
+    m {r : Array β // r = xs.flatMap f} := do
+  let r ← listFlatMapAux g xs.toList #[]
+  pure ⟨r.1, Array.ext' (by simp [r.2])⟩
+
+/-- `l.mapM f` in `Option` through its twin `g`, accumulating into `acc`. -/
+@[expose] def listMapOptAux {α β : Type} {f : α → Option β}
+    (g : (a : α) → m {b : Option β // b = f a}) :
+    (l : List α) → (acc : Array β) →
+      m {r : Option (Array β) // r = (l.mapM f).map fun bs => acc ++ bs.toArray}
+  | [], acc => pure ⟨some acc, by simp⟩
+  | a :: l, acc => do
+    let b ← g a
+    match h : b.1 with
+    | none => pure ⟨none, by rw [b.2] at h; simp [List.mapM_cons, h]⟩
+    | some y => do
+      let r ← listMapOptAux g l (acc.push y)
+      pure ⟨r.1, by
+        rw [r.2]; rw [b.2] at h
+        cases hl : List.mapM f l <;> simp [List.mapM_cons, h, hl]⟩
+
+/-- `xs.mapM f` in `Option` through its twin `g`. -/
+@[expose] def arrayMapOpt {α β : Type} {f : α → Option β}
+    (g : (a : α) → m {b : Option β // b = f a}) (xs : Array α) :
+    m {r : Option (Array β) // r = xs.mapM f} := do
+  let r ← listMapOptAux g xs.toList #[]
+  pure ⟨r.1, by
+    rw [r.2, Array.mapM_eq_mapM_toList]
+    cases List.mapM f xs.toList <;> simp⟩
+
+end Ticked
+
+open Ticked
+
+variable {m : Type → Type} [Monad m]
+
+/-- `coarseGraeffeLoop` with `tick` before each Graeffe level. -/
+@[expose] def coarseGraeffeLoopM (tick : m Unit) (bits : Nat) :
+    (rounds : Nat) → (cs : Array CoeffBall) → (rlo rhi : Dyadic) →
+      m {b : Bool // b = coarseGraeffeLoop bits rounds cs rlo rhi}
+  | 0, cs, rlo, rhi => pure ⟨softPelletAt cs 0 rlo rhi, rfl⟩
+  | rounds + 1, cs, rlo, rhi =>
+    if h : softPelletAt cs 0 rlo rhi = true then pure ⟨true, by simp [coarseGraeffeLoop, h]⟩
+    else if hc : softPositiveCount cs rlo rhi = true then
+      pure ⟨false, by simp [coarseGraeffeLoop, h, hc]⟩
+    else do
+      tick
+      let r ← coarseGraeffeLoopM tick bits rounds (graeffe bits cs) (rlo * rlo) (rhi * rhi)
+      pure ⟨r.1, by simp [coarseGraeffeLoop, h, hc, r.2]⟩
+
+/-- `coarseRootFree` on the Taylor shift `cs` of `p` to the centre of `s`. -/
+@[expose] def coarseRootFreeAtM (tick : m Unit) (p : ZPoly) (s : DyadicSquare)
+    (cs : Array GaussDyadic) :
+    m {b : Bool // b = (pelletAt cs 0 s.radiusLo s.radiusHi ||
+      coarseGraeffeLoop 64 (graeffeRounds p.natDegree) (seededTaylorBalls cs s 64)
+        softSqrt2Lo softSqrt2Hi)} := do
+  tick
+  if h : pelletAt cs 0 s.radiusLo s.radiusHi = true then pure ⟨true, by simp [h]⟩
+  else do
+    let balls := seededTaylorBalls cs s 64
+    tick
+    let r ← coarseGraeffeLoopM tick 64 (graeffeRounds p.natDegree) balls softSqrt2Lo softSqrt2Hi
+    pure ⟨r.1, by simp [h, r.2, balls]⟩
+
+/-- `coarseRootFree` with ticks around the Taylor shift and before each Graeffe level. -/
+@[expose] def coarseRootFreeM (tick : m Unit) (p : ZPoly) (s : DyadicSquare) :
+    m {b : Bool // b = coarseRootFree p s} := do
+  let r ← coarseRootFreeAtM tick p s (taylor p s.center)
+  pure ⟨r.1, by rw [coarseRootFree]; exact r.2⟩
+
+/-- `rootFree`, with the coarse discard through `coarseRootFreeM`. The soft and exact tests
+of deep squares run between two ticks. -/
+@[expose] def rootFreeM (tick : m Unit) (p : ZPoly) (s : DyadicSquare) :
+    m {b : Bool // b = rootFree p s} :=
+  if h : s.prec < 32 then
+    if hc : coarseSoftSize ≤ p.size then do
+      let r ← coarseRootFreeM tick p s
+      pure ⟨r.1, by rw [rootFree, ite_eq_left h, ite_eq_left hc]; exact r.2⟩
+    else pure ⟨rootFree p s, rfl⟩
+  else pure ⟨rootFree p s, rfl⟩
+
+namespace Component
+
+/-- The `T₀` filter of the refinement steps, through `rootFreeM`. -/
+@[expose] def keepM (tick : m Unit) (p : ZPoly) (s : DyadicSquare) :
+    m {b : Bool // b = !rootFree p s} := do
+  let r ← rootFreeM tick p s
+  pure ⟨!r.1, by rw [r.2]⟩
+
+/-- `refine1` with `tick` before each child's `T₀` test. -/
+@[expose] def refine1M (tick : m Unit) (p : ZPoly) (c : Component) :
+    m {r : Array Component // r = c.refine1 p} := do
+  let survivors ← arrayFilter tick (keepM tick p) (c.squares.flatMap DyadicSquare.subdivide)
+  pure ⟨(glueCovered survivors.1).map fun ss => { squares := ss, candidateK := c.candidateK },
+    by rw [survivors.2]; rfl⟩
+
+/-- `refineAll` with `tick` before each child's `T₀` test. -/
+@[expose] def refineAllM (tick : m Unit) (p : ZPoly) (work : Array Component) :
+    m {r : Array Component // r = refineAll p work} := do
+  let survivors ← arrayFilter tick (keepM tick p)
+    ((work.flatMap (·.squares)).flatMap DyadicSquare.subdivide)
+  pure ⟨(glueCovered survivors.1).map fun ss => { squares := ss, candidateK := 1 },
+    by rw [survivors.2]; rfl⟩
+
+end Component
+
+namespace IsolationLoop
+
+/-- `attempts` with `tick` before each component's certification. -/
+@[expose] def attemptsM (tick : m Unit) (p : ZPoly) (strategy : AtomStrategy)
+    (work : Array Component) : m {r // r = attempts p strategy work} := do
+  let r ← arrayMap tick (fun c => (c, Component.certify? p strategy c)) work
+  pure ⟨r.1, r.2⟩
+
+/-- `step`, refining through `refine1M`. -/
+@[expose] def stepM (tick : m Unit) (p : ZPoly) (target : Int)
+    (tried : Array (Component × Option (Certified p))) (i : Nat) :
+    m {r : Array Component // r = step p target tried i} :=
+  match h : tried.getD i (⟨#[], 0⟩, none) with
+  | (c, some res) =>
+    if hh : (decide (target ≤ res.square.prec) && !overlaps tried i res) = true then
+      pure ⟨#[c], by simp only [step, h]; rw [ite_eq_left hh]⟩
+    else if hc : c.prec < res.toComponent.prec then
+      pure ⟨#[res.toComponent], by simp only [step, h]; rw [ite_eq_right hh, ite_eq_left hc]⟩
+    else do
+      let r ← c.refine1M tick p
+      pure ⟨r.1, by simp only [step, h]; rw [ite_eq_right hh, ite_eq_right hc, r.2]⟩
+  | (c, none) => do
+    let r ← c.refine1M tick p
+    pure ⟨r.1, by simp only [step, h]; exact r.2⟩
+
+/-- `nextLocal` through `stepM`. -/
+@[expose] def nextLocalM (tick : m Unit) (p : ZPoly) (target : Int)
+    (tried : Array (Component × Option (Certified p))) :
+    m {r : Array Component // r = nextLocal p target tried} := do
+  let r ← arrayFlatMap (stepM tick p target tried) (Array.range tried.size)
+  pure ⟨r.1, r.2⟩
+
+/-- `next` through `nextLocalM` and `refineAllM`. -/
+@[expose] def nextM (tick : m Unit) (p : ZPoly) (target : Int)
+    (tried : Array (Component × Option (Certified p))) :
+    m {r : Array Component // r = next p target tried} :=
+  if h : normalized p target tried = true then do
+    let r ← nextLocalM tick p target tried
+    pure ⟨r.1, by rw [next, ite_eq_left h, r.2]⟩
+  else do
+    let r ← Component.refineAllM tick p (tried.map (·.1))
+    pure ⟨r.1, by rw [next, ite_eq_right h, r.2]⟩
+
+end IsolationLoop
+
+/-- `refineLoop` with `tick` before each round and through the ticked round steps. -/
+@[expose] def refineLoopM (tick : m Unit) (p : ZPoly) (target : Int) (strategy : AtomStrategy) :
+    (fuel : Nat) → (work : Array Component) →
+      m {r : Option (Array (Certified p)) // r = refineLoop p target strategy fuel work}
+  | 0, _ => pure ⟨none, by simp [refineLoop]⟩
+  | fuel + 1, work => do
+    tick
+    if hw : work.isEmpty = true then pure ⟨some #[], by rw [refineLoop, ite_eq_left hw]⟩
+    else do
+      let tried ← IsolationLoop.attemptsM tick p strategy work
+      if hd : (IsolationLoop.allReady target tried.1 && IsolationLoop.disjoint tried.1 &&
+          IsolationLoop.allAtoms tried.1 && (IsolationLoop.outputs tried.1).size == 1) = true then
+        pure ⟨some (IsolationLoop.outputs tried.1), by
+          rw [refineLoop, ite_eq_right hw]; simp only [← tried.2]; rw [ite_eq_left hd]⟩
+      else do
+        let w ← IsolationLoop.nextM tick p target tried.1
+        let r ← refineLoopM tick p target strategy fuel w.1
+        pure ⟨r.1, by
+          rw [refineLoop, ite_eq_right hw]; simp only [← tried.2]; rw [ite_eq_right hd, r.2, w.2]⟩
+
+/-- `refineAtom?` through `refineLoopM`. -/
+@[expose] def refineAtomM? {p : ZPoly} (tick : m Unit) (iso : DyadicRootIsolation p)
+    (target : Int) (strategy : AtomStrategy) :
+    m {r : Option (DyadicRootIsolation p) // r = refineAtom? iso target strategy} :=
+  if h : target ≤ iso.square.prec then pure ⟨some iso, by rw [refineAtom?, ite_eq_left h]⟩
+  else do
+    let r ← refineLoopM tick p target strategy (fuelFor p target iso.square.prec)
+      #[⟨#[iso.square.doubled], 1⟩]
+    pure ⟨match r.1 with
+      | some rs =>
+        if rs.size = 1 then
+          match rs[0]? with
+          | some (Certified.atom iso') => some iso'
+          | _ => none
+        else none
+      | none => none, by rw [refineAtom?, ite_eq_right h, r.2]; rfl⟩
+
+namespace IsolationLoop
+
+/-- `refineAttempt?`, with the full refinement through `refineAtomM?`. The bounded
+lineage-local pass `refineFastAtom?` runs between two ticks. -/
+@[expose] def refineAttemptM? {p : ZPoly} (tick : m Unit) (target : Int)
+    (strategy : AtomStrategy) (t : Component × Option (Certified p)) :
+    m {r : Option (DyadicRootIsolation p) // r = refineAttempt? target strategy t} :=
+  match t with
+  | (_, some (.atom iso)) =>
+    if ht : target ≤ iso.square.prec then pure ⟨some iso, by simp [refineAttempt?, ht]⟩
+    else do
+      tick
+      match hf : refineFastAtom? iso target strategy with
+      | some iso' => pure ⟨some iso', by simp [refineAttempt?, ht, hf]⟩
+      | none => do
+        let r ← refineAtomM? tick iso target strategy
+        pure ⟨r.1, by simp [refineAttempt?, ht, hf, r.2]⟩
+  | (_, some (.cluster _)) => pure ⟨none, rfl⟩
+  | (_, none) => pure ⟨none, rfl⟩
+
+/-- `finishAllAtoms?` through `refineAttemptM?`. -/
+@[expose] def finishAllAtomsM? (tick : m Unit) (p : ZPoly) (target : Int)
+    (strategy : AtomStrategy) (tried : Array (Component × Option (Certified p))) :
+    m {r : Option (Array (Certified p)) // r = finishAllAtoms? p target strategy tried} :=
+  if hg : (allAtoms tried && disjoint tried) = true then do
+    let r ← arrayMapOpt (refineAttemptM? tick target strategy) tried
+    match hr : r.1 with
+    | none => pure ⟨none, by rw [finishAllAtoms?, ite_eq_left hg, ← r.2, hr]⟩
+    | some atoms =>
+      pure ⟨if pairwiseDisjoint (atoms.map (·.square)) then some (atoms.map Certified.atom)
+        else none, by rw [finishAllAtoms?, ite_eq_left hg, ← r.2, hr]⟩
+  else pure ⟨none, by rw [finishAllAtoms?, ite_eq_right hg]⟩
+
+/-- `finishAtoms?` through `finishAllAtomsM?`. -/
+@[expose] def finishAtomsM? (tick : m Unit) (p : ZPoly) (target : Int) (strategy : AtomStrategy)
+    (tried : Array (Component × Option (Certified p))) :
+    m {r : Option (Array (Certified p)) // r = finishAtoms? p target strategy tried} :=
+  match strategy with
+  | .nk => pure ⟨none, rfl⟩
+  | .pellet => finishAllAtomsM? tick p target .pellet tried
+  | .nkThenPellet => finishAllAtomsM? tick p target .nkThenPellet tried
+
+end IsolationLoop
+
+/-- `isolateLoop` with `tick` before each round and through the ticked round steps. -/
+@[expose] def isolateLoopM (tick : m Unit) (p : ZPoly) (target : Int) (strategy : AtomStrategy) :
+    (fuel : Nat) → (work : Array Component) →
+      m {r : Option (Array (Certified p)) // r = isolateLoop p target strategy fuel work}
+  | 0, _ => pure ⟨none, by simp [isolateLoop]⟩
+  | fuel + 1, work => do
+    tick
+    if hw : work.isEmpty = true then pure ⟨some #[], by rw [isolateLoop, ite_eq_left hw]⟩
+    else do
+      let tried ← IsolationLoop.attemptsM tick p strategy work
+      let fin ← IsolationLoop.finishAtomsM? tick p target strategy tried.1
+      match hf : fin.1 with
+      | some rs => pure ⟨some rs, by
+          rw [isolateLoop, ite_eq_right hw]; simp only [← tried.2]; rw [← fin.2, hf]⟩
+      | none =>
+        if he : IsolationLoop.emitReady target strategy tried.1 = true then
+          pure ⟨some (IsolationLoop.outputs tried.1), by
+            rw [isolateLoop, ite_eq_right hw]; simp only [← tried.2]; rw [← fin.2, hf]
+            simp only [ite_eq_left he]⟩
+        else do
+          let w ← IsolationLoop.nextM tick p target tried.1
+          let r ← isolateLoopM tick p target strategy fuel w.1
+          pure ⟨r.1, by
+            rw [isolateLoop, ite_eq_right hw]; simp only [← tried.2]; rw [← fin.2, hf]
+            simp only [ite_eq_right he, r.2, w.2]⟩
+
+/-- `isolateAll?` through `isolateLoopM`. -/
+@[expose] def isolateAllM? (tick : m Unit) (p : ZPoly) (target : Int)
+    (worklist : Array Component) (strategy : AtomStrategy := .nkThenPellet) :
+    m {r : Option (Array (Certified p)) // r = isolateAll? p target worklist strategy} := do
+  let r ← isolateLoopM tick p target strategy
+    (fuelFor p target (worklist.foldl (fun m c => min m c.prec)
+      ((worklist[0]?.map (·.prec)).getD 0))) worklist
+  pure ⟨r.1, by rw [r.2, isolateAll?]⟩
+
+/-- The seeded fold of `Seed.atoms?` over the components `l`, through `isolateAllM?`. -/
+@[expose] def Seed.foldM (tick : m Unit) (p : ZPoly) (target : Int) (s : AtomStrategy) :
+    (l : List Component) → (acc : Array (DyadicRootIsolation p)) →
+      m {r : Option (Array (DyadicRootIsolation p)) //
+        r = l.foldlM (init := acc) fun acc c => do
+          let rs ← isolateAll? p target #[c] s
+          let atoms := acc ++ (← rs.mapM Certified.asAtom?)
+          if atoms.size ≤ p.natDegree then some atoms else none}
+  | [], acc => pure ⟨some acc, rfl⟩
+  | c :: l, acc => do
+    let rs ← isolateAllM? tick p target #[c] s
+    match h1 : rs.1 with
+    | none => pure ⟨none, by simp [List.foldlM, ← rs.2, h1]⟩
+    | some rs' =>
+      match h2 : rs'.mapM Certified.asAtom? with
+      | none => pure ⟨none, by simp [List.foldlM, ← rs.2, h1, h2]⟩
+      | some as =>
+        if h3 : (acc ++ as).size ≤ p.natDegree then do
+          let r ← Seed.foldM tick p target s l (acc ++ as)
+          pure ⟨r.1, by rw [Array.size_append] at h3; simp [List.foldlM, ← rs.2, h1, h2, h3, r.2]⟩
+        else pure ⟨none, by rw [Array.size_append] at h3; simp [List.foldlM, ← rs.2, h1, h2, h3]⟩
+
+/-- The seeded run of `Seed.atoms?` for a Pellet-bearing strategy `s`. -/
+@[expose] def Seed.seededM (tick : m Unit) (p : ZPoly) (target : Int) (s : AtomStrategy)
+    (hd : 0 < p.natDegree) (estimate : ZPoly → Array Seed.Approx) :
+    m {r : Option (Array (DyadicRootIsolation p)) //
+      r = do
+        let work ← Seed.work? p hd (estimate p) (Seed.depth target)
+        work.foldlM (init := #[]) fun acc c => do
+          let rs ← isolateAll? p target #[c] s
+          let atoms := acc ++ (← rs.mapM Certified.asAtom?)
+          if atoms.size ≤ p.natDegree then some atoms else none} :=
+  match hw : Seed.work? p hd (estimate p) (Seed.depth target) with
+  | none => pure ⟨none, by simp⟩
+  | some work => do
+    let r ← Seed.foldM tick p target s work.toList #[]
+    pure ⟨r.1, by simp [r.2, Array.foldlM_toList]⟩
+
+/-- `Seed.atoms?` through `isolateAllM?`. -/
+@[expose] def Seed.atomsM? (tick : m Unit) (p : ZPoly) (target : Int) (strategy : AtomStrategy)
+    (hd : 0 < p.natDegree) (estimate : ZPoly → Array Seed.Approx) :
+    m {r : Option (Array (DyadicRootIsolation p)) //
+      r = Seed.atoms? p target strategy hd estimate} :=
+  match strategy with
+  | .nk => pure ⟨none, rfl⟩
+  | .pellet => do
+    let r ← Seed.seededM tick p target .pellet hd estimate
+    pure ⟨r.1, by rw [r.2]; rfl⟩
+  | .nkThenPellet => do
+    let r ← Seed.seededM tick p target .nkThenPellet hd estimate
+    pure ⟨r.1, by rw [r.2]; rfl⟩
+
+/-- `exactAtoms?` through `isolateAllM?`. -/
+@[expose] def exactAtomsM? (tick : m Unit) (p : ZPoly) (target : Int) (strategy : AtomStrategy)
+    (hd : 0 < p.natDegree) :
+    m {r : Option (Array (DyadicRootIsolation p)) // r = exactAtoms? p target strategy hd} := do
+  let r ← isolateAllM? tick p target #[Component.cauchy p hd] strategy
+  pure ⟨r.1.bind fun rs => rs.mapM Certified.asAtom?, by rw [exactAtoms?, r.2]⟩
+
+/-- `ZPoly.isolateWith?` through `Seed.atomsM?` and `exactAtomsM?`. -/
+@[expose] def ZPoly.isolateWithM? (tick : m Unit) (p : ZPoly) (h : HasOnlySimpleRoots p)
+    (atom_prec : Int) (estimate : ZPoly → Array Seed.Approx)
+    (strategy : AtomStrategy := .nkThenPellet) :
+    m {r : Option (Array (DyadicRootIsolation p)) //
+      r = p.isolateWith? h atom_prec estimate strategy} :=
+  if hd : 0 < p.natDegree then do
+    let s ← Seed.atomsM? tick p (max atom_prec (separationDepth p : Int)) strategy hd estimate
+    match hs : s.1 with
+    | some atoms =>
+      if ha : Seed.accepts (max atom_prec (separationDepth p : Int)) atoms = true then
+        pure ⟨some atoms, by rw [ZPoly.isolateWith?, dite_eq_left hd]; simp only [← s.2, hs, ha]; rfl⟩
+      else do
+        let r ← exactAtomsM? tick p (max atom_prec (separationDepth p : Int)) strategy hd
+        pure ⟨r.1, by
+          rw [ZPoly.isolateWith?, dite_eq_left hd]; simp only [← s.2, hs, ha, r.2]; rfl⟩
+    | none => do
+      let r ← exactAtomsM? tick p (max atom_prec (separationDepth p : Int)) strategy hd
+      pure ⟨r.1, by rw [ZPoly.isolateWith?, dite_eq_left hd]; simp only [← s.2, hs, r.2]⟩
+  else if hz : p.size = 0 then
+    pure ⟨none, by rw [ZPoly.isolateWith?, dite_eq_right hd, ite_eq_left hz]⟩
+  else pure ⟨some #[], by rw [ZPoly.isolateWith?, dite_eq_right hd, ite_eq_right hz]⟩
+
+/-- `ZPoly.isolateComplexRoots?` through `ZPoly.isolateWithM?`. -/
+@[expose] def ZPoly.isolateComplexRootsM? (tick : m Unit) (p : ZPoly) (h : HasOnlySimpleRoots p)
+    (atom_prec : Int) (strategy : AtomStrategy := .nkThenPellet) :
+    m {r : Option (Array (DyadicRootIsolation p)) //
+      r = p.isolateComplexRoots? h atom_prec strategy} :=
+  ZPoly.isolateWithM? tick p h atom_prec Seed.approx strategy
+
+end Hex
