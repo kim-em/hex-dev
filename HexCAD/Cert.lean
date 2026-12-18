@@ -371,7 +371,7 @@ only and is not proved equal to `checkQE`: the kernel evaluates `checkQE` indepe
 
 /-- `projOK`, running `tick` through the projection and before each product check. Native
 only (see the section header). -/
-def projOKM {m : Type → Type} [Monad m] (tick : m Unit) (op : Operator) (path : Path) (k : Nat)
+def projOKM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (op : Operator) (path : Path) (k : Nat)
     (fam : List KPoly) (proj : List Prod) (rc : ResCerts := {}) : m Bool := do
   if op == .collins && k == 0 then return true
   let qs? ← match op with
@@ -385,7 +385,7 @@ def projOKM {m : Type → Type} [Monad m] (tick : m Unit) (op : Operator) (path 
 mutual
 /-- `checkNode`, running `tick` at every node and through `checkCoverM`. Native only (see the
 section header). -/
-def checkNodeM {m : Type → Type} [Monad m] (tick : m Unit) (S : Statement) :
+def checkNodeM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (S : Statement) :
     Nat → Path → Nat → List KPoly → List KPoly → List (Boundary × Counts) →
     Option Hex.Coverings.LiteralSample → Option Link → Node → OptionT m Bool
   | 0, _, _, _, _, _, _, _, _ => failure
@@ -412,7 +412,7 @@ def checkNodeM {m : Type → Type} [Monad m] (tick : m Unit) (S : Statement) :
 
 /-- `checkCover`, running `tick` at every cover and chain point and through `projOKM` and
 `checkNodeM`. Native only (see the section header). -/
-def checkCoverM {m : Type → Type} [Monad m] (tick : m Unit) (S : Statement) :
+def checkCoverM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (S : Statement) :
     Nat → Path → Nat → Option Hex.Coverings.LiteralSample → Cover → OptionT m Bool
   | 0, _, _, _, _ => failure
   | fuel + 1, path, k, parent,
@@ -453,7 +453,7 @@ end
 
 /-- `checkQE`, running `tick` through the replay (`checkCoverM`). Native only (see the section
 header). -/
-def checkQEM {m : Type → Type} [Monad m] (tick : m Unit) (S : Statement) (cert : QECert) :
+def checkQEM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (S : Statement) (cert : QECert) :
     m Bool := do
   if !(decide (S.φ.Valid S.arity) && decide (S.ψ.Valid S.n)) then return false
   if S.arity == 0 then
@@ -520,7 +520,7 @@ decomposition are `ts`, running `tick` before each sample point, projection
 member and cell. A partial-mode stack that stopped at a deciding cell exports
 only that cell, with the chain points that bound it and no assignment. The error says why
 export failed, naming the export limit when one was hit. -/
-def exportCoverM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit) {N n : Nat} (P : Problem N)
+def exportCoverM {m : Type → Type} [Monad m] [MonadCharge m] [Coverings.Factorizer m] (tick : m Unit) {N n : Nat} (P : Problem N)
     (ψ : QF n) (budget : Coverings.Budget) :
     Nat → Array RAN → Option LiteralSample → List (LevelInfo N) → Array Tree →
     ExceptT String m Cover
@@ -637,7 +637,7 @@ def exportCoverM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : 
 
 /-- Export a certificate for a `qe` problem lifted to `root`, with answer
 `ψ`, running `tick` before each sample point, projection member and cell. -/
-def exportCertM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit) {N n : Nat} (P : Problem N)
+def exportCertM {m : Type → Type} [Monad m] [MonadCharge m] [Coverings.Factorizer m] (tick : m Unit) {N n : Nat} (P : Problem N)
     (ψ : QF n) (root : Array Tree) (budget : Coverings.Budget := {}) :
     ExceptT String m QECert :=
   if N = 0 then pure (.mk [] [] [] [] [] [] [0] [] {})
@@ -712,7 +712,7 @@ that certificate is the outcome. A McCallum or Lazard run whose certificate fail
 to check is rerun with Collins' operator; the run returned is the one the outcome is about. An
 elimination error is not retried: `qeRunM` has already fallen back to Collins' operator
 wherever another operator does not apply. -/
-def proveM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit) {n : Nat} (φ : Prenex n) (ψ : QF n)
+def proveM {m : Type → Type} [Monad m] [MonadCharge m] [Coverings.Factorizer m] (tick : m Unit) {n : Nat} (φ : Prenex n) (ψ : QF n)
     (opts : Options := {}) (budget : Coverings.Budget := {}) :
     ExceptT String m (Run n × Outcome) := do
   let v := φ.toView

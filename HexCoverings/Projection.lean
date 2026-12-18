@@ -374,7 +374,7 @@ def resultant (f g : DensePoly (Poly n)) : Poly n :=
 /-- `resultant` in a monad, by `DensePoly.resultantOrderedM`, which runs `tick` before each Brown
 step and each coefficient product and exact division other than sign changes. With
 `tick = pure ()` in `Id` it is `resultant` (`resultantM_pure`). -/
-def resultantM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly n)) :
+def resultantM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (f g : DensePoly (Poly n)) :
     m (Poly n) :=
   if g.size ≤ f.size then DensePoly.resultantOrderedM tick f g
   else do
@@ -406,7 +406,7 @@ most 3 in the base variable (exactly 3 in the leading coefficient) (`reports/dat
 size 5 to 8. Above the smaller degree the coefficient is the closed form `0` when the matrix
 is nonempty (`DensePoly.coeffMinor_above`), and the empty determinant `1`, expanded directly,
 from the larger degree on. -/
-def pscM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly n)) (j : Nat) :
+def pscM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (f g : DensePoly (Poly n)) (j : Nat) :
     m (Poly n) :=
   if (f.natDegree - j) + (g.natDegree - j) ≤ 2 then
     pure (SubresultantMinor.det
