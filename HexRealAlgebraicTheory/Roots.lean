@@ -178,9 +178,8 @@ theorem roots_multiplicity (f : RealAlgebraicPoly) (s : RealRootCount)
       ← AlgebraicRoot.exact_toComplex, ← hv, ← RealAlgebraicNumber.ofReal_toReal]
     exact (Polynomial.eq_rootMultiplicity_map Complex.ofReal_injective s.root.toReal).symm
 
-/-- The representation carries a positive multiplicity for every finite root. -/
-theorem roots_positive (f : RealAlgebraicPoly) (s : RealRootCount)
-    (_hs : s ∈ f.roots.toArray) : 0 < s.multiplicity := s.multiplicity_pos
+/-- Every root count carries a positive multiplicity, by the structure invariant. -/
+theorem roots_positive (s : RealRootCount) : 0 < s.multiplicity := s.multiplicity_pos
 
 /-- The complete root-driver contract: the zero polynomial has universal roots;
 every real zero is represented; executable membership agrees with evaluation;
@@ -198,6 +197,6 @@ theorem roots_spec (f : RealAlgebraicPoly) :
   · intro a
     exact (RealRootSet.contains_iff f.roots a).trans (contains_roots_iff f a.toReal)
   · intro s hs
-    exact ⟨roots_multiplicity f s hs, roots_positive f s hs⟩
+    exact ⟨roots_multiplicity f s hs, roots_positive s⟩
 
 end Hex.RealAlgebraicPoly

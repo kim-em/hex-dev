@@ -57,7 +57,12 @@ The ordered predecessor interface adds `LE`, `LT`, `Std.IsLinearOrder`,
 These are Lean-core classes, with executable decisions. `OrderedRing` alone
 does not supply a linear order. A classical noncomputable comparison is not
 an implementation of the required executable field. A total sign operation
-returns an `Int` in `{-1,0,1}` and agrees with these comparisons.
+returns an `Int` in `{-1,0,1}` and agrees with these comparisons. The
+executable library supplies the operations; the laws are in the companion. For
+a registered real extension, `HexOrderedFnTheory/Extension.lean` gives the
+linear order as a definition and the ordered-ring laws as theorems; the
+infinitesimal companion installs its linear order and ordered-ring laws as
+scoped instances.
 
 Use a provider-indexed wrapper around `RationalFn K` for a real-constant
 registration, and scoped instances on `RationalFn K` for infinitesimal orders.
@@ -328,7 +333,8 @@ Use both coefficients: even a monic denominator can have negative lowest
 coefficient, as `1/(X-1)<0` shows. The denominator is nonzero by the existing
 RationalFn invariant. This total sign requires no approximation or search.
 Prove normalization invariance and the sign laws once, then obtain comparison
-by signing subtraction on an opt-in wrapper.
+by signing subtraction. For infinitesimal orders the comparison is installed as
+scoped `LE`/`LT` instances with their decidability instances.
 
 The companion embeds `RationalFn K` through `RatFunc K` and `LaurentSeries K`
 into `Lex (HahnSeries ℤ K)`. The constant embedding preserves order and the
