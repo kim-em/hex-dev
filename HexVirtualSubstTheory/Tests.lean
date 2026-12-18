@@ -183,6 +183,17 @@ info: route: reflect (prenex); 0 parameter(s) closed, 2 binder(s), 3 node(s)
 -/
 #guard_msgs in
 example : ∃ x y : ℝ, x = 0 ∧ x * y ^ 3 + y ^ 2 = 1 := by virtual_subst?
+-- With `virtual_subst.trace false` the prenex route closes by `Kernel.decide?` instead of the
+-- per-step trace.
+/--
+info: Try this:
+  [apply] virtual_subst
+---
+info: route: reflect (prenex); 0 parameter(s) closed, 2 binder(s), 3 node(s)
+-/
+#guard_msgs in
+set_option virtual_subst.trace false in
+example : ∃ x y : ℝ, x = 0 ∧ x * y ^ 3 + y ^ 2 = 1 := by virtual_subst?
 -- When the ranked order stalls with more than one binder, the reified order is
 -- tried: pivoting on `x` leaves `(yz)³ = 1` in two binders, while eliminating
 -- `z` and `y` first leaves a cubic in `x` for `rcf`.
@@ -210,6 +221,7 @@ example (x y ρ σ : ℝ) (h₂ : x + y = 4 * (x * y)) (hρ : x ≠ 0 ∧ ρ * x
 -- A residual names the source binder of the refused coordinate after a swap.
 /--
 error: virtual_subst: degreeExceeded: `z` has degree 3, above the quadratic bound 2; residual prefix `∃ ∃`. The nested route also declined: degreeExceeded: the binder at depth 2 has degree 3, above the quadratic bound 2. The rcf fallback declined: it needs exactly one remaining quantifier.
+With the reified elimination order (reorder := false): virtual_subst: degreeExceeded: `z` has degree 3, above the quadratic bound 2; residual prefix `∃ ∃ ∃`. The nested route also declined: degreeExceeded: the binder at depth 2 has degree 3, above the quadratic bound 2. The rcf fallback declined: it needs exactly one remaining quantifier.
 -/
 #guard_msgs in
 example : ∃ x y z : ℝ, x = 0 ∧ y ^ 4 + z ^ 3 = 1 := by virtual_subst
@@ -247,12 +259,14 @@ example : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by virtual_subst (maxSte
 -- The node and term limits are named with their values when they end an elimination.
 /--
 error: virtual_subst: sizeEstimate: every binder of the block is estimated to exceed maxNodes = 1 or maxTerms = 1000000 when eliminated; residual prefix `∀ ∀`. The nested route also declined: nodeBudget: the eliminated formula built so far exceeds maxNodes = 1. The rcf fallback declined: it needs exactly one remaining quantifier.
+With the reified elimination order (reorder := false): virtual_subst: nodeBudget: the eliminated formula built so far exceeds maxNodes = 1; residual prefix `∀ ∀`. The nested route also declined: nodeBudget: the eliminated formula built so far exceeds maxNodes = 1. The rcf fallback declined: it needs exactly one remaining quantifier.
 -/
 #guard_msgs in
 example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by virtual_subst (maxNodes := 1)
 
 /--
 error: virtual_subst: sizeEstimate: every binder of the block is estimated to exceed maxNodes = 1000000 or maxTerms = 1 when eliminated; residual prefix `∀ ∀`. The nested route also declined: termBudget: the eliminated formula built so far exceeds maxTerms = 1. The rcf fallback declined: it needs exactly one remaining quantifier.
+With the reified elimination order (reorder := false): virtual_subst: termBudget: the eliminated formula built so far exceeds maxTerms = 1; residual prefix `∀ ∀`. The nested route also declined: termBudget: the eliminated formula built so far exceeds maxTerms = 1. The rcf fallback declined: it needs exactly one remaining quantifier.
 -/
 #guard_msgs in
 example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by virtual_subst (maxTerms := 1)

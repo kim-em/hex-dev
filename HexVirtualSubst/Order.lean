@@ -221,10 +221,6 @@ def orderByImpl (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula)
   rw [← foldr_insertLE _ lt_le_trans lt_le_total]
   simp only [List.foldr_map, insert_eq_insertLE, Nat.add_sub_cancel_left]
 
-/-- `orderBy` with the degrees of `φ`. -/
-def order (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula) : List Nat :=
-  orderBy q n b slots φ (Formula.lastDegree · φ)
-
 end Order
 
 end Hex.VirtualSubst

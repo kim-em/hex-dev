@@ -332,51 +332,6 @@ theorem sentence_correct (q : Quantifier) (p : QF 1) (ρ : Fin 0 → ℝ) :
     (sentence q p).toProp ↔ (Prenex.quant q (.matrix p)).toProp ρ :=
   residue_correct (n := 0) rfl ρ
 
-/-- The largest exponent in a list-form formula. -/
-@[expose] def maxExponent : Hex.VirtualSubst.Formula → Nat
-  | .atom p _ => p.foldl (fun m t => max m (t.1.foldl max 0)) 0
-  | .tt | .ff => 0
-  | .not p => maxExponent p
-  | .and p q | .or p q | .iff p q => max (maxExponent p) (maxExponent q)
-
-/-- The largest exponent of one atom polynomial, as `maxExponent` reads it. -/
-def atomMax (p : ListPoly) : Nat := p.foldl (fun m t => max m (t.1.foldl max 0)) 0
-
-/-- The larger of `m` and the largest exponent of one node, if it is an atom. -/
-def maxNode (m : Nat) : Hex.VirtualSubst.Formula → Nat
-  | .atom p _ => max m (atomMax p)
-  | _ => m
-
-theorem fold_maxExponent (b : Nat) (φ : Hex.VirtualSubst.Formula) :
-    Hex.VirtualSubst.Formula.fold maxNode b φ = max b (maxExponent φ) := by
-  induction φ generalizing b <;>
-    simp only [Hex.VirtualSubst.Formula.fold, maxNode, maxExponent, atomMax, *] <;> omega
-
-/-- `maxExponent`, with at most `k` binary nodes pending on the native stack and the
-subformulas below them walked on a list (`maxExponentCut_eq`). -/
-def maxExponentCut : Nat → @& Hex.VirtualSubst.Formula → Nat
-  | 0, φ => Hex.VirtualSubst.Formula.walk maxNode 0 [φ]
-  | _ + 1, .atom p _ => atomMax p
-  | _ + 1, .tt | _ + 1, .ff => 0
-  | k + 1, .not p => maxExponentCut (k + 1) p
-  | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q =>
-    max (maxExponentCut k p) (maxExponentCut k q)
-
-theorem maxExponentCut_eq :
-    ∀ (k : Nat) (φ : Hex.VirtualSubst.Formula), maxExponentCut k φ = maxExponent φ
-  | 0, φ => by
-    rw [maxExponentCut, Hex.VirtualSubst.Formula.walk_single, fold_maxExponent, Nat.zero_max]
-  | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
-  | k + 1, .not p => by rw [maxExponentCut, maxExponentCut_eq (k + 1) p, maxExponent]
-  | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q => by
-    rw [maxExponentCut, maxExponentCut_eq k p, maxExponentCut_eq k q, maxExponent]
-
-/-- `maxExponent` at bounded native stack (`maxExponent_eq_maxExponentImpl`). -/
-@[inline] def maxExponentImpl (φ : Hex.VirtualSubst.Formula) : Nat := maxExponentCut 64 φ
-
-@[csimp] theorem maxExponent_eq_maxExponentImpl : @maxExponent = @maxExponentImpl := by
-  funext φ; exact (maxExponentCut_eq 64 φ).symm
-
 /-- Check an `rcf` certificate for the residual of prenex elimination on a
 sentence: the eliminator must stop with exactly one quantifier left (so the
 residual has no symbolic parameter), the residual matrix must decode, and the

@@ -551,7 +551,7 @@ At each step of a block it ranks the block's coordinates and tries them in
 rank order, moving the candidate to the innermost coordinate by an exchange
 (`Formula.swapTo`). The first elimination that succeeds is taken.
 
-- **Rank** (`Order.order`, on the normalized matrix):
+- **Rank** (`Order.orderBy`, on the normalized matrix):
   1. a coordinate with a Gauss pivot;
   2. then the least degree;
   3. then the innermost source binder.

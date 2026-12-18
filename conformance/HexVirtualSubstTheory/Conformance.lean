@@ -25,7 +25,7 @@ proofs replay is cross-checked against Z3 by `HexVirtualSubst.Conformance`.
   `(mode := .certificate)` and `(mode := .refute)`;
 * `virtual_subst?` route and size reports for each route;
 * `Hex.VirtualSubst.Meta.eliminate` with `trace := true` and `trace := false`;
-* `RCF.maxExponent`, `RCF.toCmp`, `RCF.residue?` and `RCF.check`.
+* `RCF.toCmp`, `RCF.residue?` and `RCF.check`.
 
 **Covered properties:**
 
@@ -231,11 +231,13 @@ error: virtual_subst: nodeBudget: the eliminated formula built so far exceeds ma
 example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by virtual_subst (maxNodes := 10)
 /--
 error: virtual_subst: sizeEstimate: every binder of the block is estimated to exceed maxNodes = 3 or maxTerms = 1000000 when eliminated; residual prefix `∀ ∀`. The nested route also declined: nodeBudget: the eliminated formula built so far exceeds maxNodes = 3. The rcf fallback declined: it needs exactly one remaining quantifier.
+With the reified elimination order (reorder := false): virtual_subst: nodeBudget: the eliminated formula built so far exceeds maxNodes = 3; residual prefix `∀ ∀`. The nested route also declined: nodeBudget: the eliminated formula built so far exceeds maxNodes = 3. The rcf fallback declined: it needs exactly one remaining quantifier.
 -/
 #guard_msgs in
 example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by virtual_subst (maxNodes := 3)
 /--
 error: virtual_subst: sizeEstimate: every binder of the block is estimated to exceed maxNodes = 1000000 or maxTerms = 3 when eliminated; residual prefix `∀ ∀`. The nested route also declined: termBudget: the eliminated formula built so far exceeds maxTerms = 3. The rcf fallback declined: it needs exactly one remaining quantifier.
+With the reified elimination order (reorder := false): virtual_subst: termBudget: the eliminated formula built so far exceeds maxTerms = 3; residual prefix `∀ ∀`. The nested route also declined: termBudget: the eliminated formula built so far exceeds maxTerms = 3. The rcf fallback declined: it needs exactly one remaining quantifier.
 -/
 #guard_msgs in
 example : ∀ x y : ℝ, x * x + y * y + 1 > 0 := by virtual_subst (maxTerms := 3)
@@ -366,10 +368,6 @@ open Lean Elab Term in
 
 open Hex.RealFormula
 
-#guard RCF.maxExponent (.atom [([3], 1), ([0], -2)] .eq) == 3
-#guard RCF.maxExponent .tt == 0
--- The largest exponent of any coordinate, under negation and both connectives.
-#guard RCF.maxExponent (.or (.not (.atom [([2, 5], 1)] .lt)) (.and .ff (.atom [([4, 1], 1)] .gt))) == 5
 #guard [Cmp.eq, .ne, .lt, .le, .gt, .ge].map RCF.toCmp == [.eq, .ne, .lt, .le, .gt, .ge]
 -- The absent parameter is dropped; a present one is refused.
 #guard (Kernel.Body.decode 2 (.atom [([0, 3], 1), ([0, 0], -2)] .eq)).bind

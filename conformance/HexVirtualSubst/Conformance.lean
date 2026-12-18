@@ -388,6 +388,10 @@ example : Kernel.elim 0 (.and (.atom [([1], 1)] .eq)
 
 /-! # Order within a block -/
 
+/-- `Order.orderBy` with the degrees of `φ`. -/
+private def rank (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula) : List Nat :=
+  Order.orderBy q n b slots φ (Formula.lastDegree · φ)
+
 -- `∃ x y, x = 0 ∧ xy³ + y² = 1`: the pivot `x` is eliminated before the
 -- innermost `y`, of degree three, and leaves `y² = 1`.
 private def pivotOuter : Formula :=
@@ -404,13 +408,13 @@ private def cubicQuartic : Formula :=
 #guard Kernel.qe 0 [ex, ex] cubicQuartic ==
   .residual [ex, ex] cubicQuartic (.degreeExceeded 0 3 2)
 example : Kernel.decide? [ex, ex] pivotOuter = some true := by decide +kernel
-#guard Order.order ex 0 1 [0, 1] pivotOuter == [0, 1]
-#guard Order.order ex 0 1 [0, 1] cubicQuartic == [0, 1]
+#guard rank ex 0 1 [0, 1] pivotOuter == [0, 1]
+#guard rank ex 0 1 [0, 1] cubicQuartic == [0, 1]
 -- Ties go to the innermost source binder.
-#guard Order.order ex 0 1 [0, 1] (.atom [([2, 0], 1), ([0, 2], 1)] .eq) == [1, 0]
-#guard Order.order ex 0 1 [1, 0] (.atom [([2, 0], 1), ([0, 2], 1)] .eq) == [0, 1]
+#guard rank ex 0 1 [0, 1] (.atom [([2, 0], 1), ([0, 2], 1)] .eq) == [1, 0]
+#guard rank ex 0 1 [1, 0] (.atom [([2, 0], 1), ([0, 2], 1)] .eq) == [0, 1]
 -- The tie key does not depend on the block's current width.
-#guard Order.order ex 0 1 [2, 3] (.atom [([3, 0], 1), ([0, 3], 1)] .eq) == [1, 0]
+#guard rank ex 0 1 [2, 3] (.atom [([3, 0], 1), ([0, 3], 1)] .eq) == [1, 0]
 -- A declining first candidate gives way to the next, which is reported.
 private def cubeSquare : Formula :=
   .and (.atom [([3, 0], 1), ([0, 0], -1)] .gt) (.atom [([0, 2], 1)] .gt)

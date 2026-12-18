@@ -36,7 +36,7 @@ structure Budget where
   elimination. -/
   maxTerms : Nat := 1000000
   /-- Whether a prefix block of like quantifiers is eliminated in the order
-  `Order.order` rather than innermost first. -/
+  `Order.orderBy` rather than innermost first. -/
   reorder : Bool := true
   deriving DecidableEq, Repr, Inhabited
 
@@ -1139,7 +1139,7 @@ def qeAux (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget)
   qeBlocks n budget (blocks qs) plan φ
 
 /-- Eliminate the prefix `qs` over the free arity `n`, innermost block first,
-in the order `Order.order` within a block, or that of `plan`, one elimination
+in the order `Order.orderBy` within a block, or that of `plan`, one elimination
 order per maximal block of `qs`, outermost first. The matrix must have arity
 `n + qs.length`. -/
 def qe (n : Nat) (qs : List Quantifier) (φ : Formula) (budget : Budget := {})
