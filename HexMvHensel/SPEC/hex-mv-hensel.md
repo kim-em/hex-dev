@@ -758,7 +758,11 @@ def solveUni (q : Nat) (images witness : List ZPoly) (c : ZPoly) :
 which is defined because V5 makes `lc F_j` a unit modulo `q`.
 
 ```lean
-theorem solveUni_spec (h : UniValid q images witness)
+theorem solveUni_spec (hq : 1 < q) (hw : witness.length = images.length)
+    (hpos : ∀ j < images.length, 0 < (images.getD j 0).natDegree)
+    (hunit : ∀ j < images.length,
+      Int.gcd (images.getD j 0).leadingCoeff (q : Int) = 1)
+    (hid : UniCongr q (uniCombination witness (complements images)) 1)
     (hc : (reduceUni q c).natDegree < (uniProduct images).natDegree) :
     UniCongr q (uniCombination (solveUni q images witness c) (complements images)) c
 theorem solveUni_length (h : witness.length = images.length) :
@@ -777,7 +781,10 @@ theorem solveUni_unique (hq : 1 < q) (hw : witness.length = images.length)
     (hsum : UniCongr q (uniCombination tau (complements images)) c) :
     ∀ j < images.length,
       UniCongr q (tau.getD j 0) ((solveUni q images witness c).getD j 0)
-theorem solveUni_eq (h : UniValid q images witness)
+theorem solveUni_eq (hq : 1 < q) (hw : witness.length = images.length)
+    (hunit : ∀ j < images.length,
+      Int.gcd (images.getD j 0).leadingCoeff (q : Int) = 1)
+    (hid : UniCongr q (uniCombination witness (complements images)) 1)
     (hlen : tau.length = images.length)
     (hdegree : ∀ j < images.length,
       (tau.getD j 0).natDegree < (images.getD j 0).natDegree)
@@ -789,10 +796,9 @@ theorem solveUni_eq (h : UniValid q images witness)
 `UniValid q images witness` collects what a valid lift input supplies to the
 solver: `1 < q`, one witness per image, images of positive degree whose
 leading coefficients are coprime to `q`, the identity `Σ_j σ_j b_j ≡ 1
-(mod q)`, and witnesses of degree below their images. `solveUni_spec` and
-`solveUni_eq` take the whole bundle, including the witness-degree field,
-which neither proof needs. The other solver theorems take only the
-hypotheses their proofs use. Lookups `getD j 0` default to zero, so
+(mod q)`, and witnesses of degree below their images. The solver theorems
+take only the fields their proofs use; none of them needs the witness-degree
+field. Lookups `getD j 0` default to zero, so
 `solveUni_symCanonical` holds at every index, and `solveUni_degree` needs
 only the positive degree of the `j`-th image, because a missing component
 or a failed division gives zero.
@@ -1668,7 +1674,8 @@ whenever a lift exists, and returns it. The proof composes `lift_isLift`,
 `hex-mv-hensel-theory` states in Mathlib's language the objects the
 Mathlib-free layer computes with, transports the checked identities, and
 discharges the coefficient bound. Writing `e` for hex-mv-poly's
-`equiv : MvPoly (n+1) Int cmp ≃+* MvPolynomial (Fin (n+1)) ℤ`:
+`equiv : MvPoly (n+1) Int cmp ≃+* MvPolynomial (Fin (n+1)) ℤ` and `eZ` for
+hex-poly-z-theory's `equiv : ZPoly ≃+* Polynomial ℤ`:
 
 ```lean
 /-- The evaluation ideal as a Mathlib ideal. -/
@@ -1692,13 +1699,22 @@ theorem boxCongr_iff (d m) :
 
 theorem evalIdeal_pow_le_boxIdeal : evalIdeal i a ^ (Σ_j d j + 1) ≤ boxIdeal i a d
 
+/-- The recursive view in the main variable: Mathlib's `optionEquivLeft`
+after renaming along `finSuccEquiv' i`. -/
+def view (i : Fin (n+1)) :
+    MvPolynomial (Fin (n+1)) ℤ ≃ₐ[ℤ] Polynomial (MvPolynomial (Fin n) ℤ) :=
+  (renameEquiv ℤ (finSuccEquiv' i)).trans (optionEquivLeft ℤ (Fin n))
+
+@[simp] theorem view_X_self : view i (X i) = Polynomial.X
+@[simp] theorem view_X_succAbove : view i (X (i.succAbove j)) = Polynomial.C (X j)
+
 /-- `IsLiftOf` in Mathlib: product, images under `imageMap` (evaluation of
 the remaining variables), and leading coefficients of the recursive `view`. -/
 def IsLift (inp : Input n cmp cmp') (Fs : List (MvPolynomial (Fin (n+1)) ℤ)) : Prop
 
 theorem isLiftOf_iff : IsLiftOf inp fs ↔ IsLift inp (fs.map e)
 
-def quotient_evalIdeal :
+def quotientEvalIdealEquiv :
     (MvPolynomial (Fin (n+1)) ℤ ⧸ evalIdeal i a) ≃+* Polynomial ℤ
 
 theorem lift_unique' (h : valid inp = true) :
@@ -1709,12 +1725,24 @@ theorem irreducible_of_image_irreducible' (hv : valid inp = true)
     (hirr : ∀ j < inp.images.length, Irreducible (eZ inp.images[j])) :
     ∀ j < cert.factors.length, Irreducible (e cert.factors[j])
 
+/-- `solveUni_spec` modulo the constant `q`, with only the premises its proof
+uses, all implied by `UniValid q images witness`. -/
+theorem solveUni_spec' (hq : 1 < q) (hw : witness.length = images.length)
+    (hpos : ∀ j < images.length, 0 < (eZ (images.getD j 0)).natDegree)
+    (hunit : ∀ j < images.length,
+      Int.gcd (images.getD j 0).leadingCoeff (q : ℤ) = 1)
+    (hid : ((witness.zip (complements images)).map fun x => eZ x.1 * eZ x.2).sum - 1 ∈
+      Ideal.span {(q : Polynomial ℤ)})
+    (hc : (reduceUni q c).natDegree < (uniProduct images).natDegree) :
+    (((solveUni q images witness c).zip (complements images)).map
+        fun x => eZ x.1 * eZ x.2).sum - eZ c ∈ Ideal.span {(q : Polynomial ℤ)}
+
 /-- The bound the Mathlib-free `lift_complete` takes as a hypothesis. -/
 theorem boundsFactors_coeffBound (h : valid inp = true) :
     BoundsFactors inp (coeffBound inp)
 ```
 
-`quotient_evalIdeal` is the statement that makes the whole design legible
+`quotientEvalIdealEquiv` is the statement that makes the whole design legible
 in Mathlib terms: the evaluation ideal's residue ring is the univariate
 polynomial ring, so "lift along `I`" means what it appears to mean. It is
 the first isomorphism theorem for `imageMap`, whose kernel is the evaluation
@@ -1808,7 +1836,7 @@ the gap in the meantime.
 6. **Conformance and benchmarks.** Both fixture kinds, the SymPy oracle
    driver, the kernel replay suite, and the six benchmark families.
 
-7. **The companion.** `evalIdeal`, `quotient_evalIdeal`, `congrAt_iff`,
+7. **The companion.** `evalIdeal`, `quotientEvalIdealEquiv`, `congrAt_iff`,
    the transported statements, and `boundsFactors_coeffBound`. It can
    begin after milestone 4; only the last theorem needs milestone 5.
 
@@ -1833,7 +1861,7 @@ HexMvHensel.lean
 HexMvHenselTheory/
   Irred.lean        -- Mathlib-free irreducibility is `Irreducible`
   Coordinates.lean  -- view, imageMap, shiftMap and their executable forms
-  Ideal.lean        -- evalIdeal, quotient_evalIdeal, congrAt_iff
+  Ideal.lean        -- evalIdeal, quotientEvalIdealEquiv, congrAt_iff
   Correspondence.lean -- transport of IsLiftOf and the per-operation lemmas
   Bound.lean        -- boundsFactors_coeffBound
 HexMvHenselTheory.lean

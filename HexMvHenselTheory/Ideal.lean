@@ -8,7 +8,6 @@ module
 
 public import HexMvHenselTheory.Coordinates
 public import Mathlib.RingTheory.MvPolynomial.Ideal
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 public section
 
@@ -16,7 +15,7 @@ public section
 The evaluation ideal and the box ideal of the multivariate Hensel lift.
 
 The evaluation ideal's residue ring is the univariate polynomial ring in the
-main variable (`quotient_evalIdeal`), so lifting along it means what it
+main variable (`quotientEvalIdealEquiv`), so lifting along it means what it
 appears to mean.  The Mathlib-free congruences `CongrAt` and `BoxCongr` are
 stated in shifted coordinates; after undoing the shift they are membership in
 the evaluation-ideal power, respectively the box ideal, together with the
@@ -94,7 +93,7 @@ end Monomial
 /-! # Coordinates at the origin -/
 
 /-- The total degree of an exponent vector in the remaining variables. -/
-noncomputable def remainingDegree (i : Fin (n + 1)) (s : Fin (n + 1) →₀ ℕ) : ℕ :=
+def remainingDegree (i : Fin (n + 1)) (s : Fin (n + 1) →₀ ℕ) : ℕ :=
   ∑ j, s (i.succAbove j)
 
 /-- The Mathlib-free non-main degree is `remainingDegree`. -/
@@ -347,18 +346,19 @@ theorem ker_imageMap (i : Fin (n + 1)) (a : Fin n → ℤ) :
 
 /-- The residue ring of the evaluation ideal is the univariate polynomial
 ring in the main variable. -/
-def quotient_evalIdeal (i : Fin (n + 1)) (a : Fin n → ℤ) :
+def quotientEvalIdealEquiv (i : Fin (n + 1)) (a : Fin n → ℤ) :
     (MvPolynomial (Fin (n + 1)) ℤ ⧸ evalIdeal i a) ≃+* Polynomial ℤ :=
   (Ideal.quotEquivOfEq (ker_imageMap i a).symm).trans
     (RingHom.quotientKerEquivOfSurjective (f := (imageMap i a).toRingHom)
       fun f => ⟨f.toMvPolynomial i, imageMap_toMvPolynomial i a f⟩)
 
 /-- The residue isomorphism sends a class to the image of a representative. -/
-theorem quotient_evalIdeal_mk (i : Fin (n + 1)) (a : Fin n → ℤ)
+@[simp]
+theorem quotientEvalIdealEquiv_mk (i : Fin (n + 1)) (a : Fin n → ℤ)
     (P : MvPolynomial (Fin (n + 1)) ℤ) :
-    quotient_evalIdeal i a (Ideal.Quotient.mk _ P) = imageMap i a P := by
-  rw [quotient_evalIdeal, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk]
-  rfl
+    quotientEvalIdealEquiv i a (Ideal.Quotient.mk _ P) = imageMap i a P := by
+  rw [quotientEvalIdealEquiv, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk]
+  exact RingHom.quotientKerEquivOfSurjective_apply_mk (f := (imageMap i a).toRingHom) _ P
 
 end
 

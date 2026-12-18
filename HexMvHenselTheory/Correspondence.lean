@@ -48,6 +48,16 @@ theorem mvProduct_eq (fs : List (MvPoly (n + 1) Int cmp)) :
     e (MvHensel.mvProduct fs) = (fs.map e).prod := by
   rw [MvHensel.mvProduct, foldl_mul, map_one, one_mul]
 
+/-- `mvProduct_eq` in the `toMvPolynomial` form that `simp` normalises to. -/
+@[simp] theorem toMvPolynomial_mvProduct (fs : List (MvPoly (n + 1) Int cmp)) :
+    HexMvPolyTheory.toMvPolynomial (MvHensel.mvProduct fs) =
+      (fs.map HexMvPolyTheory.toMvPolynomial).prod :=
+  by
+    have h : (⇑(HexMvPolyTheory.equiv (R := Int) (cmp := cmp)) : _ → _) =
+        HexMvPolyTheory.toMvPolynomial := funext HexMvPolyTheory.equiv_apply
+    rw [← h]
+    exact mvProduct_eq fs
+
 /-- A Mathlib factor tuple lifting the univariate images of a Hensel input. -/
 def IsLift (inp : MvHensel.Input n cmp cmp')
     (Fs : List (MvPolynomial (Fin (n + 1)) ℤ)) : Prop :=
@@ -219,15 +229,19 @@ theorem coeff_truncate (i : Fin (n + 1)) (d : Fin n → ℕ) (p : MvPoly (n + 1)
   simp only [HexMvPolyTheory.equiv_apply, HexMvPolyTheory.coeff_toMvPolynomial,
     MvHensel.coeff_truncate, remainingVar_eq, HexMvPolyTheory.monoEquiv_apply, Mono.degreeOf]
 
+/-- `coeff_truncate` in the `toMvPolynomial` form that `simp` normalises to. -/
+@[simp] theorem coeff_toMvPolynomial_truncate (i : Fin (n + 1)) (d : Fin n → ℕ)
+    (p : MvPoly (n + 1) Int cmp) (s : Fin (n + 1) →₀ ℕ) :
+    (HexMvPolyTheory.toMvPolynomial (MvHensel.truncate i d p)).coeff s =
+      if ∀ j, s (i.succAbove j) ≤ d j then (HexMvPolyTheory.toMvPolynomial p).coeff s else 0 :=
+  by simpa using coeff_truncate i d p s
+
 /-- Installing a leading coefficient replaces the coefficient of the recursive
 view at the main-variable degree. -/
 theorem view_setLc (i : Fin (n + 1)) (L : MvPoly n Int cmp') (p : MvPoly (n + 1) Int cmp) :
     view i (e (MvHensel.setLc i cmp' L p)) =
       (view i (e p)).update (MvPoly.degreeOf i p) (e' L) := by
-  apply Polynomial.ext
-  intro k
-  apply MvPolynomial.ext
-  intro s
+  ext k s
   rcases HexMvPolyTheory.monoEquiv.surjective s with ⟨m, rfl⟩
   rw [Polynomial.coeff_update_apply]
   split_ifs with hk
@@ -239,15 +253,20 @@ theorem view_setLc (i : Fin (n + 1)) (L : MvPoly n Int cmp') (p : MvPoly (n + 1)
     simp only [HexMvPolyTheory.equiv_apply, HexMvPolyTheory.coeff_toMvPolynomial,
       MvHensel.Frame.coeff_setLc, MvPoly.degreeOf_insertVar, ite_eq_right hk]
 
+/-- `view_setLc` in the `toMvPolynomial` form that `simp` normalises to. -/
+@[simp] theorem view_toMvPolynomial_setLc (i : Fin (n + 1)) (L : MvPoly n Int cmp')
+    (p : MvPoly (n + 1) Int cmp) :
+    view i (HexMvPolyTheory.toMvPolynomial (MvHensel.setLc i cmp' L p)) =
+      (view i (HexMvPolyTheory.toMvPolynomial p)).update (MvPoly.degreeOf i p)
+        (HexMvPolyTheory.toMvPolynomial L) :=
+  by simpa using view_setLc i L p
+
 /-- Seeding embeds the image coefficientwise and installs the leading
 coefficient at the top. -/
 theorem view_seed (i : Fin (n + 1)) (L : MvPoly n Int cmp') (F : ZPoly) (hF : F.size ≠ 0) :
     view i (e (MvHensel.seed i cmp' L F)) =
       ((HexPolyZTheory.equiv F).map C).update (F.size - 1) (e' L) := by
-  apply Polynomial.ext
-  intro k
-  apply MvPolynomial.ext
-  intro s
+  ext k s
   rcases HexMvPolyTheory.monoEquiv.surjective s with ⟨m, rfl⟩
   rw [Polynomial.coeff_update_apply, coeff_view, HexMvPolyTheory.equiv_apply,
     HexMvPolyTheory.coeff_toMvPolynomial]
@@ -271,11 +290,25 @@ theorem view_seed (i : Fin (n + 1)) (L : MvPoly n Int cmp') (F : ZPoly) (hF : F.
     show MvPoly.coeff m (0 : MvPoly n Int cmp') = (C (0 : ℤ)).coeff _
     simp
 
+/-- `view_seed` in the `toMvPolynomial` form that `simp` normalises to. -/
+@[simp] theorem view_toMvPolynomial_seed (i : Fin (n + 1)) (L : MvPoly n Int cmp') (F : ZPoly)
+    (hF : F.size ≠ 0) :
+    view i (HexMvPolyTheory.toMvPolynomial (MvHensel.seed (cmp := cmp) i cmp' L F)) =
+      ((HexPolyZTheory.toPolynomial F).map C).update (F.size - 1)
+        (HexMvPolyTheory.toMvPolynomial L) :=
+  by simpa using view_seed (cmp := cmp) i L F hF
+
 /-- Seeding the zero image gives zero, whatever the leading coefficient. -/
 theorem view_seed_zero (i : Fin (n + 1)) (L : MvPoly n Int cmp') :
     view i (e (MvHensel.seed i cmp' L (0 : ZPoly))) = 0 := by
   unfold MvHensel.seed
   rw [ite_eq_left DensePoly.size_zero, map_zero, map_zero]
+
+/-- `view_seed_zero` in the `toMvPolynomial` form that `simp` normalises to. -/
+@[simp] theorem view_toMvPolynomial_seed_zero (i : Fin (n + 1)) (L : MvPoly n Int cmp') :
+    view i (HexMvPolyTheory.toMvPolynomial
+      (MvHensel.seed (cmp := cmp) i cmp' L (0 : ZPoly))) = 0 :=
+  by simpa using view_seed_zero (cmp := cmp) i L
 
 /-! # The solvers -/
 
@@ -316,16 +349,31 @@ theorem uniCombination_eq (as bs : List ZPoly) :
   rw [HexPolyZTheory.equiv_apply, HexPolyTheory.coeff_toPolynomial, Polynomial.coeff_zero]
   rfl
 
+/-- `uniCombination_eq` in the `toPolynomial` form that `simp` normalises to. -/
+@[simp] theorem toPolynomial_uniCombination (as bs : List ZPoly) :
+    HexPolyZTheory.toPolynomial (MvHensel.uniCombination as bs) =
+      ((as.zip bs).map fun x =>
+        HexPolyZTheory.toPolynomial x.1 * HexPolyZTheory.toPolynomial x.2).sum :=
+  by simpa using uniCombination_eq as bs
+
 /-- `solveUni` solves the univariate partial-fraction equation modulo `q`. Since the solver
 truncates to the shorter of `images` and `witness`, its output has one component per image
 when `witness.length = images.length`, by `MvHensel.solveUni_length`. -/
 theorem solveUni_spec' {q : ℕ} {images witness : List ZPoly} {c : ZPoly}
-    (h : MvHensel.UniValid q images witness)
+    (hq : 1 < q) (hw : witness.length = images.length)
+    (hpos : ∀ j, j < images.length → 0 < (eZ (images.getD j 0)).natDegree)
+    (hunit : ∀ j, j < images.length →
+      Int.gcd (images.getD j 0).leadingCoeff (q : ℤ) = 1)
+    (hid : ((witness.zip (MvHensel.complements images)).map fun x => eZ x.1 * eZ x.2).sum -
+      1 ∈ Ideal.span {(q : Polynomial ℤ)})
     (hc : (MvHensel.reduceUni q c).natDegree < (MvHensel.uniProduct images).natDegree) :
     (((MvHensel.solveUni q images witness c).zip (MvHensel.complements images)).map
         fun x => eZ x.1 * eZ x.2).sum - eZ c ∈ Ideal.span {(q : Polynomial ℤ)} := by
   rw [← uniCombination_eq, ← uniCongr_iff]
-  exact MvHensel.solveUni_spec h hc
+  refine MvHensel.solveUni_spec hq hw (fun j hj => ?_) hunit ((uniCongr_iff _ _ _).mpr ?_) hc
+  · simpa only [HexPolyZTheory.equiv_apply, HexPolyTheory.natDegree_toPolynomial] using hpos j hj
+  · rw [uniCombination_eq, HexPolyZTheory.equiv_apply, HexPolyZTheory.toPolynomial_one]
+    exact hid
 
 /-- Each component returned by `solveUni` has degree below its image, whenever that image
 has positive degree. -/
