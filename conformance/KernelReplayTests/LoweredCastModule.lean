@@ -14,7 +14,8 @@ public meta import HexRealClosureTheory.FiniteDependencies
 
 `FiniteData.Level.lower` lowers a cast only through the owner's own `Element` instance, also while
 a foreign local or higher-priority global instance is in scope, and its premises use the
-predecessor cast stored in the owner even under a local `NatCast Rat`. A `Nat.cast`,
+predecessor cast stored in the owner even under a local `NatCast Rat`; a canonical cast of a
+leaf-local natural number also lowers. A `Nat.cast`,
 `NatCast.natCast` or `OfNat.ofNat` through a different dictionary on the stored carrier stays
 unresolved.
 
@@ -85,6 +86,14 @@ run_meta do
       fun rational => withNewLocalInstances #[rational] 0 do
         unless (← lowered value) == premises do
           throwError "a local predecessor cast changed the lowered premises"
+    -- A canonical cast of a leaf-local natural number lowers.
+    withLocalDeclD `n (mkConst ``Nat) fun n => do
+      let value ← mkAppOptM ``Nat.cast #[some carrier, some canonical, some n]
+      let target ← mkAppOptM ``Nat.cast #[some (mkConst ``Real), none, some n]
+      let leaf : FiniteData.Leaf := ⟨← mkEq (mkApp reader value) target, ← getLCtx,
+        ← getLocalInstances⟩
+      unless (← level.lower leaf).isSome do
+        throwError "canonical cast of a local natural number was not lowered"
 
 section
 attribute [local instance high] foreignCast

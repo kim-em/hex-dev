@@ -1026,8 +1026,9 @@ model, together with every law of `Enlargement.ModelRealized`: the
 predecessor pullback and its signs, fixed predecessor representatives of the
 provider coefficients, and a positive returned parameter.
 `Live.Enlargement.realizeReplay` is the first-enlargement form from a gather.
-`Collection.realizeReplayWith` gives the same laws for any lawful canonical
-model (`Shared.Model.Lawful`). `Enlargement.realizeReplayWith` adds every law of
+`Collection.realizeReplayWith` gives the laws of `Collection.realizeReplay`
+(without `Enlargement.ModelRealized`) for any lawful canonical model
+(`Shared.Model.Lawful`). `Enlargement.realizeReplayWith` adds every law of
 `Enlargement.ModelRealized` for a lawful canonical model of the enlarged target
 whose parameter reads as the ambient infinitesimal and whose predecessor
 inclusion is aligned with the lifted predecessor model. Reconciled gathers use
@@ -1875,8 +1876,8 @@ arguments merely to run the algebraic algorithms.
 
 For infinitesimal bases the semantic proofs require actual Tau Ceti ordered
 real-closure existence and univariate correctness. A Hahn field alone or a
-roadmap is not that proof. Core differential tests may run before these
-proofs land; their success must not be reported as proof completion.
+roadmap is not that proof. Success of the core differential tests is not
+reported as proof completion.
 
 Use computational Z3 fixtures (pinned version/command/input/output) for
 infinitesimal signs, selected roots and comparisons, and python-flint plus
