@@ -5,6 +5,7 @@ Authors: Kim Morrison
 -/
 module
 public import HexRealCoefficients.Basic
+public meta import HexRealCoefficients.Basic
 public import Mathlib.Analysis.Real.Pi.Bounds
 public section
 
@@ -207,6 +208,19 @@ theorem relationWitness : ∃ x : ℝ, x * Real.sqrt 2 * Real.sqrt 2 = 2 * Real.
 -- quantifier are collected the same way.
 theorem relationOpaque : ∀ x : ℝ,
     x ^ 2 + late * Real.sqrt 2 * Real.sqrt 2 - 2 * late ≥ 0 := by rcf
+-- An unregistered closed non-algebraic leaf is an opaque monomial, not part of
+-- an algebraic coefficient, so the coefficient `√2 * √2 - 2` of `sin 1` is zero.
+open Lean Meta Qq in
+run_meta do
+  let target := q(∀ x : ℝ,
+    x ^ 2 + Real.sin 1 * (Real.sqrt 2 * Real.sqrt 2) - 2 * Real.sin 1 ≥ 0)
+  let some (reduced, back) ← Relations.reduce? #[] target |
+    throwError "the coefficient of an opaque leaf was not reduced"
+  if (reduced.find? fun e => e.isConstOf ``Real.sqrt || e.isConstOf ``Real.sin).isSome then
+    throwError "reduced target kept the cancelled monomial: {reduced}"
+  let proof ← back (← mkFreshExprMVar reduced)
+  unless ← isDefEq (← inferType proof) target do
+    throwError "reduced target is not mapped back to the original"
 theorem relationHalf : ∀ x : ℝ,
     x ^ 2 + Real.pi * Real.sqrt 2 * Real.sqrt 2 / 2 - Real.pi ≥ 0 := by rcf
 theorem relationVacuous : ∀ _ : ℝ,

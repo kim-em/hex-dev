@@ -298,7 +298,8 @@ If that reduced target also fails, or no subterm qualifies, the handler tries
 the coefficients of each comparison (`Relations.reduce?`). A comparison
 `a ⋈ b` without the bound variable of an inner binder is collected as the
 polynomial `a - b` in the quantified variable and the registered subjects (and
-other closed non-algebraic terms), with closed algebraic expressions as
+other closed non-algebraic terms, such as `Real.sin 1`), with closed algebraic
+expressions in the exact frontend's syntax (`Registration.exactSyntax`) as
 coefficients: ring operations, natural powers with literal exponents (of type
 `ℕ` up to reducible unfolding, under the standard real power instance) and
 division by nonzero rational literals are expanded, and whole registered

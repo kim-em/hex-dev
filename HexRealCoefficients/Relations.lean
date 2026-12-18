@@ -147,8 +147,9 @@ private partial def collect (entries : Array (Name × Expr)) (x : Option Expr) (
 /-- Collect a real expression as a polynomial over its atoms. Whole registered
 subjects are matched before ring descent; ring operations, natural powers with
 literal exponents and division by rational syntax are expanded; the variable is
-an atom; a closed term with a registered subject is an opaque atom, and any
-other closed term an algebraic leaf. Anything else declines. Operands are
+an atom; a closed term in the exact frontend's algebraic syntax
+(`Registration.exactSyntax`) without a registered subject is an algebraic leaf,
+and any other closed term an opaque atom. Anything else declines. Operands are
 collected through `collect`. -/
 private partial def collectStep (entries : Array (Name × Expr)) (x : Option Expr) (e : Expr) :
     CollectM Poly := do
@@ -201,8 +202,10 @@ private partial def collectStep (entries : Array (Name × Expr)) (x : Option Exp
   if x == some e then return Poly.atom (← atomIndex e false)
   if e.hasLooseBVars || e.hasFVar || e.hasMVar then fail
   unless ← isReal e do fail
+  -- Only the exact frontend's algebraic syntax is a coefficient leaf; every
+  -- other closed term, such as `Real.sin 1`, is an opaque atom.
   let named := !(← Registration.matching entries #[e]).isEmpty
-  return Poly.atom (← atomIndex e !named)
+  return Poly.atom (← atomIndex e (!named && (← Registration.exactSyntax e)))
 end
 
 /-- A real literal for `q`. -/
