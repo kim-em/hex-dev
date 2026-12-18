@@ -6,6 +6,7 @@ Authors: Kim Morrison
 
 module
 
+public import HexBasic.Float
 public import HexLLL.Checker
 
 public section
@@ -229,7 +230,7 @@ correctness: the candidate is certified by integer arithmetic against the
 exact `δ`. -/
 @[expose]
 def ratToFloat (r : Rat) : Float :=
-  Float.ofInt r.num / Float.ofNat r.den
+  Float.ofLargeInt r.num / Float.ofLargeNat r.den
 
 /-- Size-reduction bound *requested* from the external reducer, strictly
 stronger than the `η = 11/20` the checker certifies.
