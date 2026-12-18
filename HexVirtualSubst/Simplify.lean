@@ -1233,7 +1233,7 @@ def joinIff (f : Bool → Formula → Formula) (pos : Bool) (p q : Formula) : Fo
 /-- `joinIff`, and when both operands are biconditional-free the smallest of it and the two
 expansions simplified by `f pos`. -/
 def iffArm (f : Bool → Formula → Formula) (pos : Bool) (p q : Formula) : Formula :=
-  if expandable (.iff p q) then
+  bif expandable (.iff p q) then
     smaller (smaller (joinIff f pos p q) (f pos (expand false (.iff p q))))
       (f pos (expand true (.iff p q)))
   else joinIff f pos p q
@@ -1246,16 +1246,13 @@ def expandParts (conj d : Bool) (f : Bool → Formula → Formula) :
     parts conj (if expandable c.2 then f c.1 (expand d c.2) else r) (expandParts conj d f cs rs)
   | _, _ => []
 
-/-- `combine conj` of the simplified children `rs` of the chain `cs`; when a child is
-`expandable`, the smallest of that and the two results with every such child replaced by
-its expansion. -/
-def joinChain (conj : Bool) (f : Bool → Formula → Formula) (cs : List (Bool × Formula))
+/-- The smallest of `combine conj` of the simplified children `rs` of the chain `cs` and the
+two results with every `expandable` child replaced by its expansion. -/
+def expandChain (conj : Bool) (f : Bool → Formula → Formula) (cs : List (Bool × Formula))
     (rs : List Formula) : Formula :=
-  let n := combine conj (rs.foldr (parts conj) [])
-  if cs.any (fun c => expandable c.2) then
-    smaller (smaller n (combine conj (expandParts conj false f cs rs)))
-      (combine conj (expandParts conj true f cs rs))
-  else n
+  smaller (smaller (combine conj (rs.foldr (parts conj) []))
+      (combine conj (expandParts conj false f cs rs)))
+    (combine conj (expandParts conj true f cs rs))
 
 /-- Simplify `φ` (`pos = true`) or its negation (`pos = false`). Compiled code runs
 `goC` (`go_eq_goC`). -/
@@ -1267,10 +1264,14 @@ noncomputable def go : Nat → Bool → Formula → Formula
   | fuel + 1, pos, .not p => go fuel (!pos) p
   | fuel + 1, pos, .and p q =>
     let cs := chain pos pos (.and p q) []
-    joinChain pos (go fuel) cs (cs.map fun c => go fuel c.1 c.2)
+    bif cs.any (fun c => expandable c.2) then
+      expandChain pos (go fuel) cs (cs.map fun c => go fuel c.1 c.2)
+    else combine pos (cs.foldr (fun c acc => parts pos (go fuel c.1 c.2) acc) [])
   | fuel + 1, pos, .or p q =>
     let cs := chain (!pos) pos (.or p q) []
-    joinChain (!pos) (go fuel) cs (cs.map fun c => go fuel c.1 c.2)
+    bif cs.any (fun c => expandable c.2) then
+      expandChain (!pos) (go fuel) cs (cs.map fun c => go fuel c.1 c.2)
+    else combine (!pos) (cs.foldr (fun c acc => parts (!pos) (go fuel c.1 c.2) acc) [])
   | fuel + 1, pos, .iff p q => iffArm (go fuel) pos p q
 
 /-! # The compiled simplifier
@@ -1996,10 +1997,14 @@ def goShort : Nat → Bool → Formula → Formula
   | fuel + 1, pos, .not p => goShort fuel (!pos) p
   | fuel + 1, pos, .and p q =>
     let cs := chain pos pos (.and p q) []
-    joinChain pos (goShort fuel) cs (cs.map fun c => goShort fuel c.1 c.2)
+    bif cs.any (fun c => expandable c.2) then
+      expandChain pos (goShort fuel) cs (cs.map fun c => goShort fuel c.1 c.2)
+    else combine pos (cs.foldr (fun c acc => parts pos (goShort fuel c.1 c.2) acc) [])
   | fuel + 1, pos, .or p q =>
     let cs := chain (!pos) pos (.or p q) []
-    joinChain (!pos) (goShort fuel) cs (cs.map fun c => goShort fuel c.1 c.2)
+    bif cs.any (fun c => expandable c.2) then
+      expandChain (!pos) (goShort fuel) cs (cs.map fun c => goShort fuel c.1 c.2)
+    else combine (!pos) (cs.foldr (fun c acc => parts (!pos) (goShort fuel c.1 c.2) acc) [])
   | fuel + 1, pos, .iff p q => iffArm (goShort fuel) pos p q
 
 theorem goShort_eq : ∀ (fuel : Nat) (pos : Bool) (φ : Formula), goShort fuel pos φ = go fuel pos φ
@@ -2063,12 +2068,12 @@ def iffArmRes (f : Bool → Formula → Res) (pos : Bool) (p q : Formula) : Res 
       (f pos (expand true (.iff p q)))
   else joinIffRes f pos p q
 
-/-- The chain `cs` of the connective `conj` from its simplified children `rs`: `joinChain`
+/-- The chain `cs` of the connective `conj` from its simplified children `rs`: `expandChain`
 when a child is `expandable`, otherwise its collect state. -/
 def chainArm (conj : Bool) (f : Bool → Formula → Res) (cs : List (Bool × Formula))
     (rs : List Res) : Res :=
   if cs.any (fun c => expandable c.2) then
-    .done (key (joinChain conj (fun c φ => (f c φ).toF) cs (rs.map Res.toF)))
+    .done (key (expandChain conj (fun c φ => (f c φ).toF) cs (rs.map Res.toF)))
   else chainImpl conj rs
 
 /-- `go`, returning chains that may still grow as collect states. -/
@@ -2730,6 +2735,7 @@ theorem iffArmRes_spec (f : Bool → Formula → Res) (g : Bool → Formula → 
     (iffArmRes f pos p q).Good ∧ (iffArmRes f pos p q).toF = iffArm g pos p q := by
   have hj := joinIffRes_spec f g hf pos p q
   unfold iffArmRes iffArm
+  rw [cond_eq_ite]
   split
   · have h₁ := smallerRes_spec hj.1 (hf pos (expand false (.iff p q))).1
     have h₂ := smallerRes_spec h₁.1 (hf pos (expand true (.iff p q))).1
@@ -2741,21 +2747,23 @@ theorem chainArm_spec (conj : Bool) (f : Bool → Formula → Res) (g : Bool →
     (hf : ∀ c φ, (f c φ).Good ∧ (f c φ).toF = g c φ) (cs : List (Bool × Formula)) :
     (chainArm conj f cs (cs.map fun c => f c.1 c.2)).Good ∧
       (chainArm conj f cs (cs.map fun c => f c.1 c.2)).toF =
-        joinChain conj g cs (cs.map fun c => g c.1 c.2) := by
+        (bif cs.any (fun c => expandable c.2) then expandChain conj g cs (cs.map fun c => g c.1 c.2)
+        else combine conj (cs.foldr (fun c acc => parts conj (g c.1 c.2) acc) [])) := by
   have hm : (cs.map fun c => f c.1 c.2).map Res.toF = cs.map fun c => g c.1 c.2 := by
     rw [List.map_map]; exact List.map_congr_left fun c _ => (hf c.1 c.2).2
   have he : (fun c φ => (f c φ).toF) = g := funext fun c => funext fun φ => (hf c φ).2
   unfold chainArm
   split
-  · exact ⟨fun _ => rfl, by rw [he, hm]; rfl⟩
+  · rename_i h
+    exact ⟨fun _ => rfl, by rw [he, hm, h]; rfl⟩
   · rename_i h
     have hg : ∀ r ∈ cs.map (fun c => f c.1 c.2), r.Good := fun r hr => by
       obtain ⟨c, -, rfl⟩ := List.mem_map.mp hr
       exact (hf c.1 c.2).1
     have he' : ∀ c φ, (f c φ).toF = g c φ := fun c φ => (hf c φ).2
     refine ⟨(chainImpl_spec conj _ hg).1, ?_⟩
-    rw [(chainImpl_spec conj _ hg).2, chainParts, joinChain]
-    simp only [h, Bool.false_eq_true, ↓reduceIte, List.foldr_map, he']
+    rw [(chainImpl_spec conj _ hg).2, chainParts]
+    simp only [h, Bool.cond_false, List.foldr_map, he']
 
 theorem goImpl_spec : ∀ (fuel : Nat) (pos : Bool) (φ : Formula),
     (goImpl fuel pos φ).Good ∧ (goImpl fuel pos φ).toF = go fuel pos φ
