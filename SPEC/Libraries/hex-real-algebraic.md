@@ -455,10 +455,12 @@ and are not obligations of this library's phases:
 2. `Interval.realOrder?` compares the closed coordinate enclosures
    `re ± radiusHi`. A strict gap decides the order; touching is inconclusive.
 3. On overlap, set `cap = separationPrec (a.p * b.p) + 1` and
-   `start = max 1 (min a.rep.square.prec b.rep.square.prec)`. The geometric
-   schedule repeatedly takes `min cap (max (start + 1) (2 * start))`, with
-   structural fuel `(cap - start).toNat + 1`. Thread both refined
-   representatives and stop at the first strict gap.
+   `start = max 1 (min a.rep.square.prec b.rep.square.prec)`. The first
+   target is `min cap (max (start + 1) (2 * start))`; each later target is
+   `Interval.nextTarget cap t a b = min cap (max (t + 1) (2 * min a.prec b.prec - 5))`
+   from the precisions the previous refinements reached, with structural fuel
+   `(cap - start).toNat + 1`. Thread both refined representatives and stop at
+   the first strict gap.
 4. Exhaustion or a failed checked refinement calls `realCompareExact` at
    `separationPrec (a.p * b.p)`. This is an exact fallback, never `.eq` for
    distinct real inputs. The product can have repeated roots; the bound used
@@ -481,14 +483,17 @@ termination argument.
 `compareRat_eq` (`HexRealAlgebraicTheory/Rational.lean`) states
 `a.compareRat q = compare a (ofRat q)`. A rational `a` compares as a rational.
 Otherwise the stored isolation is probed, then refined along a precision
-schedule capped at `separationPrec (p * lin) + 1` (at most `cap - start + 1`
-targets) until its interval excludes `q`; if the schedule ends first, it
-executes the exact comparison `compare a (ofRat q)`. It does not use the
+schedule capped at `cap = separationPrec (p * lin) + 1` (at most
+`(cap - start).toNat + 1` targets) until its interval excludes `q`; if a
+checked refinement fails or the schedule ends first, it executes the exact
+comparison `compare a (ofRat q)`. It does not use the
 number-field Sturm-count point comparison, which is future work.
 
 `QAdjoin.signApprox` in hex-number-field is the implemented fixed-field sign.
-It uses the guarded `PolyQuot.approx` evaluator at output precision
-`evalDisambiguationLimit E 1` after certified early probes; the number-field
+A rational coordinate returns the sign of its constant directly. Otherwise
+two certified early probes run first, and only if both are inconclusive does
+the guarded `PolyQuot.approx` evaluator run at output precision
+`evalDisambiguationLimit E 1`. For a real generator, the number-field
 companion proves `signApprox?_isSome` and `signApprox_eq :
 orderOfSign (signApprox f) = A(f).realCompare 0`, where `A(f)` is
 `QAdjoin.toAlgebraicNumber f`.

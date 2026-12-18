@@ -5,9 +5,7 @@ Mathlib and pinned Tau Ceti. `TarskiFoundation.lean`, `TarskiSoundness.lean`
 and `TarskiReal.lean` belong to this companion and build with its normal
 library target. The public umbrella exports the shared semantics and integer
 specialization. The existing release tool carries their Tau Ceti requirement
-and exact lock into candidate packages and downstream consumers. Integration
-in the development source does not assert availability in an existing
-published version; publication follows the maintainer’s package sync.
+and exact lock into the published package and downstream consumers.
 
 Theory companion for [hex-real-roots](https://github.com/leanprover/hex-real-roots). Proves
 **soundness** of the certified isolations (a `RealRootIsolation`

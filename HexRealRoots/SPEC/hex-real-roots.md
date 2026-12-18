@@ -116,13 +116,13 @@ layer for the integer frontend below:
   `(I.lower, I.upper)`.
 - `ZPoly.tarskiQuery_isSome`: the query returns a value exactly when `p ≠ 0`,
   `p` is squarefree over `ℝ`, and neither endpoint is a root of `p`.
-- `ZPoly.tarskiQuery_sign`: when that interval contains exactly one root `α`,
-  the value is `sign (f(α))`.
+- `ZPoly.tarskiQuery_sign`: when the query returns a value and that interval
+  contains exactly one root `α`, the value is `sign (f(α))`.
 
 The `HexQuerySemantics` adapters hold regression tests only. Phase-4 evidence
 for the query is the `ZPoly.tarskiQuery` registration `runInteger` and its
 companion stages in `hexsturm_bench`, recorded in the
-[Sturm–Tarski performance report](../../reports/hex-sturm-performance.md).
+[Sturm–Tarski performance report](https://github.com/kim-em/hex-dev/blob/main/reports/hex-sturm-performance.md).
 
 Preserve the following public integer/dyadic frontend for the
 [fixed-field sign consumer](../../HexNumberField/SPEC/hex-number-field.md#fixed-field-sign):
@@ -144,10 +144,10 @@ endpoints before the `f=0` shortcut, which then returns `some 0`. Arbitrary
 `f`, including common factors with `p`, is supported. The fixed-field wrapper
 constructs a root-free interval directly from its refined complex square;
 an arbitrary `RealRootIsolation` alone need not have root-free endpoints.
-Its count-one witness does not remove this guard. Ordinary point comparison
-continues to use the half-open derivative Sturm count and therefore handles
-a rational point exactly equal to a root without calling this query on a
-root endpoint.
+Its count-one witness does not remove this guard. Point comparison against a
+rational never calls this query on a root endpoint: the implemented
+`RealAlgebraicNumber.compareRat` refines an isolation and falls back to exact
+comparison.
 
 Compute the Sturm–Tarski variation drop for `(p, f*p')` with exact integer
 arithmetic. First reduce `f*p'` modulo `p` over `ℚ`, using positive-scaled
@@ -259,10 +259,9 @@ Keep existing derivative `sturmChain`, half-open `sturmCount`, RCF replay
 and `Polynomial ℝ` proofs intact. The shared abstract soundness theorem and
 integer specialization are owned by hex-real-roots-theory; field frontend
 correspondence is owned by hex-sturm-theory. These proved semantic modules
-are built by their normal theory companion targets and public umbrellas;
-existing published versions predate that integration. Publishing the layer requires the
-companion managed paths and Tau Ceti release pins specified by the companion
-SPEC. BKR matrices remain downstream.
+are built by their normal theory companion targets and exported by the
+published public umbrellas, with the Tau Ceti release pins specified by the
+companion SPEC. BKR matrices remain downstream.
 
 ### Literal query certificates
 
@@ -295,7 +294,7 @@ descent and a terminal nonzero constant. Common-root packages replay the gcd's
 own derivative chain. Consequently it does not check a general Tarski query.
 Its soundness theorem yields `Sturm.IsSturmChain`, whose root-flank orientation
 and constant-tail conditions cannot describe negative or zero contributions.
-The signed-remainder/Cauchy-index theorem is proved in the development adapters of
+The signed-remainder/Cauchy-index theorem is proved in
 [hex-real-roots-theory](../../HexRealRootsTheory/SPEC/hex-real-roots-theory.md#sturm-tarski-correspondence),
 including arbitrary common gcd and zero remainder; it is not a corollary
 of the root-count theorem. Keep the current RCF checker intact;
@@ -315,7 +314,7 @@ constant/zero/nonsquarefree `p`, and endpoint-root rejection. Generate expected
 signed sums from python-flint's exact selected roots and signs. Chain
 construction and endpoint evaluation are benchmarked as separate stages in
 `hexsturm_bench`; see the
-[Sturm–Tarski performance report](../../reports/hex-sturm-performance.md).
+[Sturm–Tarski performance report](https://github.com/kim-em/hex-dev/blob/main/reports/hex-sturm-performance.md).
 
 ## Sturm counts
 
@@ -788,7 +787,7 @@ The budgets are for isolation of well-separated roots, one call of
 | 50 | under 10 seconds | 1.110 s |
 | 100 | under 1 minute | 24.621 s |
 
-The [performance report](../../reports/hex-real-roots-performance.md#spec-time-budgets)
+The [performance report](https://github.com/kim-em/hex-dev/blob/main/reports/hex-real-roots-performance.md#spec-time-budgets)
 records these single-rung `runIsolateWellSep` measurements at commit
 `49cf630a3c21`; the degree-100 value is one point measurement, not a scaling
 verdict. Absolute times are observations on the measuring host. No external

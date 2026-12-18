@@ -1230,6 +1230,9 @@ Evidence: conformance uses shuffled real-root arrays, unrelated values and
 duplicates, empty and singleton arrays, and first-on-tie extrema; sort
 fixtures check permutation and ties. Benchmarks compare index reuse with the
 generic sort, measuring common-minimal-polynomial index reuse separately.
+When implemented, these operations need conformance and performance evidence
+in `HexRealAlgebraic` under the
+[number-field comparison evidence rules](../HexNumberField/SPEC/hex-number-field.md#comparison-conformance-and-phase-4-evidence).
 
 ### Real closures of ordered fields
 
@@ -1254,8 +1257,8 @@ return the specified multiplicities.
 integer Sturm chains and the implemented `ZPoly.tarskiQuery` and `IntTarskiCertificate`.
 Their abstract root-sum and replay soundness theorems are proved in the
 ordinary HexRealRootsTheory companion using the pinned Tau Ceti foundation,
-with field frontend semantics exposed by HexSturmTheory. Publication in the
-split companions remains separate. Its ordinary root counts and
+with field frontend semantics exposed by HexSturmTheory; both are published.
+Its ordinary root counts and
 `hex-rcf`'s derivative-seeded `SturmReplay` cannot certify general Tarski
 queries. Transcendental sign refinement consumes a caller-supplied approximation
 procedure. `hex-ordered-fn` owns the small exact finite-bound representation and

@@ -723,17 +723,29 @@ being compared.
 
 Rational-endpoint Sturm evaluation is future work owned by this library;
 `hex-real-roots` provides only dyadic endpoints (`sturmVarAt`,
-`ZPoly.sturmCount`). The planned helper evaluates the derivative chain of
-`hex-real-roots` at a rational point. For `q=u/v` with `v>0`, evaluate signs
-via the integer homogeneous Horner value `v^deg(s) * s(u/v)` for every chain
-entry `s`, then count nonzero sign variations. Positive denominator powers
-preserve signs, including exact zero. The prefix count is the variation
-difference at its two endpoints, with the same half-open convention as the
-dyadic count: a root at the upper endpoint is included and one at the lower
-endpoint is excluded. Its companion obligations, agreement with real
-evaluation, agreement with `sturmVarAt` at dyadic points, and the root count
-in `(lower,upper]`, are listed in the
+`ZPoly.sturmCount`). The planned helpers are
+
+```lean
+def sturmVarAtRat (chain : Array ZPoly) (x : Rat) : Nat
+def ZPoly.sturmCountRat (p : ZPoly) (lower upper : Rat) : Int
+```
+
+over the derivative chain of `hex-real-roots`. For `x=u/v` with `v>0`,
+compute the sign of each chain entry `s` by homogeneous integer Horner
+evaluation of `v^deg(s) * s(u/v)`, then count nonzero sign variations.
+Positive denominator powers preserve signs, including exact zero.
+`sturmCountRat` is the variation difference of the derivative chain at its two
+rational endpoints. It is total; its root-count theorem requires nonzero
+squarefree `p` and `lower < upper`, with the same half-open convention as the
+dyadic count: a root at `upper` is included and one at `lower` is excluded.
+The companion theorems `sturmVarAtRat_eq` (agreement with real polynomial
+evaluation), `sturmVarAtRat_dyadic` (agreement with `sturmVarAt` at
+`x.toRat`) and `sturmCountRat_eq` (the root count in `(lower,upper]`) are
+listed in the
 [number-field companion](../../HexNumberFieldTheory/SPEC/hex-number-field-theory.md#real-comparison-correspondence).
+Point comparison builds one shared chain and uses its two variation
+evaluations directly. Test non-dyadic rational endpoints, exact roots, and
+agreement with the dyadic counts.
 Dyadic points use `evalDyadic` directly. `compareDyadic` specializes `compareRat` without
 converting an arbitrary rational to an inexact dyadic. One derivative chain
 has at most `deg p + 1` entries, strict-degree pseudo-remainder descent bounds
@@ -880,8 +892,8 @@ Also require `compareTarski_eq` and `compareApprox_eq` for sign of the reduced
 difference `f-g`, equating each result with
 `f.toAlgebraicNumber.realCompare g.toAlgebraicNumber`. The right-hand
 conversions are reference semantics, not part of the executable strategies.
-Expose both strategies; select defaults only from the consumer SPEC's
-Phase-4 degree/height evidence. Reduced coordinate zero, rational constants,
+Expose both strategies; select defaults only from the Phase-4 degree/height
+evidence of [comparison conformance](#comparison-conformance-and-phase-4-evidence). Reduced coordinate zero, rational constants,
 and equal fixed-field operands require no refinement in either strategy.
 
 ### Comparison strategies (future work)
