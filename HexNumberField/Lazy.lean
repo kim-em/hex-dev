@@ -213,7 +213,8 @@ def isolateAt? (p : ZPoly) (ball : DyadicComplexBall) (prec : Int) :
 
 /-- A square-free core of positive degree has only simple roots: the decomposition's
 square-free part is square-free over `Rat[x]`. -/
-theorem _root_.Hex.ZPoly.squareFreeCore_simple (raw : ZPoly) (h : 0 < (ZPoly.squareFreeCore raw).natDegree) :
+theorem _root_.Hex.ZPoly.squareFreeCore_simple (raw : ZPoly)
+    (h : 0 < (ZPoly.squareFreeCore raw).natDegree) :
     HasOnlySimpleRoots (ZPoly.squareFreeCore raw) :=
   ZPoly.primitiveSquareFreeDecomposition_squareFreeCore raw fun h0 => by
     simp [ZPoly.squareFreeCore, h0] at h
