@@ -692,14 +692,17 @@ The foundation is imported through
 `TauCeti.Sturm.sum_sign`, `sum_sign_Ioi`, `sum_sign_Iio`, and `sum_sign_univ`
 provide the finite, right-unbounded, left-unbounded, and whole-field identities.
 They assume `[Field R] [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R]`,
-a signed remainder sequence, a Tarski seed, a nonzero head and
-nonvanishing at finite endpoints; repeated roots are allowed and the sum runs
-over distinct roots. `IsTarskiSeed` expresses
-agreement of the second chain entry with `F * P′` at roots of `P`, so initial
+a signed remainder sequence and a Tarski seed; the finite identity also needs
+nonvanishing at both endpoints, while the half-line identities use one-sided
+variations at their finite endpoint. Repeated roots are allowed and the sums
+run over distinct roots. `IsTarskiSeed` states that the negated second chain
+entry is a remainder of `F * P′` modulo `P` up to positive scaling, so initial
 reduction modulo `P` is supported. No coprimality hypothesis is imposed.
 
 Hex proves the passage from its checked positive-scaled recurrence identities
-to these hypotheses, the endpoint variation correspondence, and the zero-seed singleton-chain case. The resulting
+to these hypotheses, the endpoint variation correspondence with ordinary
+variations under finite endpoint nonvanishing, and the zero-seed
+singleton-chain case. The resulting
 shared theorem covers zero queries, nonconstant terminal gcds, constant heads,
 and infinite endpoints. Root count is its query-one specialization. Its exact
 upstream revision is recorded by the Tau Ceti dependency in the Lake manifest;
@@ -710,8 +713,8 @@ the Mathlib pin alone does not supply this foundation.
 Use `sgn : R → Int` with values `-1,0,1`, and the finite set
 `Roots(P;a,b)` of **distinct** roots (`P.roots.toFinset` filtered by strict
 endpoint inequalities). Infinite endpoint inequalities impose no bound on
-that side. Require `P≠0`, `Squarefree P`, `a<b` and nonzero evaluations of
-`P` at finite endpoints. For arbitrary `F : Polynomial R`, the
+that side. Require `P≠0`, `a<b` and nonzero evaluations of
+`P` at finite endpoints; repeated roots of `P` are allowed. For arbitrary `F : Polynomial R`, the
 checker accepts the following explicit certificate identities:
 
 ```text
@@ -734,7 +737,7 @@ All branches retain the domain guards.
 `check_signed` translates the checked recurrence and terminal identities into
 `TauCeti.Sturm.IsSignedRemainderSeq`; `check_seed` translates the initial
 identity into `TauCeti.Sturm.IsTarskiSeed`. The proved `variation_eq` takes
-these two predicates, `Squarefree P`, ordered endpoints and nonvanishing at
+these two predicates, ordered endpoints and nonvanishing at
 finite endpoints. It does not take the raw certificate identities separately.
 
 For a chain entry at a finite endpoint use its evaluation sign. At `+∞`
