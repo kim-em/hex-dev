@@ -14,6 +14,10 @@ public meta import HexRealClosureTheory.FiniteDependencies
 
 `FiniteData.Level.lower` lowers a cast only when its `NatCast` instance is the owner's own. The
 same cast through a different `NatCast` dictionary on the stored carrier stays unresolved.
+
+The canonical case runs from a module because lowering a canonical cast from an ordinary file
+exceeds two million heartbeats (https://github.com/kim-em/hex-dev/issues/11889); `LoweredCast`
+checks the rejection from an ordinary file.
 -/
 
 public section
