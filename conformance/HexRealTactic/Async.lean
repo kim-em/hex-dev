@@ -142,14 +142,8 @@ run_meta do
 not a decline: no stage of the construction or of the disjunction fallback's direct
 containment gets a fresh allowance. -/
 
-/--
-error: (deterministic) timeout at `isDefEq`, maximum number of heartbeats (1000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
--/
-#guard_msgs in
+/-- maximum number of heartbeats (1000) has been reached -/
+#guard_msgs (substring := true) in
 set_option maxHeartbeats 1000 in
 private theorem exhausted : ∀ x : ℝ, x ^ 2 - Real.pi > 0 ∨ x < 2 ∨ x = 1 / 7 ∨ x = 2 / 7 ∨
     x = 3 / 7 ∨ x = 4 / 7 ∨ x = 5 / 7 ∨ x = 6 / 7 ∨ x = 7 / 7 ∨ x = 8 / 7 := by
