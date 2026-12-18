@@ -252,3 +252,32 @@ run_meta do
   checkWithKernel r.proof
   let r ← Reify.reify! q(∀ x y : ℝ, x * y > 1 → ∃ z : ℝ, z * x = y ∧ z + x * y ≤ 2 ∧ y > 0)
   checkWithKernel r.proof
+
+/-! The zero substitution of a scope is structurally the per-atom `replaceFVars`
+of the sealed atoms, with each atom outside the scope replaced by zero, on the
+ring proofs of one batch, for scopes holding some, all and none of the atoms in one
+state. -/
+run_meta do
+  withLocalDeclD `x q(ℝ) fun x => withLocalDeclD `y q(ℝ) fun y =>
+  withLocalDeclD `z q(ℝ) fun z => do
+    let x : Q(ℝ) := x; let y : Q(ℝ) := y; let z : Q(ℝ) := z
+    let config : Reify.Config := {}
+    let inputs := #[q($x * $y - $z), q($x + 1), q($y * $z * $z), q($z - $x)]
+    let .success batch _ ← Hex.Reflect.run (Hex.Reflect.ringBatch inputs .lex config.ring) config.ring
+      | throwError "ring batch declined"
+    let atoms := batch.sealed.atoms
+    let state : Reify.State := { config, budget := .ofBudget Hex.Reflect.Budget.default }
+    let scopes := #[#[x, y], #[y], #[x, y, z], #[], #[x, y]]
+    -- One state for every scope, so that the projection cache is shared.
+    let substituted : Reify.ReifyM (Array (Array Expr)) := scopes.mapM fun scope => do
+      let (_, zeros) ← Reify.scopeProjection atoms scope
+      return batch.entries.map fun e => Reify.substitute zeros e.result.proof
+    let .ok (results, _) ← (substituted.run state).run | throwError "scope projection failed"
+    for scope in scopes, ps in results do
+      let index := Reify.indexMap scope
+      let values := atoms.map fun a => if index.contains a then a else Reify.realNat 0
+      for e in batch.entries, p' in ps do
+        unless p' == e.result.proof.replaceFVars atoms values do
+          throwError "zero substitution differs from replaceFVars under {scope}"
+      unless scope.size == atoms.size || (batch.entries.zip ps).any fun (e, p') => p' != e.result.proof do
+        throwError "no ring proof mentions an atom outside {scope}"
