@@ -21,6 +21,12 @@ private meta unsafe def checkClosed (source : Expr) (binders : Nat) : MetaM Unit
   let formula ← evalExpr (Prenex 0) q(Prenex 0) r.formula
   unless formula.toView.prefix.toArray == r.prefixMap.map (·.2) do
     throwError "executable formula and binder map disagree"
+  -- The returned executable formula is the one the reified term evaluates to.
+  let scopedV ← evalExpr (Scoped 0) q(Scoped 0) r.scopedFormula
+  if h : r.parameters.size = 0 then
+    unless (h ▸ r.scopedValue) == scopedV && (h ▸ r.formulaValue) == formula do
+      throwError "the returned executable formula differs from the reified term's value"
+  else throwError "a closed result has parameters"
   if binders == 0 then
     unless r.qfProof?.isSome do throwError "quantifier-free result missing"
   else
