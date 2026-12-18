@@ -395,8 +395,8 @@ def runVirtualSubst (stx : Syntax) (hyps : Array Expr)
   goal.withContext do
     let target ← instantiateMVars (← goal.getType)
     let (proof, _) ← Hex.VirtualSubst.Tactic.prove {} stx target hyps dropped?
-    unless ← isDefEq (← inferType proof) target do
-      throwError "virtual_subst: assembled proof has the wrong type (implementation failure)"
+    let some proof ← Hex.RealFormula.Reify.statedAs? proof target
+      | throwError "virtual_subst: assembled proof has the wrong type (implementation failure)"
     goal.assign proof
   replaceMainGoal []
 
@@ -436,8 +436,8 @@ def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
         let target ← instantiateMVars (← goal.getType)
         let hyps ← match hints with | some hs => pure hs | none => pure (← contextHyps).1
         let proof ← Hex.VirtualSubst.Tactic.provePsatz stx target hyps
-        unless ← isDefEq (← inferType proof) target do
-          throwError "psatz: assembled proof has the wrong type (implementation failure)"
+        let some proof ← Hex.RealFormula.Reify.statedAs? proof target
+          | throwError "psatz: assembled proof has the wrong type (implementation failure)"
         goal.assign proof
       replaceMainGoal []
   | .rcf =>

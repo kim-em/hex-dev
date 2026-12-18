@@ -83,18 +83,45 @@ where
   | .iff p q, acc => go neg p (go (!neg) q (go neg q (go (!neg) p acc)))
   | .both p q, acc => go neg q (go neg p acc)
 
-/-- Run `k` on a fresh real local constant named `name`. A decline whose source mentions the
-local constant names it by `name` instead, since it is reported outside the binder. -/
-private def withReal (name : Name) (k : Expr → ReifyM α) : ReifyM α := do
+/-- Run `k` on fresh real local constants named `names`. A decline whose source mentions one
+of them names it by its name instead, since it is reported outside the binders. -/
+private def withReals (names : Array Name) (k : Array Expr → ReifyM α) : ReifyM α := do
   let state ← get
-  let outcome ← liftM <| withLocalDeclD name (mkConst ``Real) fun x => do
-    match ← ((k x).run state).run with
+  let decls := names.map fun name => (name, fun _ => pure (mkConst ``Real))
+  have : Inhabited (Except Error (α × State)) := ⟨.error (.internal "no real local constant")⟩
+  let outcome ← liftM <| withLocalDeclsD decls fun xs => do
+    match ← ((k xs).run state).run with
     | .error (.unsupported source reason) =>
-        pure (Except.error (Error.unsupported (source.replaceFVar x (mkConst name)) reason))
+        pure (Except.error (Error.unsupported (source.replaceFVars xs (names.map mkConst)) reason))
     | outcome => pure outcome
   match outcome with
   | .error e => abort e
   | .ok (a, state) => set state; return a
+
+/-- The real quantifiers directly below the binder of a real quantifier, whose body is `body`:
+the run continues through `∀ x : ℝ` and `∃ x : ℝ` with closed real domains, and ends at the
+first other node. Returns the run's kinds and names, outermost first, and the body below it,
+with one loose bound variable per binder of the whole run. -/
+private def realRun (body : Expr) : MetaM (Array (Quantifier × Name) × Expr) := do
+  let mut run := #[]
+  let mut b := body
+  repeat
+    let e := b.consumeMData
+    match e.getAppFnArgs with
+    | (``Exists, #[ty, predicate]) =>
+      if ty.hasLooseBVars then break
+      unless ← isDefEq ty (mkConst ``Real) do break
+      let .lam name _ inner _ := predicate.consumeMData | break
+      run := run.push (.existsReal, name)
+      b := inner
+    | _ =>
+      let .forallE name domain inner _ := e | break
+      if domain.hasLooseBVars then break
+      if ← isProp domain then break
+      unless ← isDefEq domain (mkConst ``Real) do break
+      run := run.push (.forallReal, name)
+      b := inner
+  return (run, b)
 
 private def comparison? (e : Expr) : Option (Cmp × Expr × Expr × Expr) :=
   match e.getAppFnArgs with
@@ -144,6 +171,22 @@ through the single batch call. No local constant is reused across invocations. -
 partial def collect (source : Expr) (scope : Array Expr) (k : Tree → ReifyM α) : ReifyM α := do
   checkpoint "real formula nodes"
   let accept (tree : Tree) : ReifyM α := k tree
+  -- A run of real quantifiers is opened with one instantiation of the body below it, so the
+  -- body is not rebuilt once per binder. Each node of the run records the run's source.
+  let openRun (first : Quantifier × Name) (body : Expr) : ReifyM α := do
+    let (rest, inner) ← liftM (realRun body)
+    let run := #[first] ++ rest
+    withReals (run.map (·.2)) fun xs => do
+      let mut ids := #[]
+      for h : i in [:xs.size] do
+        ids := ids.push (← get).binders.size
+        modify fun s => { s with binders := s.binders.push xs[i] }
+        place xs[i] (scope.size + i)
+      collect (inner.instantiateRev xs) (scope ++ xs) fun p => do
+        let mut t := p
+        for ((kind, _), x, id) in (run.zip (xs.zip ids)).reverse do
+          t := .quant source kind x id t
+        accept t
   let e := source.consumeMData
   if let some (cmp, ty, a, b) := comparison? e then
     unless ← isDefEq ty (mkConst ``Real) do
@@ -175,11 +218,7 @@ partial def collect (source : Expr) (scope : Array Expr) (k : Tree → ReifyM α
       abort (.unsupported source "quantifier domain must be Real")
     let .lam name _ body _ := predicate.consumeMData
       | abort (.unsupported source "higher-order predicates are unsupported")
-    withReal name fun x => do
-      let id := (← get).binders.size
-      modify fun s => { s with binders := s.binders.push x }
-      place x scope.size
-      collect (body.instantiate1 x) (scope.push x) fun p => accept (.quant source .existsReal x id p)
+    openRun (.existsReal, name) body
   | _ =>
     match e with
     | .forallE name domain body _ =>
@@ -191,11 +230,7 @@ partial def collect (source : Expr) (scope : Array Expr) (k : Tree → ReifyM α
       else
         unless ← isDefEq domain (mkConst ``Real) do
           abort (.unsupported source "quantifier domain must be Real; dependent types are unsupported")
-        withReal name fun x => do
-          let id := (← get).binders.size
-          modify fun s => { s with binders := s.binders.push x }
-          place x scope.size
-          collect (body.instantiate1 x) (scope.push x) fun p => accept (.quant source .forallReal x id p)
+        openRun (.forallReal, name) body
     | .letE _ _ value body _ => collect (body.instantiate1 value) scope k
     | _ => abort (.unsupported source "unsupported real proposition")
 

@@ -158,10 +158,8 @@ structure ScopedResult where
   qf? : Option Expr
   /-- A proof of `Scoped.toQF? expr = some qf`, built alongside `qf?`. -/
   qfEq? : Option Expr
-  /-- The executable formula that `expr` denotes, with its scope width. It is
-  built alongside `expr` from the same parts, so consumers compute with it
-  rather than evaluating `expr`; the kernel check of every proof that mentions
-  `expr` still ties the two together. -/
+  /-- The executable formula that `expr` denotes, with its scope width, built
+  alongside `expr` from the same atom conversions and connectives. -/
   value : (k : Nat) × Scoped k
 
 /-- A proof of `stated' ↔ source`, where `stated'` is `stated` over the source's
@@ -194,10 +192,14 @@ private def instanceBridge (stated source : Expr) : ReifyM (Option Expr) := do
 
 /-- The executable polynomial of the atom `entry` in `scope`: the entry's
 converted terms over the sealed atoms, projected into the scope as
-`Poly.project` projects the quoted polynomial. -/
+`Poly.project` projects the quoted polynomial. The quoted polynomial maps the
+terms' coefficients by the provider's `ofInt`, so the provider must be the
+integer one, whose `ofInt` is `id`. -/
 private def atomPoly (batch : Reflect.RingBatch) (entry : Reflect.RingEntry)
     (scope : Array Expr) : ReifyM (Poly scope.size) := do
   let c := entry.conversion
+  unless c.provider.ofInt == mkApp (mkConst ``id [.succ .zero]) (mkConst ``Int) do
+    abort (.internal "the ring provider's coefficient map is not the identity on Int")
   let m := batch.sealed.n
   let ts : List (Mono m × Int) ← if h : c.sealed.n = m then pure (h ▸ c.terms) else
     abort (.internal "a ring entry was converted over a different sealed environment")
@@ -370,9 +372,9 @@ private def closeRun (scope : Array Expr) (run : Array (Quantifier × Expr))
       | ⟨0, _⟩ => abort (.internal "a quantified body has no binder in scope")
   return ⟨expr, proof, none, none, value⟩
 
-/-- Assemble `tree`, whose binder scope is `scope`. The traversal keeps its own
-stack, so no Lean or elaborator recursion grows with the depth of the formula;
-a run of consecutive quantifiers is closed in one step. -/
+/-- Assemble `tree`, whose binder scope is `scope`. The walk over the tree keeps
+its own stack rather than recursing into subtrees, and a run of consecutive
+quantifiers is closed in one step. -/
 def assemble (batch : Reflect.RingBatch) (scope : Array Expr) (tree : Tree) :
     ReifyM ScopedResult := do
   let mut todo : Array Step := #[.visit scope tree]

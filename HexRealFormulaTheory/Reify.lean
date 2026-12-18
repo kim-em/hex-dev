@@ -40,10 +40,11 @@ structure Result where
   sealedMap : Array Nat
   scopedFormula : Expr
   formula : Expr
-  /-- The executable formula that `scopedFormula` denotes, built alongside it.
-  Consumers compute with this value rather than evaluating `scopedFormula`; a
-  proof they build about `scopedFormula` is checked by the kernel, which ties
-  the value they computed with to the term. -/
+  /-- The executable formula that `scopedFormula` denotes, built alongside it
+  from the same atom conversions and connectives. Consumers compute with this
+  value rather than evaluating `scopedFormula`. A proof whose statement mentions
+  `scopedFormula` is checked against the term by the kernel; a verdict that is
+  reported without a proof rests on the value being built from the same parts. -/
   scopedValue : Scoped parameters.size
   /-- A function from `Fin parameters.size → ℝ` to the source proposition. -/
   source : Expr
@@ -205,7 +206,7 @@ where
       | .app f a => do
           let f ← go f offset
           let a ← go a offset
-          pure <| if let .lam _ _ b _ := f then b.instantiate1 a else mkApp f a
+          pure <| if let .lam _ _ b _ := f.consumeMData then b.instantiate1 a else mkApp f a
       | .lam _ d b _ => pure (e.updateLambdaE! (← go d offset) (← go b (offset + 1)))
       | .forallE _ d b _ => pure (e.updateForallE! (← go d offset) (← go b (offset + 1)))
       | .letE _ t v b _ =>
@@ -279,6 +280,18 @@ def unfoldLets (e : Expr) : MetaM Expr := do
     values := values.push (instantiateBeta values (elimLets (abstractIds index n v)))
     index := index.insert d.fvarId n
   return instantiateBeta values (elimLets (abstractIds index values.size e))
+
+/-- `proof` stated as `target`: as is when its type is `target`, under a type hint when its type
+is `target` with its `let`s unfolded by `unfoldLets` (both compared syntactically, so no
+unification walks a long binder prefix to reach a `let`), and otherwise as is when its type is
+definitionally equal to `target`. `none` when none of these holds. -/
+def statedAs? (proof target : Expr) : MetaM (Option Expr) := do
+  let type ← inferType proof
+  if type == target then return some proof
+  if type == (← unfoldLets target) then
+    return some (mkApp2 (mkConst ``id [.zero]) target proof)
+  if ← isDefEq type target then return some proof
+  return none
 
 /-- Reify a real proposition over the explicitly ordered real parameters.
 Selected local hypotheses become visible antecedents; no other hypothesis is used.

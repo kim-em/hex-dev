@@ -442,8 +442,8 @@ def run (stx : Syntax) (report : Bool) : TacticM Unit := withMainContext do
   let goal ← getMainGoal
   let target ← instantiateMVars (← goal.getType)
   let (proof, rep) ← prove cfg stx target hyps
-  unless ← isDefEq (← inferType proof) target do
-    throwError "virtual_subst: assembled proof has the wrong type (implementation failure)"
+  let some proof ← Reify.statedAs? proof target
+    | throwError "virtual_subst: assembled proof has the wrong type (implementation failure)"
   goal.assign proof
   replaceMainGoal []
   if report then
