@@ -361,6 +361,21 @@ def collect (conj : Bool) : Nat → List Formula → Lits → List Formula → L
   | i, φ :: cs, lits, others =>
     collect conj (i + 1) cs lits (if others.any (· == φ) then others else φ :: others)
 
+/-- `collect`, comparing children by `Formula.eqv` at bounded native stack
+(`collect_eq_collectC`). -/
+def collectC (conj : Bool) : Nat → List Formula → Lits → List Formula → Lits × List Formula
+  | _, [], lits, others => (lits, others)
+  | i, .atom p c :: cs, lits, others =>
+    collectC conj (i + 1) cs (lits.add conj i p (SignSet.ofCmp c)) others
+  | i, φ :: cs, lits, others =>
+    collectC conj (i + 1) cs lits (if others.any (Formula.eqv · φ) then others else φ :: others)
+
+@[csimp] theorem collect_eq_collectC : @collect = @collectC := by
+  funext conj i cs lits others
+  induction cs generalizing i lits others with
+  | nil => rfl
+  | cons φ cs ih => cases φ <;> simp only [collect, collectC, Formula.eqv_eq_beq, ih]
+
 /-- Conjunction or disjunction of a list, with constant folding. -/
 def join (conj : Bool) : List Formula → Formula
   | [] => if conj then .tt else .ff
@@ -733,23 +748,37 @@ theorem hashCut_eq : ∀ (k : Nat) (φ : Formula), hashCut k φ = hashFormula φ
 @[csimp] theorem hashFormula_eq_hashFormulaImpl : @hashFormula = @hashFormulaImpl := by
   funext φ; exact (hashCut_eq 64 φ).symm
 
-local instance : Hashable Formula := ⟨hashFormula⟩
+/-- A chain child compared by `Formula.eqv`, at bounded native stack, and hashed by
+`hashFormula`. -/
+structure Child where
+  f : Formula
+
+instance : BEq Child := ⟨fun a b => Formula.eqv a.f b.f⟩
+
+instance : LawfulBEq Child where
+  rfl {a} := Formula.eqv_iff.mpr rfl
+  eq_of_beq {a b} h := by
+    obtain ⟨a⟩ := a
+    obtain ⟨b⟩ := b
+    exact congrArg Child.mk (Formula.eqv_iff.mp h)
+
+instance : Hashable Child := ⟨fun a => hashFormula a.f⟩
 
 /-- `collect` on the compiled table. The children kept so far are also held in the
 hash set `seen`, so testing a child for a repeat costs one lookup rather than a scan. -/
 def collectImpl (conj : Bool) :
-    Nat → List Formula → Table → List Formula → Std.HashSet Formula → Table × List Formula
+    Nat → List Formula → Table → List Formula → Std.HashSet Child → Table × List Formula
   | _, [], m, others, _ => (m, others)
   | i, .atom p c :: cs, m, others, seen =>
     collectImpl conj (i + 1) cs (m.add conj i p (SignSet.ofCmp c)) others seen
   | i, φ :: cs, m, others, seen =>
-    if seen.contains φ then collectImpl conj (i + 1) cs m others seen
-    else collectImpl conj (i + 1) cs m (φ :: others) (seen.insert φ)
+    if seen.contains ⟨φ⟩ then collectImpl conj (i + 1) cs m others seen
+    else collectImpl conj (i + 1) cs m (φ :: others) (seen.insert ⟨φ⟩)
 
 theorem collect_eq_collectImpl (conj : Bool) (cs : List Formula) :
-    ∀ (i : Nat) (t : Lits) (m : Table) (others : List Formula) (seen : Std.HashSet Formula),
+    ∀ (i : Nat) (t : Lits) (m : Table) (others : List Formula) (seen : Std.HashSet Child),
       Lits.Sorted (t.toList []) → t.toList [] = m.entries →
-        (∀ ψ, seen.contains ψ = others.any (· == ψ)) →
+        (∀ ψ, seen.contains ⟨ψ⟩ = others.any (· == ψ)) →
         (collect conj i cs t others).1.toList [] =
             (collectImpl conj i cs m others seen).1.entries ∧
           (collect conj i cs t others).2 = (collectImpl conj i cs m others seen).2 := by
@@ -769,6 +798,7 @@ theorem collect_eq_collectImpl (conj : Bool) (cs : List Formula) :
       · exact ih _ _ _ _ _ hs h hseen
       · refine ih _ _ _ _ _ hs h fun ψ => ?_
         rw [Std.HashSet.contains_insert, hseen, List.any_cons]
+        exact congrArg (· || _) (Formula.eqv_eq_beq _ _)
 
 /-! # The kernel literal table by sorting
 

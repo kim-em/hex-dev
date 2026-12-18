@@ -1004,6 +1004,16 @@ private def deepIff (k : Nat) (b : Int) : Formula :=
   !Formula.eqv (deepIff 300000 0) (deepIff 300000 1)
 #guard Formula.nodeCount (Formula.simplify (.and (deepIff 300000 0) (deepIff 300000 0))) ==
   599997
+-- The same for repeated deep children of a chain, on both sides of the 32-child cutoff of
+-- `combine`.
+private def deepAlt (k : Nat) : Formula :=
+  (List.range k).foldl (fun φ (i : Nat) =>
+    let a : Formula := .atom [([1], 1), ([0], -(Int.ofNat i))] .gt
+    if i % 2 = 0 then .or φ a else .and φ a) (.atom [([1], 1)] .gt)
+#guard Formula.nodeCount (Simplify.combine true [deepAlt 300000, deepAlt 300000]) == 600001
+#guard Formula.nodeCount (Simplify.combine true
+    ((List.range 33).map (fun i => .atom [([1], 1), ([0], -(Int.ofNat i) - 1000000)] .gt) ++
+      [deepAlt 300000, deepAlt 300000])) == 600067
 private def sₐ : SignSet := ⟨true, false, false⟩
 #guard Simplify.byPosition [(2, p₀, sₐ), (1, p₁, sₐ), (2, p₂, sₐ), (0, p₀, sₐ)] ==
   [(0, p₀, sₐ), (1, p₁, sₐ), (2, p₀, sₐ), (2, p₂, sₐ)]
