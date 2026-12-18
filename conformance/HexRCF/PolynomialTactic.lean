@@ -280,6 +280,19 @@ run_meta do
   let choose : Q(ℝ) := q(((Nat.choose 100000 50000 : ℕ) : ℝ))
   if ← Registration.exactSyntax q((2 : ℝ) ^ (1 / $choose)) then
     throwError "an unmodelled root degree was read as exact syntax"
+  -- `√4` is a head the bit bound does not model, so `2 ^ (1 / √4)` is not exact
+  -- syntax although its value is `√2`: it stays an opaque atom, and
+  -- `2 ^ (1 / √4) - √2` is not cancelled, unlike `2 ^ (1 / 2) - √2`.
+  let p : Q(ℝ) := q((2 : ℝ) ^ (1 / Real.sqrt 4))
+  if ← Registration.exactSyntax p then
+    throwError "a root degree with an unmodelled head was read as exact syntax"
+  if (← Relations.reduce? #[] q(∀ x : ℝ, x ^ 2 + $p - Real.sqrt 2 ≥ 0)).isSome then
+    throwError "a root degree with an unmodelled head was read with a value"
+  let some (reduced, _) ← Relations.reduce? #[]
+      q(∀ x : ℝ, x ^ 2 + (2 : ℝ) ^ (1 / (2 : ℝ)) - Real.sqrt 2 ≥ 0) |
+    throwError "an exact root degree was not reduced"
+  if (reduced.find? fun e => e.isConstOf ``Real.sqrt || e.isConstOf ``Real.rpow).isSome then
+    throwError "an exact root degree was not cancelled: {reduced}"
 theorem relationHalf : ∀ x : ℝ,
     x ^ 2 + Real.pi * Real.sqrt 2 * Real.sqrt 2 / 2 - Real.pi ≥ 0 := by rcf
 theorem relationVacuous : ∀ _ : ℝ,

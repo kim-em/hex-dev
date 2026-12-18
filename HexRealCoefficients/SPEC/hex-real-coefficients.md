@@ -302,11 +302,15 @@ without the bound variable of an inner binder is collected as the polynomial
 non-algebraic terms, such as `Real.sin 1`), with closed algebraic expressions in
 the exact frontend's syntax (`Registration.exactSyntax`) as coefficients. A
 closed leaf containing a registered subject, other than the whole subject
-itself, is an opaque atom. A closed term containing a real power is an algebraic
-coefficient only when the exact frontend's value of each such base is computed
-and is nonnegative (`AlgebraicBounds.nonnegative?`, a decision aid without a
-proof); otherwise, as for `(-√2) ^ (1 / 2 : ℝ)`, or when that computation fails,
-as for the base `Real.sqrt 0`, the term is an opaque atom. Opaque atoms may
+itself, is an opaque atom. Rational recognition runs before that rule, so it
+applies only when rational recognition fails: with `4` registered, `√4` is
+collected as the rational `2`, while with `Real.pi` registered, `Real.sin Real.pi`
+is an opaque atom. A closed term containing a real power is an
+algebraic coefficient only when the exact frontend's value of each such base is
+computed and is nonnegative (`AlgebraicBounds.nonnegative?`, a decision aid
+without a proof); otherwise, as for `(-√2) ^ (1 / 2 : ℝ)`, or when that
+computation fails, as for the base `Real.sqrt 0`, the term is an opaque atom.
+Opaque atoms may
 still cancel formally. The bit guard of rational recognition applies to every
 collected subterm and is an error, not a decline; a comparison whose difference
 exceeds its tree-size guard, or whose `ring` replay would receive a synthesized
