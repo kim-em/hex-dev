@@ -1229,7 +1229,9 @@ polynomial is part of the computational cost.
 Evidence: conformance uses shuffled real-root arrays, unrelated values and
 duplicates, empty and singleton arrays, and first-on-tie extrema; sort
 fixtures check permutation and ties. Benchmarks compare index reuse with the
-generic sort, measuring common-minimal-polynomial index reuse separately.
+generic sort, measuring common-minimal-polynomial index reuse separately and
+registering the coefficient-one and coefficient-two Mignotte families as
+separate index-reuse cases.
 When implemented, these operations need conformance and performance evidence
 in `HexRealAlgebraic` under the
 [number-field comparison evidence rules](../HexNumberField/SPEC/hex-number-field.md#comparison-conformance-and-phase-4-evidence).

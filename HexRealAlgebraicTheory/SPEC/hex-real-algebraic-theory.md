@@ -54,10 +54,11 @@ correctness and axiom checks are recorded in the
 The implemented `compare_eq` and polynomial-root correspondence are proved in
 the modules named above. Array sorting, extrema, lexicographic and index
 comparison are [further work](../../SPEC/future-work.md#ordered-real-algebraic-numbers),
-and point, lazy and fixed-field correspondence, including `realCompare_eq_exact`,
-belongs to the
+and correspondence for the planned point, lazy and fixed-field strategies,
+including `realCompare_eq_exact`, belongs to the
 [number-field companion](../../HexNumberFieldTheory/SPEC/hex-number-field-theory.md#real-comparison-correspondence).
-None is part of this companion's current phase attestations. This companion
+None is part of this companion's current phase attestations; the implemented
+`RealAlgebraicNumber.compareRat_eq`, `signField_spec` and `signField_eq` are. This companion
 would transport those equations through the real subtype, retaining its
 existing `compare_eq`, order laws and executable dictionaries; no
 proof-generation API is added.
