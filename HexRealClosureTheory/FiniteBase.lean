@@ -77,7 +77,7 @@ def Base.bindAgreement (base : Base) (agreement : Expr) : MetaM Expr := do
     throwError "incomplete finite base agreement"
   if required.hasFVar || proof.hasFVar then return proof
   let _ ← auditProof proof required
-  let name := mkPrivateName (← getEnv) (← mkFreshUserName `__finiteBaseAgreement)
+  let name ← mkAuxDeclName `__finiteBaseAgreement
   let levels := collectLevelParams (collectLevelParams {} required) proof |>.params.toList
   let declaration := Declaration.thmDecl {
     name, levelParams := levels, type := required, value := proof }

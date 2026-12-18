@@ -114,7 +114,7 @@ semantic proofs instead of inserting the whole reader result repeatedly. -/
 private def retainRecord (record : Expr) : MetaM Expr := do
   let type ← inferType record
   let _ ← auditProof record type
-  let name := mkPrivateName (← getEnv) (← mkFreshUserName `__nativeRecord)
+  let name ← mkAuxDeclName `__nativeRecord
   let levels := collectLevelParams (collectLevelParams {} type) record |>.params.toList
   let declaration := Declaration.defnDecl {
     name, levelParams := levels, type, value := record,

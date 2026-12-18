@@ -151,7 +151,7 @@ def lookupSupplier (known : IO.Ref (Array KnownLookup)) (decisions : Supplier) :
   return supplied
 
 private def retainBinding (type proof : Expr) : MetaM Expr := do
-  let name := mkPrivateName (← getEnv) (← mkFreshUserName `__finiteSupportBinding)
+  let name ← mkAuxDeclName `__finiteSupportBinding
   let levels := collectLevelParams (collectLevelParams {} type) proof |>.params.toList
   let options := (← getOptions).setBool `debug.skipKernelTC false
   setEnv (← ofExceptKernelException <| (← getEnv).addDeclCore

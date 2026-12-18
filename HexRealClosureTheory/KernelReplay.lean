@@ -226,7 +226,7 @@ def registerFact (fact : Expr) : MetaM (Except Kernel.Exception Expr) := do
   let proof ← mkAppM ``And.intro #[← mkEqRefl polynomial,
     ← mkAppM ``And.intro #[← mkEqRefl claimed, ← mkAppM ``SignFact.checked #[fact]]]
   let _ ← auditProof proof type
-  let name ← mkFreshUserName `__kernelReplaySign
+  let name ← mkAuxDeclName `__kernelReplaySign
   let options := (← getOptions).setBool `debug.skipKernelTC false
   let env ← match (← getEnv).addDeclCore
       (Core.getMaxHeartbeats options).toUSize (maxRecDepth.get options).toUSize

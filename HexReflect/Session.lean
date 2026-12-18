@@ -88,7 +88,7 @@ def kernelCheck (e : Expr) : MetaM Unit := do
   let e ← mkLambdaFVars (← getLCtx).getFVars original (usedOnly := true)
   let ty ← instantiateMVars (← inferType e)
   let levelParams := (collectLevelParams (collectLevelParams {} ty) e).params.toList
-  let name ← mkFreshUserName `_hexReflectKernelCheck
+  let name ← mkAuxDeclName `_hexReflectKernelCheck
   let constant : ConstantVal := ⟨name, levelParams, ty⟩
   let decl := if ← isProp ty then
       Declaration.thmDecl ⟨constant, e, [name]⟩

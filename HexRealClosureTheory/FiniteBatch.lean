@@ -84,7 +84,7 @@ private def checkLookupChunk (lookups : Array Lookup) (accepted : Array Bool) :
   if selected.isEmpty then return #[]
   let node ← conjunction (selected.map (·.leaf.type))
   let _ ← auditProof node.proof node.type
-  let name := mkPrivateName (← getEnv) (← mkFreshUserName `__finiteLookupBatch)
+  let name ← mkAuxDeclName `__finiteLookupBatch
   let levels := collectLevelParams (collectLevelParams {} node.type) node.proof |>.params.toList
   let declaration := Declaration.thmDecl {
     name, levelParams := levels, type := node.type, value := node.proof }

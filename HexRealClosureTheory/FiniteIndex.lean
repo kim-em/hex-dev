@@ -42,7 +42,7 @@ private def retainEntry (statement proof : Expr) : MetaM Expr := do
   let proof ← instantiateMVars proof
   if statement.hasFVar || proof.hasFVar then throwError "open coefficient position"
   let _ ← auditProof proof statement
-  let name := mkPrivateName (← getEnv) (← mkFreshUserName `__coefficientEntry)
+  let name ← mkAuxDeclName `__coefficientEntry
   let parameters := collectLevelParams (collectLevelParams {} statement) proof |>.params.toList
   let options := (← getOptions).setBool `debug.skipKernelTC false
   let declaration := Declaration.thmDecl {

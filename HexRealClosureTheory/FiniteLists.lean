@@ -24,6 +24,17 @@ polynomial coefficients.
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteData
 open Lean Meta
 
+/-- Whether `name` is one `checkedData` generated: apart from macro scopes, its last
+component is `__finiteSupport`, possibly followed by the numeric suffixes
+`mkAuxDeclName` appends (`__finiteSupport_1`, `__finiteSupport_1_2`). -/
+private def supportName (name : Name) : Bool :=
+  match name.eraseMacroScopes with
+  | .str _ last =>
+    last == "__finiteSupport" ||
+      ((last.dropPrefix? "__finiteSupport_").map fun rest =>
+        !rest.isEmpty && rest.all fun c => c.isDigit || c == '_').getD false
+  | _ => false
+
 /-- Inspect the retained list structure without enumerating polynomial
 coefficients. Applied aliases are restricted to this module's checked support
 functions; other applied inventory APIs retain their existing fallback. -/
@@ -41,7 +52,7 @@ def supportHead (value : Expr) : MetaM Expr := do
       continue
     let .const name levels := value.getAppFn | return value
     if value.isApp then
-      unless isPrivateName name && (name.toString.splitOn "__finiteSupport").length > 1 do
+      unless supportName name do
         return value
     let .defnInfo info ← getConstInfo name | return value
     value := (info.value.instantiateLevelParams info.levelParams levels).beta value.getAppArgs
@@ -65,7 +76,7 @@ private def checkedData (type value : Expr) : MetaM Expr := do
   for expression in #[type, value] do
     if expression.hasFVar || expression.hasMVar || expression.hasSorry || expression.hasLooseBVars then
       throwError "support sharing requires closed complete data"
-  let name := mkPrivateName (← getEnv) (← mkFreshUserName `__finiteSupport)
+  let name ← mkAuxDeclName `__finiteSupport
   let levels := collectLevelParams (collectLevelParams {} type) value |>.params.toList
   let options := (← getOptions).setBool `debug.skipKernelTC false
   let declaration := Declaration.defnDecl {

@@ -52,7 +52,7 @@ private def retain (value : Expr) : MetaM Expr := do
   if value.isConst || value.hasFVar then return value
   let type ← inferType value
   let _ ← auditProof value type
-  let name := mkPrivateName (← getEnv) (← mkFreshUserName `__finiteWitness)
+  let name ← mkAuxDeclName `__finiteWitness
   let levels := collectLevelParams (collectLevelParams {} type) value |>.params.toList
   let declaration ← if ← isProp type then
       pure (Declaration.thmDecl { name, levelParams := levels, type, value })
