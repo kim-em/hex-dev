@@ -564,15 +564,20 @@ A third guard, *dense coefficients* (`denseName`), is checked by the `nra`
 and `cad` tactics after reification and before any search or projection.
 `Poly.coeffsIn` allocates the `degIn k p + 1` dense coefficients of a
 polynomial in one step, which neither heartbeats nor cancellation can stop,
-and an allocation past memory ends the Lean process: `∃ x y, x ^ 10 ^ 10 + y < 0`
+and an allocation past memory ends the Lean process: `∃ x y, x ^ 10000000000 + y < 0`
 would ask for 10¹⁰ + 1 slots. `denseSize φ` is the largest such array over
-the atoms and coordinates of the reified input, and the limit is
+the atoms and coordinates of the reified input, so the guard bounds the input
+atoms only; it does not count the polynomials that projection derives from
+them. The limit is
 `Hex.Reflect.denseLimit`, the heartbeat limit in Core's units
-(`maxHeartbeats * 1000`, 2·10⁸ at the default), the same guard `virtual_subst`
-applies to its `rcf` residuals. Under `maxHeartbeats 0` the limit is the
-default's, so the guard still declines. A goal past it fails with
-`dense coefficients (uninterruptible-evaluation guard) exceeded: limit L,
-requested R`, and the `rcf` front end goes on to its next method.
+(`maxHeartbeats * 1000`, 2·10⁸ at the default), the limit `virtual_subst`
+applies to the dense coefficients of its `rcf` residuals, which it counts as a
+sum over terms rather than as a largest array. Under `maxHeartbeats 0` the limit is the
+default's 2·10⁸, not unlimited, so the guard still declines. A goal past it
+fails with `dense coefficients (uninterruptible-evaluation guard) exceeded:
+limit L, requested R; ` followed by `Hex.Reflect.denseRemedy`, which says how
+to raise the limit (a larger `maxHeartbeats`, above the default 200000 when it
+is `0`), and the `rcf` front end goes on to its next method.
 
 Coverage of a level by its cells is decided on endpoint slots: the cells'
 endpoint occurrences (at most `2c` for `c` cells) are merge-sorted and

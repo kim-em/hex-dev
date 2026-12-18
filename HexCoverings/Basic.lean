@@ -162,10 +162,12 @@ def denseSize (φ : RealFormula.QF n) : Nat :=
 /-- The name of the guard on `denseSize`. -/
 def denseName : String := "dense coefficients (uninterruptible-evaluation guard)"
 
-/-- The decline when `φ`'s `denseSize` exceeds `limit`, or `none`. -/
-def denseDecline? (limit : Nat) (φ : RealFormula.QF n) : Option String :=
+/-- The decline when `φ`'s `denseSize` exceeds `limit`, ending with `remedy`, how to get past
+the limit; or `none`. -/
+def denseDecline? (limit : Nat) (remedy : String) (φ : RealFormula.QF n) : Option String :=
   let r := denseSize φ
-  if r ≤ limit then none else some s!"{denseName} exceeded: limit {limit}, requested {r}"
+  if r ≤ limit then none
+  else some s!"{denseName} exceeded: limit {limit}, requested {r}; {remedy}"
 
 /-- `List.flatMapM` in `Id` is `List.flatMap`. -/
 theorem idRun_flatMapM {α β : Type} (f : α → Id (List β)) (l : List α) :

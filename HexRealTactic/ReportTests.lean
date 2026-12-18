@@ -188,4 +188,48 @@ example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by
 set_option maxHeartbeats 2000000 in
 example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by rcf (method := .cad)
 
+/-! ## The dense-coefficients guard
+
+`nra` and `cad` decline a goal whose dense coefficients exceed `Hex.Reflect.denseLimit` before
+they search, and dispatch goes on past each decline. The guard follows `maxHeartbeats`, so the
+report keeps its remedy and does not call it a fixed limit; under `maxHeartbeats 0` the limit is
+the default's. Plain `rcf` dispatches this goal to `virtual_subst` (see #11988), so the tests
+restrict the methods. -/
+
+/--
+error: rcf: no method proved the goal.
+  nra  dense coefficients (uninterruptible-evaluation guard) exceeded: limit 200000000, requested 10000000001; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+  cad  dense coefficients (uninterruptible-evaluation guard) exceeded: limit 200000000, requested 10000000001; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+  not allowed by `methods`: univariate, psatz, virtual_subst
+-/
+#guard_msgs in
+example : ∃ x y : ℝ, x ^ 10000000000 + y < 0 := by rcf (methods := [.nra, .cad])
+
+/--
+error: rcf: no method proved the goal.
+  nra  dense coefficients (uninterruptible-evaluation guard) exceeded: limit 200000000, requested 10000000001; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+  cad  dense coefficients (uninterruptible-evaluation guard) exceeded: limit 200000000, requested 10000000001; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+  not allowed by `methods`: univariate, psatz, virtual_subst
+-/
+#guard_msgs in
+set_option maxHeartbeats 0 in
+example : ∃ x y : ℝ, x ^ 10000000000 + y < 0 := by rcf (methods := [.nra, .cad])
+
+-- A single pinned method reports the guard directly; neither goal allocates its coefficients.
+
+/--
+error: nra: dense coefficients (uninterruptible-evaluation guard) exceeded: limit 200000000, requested 10000000001; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+-/
+#guard_msgs in
+example : ∀ x y : ℝ, x ^ 10000000000 + y ^ 2 + 1 > 0 := by rcf (method := .nra)
+
+/--
+error: cad: dense coefficients (uninterruptible-evaluation guard) exceeded: limit 200000000, requested 10000000001; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+-/
+#guard_msgs in
+example : ∃ x y : ℝ, x ^ 10000000000 + y < 0 := by rcf (method := .cad)
+
+-- Below the limit the same shape is proved.
+example : ∃ x y : ℝ, x ^ 3 + y < 0 := by rcf (methods := [.nra, .cad])
+
 end Hex.RealTactic.ReportTests

@@ -298,9 +298,8 @@ def reifyQF (target : Expr) (params hyps : Array Expr) : MetaM (ReifiedQF params
   let some value := value | throwError "nra: the goal body is not quantifier-free"
   -- The search allocates `degIn k p + 1` dense coefficients in one step, which no heartbeat
   -- check interrupts.
-  if let some e :=
-      denseDecline? (Hex.Reflect.denseLimit (← readThe Core.Context).maxHeartbeats) value
-  then throwError "nra: {e}"
+  let limit := Hex.Reflect.denseLimit (← readThe Core.Context).maxHeartbeats
+  if let some e := denseDecline? limit Hex.Reflect.denseRemedy value then throwError "nra: {e}"
   return { qf, proof, valuation := r.valuation, localProof, value }
 
 /-! ## Reporting a counterexample -/

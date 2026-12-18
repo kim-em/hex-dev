@@ -348,7 +348,7 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
       unless denseCount ψ ≤ guard do
         return decline
           m!"dense residual coefficients (uninterruptible-evaluation guard) exceeded: \
-            limit {guard}, requested {denseCount ψ}"
+            limit {guard}, requested {denseCount ψ}; {Hex.Reflect.denseRemedy}"
       let some u := RealFormula.Kernel.Body.decode 1 ψ
         | return decline m!"the residual matrix is malformed"
       let s := RCF.sentence q u
