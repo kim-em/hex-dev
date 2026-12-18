@@ -69,7 +69,7 @@ so a pre-check that runs to completion returns the kernel replay's verdict; a ti
 stop it first (on heartbeats or cancellation in the tactic). -/
 
 /-- `mcProjectionOf`, by `Hex.CAD.Cert.mcProjectionM`. -/
-def mcProjectionOfM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List KPoly)
+def mcProjectionOfM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k : Nat) (fam : List KPoly)
     (F : List Nat) (rc : Hex.CAD.Cert.ResCerts) : m (Option (List KPoly)) :=
   match F with
   | [q] => match fam[q]? with
@@ -81,7 +81,7 @@ def mcProjectionOfM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam
   | _ => pure (some [])
 
 /-- `mcProjectionsM` after the projections `acc`, as a tail-recursive loop. -/
-def mcProjectionsM.go {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List KPoly) :
+def mcProjectionsM.go {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k : Nat) (fam : List KPoly) :
     List (List Nat) → List Hex.CAD.Cert.ResCerts → Array (List KPoly) →
       m (Option (List (List KPoly)))
   | [], _, acc => pure (some acc.toList)
@@ -92,19 +92,19 @@ def mcProjectionsM.go {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (f
 
 /-- `mcProjections`, running `tick` before each required family and through its projection
 (`mcProjectionOfM`). -/
-def mcProjectionsM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List KPoly)
+def mcProjectionsM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k : Nat) (fam : List KPoly)
     (fams : List (List Nat)) (certs : List Hex.CAD.Cert.ResCerts) :
     m (Option (List (List KPoly))) :=
   mcProjectionsM.go tick k fam fams certs #[]
 
 /-- `requiredMcProjection`, by `mcProjectionsM`. -/
-def requiredMcProjectionM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat)
+def requiredMcProjectionM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k : Nat)
     (fam : List KPoly) (fams : List (List Nat)) (certs : List Hex.CAD.Cert.ResCerts := []) :
     m (Option (List KPoly)) := do
   return (← mcProjectionsM tick k fam fams certs).map fun qss => eraseDupsOn id qss.flatten
 
 /-- `projOK`, running `tick` through the required projection and before each product check. -/
-def projOKM {m : Type → Type} [Monad m] (tick : m Unit) (op : Operator) (path : Path) (k : Nat)
+def projOKM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (op : Operator) (path : Path) (k : Nat)
     (fam : List KPoly) (fams : List (List Nat)) (req : List Prod)
     (certs : List Hex.CAD.Cert.ResCerts := []) : m Bool := do
   let qs ← match op with
@@ -134,7 +134,7 @@ where
 
 mutual
 /-- `checkNode`, running `tick` at every node and through `checkCoverM`. -/
-def checkNodeM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (φ : Kernel.Body)
+def checkNodeM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (n : Nat) (φ : Kernel.Body)
     (op : Operator) : Nat → Path → Nat → List KPoly → List Bound → List (Bound × Counts) →
     Node → m Bool
   | 0, _, _, _, _, _, _ => pure false
@@ -158,7 +158,7 @@ def checkNodeM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (φ : Ker
 
 /-- `checkCover`, running `tick` at every cover and chain point and through `projOKM` and
 `checkNodeM`. -/
-def checkCoverM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (φ : Kernel.Body)
+def checkCoverM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (n : Nat) (φ : Kernel.Body)
     (op : Operator) : Nat → Path → Nat → Cover → m Bool
   | 0, _, _, _ => pure false
   | fuel + 1, path, k, .mk fam req chain children assign certs => do
@@ -180,7 +180,7 @@ def checkCoverM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (φ : Ke
 end
 
 /-- `checkRefutationWith`, running `tick` through the replay (`checkCoverM`). -/
-def checkRefutationWithM {m : Type → Type} [Monad m] (tick : m Unit) (op : Operator) (n : Nat)
+def checkRefutationWithM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (op : Operator) (n : Nat)
     (φ : Kernel.Body) (cert : RefutationCert) : m Bool := do
   if !decide (φ.Valid n) then return false
   if n == 0 then
@@ -351,7 +351,7 @@ info: 'Hex.Coverings.Covering.checkRefutationWithM_id' depends on axioms: [prope
 /-- Export a covering over the prefix `s` with the projection of `op`, running `tick` before
 each chain point, child, atom and required family. The error says why export failed, naming
 the export limit when one was hit. -/
-def exportCoverM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (atoms : List (Poly n))
+def exportCoverM {m : Type → Type} [Monad m] [MonadCharge m] [Factorizer m] (tick : m Unit) (atoms : List (Poly n))
     (budget : Budget) (op : Operator := .collins) : Nat → Array RAN → List (LevelInfo n) →
     List (Tree n) → ExceptT String m Cover
   | 0, _, _, _ => throw "internal error: export fuel exhausted"
@@ -445,7 +445,7 @@ def exportCoverM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (a
 
 /-- Export a refutation certificate from a covering of `x₀` with the projection of `op`,
 running `tick` through the export (`exportCoverM`). -/
-def refutationM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (φ : QF n) (cover : List (Tree n))
+def refutationM {m : Type → Type} [Monad m] [MonadCharge m] [Factorizer m] (tick : m Unit) (φ : QF n) (cover : List (Tree n))
     (budget : Budget := {}) (op : Operator := .collins) : ExceptT String m RefutationCert :=
   if n = 0 then pure (.mk [] [] [] [] [0])
   else exportCoverM tick (qfAtoms φ) budget op (n + 1) #[] [] cover
@@ -493,7 +493,7 @@ whose point is not `Kron.pointFor`'s (`Cover.canonicalM`) is declined (`Hex.CAD.
 before it is checked, so that a wide point is never evaluated; a McCallum certificate declined so
 is not retried with Collins'. When Collins' certificate fails, the decline also says why
 McCallum's was not used (`fallbackReason`). -/
-def refutationAutoM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (φ : QF n)
+def refutationAutoM {m : Type → Type} [Monad m] [MonadCharge m] [Factorizer m] (tick : m Unit) (φ : QF n)
     (cover : List (Tree n)) (budget : Budget := {}) :
     m (Except String (Operator × RefutationCert)) := do
   let declined := s!"exported refutation declined: {Hex.CAD.Cert.nonCanonical}"

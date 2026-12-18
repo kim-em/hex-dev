@@ -407,7 +407,7 @@ at an integer point or packed, and `none` when neither is accepted, where `Chain
 compute the resultant without a certificate (`laplaceM`). Unlike `Chain.certify`, it never
 computes that fallback resultant. Runs `tick` through Brown's sequence of the certificate
 (`Chain.produceM`) and before and through each check (`Chain.checkForM`). -/
-def witnessM {m : Type → Type} [Monad m] (tick : m Unit) {k : Nat} (f g : DensePoly (Poly k)) :
+def witnessM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) {k : Nat} (f g : DensePoly (Poly k)) :
     m (Option (Option Chain.Witness)) := do
   let cf := Chain.coeffLists f
   let cg := Chain.coeffLists g
@@ -437,7 +437,7 @@ certificate expands a large Laplace determinant. The checker itself does not bou
 Laplace fallback for a certificate with missing or rejected witnesses. Runs `tick` before each
 resultant's witness, through its Brown's sequence and checks (`witnessM`) and through the
 primitivity certificates (`Hex.CAD.Cert.primCertsM`). -/
-def mcCertsM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (family : List KPoly) :
+def mcCertsM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k : Nat) (family : List KPoly) :
     m (Option Hex.CAD.Cert.ResCerts) := do
   let cs := Hex.CAD.Cert.members k family
   let mut args : Array (Option Chain.Witness) := #[]
@@ -456,7 +456,7 @@ def mcCertsM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (family : L
 
 /-- Chain certificates for McCallum's projection of a required family `[q]` or `[q, d]`
 (`mcCertsM`), as `mcProjectionOf` reads them, or `none` when a large resultant has none. -/
-def famCertsM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List KPoly) :
+def famCertsM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k : Nat) (fam : List KPoly) :
     List Nat → m (Option Hex.CAD.Cert.ResCerts)
   | [q] => match fam[q]? with
     | some f => mcCertsM tick k [f]

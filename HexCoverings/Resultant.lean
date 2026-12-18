@@ -62,7 +62,7 @@ leading coefficient when an input is a nonzero constant (`Poly.topPsc`) and the 
 a zero input; otherwise computed by Brown's subresultant sequence after one `tick`, ticking
 inside it before each step, coefficient product and exact division other than sign changes
 (`Poly.resultantM`). -/
-def laplaceM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly k)) : m KPoly :=
+def laplaceM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (f g : DensePoly (Poly k)) : m KPoly :=
   return MvPoly.Kernel.toList (← Poly.pscM tick f g 0)
 
 /-- Equality of lists of kernel lists. -/
@@ -202,7 +202,7 @@ def resultant (k : Nat) (w : Option Witness) (f g : List KPoly) : KPoly :=
 /-- `resultant` in a monad, running `tick` before the resultant, through the witness's check
 (`checkForM`) and as `laplaceM` in its fallback (Brown's sequence, ticked inside, when it runs).
 With `tick = pure ()` in `Id` it is `resultant` (`resultantM_id`). -/
-def resultantM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (w : Option Witness)
+def resultantM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k : Nat) (w : Option Witness)
     (f g : List KPoly) : m KPoly := do
   tick
   match linearRes k f g with
@@ -251,7 +251,7 @@ bounds). The certificate is checked at its point when `preferPoint` says so, and
 monomials otherwise or if the point rejects it. Runs `tick` first, through Brown's sequence of
 the certificate (`produceM`), before and through each check (`checkForM`), and as `laplaceM` in
 the fallback, through its own Brown's sequence. -/
-def certifyM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly k)) :
+def certifyM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (f g : DensePoly (Poly k)) :
     m (Option Witness × KPoly) := do
   tick
   let cf := coeffLists f

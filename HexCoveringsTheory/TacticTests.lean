@@ -421,3 +421,53 @@ example : ∀ x y : ℝ, x ^ 1999999 + y ^ 2 + 1 > 0 := by nra
 
 -- The same shape below the limit runs.
 example : ∃ x y : ℝ, x ^ 3 + y < 0 := by nra
+
+/-! The resultant of the projection charges its big-integer work: with 4000-bit
+coefficients the charged run through the tactics' tick costs about 27000 raw
+heartbeats, the same run with the uncharged fallback instance about 4000. -/
+
+/-- Run `x` with a fresh budget of `n` heartbeats (in thousands), as `maxHeartbeats n` would
+give a tactic. -/
+meta def withBudget {α : Type} (n : Nat) (x : Lean.Meta.MetaM α) : Lean.Meta.MetaM α := do
+  let h ← IO.getNumHeartbeats
+  withTheReader Lean.Core.Context
+    (fun c => { c with maxHeartbeats := n * 1000, initHeartbeats := h }) x
+
+/-- The resultant in `x₀` of two bivariate polynomials with 4000-bit coefficients, through
+`Hex.Coverings.Poly.resultantM` with the tactics' tick and a budget of `n` thousand heartbeats;
+with `forced` the uncharged fallback `Hex.instChargeNone` is used instead of the instance the
+tick's monad provides. -/
+meta def bigResultant (forced : Bool) (n : Nat) : Lean.Meta.MetaM Nat := do
+  let x : Hex.RealFormula.Poly 2 := Hex.MvPoly.X 0
+  let y : Hex.RealFormula.Poly 2 := Hex.MvPoly.X 1
+  let c : Int → Hex.RealFormula.Poly 2 := Hex.MvPoly.C
+  let b : Int := 2 ^ 4000 + 12345
+  let f := x * x * x * x * x + c b * x * x * y + c (b + 7) * y * y * x + c 3 * y + c (5 * b)
+  let g := x * x * x * x + c (b - 11) * x * y * y + c 2 * x * y + c (b + 1)
+  let f' := Hex.Coverings.Poly.toDense 0 f
+  let g' := Hex.Coverings.Poly.toDense 0 g
+  withBudget n do
+    let tick ← Hex.RealFormula.Reify.tickEIO "nra"
+    let r : Hex.RealFormula.Poly 2 ← if forced then
+        letI : Hex.MonadCharge (EIO Lean.Exception) := Hex.instChargeNone
+        (Hex.Coverings.Poly.resultantM tick f' g' : EIO Lean.Exception _)
+      else (Hex.Coverings.Poly.resultantM tick f' g' : EIO Lean.Exception _)
+    return r.terms.size
+
+/--
+error: (deterministic) timeout at `nra`, maximum number of heartbeats (10) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs in
+run_meta discard (bigResultant false 10)
+
+/-- info: 12 -/
+#guard_msgs in
+run_meta Lean.logInfo m!"{← bigResultant true 10}"
+
+/-- info: 12 -/
+#guard_msgs in
+run_meta Lean.logInfo m!"{← bigResultant false 60}"
