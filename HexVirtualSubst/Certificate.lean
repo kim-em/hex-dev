@@ -1184,7 +1184,7 @@ def checkElimImpl (q : Quantifier) (n : Nat) (φ : Formula) (p : Proposal)
     | .success χ =>
       match applyTrace budget p.trace χ with
       | some χ =>
-        p.output == χ ||
+        Formula.eqv p.output χ ||
           signEquiv (Formula.normalizeAtoms χ) (Formula.normalizeAtoms p.output) maxRows
       | none => false
     | .declined _ => false
@@ -1193,6 +1193,7 @@ def checkElimImpl (q : Quantifier) (n : Nat) (φ : Formula) (p : Proposal)
   funext q n φ p budget maxRows
   unfold checkElim checkElimImpl Proposal.admissible
   rw [lengthLe_eq]
+  simp only [Formula.eqv_eq_beq]
   split
   · split
     · rfl
@@ -1446,7 +1447,7 @@ def checkElimM {m : Type → Type} [Monad m] (tick : m Unit) (q : Quantifier) (n
     | .success χ =>
       match applyTrace budget p.trace χ with
       | some χ =>
-        if p.output == χ then pure true
+        if Formula.eqv p.output χ then pure true
         else signEquivM tick (Formula.normalizeAtoms χ) (Formula.normalizeAtoms p.output) maxRows
       | none => pure false
     | .declined _ => pure false

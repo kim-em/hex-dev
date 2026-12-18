@@ -521,7 +521,18 @@ structure Key where
   h : UInt64
   f : Formula
   n : Nat
-  deriving BEq, ReflBEq, LawfulBEq
+
+/-- Keys are compared by hash, node count and then `Formula.eqv`, at bounded native stack. -/
+instance : BEq Key := ⟨fun a b => a.h == b.h && a.n == b.n && Formula.eqv a.f b.f⟩
+
+instance : LawfulBEq Key where
+  rfl {a} := by simp [BEq.beq, Formula.eqv_iff]
+  eq_of_beq {a b} h := by
+    obtain ⟨ha, fa, na⟩ := a
+    obtain ⟨hb, fb, nb⟩ := b
+    simp only [BEq.beq, Bool.and_eq_true, Formula.eqv_iff] at h
+    obtain ⟨⟨hh, hn⟩, hf⟩ := h
+    simp_all
 
 instance : Hashable Key := ⟨Key.h⟩
 
@@ -810,7 +821,7 @@ def Res.keyOf : Res → Key
 def pickRes (r : Res) : Res :=
   if expandable r.toF then
     let w := pick r.toF
-    if w == r.toF then r else .done (key w)
+    if Formula.eqv w r.toF then r else .done (key w)
   else r
 
 /-- `iffClose` on results. A biconditional of two results is hashed and counted from their
@@ -1480,7 +1491,7 @@ theorem pickRes_spec {r : Res} (hr : r.Good) : (pickRes r).Good ∧ (pickRes r).
   split
   · simp only
     split
-    · rename_i h; exact ⟨hr, (eq_of_beq h).symm⟩
+    · rename_i h; exact ⟨hr, (Formula.eqv_iff.mp h).symm⟩
     · exact ⟨fun _ => rfl, rfl⟩
   · rename_i h
     refine ⟨hr, ?_⟩

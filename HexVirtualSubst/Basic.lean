@@ -1528,6 +1528,58 @@ theorem cmpCut_eq (k : Nat) : ∀ (φ ψ : Formula), cmpCut k φ ψ = cmp φ ψ 
 @[csimp] theorem cmp_eq_cmpImpl : @cmp = @cmpImpl := by
   funext φ ψ; exact (cmpCut_eq 64 φ ψ).symm
 
+/-- Equality of the two formulas of each pair of `l`, with the pending pairs held on the list,
+so that compiled code runs at constant native stack (`eqvGo_cons`). -/
+def eqvGo : List (Formula × Formula) → Bool
+  | [] => true
+  | (.atom p c, .atom q d) :: rest => (decide (p = q) && decide (c = d)) && eqvGo rest
+  | (.tt, .tt) :: rest | (.ff, .ff) :: rest => eqvGo rest
+  | (.not p, .not q) :: rest => eqvGo ((p, q) :: rest)
+  | (.and p q, .and r s) :: rest => eqvGo ((p, r) :: (q, s) :: rest)
+  | (.or p q, .or r s) :: rest => eqvGo ((p, r) :: (q, s) :: rest)
+  | (.iff p q, .iff r s) :: rest => eqvGo ((p, r) :: (q, s) :: rest)
+  | _ :: _ => false
+termination_by l => (l.map fun x => sizeOf x.1).sum
+decreasing_by
+  all_goals (simp_wf; (try simp only [List.map_cons, List.sum_cons]))
+  all_goals omega
+
+theorem eqvGo_cons (φ : Formula) :
+    ∀ (ψ : Formula) (rest : List (Formula × Formula)),
+      eqvGo ((φ, ψ) :: rest) = (decide (φ = ψ) && eqvGo rest) := by
+  induction φ with
+  | atom p c => intro ψ rest; cases ψ <;> simp [eqvGo, Bool.and_assoc]
+  | tt | ff => intro ψ rest; cases ψ <;> simp [eqvGo]
+  | not p ih => intro ψ rest; cases ψ <;> simp [eqvGo, ih]
+  | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq =>
+    intro ψ rest; cases ψ <;> simp [eqvGo, ihp, ihq, Bool.and_assoc]
+
+/-- `eqv`, recursing natively to depth `k` and comparing the subformulas below it with
+`eqvGo` (`eqvCut_eq`). -/
+def eqvCut : Nat → @& Formula → @& Formula → Bool
+  | 0, φ, ψ => eqvGo [(φ, ψ)]
+  | _ + 1, .atom p c, .atom q d => decide (p = q) && decide (c = d)
+  | _ + 1, .tt, .tt | _ + 1, .ff, .ff => true
+  | k + 1, .not p, .not q => eqvCut k p q
+  | k + 1, .and p q, .and r s | k + 1, .or p q, .or r s | k + 1, .iff p q, .iff r s =>
+    eqvCut k p r && eqvCut k q s
+  | _ + 1, _, _ => false
+
+theorem eqvCut_eq (k : Nat) : ∀ (φ ψ : Formula), eqvCut k φ ψ = decide (φ = ψ) := by
+  induction k with
+  | zero => intro φ ψ; rw [eqvCut, eqvGo_cons, eqvGo, Bool.and_true]
+  | succ k ih => intro φ ψ; cases φ <;> cases ψ <;> simp [eqvCut, ih]
+
+/-- Equality of formulas at bounded native stack, unlike the derived `BEq`, which recurses
+natively along both formulas. -/
+def eqv (φ ψ : Formula) : Bool := eqvCut 64 φ ψ
+
+theorem eqv_iff {φ ψ : Formula} : eqv φ ψ = true ↔ φ = ψ := by
+  rw [eqv, eqvCut_eq, decide_eq_true_iff]
+
+theorem eqv_eq_beq (φ ψ : Formula) : eqv φ ψ = (φ == ψ) := by
+  rw [Bool.eq_iff_iff, eqv_iff, beq_iff_eq]
+
 /-- Remove repeated formulas, keeping last occurrences in their order, in `O(m log m)`
 comparisons: a stable sort by `cmp`, the first entry of each run of equal formulas, and a
 sort back by position. `cmp` is a lexicographic total order whose `.eq` is equality, so
