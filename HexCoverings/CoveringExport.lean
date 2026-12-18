@@ -351,7 +351,7 @@ info: 'Hex.Coverings.Covering.checkRefutationWithM_id' depends on axioms: [prope
 /-- Export a covering over the prefix `s` with the projection of `op`, running `tick` before
 each chain point, child, atom and required family. The error says why export failed, naming
 the export limit when one was hit. -/
-def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Poly n))
+def exportCoverM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (atoms : List (Poly n))
     (budget : Budget) (op : Operator := .collins) : Nat → Array RAN → List (LevelInfo n) →
     List (Tree n) → ExceptT String m Cover
   | 0, _, _, _ => throw "internal error: export fuel exhausted"
@@ -397,7 +397,7 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
           tick
           -- Factor `a` only once its level qualifies, as the short-circuit `&&` did.
           if Poly.level a ≤ k + 1 then
-            if (← (Poly.factorsM tick a : m _)).all just.contains then
+            if (← (Factorizer.factors tick a : m _)).all just.contains then
               let f := MvPoly.Kernel.toList a
               let sign ← need (signWitness point.sample f)
                 "internal error: no sign witness for an atom"
@@ -443,7 +443,7 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
 
 /-- Export a refutation certificate from a covering of `x₀` with the projection of `op`,
 running `tick` through the export (`exportCoverM`). -/
-def refutationM {m : Type → Type} [Monad m] (tick : m Unit) (φ : QF n) (cover : List (Tree n))
+def refutationM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (φ : QF n) (cover : List (Tree n))
     (budget : Budget := {}) (op : Operator := .collins) : ExceptT String m RefutationCert :=
   if n = 0 then pure (.mk [] [] [] [] [0])
   else exportCoverM tick (qfAtoms φ) budget op (n + 1) #[] [] cover
@@ -475,7 +475,7 @@ whose point is not `Kron.pointFor`'s (`Cover.canonical`) is declined (`Hex.CAD.C
 before it is checked, so that a wide point is never evaluated; a McCallum certificate declined so
 is not retried with Collins'. When Collins' certificate fails, the decline also says why
 McCallum's was not used (`fallbackReason`). -/
-def refutationAutoM {m : Type → Type} [Monad m] (tick : m Unit) (φ : QF n)
+def refutationAutoM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (φ : QF n)
     (cover : List (Tree n)) (budget : Budget := {}) :
     m (Except String (Operator × RefutationCert)) := do
   let declined := s!"exported refutation declined: {Hex.CAD.Cert.nonCanonical}"

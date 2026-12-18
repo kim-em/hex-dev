@@ -188,8 +188,8 @@ inductive Prepared (n : Nat) where
 
 /-- Precompute levels and factors of every atom, running `tick` before each
 factorization. -/
-def prepareM {m : Type → Type} [Monad m] (tick : m Unit) : QF n → m (Prepared n)
-  | .atom a => do tick; pure (.atom a.p a.cmp (Poly.level a.p) (← Poly.factorsM tick a.p))
+def prepareM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) : QF n → m (Prepared n)
+  | .atom a => do tick; pure (.atom a.p a.cmp (Poly.level a.p) (← Factorizer.factors tick a.p))
   | .tt => pure .tt | .ff => pure .ff
   | .not p => do return .not (← prepareM tick p)
   | .and p q => do return .and (← prepareM tick p) (← prepareM tick q)
@@ -595,7 +595,7 @@ after at most that many samples.
 At a prefix of length `k` the fuel is `n + 1 - k`. A recursive call is made
 only when the extended prefix is shorter than `n`, so every call has fuel at
 least two and the search entered with `n + 1` never reaches `0`. -/
-def cover {m : Type → Type} [Monad m] (tick : m Unit) (φ : Prepared n) (atoms : List (Conjunct n))
+def cover {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (φ : Prepared n) (atoms : List (Conjunct n))
     (budget : Budget) : Nat → Array RAN → StateT Stats (StateT (FactorCache n) m) (SearchOutcome n)
   | 0, _ => return .unknown "internal error: covering search below a full sample"
   | fuel + 1, s => do
@@ -654,7 +654,7 @@ def cover {m : Type → Type} [Monad m] (tick : m Unit) (φ : Prepared n) (atoms
 /-- Decide satisfiability of `φ` over `ℝⁿ` by covering search, running `tick`
 through the search (see `cover`) and returning the search statistics alongside
 the outcome. -/
-def searchWithStatsM {m : Type → Type} [Monad m] (tick : m Unit) (φ : QF n) (budget : Budget := {}) :
+def searchWithStatsM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (φ : QF n) (budget : Budget := {}) :
     m (SearchOutcome n × Stats) := do
   let ψ := φ.nnf
   let prep ← prepareM tick ψ
