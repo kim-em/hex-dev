@@ -94,6 +94,11 @@ where
   coefficients below `2 ^ b` is below `2 ^ (b + ⌈log2 t⌉)`. -/
   growth (t : Nat) : Nat := if t ≤ 1 then 0 else Nat.log2 (t - 1) + 1
 
+/-- The first component of `sizeBound`: the number of monomials produced by
+expansion, saturating at `cap`. Unused; scheduled for removal. -/
+@[deprecated "unused; use `(sizeBound cap e).1`" (since := "2026-12-18")]
+def termBound (cap : Nat) (e : RingExpr) : Nat := (sizeBound cap e).1
+
 /-- The bit size of any coefficient produced by expansion is at most
 `coeffBitBound cap e` whenever that value is below `cap`; the result saturates,
 so it is `min cap bound` for the structural bound `bound`. -/
@@ -575,5 +580,14 @@ def ofIntTerms {n : Nat} {C : Type} [Zero C] [Add C] [BEq C] [LawfulBEq C]
     {cmp : Mono n → Mono n → Ordering} [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
     (ofInt : Int → C) (ts : List (Mono n × Int)) : MvPoly n C cmp :=
   MvPoly.ofTerms (ts.map fun t => (t.1, ofInt t.2))
+
+/-- Direct conversion of reflected syntax to a polynomial over a sealed
+environment of size `n`. Use `convertTerms?` followed by `ofIntTerms`. -/
+@[deprecated "unused; use `convertTerms?` then `ofIntTerms`" (since := "2026-12-18")]
+def convert? {C : Type} [Zero C] [Add C] [BEq C] [LawfulBEq C]
+    (n : Nat) (char? : Option Nat) (cmp : Mono n → Mono n → Ordering)
+    [Std.TransCmp cmp] [Std.LawfulEqCmp cmp]
+    (ofInt : Int → C) (e : RingExpr) : Option (MvPoly n C cmp) :=
+  (convertTerms? n char? e).map (ofIntTerms ofInt)
 
 end Hex.Reflect
