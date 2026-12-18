@@ -102,22 +102,24 @@ def substitute (zeros : Std.HashMap FVarId Expr) (e : Expr) : Expr :=
 
 /-- The valuation of `scope`, built once per scope by extending the valuation of its longest
 prefix already built, so the valuations of a chain of scopes share their common prefix and each
-scope adds one `append`. It is syntactically `valuation scope`. -/
+scope adds one `append`. It is syntactically `valuation scope`. Like every cache keyed by
+`scopeKey`, this relies on scopes extending by pushing fresh binders, so that a prefix's size and
+last coordinate determine it. The cache is taken out of the state while it is extended, so that
+it is updated in place. -/
 def scopeValuation (scope : Array Expr) : ReifyM Expr := do
-  let valuations := (← get).valuations
   let key (k : Nat) : ScopeKey := (k, if k = 0 then none else scope[k - 1]?.map (·.fvarId!))
+  if let some ρ := (← get).valuations[key scope.size]? then return ρ
+  let mut valuations ← modifyGet fun s => (s.valuations, { s with valuations := {} })
   let mut k := scope.size
-  let mut base := emptyValuation
+  let mut ρ := emptyValuation
   repeat
-    if let some ρ := valuations[key k]? then base := ρ; break
     if k = 0 then break
     k := k - 1
-  let mut ρ := base
-  let mut built := valuations
+    if let some base := valuations[key k]? then ρ := base; break
   for h : i in [k:scope.size] do
     ρ := appendAt i ρ scope[i]
-    built := built.insert (key (i + 1)) ρ
-  modify fun s => { s with valuations := built }
+    valuations := valuations.insert (key (i + 1)) ρ
+  modify fun s => { s with valuations }
   return ρ
 
 /-- The projection of the sealed `atoms` into `scope`, and the zero
