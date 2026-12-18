@@ -124,7 +124,8 @@ endpoints are finite. Nonzero constants are squarefree. Establish the domain
 before shortcuts for constants, `f=0`, or a zero initial remainder. In
 particular, reject nonsquarefree `p`; do not silently replace it by its
 squarefree part or count multiplicities. A caller may explicitly perform
-squarefree decomposition in its owning library.
+squarefree decomposition in its owning library. The root-sum operations below
+drop the squarefree requirement for callers that need only the signed sum.
 
 The required public operations use the same shared arithmetic kernel:
 
@@ -142,6 +143,7 @@ The required public operations use the same shared arithmetic kernel:
 | `certifyPrepared context domain f` | Retain the literal query certificate while reusing the prepared squarefree chain and binding the supplied context. |
 | `certifyCountPrepared context domain` | Produce the query-one certificate with the stored chain, fresh endpoint signs and exact context bindings. It equals the ordinary prepared certificate for `1`; old interval counts or endpoint evidence are not reused. |
 | `check` | Check a supplied finite certificate; return `Bool`, false on malformed or incorrect data. |
+| `queryRootSum p f a b`, `certifyRootSum`, `checkRootSum` | The same signed sum on `QueryDomain p a b`: `P ≠ 0`, `a < b` and nonvanishing at finite endpoints, with no squarefree requirement; the sum runs over distinct roots. The certificate format is shared; `certifyRootSum` stores the placeholder squarefree chain, which `check` rejects. `check` is `checkRootSum` together with the separate squarefree witness. |
 
 The reduced value APIs reuse `DensePoly` remainder-only division and the shared
 Tarski producer. They avoid retaining the original high-degree quotient as

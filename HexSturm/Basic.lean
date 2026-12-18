@@ -361,6 +361,36 @@ theorem checkCached_eq {Ctx : Type v} [DecidableEq Ctx] (sign : E → Int) (cont
     checkCached sign context p f a b value cache cert = check sign context p f a b value cert :=
   TarskiCertificate.checkCached_eq sign (EndpointSigns.ofSign sign) context p f a b value cache cert
 
+/-- The signed root sum over a nonzero head with ordered, root-free finite
+endpoints. The head need not be squarefree. -/
+@[expose] def queryRootSum [Neg E] [Inv E] (sign : E → Int) (p f : DensePoly E)
+    (a b : Endpoint E) : Option Int :=
+  TarskiCertificate.queryRootSum sign (EndpointSigns.ofSign sign) (normalize sign) p f a b
+
+/-- Produce a root-sum certificate; its squarefree chain is the rejected placeholder. -/
+@[expose] def certifyRootSum [Neg E] [Inv E] {Ctx : Type v} (sign : E → Int) (context : Ctx)
+    (p f : DensePoly E) (a b : Endpoint E) : Option (TarskiCertificate E E Ctx) :=
+  TarskiCertificate.certifyRootSum sign (EndpointSigns.ofSign sign) (normalize sign) context p f a b
+
+/-- Check a root-sum certificate without reading its squarefree chain. -/
+@[expose] def checkRootSum {Ctx : Type v} [DecidableEq Ctx] (sign : E → Int) (context : Ctx)
+    (p f : DensePoly E) (a b : Endpoint E) (value : Int) (cert : TarskiCertificate E E Ctx) : Bool :=
+  TarskiCertificate.checkRootSum sign (EndpointSigns.ofSign sign) context p f a b value cert
+
+theorem certifyRootSum_value [Neg E] [Inv E] {Ctx : Type v} (sign : E → Int) (context : Ctx)
+    (p f : DensePoly E) (a b : Endpoint E) :
+    (certifyRootSum sign context p f a b).map TarskiCertificate.value = queryRootSum sign p f a b := by
+  simp only [certifyRootSum, queryRootSum, TarskiCertificate.queryRootSum, TarskiCertificate.certifyRootSum]
+  split <;> rfl
+
+/-- Complete replay is root-sum replay plus the squarefree witness. -/
+theorem check_eq_checkRootSum {Ctx : Type v} [DecidableEq Ctx] (sign : E → Int) (context : Ctx)
+    (p f : DensePoly E) (a b : Endpoint E) (value : Int) (cert : TarskiCertificate E E Ctx) :
+    check sign context p f a b value cert =
+      (checkRootSum sign context p f a b value cert &&
+        TarskiCertificate.checkSquarefree sign p cert.squarefree) :=
+  TarskiCertificate.check_eq_checkRootSum sign (EndpointSigns.ofSign sign) context p f a b value cert
+
 /-- Accepted replay retains every literal binding, independently of semantic
 coefficient interpretation or producer provenance. -/
 theorem check_bindings {Ctx : Type v} [DecidableEq Ctx] (sign : E → Int) (context : Ctx)

@@ -138,6 +138,31 @@ theorem Domain.upper_nonvanishing {f : E → K} {hz : ∀ a, f a = 0 ↔ a = 0}
     {p : DensePoly E} {a b : Endpoint E} (h : Domain f hz p a b) :
     Nonvanishing f (interpret f hz p) b := h.2.2.2.2
 
+/-- The domain of a root-sum query: a nonzero head with ordered endpoints and
+nonvanishing at each finite endpoint. Repeated roots are allowed. -/
+@[expose] def QueryDomain (f : E → K) (hz : ∀ a, f a = 0 ↔ a = 0)
+    (p : DensePoly E) (a b : Endpoint E) : Prop :=
+  interpret f hz p ≠ 0 ∧ EndpointLt f a b ∧
+    Nonvanishing f (interpret f hz p) a ∧ Nonvanishing f (interpret f hz p) b
+
+omit [IsStrictOrderedRing K] in
+/-- The squarefree query domain is the root-sum domain with a squarefree head. -/
+theorem domain_iff_query (f : E → K) (hz : ∀ a, f a = 0 ↔ a = 0)
+    (p : DensePoly E) (a b : Endpoint E) :
+    Domain f hz p a b ↔ QueryDomain f hz p a b ∧ Squarefree (interpret f hz p) := by
+  constructor
+  · rintro ⟨hp, hsf, hab, ha, hb⟩
+    exact ⟨⟨hp, hab, ha, hb⟩, hsf⟩
+  · rintro ⟨⟨hp, hab, ha, hb⟩, hsf⟩
+    exact ⟨hp, hsf, hab, ha, hb⟩
+
+omit [IsStrictOrderedRing K] in
+/-- A lawful domain is a root-sum domain. -/
+theorem Domain.query {f : E → K} {hz : ∀ a, f a = 0 ↔ a = 0}
+    {p : DensePoly E} {a b : Endpoint E} (h : Domain f hz p a b) :
+    QueryDomain f hz p a b :=
+  ((domain_iff_query f hz p a b).mp h).1
+
 variable [One E] [Add E] [Sub E] [Mul E] [Neg E] [NatCast E] [Inv E]
 variable (f : E → K) (hz : ∀ a, f a = 0 ↔ a = 0)
 variable (ha : ∀ a b, f (a + b) = f a + f b)
@@ -178,6 +203,32 @@ theorem checkEndpoints_iff (p : DensePoly E) (a b : Endpoint E) :
     exact not_congr (interpret_eq_zero f hz p).symm
   simp only [TarskiCertificate.checkEndpoints, Bool.and_eq_true, hp, endpoint_lt f hs sign hneg,
     endpoint_nonvanishing f hz ha hm sign hzero, and_assoc]
+
+include hz ha hs hm hneg hzero in
+omit [One E] [NatCast E] [Neg E] [Inv E] in
+/-- The executable endpoint guards decide exactly the root-sum domain. -/
+theorem checkEndpoints_iff_query (p : DensePoly E) (a b : Endpoint E) :
+    TarskiCertificate.checkEndpoints (EndpointSigns.ofSign sign) p a b = true ↔
+      QueryDomain f hz p a b :=
+  checkEndpoints_iff f hz ha hs hm sign hneg hzero p a b
+
+include hz ha hs hm hneg hzero in
+/-- Root-sum querying fails exactly off its mathematical domain. -/
+theorem queryRootSum_isSome (p g : DensePoly E) (a b : Endpoint E) :
+    (Sturm.queryRootSum sign p g a b).isSome = true ↔ QueryDomain f hz p a b := by
+  change (TarskiCertificate.queryRootSum sign (EndpointSigns.ofSign sign) (Sturm.normalize sign)
+    p g a b).isSome = true ↔ _
+  rw [TarskiCertificate.queryRootSum_isSome]
+  exact checkEndpoints_iff_query f hz ha hs hm sign hneg hzero p a b
+
+include hz ha hs hm hneg hzero in
+omit [One E] [Neg E] [Inv E] in
+/-- Accepted root-sum replay establishes the root-sum domain. -/
+theorem checkRootSum_domain {Ctx : Type w} [DecidableEq Ctx] (context : Ctx)
+    (p g : DensePoly E) (a b : Endpoint E) (value : Int) (cert : TarskiCertificate E E Ctx)
+    (hc : Sturm.checkRootSum sign context p g a b value cert = true) : QueryDomain f hz p a b := by
+  simp only [Sturm.checkRootSum, TarskiCertificate.checkRootSum, Bool.and_eq_true] at hc
+  exact (checkEndpoints_iff_query f hz ha hs hm sign hneg hzero p a b).mp hc.1.2
 
 variable (h1 : f (1 : E) = 1) (hn : ∀ a, f (-a) = -f a)
 variable (hi : ∀ a, f a⁻¹ = (f a)⁻¹)
@@ -297,6 +348,19 @@ theorem certify_checks (hbound : ∀ x, -1 ≤ sign x ∧ sign x ≤ 1)
     (hcert : Sturm.certify sign context p g a b = some cert) :
     Sturm.check sign context p g a b cert.value cert = true := by
   apply TarskiCertificate.certify_checks sign (EndpointSigns.ofSign sign) (Sturm.normalize sign)
+    (chain_checks f hz ha hs hm sign hneg h1 hn hi hpos) _ context p g a b cert hcert
+  intro q e
+  exact Endpoint.signAt_bounds sign (EndpointSigns.ofSign sign) hbound
+    (fun q x => hbound (q.eval x)) q e
+
+include hz ha hs hm h1 hn hi hpos hneg in
+/-- Every produced root-sum certificate passes root-sum replay. -/
+theorem certifyRootSum_checks (hbound : ∀ x, -1 ≤ sign x ∧ sign x ≤ 1)
+    {Ctx : Type w} [DecidableEq Ctx] (context : Ctx)
+    (p g : DensePoly E) (a b : Endpoint E) (cert : TarskiCertificate E E Ctx)
+    (hcert : Sturm.certifyRootSum sign context p g a b = some cert) :
+    Sturm.checkRootSum sign context p g a b cert.value cert = true := by
+  apply TarskiCertificate.certifyRootSum_checks sign (EndpointSigns.ofSign sign) (Sturm.normalize sign)
     (chain_checks f hz ha hs hm sign hneg h1 hn hi hpos) _ context p g a b cert hcert
   intro q e
   exact Endpoint.signAt_bounds sign (EndpointSigns.ofSign sign) hbound

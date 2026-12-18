@@ -72,6 +72,20 @@ the field frontend requires both endpoints to be root-free. -/
 #guard query orderSign (0 : DensePoly Rat) 0 .negInf .posInf == none
 #guard query orderSign (natPow (x - 1) 2) 0 .negInf .posInf == none
 #guard query orderSign p 0 .negInf .negInf == none
+
+-- Root-sum queries accept repeated roots and sum over distinct roots.
+#guard queryRootSum orderSign (natPow (x - 1) 2) 1 .negInf .posInf == some 1
+#guard queryRootSum orderSign (natPow (x - 1) 2 * (x + 1)) x .negInf .posInf == some 0
+#guard queryRootSum orderSign (natPow (x - 1) 2 * (x + 1)) 1 (.finite 0) .posInf == some 1
+#guard queryRootSum orderSign p (x - 1) .negInf .posInf == query orderSign p (x - 1) .negInf .posInf
+#guard queryRootSum orderSign (0 : DensePoly Rat) 1 .negInf .posInf == none
+#guard queryRootSum orderSign (natPow (x - 1) 2) 1 (.finite 1) .posInf == none
+#guard queryRootSum orderSign (natPow (x - 1) 2) 1 (.finite 2) (.finite (-2)) == none
+#guard match certifyRootSum orderSign (7 : Nat) (natPow (x - 1) 2) 1 .negInf .posInf with
+  | none => false
+  | some cert => checkRootSum orderSign 7 (natPow (x - 1) 2) 1 .negInf .posInf 1 cert &&
+    !checkRootSum orderSign 8 (natPow (x - 1) 2) 1 .negInf .posInf 1 cert &&
+    !check orderSign 7 (natPow (x - 1) 2) 1 .negInf .posInf 1 cert
 #guard query orderSign p 0 .posInf .posInf == none
 #guard query orderSign p 0 .posInf .negInf == none
 #guard query orderSign p 0 (.finite 0) .negInf == none
