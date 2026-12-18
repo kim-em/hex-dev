@@ -696,9 +696,9 @@ The companion exposes:
 
 Diagnostics name the stage, variable, offending atom and degree, remaining
 prefix, and consumed budget. Stable reasons include `degreeExceeded`,
-`nonPolynomial`, `unsupportedBinder`, `symbolicDenominator`,
-`symbolicResidue`, `nodeBudget`, `termBudget`, `sizeEstimate`, `replayBudget`,
-`certificateRejected`, and `backendUnavailable`. As a **tactic surface
+`pivotBudget` (a Gauss pivot exists but `maxTerms` or `maxNodes` refused
+it, so the degree bound applied), `stepBudget`, `nodeBudget`, `termBudget`,
+`sizeEstimate`, `replayBudget`, and `certificateRejected`. As a **tactic surface
 policy**, a closed computation of `false` is diagnostic only, following
 [hex-rcf](../../HexRCF/SPEC/hex-rcf.md): neither tactic closes the goal or emits
 an automatic proof of its negation. Unlike RCF's one-sided decision contract,
@@ -750,7 +750,6 @@ rules, not claims of tactic support already present.
 4. `∀ y : ℝ, ∃ x : ℝ, x³=y`. The innermost atom has degree three in `x`
    with a remaining symbolic parameter `y`. Return `degreeExceeded`
    (`variable=x`, `degree=3`, `bound=2`); the RCF hand-off is ineligible.
-   Report `backendUnavailable` if the caller requests a CAD fallback.
    Contrast `∃ x : ℝ, x³=2`, which takes the univariate RCF path.
 
 ## Complexity and Phase 4

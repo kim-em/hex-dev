@@ -1225,6 +1225,11 @@ def tryPivotsImpl (n : Nat) (fits : Formula → Bool) (φ : Formula) (cap : Nat)
   funext n fits φ cap ps
   exact tryPivots_eq_tryPivotsWith n fits φ true cap ps
 
+/-- Whether a top-level equation of `φ` is a Gauss pivot for the coordinate `n`,
+as `eliminate?` reads them, regardless of budget. -/
+def hasPivot (n : Nat) (φ : Formula) : Bool :=
+  (equations false φ).any fun p => (linear? n p).isSome
+
 /-- Gauss elimination of the coordinate `n` from `φ`, by the first top-level
 equation that is a pivot within the work `cap` and whose result `fits`. -/
 def eliminate? (n cap : Nat) (fits : Formula → Bool) (φ : Formula) : Option Formula :=

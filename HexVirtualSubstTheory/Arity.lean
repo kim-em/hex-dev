@@ -362,7 +362,7 @@ theorem Kernel.elimCore_ne_malformed {φ : Formula} (hφ : φ.Valid (n + 1)) (bu
     split
     · simp
     · split
-      · simp
+      · unfold Kernel.degreeReason; split <;> simp
       · split
         · simp
         · split

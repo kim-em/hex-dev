@@ -109,6 +109,9 @@ def coordinateName (r : Reify.Result) (i : Nat) : MessageData :=
 def describe (r : Reify.Result) (b : Budget) : Reason → MessageData
   | .degreeExceeded i d bound =>
       m!"degreeExceeded: {coordinateName r i} has degree {d}, above the quadratic bound {bound}"
+  | .pivotBudget i d =>
+      m!"pivotBudget: {coordinateName r i} has degree {d} and a Gauss pivot, but each pivot's \
+        substitution exceeds maxTerms = {b.maxTerms} or maxNodes = {b.maxNodes}"
   | .malformed => m!"malformed list-form input"
   | .stepBudget => m!"stepBudget: more than maxSteps = {b.maxSteps} test points"
   | .nodeBudget => m!"nodeBudget: the eliminated formula built so far exceeds maxNodes = {b.maxNodes}"
@@ -124,6 +127,9 @@ subformula, so a degree refusal names the depth of the eliminated binder. -/
 def describeNested (r : Reify.Result) (b : Budget) : Reason → MessageData
   | .degreeExceeded i d bound =>
       m!"degreeExceeded: the binder at depth {i} has degree {d}, above the quadratic bound {bound}"
+  | .pivotBudget i d =>
+      m!"pivotBudget: the binder at depth {i} has degree {d} and a Gauss pivot, but each \
+        pivot's substitution exceeds maxTerms = {b.maxTerms} or maxNodes = {b.maxNodes}"
   | reason => describe r b reason
 
 /-- What a successful run reports. -/

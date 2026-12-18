@@ -248,9 +248,9 @@ private def nonneg : Kernel.Tree := .body (.atom [([1], 1)] .ge)
 -- `∃ x, 2x = 1 ∧ x⁷ > 1` is false.
 #guard Kernel.elim 0 (.and (.atom [([1], 2), ([0], -1)] .eq) (.atom [([7], 1), ([0], -1)] .gt)) ==
   .success .ff
--- Above the work cap the pivot is skipped, and the degree bound applies.
+-- Above the work cap the pivot is skipped, and the decline names the refused pivot.
 #guard Kernel.elim 0 (.and (.atom [([1], 2), ([0], -1)] .eq) (.atom [([7], 1), ([0], -1)] .gt))
-  { maxTerms := 2 } == .declined (.degreeExceeded 0 7 2)
+  { maxTerms := 2 } == .declined (.pivotBudget 0 7)
 -- A pivot over the cap gives way to a later one: `x = y + z` would expand
 -- `(y + z)³⁰`, while `x = 0` substitutes directly.
 #guard Kernel.elim 2 (.and (.atom [([0, 0, 1], 1), ([1, 0, 0], -1), ([0, 1, 0], -1)] .eq)
@@ -277,14 +277,14 @@ private def nonneg : Kernel.Tree := .body (.atom [([1], 1)] .ge)
 -- and the estimate for `x = y + z` against `x^(10¹²)` is capped, not expanded.
 #guard Kernel.elim 0 (.and (.atom [([1], 1)] .eq) (.atom [([500000], 1)] .eq)) == .success .tt
 #guard Kernel.elim 2 (.and (.atom [([0, 0, 1], 1), ([1, 0, 0], -1), ([0, 1, 0], -1)] .eq)
-  (.atom [([0, 0, 1000000000000], 1)] .gt)) == .declined (.degreeExceeded 2 1000000000000 2)
+  (.atom [([0, 0, 1000000000000], 1)] .gt)) == .declined (.pivotBudget 2 1000000000000)
 -- The same in kernel replay, and `x = 0` against `x^(10¹²) + 1 > 0`, whose
 -- scaling powers of the unit `b = 1` the kernel must not hand to `Nat.pow`.
 example : Kernel.elim 0 (.and (.atom [([1], 1)] .eq) (.atom [([500000], 1)] .eq)) = .success .tt := by
   decide +kernel
 example : Kernel.elim 2 (.and (.atom [([0, 0, 1], 1), ([1, 0, 0], -1), ([0, 1, 0], -1)] .eq)
     (.atom [([0, 0, 1000000000000], 1)] .gt)) =
-    .declined (.degreeExceeded 2 1000000000000 2) := by
+    .declined (.pivotBudget 2 1000000000000) := by
   decide +kernel
 example : Kernel.elim 0 (.and (.atom [([1], 1)] .eq)
     (.atom [([1000000000000], 1), ([0], 1)] .gt)) = .success .tt := by

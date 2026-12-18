@@ -73,7 +73,8 @@ quantifiers outermost first, after the free parameters.
   innermost first, and each side of a `↔` once. `elim` and `qe` are the
   wrappers over `QF` and `Prenex`.
 - A step that cannot proceed declines with a `Reason` such as
-  `degreeExceeded coordinate degree bound`, `nodeBudget` or `termBudget`;
+  `degreeExceeded coordinate degree bound`, `pivotBudget coordinate degree`,
+  `nodeBudget` or `termBudget`;
   `qe` then returns a `residual` holding the remaining prefix and the
   partially eliminated matrix. Each `Budget` field limits one elimination
   step.
