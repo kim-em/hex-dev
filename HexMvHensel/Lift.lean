@@ -1682,8 +1682,8 @@ def liftShiftedFast? (inp : Input n cmp cmp') :
   let shiftedTarget := shift i point inp.target
   let shiftedLeading := inp.leading.map (shiftAll point)
   let initial ← seedTuple? i cmp' inp.images shiftedLeading
-  let d : Fin n → Nat := fun j =>
-    MvPoly.degreeOf (remainingVar i j) shiftedTarget
+  let bounds := Vector.ofFn fun j => MvPoly.degreeOf (remainingVar i j) shiftedTarget
+  let d : Fin n → Nat := fun j => bounds[j]
   (List.finRange n).foldlM
     (fun factors y =>
       liftStageFast inp.setup.modulus i cmp' d inp.images inp.witness
@@ -1695,7 +1695,8 @@ stages; the `csimp` attribute makes compiled code use `liftShiftedFast?`. -/
 @[csimp] theorem liftShifted_eq_fast :
     @liftShifted? = @liftShiftedFast? := by
   funext n cmp cmp' _ _ inp
-  simp only [liftShifted?, liftShiftedFast?, liftStages, liftStage_eq_fast]
+  simp only [liftShifted?, liftShiftedFast?, liftStages, liftStage_eq_fast,
+    Fin.getElem_fin, Vector.getElem_ofFn]
 
 /-- Return from shifted coordinates to the caller's coordinates. -/
 def reconstruct (i : Fin (n + 1)) (point : Fin n → Int)
@@ -1861,14 +1862,35 @@ def liftShiftedFastM {m : Type → Type} [Monad m] (tick : m PUnit) (inp : Input
   let shiftedTarget := shift i point inp.target
   let shiftedLeading := inp.leading.map (shiftAll point)
   let some initial := seedTuple? i cmp' inp.images shiftedLeading | failure
-  let d : Fin n → Nat := fun j =>
-    MvPoly.degreeOf (remainingVar i j) shiftedTarget
+  let bounds := Vector.ofFn fun j => MvPoly.degreeOf (remainingVar i j) shiftedTarget
+  let d : Fin n → Nat := fun j => bounds[j]
   (List.finRange n).foldlM
     (fun factors y => do
       tick
       liftStageIncM tick inp.setup.modulus i cmp' d inp.images inp.witness
         shiftedTarget shiftedLeading y factors)
     initial
+
+/-- `liftShiftedFastM`, which reads its degree bounds from a table built once
+per lift, is the same lift with the bounds queried by `degreeOf` on the shifted
+target at every use. -/
+theorem liftShiftedFastM_eq {m : Type → Type} [Monad m] (tick : m PUnit)
+    (inp : Input n cmp cmp') :
+    liftShiftedFastM tick inp = (do
+      let i := inp.setup.main
+      let point := inp.setup.point
+      let shiftedTarget := shift i point inp.target
+      let shiftedLeading := inp.leading.map (shiftAll point)
+      let some initial := seedTuple? i cmp' inp.images shiftedLeading | failure
+      let d : Fin n → Nat := fun j =>
+        MvPoly.degreeOf (remainingVar i j) shiftedTarget
+      (List.finRange n).foldlM
+        (fun factors y => do
+          tick
+          liftStageIncM tick inp.setup.modulus i cmp' d inp.images inp.witness
+            shiftedTarget shiftedLeading y factors)
+        initial : OptionT m (List (MvPoly (n + 1) Int cmp))) := by
+  simp only [liftShiftedFastM, Fin.getElem_fin, Vector.getElem_ofFn]
 
 /-- Ticked twin of `lift`: the same failure test and the same `check` gate. -/
 def liftM {m : Type → Type} [Monad m] (tick : m PUnit) (inp : Input n cmp cmp') :
