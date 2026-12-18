@@ -45,8 +45,10 @@ Routes:
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
+import os
 import re
 import struct
 import subprocess
@@ -435,12 +437,13 @@ def parse(name, stdout_path, basis_path, case, threads):
     return sorted(basis), extras
 
 
-def msolve_compact(basis_path, n, p):
+def msolve_compact(source, n, p):
     """msolve's basis read line by line into a `CompactBasis`, with `parse`'s checks.
 
     `parse` joins every non-comment line, so a polynomial may span lines and
     only the commas between polynomials separate them; neither the text nor the
-    parsed polynomials are held whole here."""
+    parsed polynomials are held whole here. `source` is a path or an open text
+    stream."""
     from scripts.oracle.groebner_singular import polynomial
     header, basis, scaled, count = {}, CompactBasis(n), 0, 0
     pending, started = "", False
@@ -456,7 +459,8 @@ def msolve_compact(basis_path, n, p):
             scaled += changed
             basis.add(f)
 
-    with open(basis_path, newline=None) as stream:
+    with (open(source, newline=None) if isinstance(source, (str, os.PathLike))
+          else contextlib.nullcontext(source)) as stream:
         for line in stream:
             line = line[:-1] if line.endswith("\n") else line
             if len(line.splitlines()) > 1:
@@ -492,16 +496,20 @@ def msolve_compact(basis_path, n, p):
     return basis, {"monic_normalized": scaled}
 
 
-def parse_compact(name, stdout_path, basis_path, case, threads):
+def parse_compact(name, stdout_path, basis_path, case, threads, basis=None, materialise=None):
     """`parse`, with msolve's basis streamed into a `CompactBasis` of the same digest.
 
-    Any output the streamed reader does not accept is parsed again by `parse`,
-    so invalid outputs fail with `parse`'s error."""
+    `basis` is the basis as an open text stream when it is held in memory
+    rather than at `basis_path`; `materialise()` then writes the outputs to
+    their paths. Any output the streamed reader does not accept is parsed again
+    by `parse` from those files, so invalid outputs fail with `parse`'s error."""
     if name == "msolve":
         try:
-            return msolve_compact(basis_path, case["variables"], case["p"])
+            return msolve_compact(basis_path if basis is None else basis, case["variables"], case["p"])
         except (ValueError, TypeError, KeyError, AssertionError, IndexError):
             pass
+    if materialise:
+        materialise()
     return parse(name, stdout_path, basis_path, case, threads)
 
 

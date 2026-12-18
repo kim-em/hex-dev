@@ -28,6 +28,7 @@ establish coverage or leadership. Certificate generation/checking is excluded.
 
 from pathlib import Path
 import argparse, os, sys, json, hashlib, subprocess, time, resource, select, signal, ctypes, math, statistics, shutil
+import contextlib, fcntl, io, threading
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -95,7 +96,7 @@ BASIS_FIELD = ',"basis":['
 HEAD_LIMIT = 1 << 20  # the metadata before the basis is a few hundred bytes
 
 
-def read_candidate(path, chunk=1 << 24):
+def read_candidate(source, chunk=1 << 24):
     """Hex's candidate output with its `basis` streamed into a `CompactBasis`.
 
     The driver writes one JSON object whose `basis` array follows the other
@@ -103,10 +104,12 @@ def read_candidate(path, chunk=1 << 24):
     parsed as JSON, and the array one polynomial at a time, so neither the text
     nor the parsed basis is held whole. Returns None for any output this layout
     does not cover; the caller then parses the whole object, which also gives
-    an invalid output its usual error."""
+    an invalid output its usual error. `source` is a path or an open text
+    stream."""
     decoder = json.JSONDecoder()
     try:
-        with open(path) as stream:
+        with (open(source) if isinstance(source, (str, os.PathLike))
+              else contextlib.nullcontext(source)) as stream:
             text = stream.read(chunk)
             at = text.find(BASIS_FIELD)
             while at < 0 and len(text) < HEAD_LIMIT:
@@ -177,6 +180,105 @@ def read_candidate(path, chunk=1 << 24):
     return {**head, **tail, "basis": basis}
 
 
+F_SETPIPE_SZ = 1031  # fcntl.F_SETPIPE_SZ, Linux
+PIPE_BYTES = 1 << 20  # the default /proc/sys/fs/pipe-max-size
+
+
+class Capture:
+    """One output of a measured process, read from a pipe into memory.
+
+    A thread free to run on any CPU drains the pipe as fast as it is written,
+    so the process never waits on a disk; the output is hashed and parsed after the process
+    exits, outside its timing. `cap` is the per-file output limit: RLIMIT_FSIZE does
+    not apply to pipes, so the first `cap` bytes are kept, as the limit leaves
+    them in a file, and the first byte past them calls `stop()` once, which
+    sends the process the SIGXFSZ the limit would. `capped` records it, since a
+    process may finish its last writes into the pipe and exit before the
+    signal arrives; its output is then still limited."""
+
+    def __init__(self, path, fd, cap, stop):
+        self.path, self.cap, self.stop = Path(path), cap, stop
+        self.buffer, self.size, self.written, self.capped = io.BytesIO(), 0, False, False
+        self.thread = threading.Thread(target=self.drain, args=(fd,), daemon=True)
+        self.thread.start()
+
+    def drain(self, fd):
+        # Free to run on any CPU, so it neither shares the measured process's leased
+        # CPU nor waits for a busy other one; and a larger pipe, so it is woken less often.
+        try:
+            os.sched_setaffinity(threading.get_native_id(), range(os.cpu_count() or 1))
+        except OSError:
+            pass
+        try:
+            fcntl.fcntl(fd, F_SETPIPE_SZ, PIPE_BYTES)
+        except OSError:
+            pass
+        try:
+            while data := os.read(fd, 1 << 20):
+                keep = data[:max(self.cap - self.size, 0)]
+                self.buffer.write(keep)
+                self.size += len(keep)
+                if len(keep) < len(data) and not self.capped:
+                    self.capped = True
+                    self.stop()
+        finally:
+            os.close(fd)
+
+    def sha256(self):
+        return hashlib.sha256(self.buffer.getbuffer()).hexdigest()
+
+    @contextlib.contextmanager
+    def text(self):
+        """The output as a text stream, decoded as `Path.read_text` decodes a file."""
+        self.buffer.seek(0)
+        stream = io.TextIOWrapper(self.buffer)
+        try:
+            yield stream
+        finally:
+            stream.detach()
+
+    def write(self):
+        """Write the output to its path, as the file a process writing it directly leaves."""
+        if not self.written:
+            with self.path.open("wb") as stream:
+                stream.write(self.buffer.getbuffer())
+            self.written = True
+
+
+def capture_pipe(path, cap, stop):
+    """A `Capture` of a new pipe, and the pipe's write end for the process."""
+    read, write = os.pipe()
+    return Capture(path, read, cap, stop), write
+
+
+def capture_fifo(path, cap, stop):
+    """A `Capture` of whatever a process writes to `path`, made a FIFO, and a
+    write end the caller holds until the process exits and then closes: the
+    capture sees end of file only after that, however often the process opens
+    `path`, and also when it never does."""
+    path = Path(path)
+    path.unlink(missing_ok=True)
+    os.mkfifo(path)
+    read = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+    keeper = os.open(path, os.O_WRONLY | os.O_NONBLOCK)
+    os.set_blocking(read, True)
+    return Capture(path, read, cap, stop), keeper
+
+
+def stop_child(pid):
+    """Send SIGXFSZ to the measured process under the GNU-time wrapper `pid`,
+    which reports it as RLIMIT_FSIZE's 128 + SIGXFSZ with the child's rusage."""
+    try:
+        children = Path(f"/proc/{pid}/task/{pid}/children").read_text().split()
+    except OSError:
+        return
+    for child in children:
+        try:
+            os.kill(int(child), signal.SIGXFSZ)
+        except ProcessLookupError:
+            pass
+
+
 def checkpoint_sample(directory, metadata, record):
     """Journal exact completed timings before publishing their updated context."""
     metadata["samples"].append(record)
@@ -195,6 +297,36 @@ def check_orders(orders, arms):
     totals = {arm: sum(order.index(arm) for order in orders) for arm in arms}
     if len(set(totals.values())) != 1:
         raise ValueError(f"orders do not balance arm positions: {totals}")
+
+
+SCHED_TICK = 10  # seconds between run-queue samples of a measured process
+
+
+def schedstat(pid):
+    """`/proc` schedstat of the processes under the GNU-time wrapper `pid`,
+    summed over their threads: CPU time, time waiting on a run queue (both in
+    nanoseconds) and timeslices. None once they have exited."""
+    total = [0, 0, 0]
+    try:
+        children = Path(f"/proc/{pid}/task/{pid}/children").read_text().split()
+        for child in children:
+            for task in Path(f"/proc/{child}/task").iterdir():
+                for i, value in enumerate((task / "schedstat").read_text().split()[:3]):
+                    total[i] += int(value)
+    except (OSError, ValueError):
+        return None
+    return total if children else None
+
+
+def cgroup_cpu():
+    """The cpu.stat counters of this process's cgroup (CPU use and any
+    throttling), without its path."""
+    try:
+        path = Path("/proc/self/cgroup").read_text().splitlines()[0].split(":", 2)[2]
+        lines = Path("/sys/fs/cgroup" + path, "cpu.stat").read_text().splitlines()
+        return {key: int(value) for key, value in (line.split() for line in lines)}
+    except (OSError, ValueError, IndexError):
+        return None
 
 
 def group_cpu(pgid):
@@ -657,6 +789,7 @@ def main():
         "requested_delayed_reduction": delayed_reduction,
         "host": host(),
         "load_start": os.getloadavg(),
+        "cgroup_cpu_start": cgroup_cpu(),
         "suite_sha256": sha(args.suite),
         "timeout_seconds": timeout_seconds,
         "cpu_seconds": args.cpu_seconds,
@@ -885,10 +1018,20 @@ def main():
                         ]
                     )
                     command = [args.time, "-f", "%M", "-o", str(rss), *program]
+                    # Hex's stdout and msolve's stdout and basis are read from pipes
+                    # into memory (`Capture`); other comparators write files.
+                    captures, keeper, measured = {}, None, {}
+                    if arm not in engines or engines[arm] == "msolve":
+                        def stop():
+                            stop_child(measured["pid"])
+                        captures["stdout"], stdout = capture_pipe(out / (prefix + ".stdout"), output_bytes, stop)
+                        if arm in engines:
+                            captures["basis"], keeper = capture_fifo(basisfile, output_bytes, stop)
                     start = time.monotonic_ns()
                     timeout = False
                     with (
-                        (out / (prefix + ".stdout")).open("wb") as stdout,
+                        (contextlib.nullcontext(stdout) if captures
+                         else (out / (prefix + ".stdout")).open("wb")) as stdout,
                         (out / (prefix + ".stderr")).open("wb") as stderr,
                     ):
                         proc = subprocess.Popen(
@@ -899,13 +1042,26 @@ def main():
                             preexec_fn=limits(arm),
                             cwd=out,  # Giac writes session files into its working directory
                         )
+                        measured["pid"] = proc.pid
+                        if captures:
+                            os.close(stdout)
                         fd = libc.pidfd_open(proc.pid, 0)
                         if fd < 0:
                             raise OSError(ctypes.get_errno(), "pidfd_open")
                         try:
-                            ready, _, _ = select.select(
-                                [fd], [], [], timeout_seconds
-                            )
+                            # Woken every SCHED_TICK seconds to sample the run-queue wait;
+                            # the last sample before exit is recorded.
+                            deadline = None if timeout_seconds is None else time.monotonic() + timeout_seconds
+                            sched = None
+                            while True:
+                                wait = SCHED_TICK if deadline is None else min(
+                                    SCHED_TICK, max(deadline - time.monotonic(), 0))
+                                ready, _, _ = select.select([fd], [], [], wait)
+                                if ready or (deadline is not None and time.monotonic() >= deadline):
+                                    break
+                                sample = schedstat(proc.pid)
+                                if sample:
+                                    sched = (sample, time.monotonic_ns() - start)
                             sampled = None
                             if not ready:
                                 timeout = True
@@ -919,6 +1075,24 @@ def main():
                         finally:
                             os.close(fd)
                     elapsed = time.monotonic_ns() - start
+                    if keeper is not None:
+                        os.close(keeper)
+                    for capture in captures.values():
+                        capture.thread.join()
+                    if "basis" in captures:
+                        basisfile.unlink()
+                    capped = any(capture.capped for capture in captures.values())
+
+                    def materialise():
+                        for capture in captures.values():
+                            capture.write()
+
+                    if not args.omit_outputs:
+                        materialise()
+                    else:
+                        for capture in captures.values():
+                            if not capsule_packer.omitted(capture.path, capture.size):
+                                capture.write()
                     record = {
                         "case": case["name"],
                         "family": case["family"],
@@ -937,26 +1111,46 @@ def main():
                         "status": "timeout"
                         if timeout or cpu_limited(proc.returncode, usage)
                         else "ok"
-                        if proc.returncode == 0
+                        if proc.returncode == 0 and not capped
                         else "output_limit"
-                        if proc.returncode in (128 + signal.SIGXFSZ, -signal.SIGXFSZ)
+                        if proc.returncode in (128 + signal.SIGXFSZ, -signal.SIGXFSZ) or capped
                         else "failed",
                         "returncode": proc.returncode,
                         **({"limit": "wall" if timeout else "cpu" if cpu_limited(proc.returncode, usage)
                             else None} if args.cpu_seconds is not None else {}),
                         "peak_rss_kib": read_rss(rss),
+                        # Diagnostics of a wall clock well above CPU time: voluntary switches
+                        # are waits (IO, sleep), involuntary ones preemption; the run-queue
+                        # wait is the last sample before exit (none for runs under SCHED_TICK).
+                        "voluntary_switches": usage.ru_nvcsw,
+                        "involuntary_switches": usage.ru_nivcsw,
+                        **({"schedstat": {"cpu_nanos": sched[0][0], "run_queue_nanos": sched[0][1],
+                                          "timeslices": sched[0][2], "at_wall_nanos": sched[1]}}
+                           if sched else {}),
                         "complete_basis_equal": False,
                     }
-                    if proc.returncode == 0:
+                    if proc.returncode == 0 and not capped:
                         try:
                             if arm in engines:
-                                bases[arm], extras = comparators.parse_compact(
-                                    engines[arm], out / (prefix + ".stdout"), basisfile, case, args.threads)
+                                if "basis" in captures:
+                                    with captures["basis"].text() as basis:
+                                        bases[arm], extras = comparators.parse_compact(
+                                            engines[arm], out / (prefix + ".stdout"), basisfile, case,
+                                            args.threads, basis=basis, materialise=materialise)
+                                else:
+                                    bases[arm], extras = comparators.parse_compact(
+                                        engines[arm], out / (prefix + ".stdout"), basisfile, case, args.threads)
                                 record.update(extras)
                             else:
-                                payload = read_candidate(out / (prefix + ".stdout")) or json.loads(
-                                    (out / (prefix + ".stdout")).read_text()
-                                )
+                                payload = None
+                                if captures:
+                                    with captures["stdout"].text() as candidate:
+                                        payload = read_candidate(candidate)
+                                if payload is None:
+                                    materialise()
+                                    payload = read_candidate(out / (prefix + ".stdout")) or json.loads(
+                                        (out / (prefix + ".stdout")).read_text()
+                                    )
                                 assert payload["kind"] == "unchecked_candidate"
                                 if route.get(arm):
                                     assert payload["statistics"].get("route") == route[arm], \
@@ -1045,6 +1239,11 @@ def main():
                         record["canonical_basis_sha256"] = basis_digest(bases[arm])
                         record["basis_polynomials"] = len(bases[arm])
                         bases[arm] = record["canonical_basis_sha256"]
+                    # Outputs held only in memory are omitted from the capsule: their
+                    # digests are recorded before the sample that refers to them.
+                    capsule_packer.record_omitted(out, [(capture.path, capture.sha256())
+                                                        for capture in captures.values() if not capture.written])
+                    captures.clear()
                     checkpoint_sample(out, m, record)
                     if args.omit_outputs:
                         # Parsed and hashed above; the capsule keeps only digests of large outputs.
@@ -1090,6 +1289,7 @@ def main():
                 and m["msolve_engine_sha256_after"] == m["msolve_engine_sha256"]
             )
         m["load_end"] = os.getloadavg()
+        m["cgroup_cpu_end"] = cgroup_cpu()
         m["campaign_status"] = "completed" if finished_schedule else "interrupted"
         try:
             atomic_json(out / "metadata.json", m)
