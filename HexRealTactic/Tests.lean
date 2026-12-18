@@ -28,6 +28,8 @@ example : ∀ x : ℝ, x ^ 6 - 3 * x ^ 2 + 3 > 0 := by rcf
 public theorem amGm : ∀ x y : ℝ, x ^ 2 + y ^ 2 ≥ 2 * x * y := by rcf
 example : ∀ ε : ℝ, ε > 0 → ∃ δ : ℝ, δ > 0 ∧ 2 * δ < ε := by rcf
 example : ∀ a b : ℝ, a < b → ∃ x : ℝ, a < x ∧ x < b := by rcf
+-- An exponent of `2 ^ 32` or more reaches a proof the kernel accepts.
+example : ∃ x y : ℝ, x ^ 10000000000 + y < 0 := by rcf
 /-- Hypotheses are hints for `virtual_subst`. -/
 example (b : ℝ) (h : b ^ 2 < 4) : ∀ x : ℝ, x ^ 2 + b * x + 1 > 0 := by rcf [h]
 example (y : ℝ) (h : y ≠ 0) : ∃ x : ℝ, y * x = 1 := by rcf [h]

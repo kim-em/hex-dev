@@ -220,12 +220,22 @@ private def scalar (e : Expr) : ReifyM (Rat × Arithmetic) := do
   return (value, ⟨realInt value.num, value.den,
     ← mkAppM ``Denominator.scalar #[proof]⟩)
 
-/-- `Denominator.pow`, with `d ^ k = n` closed by `rfl`. The step is assembled
-without unification: the elaborator refuses to evaluate a literal power above
-`exponentiation.threshold`, while the kernel evaluates it directly. -/
-private def powProof (h k : Expr) (n : Nat) : ReifyM Expr := do
+/-- `Denominator.pow`, with `d ^ k = n` closed by `rfl`, or `Denominator.pow_unit`
+when the denominator `d` is `1`: the kernel declines `Nat.pow` at an exponent of
+`2 ^ 32` or more even for the base `1`, and under the default `coefficientBits`
+limit only that base reaches such an exponent. The step is assembled without
+unification: the elaborator refuses to evaluate a literal power above
+`exponentiation.threshold`, while the kernel evaluates one whose exponent is below
+`2 ^ 32`. -/
+private def powProof (h k : Expr) (d n : Nat) : ReifyM Expr := do
   let some (_, lhs, rhs) := (← instantiateMVars (← inferType h)).eq?
     | abort (.internal "denominator proof is not an equality")
+  if d == 1 then
+    let dE := lhs.appArg!.appArg!
+    let f := mkAppN (mkConst ``Denominator.pow_unit) #[lhs.appFn!.appArg!, rhs, dE, h]
+    let .forallE _ hd _ _ ← inferType f
+      | abort (.internal "unexpected type of the unit power rule")
+    return mkApp2 f (← mkExpectedTypeHint (← mkEqRefl (toExpr (1 : Nat))) hd) k
   let nQ := toExpr n
   let f := mkAppN (mkConst ``Denominator.pow)
     #[lhs.appFn!.appArg!, rhs, lhs.appArg!.appArg!, h, k, nQ]
@@ -341,7 +351,7 @@ partial def arithmeticStep (coords : Array Expr) (source : Expr) : ReifyM Arithm
     let num : Q(ℝ) := a.numerator
     let kQ : Q(ℕ) := toExpr k
     let d := a.denominator ^ k
-    return ⟨q($num ^ $kQ), d, ← powProof a.proof kQ d⟩
+    return ⟨q($num ^ $kQ), d, ← powProof a.proof kQ a.denominator d⟩
   if op == some ``HDiv.hDiv then
     unless args.size == 6 do abort (.unsupported source "malformed division")
     let a ← arithmeticIn coords args[4]!

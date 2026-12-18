@@ -714,6 +714,13 @@ theorem pow {a p : ℝ} {d : Nat} (ha : a * d = p) (k n : Nat) (hn : d ^ k = n) 
     a ^ k * (n : Nat) = p ^ k := by
   rw [← hn, ← ha, Nat.cast_pow, mul_pow]
 
+/-- The power rule at the denominator `1`, with no power of `d` to evaluate: the
+kernel declines `Nat.pow` at an exponent of `2 ^ 32` or more even for the base
+`1`. -/
+theorem pow_unit {a p : ℝ} {d : Nat} (ha : a * d = p) (hd : d = 1) (k : Nat) :
+    a ^ k * (1 : Nat) = p ^ k := by
+  subst hd; rw [← ha]; simp
+
 theorem div_pos {a b p : ℝ} {d e k : Nat} (ha : a * d = p)
     (hb : b * e = k) (hk : 0 < k) :
     (a / b) * (d * k : Nat) = p * e := by

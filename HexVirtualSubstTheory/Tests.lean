@@ -91,6 +91,15 @@ error: virtual_subst: degreeExceeded: `x` has degree 1000000000, above the quadr
 -/
 #guard_msgs in
 example : ∃ x : ℝ, x ^ 1000000000 = 2 := by virtual_subst
+-- An exponent of `2 ^ 32` or more on a variable: the reifier's denominator is `1`,
+-- whose power the kernel is never asked to evaluate. A denominator above `1` is charged
+-- to `coefficientBits` before any power is computed.
+example : ∃ x y : ℝ, x ^ 10000000000 + y < 0 := by virtual_subst
+/--
+error: real-formula: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 20000000000
+-/
+#guard_msgs in
+example : ∃ x y : ℝ, (x / 2) ^ 10000000000 + y < 0 := by virtual_subst
 -- The dense-residual guard counts `e + 1` coefficients per term of exponent `e`.
 run_meta do
   let n := Hex.VirtualSubst.Tactic.denseCount (.atom [([1000000000], 1), ([], -2)] .eq)
