@@ -16,9 +16,17 @@ This experiment establishes a complete small vertical. It does not select the
 production fact store, general generation algorithm, or endpoint backend, and
 it provides no scaling evidence beyond one nine-node program and ten facts.
 
+## Archived sources
+
+The experiment sources, conformance drivers, proof probes and sweep harness
+named in this report are no longer on `main`. They are archived at tag
+`hexinterval-experiments-final`, commit `c111ffe94cffdba30d4065b7f416042afe398c39`; source links below point at
+that commit. The measurement record in `bench-results/` is kept on `main`, and
+the reproduction command below runs only from a checkout of that commit.
+
 ## Experiment
 
-[`Center.lean`](../HexInterval/Experiment/Center.lean) is a Mathlib-free,
+[`Center.lean`](https://github.com/kim-em/hex-dev/blob/c111ffe94cffdba30d4065b7f416042afe398c39/HexInterval/Experiment/Center.lean) is a Mathlib-free,
 proof-facing checker with:
 
 - a typed, topologically checked SSA program;
@@ -42,7 +50,7 @@ source, equality, and fact scans are bounded separately by their structural
 caps. This is a reduction canary rather than the production storage or unified
 work-accounting choice.
 
-[`CenterConformance.lean`](../conformance/HexInterval/CenterConformance.lean)
+[`CenterConformance.lean`](https://github.com/kim-em/hex-dev/blob/c111ffe94cffdba30d4065b7f416042afe398c39/conformance/HexInterval/CenterConformance.lean)
 checks the accepted fixture and adversarial changes to every structural cap,
 base/generation metadata, topology, trigger shape, equality linkage, fact
 reference, rule result, transport orientation/range, source/target identity,
@@ -51,7 +59,7 @@ also rejected before recipe comparison. Appended self-referential topology and
 an unused malformed source row are tested separately from the selected recipe
 and selected source fact, so those guards isolate whole-table validation.
 
-[`HexIntervalMathlib/Experiment/Center.lean`](../HexIntervalMathlib/Experiment/Center.lean)
+[`HexIntervalTheory/Experiment/Center.lean`](https://github.com/kim-em/hex-dev/blob/c111ffe94cffdba30d4065b7f416042afe398c39/HexIntervalTheory/Experiment/Center.lean)
 interprets the exact raw interval shapes over `ℝ`, proves the finite-closed
 arithmetic rules for every sign case, proves equality-edge and generic trace
 soundness, constructs a concrete valuation of all nine fixed nodes, and
@@ -83,9 +91,10 @@ probe emits one, the exact environment, and SHA-256 hashes of all 16 inputs.
 Variant order rotates between samples, exact probe artifacts are removed before
 each Lake build, and the harness aborts if a measured input changes. The record
 includes the completed semantic-instantiation study; those timing arms are
-retired. Current semantic correctness examples build in CI through
-`HexIntervalMathlibReplayProbe`. Reproduce the compiled and Mathlib-free
-replay portions with:
+retired. The semantic correctness examples lived in
+`HexIntervalTheoryReplayProbe`, which was not built in CI. Reproduce the
+compiled and Mathlib-free replay portions, from a checkout of the archive
+commit, with:
 
 ```sh
 python3 scripts/bench/interval_center_sweep.py \

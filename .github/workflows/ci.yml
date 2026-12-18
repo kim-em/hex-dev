@@ -433,11 +433,6 @@ jobs:
         run: |
           python3 scripts/ci/lake_targets.py --check
           python3 -m unittest scripts/ci/test_lake_targets.py
-      - name: Validate committed PNT+ inventory (offline)
-        if: steps.guard.outputs.skip != 'true'
-        run: |
-          python3 -m unittest scripts/maintenance/test_pnt_inventory.py
-          python3 scripts/maintenance/pnt_inventory.py --check
       - name: Validate committed CADE-24 inventory (offline)
         if: steps.guard.outputs.skip != 'true'
         run: python3 -m unittest scripts/bench/test_real_closure_cade24.py

@@ -32,7 +32,6 @@ Ordinary correctness tests remain in library and conformance targets.
 | [`bench/HexPrimalityTheory/ProofProbe`](../HexPrimalityTheory/SPEC/hex-primality-theory.md) | Paired decision | 27 | Same-input trial/certificate crossover selects the norm_num threshold; bridge SPEC §Default and opt-in `norm_num`. |
 | [`bench/HexECPPTheory/ProofProbe`](../HexECPPTheory/SPEC/hex-ecpp-theory.md) | Paired decision | 20 | Replay/parser policy defaults and admitted endpoint sizes; SPEC §Conformance and evidence. |
 | `bench/HexBerlekampZassenhausTheory/ProofProbe` | CI examples | 4 | factorization, irreducibility, repeated factors and literal replay. No paired measurement selects an algorithm, representation or policy. |
-| `bench/HexIntervalTheory` | CI examples | 2 | direct and reflected centered-interval proofs. No paired measurement selects an algorithm, representation or policy. |
 | `bench/HexRealRootsTheory/ProofProbe` | CI examples | 3 | natural and refined isolation plus real-closed replay. No paired measurement selects an algorithm, representation or policy. |
 | `bench/HexSignDetTheory/ProofProbe` | CI examples | 5 | Five representative replay/sign/completion/re-encoding/nested examples; diagnostics outside the root. |
 | `bench/HexRCF/ProofProbe` | CI examples | 4 | quadratic positivity, an existential witness, supplied literal replay and registered real constants. No paired measurement selects an algorithm, representation or policy. |

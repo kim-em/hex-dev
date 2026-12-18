@@ -5,6 +5,13 @@
 types and ordinary-kernel proofs of the public interval operations; it does not
 perform planner search or turn runtime checks into proof evidence.
 
+## Status
+
+Parked; see [hex-interval § Status](../../HexInterval/SPEC/hex-interval.md#status-parked).
+CI builds this library, but it is not a default Lake target and its
+conformance modules are not built. The experiments are archived at tag
+`hexinterval-experiments-final`.
+
 ## Supported surface
 
 The foundational supported module is `HexIntervalTheory.Interval`. It defines the
@@ -617,7 +624,8 @@ alignment and a live instance → fact → equality → transport chronology,
 including body/source/version/final-state mutations, refuter ownership, a
 nonvacuous ordinary theorem with a guarded axiom report, and transactional
 Meta-state restoration after a wrongly typed emitter.
-`HexIntervalTheory.RuntimeProofConformance` pins the supported typed-runtime
+`HexIntervalTheory.RuntimeProofConformance` (archived; it was built on the
+experimental sine fixture) pinned the supported typed-runtime
 adapter with a real `sin (-x)` instance → equality → fact → transport theorem
 at the root and after both split children restart. A second split canary extends
 the root first and proves both children restart from the inherited extended
@@ -625,7 +633,8 @@ program and generation. It mutates every typed event role, executable/proof
 package ownership, schema, body, order, and child splice; checks exact one-under
 retained-transition, event, structural-cell, and proof-chronology resources;
 and guards the ordinary root/recursive axiom surfaces.
-`HexIntervalTheory.RuntimeTerminalConformance` pins exact target settlement
+`HexIntervalTheory.RuntimeTerminalConformance` (archived with it) pinned
+exact target settlement
 after the ordinary typed chronology at the root and in both restarted split
 children, exact package-owned refutation, cross-schema/current-fact/input and
 resource refusals, private constructors, and the ordinary replay axiom surface.
@@ -639,8 +648,8 @@ sticky cache refusal and replayability, sealed rule mutation rejection, and a
 paired opaque-operation extension.
 `HexIntervalTheory.RuntimeEmitConformance` installs target Evidence only from
 the sealed input/evidence pair for all eleven built-in rules, including repeated-input
-binary applications, and separately emits the mixed `sin (-x)` instance,
-equality, fact, and transport chronology. Its version-zero canary quotes a
+binary applications; its mixed `sin (-x)` instance, equality, fact, and
+transport chronology section is archived with the sine fixture. Its version-zero canary quotes a
 checked opaque interval directly from the initial base with no chronology; it
 also compares ordinary empty replay against the same token, requiring exact
 input/claim agreement and a strictly smaller direct Evidence expression. It

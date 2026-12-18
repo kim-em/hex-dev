@@ -1036,7 +1036,9 @@ lean_lib HexSturmTheoryTests where
     .one `HexSturmTheory.Tests.Replay.Baseline,
     .one `HexSturmTheory.LintTests]
 
--- ci: none
+-- Parked (see `parkedConformancePrefixes`): opt-in, not a default target, but
+-- CI builds it so the supported core keeps compiling.
+-- ci: lib
 lean_lib HexInterval where
 
 -- ci: none
@@ -1697,144 +1699,9 @@ lean_lib HexMvFactorTheoryProofProbe where
     `HexMvFactorTheory.ProofProbe.Irreducible3,
     `HexMvFactorTheory.ProofProbe.Expr4].map Glob.one
 
--- ci: none
-lean_lib HexIntervalExperiment where
-  globs := #[`HexInterval.Experiment.Representation,
-    `HexInterval.Experiment.Rational, `HexInterval.Experiment.Center,
-    `HexInterval.Experiment.Scale, `HexInterval.Experiment.Propagator,
-    `HexInterval.Experiment.Policy, `HexInterval.Experiment.PolicyFrontier,
-    `HexInterval.Experiment.PolicyDriver,
-    `HexInterval.Experiment.PackageRegistry,
-    `HexInterval.Experiment.DyadicInterval,
-    `HexInterval.Experiment.DyadicRules,
-    `HexInterval.Experiment.StructuralMatcher,
-    `HexInterval.Experiment.PayloadArena,
-    `HexInterval.Experiment.PayloadSession,
-    `HexInterval.Experiment.PolicySession,
-    `HexInterval.Experiment.TargetRun,
-    `HexInterval.Experiment.StagedPolicy,
-    `HexInterval.Experiment.AdaptivePolicy,
-    `HexInterval.Experiment.PolicyFeature,
-    `HexInterval.Experiment.FeaturePolicy,
-    `HexInterval.Experiment.BranchStart,
-    `HexInterval.Experiment.BranchTree,
-    `HexInterval.Experiment.BranchProof,
-    `HexInterval.Experiment.SemanticReplay,
-    `HexInterval.Experiment.ChronologicalReplay,
-    `HexInterval.Experiment.GenericInstanceReconstruction,
-    `HexInterval.Experiment.OperationSemantics,
-    `HexInterval.Experiment.ProofEmitter,
-    `HexInterval.Experiment.ProofRegistry,
-    `HexInterval.Experiment.Frontend,
-    `HexInterval.Experiment.FrontendEncoder,
-    `HexInterval.Experiment.ProofFrontend,
-    `HexInterval.Experiment.GoalFrontend,
-    `HexInterval.Experiment.GoalClosure,
-    `HexInterval.Experiment.TraceReplay,
-    `HexInterval.Experiment.SineSign,
-    `HexInterval.Experiment.ExpSign,
-    `HexInterval.Experiment.PntLogTable,
-    `HexInterval.Experiment.PntNestedLog,
-    `HexInterval.Experiment.PntExpTail,
-    `HexInterval.Experiment.PntTable12,
-    `HexInterval.Experiment.PntTable12Ordinary,
-    `HexInterval.Experiment.PntTable10Shard,
-    `HexInterval.Experiment.PntTable10Convex,
-    `HexInterval.Experiment.PntTable10Pointwise,
-    `HexInterval.Experiment.PntTable10LargePointwise,
-    `HexInterval.Experiment.PntTable10LogCoupled,
-    `HexInterval.Experiment.PntTable10A2,
-    `HexInterval.Experiment.PntTable12Log,
-    `HexInterval.Experiment.PntFks2ShardData,
-    `HexInterval.Experiment.PntFks2Shard,
-    `HexInterval.Experiment.PntFks2FamilyData00,
-    `HexInterval.Experiment.PntFks2FamilyData01,
-    `HexInterval.Experiment.PntFks2FamilyData02,
-    `HexInterval.Experiment.PntFks2FamilyData03,
-    `HexInterval.Experiment.PntFks2FamilyData04,
-    `HexInterval.Experiment.PntFks2FamilyData05,
-    `HexInterval.Experiment.PntFks2FamilyData06,
-    `HexInterval.Experiment.PntFks2FamilyData07,
-    `HexInterval.Experiment.PntFks2FamilyData08,
-    `HexInterval.Experiment.PntFks2FamilyData09,
-    `HexInterval.Experiment.PntFks2FamilyData10,
-    `HexInterval.Experiment.PntFks2FamilyData12,
-    `HexInterval.Experiment.PntFks2FamilyData13,
-    `HexInterval.Experiment.PntFks2FamilyData,
-    `HexInterval.Experiment.PntFks2Family,
-    `HexInterval.Experiment.PntFks2Structure,
-    `HexInterval.Experiment.PntFks2Xpow,
-    `HexInterval.Experiment.CosBillion,
-    `HexInterval.Experiment.LogTablePrecision,
-    `HexInterval.Experiment.PntLogNatural,
-    `HexInterval.Experiment.PntFks2Nested,
-    `HexInterval.Experiment.PntLogRational,
-    `HexInterval.Experiment.PntExpNegative,
-    `HexInterval.Experiment.PntExpPoint,
-    `HexInterval.Experiment.PntNestedLogTwo,
-    `HexInterval.Experiment.PntPiPoint,
-    `HexInterval.Experiment.IntegralCanary,
-    `HexInterval.Experiment.PntBKLNWExp,
-    `HexInterval.Experiment.PntBKLNWPow,
-    `HexInterval.Experiment.PntDusartExp,
-    `HexInterval.Experiment.PntFks2Mu,
-    `HexInterval.Experiment.PntExpUpper,
-    `HexInterval.Experiment.PntRamanujanTheta,
-    `HexInterval.Experiment.SinTen,
-    `HexInterval.Experiment.SinTenInterval,
-    `HexInterval.Experiment.MixedFunctions,
-    `HexInterval.Experiment.MixedInstantiation].map Glob.one
-
--- ci: none
-lean_lib HexIntervalTheoryExperiment where
-  globs := #[`HexIntervalTheory.Experiment.Arithmetic,
-    `HexIntervalTheory.Experiment.Center,
-    `HexIntervalTheory.Experiment.Centered,
-    `HexIntervalTheory.Experiment.DyadicInterval,
-    `HexIntervalTheory.Experiment.SineSign,
-    `HexIntervalTheory.Experiment.ExpSign,
-    `HexIntervalTheory.Experiment.PntLogTable,
-    `HexIntervalTheory.Experiment.PntNestedLog,
-    `HexIntervalTheory.Experiment.PntExpTail,
-    `HexIntervalTheory.Experiment.PntTable12,
-    `HexIntervalTheory.Experiment.PntTable12Ordinary,
-    `HexIntervalTheory.Experiment.PntTable10Shard,
-    `HexIntervalTheory.Experiment.PntTable10Convex,
-    `HexIntervalTheory.Experiment.PntTable10Pointwise,
-    `HexIntervalTheory.Experiment.PntTable10LargePointwise,
-    `HexIntervalTheory.Experiment.PntTable10LogCoupled,
-    `HexIntervalTheory.Experiment.PntTable10A2,
-    `HexIntervalTheory.Experiment.PntTable10Exact,
-    `HexIntervalTheory.Experiment.PntTable12Log,
-    `HexIntervalTheory.Experiment.PntFks2Shard,
-    `HexIntervalTheory.Experiment.PntFks2Xpow,
-    `HexIntervalTheory.Experiment.CosBillion,
-    `HexIntervalTheory.Experiment.LogTablePrecision,
-    `HexIntervalTheory.Experiment.PntLogNatural,
-    `HexIntervalTheory.Experiment.PntFks2Nested,
-    `HexIntervalTheory.Experiment.PntLogRational,
-    `HexIntervalTheory.Experiment.PntExpNegative,
-    `HexIntervalTheory.Experiment.PntExpPoint,
-    `HexIntervalTheory.Experiment.PntNestedLogTwo,
-    `HexIntervalTheory.Experiment.PntPiPoint,
-    `HexIntervalTheory.Experiment.IntegralCanary,
-    `HexIntervalTheory.Experiment.PntBKLNWExp,
-    `HexIntervalTheory.Experiment.PntBKLNWPow,
-    `HexIntervalTheory.Experiment.PntDusartExp,
-    `HexIntervalTheory.Experiment.PntFks2Mu,
-    `HexIntervalTheory.Experiment.PntExpUpper,
-    `HexIntervalTheory.Experiment.PntRamanujanTheta,
-    `HexIntervalTheory.Experiment.PntPrimeLogSmall,
-    `HexIntervalTheory.Experiment.PntChebyshev,
-    `HexIntervalAlgebraic.Experiment.PolynomialDispatch,
-    `HexIntervalAlgebraic.Experiment.PolynomialDispatchProof,
-    `HexIntervalTheory.Experiment.SinTen,
-    `HexIntervalTheory.Experiment.SinTenInterval,
-    `HexIntervalTheory.Experiment.MixedFunctions,
-    `HexIntervalTheory.Experiment.MixedInstantiation].map Glob.one
-
--- ci: none
-@[default_target]
+-- Parked (see `parkedConformancePrefixes`): opt-in, not a default target, but
+-- CI builds it so the supported core and the `interval` tactic keep compiling.
+-- ci: lib
 lean_lib HexIntervalTheory where
   globs := #[`HexIntervalTheory, `HexIntervalTheory.Interval,
     `HexIntervalTheory.Addition, `HexIntervalTheory.Subtraction,
@@ -1846,28 +1713,6 @@ lean_lib HexIntervalTheory where
     `HexIntervalTheory.Proof, `HexIntervalTheory.Rule,
     `HexIntervalTheory.Frontend,
     `HexIntervalTheory.Tactic].map Glob.one
-
--- ci: none
-lean_lib HexIntervalReplayProbe where
-  srcDir := "bench"
-  globs := #[`HexInterval.ReplayBaseline, `HexInterval.ReplayBundled,
-    `HexInterval.ReplayChecked, `HexInterval.ReplayRationalBaseline,
-    `HexInterval.ReplayRationalDirect, `HexInterval.ReplayRationalChecked,
-    `HexInterval.ReplayRational, `HexInterval.ImportBundled,
-    `HexInterval.ImportChecked, `HexInterval.WhnfBundled,
-    `HexInterval.WhnfChecked, `HexInterval.WhnfBaseline,
-    `HexInterval.WhnfRationalDirect, `HexInterval.WhnfRationalChecked,
-    `HexInterval.WhnfRationalBaseline, `HexInterval.ReplayCenterBaseline,
-    `HexInterval.ReplayCenterChecked, `HexInterval.WhnfCenterChecked,
-    `HexInterval.WhnfCenterBaseline, `HexInterval.WhnfScaleChecked,
-    `HexInterval.WhnfScaleBaseline, `HexInterval.ReplayScaleChecked,
-    `HexInterval.ReplayScaleBaseline]
-
--- ci: none
-lean_lib HexIntervalTheoryReplayProbe where
-  srcDir := "bench"
-  globs := #[`HexIntervalTheory.CenterDirect,
-    `HexIntervalTheory.CenterReflected].map Glob.one
 
 -- ci: lib
 lean_lib HexRealRootsTheoryReplayProbe where
@@ -1988,8 +1833,10 @@ lean_lib HexRCFCellRequestedStress where
 -- `#guard`s in the same `lake build`. EmitFixtures drivers are the
 -- `*_emit_fixtures` exes below, carrying `srcDir := "conformance"`.
 /-- Libraries whose conformance modules are not built while they are parked.
-HexInterval is parked: none of its libraries, executables or conformance
-modules are built in CI. Remove a prefix here to restore its conformance. -/
+HexInterval is parked: CI builds only its two core libraries (`HexInterval`
+and `HexIntervalTheory`, neither a default target). It has no executables, and
+its conformance modules are not built. Remove a prefix here to restore its
+conformance. -/
 def parkedConformancePrefixes : List String := ["HexInterval"]
 
 def isParkedGlob : Glob → Bool
@@ -2000,7 +1847,7 @@ def isParkedGlob : Glob → Bool
 lean_lib HexConformance where
   srcDir := "conformance"
   globs := Array.filter (fun g => !isParkedGlob g) <| #[
-`HexPosDef.Conformance, `HexVirtualSubst.Conformance, `HexVirtualSubstTheory.Conformance, `HexArith.Conformance, `HexArith.CrossCheck, `HexBerlekamp.Conformance, `HexBerlekampZassenhaus.Conformance, `HexBerlekampZassenhaus.CrossCheck, `HexBerlekampZassenhausTheory.Conformance, `HexConway.Conformance, `HexGF2.Conformance, `HexGF2.CrossCheck, `HexGF2.FastCheck, `HexGFq.Conformance, `HexGFq.CrossCheck, `HexGFqField.Conformance, `HexGFqRing.Conformance, `HexGramSchmidt.Conformance, `HexGraphIso.Conformance, `HexHensel.Conformance, `HexHensel.CrossCheck, `HexInterval.Conformance, `HexIntervalTheory.IntervalConformance, `HexInterval.CenterConformance, `HexInterval.ScaleConformance, `HexInterval.PropagatorConformance, `HexInterval.ScopeConformance, `HexInterval.StructuralMatcherConformance, `HexInterval.MatcherSchedulerConformance, `HexInterval.NestedBranchConformance, `HexInterval.StructureViewConformance, `HexInterval.PolicyConformance, `HexInterval.PolicyFrontierConformance, `HexInterval.PolicyDriverConformance, `HexInterval.PackageRegistryConformance, `HexInterval.DyadicIntervalConformance, `HexInterval.DyadicRulesConformance, `HexInterval.PayloadArenaConformance, `HexInterval.PayloadSessionConformance, `HexInterval.PolicySessionConformance, `HexInterval.PolicyFunctionConformance, `HexInterval.SemanticReplayConformance, `HexInterval.ChronologicalReplayConformance, `HexInterval.GenericInstanceReconstructionConformance, `HexInterval.ProofEmitterConformance, `HexInterval.TraceReplayConformance, `HexInterval.SinTenIntervalConformance, `HexIntervalTheory.DyadicIntervalConformance, `HexIntervalTheory.CenteredConformance, `HexIntervalTheory.SineSignConformance, `HexIntervalTheory.SineProofConformance, `HexIntervalTheory.SineTacticConformance, `HexIntervalTheory.ProofRegistryConformance, `HexIntervalTheory.ExpSignConformance, `HexIntervalTheory.ReluConformance, `HexIntervalTheory.RefuteConformance, `HexIntervalTheory.PntLogTableConformance, `HexIntervalTheory.PntNestedLogConformance, `HexIntervalTheory.PntExpTailConformance, `HexIntervalTheory.PntTable12Conformance, `HexIntervalTheory.PntTable12OrdinaryConformance, `HexIntervalAlgebraic.PolynomialDispatchConformance, `HexIntervalTheory.PntTable12LogConformance, `HexIntervalTheory.PntFks2ShardConformance, `HexIntervalTheory.LogTablePrecisionConformance, `HexIntervalTheory.IntegralCanaryConformance, `HexIntervalTheory.PntBKLNWExpConformance, `HexIntervalTheory.PntBKLNWPowConformance, `HexIntervalTheory.PntPrimeLogSmallConformance, `HexIntervalTheory.PntDusartExpConformance, `HexIntervalTheory.SinTenConformance, `HexIntervalTheory.SinTenIntervalConformance, `HexIntervalTheory.CosBillionConformance, `HexHermite.Conformance, `HexLLL.Conformance, `HexMatrix.Conformance, `HexRealFormula.Conformance, `HexRealFormulaTheory.Conformance, `HexRealFormulaTheory.Arithmetic, `HexMvPolyFixtures, `HexMvPoly.Conformance, `HexGroebner.Conformance, `HexGroebner.CertificateConformance, `HexGroebner.ExtensionFixtures, `HexGroebner.ExtensionConformance, `HexGroebner.CombinationConformance, `HexGroebner.ReplayNativeConformance, `HexGroebner.DivisionConformance, `HexGroebner.DivisionAPIConformance, `HexGroebner.MembershipConformance, `HexGroebner.BasisReplayConformance, `HexGroebner.TraceConformance, `HexGroebner.CertificateProducerConformance, `HexGroebner.ProducerConformance, `HexGroebner.BasisConformance, `HexGroebner.NormalFormConformance, `HexGroebner.DivisionFixtures, `HexGroebner.MonomialConformance, `HexGroebner.SearchConformance, `HexGroebner.HitConformance, `HexGroebner.EliminationConformance, `HexGroebner.DelayedConformance, `HexGroebner.ParallelConformance, `HexGroebner.SparseBinaryConformance, `HexGroebner.ColumnMapConformance, `HexGroebner.PackedWordConformance, `HexGroebner.ByteConformance, `HexGroebner.MonomialCompareConformance, `HexGroebner.SortConformance, `HexGroebner.ProductConformance, `HexGroebner.ProductBatchConformance, `HexGroebner.PolynomialBatchConformance, `HexGroebner.ReducerCacheConformance, `HexGroebner.CloseConformance, `HexGroebner.ReducerConformance, `HexGroebner.NativeConformance, `HexGroebner.DenseMatrixConformance, `HexGroebner.DenseConformance, `HexGroebner.TrieConformance, `HexGroebner.RewriteConformance, `HexGroebner.VectorsConformance, `HexGroebner.DecodeConformance, `HexGroebner.LeadsConformance, `HexGroebner.ScanConformance, `HexGroebner.GatherConformance, `HexGroebner.MatrixPrimitiveConformance, `HexGroebner.MatrixLayout, `HexGroebner.MatrixStateReplay, `HexGroebner.EliminationReplay, `HexGroebner.MatrixStateConformance, `HexGroebner.MatrixNativeConformance, `HexGroebner.NativeChecks, `HexGroebner.SupportConformance, `HexGroebner.PairRowsConformance, `HexGroebner.SchedulingResumeConformance, `HexGroebner.SignatureConformance, `HexGroebner.SignatureNativeConformance, `HexGroebner.SchedulingConformance, `HexGroebner.SamplingConformance, `HexGroebner.SampledConformance, `HexGroebner.ExitConformance, `HexGroebner.LasVegasConformance, `HexGroebner.ReuseConformance, `HexGroebner.F4Conformance, `HexGroebner.InstallConformance, `HexGroebner.F4Fixtures, `HexGroebner.Fixtures, `HexMvPolyTheory.Conformance, `HexSparsePolyFixtures, `HexSparsePoly.Conformance, `HexRowReduce.Conformance, `HexDeterminant.Conformance, `HexDeterminantalIdealFixtures, `HexDeterminantalIdeal.Conformance, `HexDeterminant.Carriers, `HexBareiss.Fixtures, `HexBareiss.Conformance, `HexModularMatrix.Fixtures, `HexModularMatrix.Conformance, `HexDet.Conformance, `HexDet.Carriers, `HexCharPoly.Fixtures, `HexCharPoly.Carriers, `HexCharPoly.Conformance, `HexModArith.Conformance, `HexModArith.FastCheck, `HexModular.Conformance, `HexPolyZGcd.Conformance, `HexMvGcd.Conformance, `HexNumberField.Conformance, `HexNumberFieldTower.Conformance, `HexPoly.Conformance, `HexPrimality.CertificateProducer, `HexPrimality.ConstructionConformance, `HexPrimality.ConstructionRetry, `HexPrimality.ConstructionRegistration, `HexPrimality.Curve25519Replay, `HexPrimality.Curve448Replay, `HexPrimality.SqufofConformance, `HexPrimality.Conformance, `HexECPP.NativeConformance, `HexECPP.Conformance, `HexECPP.Fixture17, `HexECPP.PolicyProbe, `HexECPP.Fixture65, `HexECPP.Fixture256, `HexECPP.Fixture512, `HexECPP.PariFixtures, `HexECPP.ImportConformance, `HexECPPTheory.NativeConformance, `HexECPPTheory.NativeFixtures, `HexECPPTheory.Conformance, `HexECPPTheory.CompactFixtures, `HexECPPTheory.CompactReject, `HexECPPTheory.PariProcess, `HexECPPTheory.Reject, `HexECPPTheory.HasseAudit, `HexECPPTheory.SoundnessAudit, `HexPrimalityTheory.Conformance, `HexPrimalityTheoryConformance.OptIn, `HexPolyFp.Conformance, `HexPolyZ.Conformance, `HexRCF.Conformance, `HexRealCoefficients.Conformance, `HexRealCoefficients.PipelineCases, `HexRealRoots.Conformance, `HexRealRootsTheory.Conformance, `HexResultant.Conformance, `HexRoots.Conformance].map Glob.one ++
+`HexPosDef.Conformance, `HexVirtualSubst.Conformance, `HexVirtualSubstTheory.Conformance, `HexArith.Conformance, `HexArith.CrossCheck, `HexBerlekamp.Conformance, `HexBerlekampZassenhaus.Conformance, `HexBerlekampZassenhaus.CrossCheck, `HexBerlekampZassenhausTheory.Conformance, `HexConway.Conformance, `HexGF2.Conformance, `HexGF2.CrossCheck, `HexGF2.FastCheck, `HexGFq.Conformance, `HexGFq.CrossCheck, `HexGFqField.Conformance, `HexGFqRing.Conformance, `HexGramSchmidt.Conformance, `HexGraphIso.Conformance, `HexHensel.Conformance, `HexHensel.CrossCheck, `HexInterval.Conformance, `HexIntervalTheory.IntervalConformance, `HexHermite.Conformance, `HexLLL.Conformance, `HexMatrix.Conformance, `HexRealFormula.Conformance, `HexRealFormulaTheory.Conformance, `HexRealFormulaTheory.Arithmetic, `HexMvPolyFixtures, `HexMvPoly.Conformance, `HexGroebner.Conformance, `HexGroebner.CertificateConformance, `HexGroebner.ExtensionFixtures, `HexGroebner.ExtensionConformance, `HexGroebner.CombinationConformance, `HexGroebner.ReplayNativeConformance, `HexGroebner.DivisionConformance, `HexGroebner.DivisionAPIConformance, `HexGroebner.MembershipConformance, `HexGroebner.BasisReplayConformance, `HexGroebner.TraceConformance, `HexGroebner.CertificateProducerConformance, `HexGroebner.ProducerConformance, `HexGroebner.BasisConformance, `HexGroebner.NormalFormConformance, `HexGroebner.DivisionFixtures, `HexGroebner.MonomialConformance, `HexGroebner.SearchConformance, `HexGroebner.HitConformance, `HexGroebner.EliminationConformance, `HexGroebner.DelayedConformance, `HexGroebner.ParallelConformance, `HexGroebner.SparseBinaryConformance, `HexGroebner.ColumnMapConformance, `HexGroebner.PackedWordConformance, `HexGroebner.ByteConformance, `HexGroebner.MonomialCompareConformance, `HexGroebner.SortConformance, `HexGroebner.ProductConformance, `HexGroebner.ProductBatchConformance, `HexGroebner.PolynomialBatchConformance, `HexGroebner.ReducerCacheConformance, `HexGroebner.CloseConformance, `HexGroebner.ReducerConformance, `HexGroebner.NativeConformance, `HexGroebner.DenseMatrixConformance, `HexGroebner.DenseConformance, `HexGroebner.TrieConformance, `HexGroebner.RewriteConformance, `HexGroebner.VectorsConformance, `HexGroebner.DecodeConformance, `HexGroebner.LeadsConformance, `HexGroebner.ScanConformance, `HexGroebner.GatherConformance, `HexGroebner.MatrixPrimitiveConformance, `HexGroebner.MatrixLayout, `HexGroebner.MatrixStateReplay, `HexGroebner.EliminationReplay, `HexGroebner.MatrixStateConformance, `HexGroebner.MatrixNativeConformance, `HexGroebner.NativeChecks, `HexGroebner.SupportConformance, `HexGroebner.PairRowsConformance, `HexGroebner.SchedulingResumeConformance, `HexGroebner.SignatureConformance, `HexGroebner.SignatureNativeConformance, `HexGroebner.SchedulingConformance, `HexGroebner.SamplingConformance, `HexGroebner.SampledConformance, `HexGroebner.ExitConformance, `HexGroebner.LasVegasConformance, `HexGroebner.ReuseConformance, `HexGroebner.F4Conformance, `HexGroebner.InstallConformance, `HexGroebner.F4Fixtures, `HexGroebner.Fixtures, `HexMvPolyTheory.Conformance, `HexSparsePolyFixtures, `HexSparsePoly.Conformance, `HexRowReduce.Conformance, `HexDeterminant.Conformance, `HexDeterminantalIdealFixtures, `HexDeterminantalIdeal.Conformance, `HexDeterminant.Carriers, `HexBareiss.Fixtures, `HexBareiss.Conformance, `HexModularMatrix.Fixtures, `HexModularMatrix.Conformance, `HexDet.Conformance, `HexDet.Carriers, `HexCharPoly.Fixtures, `HexCharPoly.Carriers, `HexCharPoly.Conformance, `HexModArith.Conformance, `HexModArith.FastCheck, `HexModular.Conformance, `HexPolyZGcd.Conformance, `HexMvGcd.Conformance, `HexNumberField.Conformance, `HexNumberFieldTower.Conformance, `HexPoly.Conformance, `HexPrimality.CertificateProducer, `HexPrimality.ConstructionConformance, `HexPrimality.ConstructionRetry, `HexPrimality.ConstructionRegistration, `HexPrimality.Curve25519Replay, `HexPrimality.Curve448Replay, `HexPrimality.SqufofConformance, `HexPrimality.Conformance, `HexECPP.NativeConformance, `HexECPP.Conformance, `HexECPP.Fixture17, `HexECPP.PolicyProbe, `HexECPP.Fixture65, `HexECPP.Fixture256, `HexECPP.Fixture512, `HexECPP.PariFixtures, `HexECPP.ImportConformance, `HexECPPTheory.NativeConformance, `HexECPPTheory.NativeFixtures, `HexECPPTheory.Conformance, `HexECPPTheory.CompactFixtures, `HexECPPTheory.CompactReject, `HexECPPTheory.PariProcess, `HexECPPTheory.Reject, `HexECPPTheory.HasseAudit, `HexECPPTheory.SoundnessAudit, `HexPrimalityTheory.Conformance, `HexPrimalityTheoryConformance.OptIn, `HexPolyFp.Conformance, `HexPolyZ.Conformance, `HexRCF.Conformance, `HexRealCoefficients.Conformance, `HexRealCoefficients.PipelineCases, `HexRealRoots.Conformance, `HexRealRootsTheory.Conformance, `HexResultant.Conformance, `HexRoots.Conformance].map Glob.one ++
     #[`HexPrimality.SuggestionRegistration, `HexECPPTheory.AutoConformance,
       `HexECPPTheory.AutoReplay].map Glob.one ++
     #[`HexRCF.DependentQuoteData, `HexRCF.DependentQuote, `HexRCF.DependentQuoteProofs,
@@ -2140,49 +1987,15 @@ lean_lib HexConformance where
 
     ++ #[`HexPolySmith.Conformance].map Glob.one
 
-    ++ #[`HexIntervalTheory.PntLogNaturalConformance,
-      `HexIntervalTheory.PntLogRationalConformance,
-      `HexIntervalTheory.PntExpNegativeConformance,
-      `HexIntervalTheory.PntExpPointConformance].map Glob.one
-
-    ++ #[`HexIntervalTheory.PntNestedLogTwoConformance,
-      `HexIntervalTheory.PntPiPointConformance].map Glob.one
-
-    ++ #[`HexIntervalTheory.PntChebyshevConformance].map Glob.one
-
-    ++ #[`HexIntervalTheory.PntFks2MuConformance,
-      `HexIntervalTheory.PntExpUpperConformance,
-      `HexIntervalTheory.PntRamanujanThetaConformance].map Glob.one
-
-    ++ #[`HexIntervalTheory.PntFks2NestedConformance].map Glob.one
-
-    ++ #[`HexIntervalTheory.PntFks2StructureConformance].map Glob.one
-
-    ++ #[`HexIntervalTheory.PntTable10ShardConformance,
-      `HexIntervalTheory.PntTable10ConvexConformance,
-      `HexIntervalTheory.PntTable10PointwiseConformance,
-      `HexIntervalTheory.PntTable10LargePointwiseConformance,
-      `HexIntervalTheory.PntTable10LogCoupledConformance,
-      `HexIntervalTheory.PntTable10A2Conformance,
-      `HexIntervalTheory.PntTable10ExactConformance].map Glob.one
-
-    ++ #[`HexInterval.StagedPolicyConformance].map Glob.one
-
-    ++ #[`HexIntervalTheory.ArithmeticConformance].map Glob.one
-
     ++ #[`HexInterval.MinMaxConformance,
       `HexIntervalTheory.MinMaxConformance].map Glob.one
 
     ++ #[`HexGraphIso.Cases, `HexGraphIso.SparseCases, `HexPermGroup.Conformance,
       `HexPermGroup.KernelConformance, `HexPermGroup.Limits].map Glob.one
 
-    ++ #[`HexInterval.PolicyFeatureConformance,
-      `HexInterval.FeaturePolicyConformance,
-      `HexInterval.SearchConformance,
+    ++ #[`HexInterval.SearchConformance,
       `HexInterval.ExecutableConformance,
       `HexInterval.RuntimeConformance,
-      `HexIntervalTheory.RuntimeProofConformance,
-      `HexIntervalTheory.RuntimeTerminalConformance,
       `HexIntervalTheory.RuntimeRuleConformance,
       `HexIntervalTheory.RuntimeEmitConformance,
       `HexIntervalTheory.ProgramProofConformance,
@@ -2191,51 +2004,10 @@ lean_lib HexConformance where
       `HexIntervalTheory.ExecutableControllerConformance,
       `HexIntervalTheory.RuleConformance,
       `HexIntervalTheory.FrontendConformance,
-      `HexIntervalTheory.TacticConformance,
-      `HexIntervalTheory.MixedFunctionsConformance,
-      `HexIntervalTheory.MixedInstantiationConformance,
-      `HexIntervalTheory.ExactBranchConformance].map Glob.one
+      `HexIntervalTheory.TacticConformance].map Glob.one
 
     ++ #[`HexECPPTheory.CompositeDivisors, `HexECPPTheory.NodeBudget,
       `HexECPPTheory.ModuleImports].map Glob.one
-
--- The expensive complete-family Mathlib proofs are owned only by this
--- non-default library. They are excluded from both merge-gating
--- `HexIntervalTheoryExperiment` and `HexConformance`.
--- ci: none
-lean_lib HexIntervalPntFks2Local where
-  globs := #[`HexIntervalTheory.Experiment.PntFks2XpowProof00,
-    `HexIntervalTheory.Experiment.PntFks2XpowProof01,
-    `HexIntervalTheory.Experiment.PntFks2XpowProof02,
-    `HexIntervalTheory.Experiment.PntFks2XpowProof03,
-    `HexIntervalTheory.Experiment.PntFks2XpowProof04,
-    `HexIntervalTheory.Experiment.PntFks2XpowProof05,
-    `HexIntervalTheory.Experiment.PntFks2XpowResults,
-    `HexIntervalTheory.Experiment.PntFks2FamilyProof00,
-    `HexIntervalTheory.Experiment.PntFks2FamilyProof01,
-    `HexIntervalTheory.Experiment.PntFks2FamilyProof02,
-    `HexIntervalTheory.Experiment.PntFks2FamilyProof03,
-    `HexIntervalTheory.Experiment.PntFks2FamilyProof04,
-    `HexIntervalTheory.Experiment.PntFks2FamilyProof05,
-    `HexIntervalTheory.Experiment.PntFks2FamilyProof06,
-    `HexIntervalTheory.Experiment.PntFks2FamilyProof07,
-    `HexIntervalTheory.Experiment.PntFks2FamilyProof08,
-    `HexIntervalTheory.Experiment.PntFks2FamilyProof09,
-    `HexIntervalTheory.Experiment.PntFks2FamilyProof10,
-    `HexIntervalTheory.Experiment.PntFks2FamilyProof12,
-    `HexIntervalTheory.Experiment.PntFks2FamilyProof13,
-    `HexIntervalTheory.Experiment.PntFks2Family].map Glob.one
-
--- ci: none
-lean_lib HexIntervalPntFks2ConformanceLocal where
-  srcDir := "conformance"
-  globs := #[`HexIntervalTheory.PntFks2XpowConformance].map Glob.one
-
--- The local executable owns the complete runtime and guarded-axiom driver.
--- ci: none
-lean_exe hex_interval_pnt_fks2_local where
-  srcDir := "conformance"
-  root := `HexIntervalTheory.PntFks2FamilyConformance
 
 -- Public umbrellas intentionally contain only the supported API. Executable
 -- examples and regression tests are compiled through this separate target so
@@ -3180,36 +2952,6 @@ lean_exe hexlll_gram_bench where
 lean_exe hex_arith_floor where
   srcDir := "bench"
   root := `HexBench.ArithFloor
-
--- ci: exe
-lean_exe hex_interval_representation_spike where
-  srcDir := "bench"
-  root := `HexBench.IntervalRepresentationSpike
-
--- ci: exe
-lean_exe hex_interval_center_spike where
-  srcDir := "bench"
-  root := `HexBench.IntervalCenterSpike
-
--- ci: exe
-lean_exe hex_interval_scale_spike where
-  srcDir := "bench"
-  root := `HexBench.IntervalScaleSpike
-
--- ci: exe
-lean_exe hex_interval_scheduler_spike where
-  srcDir := "bench"
-  root := `HexInterval.IntervalSchedulerSpike
-
--- ci: exe
-lean_exe hex_interval_policy_frontier_spike where
-  srcDir := "bench"
-  root := `HexInterval.IntervalPolicyFrontierSpike
-
--- ci: exe
-lean_exe hexinterval_decision_bench where
-  srcDir := "bench"
-  root := `HexInterval.DecisionBench
 
 -- ci: exe
 lean_exe hexbz_factor_service where
