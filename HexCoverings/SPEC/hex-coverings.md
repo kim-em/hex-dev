@@ -787,6 +787,35 @@ and slower on most `4 × 4` ones. On a dense bivariate family of main degree
 equal at `d = 4`, and 0.30 times at `d = 5`, where Laplace takes 564 s. Kernel
 replay of the projection keeps Laplace, whose lawfulness is definitional.
 
+Before the kernel check, `nra` and `cad` estimate the Laplace work of the exported
+certificate (`HexCoverings.LaplaceWork`, `Hex.CAD.Cert.LaplaceWork`) at every site where kernel
+replay expands `SubresultantMinor.det`: the Collins projection, `Covering.cross`, and the
+resultants of McCallum's and Lazard's projections and of `primIn` left without an accepted chain
+certificate.
+The expansion does not evaluate the minor of a zero entry, so the estimate counts the minors a
+first-row expansion reaches through nonzero entries, by a dynamic program over column sets that
+saturates at `stateCap` sets per matrix, and weighs each by the matrix size plus the cube of the
+mean term count of its nonzero entries; it stops, recording a lower bound, past `budget` units
+(a hundred times the threshold below), and computes no resultant. A check that recurs with the same level and polynomials
+is counted once: one theorem conjoining the Collins projection check of each of the 147 covers
+of the explicit-Collins `kahan-centre` certificate checks in 7.0 and 7.2 s, and one conjoining
+its 3 distinct families in 6.9 and 7.0 s (davenport-heintz: 130 covers 1.16 and 1.21 s, 4
+families 1.18 s). The estimate is traced under `trace.nra.laplace` and `trace.cad.laplace`, and
+above `LaplaceWork.laplaceInfo` (10000 units, 3.5 to 12 s of kernel time on the calibration
+families) it is reported as information; it never declines a goal or changes what is exported
+or checked. Over the corpus, no certificate reaches it: of the 109 `nra` sweep goals
+(`reports/data/hexcoverings-laplace-work/sweep.jsonl`), 77 are proved, and only two, both
+falling back to Collins' operator, expand any determinant, none larger than `2 × 2`; none of
+the 16 `cad` corpus certificates under Lazard's operator, the default, expands one; under
+McCallum's, two fall back to Collins' with less than 0.2 s of Laplace work; and under an
+explicit `operator := .collins` the largest is `kahan-centre`'s, 6904 units of `4 × 4`
+determinants, 7.0 s, while `kahan-axis` exports no Collins certificate within 30 minutes of
+search. The kissing-number instances export no certificate (each is satisfiable or
+times out in the search), so no export reaches resultants like those of the kissing-number table
+below; projected directly, the level-7 family of `kissing_2_5` has `16 × 16` Sylvester matrices, and
+estimating it stops at `budget` after 0.1 s. Estimating takes at most 4.5 ms per goal on the
+corpus.
+
 The compiled Collins projection computes no determinants. `pscsM`, behind the
 search's `collinsRawM` and export's `Cert.projectionM`, lists every principal
 subresultant coefficient of a pair from one Brown subresultant run

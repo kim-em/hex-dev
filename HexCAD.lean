@@ -11,6 +11,7 @@ public import HexCAD.Decompose
 public import HexCAD.Solution
 public import HexCAD.QE
 public import HexCAD.Cert
+public import HexCAD.LaplaceWork
 
 public section
 

@@ -473,6 +473,8 @@ def run_nra(prop: Path, cases: int, timeout: int, cpu: int, tree: Path = ROOT):
     agg = {'wall_s': wall, 'cases_done': len(res), 'timed_out': timed_out, 'mem_gb': MEM_GB,
            'elab_ns': sum(r['elab_ns'] for r in res),
            'kernel_ns': sum(r['kernel_ns'] for r in res)}
+    if any('laplace' in r for r in res):
+        agg['laplace'] = [r.get('laplace', []) for r in res]
     try:
         agg['rss_kb'] = int(rss.read_text().split()[-1])
     except (OSError, ValueError, IndexError):

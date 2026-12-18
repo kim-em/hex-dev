@@ -1,0 +1,8 @@
+{"case":"kahan-centre","count":3,"families":"distinct","kernel_ns":6942850656}
+{"case":"kahan-centre","count":147,"families":"every use","kernel_ns":7027001681}
+{"case":"kahan-centre","count":147,"families":"every use","kernel_ns":7223671148}
+{"case":"kahan-centre","count":3,"families":"distinct","kernel_ns":7040475055}
+{"case":"davenport-heintz","count":4,"families":"distinct","kernel_ns":1182392167}
+{"case":"davenport-heintz","count":130,"families":"every use","kernel_ns":1163951426}
+{"case":"davenport-heintz","count":130,"families":"every use","kernel_ns":1209185366}
+{"case":"davenport-heintz","count":4,"families":"distinct","kernel_ns":1177917463}

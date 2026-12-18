@@ -1053,3 +1053,47 @@ private def refinements (s : Array RAN) : Option Nat := do
     refinements #[sqrt2, sqrt3], ticksOf (exportRun #[sqrt2, sqrt3] 0) with
   | some 2, some k, some n => 0 < k && n == 2 + k + 2 && stopsEach (exportRun #[sqrt2, sqrt3]) n
   | _, _, _ => false
+
+/-! Laplace work estimate: minors reached through nonzero entries and monomial products. -/
+
+/-- A `n × n` matrix of term counts from its rows. -/
+private def counts (rows : List (List Nat)) : Array (Array Nat) := (rows.map List.toArray).toArray
+
+-- A full `3 × 3` matrix reaches `1 + 3 + 6 + 6` column sets; its expansion has `3!` products.
+#guard let w := LaplaceWork.ofCounts "" 3 (counts [[1, 1, 1], [1, 1, 1], [1, 1, 1]])
+  w.nodes == 16 && w.products == 6 && w.dets == 1 && w.size == 3
+-- A full `4 × 4` matrix: `1 + 4 + 12 + 24 + 24` sets and `4!` products.
+#guard let w := LaplaceWork.ofCounts "" 4 (counts (List.replicate 4 [1, 1, 1, 1]))
+  w.nodes == 65 && w.products == 24
+-- The minor of a zero entry is not expanded.
+#guard let w := LaplaceWork.ofCounts "" 3 (counts [[1, 0, 0], [0, 1, 0], [0, 0, 1]])
+  w.nodes == 4 && w.products == 1
+#guard (LaplaceWork.ofCounts "" 2 (counts [[0, 0], [0, 0]])).nodes == 1
+-- Products are weighted by term counts: `2 · 3 + 1 · 1`.
+#guard (LaplaceWork.ofCounts "" 2 (counts [[2, 1], [1, 3]])).products == 7
+-- Cost weighs each node by the size plus the cube of the mean term count, rounded up:
+-- `16 · (3 + 1)`, and `5 · (2 + ⌈(7 / 4)³⌉)`.
+#guard (LaplaceWork.ofCounts "" 3 (counts (List.replicate 3 [1, 1, 1]))).cost == 64
+#guard (LaplaceWork.ofCounts "" 2 (counts [[2, 1], [1, 3]])).cost == 40
+-- A full `4 × 4` matrix is not reported; a saturated matrix is.
+#guard (LaplaceWork.report?
+  (LaplaceWork.ofCounts "" 4 (counts (List.replicate 4 [1, 1, 1, 1])))).isNone
+-- Sums keep the determinant with the most nodes.
+#guard let w := LaplaceWork.ofCounts "a" 3 (counts (List.replicate 3 [1, 1, 1])) +
+    LaplaceWork.ofCounts "b" 4 (counts (List.replicate 4 [1, 1, 1, 1]))
+  w.nodes == 81 && w.site == "b" && w.size == 4 && w.maxNodes == 65 && w.dets == 2
+-- A dense `20 × 20` matrix saturates instead of visiting its `2 ^ 20` column sets.
+#guard let w := LaplaceWork.ofCounts "" 20 (counts (List.replicate 20 (List.replicate 20 1)))
+  w.saturated && w.nodes == LaplaceWork.stateCap &&
+    (LaplaceWork.report? w).isSome
+-- A sum stops once past `budget`, and marks the result as a lower bound: at `budget` it goes on.
+#guard let w : LaplaceWork.Work := { cost := LaplaceWork.budget }
+  let t := LaplaceWork.sum (List.replicate 5 ()) fun _ => w
+  t.cost == 2 * LaplaceWork.budget && t.saturated
+#guard let w : LaplaceWork.Work := { cost := LaplaceWork.budget }
+  !(LaplaceWork.sum [()] fun _ => w).saturated
+-- A Laplace resultant left by a missing chain certificate is counted; a linear input is not.
+#guard (LaplaceWork.resultant "" 0 none [[([], 1)], [([], 2)], [([], 1)]]
+    [[([], 3)], [([], 1)], [([], 5)]]).dets == 1
+#guard (LaplaceWork.resultant "" 0 none [[([], 1)], [([], 2)], [([], 1)]]
+    [[([], 3)], [([], 1)]]).nodes == 0
