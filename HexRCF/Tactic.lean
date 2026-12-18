@@ -267,10 +267,10 @@ private meta def proveRational (target : Expr) (reflected : Reify.SentenceResult
   let tick ← Reify.tickEIO
   let some result ← (build?EIO tick reflected.sentence : EIO Exception _)
     | throwError "rcf: certificate construction failed"
+  -- `verdict` comes from the builder's `Certificate.replay?` call on
+  -- `certificate`; the kernel check below is the only trust boundary.
   unless result.verdict do
     throwError (falseMessage reflected.sentence result.certificate)
-  unless result.certificate.check reflected.sentence do
-    throwError "rcf: internal error: a true builder verdict failed replay"
   let certificate ← Reify.certificateExpr result.certificate
   -- The kernel evaluates `Certificate.check sentence certificate` when it
   -- checks `Eq.refl true` against `check … = true`. Assigning
@@ -287,9 +287,7 @@ syntax and unsuccessful proof attempts restore the metavariable state. -/
 meta def proveRationalGoal (target : Expr) : MetaM Expr := do
   let saved ← saveState
   let (proof, _) ← tryFinally' (do
-    match ← (Reify.recognizeSentence target).run with
-    | .ok reflected => proveRational target reflected
-    | .error reason => throwError reason.message)
+    proveRational target (← Reify.reifySentence target))
     (fun result => unless result.isSome do saved.restore)
   return proof
 
