@@ -1,0 +1,19 @@
+import HexReflect.ProofProbe.Support
+namespace Hex.Reflect.ProofProbe
+open Lean Meta
+/-- Reflect `((1 ^ 1) ^ k) * x₀` with `checkProofs` and report the outcome. -/
+def depth (tag : String) (k : Nat) : MetaM Unit := withAtoms 1 fun xs => do
+  let e ← mul (← pow (← pow (← intLit 1) 1) k) xs[0]!
+  match ← reflectRingBatch #[e] .grevlex { checkProofs := true } with
+  | .success .. => logInfo m!"{tag}: proved"
+  | o => logInfo m!"{tag}: {o.toMessageData fun _ => m!""}"
+/-- Exponents `2 ^ b` (one bit set) and `2 ^ (b + 1) - 1` (all bits set), each of `b + 1` bits. -/
+def sweep (one all : List Nat) : MetaM Unit := do
+  for b in one do depth s!"2^{b}" (2 ^ b)
+  for b in all do depth s!"2^{b + 1}-1" (2 ^ (b + 1) - 1)
+set_option maxRecDepth 128 in
+run_meta sweep [400, 404] [144, 152]
+run_meta sweep [1632, 1640] [576, 608]
+set_option maxRecDepth 2048 in
+run_meta sweep [6528, 6592] [2304, 2560]
+end Hex.Reflect.ProofProbe

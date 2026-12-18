@@ -132,14 +132,20 @@ private def e5 : RingExpr := .neg (.natCast 3)
 #guard (RingExpr.sizeBound 100 (.pow e1 5)).1 == 32
 #guard (RingExpr.sizeBound 10 (.pow e1 5)).1 == 10
 
-/-- The literal powers `normalizeM` passes to its guard. -/
-private def steps (char? : Option Nat) (e : RingExpr) : List LiteralPower :=
+/-- The steps `normalizeM` passes to its guard. -/
+private def guarded (char? : Option Nat) (e : RingExpr) : List NativeStep :=
   ((normalizeM (pure ()) (fun st => modify (· ++ [st])) char? e : StateM _ _).run []).2
+
+/-- The powers `normalizeM` passes to its guard. -/
+private def steps (char? : Option Nat) (e : RingExpr) : List LiteralPower :=
+  (guarded char? e).filterMap fun | .power p => some p | .squaring _ => none
 
 /-- `normalizeM` with a guard that stops at the first power above `limit`. -/
 private def stopAt (limit : Nat) (char? : Option Nat) (e : RingExpr) :
     Except LiteralPower Lean.Grind.CommRing.Poly :=
-  normalizeM (pure ()) (fun st => if st.bits ≤ limit then pure () else throw st) char? e
+  normalizeM (pure ())
+    (fun | .power st => if st.bits ≤ limit then pure () else throw st | .squaring _ => pure ())
+    char? e
 
 private def big : RingExpr := .pow (.add (.mul (.num 3) (.var 0)) (.num 1)) 40
 
@@ -198,6 +204,15 @@ private def ticks (char? : Option Nat) (e : RingExpr) : Nat :=
 #guard LiteralPower.describe ⟨4097, 64, false⟩ ==
   "a power of a 4097-bit coefficient to the exponent 64"
 #guard steps (some 7) (.pow (.mul (.num 2) (.var 0)) 100) == []
+-- In every mode the squaring of a one-term base above the exponent `1` is passed to
+-- the guard after the power of its coefficient, since the kernel replays it one level
+-- per bit; a literal power and an exponent of `1` are not squarings.
+#guard guarded none (.pow (.mul (.num 2) (.var 0)) 100) == [.power ⟨2, 100, false⟩, .squaring 100]
+#guard guarded (some 7) (.pow (.mul (.num 2) (.var 0)) 100) == [.squaring 100]
+#guard guarded (some 0) (.pow (.mul (.num 2) (.var 0)) 100) == [.power ⟨2, 100, false⟩, .squaring 100]
+#guard guarded none (.pow (.mul (.num 2) (.var 0)) 1) == []
+#guard guarded none (.pow (.num 3) 100) == [.power ⟨2, 100, true⟩]
+#guard squaringBits 512 == 512
 -- A sum of literal powers polls before each power.
 #guard ticks none (.add (.pow (.num 3) 5) (.pow (.num 2) 7)) == 2
 #guard ticks (some 7) (.pow (.num 3) 5) == 1

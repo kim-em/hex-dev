@@ -723,6 +723,19 @@ in bits of such a result, checked on its operands before it runs:
   product is one GMP call of the size of the result, at most `bits n * k` bits,
   which is below `2 ^ 30 + k` when the lower bound is within the limit, and
   runs without a poll;
+- in normalization, in every mode, the squaring of a base with one term to an
+  exponent `k ≥ 2`, declined by name under the same guard when `k` has more
+  than `squaringBits d = d` bits at the current `maxRecDepth` of `d`, whatever
+  the limit: the kernel replays the squaring (`powSq`) one level of recursion
+  per bit of `k` and one more per set bit, and stops with a deep-recursion error
+  past about `1.1 * d` bits when every bit is set, and about `3.2 * d` bits
+  with one bit set
+  ([probes](../../reports/bench-results/hex-reflect-kernel-limits/)), so the
+  bound is conservative for every bit pattern. Raising `maxRecDepth` raises the
+  limit, and a `maxRecDepth` of `0`, which is unlimited, disables it. The limit
+  is the one in effect at conversion: a proof checked later under a lower
+  `maxRecDepth`, or a conversion cached under a higher one, is not checked
+  again;
 - in a consumer, a rational it evaluates (a scalar, a denominator, or a power of
   either), as the real-formula reifier charges before Lean's `Rat` arithmetic
   runs.
