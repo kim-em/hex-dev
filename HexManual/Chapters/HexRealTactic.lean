@@ -699,6 +699,11 @@ SPECs of the individual libraries list the remaining internal limits.
     checked before the search or the projection; the report of `rcf` keeps
     its remedy, a larger `maxHeartbeats`
   * `maxHeartbeats × 1000`, or 200000000 under `maxHeartbeats 0`
+* * `nra`, `cad`
+  * `projection coefficients`: the dense coefficient arrays of a projection
+    polynomial, checked before it is factored; the report of `rcf` keeps its
+    remedy, a larger `maxHeartbeats`
+  * `maxHeartbeats × 1000`, or 200000000 under `maxHeartbeats 0`
 :::
 
 Two examples of a method declining a step it could not interrupt:
