@@ -670,7 +670,7 @@ re-refine from a stored coarse representative. See
 
 ## Design choices not taken
 
-- **A single engine.** Sturm alone is provably complete but pays a
+- **An uncertified search engine.** Sturm alone is provably complete but pays a
   full chain evaluation per bisection node. Descartes alone is fast,
   but its termination proof needs the two-circle theorem, and its
   soundness would need Descartes' rule of signs. Running Descartes
@@ -752,10 +752,10 @@ certified complex-root balls, FLINT/Arb), in
 `scripts/oracle/realroots_flint.py`.
 
 The Descartes engine's termination is carried by
-`isolateDescartes?_isSome`, so the suite tests that engine only on its
-input contract (`none` on zero and non-squarefree input) and on the
-`mobiusTransform`/`descartesVar` transforms. `EmitFixtures` emits from
-`ZPoly.isolateRealRoots?`.
+`isolateDescartes?_isSome`, so the suite has no per-fixture `some` checks for
+it. It is exercised through `ZPoly.isolateRealRoots?`, which `EmitFixtures`
+emits from, on its input contract (`none` on zero and non-squarefree input),
+and on the `mobiusTransform`/`descartesVar` transforms.
 
 ## Complexity contract
 

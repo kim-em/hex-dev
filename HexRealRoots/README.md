@@ -79,8 +79,9 @@ themselves.
 # Verification
 
 Descartes' rule of signs gives a fast search heuristic. Sturm counts provide
-the trust boundary and the total fallback. Every candidate interval—regardless
-of which engine found it—is accepted only after an exact Sturm check, and the
+the trust boundary, and direct Sturm bisection remains available as an
+independent engine. Every candidate interval—regardless of which engine found
+it—is accepted only after an exact Sturm check, and the
 final array is checked against the exact total count. Descartes contributes
 speed, not trust.
 

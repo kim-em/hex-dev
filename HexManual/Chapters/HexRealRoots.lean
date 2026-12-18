@@ -209,7 +209,7 @@ not a field of the structure. Reading the refined endpoints back is still
 tag := "hex-real-roots-squarefree"
 %%%
 
-Sturm isolation needs a squarefree polynomial, but the user never has to
+Certified isolation needs a squarefree polynomial, but the user never has to
 supply one. When the input has repeated roots the elaborator isolates its
 squarefree core and transports the certificate back to the original
 polynomial, so a polynomial like `(x − 1)²(x − 3)` isolates as its two
