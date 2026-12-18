@@ -16,23 +16,34 @@ untrusted code natively (a tactic evaluating a user's `QAdjoin` coordinates, say
 install a `Limit` for the current thread with `withLimit`. While it is installed, every
 squaring and product of a compiled `PolyQuot` power, and every compiled inverse, calls
 `allow` first: the call polls the limit's heartbeat deadline and cancellation token, and
-declines an operation whose worst-case size exceeds the work limit. Once a check declines, the limit records why, and every later
-check on the thread declines too, so the operations return a substitute without doing
-their work: `1` for a power of a nonzero element or an inverse, and `0` for a power of
-`0`. The evaluation's value is then meaningless, and `withLimit` reports the stop so that
-the caller discards it.
+declines an operation whose worst-case size exceeds the work limit. Once a check
+declines, the limit records why, and every later check on the thread declines too, so
+the operations return a substitute without doing their work: `PolyQuot.substitute`, the
+all-ones vector `1 + x + ⋯ + x^(d - 1)`, for a power of a nonzero element or an inverse,
+and `0` for a power of `0`. The evaluation's value is then meaningless, and `withLimit`
+reports the stop so that the caller discards it.
 
-Pure compiled code cannot be aborted, so the substitute exists for the rest of the stopped
-evaluation. It is zero exactly when the true result is, in a field, so a branch on a proof
-that a result is (non)zero still takes a case its proof allows. Only code running inside
-the evaluation can observe the substitute itself: a shared `Thunk` or memo cache it forces
-or fills then keeps the substitute for later readers. Other code sees nothing, since the
-caller never uses the result. In a presentation that is not a field, a nilpotent element's
-power is zero while its substitute is `1`.
+Pure compiled code cannot be aborted, so the substitute exists for the rest of the
+stopped evaluation, and every piece of code that evaluation runs, library code included,
+sees it from the moment it is returned. It keeps the invariants code can rely on without
+proof: it is zero exactly when the true result is, in a field, so a branch on a proof
+that a result is (non)zero still takes a case its proof allows, and it has `d`
+coordinates, as a generic element does. What remains is the boundary: code that relies
+on a proof about the exact number of a result's coordinates, or about their values, can
+find that proof false of the substitute, and a shared `Thunk`, memo cache or
+once-initialized cell that the evaluation forces or fills keeps the substitute for later
+readers. Code outside the evaluation sees nothing, since the caller never uses the
+result. In a presentation that is not a field, a nilpotent element's power is zero while
+its substitute is not.
 
-A limit applies to the thread that installed it, for the duration of `withLimit`: work in
-a task spawned from it is not limited, and a nested `withLimit` replaces the outer limit
-until it returns, reporting its own stop.
+The checks cover squarings and odd-exponent products of compiled powers and inverses of
+nonzero elements, on the installing thread. A standalone product is not checked, so that
+ordinary arithmetic pays nothing for the limit, and neither is code run by native module
+initialization, which does not run under a limit.
+
+A limit applies to the thread that installed it, for the duration of `withLimit`: work
+in a task spawned from it is not limited, and a nested `withLimit` replaces the outer
+limit until it returns, reporting its own stop.
 
 Logically `allow` is `true`, so this changes no statement: it acts only through
 `implemented_by` on compiled code.

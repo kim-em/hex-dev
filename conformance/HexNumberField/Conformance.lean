@@ -735,13 +735,13 @@ private def power (n : Nat) : QAdjoin cube := (1 + cube.toQAdjoin) ^ n
 private def zeroPower (n : Nat) : QAdjoin cube := (0 : QAdjoin cube) ^ n
 
 /-- Evaluate `f n` under `limit`, reporting whether it matches `expected`, whether it is
-zero, and the stop. -/
+zero, its number of coordinates, and the stop. -/
 private def run (limit : EvalLimit.Limit) (f : Nat → QAdjoin cube) (n : Nat)
     (expected : QAdjoin cube) : IO Unit := do
   let (value, stop) ← EvalLimit.withLimit limit (do
     let k ← IO.getNumHeartbeats
     pure (f (n + k % 1)))
-  IO.println s!"{decide (value = expected)} {value.isZero} {repr stop}"
+  IO.println s!"{decide (value = expected)} {value.isZero} {value.coeffs.coeffs.size} {repr stop}"
 
 /-- A consumer that branches on nonzeroness, as code holding a proof that a power is
 nonzero may: it reads the last coordinate, which exists exactly when the value is
@@ -749,15 +749,16 @@ nonzero. -/
 private def lastCoordinate (v : QAdjoin cube) : Rat :=
   if h : v.coeffs.coeffs.size = 0 then 0 else v.coeffs.coeffs[v.coeffs.coeffs.size - 1]
 
--- Refused operations return `1`, or `0` for a power of `0`: zero exactly when the true
--- result is, so a consumer branching on nonzeroness takes a case its proof allows.
+-- Refused operations return `PolyQuot.substitute`, `1 + x + x²`, or `0` for a power of
+-- `0`: zero exactly when the true result is, so a consumer branching on nonzeroness takes
+-- a case its proof allows, and with three coordinates, as the true results have.
 /--
-info: true false none
-false false some (Hex.EvalLimit.Stop.work 8388608 13784517)
-false false some (Hex.EvalLimit.Stop.work 1000 1422)
-false false some (Hex.EvalLimit.Stop.interrupted)
-false false some (Hex.EvalLimit.Stop.interrupted)
-true true some (Hex.EvalLimit.Stop.interrupted)
+info: true false 3 none
+false false 3 some (Hex.EvalLimit.Stop.work 8388608 13784517)
+false false 3 some (Hex.EvalLimit.Stop.work 1000 1422)
+false false 3 some (Hex.EvalLimit.Stop.interrupted)
+false false 3 some (Hex.EvalLimit.Stop.interrupted)
+true true 0 some (Hex.EvalLimit.Stop.interrupted)
 (some (Hex.EvalLimit.Stop.work 8388608 13784517), none)
 1 some (Hex.EvalLimit.Stop.work 8388608 13784517)
 true
@@ -792,6 +793,24 @@ true
   -- After `withLimit`, no limit remains.
   let k ← IO.getNumHeartbeats
   IO.println s!"{decide (power (64 + k % 1) = power 64)}"
+
+/-- The bits of `p / c`, which the extended gcd builds when it inverts the rational
+constant `c` in a presentation `p`. -/
+private def quotientBits (p : ZPoly) (c : Rat) : Nat :=
+  PolyQuot.coefficientBits (DensePoly.scale c⁻¹ (ZPoly.toRatPoly p)).coeffs
+
+-- The inverse bound of a constant counts every coefficient of `p / c`: in `ℚ(∛2)` the
+-- quotient of `x³ - 2` by `2 ^ 100000` has twice the bits of the constant.
+#guard quotientBits cube.p (2 ^ 100000) ≤
+  PolyQuot.inverseBits (PolyQuot.ofRat (2 ^ 100000) : QAdjoin cube)
+
+
+/-- `2 + 2x + ⋯ + 2x^999 + x^1000`, irreducible by Eisenstein's criterion at `2`. -/
+private def eisenstein : ZPoly := DensePoly.ofCoeffs ((Array.replicate 1000 2).push 1)
+
+-- At degree 1000 the quotient has a thousand times the bits of the constant.
+#guard quotientBits eisenstein (2 ^ 100000) ≤
+  PolyQuot.constantInverseBits eisenstein (2 ^ 100000)
 
 /-- A shared `Thunk` forced during a stopped evaluation keeps the substitute, and a later
 unlimited force reads it: the boundary documented for `Hex.EvalLimit`. -/

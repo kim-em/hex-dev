@@ -249,19 +249,20 @@ example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
 
 -- A payload leaf is evaluated as written, with its field powers and inverses bounded
 -- and polling through `Hex.EvalLimit`: a definition computing `(1 + γ) ^ (10 ^ 9)`
--- declines at its first oversized product in 0.14 s on one core, where it ran 121 s
--- natively before its bits were checked.
-private def bigCoordinates : DensePoly Rat :=
-  ((1 + CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin) ^ (10 ^ 9 : ℕ)).coeffs
+-- declines at its first oversized product. The exponent is an argument, so the power is
+-- computed when the leaf is evaluated, not when this module is initialized.
+private def bigCoordinates (n : ℕ) : DensePoly Rat :=
+  ((1 + CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin) ^ n).coeffs
 
 /-- error: rcf: field operation bits (uninterruptible-evaluation guard) exceeded: limit 8388608, requested 13784517 -/
 #guard_msgs (whitespace := lax) in
 set_option maxHeartbeats 20000 in
 example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
-    (QAdjoin.ofCoeffs CubeTwo.realAlgebraic.toAlgebraic bigCoordinates)).toReal > 0 := by
+    (QAdjoin.ofCoeffs CubeTwo.realAlgebraic.toAlgebraic
+      (bigCoordinates (10 ^ 9)))).toReal > 0 := by
   rcf
 
--- The same for a literal power inside the leaf: 0.11 s, where it ran 58 s.
+-- The same for a literal power inside the leaf.
 /-- error: rcf: field operation bits (uninterruptible-evaluation guard) exceeded: limit 8388608, requested 9765649 -/
 #guard_msgs (whitespace := lax) in
 example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic

@@ -342,30 +342,38 @@ def EvalLimit.allow (requested : Unit → Nat) : Bool := true
 
 `PolyQuot.natPow` and `PolyQuot.inv` are compiled as `natPowLimited` and
 `invLimited` (`implemented_by`; `natPowLimited_eq` and `invLimited_eq` state
-that they are the same functions). Before each squaring and product of a power,
-and before an inverse, they call `allow` with the operation's worst-case size,
-`PolyQuot.productBits` or `PolyQuot.inverseBits`. With no limit installed this
+that they are the same functions). Before each squaring and odd-exponent product
+of a power, and before an inverse of a nonzero element, they call `allow` with
+the operation's worst-case size, `PolyQuot.productBits` or
+`PolyQuot.inverseBits` (for a rational constant, `PolyQuot.constantInverseBits`,
+which counts the quotient of `p` by the constant). With no limit installed this
 reads one reference. Under a limit it polls the deadline and token and compares
 the size with `work`. The first refusal records why (`Stop.work limit requested`
 or `Stop.interrupted`), and from then on every check on the thread refuses, so
-the operations return a substitute without working, `1` for a power of a
-nonzero element or an inverse and `0` for a power of `0`, and the evaluation's
-value is meaningless; `withLimit` reports the stop, and the caller must discard it. Integer powers and
+the operations return a substitute without working: `PolyQuot.substitute`, the
+all-ones vector `1 + x + ⋯ + x^(d - 1)`, for a power of a nonzero element or an
+inverse, and `0` for a power of `0`. The evaluation's value is meaningless;
+`withLimit` reports the stop, and the caller must discard it. Integer powers and
 division inherit the checks. A power polls once per squaring, the step at which
-coordinates double; a single product does not poll, so that ordinary
+coordinates double; a standalone product does not poll, so that ordinary
 arithmetic pays nothing for the limit, and a caller's own loop of products runs
-to its end. Other native work (`Rat` or `Nat` powers, say) is not limited.
+to its end. Native module initialization does not run under a limit, and other
+native work (`Rat` or `Nat` powers, say) is not limited.
 
 Pure compiled code cannot be aborted, so the substitute exists for the rest of
-the stopped evaluation. In a field it is zero exactly when the true result is,
-so a branch on a proof that a power or inverse is (non)zero still takes a case
-the proof allows (in a presentation that is not a field, a nilpotent element's
-power is zero while its substitute is `1`). Code running inside the evaluation
-can observe the substitute itself only through a shared `Thunk` or memo cache
-it forces or fills, which keeps the substitute for later readers. Other code
-cannot tell. A limit applies to the
-installing thread for the duration of `withLimit`; a task spawned from it is not
-limited, and a nested `withLimit` replaces the outer limit until it returns.
+the stopped evaluation, and all code the evaluation runs, library code included,
+sees it at once. It keeps the invariants code relies on without proof: in a
+field it is zero exactly when the true result is, so a branch on a proof that a
+power or inverse is (non)zero still takes a case the proof allows, and it has
+`d` coordinates, as a generic element does. The remaining boundary is code that
+relies on a proof about the exact number of a result's coordinates or about
+their values, which can be false of the substitute, and a shared `Thunk`, memo
+cache or once-initialized cell the evaluation forces or fills, which keeps the
+substitute for later readers. In a presentation that is not a field, a nilpotent
+element's power is zero while its substitute is not. Code outside the evaluation
+cannot tell. A limit applies to the installing thread for the duration of
+`withLimit`; a task spawned from it is not limited, and a nested `withLimit`
+replaces the outer limit until it returns.
 
 ## Canonicalization and exactification
 

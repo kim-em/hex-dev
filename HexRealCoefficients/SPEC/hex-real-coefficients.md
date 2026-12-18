@@ -147,13 +147,13 @@ The algebraic handler (`CommonTactic.lean`) proceeds as follows.
      of a payload leaf as written (`FieldRuntime.evalRatPoly`) runs under a
      `Hex.EvalLimit` with this bound, the elaboration's heartbeat limit and its
      cancellation token, so the powers and inverses inside the leaf are bounded
-     and poll too: a leaf whose definition computes `(1 + γ) ^ (10 ^ 9)`
-     declines in 0.14 s. A stop by heartbeats or cancellation is rethrown as
-     such. The other evaluators run library constructions of bounded values and
-     are not limited. The tactic never uses a stopped evaluation's value; only
-     the leaf's own code can observe the substitute a refused operation returns
-     (`1`, or `0` for a power of `0`), through a shared `Thunk` or memo cache
-     it forces or fills during the stopped evaluation.
+     and poll too, and a leaf whose definition computes `(1 + γ) ^ (10 ^ 9)`
+     declines. A stop by heartbeats or cancellation is rethrown as such. The
+     other evaluators run library constructions of bounded values and are not
+     limited. The tactic never uses a stopped evaluation's value; the code the
+     leaf runs sees the substitute a refused operation returns
+     (`PolyQuot.substitute`, or `0` for a power of `0`), as `Hex.EvalLimit`
+     describes.
 
    They are not `Hex.Reflect` budget
    dimensions: compiled `RealAlgebraicNumber` evaluation performs one `natPow`,

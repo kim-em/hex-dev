@@ -102,11 +102,14 @@ instance : Neg (PolyQuot p x) := ⟨neg⟩
 Worst-case bounds on the numbers one product or inverse builds. Compiled arithmetic
 checks them against an installed `EvalLimit` before it runs. -/
 
-/-- The bits of a coordinate vector: the numerator and denominator bits of every
+/-- The bits of coordinates `cs`: the numerator and denominator bits of every
 coordinate. Native field arithmetic costs grow with this size. -/
+def coefficientBits (cs : Array Rat) : Nat :=
+  cs.foldl (fun bits q => bits + Nat.log2 q.num.natAbs + 1 + Nat.log2 q.den + 1) 0
+
+/-- The bits of a coordinate vector, `coefficientBits` of its coordinates. -/
 def coordinateBits (a : PolyQuot p x) : Nat :=
-  a.coeffs.coeffs.foldl
-    (fun bits q => bits + Nat.log2 q.num.natAbs + 1 + Nat.log2 q.den + 1) 0
+  coefficientBits a.coeffs.coeffs
 
 /-- A bound on the bits of every coefficient of a coordinate vector once its
 denominators are cleared: the largest numerator plus all the denominators. -/
@@ -130,14 +133,29 @@ def productBits (a b : PolyQuot p x) : Nat :=
   2 * d * (clearedHeight a + clearedHeight b + Nat.log2 d + 1 + 2 * steps * (h + 1)) +
     a.coeffs.coeffs.size * b.coeffs.coeffs.size
 
+/-- A worst-case bound on the bits the inverse of the rational constant `c` builds in a
+presentation `p` of degree `d` and height `h`. The extended gcd divides `p` by `c`, so
+each of its `d + 1` quotient coefficients carries the bits of `c` and of a coefficient
+of `p`. -/
+def constantInverseBits (p : ZPoly) (c : Rat) : Nat :=
+  let (d, h) := presentation p
+  (d + 1) * (coefficientBits #[c] + h + 1)
+
 /-- A worst-case bound on the coordinate bits of `b⁻¹` in a presentation of degree
 `d` and height `h`. With denominators cleared, the Hadamard bound on the Sylvester
 matrix of `p` and `b` bounds the resultant, and every coordinate of the inverse is a
-cofactor over it. A rational constant inverts after one pass over `p`. -/
+cofactor over it. A rational constant is bounded by `constantInverseBits`. -/
 def inverseBits (b : PolyQuot p x) : Nat :=
   let (d, h) := presentation p
-  if b.coeffs.coeffs.size ≤ 1 then coordinateBits b + (d + 1) * (h + 1) else
+  if b.coeffs.coeffs.size ≤ 1 then constantInverseBits p (b.coeffs.coeffs.getD 0 0) else
   2 * d * (d * (clearedHeight b + h + Nat.log2 (2 * d) + 1))
+
+/-- The all-ones coordinate vector `1 + x + ⋯ + x^(d - 1)` of a presentation of degree
+`d`: the value a refused compiled power or inverse of a nonzero element returns. It has
+`d` coordinates, like a generic element, and is nonzero in a field, as it has degree
+below `d`. -/
+def substitute : PolyQuot p x :=
+  reduce p x (DensePoly.ofCoeffs (Array.replicate (p.coeffs.size - 1) 1))
 
 /-- Reduced coordinate multiplication. -/
 @[expose]
@@ -207,9 +225,9 @@ def inv [ZPoly.CheckedIrreducible p] (a : PolyQuot p x) : PolyQuot p x :=
     else
       Hex.panicWith 0 "PolyQuot.inv: nonconstant gcd"
 
-/-- `inv`, which returns `1` without inverting when the current thread's `EvalLimit`
-declines an inverse of `inverseBits a`. The substitute is nonzero, as the inverse of the
-nonzero `a` is. -/
+/-- `inv`, which returns `substitute` without inverting when the current thread's
+`EvalLimit` declines an inverse of `inverseBits a`. The substitute is nonzero, as the
+inverse of the nonzero `a` is, and has `d` coordinates. -/
 @[expose]
 def invLimited [ZPoly.CheckedIrreducible p] (a : PolyQuot p x) : PolyQuot p x :=
   if a.isZero then
@@ -224,7 +242,7 @@ def invLimited [ZPoly.CheckedIrreducible p] (a : PolyQuot p x) : PolyQuot p x :=
         reduce p x (DensePoly.scale c⁻¹ r.left)
     else
       Hex.panicWith 0 "PolyQuot.inv: nonconstant gcd"
-  else 1
+  else substitute
 
 theorem invLimited_eq [ZPoly.CheckedIrreducible p] (a : PolyQuot p x) :
     invLimited a = inv a := by
@@ -255,8 +273,8 @@ decreasing_by omega
 
 /-- `natPow`, which returns a substitute without multiplying once the current thread's
 `EvalLimit` declines a square or product of `productBits`: `0` for a zero base, as the
-power is, and otherwise `1`, which is nonzero as a power of a nonzero element of a field
-is. Compiled code runs it for `natPow`, so a limit polls once per squaring, the step at
+power is, and otherwise `substitute`, which is nonzero as a power of a nonzero element of a
+field is. Compiled code runs it for `natPow`, so a limit polls once per squaring, the step at
 which coordinates double. -/
 @[expose]
 def natPowLimited (a : PolyQuot p x) : Nat → PolyQuot p x
@@ -267,8 +285,8 @@ def natPowLimited (a : PolyQuot p x) : Nat → PolyQuot p x
         let q2 := q * q
         if (n + 1) % 2 = 0 then q2
         else if EvalLimit.allow fun _ => productBits q2 a then q2 * a
-        else if a.isZero then 0 else 1
-      else if a.isZero then 0 else 1
+        else if a.isZero then 0 else substitute
+      else if a.isZero then 0 else substitute
 termination_by n => n
 decreasing_by omega
 
