@@ -248,11 +248,54 @@ def reuse_published(entry: dict, expected: str, version: str,
         clone = Path(directory) / name
         run(["git", "clone", "--depth", "1", clone_url(entry["repo"], None), str(clone)],
             capture=True)
-        head = run(["git", "rev-parse", "HEAD"], cwd=clone, capture=True)
+        head = clone_head(clone)
         if head != expected or remote_tag_target(clone, version) != expected:
             raise RuntimeError(f"{entry['repo']}@main and {version} must both remain at {expected}")
         if stage is not None:
             shutil.copytree(clone, stage / name, ignore=shutil.ignore_patterns(".git"))
+
+
+def clone_head(clone: Path) -> str | None:
+    """The commit a fresh clone checked out, or `None` when the remote is empty.
+
+    A repository created on GitHub without any commit clones with an unborn
+    `HEAD`; its first publication starts from a fresh baseline.
+    """
+    result = subprocess.run(["git", "rev-parse", "--verify", "--quiet", "HEAD^{commit}"],
+                            cwd=clone, text=True, stdout=subprocess.PIPE)
+    if result.returncode == 0:
+        return result.stdout.strip()
+    if run(["git", "for-each-ref", "--count=1"], cwd=clone, capture=True):
+        raise RuntimeError(f"{clone.name}: HEAD is unresolved but the clone has refs")
+    return None
+
+
+# The repository-owned skeleton files a first publication writes into an empty
+# target, copied from the released mirrors that were seeded by hand.
+EMPTY_SKELETON = REPO_ROOT / "scripts" / "release" / "skeletons" / "empty"
+
+
+def seed_empty(entry: dict, clone: Path) -> list[str]:
+    """Write the unmanaged skeleton into an empty target's clone.
+
+    A mirror normally owns its licence, ignore rules, agent notes, toolchain and
+    lockfile, and the sync only rewrites them. An empty target has none, so its
+    first publication starts them: the monorepo's licence and toolchain, the
+    common ignore rules and agent notes, and a lockfile with no packages, which
+    `rewrite_manifest` then fills with the entry's pins.
+    """
+    short = entry["repo"].split("/")[-1]
+    shutil.copyfile(REPO_ROOT / "LICENSE", clone / "LICENSE")
+    shutil.copyfile(TOOLCHAIN, clone / "lean-toolchain")
+    for name in (".gitignore", "AGENTS.md"):
+        shutil.copyfile(EMPTY_SKELETON / name, clone / name)
+    root = short if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", short) else f"«{short}»"
+    lock = {"version": "1.2.0", "packagesDir": ".lake/packages", "packages": [],
+            "name": root, "lakeDir": ".lake", "fixedToolchain": False}
+    (clone / "lake-manifest.json").write_text(json.dumps(lock, indent=2) + "\n",
+                                              encoding="utf-8")
+    return ["  seeded skeleton: LICENSE, lean-toolchain, .gitignore, AGENTS.md, "
+            "lake-manifest.json"]
 
 
 def write_baseline(path: Path, document: dict) -> None:
@@ -1675,12 +1718,25 @@ def sync_repo(entry: dict, source_sha: str, token: str | None, dry_run: bool,
     with tempfile.TemporaryDirectory() as td:
         clone = Path(td) / short
         run(["git", "clone", "--depth", "1", clone_url(repo, token), str(clone)], capture=True)
-        head = run(["git", "rev-parse", "HEAD"], cwd=clone, capture=True)
+        head = clone_head(clone)
         tagged = remote_tag_target(clone, version)
         # Compare-and-swap guard: refuse to overwrite a repo whose main has moved
         # off the baseline this monorepo was synced from (an uncoordinated commit).
+        # An absent baseline marks a first publication. An empty target then
+        # starts from a fresh baseline, with the first commit made on `main`;
+        # an empty target that has a baseline lost its history and is refused.
         expected = baseline.get(short)
-        if expected and head != expected:
+        if head is None and not expected:
+            print(f"  {repo} is empty: first publication on main")
+        elif head is None:
+            msg = (f"  UNCOORDINATED: {repo} is empty, baseline expects "
+                   f"{expected[:12]}. Reconcile (re-seed from main) before syncing.")
+            if not force:
+                print(msg + " Skipping (use --force to override).")
+                synced[short] = expected
+                return False
+            print(msg + " Overriding (--force).")
+        elif expected and head != expected:
             # The process may have been interrupted after its atomic main+tag
             # push and before the baseline write. A recorded pending transaction
             # binds recovery to the expected parent and source commit.
@@ -1701,6 +1757,9 @@ def sync_repo(entry: dict, source_sha: str, token: str | None, dry_run: bool,
                     synced[short] = expected
                     return False
                 print(msg + " Overriding (--force).")
+        if head is None:
+            for line in seed_empty(entry, clone):
+                print(line)
         validate_ci_helpers(entry, clone)
         for line in apply_paths(entry, clone):
             print(line)
@@ -1757,6 +1816,14 @@ def sync_repo(entry: dict, source_sha: str, token: str | None, dry_run: bool,
                 print("  managed workflow diff:")
                 for line in workflow_diff.splitlines():
                     print(f"    {line}")
+            if head is None:
+                # An empty target has no commit to stand in for downstream pin
+                # previews, so commit the rendered tree locally; it is never pushed.
+                run(["git", "add", "-A"], cwd=clone)
+                run(["git", "-c", "user.name=hex-dev sync",
+                     "-c", "user.email=noreply@anthropic.com",
+                     "commit", "-q", "-m", "dry run"], cwd=clone)
+                head = run(["git", "rev-parse", "HEAD"], cwd=clone, capture=True)
             synced[short] = head  # stand-in so downstream pin previews resolve
             print(f"  DRY-RUN: would commit, push, and tag {version}")
             return False

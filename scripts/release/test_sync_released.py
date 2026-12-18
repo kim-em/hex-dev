@@ -877,6 +877,89 @@ class SyncReleasedTests(unittest.TestCase):
         self.assertEqual(synced["probe"], main)
 
 
+    def _probe_remote(self, seeded: bool) -> tuple[Path, str | None]:
+        """A local bare remote, empty or with one commit on `main`."""
+        remote = self.repo / "remote.git"
+        subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
+        if not seeded:
+            return remote, None
+        seed = self.repo / "seed"
+        subprocess.run(["git", "clone", "-q", str(remote), str(seed)], check=True)
+        (seed / "managed.txt").write_text("old\n", encoding="utf-8")
+        subprocess.run(["git", "-C", str(seed), "add", "managed.txt"], check=True)
+        subprocess.run([
+            "git", "-C", str(seed), "-c", "user.name=Test",
+            "-c", "user.email=test@example.com", "commit", "-qm", "seed",
+        ], check=True)
+        subprocess.run(["git", "-C", str(seed), "push", "-q", "origin", "HEAD:main"],
+                       check=True)
+        subprocess.run(["git", "-C", str(remote), "symbolic-ref", "HEAD",
+                        "refs/heads/main"], check=True)
+        return remote, subprocess.run(
+            ["git", "-C", str(seed), "rev-parse", "HEAD"], check=True,
+            capture_output=True, text=True).stdout.strip()
+
+    def _sync_probe(self, remote: Path, dry_run: bool, baseline: dict[str, str],
+                    synced: dict[str, str]) -> bool:
+        def apply(_entry, clone):
+            (clone / "managed.txt").write_text("new\n", encoding="utf-8")
+            return ["  managed.txt"]
+
+        entry = {"repo": "leanprover/probe", "pins_only": True, "lakefile": "toml"}
+        with (
+            patch.object(sync_released, "clone_url", return_value=str(remote)),
+            patch.object(sync_released, "write_lakefile", return_value=[]),
+            patch.object(sync_released, "validate_manifest"),
+            patch.object(sync_released, "validate_ci_helpers"),
+            patch.object(sync_released, "apply_paths", side_effect=apply),
+            patch.object(sync_released, "rewrite_toolchains", return_value=[]),
+        ):
+            return sync_released.sync_repo(
+                entry, "source-sha", None, dry_run, synced, baseline, False,
+                {}, {}, "v0.2.0", False)
+
+    def _remote_refs(self, remote: Path) -> str:
+        return subprocess.run(["git", "-C", str(remote), "for-each-ref"], check=True,
+                              capture_output=True, text=True).stdout.strip()
+
+    def test_empty_target_dry_run_previews_a_first_publication(self) -> None:
+        remote, _ = self._probe_remote(seeded=False)
+        synced: dict[str, str] = {}
+        self.assertFalse(self._sync_probe(remote, True, {}, synced))
+        # Downstream pin previews get a stand-in commit; nothing reaches the remote.
+        self.assertRegex(synced["probe"], r"^[0-9a-f]{40}$")
+        self.assertEqual(self._remote_refs(remote), "")
+
+    def test_empty_target_first_publication_creates_main_and_tag(self) -> None:
+        remote, _ = self._probe_remote(seeded=False)
+        synced: dict[str, str] = {}
+        self.assertTrue(self._sync_probe(remote, False, {}, synced))
+        main = subprocess.run(
+            ["git", "-C", str(remote), "rev-parse", "refs/heads/main"], check=True,
+            capture_output=True, text=True).stdout.strip()
+        tag = subprocess.run(
+            ["git", "-C", str(remote), "rev-parse", "refs/tags/v0.2.0"], check=True,
+            capture_output=True, text=True).stdout.strip()
+        self.assertEqual(main, tag)
+        self.assertEqual(synced["probe"], main)
+
+    def test_empty_target_with_a_baseline_is_uncoordinated(self) -> None:
+        remote, _ = self._probe_remote(seeded=False)
+        synced: dict[str, str] = {}
+        self.assertFalse(self._sync_probe(remote, False, {"probe": "c" * 40}, synced))
+        self.assertEqual(synced["probe"], "c" * 40)
+        self.assertEqual(self._remote_refs(remote), "")
+
+    def test_target_off_its_baseline_is_uncoordinated(self) -> None:
+        remote, old = self._probe_remote(seeded=True)
+        synced: dict[str, str] = {}
+        self.assertFalse(self._sync_probe(remote, False, {"probe": "c" * 40}, synced))
+        self.assertEqual(synced["probe"], "c" * 40)
+        main = subprocess.run(
+            ["git", "-C", str(remote), "rev-parse", "refs/heads/main"], check=True,
+            capture_output=True, text=True).stdout.strip()
+        self.assertEqual(main, old)
+
 class BaselineLoadingTests(unittest.TestCase):
     def setUp(self) -> None:
         temporary = self.enterContext(tempfile.TemporaryDirectory())

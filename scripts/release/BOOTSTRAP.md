@@ -126,7 +126,14 @@ Do not add placeholder entries to `scripts/release/synced.json`. An absent
 baseline is how the first publish is distinguished; any truthy, incorrect SHA
 causes the uncoordinated-commit guard to skip the repository.
 
-After every repository exists with its starting files, ensure the fine-grained tokens behind
+A target may also be created empty, with no commit at all. Its first publication
+then starts from a fresh baseline: the sync writes the skeleton itself (the
+monorepo's `LICENSE` and `lean-toolchain`, the `.gitignore` and `AGENTS.md` in
+`scripts/release/skeletons/empty/`, and a lockfile it fills with the entry's
+pins) and makes the first commit on `main`. An empty target that does have a
+baseline entry is refused like any other uncoordinated one.
+
+After every repository exists, empty or with its starting files, ensure the fine-grained tokens behind
 `RELEASED_SYNC_PAT` and
 `RELEASED_SYNC_PAT_2` select every target repository and grant both
 `Contents: Read and write` and `Workflows: Read and write`; the latter is
