@@ -1,0 +1,9 @@
+{
+  "commit": "e8591d83e20bb310572dcf639fa744bde1b257f0",
+  "lean": "leanprover/lean4:v4.37.0-rc2",
+  "cpu": "AMD EPYC 9R14",
+  "pinned_cpu": "104",
+  "host": "shared-build-host",
+  "start": "2026-12-17T16:34:02Z",
+  "end": "2026-12-17T16:37:19Z", "loadavg_end": "54.94 117.35 113.58", "loadavg_start": "134.34 172.11 126.32"
+}
