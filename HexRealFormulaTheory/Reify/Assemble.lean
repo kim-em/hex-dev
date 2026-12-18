@@ -225,9 +225,27 @@ private def atom (batch : Reflect.RingBatch) (source : Expr) (scope : Array Expr
   return ⟨expr, ← mkExpectedTypeHint proof target, some qf,
     some (mkApp2 (mkConst ``Scoped.toQF?_matrix) n qf)⟩
 
-/-- Assemble `tree`, whose binder scope is `scope`. The scope is carried down
-rather than recomputed from the left subtree at each binary node. -/
-def assemble (batch : Reflect.RingBatch) (scope : Array Expr) : Tree → ReifyM ScopedResult
+/-- The two sides of an equivalence proof, read from its type. Every proof
+`assemble` builds is an application whose type is instantiated from the
+statement of its head constant, so this reads no large term. -/
+private def iffSides (proof : Expr) : ReifyM (Expr × Expr) := do
+  let some sides := (← instantiateMVars (← inferType proof)).iff?
+    | abort (.internal "a formula proof is not an equivalence")
+  return sides
+
+/-- A pending step of `assemble`'s traversal. -/
+private inductive Step where
+  /-- Assemble a subtree in a binder scope. -/
+  | visit (scope : Array Expr) (tree : Tree)
+  /-- Negate the most recent result. -/
+  | not
+  /-- Combine the two most recent results. -/
+  | binary (scope : Array Expr) (op : BooleanOp)
+  /-- Close the most recent result, assembled in `scope` extended by the run's
+  binders, under the run's quantifiers. -/
+  | quant (scope : Array Expr) (run : Array (Quantifier × Expr))
+
+private def leaf (batch : Reflect.RingBatch) : Tree → ReifyM ScopedResult
   | .atom source scope cmp view id => atom batch source scope cmp view id
   | .truth value scope => do
     let qf := mkApp (mkConst (if value then ``QF.tt else ``QF.ff)) (mkNatLit scope.size)
@@ -235,41 +253,117 @@ def assemble (batch : Reflect.RingBatch) (scope : Array Expr) : Tree → ReifyM 
     let proposition := mkConst (if value then ``True else ``False)
     return ⟨expr, mkApp (mkConst ``Iff.rfl) proposition, some qf,
       some (mkApp2 (mkConst ``Scoped.toQF?_matrix) (mkNatLit scope.size) qf)⟩
-  | .not _ p => do
-    let p ← assemble batch scope p
-    let qf? ← p.qf?.mapM fun q => mkAppM ``QF.not #[q]
-    let qfEq? ← p.qfEq?.mapM fun h => mkAppM ``Scoped.toQF?_not #[h]
-    return ⟨← mkAppM ``Scoped.not #[p.expr], ← mkAppM ``not_congr #[p.proof], qf?, qfEq?⟩
-  | .binary _ op p q => do
-    let p ← assemble batch scope p
-    let q ← assemble batch scope q
-    let (ctor, qctor, congruence, qfRule) := match op with
-      | .and => (``Scoped.and, ``QF.and, ``and_congr, ``Scoped.toQF?_and)
-      | .or => (``Scoped.or, ``QF.or, ``or_congr, ``Scoped.toQF?_or)
-      | .imp => (``Scoped.imp, ``QF.imp, ``imp_congr, ``Scoped.toQF?_imp)
-      | .iff => (``Scoped.iff, ``QF.iff, ``iff_congr, ``Scoped.toQF?_iff)
-    let expr ← mkAppM ctor #[p.expr, q.expr]
-    let proof ← mkAppM congruence #[p.proof, q.proof]
-    let proof ← match op with
-      | .imp => do
-        let ρ ← scopeValuation scope
-        mkAppM ``Iff.trans #[← mkAppM ``Scoped.imp_correct #[p.expr, q.expr, ρ], proof]
-      | .iff => do
-        let ρ ← scopeValuation scope
-        mkAppM ``Iff.trans #[← mkAppM ``Scoped.iff_correct #[p.expr, q.expr, ρ], proof]
-      | _ => pure proof
-    let qf? ← match p.qf?, q.qf? with
-      | some a, some b => pure (some (← mkAppM qctor #[a, b]))
-      | _, _ => pure none
-    let qfEq? ← match p.qfEq?, q.qfEq? with
-      | some hp, some hq => pure (some (← mkAppM qfRule #[hp, hq]))
-      | _, _ => pure none
-    return ⟨expr, proof, qf?, qfEq?⟩
-  | .quant _ kind x _ p => do
-    let p ← assemble batch (scope.push x) p
-    let predicateProof ← mkLambdaFVars #[x] p.proof
-    let proof ← mkAppM (if kind == .existsReal then ``exists_congr else ``forall_congr')
-      #[predicateProof]
-    return ⟨← mkAppM ``Scoped.quant #[quoteQuantifier kind, p.expr], proof, none, none⟩
+  | _ => abort (.internal "a connective reached the leaf assembler")
+
+private def negate (p : ScopedResult) : ReifyM ScopedResult := do
+  let (l, r) ← iffSides p.proof
+  let qf? ← p.qf?.mapM fun q => mkAppM ``QF.not #[q]
+  let qfEq? ← p.qfEq?.mapM fun h => mkAppM ``Scoped.toQF?_not #[h]
+  return ⟨← mkAppM ``Scoped.not #[p.expr], mkApp3 (mkConst ``not_congr) l r p.proof, qf?, qfEq?⟩
+
+private def combine (scope : Array Expr) (op : BooleanOp) (p q : ScopedResult) :
+    ReifyM ScopedResult := do
+  let (lp, rp) ← iffSides p.proof
+  let (lq, rq) ← iffSides q.proof
+  let (ctor, qctor, qfRule) := match op with
+    | .and => (``Scoped.and, ``QF.and, ``Scoped.toQF?_and)
+    | .or => (``Scoped.or, ``QF.or, ``Scoped.toQF?_or)
+    | .imp => (``Scoped.imp, ``QF.imp, ``Scoped.toQF?_imp)
+    | .iff => (``Scoped.iff, ``QF.iff, ``Scoped.toQF?_iff)
+  let n := mkNatLit scope.size
+  let expr := mkApp3 (mkConst ctor) n p.expr q.expr
+  -- The congruence of the two equivalences, with its implicit arguments explicit.
+  let (proof, l, r) := match op with
+    | .and => (mkAppN (mkConst ``and_congr) #[lp, rp, lq, rq, p.proof, q.proof],
+        mkApp2 (mkConst ``And) lp lq, mkApp2 (mkConst ``And) rp rq)
+    | .or => (mkAppN (mkConst ``or_congr) #[lp, rp, lq, rq, p.proof, q.proof],
+        mkApp2 (mkConst ``Or) lp lq, mkApp2 (mkConst ``Or) rp rq)
+    | .imp => (mkAppN (mkConst ``imp_congr) #[lp, lq, rp, rq, p.proof, q.proof],
+        .forallE `a lp lq .default, .forallE `a rp rq .default)
+    | .iff => (mkAppN (mkConst ``iff_congr) #[lp, rp, lq, rq, p.proof, q.proof],
+        mkApp2 (mkConst ``Iff) lp lq, mkApp2 (mkConst ``Iff) rp rq)
+  let proof ← match op with
+    | .imp | .iff => do
+      let ρ ← scopeValuation scope
+      let rule ← mkAppM (if op == .imp then ``Scoped.imp_correct else ``Scoped.iff_correct)
+        #[p.expr, q.expr, ρ]
+      let (a, _) ← iffSides rule
+      pure (mkApp5 (mkConst ``Iff.trans) a l r rule proof)
+    | _ => pure proof
+  let qf? ← match p.qf?, q.qf? with
+    | some a, some b => pure (some (← mkAppM qctor #[a, b]))
+    | _, _ => pure none
+  let qfEq? ← match p.qfEq?, q.qfEq? with
+    | some hp, some hq => pure (some (← mkAppM qfRule #[hp, hq]))
+    | _, _ => pure none
+  return ⟨expr, proof, qf?, qfEq?⟩
+
+/-- Close `body`, assembled in `scope` extended by the binders of `run`, under
+the run's quantifiers. The body proof and its two sides are abstracted over all
+the run's binders in one pass each; every level then wraps the previous one, and
+its predicates are lambdas over the same abstracted terms, so the result is the
+body's size plus a constant per binder. -/
+private def closeRun (scope : Array Expr) (run : Array (Quantifier × Expr))
+    (body : ScopedResult) : ReifyM ScopedResult := do
+  let (lhs, rhs) ← iffSides body.proof
+  let xs := run.map (·.2)
+  let mut proof := body.proof.abstract xs
+  let mut l := lhs.abstract xs
+  let mut r := rhs.abstract xs
+  let mut expr := body.expr
+  for h : k in [0:run.size] do
+    let j := run.size - 1 - k
+    let (kind, x) := run[j]'(by have := h.upper; simp at this; omega)
+    let decl ← x.fvarId!.getDecl
+    let (name, ty) := (decl.userName, decl.type)
+    let p := Expr.lam name ty l .default
+    let q := Expr.lam name ty r .default
+    let h := Expr.lam name ty proof .default
+    let u ← getLevel ty
+    if kind == .existsReal then
+      proof := mkApp4 (mkConst ``exists_congr [u]) ty p q h
+      l := mkApp2 (mkConst ``Exists [u]) ty p
+      r := mkApp2 (mkConst ``Exists [u]) ty q
+    else
+      proof := mkApp4 (mkConst ``forall_congr' [u]) ty p q h
+      l := .forallE name ty l .default
+      r := .forallE name ty r .default
+    expr := mkApp3 (mkConst ``Scoped.quant) (mkNatLit (scope.size + j)) (quoteQuantifier kind) expr
+  return ⟨expr, proof, none, none⟩
+
+/-- Assemble `tree`, whose binder scope is `scope`. The traversal keeps its own
+stack, so no Lean or elaborator recursion grows with the depth of the formula;
+a run of consecutive quantifiers is closed in one step. -/
+def assemble (batch : Reflect.RingBatch) (scope : Array Expr) (tree : Tree) :
+    ReifyM ScopedResult := do
+  let mut todo : Array Step := #[.visit scope tree]
+  let mut done : Array ScopedResult := #[]
+  while let some step := todo.back? do
+    todo := todo.pop
+    match step with
+    | .visit scope (.not _ p) => todo := todo.push .not |>.push (.visit scope p)
+    | .visit scope (.binary _ op p q) =>
+      todo := todo.push (.binary scope op) |>.push (.visit scope q) |>.push (.visit scope p)
+    | .visit scope (.quant _ kind x _ p) =>
+      let mut run := #[(kind, x)]
+      let mut body := p
+      repeat
+        match body with
+        | .quant _ k y _ b => run := run.push (k, y); body := b
+        | _ => break
+      todo := todo.push (.quant scope run) |>.push (.visit (scope ++ run.map (·.2)) body)
+    | .visit _ t => done := done.push (← leaf batch t)
+    | .not =>
+      let some p := done.back? | abort (.internal "formula assembly lost an operand")
+      done := done.pop.push (← negate p)
+    | .binary scope op =>
+      let some q := done.back? | abort (.internal "formula assembly lost an operand")
+      let some p := done.pop.back? | abort (.internal "formula assembly lost an operand")
+      done := done.pop.pop.push (← combine scope op p q)
+    | .quant scope run =>
+      let some p := done.back? | abort (.internal "formula assembly lost an operand")
+      done := done.pop.push (← closeRun scope run p)
+  let some r := done.back? | abort (.internal "formula assembly produced no result")
+  return r
 
 end Hex.RealFormula.Reify

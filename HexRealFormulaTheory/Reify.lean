@@ -81,7 +81,7 @@ private def universalAt (params : Array Expr) (source : Expr) (r : ScopedResult)
   let proofAt := mkAppN proofSchema values
   let valuationAt := mkAppN valuationSchema values
   let hv ← prove (← mkEq valuationAt ρ) (← `(tactic| funext i; fin_cases i <;> rfl))
-  let h ← mkAppM ``Scoped.transport #[r.expr, valuationAt, ρ, sourceAt, hv, proofAt]
+  let h := mkAppN (mkConst ``Scoped.transport) #[mkNatLit n, r.expr, valuationAt, ρ, sourceAt, hv, proofAt]
   let hn ← mkAppM ``Scoped.toPrenex_correct #[r.expr, ρ]
   let proof ← mkLambdaFVars #[ρ] (← mkAppM ``Iff.trans #[hn, h])
   let qfProof? ← r.qfEq?.mapM fun hqf => do
