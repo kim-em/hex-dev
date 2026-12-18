@@ -52,6 +52,43 @@ example : ∀ x : ℝ, x ^ 2 + 0 / (Real.pi - Real.pi) ≥ 0 := by rcf
 example : ∀ x : ℝ,
     x ^ 2 + (Real.pi - Real.pi) / (Real.pi - Real.pi) ≥ 0 := by rcf
 
+-- A zero divisor is refused, however it is zero: as a ring identity in `π`, through an exact
+-- algebraic value, in a real exponent, as an inverse, or as a cast rational beside `π`.
+/-- error: rcf: original closed divisor is zero -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + 1 / (Real.pi - (Real.pi + 1) + 1) ≥ 0 := by rcf
+
+/-- error: rcf: original closed divisor is zero -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + 1 / (Real.sqrt 2 * Real.sqrt 2 - 2) ≥ 0 := by rcf
+
+/-- error: rcf: original closed divisor is zero -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + Real.pi / (Real.sqrt 2 * Real.sqrt 2 - 2) ≥ 0 := by rcf
+
+/-- error: rcf: original closed divisor is zero -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + (2 : ℝ) ^ ((1 : ℝ) / 0) ≥ 0 := by rcf
+
+/-- error: rcf: original closed divisor is zero -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + (Real.pi - Real.pi)⁻¹ ≥ 0 := by rcf
+
+/-- error: rcf: original closed divisor is zero -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + Real.pi / ((1 / 0 : ℚ) : ℝ) ≥ 0 := by rcf
+
+/-- error: rcf: original closed divisor is zero -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + Real.pi + (0 : ℝ)⁻¹ ≥ 0 := by rcf
+
+-- A divisor containing the variable is not closed, and gets the polynomial diagnostic.
+/--
+error: rcf: division by an expression containing the variable is not polynomial. Clear denominators by hand
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + x / (x - x) ≥ 0 := by rcf
+
 -- A zero-containing enclosure supplies neither a strict sign nor equality.
 @[irreducible] noncomputable def unknown : ℝ := Real.pi
 @[expose] def unknownBounds (_ : Rat) : Bounds := ⟨-4, 4, by decide⟩
@@ -63,6 +100,41 @@ example : ∀ x : ℝ,
     constructor
     · linarith [Real.pi_pos]
     · exact Real.pi_lt_four.le
+
+-- An unresolved divisor does not hide a later zero one.
+/-- error: rcf: original closed divisor is zero -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + 1 / unknown + 1 / (Real.pi - Real.pi) ≥ 0 := by rcf
+
+-- A zero that only its provider certifies, after an unresolved divisor and after a divisor
+-- whose enclosure fails.
+@[irreducible] noncomputable def zed : ℝ := 0
+@[expose] def zedBounds (_ : Rat) : Bounds := ⟨0, 0, by decide⟩
+@[rcf_constant, expose] def zedRegistration : Registration zed where
+  version := 1
+  approximation := zedBounds
+  containment δ _ := by
+    unfold zed
+    norm_num [Contains, zedBounds]
+
+/-- error: rcf: original closed divisor is zero -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + 1 / unknown + 1 / zed ≥ 0 := by rcf
+
+/-- error: rcf: original closed divisor is zero -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + 1 / Real.sqrt Real.pi + 1 / zed ≥ 0 := by rcf
+
+/-- error: rcf: original closed divisor is zero -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + 1 / zed + 1 / Real.sqrt Real.pi ≥ 0 := by rcf
+
+-- A division over a reducible alias of `ℝ`.
+abbrev AliasReal := ℝ
+
+/-- error: rcf: original closed divisor is zero -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + ((1 : AliasReal) / (0 : AliasReal)) ≥ 0 := by rcf
 
 example : True := by
   fail_if_success

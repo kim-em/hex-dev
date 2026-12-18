@@ -234,6 +234,8 @@ example : ∀ x : ℝ, x ^ 256 + ((1 / 2 : ℚ) : ℝ) > 0 := by
 example : ∀ x : ℝ, x ^ 256 + ((-1 / 2 : ℚ) : ℝ) + ((-(1 / 2) : ℚ) : ℝ) + 2 > 0 := by
   rcf
 
+/-- error: rcf: original closed divisor is zero -/
+#guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + ((0 : ℕ) : ℝ) + ((1 : ℤ) : ℝ) + ((7 / 0 : ℚ) : ℝ) > 0 := by
   rcf
 
@@ -279,9 +281,47 @@ run_meta do
 example : ∀ x : ℝ, x ∈ Set.Ioc (0.5 : ℝ) 1 → x > 0 := by
   rcf
 
-/-- error: rcf: division by zero in a polynomial coefficient -/
+/-- error: rcf: original closed divisor is zero -/
 #guard_msgs in
 example : ∀ x : ℝ, x / 0 ≥ 0 := by
+  rcf
+
+-- A closed divisor equal to zero is refused, under Lean's total division as well: in a cast
+-- rational, a real quotient, an inverse, a product with zero, and inside a cast.
+/-- error: rcf: original closed divisor is zero -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + ((1 / 0 : ℚ) : ℝ) ≥ 0 := by
+  rcf
+
+/-- error: rcf: original closed divisor is zero -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + 1 / (1 - 1 : ℝ) ≥ 0 := by
+  rcf
+
+/-- error: rcf: original closed divisor is zero -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + (0 : ℝ)⁻¹ ≥ 0 := by
+  rcf
+
+/-- error: rcf: original closed divisor is zero -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + x / (1 - 1) ≥ 0 := by
+  rcf
+
+/-- error: rcf: original closed divisor is zero -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + 0 * (1 / (0 : ℝ)) ≥ 0 := by
+  rcf
+
+/-- error: rcf: original closed divisor is zero -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + 1 / ((1 / 0 : ℚ) : ℝ) ≥ 0 := by
+  rcf
+
+-- A divisor bound by a `let`.
+/-- error: rcf: original closed divisor is zero -/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + (let d : ℝ := 0; 1 / d) ≥ 0 := by
   rcf
 
 -- Constant powers, including odd powers of negative constants.

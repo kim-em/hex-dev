@@ -52,7 +52,16 @@ powers of `x` remain unsupported.
 Every division in the source, including one later cancelled or multiplied by
 zero, gives a guard `c ≠ 0` that must be proved before the goal is accepted.
 A zero divisor is refused (`rcf: original closed divisor is zero`) even though
-Lean's division is total. No inverse is silently cleared from an inequality.
+Lean's division is total. The refusal is this component's, and the univariate
+method's: the `rcf` front end follows Lean's total division, so another method,
+or the methods after purification, may prove the goal. A divisor is known to be zero when its
+rational value is zero, when its exact algebraic value is zero, or when it is
+zero as a ring identity in its atoms (`π - (π + 1) + 1`); a divisor whose
+supplied bounds never exclude zero is otherwise unresolved. A divisor that is a
+rational literal (a numeral, a decimal literal, a cast to `ℝ` of a natural,
+integer or rational term built from numerals, negation and division, or the
+negation of one) has its guard decided exactly, even when a provider is registered for the literal; the provider's
+claim is still frozen. No inverse is silently cleared from an inequality.
 
 ## Frontend
 
@@ -265,7 +274,7 @@ with the equality proved by the exact algebraic frontend and the proof
 transported back.
 
 A candidate subterm contains no registered subject and no divisor other than a
-rational literal, counting real-algebraic carrier divisions as source admission
+nonzero rational literal that is no registered subject, counting real-algebraic carrier divisions as source admission
 does. The search descends through ring operations and through subterms
 containing registered subjects. A division node is kept and searched only
 through its numerator; an inverse is a leaf. The search stops at whole
@@ -293,8 +302,9 @@ dropped; the comparison becomes the reduced collected sum compared with
 zero, whose equality to `a - b` is proved by ring normalization and the exact
 frontend's coefficient equalities. Only comparisons where some coefficient was
 replaced are rewritten, and a target with an original divisor other than a
-rational literal (counting carrier divisions as above) is not rewritten, nor is
-a comparison dividing by a registered subject, so no guard is removed. The
+nonzero rational literal that is no registered subject (counting carrier
+divisions as above) is not rewritten, nor is a comparison dividing by a
+registered subject, even one that is a rational literal, so no guard is removed. The
 providers of the original target are validated first, so a registration error
 stands even when the reduced target has no registered subject. This uses relations of the algebraic field that only
 appear after polynomial arithmetic, such as `√2 · √2 = 2` in

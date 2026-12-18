@@ -253,9 +253,9 @@ run_elab do
     q(∀ x : ℝ, x ^ 2 + Real.sqrt (0 / (Real.sqrt 2 - Real.sqrt 2)) ≥ 0),
     q(∀ x : ℝ, x ^ 2 + 0 * Real.sqrt (1 / (Real.sqrt 2 - Real.sqrt 2)) ≥ 0),
     q(∀ x : ℝ, x / Real.sqrt (Real.sqrt 2 - Real.sqrt 2) = 0),
-    q(∀ x : ℝ, x ^ 2 + Real.sqrt (Real.sqrt 2 + 1 / (2 - 2)) ≥ 0)]
+    q(∀ x : ℝ, x ^ 2 + Real.sqrt (Real.sqrt 2 + 1 / (2 - 2)) ≥ 0),
+    q(∀ x : ℝ, x ^ 2 + (Real.sqrt 2) ^ (1 / (2 - 2) : ℝ) ≥ 0)]
   let unsupportedTargets := #[
-    q(∀ x : ℝ, x ^ 2 + (Real.sqrt 2) ^ (1 / (2 - 2) : ℝ) ≥ 0),
     q(∀ x : ℝ, x ^ 2 + Real.sqrt (Real.sin 0 + Real.sqrt 2) ≥ 0),
     q(∀ x : ℝ, x ^ 2 + Real.sqrt (x + Real.sqrt 2) ≥ 0)]
   let negativeTargets := #[

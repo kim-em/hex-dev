@@ -238,6 +238,150 @@ run_meta do
   if ← Relations.zero? #[] #[odd] #[minusTwo] then
     throwError "a nonstandard power instance is expanded"
 
+/-! A closed divisor equal to zero. The univariate method refuses it, in the cast rational,
+real-algebraic and supplied-bound components alike, while the `rcf` front end follows Lean's
+total division, `q / 0 = 0`: another method, or the same ones after purification, proves the
+goal. -/
+
+example : ∀ x : ℝ, x ^ 2 + ((1 / 0 : ℚ) : ℝ) ≥ 0 := by rcf
+example : ∀ x : ℝ, x ^ 2 + 1 / (0 : ℝ) ≥ 0 := by rcf
+example : ∀ x : ℝ, x ^ 2 + 1 / (1 - 1 : ℝ) ≥ 0 := by rcf
+example : ∀ x : ℝ, x ^ 2 + (0 : ℝ)⁻¹ ≥ 0 := by rcf
+example : ∀ x : ℝ, x ^ 2 + x / (1 - 1) ≥ 0 := by rcf
+example : ∀ x : ℝ, x ^ 2 + Real.sqrt (2 + 0 / (1 - 1)) > 0 := by rcf
+example : ∀ x : ℝ, x + (0 : ℝ)⁻¹ + Real.sqrt 2 > x := by rcf
+example : ∀ x : ℝ, x ^ 2 + 0 * (1 / (0 : ℝ)) ≥ 0 := by rcf
+example : ∀ x : ℝ, x ^ 2 + 1 / ((1 / 0 : ℚ) : ℝ) ≥ 0 := by rcf
+example : ∀ x : ℝ, x ^ 2 + 1 / (Real.pi - Real.pi) ≥ 0 := by rcf
+
+/--
+error: rcf: no method proved the goal.
+  univariate  original closed divisor is zero
+  not allowed by `methods`: psatz, virtual_subst, nra, cad
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + ((1 / 0 : ℚ) : ℝ) ≥ 0 := by rcf (methods := [.rcf])
+
+/--
+error: rcf: no method proved the goal.
+  univariate  original closed divisor is zero
+  not allowed by `methods`: psatz, virtual_subst, nra, cad
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + 1 / (0 : ℝ) ≥ 0 := by rcf (methods := [.rcf])
+
+/--
+error: rcf: no method proved the goal.
+  univariate  original closed divisor is zero
+  not allowed by `methods`: psatz, virtual_subst, nra, cad
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + 1 / (1 - 1 : ℝ) ≥ 0 := by rcf (methods := [.rcf])
+
+/--
+error: rcf: no method proved the goal.
+  univariate  original closed divisor is zero
+  not allowed by `methods`: psatz, virtual_subst, nra, cad
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + (0 : ℝ)⁻¹ ≥ 0 := by rcf (methods := [.rcf])
+
+/--
+error: rcf: no method proved the goal.
+  univariate  original closed divisor is zero
+  not allowed by `methods`: psatz, virtual_subst, nra, cad
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + x / (1 - 1) ≥ 0 := by rcf (methods := [.rcf])
+
+/--
+error: rcf: no method proved the goal.
+  univariate  original closed divisor is zero
+  not allowed by `methods`: psatz, virtual_subst, nra, cad
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + Real.sqrt (2 + 0 / (1 - 1)) > 0 := by rcf (methods := [.rcf])
+
+/--
+error: rcf: no method proved the goal.
+  univariate  original closed divisor is zero
+  not allowed by `methods`: psatz, virtual_subst, nra, cad
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x + (0 : ℝ)⁻¹ + Real.sqrt 2 > x := by rcf (methods := [.rcf])
+
+/--
+error: rcf: no method proved the goal.
+  univariate  original closed divisor is zero
+  not allowed by `methods`: psatz, virtual_subst, nra, cad
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + 0 * (1 / (0 : ℝ)) ≥ 0 := by rcf (methods := [.rcf])
+
+/--
+error: rcf: no method proved the goal.
+  univariate  original closed divisor is zero
+  not allowed by `methods`: psatz, virtual_subst, nra, cad
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + 1 / ((1 / 0 : ℚ) : ℝ) ≥ 0 := by rcf (methods := [.rcf])
+
+/--
+error: rcf: no method proved the goal.
+  univariate  original closed divisor is zero
+  not allowed by `methods`: psatz, virtual_subst, nra, cad
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + 1 / (Real.pi - Real.pi) ≥ 0 := by rcf (methods := [.rcf])
+
+-- `1 / (1 / (π - π))` is `0` under total division, so this goal is false. The univariate
+-- refusal is final: it is no retryable failure to separate the divisor from zero.
+/--
+error: rcf: no method proved the goal.
+  univariate     original closed divisor is zero
+  psatz          not applicable: the goal is not polynomial: it contains Real.pi
+  virtual_subst  not applicable: the goal is not polynomial: it contains Real.pi
+  nra            not applicable: the goal is not polynomial: it contains Real.pi
+  cad            not applicable: the goal is not polynomial: it contains Real.pi
+After purification (ρ₁ := Real.pi, ρ₂ := 1 / (ρ₁ - ρ₁), ρ₃ := 1 / ρ₂ (opaque terms generalized)):
+  virtual_subst  the formula it read from the purified goal is false, which does not decide the goal
+  nra            the formula it read from the purified goal is false, which does not decide the goal
+  cad            the formula it read from the purified goal is false, which does not decide the goal
+Try: state what the proof needs about the purified terms as hypotheses, with `have`, and run `rcf` again without hints: the methods then use them, purified with the goal.
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + 1 / (1 / (Real.pi - Real.pi)) > 0 := by rcf
+
+/-! A divisor that is a rational literal has its guard decided exactly, even when a provider is
+registered for the literal with bounds that do not separate it from zero; the rewrite into
+polynomial relations keeps the division by a registered literal. A root of a rational is no
+rational literal. -/
+
+/-- Bounds for `7` that do not separate it from zero. -/
+@[expose] def sevenBounds (_ : Rat) : Bounds := ⟨0, 8, by norm_num⟩
+
+@[rcf_constant, expose] def sevenRegistration : Registration (7 : ℝ) where
+  version := 1
+  approximation := sevenBounds
+  containment _ _ := by norm_num [Contains, sevenBounds]
+
+example : ∀ x : ℝ, x ^ 2 + Real.pi / 7 > 0 := by rcf (methods := [.rcf])
+example : ∀ x : ℝ, x ^ 2 + Real.pi * (1 / (7 : ℝ)) > 0 := by rcf (methods := [.rcf])
+example : ∀ x : ℝ, x ^ 2 + 1 / (7 : ℝ) > 0 := by rcf (methods := [.rcf])
+example : ∀ x : ℝ, x ^ 2 + Real.pi / 7 > 0 := by rcf
+example : ∀ x : ℝ, x ^ 2 + 1 / Real.sqrt 4 > 0 := by rcf (methods := [.rcf])
+
+-- The collector folds `-(1 / 7) + 1 / 7` to zero, except when `7` is registered: then the
+-- divisions below the negation and the sum are kept.
+open Lean in
+run_meta do
+  let e ← elabRead (← `(-(1 / (7 : ℝ)) + 1 / 7))
+  let entries := #[(``sevenRegistration, ← elabRead (← `((7 : ℝ))))]
+  unless ← Relations.zero? #[] #[e] #[[([1], 1)]] (formal := true) do
+    throwError "`-(1 / 7) + 1 / 7` is not collected as zero"
+  if ← Relations.zero? entries #[e] #[[([1], 1)]] (formal := true) then
+    throwError "a division by the registered `7` is folded"
+
 /-- info: 'Hex.RealTactic.Coefficients.sqrt_two_lt' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms sqrt_two_lt
