@@ -917,6 +917,7 @@ are applied to the bound variables, so that assigning them beta-reduces each onc
 met again at the same depth reuses its proof. -/
 partial def splitProof (bs : Array (Name × Expr × BinderInfo)) (p : Expr) : SplitM Expr := do
   if let some e := (← get).proofs[(p, bs.size)]? then return e
+  Core.checkSystem "rcf split"
   let leaf : SplitM Expr := do
     let ty := bs.foldr (fun (n, t, bi) acc => .forallE n t acc bi) p
     let m ← mkFreshExprSyntheticOpaqueMVar ty
@@ -981,19 +982,25 @@ def splitDispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
     let run := dispatch cfg stx hints
     -- The remaining allowance is set for the elaborator and, as the `maxHeartbeats` option,
     -- for the kernel checks that methods run on auxiliary declarations.
+    -- An option set below the elaborator's limit, by a tactic-level `set_option`, is kept.
     let left := limit - used
-    tryCatch (if limit == 0 then run else
-        withOptions (maxHeartbeats.set · (max 1 (left / 1000))) <|
+    let option := maxHeartbeats.get (← getOptions)
+    let kernel := if option == 0 then max 1 (left / 1000) else min option (max 1 (left / 1000))
+    -- Heartbeat exhaustion outside the methods' attempts, as in dispatch's shape scan, is
+    -- caught here too, so that the error names the conjunct. Interrupts propagate.
+    tryCatchRuntimeEx (if limit == 0 then run else
+        withOptions (maxHeartbeats.set · kernel) <|
           withTheReader Core.Context (fun c => { c with maxHeartbeats := left })
             (withCurrHeartbeats run))
       fun e => do
+        if e.isInterrupt then throw e
         -- The head names how the conjunct's own report below ends: a false verdict that ended
         -- its dispatch, heartbeat exhaustion, or a fixed limit.
         let report ← (← addMessageContext e.toMessageData).toString
         let head := (report.splitOn "\n").headD ""
         let how := if report.startsWith "rcf: the goal is false" then
             "is false, so the goal is false"
-          else if (head.splitOn "ran out of heartbeats").length > 1 then
+          else if e.isMaxHeartbeat || (head.splitOn "ran out of heartbeats").length > 1 then
             "is not proved: it ran out of heartbeats"
           else if (report.splitOn "(fixed limit)").length > 1 then
             "is not proved: it reached a fixed limit"

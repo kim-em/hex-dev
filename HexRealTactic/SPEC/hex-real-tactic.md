@@ -165,8 +165,10 @@ the start of the split: each is dispatched with what the earlier ones left
 in place of the whole limit, so no conjunct starts once the limit is spent,
 and no attempt on a conjunct runs longer than what remained when the
 conjunct started, in the elaborator or in a method's kernel check of an
-auxiliary declaration; the kernel check of the finished proof reads the
-caller's limit, as for an unsplit goal. A conjunct reached with nothing left is not tried, and the
+auxiliary declaration, never above a lower `maxHeartbeats` option set
+inside the proof; the kernel check of the finished proof reads the caller's
+limit, as for an unsplit goal. Heartbeat exhaustion anywhere in a conjunct's
+dispatch is that conjunct's failure. A conjunct reached with nothing left is not tried, and the
 error says so. Under `maxHeartbeats 0`, each conjunct is dispatched as an
 unsplit goal is.
 
