@@ -117,11 +117,14 @@ silently accepts them in the new context. Local inverse splitting keeps the
 original context and returns an equivalent representative there.
 
 Certificate/cache bindings include full literal context identity and operands.
-After a persistent refinement, a packet still carrying the old binding is
-rejected even if an operand's literal is unchanged. A payload supplied under
-the new binding is replayed in full against the new predecessor and accepted
-only if it checks there. Other evidence is recomputed; hashes and copied
-derivative signs are insufficient. Semantic
+After a persistent refinement, the old binding is rejected even if an operand's
+literal is unchanged. A value or selected-root packet still bound to the old
+signature is rejected (`Context.read_stale`, `Context.readRoot_stale`). Under
+the new binding, `Context.read` decodes a value packet after its binding check,
+and a selected-root payload is accepted only if `Context.readDescriptor` checks
+its replay graph over the new predecessor and `Context.readFrame` finds the
+supplied frame equal to the canonical one. Other evidence is recomputed in the
+new context. Hashes and copied derivative signs are insufficient. Semantic
 identities compare zero differences, while context/operand binding compares
 literal data. These are different checks.
 

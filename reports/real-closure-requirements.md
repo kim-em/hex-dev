@@ -13,7 +13,7 @@ merged source unless a PR is explicitly identified as pending.
 
 Successful example output establishes a fixture result. It does not establish
 general producer success, arbitrary-certificate soundness, exact multiplicity,
-all-live transport, or joint ordinary-real realization. Interpretation laws
+transport beyond a supplied suffix and frame, or joint ordinary-real realization. Interpretation laws
 and caller hypotheses remain explicit throughout this audit.
 
 ## Shared computation and Sturm pair

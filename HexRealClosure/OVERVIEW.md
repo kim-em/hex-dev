@@ -2177,11 +2177,13 @@ on a failed re-encoding, reconstruction or descriptor revalidation.
 `Split.inclusion` maps every value and polynomial of the old final context into
 the new one. Descriptors of `later` are revalidated during the rebuild; other
 descriptors move only when submitted, and a tower built on the split level
-outside `later` is not rebuilt. A packet still bound to the old signature is
-rejected (`Context.read_stale`, `Context.readRoot_stale`). A supplied payload
-relabelled to the new binding is replayed in full against the new predecessor,
-so a certificate whose literals still select the root is accepted. Other
-cached evidence is recomputed in the new context. The old
+outside `later` is not rebuilt. A value or selected-root packet still bound to the old signature is rejected
+(`Context.read_stale`, `Context.readRoot_stale`). Under the new binding,
+`Context.read` decodes a value packet after its binding check, and a
+selected-root payload is accepted only if `Context.readDescriptor` checks its
+replay graph over the new predecessor and `Context.readFrame` finds the supplied
+frame equal to the canonical one. Other evidence is recomputed in the new
+context. The old
 context stays valid. `Split.build?` is available but unconsumed by
 production code: `inv` splits locally, and hex-real-coefficients uses
 gathering.

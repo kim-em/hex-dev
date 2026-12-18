@@ -309,12 +309,17 @@ succeeded and the second inclusion sends zero to zero.
 The transport covers the supplied suffix and the submitted frame. A context
 records only its predecessors, so a tower built on the split level outside
 that suffix is not rebuilt and needs its own split, and a descriptor outside
-both the suffix and the frame is not revalidated. Cached evidence (sign facts, sample claims, guard
-lists, certificates) is not carried. Evidence binds full context versions and
-literal operands: value and selected-root packets bound to another signature
-are rejected (`Context.read_stale`, `Context.readRoot_stale`), even when its serialized operand is unchanged, and new
-evidence is recomputed in the new context. The persisted split is available but
-unconsumed: inversion uses the local split.
+both the suffix and the frame is not revalidated. Cached evidence (sign facts, sample claims, guard lists, certificates) is not
+carried. Evidence binds full context versions and literal operands, so an
+unchanged serialized operand does not make an old packet valid. A value or
+selected-root packet still bound to the old signature is rejected
+(`Context.read_stale`, `Context.readRoot_stale`). Under the new binding,
+`Context.read` decodes a value packet after its binding check, and a
+selected-root payload is accepted only if `Context.readDescriptor` checks its
+replay graph over the new predecessor and `Context.readFrame` finds the supplied
+frame equal to the canonical one. Other evidence is recomputed in the new
+context. The persisted split is available but unconsumed: inversion uses the
+local split.
 
 For a submitted live frame along any conversion, `Context.transport?_success`
 and `Context.transport?_sound` give the same preservation for a

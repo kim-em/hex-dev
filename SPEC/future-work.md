@@ -1334,9 +1334,14 @@ new immutable context, rebuilds the caller-supplied later suffix in
 predecessor order (later polynomials, endpoints and selected roots) and
 transports a submitted frame of values, polynomials and root descriptors.
 Every old value and polynomial also maps through the returned inclusion.
-Evidence is not transported. Old contexts stay valid. Reject stale context
-bindings in the new context, including unchanged operand literals; new
-evidence is recomputed there.
+Evidence is not transported. Old contexts stay valid. Stale bindings are
+rejected even for unchanged operand literals. A value or selected-root packet
+still bound to the old signature is rejected (`Context.read_stale`,
+`Context.readRoot_stale`). Under the new binding, `Context.read` decodes a value
+packet after its binding check, and a selected-root payload is accepted only if
+`Context.readDescriptor` checks its replay graph over the new predecessor and
+`Context.readFrame` finds the supplied frame equal to the canonical one. Other
+evidence is recomputed in the new context.
 
 Experiments provide design evidence; the owning SPECs define APIs, proof
 hypotheses and acceptance criteria; production implementation follows those

@@ -356,10 +356,14 @@ rebuilt and needs its own split. Old contexts and values keep their meaning.
 At the split level an old value is repacked from its stored polynomial at the
 re-encoded root (`Context.refine_transport`); at each later level the stored
 polynomial's coefficients are mapped first and then repacked
-(`Conversion.adjoinCached`, used by `Conversion.rebuild?`). Cached evidence (sign facts, sample
-claims, guard lists, certificates) is not carried: `Live.Frame` has no field
-for it, value and selected-root packets bound to another signature are rejected
-(`Context.read_stale`, `Context.readRoot_stale`), and new evidence is recomputed in the new context.
+(`Conversion.adjoinCached`, used by `Conversion.rebuild?`). Cached evidence (sign facts, sample claims, guard lists, certificates) is not
+carried: `Live.Frame` has no field for it. A value or selected-root packet still
+bound to the old signature is rejected (`Context.read_stale`,
+`Context.readRoot_stale`). Under the new binding, `Context.read` decodes a value
+packet after its binding check, and a selected-root payload is accepted only if
+`Context.readDescriptor` checks its replay graph over the new predecessor and
+`Context.readFrame` finds the supplied frame equal to the canonical one. Other
+evidence is recomputed in the new context.
 The persisted split is available but unconsumed: `inv` uses only the local
 split, and hex-real-coefficients, the only consumer of this library, uses
 gathering (`Shared.gather?`).

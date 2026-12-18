@@ -58,6 +58,8 @@ inverting `X² - 3`.
   - relabelled to the new binding, the old certificate's replay is checked again over the new
     context, where its literal data still select `√γ`; it is accepted and restores the
     transported root's frame
+  - a selected-root packet under the new binding whose claimed derivative signs contradict its
+    replay graph fails with `root descriptor replay rejected`
   - `Refinement.mk` and `Later.mk` are not accessible
 - **Covered edge cases:**
   - a non-monic reducible defining polynomial `3(Y² - √2)(Y - 3)`
@@ -186,6 +188,15 @@ private def failure {α : Type _} : Except String α → Option String
   | .error message => some message
   | .ok _ => none
 
+/-- Replace the claimed derivative signs of a serialized selected root by `[-1]`, keeping its
+binding, head, interval, indices and replay graph. -/
+private def corruptSigns (data : Codec.Json) : Codec.Json :=
+  match data with
+  | .array (.cons kind (.cons (.array fields) .nil)) =>
+    .array (.cons kind (.cons (.array (Codec.Json.Values.ofList
+      (fields.toList.set 5 (Codec.Json.of ([-1] : List Int))))) .nil))
+  | other => other
+
 /-- Coefficientwise semantic equality of two polynomials over a tower context. -/
 private def samePoly (context : Context registry) (p q : DensePoly context.Value) : Bool :=
   p.natDegree == q.natDegree &&
@@ -240,6 +251,7 @@ private def splitSample : Option (Array Bool) :=
     let stale := { movedRoot.raw with context := old.signature }
     let relabelled : Serialized := ⟨next.signature, certificate.data⟩
     let renewed : Root next := .selected movedRoot fourth rfl
+    let forged : Serialized := ⟨next.signature, corruptSigns renewed.data⟩
     some #[
       decide (d₁.raw.indices.length = 4), samePoly base split.head factor,
       samePoly base split.encoding.target.raw.head factor,
@@ -272,11 +284,13 @@ private def splitSample : Option (Array Bool) :=
             decide (restored.context.compare restored.generator 1 = .gt)
         | _ => false),
       (next.readRootPacket renewed.write).toOption.isSome,
+      decide (corruptSigns renewed.data ≠ renewed.data),
+      failure (next.readRootPacket forged) == some "root descriptor replay rejected",
       (Descriptor.validate next.sign next.signature stale).isNone,
       (Split.build? empty d₁ later constant frame).isNone,
       (Split.build? empty d₁ later factor frame).isNone]
   | _, _, _ => none
 
-#guard splitSample == some (Array.replicate 33 true)
+#guard splitSample == some (Array.replicate 35 true)
 
 end Hex.RealClosure.Tower.RefinementTests

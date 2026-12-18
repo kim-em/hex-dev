@@ -17,7 +17,7 @@ Persisted splitting of a selected root. Inverting an operand at a root level
 computes the gcd `g` of the defining polynomial and the operand's
 representative and the complementary factor `h`. `Split.build?` replaces the
 defining polynomial by `h`: it re-encodes the selected root as a root of `h` on
-the same interval, rebuilds every later level over the new root context, and
+the same interval, rebuilds every level of the supplied suffix over the new root context, and
 transports a submitted frame of live values, polynomials and descriptors from
 the old final context. The old contexts remain valid.
 -/
@@ -27,7 +27,7 @@ namespace Hex.RealClosure.Tower
 variable {registry : BaseContext.Registry} {parent : Context registry}
 
 /-- A persisted split at one root level of a validated suffix. The level is
-re-encoded by `head`; `rebuilt` reconstructs every later level, and `frame`
+re-encoded by `head`; `rebuilt` reconstructs every level of the supplied suffix, and `frame`
 holds the submitted live operands in the new final context. -/
 structure Split (first : Suffix parent)
     (descriptor : SignDet.Descriptor first.context.Value Signature

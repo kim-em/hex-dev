@@ -37,7 +37,7 @@ libraries remain inputs with no reverse family dependency. Exact coefficient
 carriers supply ordinary operations and total sign; field/order instances
 belong to their canonical or semantic interpretations;
 this companion does not import tower implementations. Tower field laws,
-dynamic splitting of all live elements, multiplicities, real-closure
+persisted splitting (`Split.model`, over a supplied suffix and frame), multiplicities, real-closure
 existence and sector realization belong to hex-real-closure-theory.
 CAD, coverings, tactic integration and nonstandard-analysis claims are
 outside this library.
@@ -371,8 +371,9 @@ mathematical meaning proved by `Descriptor.buildReencoding_isSome`. Internal
 errors use the diagnostic `Except` layer and are excluded by producer success
 and the invalid-domain and absent-root theorems under lawful interpretations.
 This is the bridge used when a dynamic split changes the defining
-polynomial. Preserving all live tower values under that split remains a
-downstream obligation, not a field law on descriptor syntax.
+polynomial. Hex-real-closure-theory proves preservation of every value and
+polynomial of the old final context under that split (`Split.model`), for a
+supplied suffix and frame; it is not a field law on descriptor syntax.
 
 ## Headline correspondence and completeness
 

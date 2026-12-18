@@ -314,7 +314,8 @@ not an evidence-returning field interface.
 
 Different tower contexts must first be mapped into one compatible coefficient
 field by the tower owner. Re-encoding after a dynamic split is supported here;
-transporting all live tower values remains a hex-real-closure obligation.
+hex-real-closure's `Tower.Split.build?` uses it to rebuild a supplied suffix
+and transport a submitted frame.
 
 ### Selected-root subjects in composed certificate packets
 
