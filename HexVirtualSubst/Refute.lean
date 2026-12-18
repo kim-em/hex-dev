@@ -1334,35 +1334,52 @@ def isSplit : Formula → Bool
   | .or .. | .iff .. => true
   | _ => false
 
-/-- The first disjunctive or biconditional conjunct. -/
-def firstSplit (cs : List Formula) : Option Nat :=
-  cs.findIdx? isSplit
+/-- Whether a conjunct closes a branch: `false`, or a constant comparison that fails. -/
+def closes (c : Formula) : Bool := c matches .ff || failsConstant c
+
+/-- Whether a case, its conjuncts flattened, closes its branch at once. -/
+def closesCase (p : Formula) : Bool := (conjuncts p).any closes
+
+/-- Whether a split conjunct closes its branch in both cases at once: the disjuncts of
+`p ∨ q`, or `p ∧ q` and the negation normal form of `¬p ∧ ¬q` for `p ↔ q`. -/
+def closesSplit : Formula → Bool
+  | .or p q => closesCase p && closesCase q
+  | .iff p q => closesCase (.and p q) && closesCase (.and (nnf false p) (nnf false q))
+  | _ => false
+
+/-- The conjunct the producers split next: the first split conjunct that closes both of its
+cases at once, otherwise the first disjunctive or biconditional conjunct. -/
+def nextSplit (cs : List Formula) : Option Nat :=
+  (cs.findIdx? closesSplit).or (cs.findIdx? isSplit)
 
 /-- What the producers look for in a run of conjuncts: its length, whether none is a
 conjunction, the first conjunct that closes a branch (`false`, or a constant comparison that
-fails), the first disjunction or biconditional, and the first conjunct that passes the caller's
-`≠` test, with the number that do. -/
+fails), the first split conjunct that closes both of its cases at once (`closesSplit`), the
+first disjunction or biconditional, and the first conjunct that passes the caller's `≠` test,
+with the number that do. -/
 structure Tags where
   len : Nat
   flat : Bool
   closed : Option Nat
+  close : Option Nat
   split : Option Nat
   ne : Option Nat
   nes : Nat
 
 /-- The tags of two adjacent runs. -/
 def Tags.combine (a b : Tags) : Tags :=
-  ⟨a.len + b.len, a.flat && b.flat, a.closed.or (b.closed.map (a.len + ·)), a.split.or (b.split.map (a.len + ·)),
+  ⟨a.len + b.len, a.flat && b.flat, a.closed.or (b.closed.map (a.len + ·)),
+    a.close.or (b.close.map (a.len + ·)), a.split.or (b.split.map (a.len + ·)),
     a.ne.or (b.ne.map (a.len + ·)), a.nes + b.nes⟩
 
 /-- A conjunct with its tags, for the `≠` test `ne`. -/
 def Tags.of (ne : Formula → Bool) (c : Formula) : Formula × Tags :=
   let at0 (b : Bool) : Option Nat := if b then some 0 else none
-  (c, ⟨1, !c.isAnd, at0 (c matches .ff || failsConstant c), at0 (isSplit c), at0 (ne c),
+  (c, ⟨1, !c.isAnd, at0 (closes c), at0 (closesSplit c), at0 (isSplit c), at0 (ne c),
     if ne c then 1 else 0⟩)
 
 /-- A tagged conjunct is summarized by its tags. -/
-instance : Measure (Formula × Tags) Tags := ⟨Prod.snd, ⟨0, true, none, none, none, 0⟩, Tags.combine⟩
+instance : Measure (Formula × Tags) Tags := ⟨Prod.snd, ⟨0, true, none, none, none, none, 0⟩, Tags.combine⟩
 
 /-- The conjunct sequence of the producers, each conjunct with its tags. The tags at the root
 locate the next closed conjunct and the next split in constant time, and a split replaces one
@@ -1426,10 +1443,10 @@ def closed : Pool → Option Leaf
   | .list cs => closedLeaf cs
   | .seq cs => cs.closed
 
-/-- `firstSplit` of the conjuncts. -/
-def firstSplit : Pool → Option Nat
-  | .list cs => Hex.VirtualSubst.firstSplit cs
-  | .seq cs => cs.sum.split
+/-- `nextSplit` of the conjuncts. -/
+def nextSplit : Pool → Option Nat
+  | .list cs => Hex.VirtualSubst.nextSplit cs
+  | .seq cs => cs.sum.close.or cs.sum.split
 
 /-- Conjunct `i` replaced by `c`. -/
 def set (ne : Formula → Bool) : Pool → Nat → Formula → Pool
@@ -1511,7 +1528,7 @@ partial def produceRefuteLoop {m : Type → Type} [Monad m] (tick : m Unit) (bud
             work
         | none => pure none
       | 0 =>
-        match cs.firstSplit with
+        match cs.nextSplit with
         | some i =>
           match cs.get? i with
           | some (.or p q) => do
@@ -1528,7 +1545,7 @@ partial def produceRefuteLoop {m : Type → Type} [Monad m] (tick : m Unit) (bud
         | none => pure none
 
 /-- Produce a refutation by eliminating every coordinate and then splitting
-the first disjunction or biconditional, until each closed branch is contradictory, with the
+the conjunct `nextSplit` picks, until each closed branch is contradictory, with the
 remaining work.
 Each step ranks and tries the coordinates as `Kernel.qe` does for one block of
 existential quantifiers (`Kernel.candidates`, ties broken by the innermost current

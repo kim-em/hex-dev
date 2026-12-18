@@ -1286,11 +1286,22 @@ def joinIff (f : Bool → Formula → Formula) (pos : Bool) (p q : Formula) : Fo
   else if isConst q then f (constPos pos q) p
   else iffOpen f pos q (f true p)
 
-/-- `combine conj` of the simplified children `rs` of a chain, or when one is `expandable`
-the smallest of that and the two results with every such child replaced by its expansion,
-the later on a tie. -/
+/-- A node of the connective. -/
+def node (conj : Bool) (p q : Formula) : Formula := if conj then .and p q else .or p q
+
+/-- Whether a formula is a node of the connective. -/
+def isNode (conj : Bool) : Formula → Bool
+  | .and .. => conj
+  | .or .. => !conj
+  | _ => false
+
+/-- `combine conj` of the simplified children `rs` of a chain, or when one is `expandable` and
+none is a chain of the same connective, the smallest of that and the two results with every
+such child replaced by its expansion, the later on a tie. A child that is a chain of the same
+connective is flattened into the result, so trying the expansions would read it again, once
+per enclosing level of a chain that simplification keeps exposing. -/
 def expandChain (conj : Bool) (rs : List Formula) : Formula :=
-  bif rs.any expandable then
+  bif !rs.any (isNode conj) && rs.any expandable then
     smaller (smaller (combine conj (rs.foldr (parts conj) []))
         (combine conj (rs.foldr (fun r acc => parts conj (expand false r) acc) [])))
       (combine conj (rs.foldr (fun r acc => parts conj (expand true r) acc) []))
@@ -1363,15 +1374,6 @@ def zsign (conj : Bool) : SignSet := if conj then ⟨false, false, false⟩ else
 
 /-- The condition whose literal is `unit conj`. -/
 def usign (conj : Bool) : SignSet := if conj then ⟨true, true, true⟩ else ⟨false, false, false⟩
-
-/-- A node of the connective. -/
-def node (conj : Bool) (p q : Formula) : Formula := if conj then .and p q else .or p q
-
-/-- Whether a formula is a node of the connective. -/
-def isNode (conj : Bool) : Formula → Bool
-  | .and .. => conj
-  | .or .. => !conj
-  | _ => false
 
 /-- Whether a formula is an atom. -/
 def isAtom : Formula → Bool
@@ -1818,16 +1820,17 @@ def hashLit (e : ListPoly × SignSet) : UInt64 :=
 theorem hashLit_eq (e : ListPoly × SignSet) : hashLit e = hashFormula (e.2.atom e.1) := by
   obtain ⟨p, ⟨_ | _, _ | _, _ | _⟩⟩ := e <;> rfl
 
-/-- A formula with its hash, computed from those of its parts. -/
+/-- A formula with its hash and its node count, computed from those of its parts. -/
 structure Key where
   h : UInt64
   f : Formula
+  n : Nat
   deriving BEq, ReflBEq, LawfulBEq
 
 instance : Hashable Key := ⟨Key.h⟩
 
-/-- `φ` with its hash. -/
-def key (φ : Formula) : Key := ⟨hashFormula φ, φ⟩
+/-- `φ` with its hash and its node count. -/
+def key (φ : Formula) : Key := ⟨hashFormula φ, φ, Formula.nodeCount φ⟩
 
 theorem key_inj (a b : Formula) (h : key a = key b) : a = b := congrArg Key.f h
 
@@ -1835,7 +1838,7 @@ theorem key_inj (a b : Formula) (h : key a = key b) : a = b := congrArg Key.f h
 gets none. -/
 def leafKey (φ : Formula) : Key :=
   match φ with
-  | .atom p c => ⟨0, .atom p c⟩
+  | .atom p c => ⟨0, .atom p c, 1⟩
   | φ => key φ
 
 theorem leafKey_f (φ : Formula) : (leafKey φ).f = φ := by
@@ -1846,6 +1849,22 @@ theorem leafKey_good (φ : Formula) :
   cases φ with
   | atom => intro h; simp [leafKey, isAtom] at h
   | _ => intro _; rfl
+
+/-- `Formula.nodeCount` of `build conj l` from the node counts of `l`. -/
+def countBuild : List Nat → Nat
+  | [] => 1
+  | [x] => x
+  | x :: y :: xs => 1 + x + countBuild (y :: xs)
+
+theorem countBuild_map (conj : Bool) :
+    ∀ l : List Formula, countBuild (l.map Formula.nodeCount) = Formula.nodeCount (build conj l)
+  | [] => by cases conj <;> rfl
+  | [_] => rfl
+  | φ :: ψ :: l => by
+    have ih := countBuild_map conj (ψ :: l)
+    simp only [List.map_cons] at ih ⊢
+    rw [countBuild, ih, build]
+    cases conj <;> rfl
 
 /-- `hashFormula` of `build conj l` from the hashes of `l`. -/
 def hashBuild (conj : Bool) : List UInt64 → UInt64
@@ -1960,12 +1979,17 @@ def out (conj : Bool) (s : St) : Formula := s.col.out conj
 def hashes (s : St) : List UInt64 :=
   s.lits.toList.map hashLit ++ s.oth.toList.map (·.1.h)
 
-/-- The combined chain with its hash. -/
+/-- The node counts of the children of the combined chain. -/
+def counts (s : St) : List Nat :=
+  s.lits.toList.map (fun _ => 1) ++ s.oth.toList.map (·.1.n)
+
+/-- The combined chain with its hash and its node count. -/
 def outKey (conj : Bool) (s : St) : Key :=
   let ls := s.lits.toList
   let os := s.oth.toList
   ⟨hashBuild conj (ls.map hashLit ++ os.map (·.1.h)),
-    join conj (ls.map (fun e => e.2.atom e.1) ++ os.map (·.1.f))⟩
+    join conj (ls.map (fun e => e.2.atom e.1) ++ os.map (·.1.f)),
+    countBuild (ls.map (fun _ => 1) ++ os.map (·.1.n))⟩
 
 /-- The invariant of a collect state of the connective `conj`. -/
 structure Inv (conj : Bool) (s : St) : Prop where
@@ -2085,12 +2109,16 @@ def pickRes (r : Res) : Res :=
     if w == r.toF then r else .done (key w)
   else r
 
-/-- `iffClose` on results. A biconditional of two results is hashed from their hashes. -/
+/-- `iffClose` on results. A biconditional of two results is hashed and counted from their
+keys. -/
 def iffCloseRes (a b : Res) : Res :=
   match b.toF with
   | .tt => a
   | .ff => .done (key (neg a.toF))
-  | _ => pickRes (.done ⟨mixHash 23 (mixHash a.keyOf.h b.keyOf.h), .iff a.toF b.toF⟩)
+  | _ =>
+    let ka := a.keyOf
+    let kb := b.keyOf
+    pickRes (.done ⟨mixHash 23 (mixHash ka.h kb.h), .iff a.toF b.toF, 1 + ka.n + kb.n⟩)
 
 /-- `iffOpen` on results. -/
 def iffOpenRes (f : Bool → Formula → Res) (pos : Bool) (q : Formula) (a : Res) : Res :=
@@ -2102,14 +2130,32 @@ def joinIffRes (f : Bool → Formula → Res) (pos : Bool) (p q : Formula) : Res
   else if isConst q then f (constPos pos q) p
   else iffOpenRes f pos q (f true p)
 
+/-- `isNode conj` of a result, without building a collect state's chain. -/
+def Res.isNodeOf (conj : Bool) : Res → Bool
+  | .done k => isNode conj k.f
+  | .pend c _ => c == conj
+
+/-- `expandable` of a result: a collect state's chain is not a biconditional. -/
+def Res.expandable : Res → Bool
+  | .done k => Simplify.expandable k.f
+  | .pend .. => false
+
+/-- `expand dnf` of a result. -/
+def Res.expand (dnf : Bool) : Res → Res
+  | .done k =>
+    if Simplify.expandable k.f then .done (key (Simplify.expand dnf k.f)) else .done k
+  | r => r
+
+/-- `smaller` of two results, compared by the node counts of their keys. -/
+def Res.smaller (a b : Res) : Res := if b.keyOf.n ≤ a.keyOf.n then b else a
+
 /-- The chain of the connective `conj` from its simplified children `rs`, `iff` telling
-whether a child was a biconditional: its collect state, unless then a child is `expandable`
-and `expandChain` picks an expansion. -/
+whether a child was a biconditional: `expandChain` on the collect states of the chain and of
+its two expansions, compared by the node counts of their keys. -/
 def chainArm (conj iff : Bool) (rs : List Res) : Res :=
-  if iff && rs.any (fun r => expandable r.toF) then
-    let n := chainImpl conj rs
-    let w := expandChain conj (rs.map Res.toF)
-    if w == n.toF then n else .done (key w)
+  if iff && !rs.any (Res.isNodeOf conj) && rs.any Res.expandable then
+    (chainImpl conj rs).smaller (chainImpl conj (rs.map (Res.expand false))) |>.smaller
+      (chainImpl conj (rs.map (Res.expand true)))
   else chainImpl conj rs
 
 /-- `go`, returning chains that may still grow as collect states. -/
@@ -2365,6 +2411,18 @@ theorem St.hashes_eq {s : St} (hs : s.Inv conj) : s.hashes = s.col.items.map has
   intro e he
   exact congrArg Key.h (hs.item e he).1
 
+theorem nodeCount_lit (e : ListPoly × SignSet) : Formula.nodeCount (e.2.atom e.1) = 1 := by
+  obtain ⟨p, ⟨_ | _, _ | _, _ | _⟩⟩ := e <;> rfl
+
+theorem St.counts_eq {s : St} (hs : s.Inv conj) :
+    s.counts = s.col.items.map Formula.nodeCount := by
+  simp only [St.counts, St.col, Col.items, List.map_append, List.map_map]
+  congr 1
+  · exact List.map_congr_left fun e _ => (nodeCount_lit e).symm
+  apply List.map_congr_left
+  intro e he
+  exact congrArg Key.n (hs.item e he).1
+
 theorem St.outKey_f (conj : Bool) (s : St) : (s.outKey conj).f = s.out conj := by
   simp only [St.outKey, St.out, St.col, Col.out, Col.items, List.map_map]
   rfl
@@ -2372,8 +2430,8 @@ theorem St.outKey_f (conj : Bool) (s : St) : (s.outKey conj).f = s.out conj := b
 theorem St.outKey_good {s : St} (hs : s.Inv conj) (hb : s.out conj = build conj s.col.items) :
     s.outKey conj = key (s.outKey conj).f := by
   rw [St.outKey_f]
-  show (⟨hashBuild conj s.hashes, (s.outKey conj).f⟩ : Key) = _
-  rw [St.outKey_f, St.hashes_eq hs, hashBuild_map, hb]
+  show (⟨hashBuild conj s.hashes, (s.outKey conj).f, countBuild s.counts⟩ : Key) = _
+  rw [St.outKey_f, St.hashes_eq hs, hashBuild_map, St.counts_eq hs, countBuild_map conj, hb]
   rfl
 
 theorem join_short (conj : Bool) : ∀ l : List Formula, l.length ≤ 1 → join conj l = build conj l
@@ -2715,11 +2773,11 @@ theorem pickRes_spec {r : Res} (hr : r.Good) : (pickRes r).Good ∧ (pickRes r).
 
 theorem iffCloseRes_spec {a b : Res} (ha : a.Good) (hb : b.Good) :
     (iffCloseRes a b).Good ∧ (iffCloseRes a b).toF = iffClose a.toF b.toF := by
-  have hk : (⟨mixHash 23 (mixHash a.keyOf.h b.keyOf.h), .iff a.toF b.toF⟩ : Key) =
-      key (.iff a.toF b.toF) := by
+  have hk : (⟨mixHash 23 (mixHash a.keyOf.h b.keyOf.h), .iff a.toF b.toF,
+      1 + a.keyOf.n + b.keyOf.n⟩ : Key) = key (.iff a.toF b.toF) := by
     rw [Res.keyOf_eq ha, Res.keyOf_eq hb]; rfl
-  have hp := pickRes_spec (r := .done ⟨mixHash 23 (mixHash a.keyOf.h b.keyOf.h), .iff a.toF b.toF⟩)
-    (fun _ => hk)
+  have hp := pickRes_spec (r := .done ⟨mixHash 23 (mixHash a.keyOf.h b.keyOf.h), .iff a.toF b.toF,
+    1 + a.keyOf.n + b.keyOf.n⟩) (fun _ => hk)
   unfold iffCloseRes iffClose
   cases hf : b.toF <;> rw [hf] at hp
   case tt => exact ⟨ha, rfl⟩
@@ -2749,9 +2807,78 @@ theorem joinIffRes_spec (f : Bool → Formula → Res) (g : Bool → Formula →
   · exact hf _ _
   · exact ho
 
-theorem expandChain_eq (conj : Bool) {rs : List Formula} (h : rs.any expandable = false) :
+theorem expandChain_eq (conj : Bool) {rs : List Formula}
+    (h : (!rs.any (isNode conj) && rs.any expandable) = false) :
     expandChain conj rs = combine conj (rs.foldr (parts conj) []) := by
   rw [expandChain, h, Bool.cond_false]
+
+theorem Res.out_node {c : Bool} {s : St} (h : s.Good c) : ∃ a b, s.out c = node c a b := by
+  obtain ⟨a, b, hab⟩ := build_node c (l := s.col.items) (by rw [St.length_items]; exact h.2.2)
+  exact ⟨a, b, by rw [St.out_good c h, hab]⟩
+
+theorem Res.isNodeOf_eq (conj : Bool) {r : Res} (h : r.Good) :
+    r.isNodeOf conj = isNode conj r.toF := by
+  cases r with
+  | done k => rfl
+  | pend c s =>
+    obtain ⟨a, b, hab⟩ := Res.out_node (c := c) h
+    simp only [Res.isNodeOf, Res.toF, hab]
+    cases c <;> cases conj <;> rfl
+
+theorem Res.expandable_eq {r : Res} (h : r.Good) : r.expandable = Simplify.expandable r.toF := by
+  cases r with
+  | done k => rfl
+  | pend c s =>
+    obtain ⟨a, b, hab⟩ := Res.out_node (c := c) h
+    simp only [Res.expandable, Res.toF, hab]
+    cases c <;> rfl
+
+theorem expand_of_not {dnf : Bool} {φ : Formula} (h : expandable φ = false) :
+    expand dnf φ = φ := by
+  cases φ <;> simp_all [expand]
+
+theorem Res.expand_spec (dnf : Bool) {r : Res} (h : r.Good) :
+    (r.expand dnf).Good ∧ (r.expand dnf).toF = Simplify.expand dnf r.toF := by
+  cases r with
+  | done k =>
+    simp only [Res.expand]
+    split
+    · exact ⟨fun _ => rfl, rfl⟩
+    · rename_i he
+      exact ⟨h, (expand_of_not (φ := k.f) (by simpa using he)).symm⟩
+  | pend c s =>
+    obtain ⟨a, b, hab⟩ := Res.out_node (c := c) h
+    refine ⟨h, ?_⟩
+    simp only [Res.expand, Res.toF, hab]
+    cases c <;> rfl
+
+theorem Res.smaller_spec {a b : Res} (ha : a.Good) (hb : b.Good) :
+    (a.smaller b).Good ∧ (a.smaller b).toF = Simplify.smaller a.toF b.toF := by
+  have hn : ∀ r : Res, r.Good → r.keyOf.n = Formula.nodeCount r.toF := fun r h => by
+    rw [Res.keyOf_eq h]; rfl
+  unfold Res.smaller Simplify.smaller
+  rw [hn a ha, hn b hb]
+  split
+  · exact ⟨hb, rfl⟩
+  · exact ⟨ha, rfl⟩
+
+theorem any_congr_mem {α : Type} {l : List α} {p q : α → Bool} (h : ∀ x ∈ l, p x = q x) :
+    l.any p = l.any q := by
+  induction l with
+  | nil => rfl
+  | cons x l ih =>
+    simp only [List.any_cons, h x (by simp), ih fun y hy => h y (by simp [hy])]
+
+theorem chainParts_expand (conj dnf : Bool) :
+    ∀ rs : List Res, (∀ r ∈ rs, r.Good) →
+      chainParts conj (rs.map (Res.expand dnf)) =
+        (rs.map Res.toF).foldr (fun r acc => parts conj (expand dnf r) acc) []
+  | [], _ => rfl
+  | r :: rs, h => by
+    have ih := chainParts_expand conj dnf rs fun r' hr' => h r' (by simp [hr'])
+    simp only [chainParts, List.map_cons, List.foldr_cons] at ih ⊢
+    rw [(Res.expand_spec dnf (h r (by simp))).2]
+    exact congrArg _ ih
 
 theorem chainArm_spec (conj iff : Bool) (rs : List Res) (h : ∀ r ∈ rs, r.Good) :
     (chainArm conj iff rs).Good ∧ (chainArm conj iff rs).toF =
@@ -2760,19 +2887,32 @@ theorem chainArm_spec (conj iff : Bool) (rs : List Res) (h : ∀ r ∈ rs, r.Goo
   have hc := chainImpl_spec conj rs h
   have hn : (chainImpl conj rs).toF = combine conj ((rs.map Res.toF).foldr (parts conj) []) := by
     rw [hc.2, chainParts, List.foldr_map]
+  have hx : ∀ dnf, (chainImpl conj (rs.map (Res.expand dnf))).Good ∧
+      (chainImpl conj (rs.map (Res.expand dnf))).toF =
+        combine conj ((rs.map Res.toF).foldr (fun r acc => parts conj (expand dnf r) acc) []) := by
+    intro dnf
+    have hg : ∀ r ∈ rs.map (Res.expand dnf), r.Good := by
+      intro r hr
+      obtain ⟨r', hr', rfl⟩ := List.mem_map.mp hr
+      exact (Res.expand_spec dnf (h r' hr')).1
+    have := chainImpl_spec conj _ hg
+    exact ⟨this.1, by rw [this.2, chainParts_expand conj dnf rs h]⟩
+  have hnode : rs.any (Res.isNodeOf conj) = (rs.map Res.toF).any (isNode conj) := by
+    rw [List.any_map]; exact any_congr_mem fun r hr => Res.isNodeOf_eq conj (h r hr)
+  have hexp : rs.any Res.expandable = (rs.map Res.toF).any expandable := by
+    rw [List.any_map]; exact any_congr_mem fun r hr => Res.expandable_eq (h r hr)
   unfold chainArm
   cases iff
   · exact ⟨hc.1, hn⟩
-  · rw [Bool.cond_true, Bool.true_and]
-    split
-    · simp only
-      split
-      · rename_i he; exact ⟨hc.1, by rw [eq_of_beq he]⟩
-      · exact ⟨fun _ => rfl, rfl⟩
-    · rename_i ha
-      have ha' : (rs.map Res.toF).any expandable = false := by simpa [List.any_map] using ha
-      rw [expandChain_eq conj ha']
+  · rw [Bool.cond_true, Bool.true_and, hnode, hexp]
+    cases hb : (!(rs.map Res.toF).any (isNode conj) && (rs.map Res.toF).any expandable)
+    · rw [expandChain_eq conj hb]
       exact ⟨hc.1, hn⟩
+    · simp only [ite_true]
+      have h01 := Res.smaller_spec hc.1 (hx false).1
+      have h012 := Res.smaller_spec h01.1 (hx true).1
+      refine ⟨h012.1, ?_⟩
+      rw [h012.2, h01.2, hn, (hx false).2, (hx true).2, expandChain, hb, Bool.cond_true]
 
 theorem goImpl_spec : ∀ (fuel : Nat) (pos : Bool) (φ : Formula),
     (goImpl fuel pos φ).Good ∧ (goImpl fuel pos φ).toF = go fuel pos φ

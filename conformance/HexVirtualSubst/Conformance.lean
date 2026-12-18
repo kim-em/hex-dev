@@ -900,9 +900,10 @@ private def psCols' : Array (List (Nat × Int)) :=
 #guard (Psatz.squareFamily 4 [0, 1, 2, 3] {} 2).map List.length == some 18
 #guard Psatz.squareFamily 4 [0, 1, 2, 3] { maxColumns := 17 } 2 == none
 #guard Psatz.squareFamily 4 [0, 1, 2, 3] { maxColumns := 18 } 2 |>.isSome
--- The producer's work is shared between split cases.
+-- The producer's work is shared between split cases. The last disjunction closes neither of
+-- its cases at once, so it is split after the others.
 private def splits (k : Nat) : Formula :=
-  (List.replicate k (Kernel.Body.or .tt .tt)).foldr .and (.or .ff .ff)
+  (List.replicate k (Kernel.Body.or .tt .tt)).foldr .and (.or (.or .ff .ff) .ff)
 #guard (produceRefute {} 0 (expand [nnf true (splits 3)]) 100).isSome
 #guard (produceRefute {} 0 (expand [nnf true (splits 12)]) 100).isNone
 -- `refuteSentence` needs a universal prefix.
@@ -1524,9 +1525,12 @@ private def closedLeaf (cs : List Formula) : Option Leaf :=
 private def firstSplit (cs : List Formula) : Option Nat :=
   cs.findIdx? fun | .or .. | .iff .. => true | _ => false
 
-/-- Produce a refutation by eliminating every coordinate and then splitting the first
-disjunction or biconditional until each closed branch is contradictory, with the remaining
-work.
+/-- The first split conjunct whose two cases close at once, otherwise `firstSplit`. -/
+private def nextSplit (cs : List Formula) : Option Nat :=
+  (cs.findIdx? closesSplit).or (firstSplit cs)
+
+/-- Produce a refutation by eliminating every coordinate and then splitting the conjunct
+`nextSplit` picks until each closed branch is contradictory, with the remaining work.
 Each step ranks and tries the coordinates as `Kernel.qe` does for one block of
 existential quantifiers (`Kernel.candidates`, ties broken by the innermost current
 coordinate), then the last coordinate if it was not ranked, exchanging the first
@@ -1562,11 +1566,11 @@ private partial def produceRefuteAuxM {m : Type → Type} [Monad m] (tick : m Un
       | none => pure none
     | 0 =>
       -- the two cases of a split conjunct
-      let cases : Option (Formula × Formula) := match firstSplit cs >>= (cs[·]?) with
+      let cases : Option (Formula × Formula) := match nextSplit cs >>= (cs[·]?) with
         | some (.or p q) => some (p, q)
         | some (.iff p q) => some (.and p q, .and (nnf false p) (nnf false q))
         | _ => none
-      match firstSplit cs, cases with
+      match nextSplit cs, cases with
       | some i, some (p, q) =>
         tick
         let some (l, work) ← produceRefuteAuxM tick budget 0 (expand (cs.set i p)) work
@@ -1613,7 +1617,7 @@ private partial def produceAux {M : Type → Type} [Monad M] (tick : M Unit) (n 
     let some (r, work, splits) ← produceAux tick n b opts work splits | return none
     return some (.branch i l r, work, splits)
   if let some r := closedLeaf cs then return some (.leaf r, work, splits)
-  if let some i := firstSplit cs then
+  if let some i := nextSplit cs then
     match cs[i]? with
     | some (.or p q) => return ← both i (expand (cs.set i p)) (expand (cs.set i q)) work splits
     | some (.iff p q) =>
@@ -1701,13 +1705,14 @@ private def tagCases : List (List Formula) :=
   [[], [neq 1], [neq 2], [neq 1, neq 2, .tt, neq 2], [neq 2, neq 2, neq 2],
     [neq 2, neq 2, neq 2, neq 2], [.tt, neq 2, neq 2, neq 2, neq 2, neq 1],
     [.or .tt .ff, .atom one .lt, .ff], [.and .ff .tt, .ff, .or .ff .ff, .atom one .gt],
-    [.atom one .gt, .iff .tt .ff, .or .ff .tt]]
+    [.atom one .gt, .iff .tt .ff, .or .ff .tt], [.or .tt .tt, .or (.atom one .lt) .ff]]
 #guard tagCases.all fun cs => (List.range 20).all fun k =>
   let cs := List.replicate k .tt ++ cs
   let t := Tagged.ofList Psatz.neSplit cs
   Psatz.nextNe (.seq t) == PsatzRef.splitNe cs && Psatz.nextNe (.list cs) == PsatzRef.splitNe cs &&
     decide (t.closed = ProduceRef.closedLeaf cs) &&
-    t.sum.split == ProduceRef.firstSplit cs && t.sum.flat == !cs.any Formula.isAnd &&
+    t.sum.split == ProduceRef.firstSplit cs && t.sum.close == cs.findIdx? closesSplit &&
+    t.sum.flat == !cs.any Formula.isAnd &&
     t.list == cs
 -- Sixteen conjuncts stay a list, seventeen are tagged.
 #guard match Pool.of (fun _ => false) (List.replicate 16 .tt) with | .list _ => true | _ => false
@@ -1723,6 +1728,12 @@ private def orChain (k : Nat) : List Formula :=
 private def iffFirst : List Formula := .iff .tt .ff :: List.replicate 40 (.or .tt .tt)
 #guard (produceRefute {} 0 iffFirst 3).isSome
 #guard (Psatz.produce 0 iffFirst { work := 3 }).isSome
+-- `(⊤ ∨ H) ↔ (⊥ ∨ ⊥)`, `H` the conjunction of 40 disjunctions `⊤ ∨ ⊤`: the case `p ∧ q` splits
+-- `⊥ ∨ ⊥`, whose two cases close at once, before `⊤ ∨ H`.
+private def iffBuried : List Formula :=
+  [.iff (.or .tt ((List.replicate 40 (Kernel.Body.or .tt .tt)).foldr .and .tt)) (.or .ff .ff)]
+#guard (produceRefute {} 0 iffBuried 6).isSome
+#guard (Psatz.produce 0 iffBuried { work := 6 }).isSome
 
 
 -- The certificate producer, before its quantifiers were kept on a list.

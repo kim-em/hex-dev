@@ -448,7 +448,8 @@ binders across exchanges. It makes no claim to succeed whenever prenex eliminati
 sentence does: the two rank different formulas. Certificates with squares come
 from outside producers. This producer and the Positivstellensatz producer keep a branch's
 conjuncts, when there are more than 16, in a `Seq` whose summaries give the index of the first closed
-conjunct, of the first disjunction or biconditional and of the first `≠` split candidate with
+conjunct, of the first disjunction or biconditional whose two cases close at once, of the
+first disjunction or biconditional, and of the first `≠` split candidate with
 the number of candidates (`Tagged`), so a node finds its next step at the root.
 Once the conjuncts are flat, a case that replaces one of `c` conjuncts by `m`
 costs `O(m log (c + m))` sequence steps; eliminations and leaf searches still

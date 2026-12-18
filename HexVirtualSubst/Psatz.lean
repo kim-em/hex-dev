@@ -684,7 +684,7 @@ partial def produceLoop {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) 
       produceLoop tick n opts (.visit n a :: b :: .branch i :: ts) rs work splits false
     if let some r := cs.closed then
       return ← produceLoop tick n opts ts (.leaf r :: rs) work splits false
-    if let some i := cs.firstSplit then
+    if let some i := cs.nextSplit then
       match cs.get? i with
       | some (.or p q) => return ← both i (cs.expandAt neSplit i p) (.expand n cs i q) work splits
       | some (.iff p q) =>

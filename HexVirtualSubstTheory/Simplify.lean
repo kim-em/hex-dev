@@ -772,7 +772,7 @@ theorem holds_expandChain (l : List ℝ) (conj : Bool) (rs : List Formula) :
   have h₁ := sem_foldr_parts l conj (holds_expand l false) rs
   have h₂ := sem_foldr_parts l conj (holds_expand l true) rs
   unfold expandChain
-  cases rs.any expandable
+  cases (!rs.any (isNode conj) && rs.any expandable)
   · rw [Bool.cond_false, holds_combine]; exact h₀
   · rw [Bool.cond_true]
     refine smaller_cases (P := fun ψ => holds l ψ ↔ _)
@@ -787,7 +787,7 @@ theorem valid_expandChain {n : Nat} (conj : Bool) {rs : List Formula} (h : ∀ r
   have h₁ := valid_combine conj (valid_foldr_parts conj (fun _ h => valid_expand false h) h)
   have h₂ := valid_combine conj (valid_foldr_parts conj (fun _ h => valid_expand true h) h)
   unfold expandChain
-  cases rs.any expandable
+  cases (!rs.any (isNode conj) && rs.any expandable)
   · exact h₀
   · exact smaller_cases (P := fun ψ => ψ.Valid n) (smaller_cases (P := fun ψ => ψ.Valid n) h₀ h₁) h₂
 
