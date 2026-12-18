@@ -1205,6 +1205,37 @@ example : True := by
         throwError "stage under 1234 (final {final}): {(max, option)}"
   trivial
 
+-- Under `maxHeartbeats 0`, the run with the context's hypotheses of a final or pinned
+-- `virtual_subst` (the first run of `retryBounded`) has no limit, and the rerun without them the
+-- finite allowance.
+open Lean Elab Tactic in
+set_option maxHeartbeats 0 in
+example : True := by
+  run_tac do
+    let seen : TacticM (Nat × Nat) := do
+      return ((← readThe Core.Context).maxHeartbeats, maxHeartbeats.get (← getOptions))
+    let first ← retryBounded seen (pure (1, 1))
+    unless first == (0, 0) do throwError "first run under 0: {first}"
+    let retry ← retryBounded (throwError "declined") seen
+    unless retry == (Hex.Reflect.effectiveMaxHeartbeats 0, Hex.Reflect.defaultMaxHeartbeats) do
+      throwError "rerun under 0: {retry}"
+  trivial
+
+-- Under a nonzero limit, both runs keep it, the rerun with a fresh budget.
+open Lean Elab Tactic in
+set_option maxHeartbeats 1234 in
+example : True := by
+  run_tac do
+    let before ← IO.getNumHeartbeats
+    let seen : TacticM (Nat × Nat × Bool) := do
+      let ctx ← readThe Core.Context
+      return (ctx.maxHeartbeats, maxHeartbeats.get (← getOptions), ctx.initHeartbeats ≥ before)
+    let first ← retryBounded seen (pure (1, 1, false))
+    unless first.1 == 1234000 && first.2.1 == 1234 do throwError "first run under 1234: {first}"
+    let retry ← retryBounded (throwError "declined") seen
+    unless retry == (1234000, 1234, true) do throwError "rerun under 1234: {retry}"
+  trivial
+
 -- A conjunct of a split runs with what is left of the budget, for the elaborator and the
 -- kernel, and keeps a lower `maxHeartbeats` option set inside the proof.
 open Lean Elab Tactic in

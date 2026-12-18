@@ -424,9 +424,25 @@ limit (unlimited only under `maxHeartbeats 0`); otherwise `bounded`. -/
 def allowance {α : Type} (final : Bool) (x : TacticM α) : TacticM α :=
   if final then x else bounded x
 
+/-- Run `first`, and if it fails, `retry` from the same state, with a fresh heartbeat budget that
+is finite even under `maxHeartbeats 0` (`bounded`). `first` keeps the attempt's limit, so in the
+final or pinned attempt under `maxHeartbeats 0` it runs without one: it is the complete run, and
+`retry` a heuristic that only a failure of `first` reaches. The error reported is that of
+`first`. Interrupts propagate. -/
+def retryBounded {α : Type} (first retry : TacticM α) : TacticM α := do
+  let saved ← saveState
+  tryCatchRuntimeEx first fun e => do
+    if e.isInterrupt then throw e
+    saved.restore (restoreInfo := true)
+    tryCatchRuntimeEx (withCurrHeartbeats (bounded retry)) fun e' => do
+      if e'.isInterrupt then throw e'
+      saved.restore (restoreInfo := true)
+      throw e
+
 /-- Run `m` on the main goal. Without hints, `virtual_subst` receives the hypotheses that `nra`
 and `cad` use, and if it fails with them it runs again with none, since a hypothesis can raise
-the degree of a goal it does not need. The error reported is that of the first run. -/
+the degree of a goal it does not need (`retryBounded`). The error reported is that of the first
+run. -/
 def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
     TacticM Unit := do
   match m with
@@ -488,14 +504,7 @@ def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
       | none =>
           let (hyps, dropped) ← contextHyps
           if hyps.isEmpty then return ← runVirtualSubst stx #[] dropped
-          let saved ← saveState
-          tryCatchRuntimeEx (bounded (runVirtualSubst stx hyps dropped)) fun e => do
-            if e.isInterrupt then throw e
-            saved.restore (restoreInfo := true)
-            tryCatchRuntimeEx (withCurrHeartbeats (runVirtualSubst stx #[])) fun e' => do
-              if e'.isInterrupt then throw e'
-              saved.restore (restoreInfo := true)
-              throw e
+          retryBounded (runVirtualSubst stx hyps dropped) (runVirtualSubst stx #[])
   | .nra =>
       Hex.Coverings.Tactic.nra (← getMainGoal)
       replaceMainGoal []
