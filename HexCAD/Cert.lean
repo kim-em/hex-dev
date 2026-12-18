@@ -653,6 +653,15 @@ def exportCert {N n : Nat} (P : Problem N) (ψ : QF n) (root : Array Tree)
     (budget : Coverings.Budget := {}) : Option QECert :=
   (Id.run (exportCertM (pure ()) P ψ root budget).run).toOption
 
+/-- Every resultant witness of a covering of level `k + 1` and of those below it has
+`Kron.pointFor`'s point (`ResCerts.canonical`). It is `partial`: it runs only in compiled
+code (the tactics' and `certify`'s pre-validation, and tests), never in the kernel. -/
+partial def Cover.canonical (k : Nat) : Cover → Bool
+  | .mk _ _ _ _ children _ _ _ rc =>
+    rc.canonical k && children.all fun
+      | .leaf .. => true
+      | .split _ _ _ c _ => c.canonical (k + 1)
+
 /-- Eliminate the quantifiers of `φ` and export a certificate for the answer, under the
 operator of `opts`. Every exported certificate is checked natively (`checkQEM`), Collins' ones
 included. A McCallum or Lazard run whose certificate fails to export or to check is rerun with
@@ -670,7 +679,8 @@ def certify {n : Nat} (φ : Prenex n) (opts : Options := {})
         operator := r.operator }
     return (r.operator, match Id.run (exportCertM (pure ()) run.problem r.formula run.tree
         budget).run with
-      | .ok c => if Id.run (checkQEM (pure ()) S c) then .ok (r, S, c)
+      | .ok c => if !c.canonical 0 then .error nonCanonical
+        else if Id.run (checkQEM (pure ()) S c) then .ok (r, S, c)
         else .error "the checker rejects the exported certificate"
       | .error e => .error e)
   let fail (e : String) := s!"certificate export failed: {e}"
@@ -722,6 +732,8 @@ def proveM {m : Type → Type} [Monad m] (tick : m Unit) {n : Nat} (φ : Prenex 
       match ← ExceptT.lift (exportCertM tick run.problem ans run.tree budget).run with
       | .error e => return (run, .unexported e)
       | .ok c =>
+        -- Before the check, so that a wide point is never evaluated.
+        if !c.canonical 0 then return (run, .unexported nonCanonical)
         tick
         return (run, if ← ExceptT.lift (checkQEM tick S c) then ok S c else .rejected)
     let cells := freeCells n run.tree (Coverings.holdsAt #[] run.result.formula)

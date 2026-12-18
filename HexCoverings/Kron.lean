@@ -39,7 +39,7 @@ maps to `2^(W · b₀ ⋯ b_{j-1})`, with `b` the radices, and every other varia
 structure Point where
   W : Nat
   vars : List (Nat × Nat)
-  deriving Repr, Inhabited
+  deriving Repr, Inhabited, DecidableEq
 
 /-- The listed variables. -/
 def Point.listed (pt : Point) : List Nat := pt.vars.map Prod.fst
@@ -181,7 +181,14 @@ def walk (k : Nat) (pt : Point) :
         else if s.next.isEmpty then (if rest.isEmpty then some [] else none)
         else walk k pt Lc s.next s.h C N (ev pt s.h) rest
 
-/-- Check a certificate for `Res(f, g)` at the point `pt`, as `Hex.Coverings.Chain.check`. -/
+/-- Check a certificate for `Res(f, g)` at the point `pt`, as `Hex.Coverings.Chain.check`.
+
+A point other than `pointFor`'s is accepted whenever the identities fit it: soundness does not
+depend on the point, and a wider one only widens the integers. On `f = x¹⁶ + y·x + z` and
+`g = (y + z + 1)·x² + x + 1`, compiled `check` takes 1.4 ms at `pointFor`'s point (63580 bits)
+and 487 s at a point of `2^32` bits (`maxBits`). Comparing the point with `pointFor` here would
+cost 20–70% of the kernel check of every corpus witness, so the tactics compare it compiled,
+before the proof term is built (`Hex.Coverings.Chain.Witness.canonical`). -/
 def check (k : Nat) (pt : Point) (f g : List KPoly) (c : Cert) : Option KPoly :=
   let δ := f.length - g.length
   let lg := g.getLastD []
@@ -250,5 +257,99 @@ def pointFor (k : Nat) (f g : List KPoly) (c : Cert) : Point :=
   let n := max ((prems.map nrmPrem).foldl max 0) ((scales.map nrmScale).foldl max 0)
   { W := (2 * n).log2 + 1,
     vars := ((List.range k).reverse.map fun v => (v, radix v)).filter (1 < ·.2) }
+
+/-! # Interruptible checks
+
+Compiled twins of `walk` and `check` in a monad, running `tick` before each step, each round of
+a pseudo-division, each coefficient product in it or in the scaled next remainder, and each
+evaluation of a coefficient list at the point. A step's scalar identity (one evaluation, two
+powers and a product) runs between two ticks. With
+`tick := pure ()` in `Id` each is its pure form (`checkM_id`), so the kernel reduces the pure
+forms, unchanged. -/
+
+section Ticked
+
+variable {m : Type → Type} [Monad m] (tick : m Unit)
+
+/-- `premZ`, running `tick` before each round and each coefficient product. -/
+def premZM (a b : List Int) : m (List Int) :=
+  premWithM tick 0 Int.add (fun x y => do tick; return Int.mul x y) Int.neg b (b.getLastD 0)
+    (a.length - b.length + 1) a
+
+/-- `L.map (ev pt)`, running `tick` before each evaluation. -/
+def evsM (pt : Point) (L : List KPoly) : m (List Int) :=
+  L.mapM fun c => do tick; return ev pt c
+
+/-- `walk`, running `tick` before each step, each product scaling the next remainder and through
+`premZM` and `evsM`. -/
+def walkM (k : Nat) (pt : Point) :
+    List KPoly → List KPoly → KPoly → List Int → List Int → Int → List Step → m (Option KPoly)
+  | _, _, _, _, _, _, [] => pure none
+  | Lp, Lc, hv, P, C, H, s :: rest => do
+    tick
+    let δ := Lp.length - Lc.length
+    let lc := Lc.getLastD []
+    if !(fits k pt.listed s.h &&
+        inBox pt (fun v => max (deg v s.h + (δ - 1) * deg v hv) (δ * deg v lc)) &&
+        inNorm pt (nrm s.h * nrm hv ^ (δ - 1) + nrm lc ^ δ) &&
+        decide (Int.mul (ev pt s.h) (powI H (δ - 1)) = powI (C.getLastD 0) δ)) then return none
+    if Lc.length == 1 then return (if rest.isEmpty && s.next.isEmpty then some s.h else none)
+    let lp := Lp.getLastD []
+    if !(s.next.all (fits k pt.listed) && Nat.blt s.next.length Lc.length &&
+        (s.next.isEmpty || !(s.next.getLastD []).isEmpty) &&
+        inBox pt (fun v => max (degL v Lp + (δ + 1) * degL v Lc)
+          (deg v lp + δ * deg v hv + degL v s.next)) &&
+        inNorm pt (nrmL Lp * (nrm lc + nrmL Lc) ^ (δ + 1) +
+          nrm lp * nrm hv ^ δ * nrmL s.next)) then return none
+    let N ← evsM tick pt s.next
+    let D := Int.mul (sgnI (δ + 1)) (Int.mul (P.getLastD 0) (powI H δ))
+    if !eqI (← premZM tick P C) (← N.mapM fun n => do tick; return Int.mul D n) then return none
+    if s.next.isEmpty then return (if rest.isEmpty then some [] else none)
+    walkM k pt Lc s.next s.h C N (ev pt s.h) rest
+
+/-- `check`, running `tick` first and through `premZM` and `walkM`. -/
+def checkM (k : Nat) (pt : Point) (f g : List KPoly) (c : Cert) : m (Option KPoly) := do
+  tick
+  let δ := f.length - g.length
+  let lg := g.getLastD []
+  if !(pt.ok && f.all (fits k pt.listed) && g.all (fits k pt.listed) &&
+      fits k pt.listed c.h₂ && Nat.blt 1 g.length && Nat.ble g.length f.length &&
+      !(f.getLastD []).isEmpty && !lg.isEmpty &&
+      inBox pt (fun v => max (deg v c.h₂) (δ * deg v lg)) &&
+      inNorm pt (nrm c.h₂ + nrm lg ^ δ) &&
+      c.g₃.all (fits k pt.listed) && Nat.blt c.g₃.length g.length &&
+      (c.g₃.isEmpty || !(c.g₃.getLastD []).isEmpty) &&
+      inBox pt (fun v => max (degL v f + (δ + 1) * degL v g) (degL v c.g₃)) &&
+      inNorm pt (nrmL f * (nrm lg + nrmL g) ^ (δ + 1) + nrmL c.g₃)) then return none
+  let F ← evsM tick pt f
+  let G ← evsM tick pt g
+  let N ← evsM tick pt c.g₃
+  if !decide (ev pt c.h₂ = powI (G.getLastD 0) δ) then return none
+  if !eqI (← premZM tick F G) (N.map (Int.mul (sgnI (δ + 1)))) then return none
+  if c.g₃.isEmpty then return (if c.steps.isEmpty then some [] else none)
+  walkM tick k pt g c.g₃ c.h₂ G N (ev pt c.h₂) c.steps
+
+end Ticked
+
+theorem premZM_id (a b : List Int) : Id.run (premZM (pure ()) a b) = premZ a b :=
+  premWithM_id _ _ Int.mul _ (fun _ _ => rfl) _ _ _ _ _
+
+theorem evsM_id (pt : Point) (L : List KPoly) : Id.run (evsM (pure ()) pt L) = L.map (ev pt) := by
+  simp only [evsM, idRun_mapM]; rfl
+
+theorem walkM_id (k : Nat) (pt : Point) (steps : List Step) (Lp Lc : List KPoly) (hv : KPoly)
+    (P C : List Int) (H : Int) :
+    Id.run (walkM (pure ()) k pt Lp Lc hv P C H steps) = walk k pt Lp Lc hv P C H steps := by
+  induction steps generalizing Lp Lc hv P C H with
+  | nil => rfl
+  | cons s rest ih =>
+    simp only [walkM, walk, Id.run_bind, Id.run_pure, idRun_ite, idRun_mapM, premZM_id, evsM_id, ih]
+
+theorem checkM_id (k : Nat) (pt : Point) (f g : List KPoly) (c : Cert) :
+    Id.run (checkM (pure ()) k pt f g c) = check k pt f g c := by
+  simp only [checkM, check, Id.run_bind, Id.run_pure, idRun_ite, premZM_id, evsM_id, walkM_id]
+  cases decide (ev pt c.h₂ = powI ((g.map (ev pt)).getLastD 0) (f.length - g.length)) <;>
+    cases eqI (premZ (f.map (ev pt)) (g.map (ev pt)))
+      ((c.g₃.map (ev pt)).map (Int.mul (sgnI (f.length - g.length + 1)))) <;> rfl
 
 end Hex.Coverings.Chain.Kron

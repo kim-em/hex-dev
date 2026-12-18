@@ -276,18 +276,32 @@ def refutation (φ : QF n) (cover : List (Tree n)) (budget : Budget := {})
     (op : Operator := .collins) : Except String RefutationCert :=
   Id.run (refutationM (pure ()) φ cover budget op).run
 
+/-- Every resultant witness of a covering of level `k + 1` and of those below it has
+`Kron.pointFor`'s point (`Hex.CAD.Cert.ResCerts.canonical`). It is `partial`: it runs only in
+compiled code (`refutationAutoM`'s pre-validation, and tests), never in the kernel. -/
+partial def Cover.canonical (k : Nat) : Cover → Bool
+  | .mk _ _ _ children _ certs =>
+    certs.all (·.canonical k) && children.all fun
+      | .conflict .. => true
+      | .split _ _ _ c => c.canonical (k + 1)
+
 /-- Export a refutation certificate from a covering of `x₀` and check it with
 `checkRefutationWith`: with McCallum's projection if it is exported and accepted, and otherwise
 with Collins'. Runs `tick` through both exports and both checks (`checkRefutationWithM`).
-Returns the operator with the certificate, or why Collins' export failed. -/
+Returns the operator with the certificate, or why Collins' export failed. A certificate with a
+witness whose point is not `Kron.pointFor`'s (`Cover.canonical`) is declined
+(`Hex.CAD.Cert.nonCanonical`) before it is checked, so that a wide point is never evaluated. -/
 def refutationAutoM {m : Type → Type} [Monad m] (tick : m Unit) (φ : QF n)
     (cover : List (Tree n)) (budget : Budget := {}) :
     m (Except String (Operator × RefutationCert)) := do
+  let declined := s!"exported refutation declined: {Hex.CAD.Cert.nonCanonical}"
   if let .ok cert ← (refutationM tick φ cover budget .mcCallum).run then
+    if !cert.canonical 0 then return .error declined
     if ← checkRefutationWithM tick .mcCallum n φ.kernelBody cert then
       return .ok (.mcCallum, cert)
   match ← (refutationM tick φ cover budget).run with
   | .ok cert =>
+    if !cert.canonical 0 then return .error declined
     return if ← checkRefutationWithM tick .collins n φ.kernelBody cert then .ok (.collins, cert)
       else .error "exported refutation rejected"
   | .error e => return .error s!"refutation export failed: {e}"

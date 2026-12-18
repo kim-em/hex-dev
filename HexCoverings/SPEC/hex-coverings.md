@@ -866,6 +866,31 @@ bits (`Kron.maxBits`, also enforced by the checker) and at most `2048` bits per 
 monomial products), otherwise packed, and packed or no certificate (the kernel then expands the Laplace
 determinant) when the point rejects.
 
+The compiled callers (`certifyM`, `resultantM`, the McCallum witness search `witnessM`) check
+through monadic twins of the checkers (`Chain.checkM`, `Kron.checkM`, `checkForM`), whose `Id`
+instances are the pure checkers (`checkM_id`, `Kron.checkM_id`), so the kernel bodies are
+unchanged. They run `tick` before each row and each sum of rows of a packed product, before
+each round of a pseudo-division and each of its coefficient products, before each evaluation of
+a coefficient list at a point and before each step. A degree drop `δ` is at most `deg f`, since
+each list is shorter than the last; the power of a leading coefficient such as `1 + y + z` has
+`Θ(δ²)` terms, and computing it by repeated multiplication costs `Θ(δ³)` term products. Kernel
+replay cannot poll. At a point the integers are as wide as the point, and the work between two
+ticks (one evaluation, one sum of a pseudo-division round, a step's scalar identity) runs on
+integers that wide.
+
+`Kron.check` accepts any point within `Kron.maxBits` that lists distinct variables, including
+every variable the identities use, with radices and width covering the degree and norm bounds it
+checks, not only `Kron.pointFor`'s: soundness does not depend on the point, and a
+wider one only widens the integers. Compiled `Kron.check` of
+`Res(x¹⁶ + y·x + z, (y + z + 1)·x² + x + 1)` takes 1.4 ms at `pointFor`'s point (63580 bits) and
+487 s at `2^32` bits. Comparing the point with `pointFor` in the kernel would cost 20–70% of the
+kernel check of each of the 29 corpus witnesses (`reports/data/hexcoverings-chainpow`), so the
+tactics compare it compiled: `Covering.refutationAutoM` and HexCAD's `proveM` decline a
+certificate when one of its witnesses has another point (`Cover.canonical`, the
+uninterruptible-evaluation guard `canonicalPointName`), before the compiled checker runs and
+before the proof term is built. `pointFor` takes the narrowest radices and width that the
+checked degree and norm bounds allow, so the tactics check a certificate only at that point.
+
 Kernel replay of both representations on resultants from the same instance, pinned to one
 CPU of the shared host, each pair run point–packed then packed–point:
 

@@ -356,7 +356,14 @@ def walk (k : Nat) : List Packed → List Packed → Packed → List Step → Op
 
 /-- Check a certificate for `Res(f, g)`, where `f` and `g` are the coefficient lists
 (constant first, leading coefficient nonzero) of the two polynomials, `deg f ≥ deg g ≥ 1`.
-Returns the resultant as a kernel list in `k` variables. -/
+Returns the resultant as a kernel list in `k` variables.
+
+Each degree drop `δ = prev.length - curr.length` is at most `deg f`: `deg g ≤ deg f`, and each
+list is shorter than the last. The scale identities take `δ`-th powers (`pow`); the power of a
+leading coefficient such as `1 + y + z` has `Θ(δ²)` terms, and computing it by repeated
+multiplication costs `Θ(δ³)` term products. Kernel replay of this path cannot poll for heartbeats or
+cancellation; compiled callers use `checkM`, which runs a `tick` before each row and each sum
+of rows of every product. -/
 def check (k : Nat) (f g : List KPoly) (c : Cert) : Option KPoly :=
   let δ := f.length - g.length
   if !(f.all (valid k) && g.all (valid k) && valid k c.h₂ && Nat.blt 1 g.length &&
@@ -368,6 +375,225 @@ def check (k : Nat) (f g : List KPoly) (c : Cert) : Option KPoly :=
     if !(beq (pack c.h₂) (pow (lead G) δ) && stepOK k F G (sign (δ + 1)) c.g₃) then none
     else if c.g₃.isEmpty then (if c.steps.isEmpty then some [] else none)
     else walk k G (c.g₃.map pack) (pack c.h₂) c.steps
+
+/-! # Interruptible checks
+
+Compiled twins of the packed arithmetic, `walk` and `check` in a monad, running `tick` before
+each row and each sum of rows of a product, before each round of a pseudo-division and before
+each step. With `tick := pure ()` in `Id` each is its pure form (`checkM_id`), so the kernel
+reduces the pure forms, unchanged, and compiled callers that can poll call these. -/
+
+section Ticked
+
+variable {m : Type → Type} [Monad m] (tick : m Unit)
+
+/-- The rows `t · q` for the terms `t` of `p` after `acc` reversed, running `tick` before each;
+each row is computed before the next tick, as the argument of the tail call. -/
+def rowsAcc (q : Packed) : List Packed → Packed → m (List Packed)
+  | acc, [] => pure acc.reverse
+  | acc, t :: ts => do
+    tick
+    rowsAcc q (mulTerm t q :: acc) ts
+
+/-- `rowsImpl`, running `tick` before each row (`rowsAcc`). -/
+def rowsM (q p : Packed) : m (List Packed) := rowsAcc tick q [] p
+
+/-- One balanced round after `acc` reversed, running `tick` before each sum; each sum is computed
+before the next tick, as the argument of the tail call. -/
+def mergeRoundAcc : List Packed → List Packed → m (List Packed)
+  | acc, [] => pure acc.reverse
+  | acc, [p] => pure (p :: acc).reverse
+  | acc, p :: q :: ps => do
+    tick
+    mergeRoundAcc (add p q :: acc) ps
+
+/-- `mergeRoundImpl`, running `tick` before each sum (`mergeRoundAcc`). -/
+def mergeRoundM (ps : List Packed) : m (List Packed) := mergeRoundAcc tick [] ps
+
+/-- `mergeRowsImpl`, running `tick` before each sum (`mergeRoundM`) and before the final fold. -/
+def mergeRowsM : Nat → List Packed → m Packed
+  | _, [] => pure []
+  | _, [p] => pure p
+  | 0, ps => do
+    tick
+    return ps.foldr add []
+  | fuel + 1, ps => do mergeRowsM fuel (← mergeRoundM tick ps)
+
+/-- `mul`, running `tick` before each row and each sum of rows. -/
+def mulM (p q : Packed) : m Packed := do mergeRowsM tick p.length (← rowsM tick q p)
+
+/-- `pow`, by `mulM`. -/
+def powM (p : Packed) : Nat → m Packed
+  | 0 => pure one
+  | 1 => pure p
+  | n + 1 => do mulM tick p (← powM p n)
+
+/-- `premWith` with a monadic product, running `tick` before each round. -/
+def premWithM {α : Type} (zero : α) (add : α → α → α) (mul : α → α → m α) (neg : α → α)
+    (b : List α) (lb : α) : Nat → List α → m (List α)
+  | 0, a => pure a
+  | r + 1, a => do
+    tick
+    let t := a.getLastD zero
+    let sb := List.replicate (a.length - b.length) zero ++ b
+    let x ← a.mapM (mul lb)
+    let y ← sb.mapM (mul (neg t))
+    premWithM zero add mul neg b lb r (addWith add x y).dropLast
+
+/-- `prem`, by `premWithM` and `mulM`. -/
+def premM (a b : List Packed) : m (List Packed) :=
+  premWithM tick [] add (mulM tick) neg b (b.getLastD []) (a.length - b.length + 1) a
+
+/-- `scaleL`, by `mulM`. -/
+def scaleLM (c : Packed) : List Packed → m (List Packed)
+  | [] => pure []
+  | x :: xs => do
+    let y ← mulM tick c x
+    return y :: (← scaleLM c xs)
+
+/-- `stepOK`, by `premM` and `scaleLM`. -/
+def stepOKM (k : Nat) (prev curr : List Packed) (divisor : Packed) (next : List KPoly) :
+    m Bool := do
+  if !(next.all (valid k) && Nat.blt next.length curr.length &&
+      (next.isEmpty || !(next.getLastD []).isEmpty)) then return false
+  let p ← premM tick prev curr
+  let q ← scaleLM tick divisor (next.map pack)
+  return eqL p q
+
+/-- `walk`, running `tick` before each step and through its products. -/
+def walkM (k : Nat) : List Packed → List Packed → Packed → List Step → m (Option KPoly)
+  | _, _, _, [] => pure none
+  | prev, curr, hPrev, s :: rest => do
+    tick
+    let δ := prev.length - curr.length
+    if !(valid k s.h && Nat.blt 0 δ && Nat.blt δ (Nat.pow 2 (digitBits - 1))) then return none
+    let l ← mulM tick (pack s.h) (← powM tick hPrev (δ - 1))
+    let r ← powM tick (lead curr) δ
+    if !beq l r then return none
+    if curr.length == 1 then return (if rest.isEmpty && s.next.isEmpty then some s.h else none)
+    let divisor ← mulM tick (sign (δ + 1)) (← mulM tick (lead prev) (← powM tick hPrev δ))
+    if !(← stepOKM tick k prev curr divisor s.next) then return none
+    if s.next.isEmpty then return (if rest.isEmpty then some [] else none)
+    walkM k curr (s.next.map pack) (pack s.h) rest
+
+/-- `check`, running `tick` first and through its products (`walkM`). -/
+def checkM (k : Nat) (f g : List KPoly) (c : Cert) : m (Option KPoly) := do
+  tick
+  let δ := f.length - g.length
+  if !(f.all (valid k) && g.all (valid k) && valid k c.h₂ && Nat.blt 1 g.length &&
+      Nat.ble g.length f.length && !(f.getLastD []).isEmpty && !(g.getLastD []).isEmpty &&
+      Nat.blt δ (Nat.pow 2 (digitBits - 1))) then return none
+  let F := f.map pack
+  let G := g.map pack
+  if !beq (pack c.h₂) (← powM tick (lead G) δ) then return none
+  if !(← stepOKM tick k F G (sign (δ + 1)) c.g₃) then return none
+  if c.g₃.isEmpty then return (if c.steps.isEmpty then some [] else none)
+  walkM tick k G (c.g₃.map pack) (pack c.h₂) c.steps
+
+end Ticked
+
+section TickedId
+
+theorem rowsAcc_id (q : Packed) (acc : List Packed) (p : Packed) :
+    Id.run (rowsAcc (pure ()) q acc p) = acc.reverse ++ rowsImpl q p := by
+  induction p generalizing acc with
+  | nil => simp [rowsAcc, rowsImpl]
+  | cons t ts ih => simp [rowsAcc, rowsImpl, ih]
+
+theorem rowsM_id (q p : Packed) : Id.run (rowsM (pure ()) q p) = rows q p := by
+  rw [rows_eq_impl, rowsM, rowsAcc_id, List.reverse_nil, List.nil_append]
+
+theorem mergeRoundAcc_id (acc ps : List Packed) :
+    Id.run (mergeRoundAcc (pure ()) acc ps) = acc.reverse ++ mergeRoundImpl ps := by
+  induction ps using mergeRoundImpl.induct generalizing acc with
+  | case1 => simp [mergeRoundAcc, mergeRoundImpl]
+  | case2 => simp [mergeRoundAcc, mergeRoundImpl]
+  | case3 p q ps ih => simp [mergeRoundAcc, mergeRoundImpl, ih]
+
+theorem mergeRoundM_id (ps : List Packed) :
+    Id.run (mergeRoundM (pure ()) ps) = mergeRound ps := by
+  rw [mergeRound_eq_impl, mergeRoundM, mergeRoundAcc_id, List.reverse_nil, List.nil_append]
+
+theorem mergeRowsM_id (fuel : Nat) (ps : List Packed) :
+    Id.run (mergeRowsM (pure ()) fuel ps) = mergeRows fuel ps := by
+  rw [mergeRows_eq_impl]
+  induction fuel generalizing ps with
+  | zero => rcases ps with _ | ⟨p, _ | ⟨q, ps⟩⟩ <;> rfl
+  | succ n ih =>
+    rcases ps with _ | ⟨p, _ | ⟨q, ps⟩⟩
+    · rfl
+    · rfl
+    · simp only [mergeRowsM, mergeRowsImpl, Id.run_bind, ih, mergeRoundM_id, mergeRound_eq_impl]
+
+theorem mulM_id (p q : Packed) : Id.run (mulM (pure ()) p q) = mul p q := by
+  simp only [mulM, mul, Id.run_bind, rowsM_id, mergeRowsM_id]
+
+theorem powM_id (p : Packed) : ∀ n, Id.run (powM (pure ()) p n) = pow p n
+  | 0 => rfl
+  | 1 => rfl
+  | n + 2 => by simp only [powM, pow, Id.run_bind, powM_id p (n + 1), mulM_id]
+
+theorem idRun_ite {α : Type} (c : Prop) [Decidable c] (a b : Id α) :
+    Id.run (if c then a else b) = if c then Id.run a else Id.run b := by
+  split <;> rfl
+
+theorem idRun_mapM {α β : Type} (f : α → Id β) (l : List α) :
+    Id.run (l.mapM f) = l.map fun x => Id.run (f x) := by
+  induction l with
+  | nil => rfl
+  | cons x xs ih => simp only [List.mapM_cons, Id.run_bind, Id.run_pure, List.map_cons, ← ih]
+
+theorem premWithM_id {α : Type} (zero : α) (add : α → α → α) (mul : α → α → α)
+    (mulM : α → α → Id α) (hmul : ∀ x y, Id.run (mulM x y) = mul x y) (neg : α → α)
+    (b : List α) (lb : α) (r : Nat) (a : List α) :
+    Id.run (premWithM (pure ()) zero add mulM neg b lb r a) =
+      premWith zero add mul neg b lb r a := by
+  induction r generalizing a with
+  | zero => rfl
+  | succ r ih =>
+    simp only [premWithM, premWith, Id.run_bind, idRun_mapM, hmul, ih]
+
+theorem premM_id (a b : List Packed) : Id.run (premM (pure ()) a b) = prem a b :=
+  premWithM_id _ _ mul _ mulM_id _ _ _ _ _
+
+theorem scaleLM_id (c : Packed) (xs : List Packed) :
+    Id.run (scaleLM (pure ()) c xs) = scaleL c xs := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih => simp only [scaleLM, scaleL, Id.run_bind, Id.run_pure, mulM_id, ← ih]
+
+theorem stepOKM_id (k : Nat) (prev curr : List Packed) (divisor : Packed) (next : List KPoly) :
+    Id.run (stepOKM (pure ()) k prev curr divisor next) = stepOK k prev curr divisor next := by
+  unfold stepOKM stepOK
+  by_cases h : (next.all (valid k) && Nat.blt next.length curr.length &&
+      (next.isEmpty || !(next.getLastD []).isEmpty)) = true
+  · simp only [h, Bool.not_true, Bool.false_eq_true, ↓reduceIte, Bool.true_and, Id.run_bind,
+      premM_id, scaleLM_id, Id.run_pure]
+  · simp only [Bool.not_eq_true] at h
+    simp only [h, Bool.not_false, ↓reduceIte, Bool.false_and, Id.run_pure]
+
+theorem walkM_id (k : Nat) (steps : List Step) (prev curr : List Packed) (hPrev : Packed) :
+    Id.run (walkM (pure ()) k prev curr hPrev steps) = walk k prev curr hPrev steps := by
+  induction steps generalizing prev curr hPrev with
+  | nil => rfl
+  | cons s rest ih =>
+    simp only [walkM, walk, Id.run_bind, Id.run_pure, idRun_ite, mulM_id, powM_id, stepOKM_id,
+      ih]
+    cases (valid k s.h && Nat.blt 0 (prev.length - curr.length) &&
+        Nat.blt (prev.length - curr.length) (Nat.pow 2 (digitBits - 1))) <;>
+      cases beq (mul (pack s.h) (pow hPrev (prev.length - curr.length - 1)))
+        (pow (lead curr) (prev.length - curr.length)) <;> rfl
+
+theorem checkM_id (k : Nat) (f g : List KPoly) (c : Cert) :
+    Id.run (checkM (pure ()) k f g c) = check k f g c := by
+  simp only [checkM, check, Id.run_bind, Id.run_pure, idRun_ite, powM_id, stepOKM_id, walkM_id]
+  cases (f.all (valid k) && g.all (valid k) && valid k c.h₂ && Nat.blt 1 g.length &&
+      Nat.ble g.length f.length && !(f.getLastD []).isEmpty && !(g.getLastD []).isEmpty &&
+      Nat.blt (f.length - g.length) (Nat.pow 2 (digitBits - 1))) <;>
+    cases beq (pack c.h₂) (pow (lead (g.map pack)) (f.length - g.length)) <;>
+    cases stepOK k (f.map pack) (g.map pack) (sign (f.length - g.length + 1)) c.g₃ <;> rfl
+
+end TickedId
 
 /-! # Producer -/
 

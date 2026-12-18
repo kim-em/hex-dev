@@ -1,0 +1,43 @@
+Resultant checks: ticked compiled twins and the point of a Kronecker witness (#11810).
+
+Arms: A = main before the change, B = the change. Every run is kept; each is pinned to one
+leased CPU, with the host load before and after recorded in the *.jsonl run records.
+
+witnesses.txt: the 29 resultant witnesses of the refutation certificates of
+  Corpus.all ++ Corpus.fallback (Extract.lean), with k, the input lengths, the degree drops,
+  the point and whether it is Kron.pointFor's (all are).
+
+kernel-point-test.{jsonl,txt}: kernel type checking of 20 copies of
+  `(Kron.check K pt a b cert).isSome = true := by decide +kernel` per witness (genkw.py),
+  A against a Kron.check that also required `pt = pointFor k a b cert`, ABBA. The comparison
+  cost +19.7% to +70.1% of the check on every witness (kernel-point-test.txt), so the kernel
+  check accepts any point and the tactics compare the point compiled (Cover.canonical).
+
+kernel-neutral.{jsonl,txt}: the same files, A against the change, ABBA: -7.7% to +14.1% per
+  witness on two runs per arm; the kernel bodies are unchanged.
+
+compiled-{ABBA,BAAB}.jsonl, compiled-runs.jsonl, compiled-summary.txt: compiled timings
+  (genct.py, ctime.sh, ctsumm.py) on Res(x^16 + y x + z, lc x^2 + x + 1), lc = y + z + 1 (lin)
+  and the dense quadratic (quad). certify is the Id instance of certifyM, through checkForM on B;
+  the other calls are pure and unchanged. ABBA then one unchanged BAAB rerun after a drift of
+  the pure, unchanged Chain.check (1.13 then 0.99). certify B/A: lin 0.987, 0.966; quad 1.015,
+  0.997.
+compiled-packed-ABBA.jsonl (CtPacked.lean): a pair whose point exceeds Kron.maxBits, so certify
+  checks it packed through checkM on B: certify B/A 0.954, Chain.check 0.969.
+
+TickProbe.{lean,out}: tick counts, stopping and the longest interval between ticks of Kron.checkM
+  and Chain.checkM. At a 2^28-bit point on lin D16, Kron.checkM makes 354 ticks in 19.0 s and
+  its longest interval between ticks is 1.04 s (integer operations do not poll); the packed
+  check makes 6328 ticks in 25 ms, longest interval 0.2 ms. A tick that throws at the 2nd call
+  stops either check there.
+DeclineProbe.lean: Cover.canonical over the 14 McCallum corpus certificates takes 0.05-0.19 ms,
+  and 0.013-0.023 ms with every point widened to 2^30 bits. The widest canonical corpus point
+  has 943 bits; compiled Kron.check there takes 0.02 ms.
+wide/Wide2e{24,28,30,32}.{lean,out}: compiled (precompiled module, called from #eval) Kron.check
+  on lin D16 at pointFor's point (63580 bits) and at the same variables with W widened so the
+  point has about 2^24, 2^28, 2^30 and 2^32 bits (still Point.ok): 1.4-1.5 ms at pointFor's
+  point; 0.68 s, 17.6 s, 96.6 s and 487 s at the widened points, with the same verdict.
+compiled-head-{ABBA,rounds}.jsonl, compiled-head-summary.txt: the same three inputs (lin, quad,
+  packed3 = CtPacked.lean), ABBA on one CPU, A against the final change (accumulator rows and
+  sums, ticked products and evaluations). certify B/A: lin 1.021, quad 1.008, packed 0.978. The
+  pure calls, whose code is the same on both arms, range 0.898-1.016.

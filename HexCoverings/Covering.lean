@@ -416,24 +416,28 @@ def requiredMcProjectionImpl (k : Nat) (fam : List KPoly) (fams : List (List Nat
 linear (`Chain.linearRes`, no witness needed), `some (some w)` for a chain certificate accepted
 at an integer point or packed, and `none` when neither is accepted, where `Chain.certify` would
 compute the resultant without a certificate (`laplaceM`). Unlike `Chain.certify`, it never
-computes that fallback resultant. -/
-def witness? {k : Nat} (f g : DensePoly (Poly k)) : Option (Option Chain.Witness) :=
+computes that fallback resultant. Runs `tick` before and through each check
+(`Chain.checkForM`). -/
+def witnessM {m : Type → Type} [Monad m] (tick : m Unit) {k : Nat} (f g : DensePoly (Poly k)) :
+    m (Option (Option Chain.Witness)) := do
   let cf := Chain.coeffLists f
   let cg := Chain.coeffLists g
   match Chain.linearRes k cf cg with
-  | some _ => some none
+  | some _ => return some none
   | none =>
     let ordered := g.size ≤ f.size
     let cert := if ordered then Chain.produce f g else Chain.produce g f
     let packed : Chain.Witness := ⟨cf, cg, cert, none⟩
     let (a, b) := if ordered then (cf, cg) else (cg, cf)
     let pt := Chain.Kron.pointFor k a b cert
-    let viaPacked := fun (_ : Unit) =>
-      (Chain.checkFor k packed cf cg).map fun _ => some packed
+    let viaPacked := fun (_ : Unit) => do
+      tick
+      return (← Chain.checkForM tick k packed cf cg).map fun _ => some packed
     if Chain.preferPoint pt (Chain.squares a b cert) then
+      tick
       let w : Chain.Witness := { packed with point := some pt }
-      match Chain.checkFor k w cf cg with
-      | some _ => some (some w)
+      match ← Chain.checkForM tick k w cf cg with
+      | some _ => return some (some w)
       | none => viaPacked ()
     else viaPacked ()
 
@@ -442,7 +446,8 @@ def witness? {k : Nat} (f g : DensePoly (Poly k)) : Option (Option Chain.Witness
 no accepted chain certificate, so that neither export nor the replay of an exported
 certificate expands a large Laplace determinant. The checker itself does not bound the
 Laplace fallback for a certificate with missing or rejected witnesses. Runs `tick` before each
-resultant's witness and through the primitivity certificates (`Hex.CAD.Cert.primCertsM`). -/
+resultant's witness, through its checks (`witnessM`) and through the primitivity certificates
+(`Hex.CAD.Cert.primCertsM`). -/
 def mcCertsM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (family : List KPoly) :
     m (Option Hex.CAD.Cert.ResCerts) := do
   let cs := Hex.CAD.Cert.members k family
@@ -451,7 +456,7 @@ def mcCertsM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (family : L
     tick
     let F := Chain.Fp (k := k) f
     let G := Chain.Fp (k := k) g
-    match witness? F G with
+    match ← witnessM tick F G with
     | some w => args := args.push w
     | none =>
       if F.natDegree + G.natDegree ≤ Hex.CAD.Cert.replayDetSize then args := args.push none
