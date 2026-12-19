@@ -189,7 +189,8 @@ def simplestNonneg : Nat → Rat → Option Rat → Rat
       f + 1 / simplestNonneg fuel lo' hi'
 
 /-- The simplest rational strictly between two rationals, or an unbounded
-side. -/
+side. When the continued-fraction descent exhausts its fuel of 64 steps (`simplestNonneg`),
+the result is still strictly inside the interval but need not be the simplest. -/
 def simplestBetween (lo hi : Option Rat) : Rat :=
   match lo, hi with
   | none, none => 0
@@ -217,7 +218,7 @@ def midpoint (lo hi : Option RAN) : RAN :=
   | none, none => 0
 
 /-- A simple rational strictly between two distinct canonical numbers, or an
-unbounded side. Falls back to the exact midpoint if refinement to 16384 bits
+unbounded side. Falls back to the exact midpoint if refinement to 8192 bits
 does not separate the ends. -/
 def ratBetween (lo hi : Option RAN) : RAN :=
   let rec go : Nat → Int → RAN

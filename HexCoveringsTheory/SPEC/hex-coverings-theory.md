@@ -2,7 +2,7 @@
 
 Soundness of the certificates of [hex-coverings](../../HexCoverings/SPEC/hex-coverings.md),
 and the `nra` tactic that replays them. The mathematical argument (the Tau
-Ceti delineability theorem, the Hex-local glue, cells, coverings and the
+Ceti lifting theorems, the Hex-local glue, cells, coverings and the
 covering characterization) is in that SPEC. This file fixes the theorem
 surface. `HexCoveringsTheory` owns no search, export or runtime checker.
 
@@ -17,7 +17,9 @@ extern is allowed.
 ## Checker soundness
 
 Each theorem is named after the checker it proves sound. Its only
-hypothesis is that the checker accepts the supplied formula and certificate.
+hypothesis is that the checker accepts the supplied formula and certificate;
+the operator-generic `Covering.checkRefutationWith_sound` also takes
+`Lifting op Inv` for its operator.
 The formula is a kernel body `φ : Kernel.Body` of arity `n`. Namespace
 `HexCoveringsTheory`.
 
@@ -31,17 +33,45 @@ theorem checkRefutation_sound {n : ℕ} {φ : Kernel.Body} {cert : Cert.Refutati
 theorem Covering.checkRefutation_sound {n : ℕ} {φ : Kernel.Body}
     {cert : Covering.RefutationCert}
     (h : Covering.checkRefutation n φ cert = true) : ¬ ∃ ρ : Fin n → ℝ, φ.toProp ρ
+
+theorem Covering.checkRefutationWith_sound {n : ℕ} {φ : Kernel.Body} {op : Operator}
+    {Inv : Cert.Path → ℕ → Prop} (hL : Lifting op Inv) {cert : RefutationCert}
+    (h : checkRefutationWith op n φ cert = true) : ¬ ∃ ρ : Fin n → ℝ, φ.toProp ρ
+
+theorem Covering.checkRefutationMc_sound {n : ℕ} {φ : Kernel.Body} {cert : RefutationCert}
+    (h : checkRefutationWith .mcCallum n φ cert = true) : ¬ ∃ ρ : Fin n → ℝ, φ.toProp ρ
 ```
 
 `checkModel_sound` (`Model.lean`) evaluates every atom at an exact literal
 sample and needs no projection. `checkRefutation_sound` (`Cover.lean`) covers
 the full Collins projection format `Cert`. `Covering.checkRefutation_sound`
-(`CoveringSound.lean`) covers the covering-characterization format.
+(`CoveringSound.lean`) covers the covering-characterization format under
+Collins' operator. It is the instance `lifting_collins` of the
+operator-generic `Covering.checkRefutationWith_sound`, in which `Inv` is a path
+invariant and `Lifting op Inv` proves that it lifts through the coverings
+checked with `op`. `Covering.checkRefutationMc_sound` (`CoveringMcCallum.lean`) is the
+instance for McCallum's operator, with the invariant `McGood`
+(`lifting_mcCallum`).
 
 The `_qf` and `_not` corollaries restate these for a shared formula
 `φ : QF n` through `QF.kernel_correct`. A model of `φ` proves `∃ ρ, φ.toProp ρ`
 (`checkModel_sound_qf`). A refutation of `¬ φ` proves `φ.toProp ρ` for every
-`ρ` (`checkRefutation_sound_not`, `Covering.checkRefutation_sound_not`).
+`ρ` (`checkRefutation_sound_not`, `Covering.checkRefutation_sound_not`, and
+`Covering.checkRefutationWith_sound_not` for either operator).
+
+The `nra` tactic applies `Covering.checkRefutationWith_sound_not` to a
+refutation under the operator its export reports, and `checkModel_sound_qf`
+to a model:
+
+```lean
+theorem Covering.checkRefutationWith_sound_not {op : Operator} {n : ℕ} {φ : QF n}
+    {cert : RefutationCert}
+    (h : checkRefutationWith op n (QF.not φ).kernelBody cert = true) (ρ : Fin n → ℝ) :
+    φ.toProp ρ
+
+theorem checkModel_sound_qf {n : Nat} {φ : QF n} {cert : ModelCert}
+    (h : checkModel n φ.kernelBody cert = true) : ∃ ρ : Fin n → ℝ, φ.toProp ρ
+```
 
 `Hex.Coverings.Chain.check_sound` (`Chain.lean`) states that an accepted
 subresultant-chain certificate returns a kernel polynomial that denotes the

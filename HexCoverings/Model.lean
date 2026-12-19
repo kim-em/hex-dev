@@ -18,16 +18,17 @@ Exact algebraic models: export from search samples and the Boolean checker.
 
 `exportSample` turns a canonical search sample into a literal sample: a
 rational tuple uses `m = t` on `(-1, 1)` with constant coordinates; otherwise
-`QAdjoin.common` supplies a primitive real generator, its minimal polynomial
+the field of a coordinate of largest degree when it contains the others, or else
+`QAdjoin.common`, supplies a primitive real generator, its minimal polynomial
 and rational power-basis coordinates, and the isolating interval is refined
-until the Tarski count is one. Export is fuelled and returns `none` on
-exhaustion; nothing downstream depends on its correctness because
-`checkModel` checks the literal data.
+until the Tarski count is one. Export is bounded by the `Budget` export guards
+(`degree`, `fuel`) and returns an `Except` error, which names the guard when one declines;
+nothing downstream depends on its correctness because `checkModel` checks the literal data.
 
 `checkModel n φ cert` evaluates every atom of the kernel formula at the
 literal sample from its sign witness, in left-to-right atom order, and
-requires the formula to be true. It needs no projection. The intended
-soundness theorem, proved in the theory companion, is
+requires the formula to be true. It needs no projection. Its soundness theorem
+for `φ : QF n`, `HexCoveringsTheory.checkModel_sound_qf` in the theory companion, is
 
 `checkModel n φ.kernelBody cert = true → ∃ ρ : Fin n → ℝ, φ.toProp ρ`.
 -/
