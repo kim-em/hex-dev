@@ -356,6 +356,31 @@ consumer of a gcd over a field expects, and it is what
 with the monic field gcd, so a compiled `ℚ[x]` consumer can replace the field
 Euclidean algorithm by it.
 
+## Ticked twins
+
+`HexPolyZGcd/Ticked.lean` runs the same route dispatch in a caller's monad, so
+that a tactic can interrupt it and its heartbeat limit bounds it:
+
+```lean
+def gcdCertM (tick : m Unit) (f h : ZPoly) : m GcdCert
+def checkedGcdM (tick : m Unit) (f h : ZPoly) : m ZPoly
+def sqfDecompM (tick : m Unit) (f : ZPoly) : m PrimitiveSquareFreeDecomposition
+def sqfCoreM (tick : m Unit) (f : ZPoly) : m ZPoly
+```
+
+Each takes `[Monad m] [MonadCharge m]` and has a `fooM_id` lemma: at `Id` with
+the trivial tick it is `gcdCert`, `gcd`, `sqfDecomp` or
+`(sqfDecomp f).squareFreeCore`. The caller's `tick` runs before each modular
+image, each GCDHEU evaluation, each candidate reconstruction, each elimination
+step of the exact divisions, the image gcd and Bézout steps of a modular
+witness (through hex-poly's `gcdM`, `xgcdM` and `mulM`), and each product
+replay of the checker. The packed product replays, constant Bézout replays,
+CRT folds and GCDHEU evaluations charge their limb products through
+`MonadCharge`. The subresultant fallback runs as one step. These are the
+twins of the integer route. The older `ZPoly.squareFreeCoreM` and
+`ZPoly.primitiveSquareFreeDecompositionM` in hex-poly-z tick the rational
+reference route.
+
 ## The algorithms
 
 Every route produces a candidate `GcdCert` and `gcdCert` accepts it only
@@ -751,6 +776,8 @@ HexPolyZGcd/
   Prs.lean          -- route 4
   Gcd.lean          -- the dispatch, gcd, cofactors, gcdList, lcm, ratGcd
   Maximal.lean      -- dvd_gcd_of_coprimeCofactors
+  SquareFree.lean   -- sqfDecomp, the integer square-free decomposition
+  Ticked.lean       -- the ticked and charged twins
 HexPolyZGcd.lean
 HexPolyZGcdTheory/
   Gcd.lean          -- divisibility, maximality, the Associated statements
