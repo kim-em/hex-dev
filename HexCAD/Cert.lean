@@ -649,14 +649,35 @@ def exportCert {N n : Nat} (P : Problem N) (ψ : QF n) (root : Array Tree)
     (budget : Coverings.Budget := {}) : Option QECert :=
   (Id.run (exportCertM (pure ()) P ψ root budget).run).toOption
 
+mutual
 /-- Every resultant witness of a covering of level `k + 1` and of those below it has
-`Kron.pointFor`'s point (`ResCerts.canonical`). It is `partial`: it runs only in compiled
-code (the tactics' and `certify`'s pre-validation, and tests), never in the kernel. -/
-partial def Cover.canonical (k : Nat) : Cover → Bool
-  | .mk _ _ _ _ children _ _ _ rc =>
-    rc.canonical k && children.all fun
-      | .leaf .. => true
-      | .split _ _ _ c _ => c.canonical (k + 1)
+`Kron.pointFor`'s point (`ResCerts.canonical`), running `tick` before each witness
+(`ResCerts.canonicalM`). A certificate for which it is `false` is declined before it is checked.
+`Cover.canonical` is its run at `Id` with the no-op tick, and `Cover.canonicalEIO` its run in
+`EIO`. -/
+def Cover.canonicalM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) : Cover → m Bool
+  | .mk _ _ _ _ children _ _ _ rc => do
+    if !(← rc.canonicalM tick k) then return false
+    Node.canonicalM tick k children
+
+/-- `Cover.canonicalM` of the cover of every split among `ns`, children of a covering of level
+`k + 1`. -/
+def Node.canonicalM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) :
+    List Node → m Bool
+  | [] => pure true
+  | .leaf .. :: ns => Node.canonicalM tick k ns
+  | .split _ _ _ c _ :: ns => do
+    if !(← c.canonicalM tick (k + 1)) then return false
+    Node.canonicalM tick k ns
+end
+
+/-- `Cover.canonicalM` at `Id` with the no-op tick. -/
+def Cover.canonical (k : Nat) (c : Cover) : Bool := Id.run (c.canonicalM (pure ()) k)
+
+/-- `Cover.canonicalM` from level `0` in `EIO`, compiled in this library for the reason given
+at `qeRunEIO`. -/
+@[noinline] def Cover.canonicalEIO {ε : Type} (tick : EIO ε Unit) (c : Cover) : EIO ε Bool :=
+  c.canonicalM tick 0
 
 /-- Eliminate the quantifiers of `φ` and export a certificate for the answer, under the
 operator of `opts`. Every exported certificate is checked natively (`checkQEM`), Collins' ones
@@ -729,7 +750,7 @@ def proveM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit
       | .error e => return (run, .unexported e)
       | .ok c =>
         -- Before the check, so that a wide point is never evaluated.
-        if !c.canonical 0 then return (run, .unexported nonCanonical)
+        if !(← ExceptT.lift (c.canonicalM tick 0)) then return (run, .unexported nonCanonical)
         tick
         return (run, if ← ExceptT.lift (checkQEM tick S c) then ok S c else .rejected)
     let cells := freeCells n run.tree (Coverings.holdsAt #[] run.result.formula)
