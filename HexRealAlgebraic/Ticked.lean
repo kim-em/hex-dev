@@ -52,6 +52,7 @@ variable {m : Type → Type} [Monad m]
 termination_by n => n
 decreasing_by omega
 
+/-- At `tick = pure ()` in `Id`, `natPowM` is `a ^ n`. -/
 theorem natPowM_id (a : AlgebraicNumber) (n : Nat) :
     Id.run (natPowM (pure ()) a n) = natPow a n := by
   have hmul : ∀ x y : AlgebraicNumber, mulM (m := Id) (pure ()) x y = pure (x * y) :=
@@ -79,6 +80,7 @@ variable {m : Type → Type} [Monad m]
   let r ← AlgebraicNumber.addM tick a.toAlgebraic b.toAlgebraic
   pure (Internal.pack r)
 
+/-- At `tick = pure ()` in `Id`, `addM` is `a + b`. -/
 theorem addM_id (a b : RealAlgebraicNumber) : Id.run (addM (pure ()) a b) = a + b := by
   have h := AlgebraicNumber.addM_id a.toAlgebraic b.toAlgebraic
   simp only [Id.run, pure] at h
@@ -90,6 +92,7 @@ theorem addM_id (a b : RealAlgebraicNumber) : Id.run (addM (pure ()) a b) = a + 
   let r ← AlgebraicNumber.mulM tick a.toAlgebraic b.toAlgebraic
   pure (Internal.pack r)
 
+/-- At `tick = pure ()` in `Id`, `mulM` is `a * b`. -/
 theorem mulM_id (a b : RealAlgebraicNumber) : Id.run (mulM (pure ()) a b) = a * b := by
   have h := AlgebraicNumber.mulM_id a.toAlgebraic b.toAlgebraic
   simp only [Id.run, pure] at h
@@ -102,6 +105,7 @@ theorem mulM_id (a b : RealAlgebraicNumber) : Id.run (mulM (pure ()) a b) = a * 
   let r ← AlgebraicNumber.natPowM tick a.toAlgebraic n
   pure (Internal.pack r)
 
+/-- At `tick = pure ()` in `Id`, `natPowM` is `a ^ n`. -/
 theorem natPowM_id (a : RealAlgebraicNumber) (n : Nat) :
     Id.run (natPowM (pure ()) a n) = a ^ n := by
   have h := AlgebraicNumber.natPowM_id a.toAlgebraic n
