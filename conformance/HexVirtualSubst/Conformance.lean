@@ -14,9 +14,10 @@ public import HexVirtualSubst
 `scripts/oracle/virtual_subst_z3.py`, by Redlog (REDUCE `rlqe`) in
 `scripts/oracle/virtual_subst_redlog.py`, which decide equivalence, and compared at rational
 samples with the exported AFP `Virtual_Substitution` code in
-`scripts/oracle/virtual_subst_isabelle.py`. Z3 does not decide thirteen random `elim` records
-within its resource limit, so CI does not check them; Redlog decides nine of them locally, and
-the other four are only sampled (#12201).
+`scripts/oracle/virtual_subst_isabelle.py`. Z3 settles every `ci` record, the one expected
+decline by a reason it derives from the input. Of the seeded `elim` records Z3 does not decide,
+those Redlog decides are in the `local` fixture, which Redlog must decide, and the rest are
+emitted in no fixture (#12201).
 
 **Mode:** `core` is `always`. The three oracles are `if_available` in `ci`; the Redlog and
 Isabelle legs are `required` under `--profile local`.
@@ -32,14 +33,15 @@ Isabelle legs are `required` under `--profile local`.
   `eliminateAt`;
 * elimination: `Kernel.elimCore`, `Kernel.elim`, `Kernel.elimForall`, `Kernel.elimQuant`,
   `Kernel.elimBatch`, `Kernel.elimFirst`, `Kernel.qe`, `qeM`, `Kernel.decide?`,
-  `Kernel.nested`, `nestedLoop`, `Kernel.decideTree`;
+  `Kernel.nested`, `Kernel.decideTree`;
 * ranking and feasibility: `Order.orderBy`, `Kernel.feasible`, `Kernel.candidates`;
 * Gauss pivots: `Gauss.equations`, `Gauss.formulaWork` with `Gauss.words`, `Gauss.bitLen` and
   `Gauss.capPow`, `Gauss.substFormula`, `Gauss.substKeep`, `Gauss.batch`, `Gauss.truncate`;
 * simplification and formula walks: `Formula.simplify`, `simplify`, `Simplify.combine`,
   `Simplify.join`, `Formula.dedup`, `Formula.eqv`,
-  `Formula.cmp`, `disjuncts`, `conjuncts`, `nnf`, `signEval`, `signEquiv`, `signEquivImpl`,
-  `modifyAt`, `modifyC`, and the size and swap walks;
+  `Formula.cmp`, `disjuncts`, `conjuncts`, `nnf`, `signEval`, `signEquiv`, the size walks
+  `Formula.nodeCount` and `Formula.termCount`, and the exchanges `Formula.swap` and
+  `Formula.swapTo`;
 * certificates: `Kernel.checkElim`, `Kernel.checkPrefix`, `Kernel.decideCert`, `Kernel.failure`,
   `produce`, `produceM`, `Step.apply`, `applyTrace`, `guardsIn`;
 * refutations: `Kernel.checkRefute`, `Kernel.proveForall`, `Kernel.refuteSentence`,
@@ -54,9 +56,12 @@ Isabelle legs are `required` under `--profile local`.
 Internal steps that the SPEC does not name are not covered operations and carry no three-case
 floor: `Simplify.byPosition` is checked on one ordering input, `Simplify.goShort` as the
 reference for the short-input simplifier, `Kernel.elimBlock` on two declines of one matrix,
-`Kernel.blocks` on million-quantifier prefixes, `Pool.of` at its sixteen-conjunct cutoff, and
+`Kernel.blocks` on million-quantifier prefixes, `Pool.of` at its sixteen-conjunct cutoff,
 `Kernel.qeAux`, `qeAuxM`, `Kernel.checkSteps` and `checkPrefixM` on the 100000-quantifier
-prefix, at constant native stack.
+prefix, `nestedLoop` on a million-node tree, `modifyAt` and `modifyC` along a million
+negations, `signEquivImpl`, the compiled sign table, on million-node formulas, and the walks
+`Formula.polys`, `Formula.lastDegree` and `Formula.normalizeAtoms` inside the cases above and on
+million-node formulas, at constant native stack.
 
 **Covered properties:**
 
@@ -136,6 +141,12 @@ private def p : ListPoly := [([1, 2], 1), ([0, 1], 3), ([1, 0], -1)]
 -- Repeated exponents are combined, and cancellation removes the term.
 /-- info: [] -/
 #guard_msgs in #eval ListPoly.coeff 1 0 [([1, 0], 1), ([1, 0], -1)]
+-- The coefficient of `x²` in `p` is `y`; an exponent vector without an entry for `x` has
+-- `x`-degree `0`.
+/-- info: [([1], 1)] -/
+#guard_msgs in #eval ListPoly.coeff 1 2 p
+/-- info: 0 -/
+#guard_msgs in #eval ListPoly.lastDegree 1 [([3], 5)]
 
 -- One quadratic atom with symbolic leading coefficient: −∞, two quadratic roots and
 -- their ε-shifts, and a linear root and its ε-shift.
@@ -203,6 +214,8 @@ private def p : ListPoly := [([1, 2], 1), ([0, 1], 3), ([1, 0], -1)]
   [some true, some true, some false, some false]
 -- `x*y - x = 0` vanishes identically in `y` at `x = 0`, so the full set is used.
 #guard !Kernel.nonvanishing 1 [([1, 1], 1), ([1, 0], -1)]
+-- The zero polynomial vanishes identically; a nonzero constant does not.
+#guard !Kernel.nonvanishing 1 [] && Kernel.nonvanishing 1 [([0, 0], 3)]
 #guard Kernel.elimSet 1 (.atom [([1, 1], 1), ([1, 0], -1)] .eq) ==
   testPoints 1 (.atom [([1, 1], 1), ([1, 0], -1)] .eq)
 -- The disjuncts are built atom by atom, and stop at the first over the budget.
@@ -611,6 +624,11 @@ private def nonneg : Kernel.Tree := .body (.atom [([1], 1)] .ge)
 #guard Kernel.elimCore 2 (.and (.atom [([0, 0, 1], -2), ([1, 0, 0], 1), ([0, 1, 0], 1)] .eq)
   (.atom [([0, 0, 3], 1), ([0, 0, 0], -1)] .gt)) {} ==
   .success (.atom [([3, 0], 2), ([2, 1], 6), ([1, 2], 6), ([0, 3], 2), ([0, 0], -16)] .gt)
+-- `Kernel.elimCore` validates the arity and checks degrees before any test point.
+/-- info: Hex.VirtualSubst.ElimResult.declined (Hex.VirtualSubst.Reason.malformed) -/
+#guard_msgs in #eval Kernel.elimCore 1 (.atom [([1], 1)] .eq) {}
+/-- info: Hex.VirtualSubst.ElimResult.declined (Hex.VirtualSubst.Reason.degreeExceeded 1 3 2) -/
+#guard_msgs in #eval Kernel.elimCore 1 (.atom [([0, 3], 1), ([1, 0], -1)] .eq) {}
 #guard Kernel.elim 2 (.and (.atom [([0, 0, 1], -2), ([1, 0, 0], 1), ([0, 1, 0], 1)] .eq)
   (.atom [([0, 0, 3], 1), ([0, 0, 0], -1)] .gt)) ==
   .success (.atom [([3, 0], 1), ([2, 1], 3), ([1, 2], 3), ([0, 3], 1), ([0, 0], -8)] .gt)
@@ -715,6 +733,12 @@ private def pivotQuarticRun : Kernel.Outcome := Kernel.qe 0 [ex, ex, ex] pivotQu
 -- Pivots and degrees above two stay candidates whatever the size.
 /-- info: [0, 1] -/
 #guard_msgs in #eval Kernel.candidates ex 0 1 [0, 1] pivotOuter { maxNodes := 1 }
+-- Under the default budget both coordinates of `x² + y² - 1 = 0` are feasible, the tie going
+-- to the innermost; with `reorder` off the innermost is the only candidate.
+/-- info: [1, 0] -/
+#guard_msgs in #eval Kernel.candidates ex 0 1 [0, 1] (.atom [([2, 0], 1), ([0, 2], 1), ([0, 0], -1)] .eq) {}
+/-- info: [1] -/
+#guard_msgs in #eval Kernel.candidates ex 0 1 [0, 1] pivotOuter { reorder := false }
 -- With `reorder` off, a block is eliminated innermost first.
 #guard Kernel.qe 0 [ex, ex] pivotOuter { reorder := false } ==
   .residual [ex, ex] pivotOuter (.degreeExceeded 1 3 2)
@@ -1447,6 +1471,18 @@ private def a₂ : Formula := .and a₀ (.not a₁)
 #guard Formula.dedup [a₂, a₁, a₀] == [a₂, a₁, a₀]
 /-- info: [] -/
 #guard_msgs in #eval Formula.dedup ([] : List Formula)
+-- The certificate simplifier `simplify`: a repeated disjunct, constants folded through `¬`,
+-- and a conjunct repeated once its disjunction is simplified.
+#guard [simplify (.or a₀ (.or a₀ a₀)), simplify (.not (.or .ff .ff)),
+    simplify (.and (.or a₁ a₁) (.and a₁ .tt))] == [a₀, .tt, a₁]
+-- `Simplify.join`: the empty conjunction and disjunction, one operand, a folded `⊤` and a
+-- right-nested chain, and an absorbing `⊤`.
+private def joinOut : List Formula := [.tt, .ff, a₀, .and a₀ a₁, .or a₀ (.or a₁ a₂), .tt]
+private def joinRun : List Formula :=
+  [Simplify.join true [], Simplify.join false [], Simplify.join false [a₀],
+    Simplify.join true [a₀, .tt, a₁], Simplify.join false [a₀, a₁, a₂], Simplify.join false [a₀, .tt]]
+#guard joinRun == joinOut
+example : joinRun = joinOut := by decide
 
 -- Each function with a proved compiled twin, run compiled (`#guard`) and reduced by the
 -- kernel (`decide`) on the same input: both paths give the same value. Each expected value
@@ -1524,6 +1560,25 @@ private def deepIff (k : Nat) (b : Int) : Formula :=
     (.atom [([1], 1), ([0], b)] .gt)
 #guard Formula.eqv (deepIff 300000 0) (deepIff 300000 0) &&
   !Formula.eqv (deepIff 300000 0) (deepIff 300000 1)
+-- On small formulas `Formula.eqv` is equality: the same tree, then a different comparison,
+-- connective, coefficient and arity of an exponent vector.
+private def eqvSmall : Formula :=
+  .and (.atom [([1], 1), ([0], -2)] .gt) (.not (.atom [([2], 1)] .eq))
+/-- info: true -/
+#guard_msgs in #eval Formula.eqv eqvSmall
+  (.and (.atom [([1], 1), ([0], -2)] .gt) (.not (.atom [([2], 1)] .eq)))
+/-- info: false -/
+#guard_msgs in #eval Formula.eqv eqvSmall
+  (.and (.atom [([1], 1), ([0], -2)] .ge) (.not (.atom [([2], 1)] .eq)))
+/-- info: false -/
+#guard_msgs in #eval Formula.eqv eqvSmall
+  (.or (.atom [([1], 1), ([0], -2)] .gt) (.not (.atom [([2], 1)] .eq)))
+/-- info: false -/
+#guard_msgs in #eval Formula.eqv eqvSmall
+  (.and (.atom [([1], 1), ([0], -3)] .gt) (.not (.atom [([2], 1)] .eq)))
+/-- info: false -/
+#guard_msgs in #eval Formula.eqv eqvSmall
+  (.and (.atom [([1, 0], 1), ([0, 0], -2)] .gt) (.not (.atom [([2, 0], 1)] .eq)))
 -- With `b = 0` the seed and the first atom are both `x > 0`: that biconditional of operands
 -- sharing a polynomial simplifies to `⊤`, its smallest expansion, and folds the next one to
 -- the atom `x - 1 > 0`; the remaining `k - 2` biconditionals keep one node over two distinct
@@ -1556,6 +1611,24 @@ private def conjunctsOut : List Formula := [a₀, a₁, a₀, .not a₁, .or a�
 private def conjunctsRun : List Formula := conjuncts (.and (.and a₀ (.and a₁ a₂)) (.or a₀ a₁))
 #guard conjunctsRun == conjunctsOut
 example : conjunctsRun = conjunctsOut := by decide
+-- A formula that is not a disjunction is its sole disjunct, a disjunction under `∧`
+-- included; likewise for conjuncts, a conjunction under `¬` included.
+private def soleOr : Formula := .and (.or a₀ a₁) a₀
+private def soleAnd : Formula := .not (.and a₀ a₁)
+private def soleOut : List (List Formula) := [[.ff], [soleOr], [.tt], [soleAnd]]
+private def soleRun : List (List Formula) :=
+  [disjuncts .ff, disjuncts soleOr, conjuncts .tt, conjuncts soleAnd]
+#guard soleRun == soleOut
+example : soleRun = soleOut := by decide
+-- `nnf`: a negated conjunction, a double negation, a negated constant, and a negated
+-- biconditional, which negates its left operand.
+private def nnfOut : List Formula :=
+  [.or (.atom p₀ .le) (.atom p₁ .gt), a₀, .ff, .iff (.atom p₀ .le) (.atom p₀ .ge)]
+private def nnfRun : List Formula :=
+  [nnf false (.and a₀ (.atom p₁ .le)), nnf true (.not (.not a₀)), nnf false .tt,
+    nnf true (.not (.iff a₀ (.not a₁)))]
+#guard nnfRun == nnfOut
+example : nnfRun = nnfOut := by decide
 -- Simplification passes a chain exposed below a unit up unmaterialized: growing at the
 -- back and at the front, two such chains merged, a merge absorbing to `⊤`, literals of one
 -- polynomial merged across chains, and a chain under the opposite connective and under `¬`.
@@ -1690,6 +1763,13 @@ private def equationsRun₁ : List ListPoly :=
   Gauss.equations true (.or (.atom p₀ .ne) (.not (.atom p₁ .eq)))
 #guard equationsRun₁ == equationsOut₁
 example : equationsRun₁ = equationsOut₁ := by decide
+-- No equation reaches the top level through a disjunction, nor through a negated conjunction.
+private def equationsOut₂ : List (List ListPoly) := [[], []]
+private def equationsRun₂ : List (List ListPoly) :=
+  [Gauss.equations false (.or (.atom p₀ .eq) (.atom p₁ .eq)),
+    Gauss.equations false (.not (.and (.atom p₀ .ne) (.atom p₁ .ne)))]
+#guard equationsRun₂ == equationsOut₂
+example : equationsRun₂ = equationsOut₂ := by decide
 -- The work estimate's helpers at their boundaries: word counts at the word
 -- boundaries, bit lengths, and capped powers at unit bases, exponent zero and the cap.
 private def wordsOut : List Nat := [1, 1, 2, 2, 3]
@@ -1788,6 +1868,34 @@ example : substRun₂ = substOut₂ := by decide
 private def keepRun₂ : Formula := Gauss.substKeep 1 (-2) [([1], 1), ([0], -1)] gaussS₂
 #guard keepRun₂ == substOut₂
 example : keepRun₂ = substOut₂ := by decide
+-- With `c` empty, `x := 0`: the atoms in `x` keep their `x`-free terms scaled by `3⁴`, or
+-- fold, and the atom free of `x` keeps its exponent vectors.
+private def keepOut₃ : Formula :=
+  .and (.atom [([1], 81)] .gt) (.not (.atom [([1, 0], 1), ([0, 0], -1)] .eq))
+private def keepRun₃ : Formula := Gauss.substKeep 1 3 [] gaussS₁
+#guard keepRun₃ == keepOut₃
+example : keepRun₃ = keepOut₃ := by decide
+-- `Gauss.truncate` keeps the first `n` exponent entries of every atom, under every connective,
+-- without merging terms; vectors no longer than `n` are unchanged.
+private def truncIn : Formula := .not (.and (.atom [([1, 2, 3], 4), ([0, 0, 1], -1)] .le)
+  (.or .tt (.iff .ff (.atom [([2, 1], 1)] .eq))))
+private def truncOut₁ : Formula := .not (.and (.atom [([1], 4), ([0], -1)] .le)
+  (.or .tt (.iff .ff (.atom [([2], 1)] .eq))))
+private def truncRun₁ : Formula := Gauss.truncate 1 truncIn
+#guard truncRun₁ == truncOut₁
+example : truncRun₁ = truncOut₁ := by decide
+private def truncOut₂ : Formula := .not (.and (.atom [([1, 2], 4), ([0, 0], -1)] .le)
+  (.or .tt (.iff .ff (.atom [([2, 1], 1)] .eq))))
+private def truncRun₂ : Formula := Gauss.truncate 2 truncIn
+#guard truncRun₂ == truncOut₂
+example : truncRun₂ = truncOut₂ := by decide
+private def truncRun₃ : Formula := Gauss.truncate 3 truncIn
+#guard truncRun₃ == truncIn
+example : truncRun₃ = truncIn := by decide
+private def truncOut₀ : Formula := .atom [([], 2), ([], -1)] .gt
+private def truncRun₀ : Formula := Gauss.truncate 0 (.atom [([1], 2), ([0], -1)] .gt)
+#guard truncRun₀ == truncOut₀
+example : truncRun₀ = truncOut₀ := by decide
 private def substOut₃ : Formula := .tt
 private def substRun₃ : Formula := Gauss.substFormula 1 3 [] gaussS₂
 #guard substRun₃ == substOut₃
@@ -2631,7 +2739,7 @@ private def longPrenex : (k n : Nat) → Prenex n
   | 0, _ => .matrix .tt
   | k + 1, _ => .quant (if k % 2 = 0 then ex else all) (longPrenex k _)
 #guard (kernelParts (longPrenex longLen 0)).1.length == longLen
-#guard match qe (longPrenex longLen 0) {} with | .success _ => true | _ => false
+#guard match qe (longPrenex longLen 0) {} with | .success ψ => ψ.evalRat Fin.elim0 | _ => false
 #guard (Kernel.checkPrefix 0 longQs .tt (List.replicate longLen { output := .tt })).isSome
 #guard match Kernel.checkSteps 0 longQs .tt (List.replicate longLen { output := .tt }) {} 100000 with
   | .ok .tt => true
@@ -2647,6 +2755,41 @@ private def leftOr : Formula := (List.range deep).foldl (fun φ _ => .or φ leaf
 private def nots : Formula := (List.range deep).foldl (fun φ _ => .not φ) leaf
 #guard Formula.nodeCount leftAnd == 2 * deep + 1 && Formula.nodeCount rightOr == 2 * deep + 1
 #guard Formula.termCount leftAnd == deep + 1 && Formula.termCount nots == 1
+-- The size walks on a small formula: six nodes, five terms; constants and an atom with no
+-- terms contribute nodes but no terms.
+private def sizeSmall : Formula := .and (.atom [([2], 1), ([1], -3), ([0], 2)] .le)
+  (.not (.iff .tt (.atom [([1], 1), ([0], 1)] .eq)))
+/-- info: (6, 5) -/
+#guard_msgs in #eval (Formula.nodeCount sizeSmall, Formula.termCount sizeSmall)
+/-- info: (1, 0) -/
+#guard_msgs in #eval (Formula.nodeCount .ff, Formula.termCount .ff)
+/-- info: (2, 0) -/
+#guard_msgs in #eval (Formula.nodeCount (.not (.atom [] .eq)), Formula.termCount (.not (.atom [] .eq)))
+-- `Formula.swap j k` exchanges exponent entries `j` and `k` in every atom, in either argument
+-- order; `Formula.swapTo` is that exchange, or nothing when `j = k`.
+private def swapIn : Formula := .and (.atom [([1, 2, 3], 4), ([0, 1, 0], -1)] .lt)
+  (.not (.iff .tt (.or .ff (.atom [([2, 0, 1], 1)] .eq))))
+private def swapOut : Formula := .and (.atom [([3, 2, 1], 4), ([0, 1, 0], -1)] .lt)
+  (.not (.iff .tt (.or .ff (.atom [([1, 0, 2], 1)] .eq))))
+private def swapRun₁ : Formula := Formula.swap 0 2 swapIn
+#guard swapRun₁ == swapOut
+example : swapRun₁ = swapOut := by decide
+private def swapRun₂ : Formula := Formula.swap 2 0 swapIn
+#guard swapRun₂ == swapOut
+example : swapRun₂ = swapOut := by decide
+private def swapRun₃ : Formula := Formula.swap 1 1 swapIn
+#guard swapRun₃ == swapIn
+example : swapRun₃ = swapIn := by decide
+private def swapToRun₁ : Formula := Formula.swapTo 0 2 swapIn
+#guard swapToRun₁ == swapOut
+example : swapToRun₁ = swapOut := by decide
+private def swapToRun₂ : Formula := Formula.swapTo 2 2 swapIn
+#guard swapToRun₂ == swapIn
+example : swapToRun₂ = swapIn := by decide
+private def swapToOut₃ : Formula := .atom [([0, 1], 2), ([1, 0], 1)] .gt
+private def swapToRun₃ : Formula := Formula.swapTo 1 0 (.atom [([1, 0], 2), ([0, 1], 1)] .gt)
+#guard swapToRun₃ == swapToOut₃
+example : swapToRun₃ = swapToOut₃ := by decide
 #guard (Formula.polys leftAnd).length == deep + 1 && (Formula.polys rightOr).length == deep + 1
 #guard Formula.lastDegree 0 leftAnd == 1 && Formula.lastDegree 0 rightOr == 1
 #guard Formula.nodeCount (Formula.normalizeAtoms leftAnd) == 2 * deep + 1
@@ -2655,9 +2798,18 @@ private def nots : Formula := (List.range deep).foldl (fun φ _ => .not φ) leaf
 #guard signEval (fun _ => 1) nots == (deep % 2 == 0)
 #guard (disjuncts leftOr).length == deep + 1 && (disjuncts rightOr).length == deep + 1
 #guard (conjuncts leftAnd).length == deep + 1
+-- On small formulas: a sign per polynomial, all signs zero, and a disjunction that fails.
+/-- info: [true, true, false] -/
+#guard_msgs in #eval [signEval (fun q => if q == p₀ then 1 else -1) (.and a₀ (.or (.atom p₁ .lt) .ff)),
+  signEval (fun _ => 0) (.iff (.atom p₀ .ge) (.atom p₀ .le)),
+  signEval (fun _ => 0) (.or (.atom p₀ .gt) (.not (.atom p₀ .eq)))]
 #guard Formula.cmp leftAnd leftAnd == .eq && Formula.cmp rightOr rightOr == .eq
 /-- info: Ordering.lt -/
 #guard_msgs in #eval Formula.cmp leftAnd (.and leftAnd .tt)
+-- Atoms of one polynomial order by comparison (`>` after `<`), different constructors by
+-- constructor (`⊤` before `¬`).
+/-- info: [Ordering.gt, Ordering.lt] -/
+#guard_msgs in #eval [Formula.cmp a₀ a₁, Formula.cmp .tt (.not a₀)]
 #guard (modifyAt (fun _ => some .tt) (List.replicate deep 0) nots).map Formula.nodeCount == some (deep + 1)
 #guard match modifyC (withCounts fun _ => some .tt) (List.replicate deep 0) nots with
   | .done ψ oN _ nN _ => Formula.nodeCount ψ == deep + 1 && oN == 1 && nN == 1
