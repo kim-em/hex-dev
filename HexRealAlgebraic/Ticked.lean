@@ -43,32 +43,50 @@ namespace AlgebraicNumber
 
 variable {m : Type → Type} [Monad m]
 
-/-- `natPow` by the same repeated squaring, through `mulM`. -/
-@[expose] def natPowM (tick : m Unit) (a : AlgebraicNumber) : Nat → m AlgebraicNumber
+/-- `natPowSq` by the same repeated squaring, through `mulM`. -/
+@[expose] def natPowSqM (tick : m Unit) (a : AlgebraicNumber) : Nat → m AlgebraicNumber
   | 0 => pure 1
   | n + 1 => do
-      let q ← natPowM tick a ((n + 1) / 2)
+      let q ← natPowSqM tick a ((n + 1) / 2)
       let q2 ← mulM tick q q
       if (n + 1) % 2 = 0 then pure q2 else mulM tick q2 a
 termination_by n => n
 decreasing_by omega
 
-/-- At `tick = pure ()` in `Id`, `natPowM` is `a ^ n`. -/
-theorem natPowM_id (a : AlgebraicNumber) (n : Nat) :
-    Id.run (natPowM (pure ()) a n) = natPow a n := by
+/-- At `tick = pure ()` in `Id`, `natPowSqM` is `natPowSq`. -/
+theorem natPowSqM_id (a : AlgebraicNumber) (n : Nat) :
+    Id.run (natPowSqM (pure ()) a n) = natPowSq a n := by
   have hmul : ∀ x y : AlgebraicNumber, mulM (m := Id) (pure ()) x y = pure (x * y) :=
     fun x y => mulM_id x y
   induction n using Nat.strongRecOn with
   | _ n ih =>
     cases n with
-    | zero => rw [natPowM, natPow]; rfl
+    | zero => rw [natPowSqM, natPowSq]; rfl
     | succ n =>
-      have hq : natPowM (m := Id) (pure ()) a ((n + 1) / 2) = pure (natPow a ((n + 1) / 2)) :=
+      have hq : natPowSqM (m := Id) (pure ()) a ((n + 1) / 2) =
+          pure (natPowSq a ((n + 1) / 2)) :=
         ih ((n + 1) / 2) (by omega)
-      rw [natPowM, natPow, hq, pure_bind, hmul, pure_bind]
+      rw [natPowSqM, natPowSq, hq, pure_bind, hmul, pure_bind]
       split
       · rfl
       · rw [hmul]; rfl
+
+/-- `natPow`: the conversion of `x^n mod p` runs whole after a tick, and the fallback through
+`natPowSqM`. -/
+@[expose] def natPowM (tick : m Unit) (a : AlgebraicNumber) (n : Nat) : m AlgebraicNumber := do
+  tick
+  match @PolyQuot.toAlgebraicNumber? a.p a.x a.checked (a.toQAdjoin ^ n) a.rep a.rep_mk with
+  | some b => pure b
+  | none => natPowSqM tick a n
+
+/-- At `tick = pure ()` in `Id`, `natPowM` is `a ^ n`. -/
+theorem natPowM_id (a : AlgebraicNumber) (n : Nat) :
+    Id.run (natPowM (pure ()) a n) = natPow a n := by
+  unfold natPowM natPow
+  simp only [Id.run, pure_bind]
+  split <;> rename_i h <;> simp only [h]
+  · rfl
+  · exact natPowSqM_id a n
 
 end AlgebraicNumber
 
