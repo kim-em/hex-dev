@@ -583,6 +583,9 @@ example : Poly.psc (Poly.toDense 1 (y - c 2)) (Poly.toDense 1 (y - c 2)).derivat
 -- `g`-column, rows `[f₂, f₃, g₃]`, `[f₁, f₂, g₂]` and, at `l = 1`, `[f₀, f₁, g₁]`:
 -- `det [[1, 0, 1], [0, 1, 0], [-2, 0, -1]] = -1 + 2 = 1`.
 example : Poly.psc resF resG 2 3 0 = resFG := by decide +kernel
+-- A degree-zero operand at formal degrees `(2, 0)`: `Res(f, 3) = 3²`, the value `3` at each of
+-- the two roots of the monic `f`; the matrix is `3` times the `2 × 2` identity.
+example : Poly.psc resF (Poly.toDense 1 (c 3)) 2 0 0 = c 9 := by decide +kernel
 example : Poly.psc resF resG 2 3 1 = c 1 := by decide +kernel
 
 -- `(x - y)²` projects to `x` alone: its coefficients `1, -2x, x²` factor into `x`, and its
@@ -830,6 +833,8 @@ private def rootHalfNeg : QF 2 := rootHalfWith .lt
 -- denotes that point: it checks for `x² = 2 ∧ x < 0 ∧ 2y = 1`.
 /-- The rational tuple `(1/2, -3)`. -/
 private def halfMinusThree : Array RAN := #[half, RealAlgebraicNumber.ofRat (-3)]
+/-- `2x = 1 ∧ y + 3 = 0`, holding at `(1/2, -3)` only. -/
+private def halfMinusThreeEqs : QF 2 := .and (.atom ⟨c 2 * x - c 1, .eq⟩) (.atom ⟨y + c 3, .eq⟩)
 #guard match exportSample halfMinusThree with
   | .ok s => s.m.natDegree == 1 &&
       s.coords.map (fun (a, d) => (a.natDegree, a.coeff 0, d)) == [(0, 1, 2), (0, -3, 1)]
@@ -840,10 +845,8 @@ private def halfMinusThree : Array RAN := #[half, RealAlgebraicNumber.ofRat (-3)
 #guard match modelCert rootHalf.kernelBody #[sqrt2Roots[0]!, half] with
   | .ok cert => !checkModel 2 rootHalf.kernelBody cert && checkModel 2 rootHalfNeg.kernelBody cert
   | .error _ => false
-#guard
-  let φ : QF 2 := .and (.atom ⟨c 2 * x - c 1, .eq⟩) (.atom ⟨y + c 3, .eq⟩)
-  match modelCert φ.kernelBody halfMinusThree with
-  | .ok cert => checkModel 2 φ.kernelBody cert
+#guard match modelCert halfMinusThreeEqs.kernelBody halfMinusThree with
+  | .ok cert => checkModel 2 halfMinusThreeEqs.kernelBody cert
   | .error _ => false
 #guard match exportSample #[sqrt2] (degree := 1) with
   | .error e => (e.splitOn "exportDegree = 1").length > 1
@@ -1131,9 +1134,10 @@ private def refinements (s : Array RAN) : Option Nat := do
 `checkModelM` before the sample check and before each atom's sign check. A certificate that
 fails the arity check is rejected before any tick. -/
 
-/-- `modelCertM` for `rootHalf` with `throwTick j`. -/
-private def certRun (s : Array RAN) (j : Nat) : StateT Nat (Except String) ModelCert := do
-  match ← modelCertM (throwTick j) rootHalf.kernelBody s with
+/-- `modelCertM` for `φ` at `s` with `throwTick j`. -/
+private def certRun (φ : QF 2) (s : Array RAN) (j : Nat) :
+    StateT Nat (Except String) ModelCert := do
+  match ← modelCertM (throwTick j) φ.kernelBody s with
   | .ok cert => pure cert
   | .error e => throw s!"export failed: {e}"
 /-- The result and tick count of a run of `x`, if it succeeds. -/
@@ -1141,20 +1145,30 @@ private def outcome {α : Type} (x : StateT Nat (Except String) α) : Option (α
   match x.run 0 with
   | .ok r => some r
   | .error _ => none
-/-- `checkModelM` for `rootHalf` at arity `n` with `throwTick j`. -/
-private def checkRun (n : Nat) (cert : ModelCert) (j : Nat) : StateT Nat (Except String) Bool :=
-  checkModelM (throwTick j) n rootHalf.kernelBody cert
+/-- `checkModelM` for `φ` at arity `n` with `throwTick j`. -/
+private def checkRun (φ : QF 2) (n : Nat) (cert : ModelCert) (j : Nat) :
+    StateT Nat (Except String) Bool :=
+  checkModelM (throwTick j) n φ.kernelBody cert
 
--- `(√2, 1/2)` and the three atoms of `rootHalf`: the export's ticks and three more; the check
--- of that certificate ticks four times and accepts, and at arity three rejects with no tick.
-#guard match ticksOf (exportRun #[sqrt2, half] 0), outcome (certRun #[sqrt2, half] 0) with
-  | some e, some (cert, n) =>
-    n == e + 3 && stopsEach (certRun #[sqrt2, half]) n &&
-      outcome (checkRun 2 cert 0) == some (true, 4) && stopsEach (checkRun 2 cert) 4 &&
-      outcome (checkRun 3 cert 0) == some (false, 0)
-  | _, _ => false
--- A rational sample exports with no tick, so `modelCertM` ticks once per atom.
-#guard ticksOf (certRun halfMinusThree 0) == some 3
+/-- Whether `modelCertM` for `φ` at `s` ticks `exportTicks + atoms` times and stops at each
+tick, and its certificate passes `checkModelM` after `1 + atoms` ticks, stopping at each, and
+is rejected at arity three before any tick. -/
+private def ticksAgree (φ : QF 2) (s : Array RAN) (exportTicks atoms : Nat) : Bool :=
+  match outcome (certRun φ s 0) with
+  | some (cert, n) =>
+    n == exportTicks + atoms && stopsEach (certRun φ s) n &&
+      outcome (checkRun φ 2 cert 0) == some (true, 1 + atoms) &&
+      stopsEach (checkRun φ 2 cert) (1 + atoms) &&
+      outcome (checkRun φ 3 cert 0) == some (false, 0)
+  | none => false
+
+-- `rootHalf` at `(√2, 1/2)`: the export's ticks and one per each of its three atoms. A rational
+-- sample exports with no tick: `2x = 1 ∧ y + 3 = 0` at `(1/2, -3)`, two atoms.
+#guard let s := #[sqrt2, half]
+  match ticksOf (exportRun s 0) with
+  | some e => ticksAgree rootHalf s e 3
+  | none => false
+#guard ticksAgree halfMinusThreeEqs halfMinusThree 0 2
 
 /-! Laplace work estimate: minors reached through nonzero entries and monomial products. -/
 

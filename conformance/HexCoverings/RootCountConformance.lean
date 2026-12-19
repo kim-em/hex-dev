@@ -95,14 +95,18 @@ private def nearThird : RAN := RealAlgebraicNumber.ofRat (1 / 3 + 1 / 2 ^ 600)
     |>.run
   left == #[third] && ticks == 1
 
-/-- The real roots `-√2, √2` of `y² - 2`. -/
-private def sqrt2Roots : Array RAN := ZPoly.realAlgebraicRoots (DensePoly.ofList [-2, 0, 1])
+/-- The coefficients of `y² - 2`, constant first. -/
+private def sqrt2Coeffs : List Int := [-2, 0, 1]
+/-- Its real roots `-√2, √2`. -/
+private def sqrt2Roots : Array RAN := ZPoly.realAlgebraicRoots (DensePoly.ofList sqrt2Coeffs)
 
 -- No candidates for `y² + 1`, which has no real root, and the candidates `±√2` for `y² - 2`,
 -- all roots: as many candidates as the count, so `refineRootsM` returns them without a round
 -- or a tick.
 #guard ((refineRootsM (m := StateM Nat) (modify (· + 1)) #[1, 0, 1] 0 #[]).run 0).run == (#[], 0)
-#guard ((refineRootsM (m := StateM Nat) (modify (· + 1)) #[-2, 0, 1] 2 sqrt2Roots).run 0).run ==
+#guard ((refineRootsM (m := StateM Nat) (modify (· + 1))
+    (sqrt2Coeffs.map fun (a : Int) => RealAlgebraicNumber.ofRat (a : Rat)).toArray 2
+    sqrt2Roots).run 0).run ==
   (sqrt2Roots, 0)
 
 /-! # Collins' `kahan-axis`, level 2 -/
