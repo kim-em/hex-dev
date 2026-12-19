@@ -29,8 +29,9 @@ Covered properties:
 - binder order is semantic: `∀x ∃y, x = y` holds and `∃x ∀y, x = y` does not.
 
 Covered edge cases: a free parameter lifted past an appended binder, a negated
-quantifier, implication with a quantified consequent, and a negated biconditional of
-oppositely quantified operands.
+quantifier, implication with a quantified consequent, a negated biconditional of
+oppositely quantified operands, left and right chains of quantified conjuncts, and a
+nested binder after a quantified conjunct.
 -/
 
 namespace Hex.RealFormula.MathlibConformance
@@ -57,6 +58,36 @@ private def negated : Scoped 1 := .not (.quant .existsReal (.matrix bound))
   .matrix (.iff free (.atom ⟨MvPoly.X 0, .ge⟩))
 #guard ((Scoped.matrix free).imp (.quant .forallReal (.matrix bound))).toPrenex ==
   .quant .forallReal (.matrix (.or (.atom ⟨MvPoly.X 0, .ge⟩) bound))
+
+-- Chains of quantified conjuncts over a free parameter: binders in order of
+-- occurrence, each read at its own final coordinate, the parameter fixed.
+private def below : QF 2 := .atom ⟨MvPoly.X 0 - MvPoly.X 1, .lt⟩
+private def some1 : Scoped 1 := .quant .existsReal (.matrix below)
+private def all1 : Scoped 1 := .quant .forallReal (.matrix below)
+private def below4 (i : Fin 4) (c : Cmp) : QF 4 := .atom ⟨MvPoly.X 0 - MvPoly.X i, c⟩
+
+#guard (some1.and (all1.and some1)).toPrenex ==
+  .quant .existsReal (.quant .forallReal (.quant .existsReal
+    (.matrix (.and (below4 1 .lt) (.and (below4 2 .lt) (below4 3 .lt))))))
+#guard ((some1.and all1).and some1).toPrenex ==
+  .quant .existsReal (.quant .forallReal (.quant .existsReal
+    (.matrix (.and (.and (below4 1 .lt) (below4 2 .lt)) (below4 3 .lt)))))
+#guard (Scoped.not ((some1.or all1).or some1)).toPrenex ==
+  .quant .forallReal (.quant .existsReal (.quant .forallReal
+    (.matrix (.and (.and (below4 1 .ge) (below4 2 .ge)) (below4 3 .ge)))))
+-- A binder after a quantified conjunct skips that conjunct's coordinate, below a
+-- binder that does not.
+#guard (Scoped.quant .forallReal (.and (.quant .existsReal (.matrix below))
+    (.quant .forallReal (.matrix below)))).toPrenex ==
+  .quant .forallReal (.quant .existsReal (.quant .forallReal
+    (.matrix (.and (.atom ⟨MvPoly.X 0 - MvPoly.X 1, .lt⟩) (.atom ⟨MvPoly.X 0 - MvPoly.X 2, .lt⟩)))))
+-- A nested binder moves past the binder of the conjunct before it, as its enclosing
+-- binder does.
+#guard (some1.and (.quant .forallReal (.and (.matrix below)
+    (.quant .existsReal (.matrix (.atom ⟨MvPoly.X 1 - MvPoly.X 2, .lt⟩)))))).toPrenex ==
+  .quant .existsReal (.quant .forallReal (.quant .existsReal
+    (.matrix (.and (below4 1 .lt) (.and (below4 2 .lt)
+      (.atom ⟨MvPoly.X 2 - MvPoly.X 3, .lt⟩))))))
 
 private def equal : QF 2 := .atom ⟨MvPoly.X 0 - MvPoly.X 1, .eq⟩
 

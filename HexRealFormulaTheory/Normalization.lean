@@ -34,36 +34,6 @@ def Quantifier.dual : Quantifier → Quantifier
 def Quantifier.toProp (q : Quantifier) (p : ℝ → Prop) : Prop :=
   match q with | .existsReal => ∃ x, p x | .forallReal => ∀ x, p x
 
-/-- Include a matrix in a larger arity whose extra coordinates are appended binders.
-Equal arities are returned unchanged, so no traversal is spent on them. -/
-def QF.widen (h : m ≤ n) (p : QF m) : QF n :=
-  if e : m = n then e ▸ p else p.rename (Fin.castLE h)
-
-/-- Include a prefix formula in a larger free arity, fixing its own binders. -/
-def Prenex.widen (h : m ≤ n) (p : Prenex m) : Prenex n :=
-  if e : m = n then e ▸ p else p.rename (Fin.castLE h)
-
-/-- Move the right prefix out. The left matrix is widened once, at the right
-matrix, past every binder moved over it. -/
-def Prenex.joinMatrix (c : Connective) (p : QF m) (h : m ≤ n) : Prenex n → Prenex n
-  | .matrix q => .matrix (c.apply (p.widen h) q)
-  | .quant q rest => .quant q (rest.joinMatrix c p (Nat.le_succ_of_le h))
-
-/-- Move the left prefix first, preserving binder order inside each operand.
-The right operand, of free arity `m`, is widened once, after the left prefix;
-widening fixes every binder already belonging to it. -/
-def Prenex.joinLE (c : Connective) (p : Prenex n) (q : Prenex m) (h : m ≤ n) : Prenex n :=
-  match p with
-  | .matrix p => (q.widen h).joinMatrix c p (Nat.le_refl _)
-  | .quant k rest => .quant k (rest.joinLE c q (Nat.le_succ_of_le h))
-
-/-- Combine two prefix formulas over the same free coordinates. Each matrix is
-renamed at most once, at its final arity, and equal arities skip renaming. The
-left prefix is walked once; a widened right prefix is walked twice, by
-`Prenex.rename` and by `joinMatrix`. Renaming rebuilds exponent vectors at the
-target arity and normalizes the renamed polynomials. -/
-def Prenex.join (c : Connective) (p q : Prenex n) : Prenex n := p.joinLE c q (Nat.le_refl n)
-
 /-- Frontend syntax with local binding before prenex conversion. -/
 inductive Scoped : Nat → Type where
   | matrix (p : QF n) : Scoped n
@@ -85,35 +55,149 @@ def Scoped.toProp (p : Scoped n) (ρ : Fin n → ℝ) : Prop :=
   | .iff p q => (p.toProp ρ ↔ q.toProp ρ)
   | .quant q p => q.toProp fun x => p.toProp (append ρ x)
 
-/-- Normalize polarity on the scoped tree before moving any quantifier.
-Negated quantifiers are dualized. Implication is already expanded. A
-biconditional of two quantifier-free operands stays one matrix node, with
+/-- Whether a scoped formula has no binder. -/
+def Scoped.isQF : Scoped n → Bool
+  | .matrix _ => true
+  | .not p => p.isQF
+  | .and p q | .or p q | .iff p q => p.isQF && q.isQF
+  | .quant .. => false
+
+/-- The shape of a scoped formula, recording at each node whether its subtree has
+no binder, so that a biconditional reads `Scoped.isQF` of its operands without
+walking them. A unary node has a `leaf` on the right. -/
+inductive Scoped.Shape where
+  | leaf
+  | node (qf : Bool) (l r : Shape)
+
+/-- `Scoped.isQF` of the subtree, read from its root. -/
+def Scoped.Shape.qf : Shape → Bool
+  | .leaf => true
+  | .node b _ _ => b
+
+def Scoped.Shape.left : Shape → Shape
+  | .leaf => .leaf
+  | .node _ l _ => l
+
+def Scoped.Shape.right : Shape → Shape
+  | .leaf => .leaf
+  | .node _ _ r => r
+
+/-- The shape of `p`, in one walk. -/
+def Scoped.shape : Scoped n → Shape
+  | .matrix _ => .leaf
+  | .not p => let t := p.shape; .node t.qf t .leaf
+  | .and p q | .or p q | .iff p q => let s := p.shape; let t := q.shape; .node (s.qf && t.qf) s t
+  | .quant _ p => .node false p.shape .leaf
+
+/-- The prefix of the prenex form of `p` under polarity `neg`, followed by `acc`,
+where `t` is `p.shape`. Binders appear in order of occurrence, outermost first,
+and negated quantifiers are dualized. A biconditional with a quantified operand
+contributes the prefixes of its four expanded operands (see `Scoped.matrixWith`). -/
+def Scoped.prefixWith (neg : Bool) (p : Scoped n) (t : Shape) (acc : List Quantifier) :
+    List Quantifier :=
+  match p with
+  | .matrix _ => acc
+  | .not p => p.prefixWith (!neg) t.left acc
+  | .and p q | .or p q => p.prefixWith neg t.left (q.prefixWith neg t.right acc)
+  | .iff p q =>
+    if t.left.qf && t.right.qf then acc
+    else p.prefixWith (!neg) t.left (q.prefixWith neg t.right
+      (q.prefixWith (!neg) t.right (p.prefixWith neg t.left acc)))
+  | .quant q p => (if neg then q.dual else q) :: p.prefixWith neg t.left acc
+
+/-- The amount by which local coordinate `i` moves up, read from pairs `(lo, d)`
+listed deepest first: the first pair with `lo ≤ i` gives `d`. Free coordinates,
+below every `lo`, do not move. -/
+def Scoped.offset : List (Nat × Nat) → Nat → Nat
+  | [], _ => 0
+  | (lo, d) :: rs, i => if lo ≤ i then d else offset rs i
+
+/-- Send the new local coordinate `a` to final coordinate `c`. When it moves by the
+offset of the coordinate below it, the pairs are unchanged, so a run of binders
+with consecutive final coordinates shares one pair. -/
+def Scoped.place (rs : List (Nat × Nat)) (a c : Nat) : List (Nat × Nat) :=
+  if offset rs a = c - a then rs else (a, c - a) :: rs
+
+/-- The final coordinate of a local coordinate. -/
+def Scoped.coord (rs : List (Nat × Nat)) (h : a ≤ N) (i : Fin a) : Fin N :=
+  ⟨(i.val + offset rs i.val) % N, Nat.mod_lt _ (Nat.zero_lt_of_lt (Nat.lt_of_lt_of_le i.isLt h))⟩
+
+/-- A matrix leaf in the final arity. A leaf already at the final arity with no
+moved coordinate is returned without renaming. -/
+def Scoped.leaf (N : Nat) (rs : List (Nat × Nat)) (p : QF a) : QF N :=
+  if h : a = N ∧ rs = [] then h.1 ▸ p
+  else if h : a ≤ N then p.rename (coord rs h) else .ff
+
+/-- The prenex matrix of `p` under polarity `neg`, in the final arity `N`, with
+the final coordinate of the next binder after it, where `t` is `p.shape`. The
+local coordinates of `p`
+go to final coordinates through `rs`, and its binders take the final
+coordinates `c, c + 1, …` in the order of `Scoped.prefixWith`. Each leaf is
+put in negation normal form and renamed once, directly into arity `N`.
+
+A biconditional of two quantifier-free operands stays one matrix node, with
 `¬(p ↔ q)` normalized to `p ↔ ¬q`; one with a quantified operand expands to
 `(¬p ∨ q) ∧ (¬q ∨ p)`, since no quantifier moves across `↔`. -/
-def Scoped.toPrenexWith (neg : Bool) (p : Scoped n) : Prenex n :=
+def Scoped.matrixWith (N : Nat) (neg : Bool) (p : Scoped n) (t : Shape)
+    (rs : List (Nat × Nat)) (c : Nat) : Nat × QF N :=
   match p with
-  | .matrix p => .matrix (p.nnfWith neg)
-  | .not p => p.toPrenexWith (!neg)
-  | .and p q => Prenex.join (if neg then .or else .and)
-      (p.toPrenexWith neg) (q.toPrenexWith neg)
-  | .or p q => Prenex.join (if neg then .and else .or)
-      (p.toPrenexWith neg) (q.toPrenexWith neg)
+  | .matrix p => (c, leaf N rs (p.nnfWith neg))
+  | .not p => p.matrixWith N (!neg) t.left rs c
+  | .and p q =>
+    let l := p.matrixWith N neg t.left rs c
+    let r := q.matrixWith N neg t.right rs l.1
+    (r.1, (if neg then Connective.or else .and).apply l.2 r.2)
+  | .or p q =>
+    let l := p.matrixWith N neg t.left rs c
+    let r := q.matrixWith N neg t.right rs l.1
+    (r.1, (if neg then Connective.and else .or).apply l.2 r.2)
   | .iff p q =>
-    let pf := p.toPrenexWith false
-    let q' := q.toPrenexWith neg
-    match pf, q' with
-    | .matrix a, .matrix b => .matrix (.iff a b)
-    | _, _ =>
-      let pt := p.toPrenexWith true
-      let p' := if neg then pt else pf
-      let np := if neg then pf else pt
-      let nq := q.toPrenexWith (!neg)
-      Prenex.join (if neg then .or else .and)
-        (Prenex.join (if neg then .and else .or) np q')
-        (Prenex.join (if neg then .and else .or) nq p')
-  | .quant q p => .quant (if neg then q.dual else q) (p.toPrenexWith neg)
+    if t.left.qf && t.right.qf then
+      let l := p.matrixWith N false t.left rs c
+      let r := q.matrixWith N neg t.right rs l.1
+      (r.1, .iff l.2 r.2)
+    else
+      let inner : Connective := if neg then .and else .or
+      let a := p.matrixWith N (!neg) t.left rs c
+      let b := q.matrixWith N neg t.right rs a.1
+      let d := q.matrixWith N (!neg) t.right rs b.1
+      let e := p.matrixWith N neg t.left rs d.1
+      (e.1, (if neg then Connective.or else .and).apply (inner.apply a.2 b.2) (inner.apply d.2 e.2))
+  | .quant _ p => p.matrixWith N neg t.left (place rs n c) (c + 1)
 
-def Scoped.toPrenex (p : Scoped n) : Prenex n := p.toPrenexWith false
+/-- The arity below a prefix. -/
+def Prenex.arity : Nat → List Quantifier → Nat
+  | n, [] => n
+  | n, _ :: qs => arity (n + 1) qs
+
+/-- The prenex formula with prefix `qs`, outermost first, and matrix `p`. -/
+def Prenex.quantify : (qs : List Quantifier) → QF (arity n qs) → Prenex n
+  | [], p => .matrix p
+  | q :: qs, p => .quant q (quantify qs p)
+
+/-- Prenex normal form, with binders in order of occurrence, outermost first.
+Polarity is pushed to the leaves, and negated quantifiers are dualized;
+implication is already expanded.
+
+One walk records which subtrees have no binder (`Scoped.shape`), a second computes
+the prefix, hence the final arity `N`, and a third assigns each binder its final
+coordinate and renames each leaf once, by one map into arity `N` that fixes the
+free coordinates; a formula with no binder is not renamed. A biconditional with a
+quantified operand is expanded, visiting each operand twice.
+
+Compiled, renaming a leaf with `T` terms at local arity `a` walks its Boolean
+syntax a constant number of times and costs `O(T·N)` for the renamed exponent
+vectors plus `O(a·(1 + r))` to read its map once per local coordinate (tabulated
+when `T ≥ 2`, read by the single term otherwise), where `r` is the number of runs
+of consecutive final coordinates among the binders above it. The kernel reduces
+the definitions instead: each term costs `a·N` coordinate comparisons, each
+evaluating the map in `O(1 + r)`, and the renamed polynomial is rebuilt by
+inserting its terms one at a time, with `O(T²)` comparisons of monomials of
+length `N`. -/
+def Scoped.toPrenex (p : Scoped n) : Prenex n :=
+  let t := p.shape
+  let qs := p.prefixWith false t []
+  .quantify qs (p.matrixWith (Prenex.arity n qs) false t [] n).2
 
 theorem Connective.apply_correct (c : Connective) (p q : QF n) (ρ : Fin n → ℝ) :
     (c.apply p q).toProp ρ ↔ c.toProp (p.toProp ρ) (q.toProp ρ) := by
@@ -145,98 +229,406 @@ theorem Prenex.quant_correct (q : Quantifier) (p : Prenex (n + 1)) (ρ : Fin n �
     (quant q p).toProp ρ ↔ q.toProp (fun x => p.toProp (append ρ x)) := by
   cases q <;> rfl
 
-theorem QF.widen_correct (h : m ≤ n) (p : QF m) (ρ : Fin n → ℝ) :
-    (p.widen h).toProp ρ ↔ p.toProp (ρ ∘ Fin.castLE h) := by
-  unfold widen
-  split
-  · rename_i e
-    subst e
-    rfl
-  · exact rename_correct _ p ρ
+/-! Correctness. A binder at final coordinate `c` is read through `setAt`, and
+a predicate over final valuations depends only on the coordinates its `Frame`
+names. -/
 
-theorem Prenex.widen_correct (h : m ≤ n) (p : Prenex m) (ρ : Fin n → ℝ) :
-    (p.widen h).toProp ρ ↔ p.toProp (ρ ∘ Fin.castLE h) := by
-  unfold widen
-  split
-  · rename_i e
-    subst e
-    rfl
-  · exact rename_correct _ p ρ
+/-- A final valuation read at a natural coordinate, `0` past the final arity. -/
+def Scoped.valAt (v : Fin N → ℝ) (k : Nat) : ℝ := if h : k < N then v ⟨k, h⟩ else 0
 
-theorem append_castLE (ρ : Fin n → ℝ) (x : ℝ) (h : m ≤ n) (h' : m ≤ n + 1) :
-    append ρ x ∘ Fin.castLE h' = ρ ∘ Fin.castLE h := by
-  funext i
-  have hi : i.val < n := Nat.lt_of_lt_of_le i.isLt h
-  simp [append, hi]
-  rfl
+/-- A final valuation with coordinate `c` set to `x`. -/
+def Scoped.setAt (v : Fin N → ℝ) (c : Nat) (x : ℝ) : Fin N → ℝ :=
+  fun j => if j.val = c then x else v j
 
-theorem Prenex.joinMatrix_correct (c : Connective) (p : QF m) (h : m ≤ n) (q : Prenex n)
-    (ρ : Fin n → ℝ) :
-    (q.joinMatrix c p h).toProp ρ ↔ c.toProp (p.toProp (ρ ∘ Fin.castLE h)) (q.toProp ρ) := by
-  induction q with
-  | matrix q => exact (c.apply_correct _ q ρ).trans (c.congr (p.widen_correct h ρ) Iff.rfl)
-  | quant q rest ih =>
-    simp only [joinMatrix, quant_correct]
-    rw [Quantifier.congr q (fun x => ih (Nat.le_succ_of_le h) (append ρ x))]
-    simp_rw [append_castLE _ _ h]
-    exact q.move_right c _ _
+theorem Scoped.valAt_setAt_ne {v : Fin N → ℝ} {c k : Nat} (h : k ≠ c) (x : ℝ) :
+    valAt (setAt v c x) k = valAt v k := by
+  simp [valAt, setAt, h]
 
-theorem Prenex.joinLE_correct (c : Connective) (p : Prenex n) (q : Prenex m) (h : m ≤ n)
-    (ρ : Fin n → ℝ) :
-    (p.joinLE c q h).toProp ρ ↔ c.toProp (p.toProp ρ) (q.toProp (ρ ∘ Fin.castLE h)) := by
-  induction p with
-  | matrix p =>
-    simp only [joinLE]
-    rw [joinMatrix_correct, widen_correct]
-    have e : ρ ∘ Fin.castLE (Nat.le_refl _) = ρ := by funext i; rfl
-    rw [e]
-    rfl
-  | quant k p ih =>
-    simp only [joinLE, quant_correct]
-    rw [Quantifier.congr k (fun x => ih (Nat.le_succ_of_le h) (append ρ x))]
-    simp_rw [append_castLE _ _ h]
-    exact k.move_left c _ _
+theorem Scoped.valAt_setAt_self {v : Fin N → ℝ} {c : Nat} (h : c < N) (x : ℝ) :
+    valAt (setAt v c x) c = x := by
+  simp [valAt, setAt, h]
 
-theorem Prenex.join_correct (c : Connective) (p q : Prenex n) (ρ : Fin n → ℝ) :
-    (p.join c q).toProp ρ ↔ c.toProp (p.toProp ρ) (q.toProp ρ) := by
-  rw [join, joinLE_correct]
-  have e : ρ ∘ Fin.castLE (Nat.le_refl n) = ρ := by funext i; rfl
-  rw [e]
+/-- The prefix `qs` over final coordinates `c, c + 1, …`, outermost first. -/
+def Scoped.holds : List Quantifier → Nat → ((Fin N → ℝ) → Prop) → (Fin N → ℝ) → Prop
+  | [], _, φ, v => φ v
+  | q :: qs, c, φ, v => q.toProp fun x => holds qs (c + 1) φ (setAt v c x)
 
-theorem Scoped.toPrenexWith_correct (p : Scoped n) (neg : Bool) (ρ : Fin n → ℝ) :
-    (p.toPrenexWith neg).toProp ρ ↔ if neg then ¬p.toProp ρ else p.toProp ρ := by
-  induction p generalizing neg with
-  | matrix p => exact p.nnfWith_correct neg ρ
-  | not p ih => cases neg <;> simp [toPrenexWith, toProp, ih]
-  | and p q ihp ihq | or p q ihp ihq =>
-    cases neg <;> simp [toPrenexWith, Prenex.join_correct, toProp,
-      Connective.toProp, ihp, ihq, imp_iff_not_or]
-  | iff p q ihp ihq =>
-    simp only [toPrenexWith]
+/-- `φ` depends only on the coordinates satisfying `S`. -/
+def Scoped.Frame (φ : (Fin N → ℝ) → Prop) (S : Nat → Prop) : Prop :=
+  ∀ v w, (∀ j : Fin N, S j.val → v j = w j) → (φ v ↔ φ w)
+
+theorem Scoped.Frame.mono {φ : (Fin N → ℝ) → Prop} {S T : Nat → Prop} (h : Frame φ S)
+    (hST : ∀ j, S j → T j) : Frame φ T :=
+  fun v w hvw => h v w fun j hj => hvw j (hST _ hj)
+
+theorem Scoped.Frame.setAt {φ : (Fin N → ℝ) → Prop} {S : Nat → Prop} (h : Frame φ S)
+    {j : Nat} (hj : ¬S j) (v : Fin N → ℝ) (x : ℝ) : φ (setAt v j x) ↔ φ v :=
+  h _ _ fun k hk => by
+    have : k.val ≠ j := fun e => hj (e ▸ hk)
+    simp [Scoped.setAt, this]
+
+theorem Scoped.holds_congr (qs : List Quantifier) (c : Nat) {φ ψ : (Fin N → ℝ) → Prop}
+    (h : ∀ v, φ v ↔ ψ v) (v : Fin N → ℝ) : holds qs c φ v ↔ holds qs c ψ v := by
+  rw [show φ = ψ from funext fun v => propext (h v)]
+
+theorem Scoped.holds_append (l r : List Quantifier) (c : Nat) (φ : (Fin N → ℝ) → Prop)
+    (v : Fin N → ℝ) : holds (l ++ r) c φ v ↔ holds l c (holds r (c + l.length) φ) v := by
+  induction l generalizing c v with
+  | nil => rfl
+  | cons q l ih =>
+    rw [List.cons_append]
+    refine q.congr fun x => ?_
+    rw [ih, List.length_cons, show c + 1 + l.length = c + (l.length + 1) by omega]
+
+theorem Scoped.holds_frame (qs : List Quantifier) (c : Nat) {φ : (Fin N → ℝ) → Prop}
+    {S : Nat → Prop} (h : Frame φ S) :
+    Frame (holds qs c φ) fun j => S j ∧ ¬(c ≤ j ∧ j < c + qs.length) := by
+  induction qs generalizing c with
+  | nil => exact h.mono fun j hj => ⟨hj, by simp⟩
+  | cons q qs ih =>
+    intro v w hvw
+    refine q.congr fun x => ih (c + 1) _ _ fun j hj => ?_
+    simp only [Scoped.setAt]
     split
-    · rename_i a b ha hb
-      have ha' := ihp false ρ
-      have hb' := ihq neg ρ
-      rw [ha] at ha'
-      rw [hb] at hb'
-      change (a.toProp ρ ↔ b.toProp ρ) ↔ _
-      simp only [Prenex.toProp, Bool.false_eq_true, ↓reduceIte] at ha' hb'
-      rw [ha', hb']
+    · rfl
+    · exact hvw j ⟨hj.1, by simp only [List.length_cons] at hj ⊢; omega⟩
+
+/-- A factor independent of the prefix coordinates moves out on the left. -/
+theorem Scoped.holds_left (k : Connective) (qs : List Quantifier) (c : Nat)
+    {X : (Fin N → ℝ) → Prop} (Y : (Fin N → ℝ) → Prop)
+    (hX : ∀ v j x, c ≤ j → j < c + qs.length → (X (setAt v j x) ↔ X v)) (v : Fin N → ℝ) :
+    holds qs c (fun v => k.toProp (X v) (Y v)) v ↔ k.toProp (X v) (holds qs c Y v) := by
+  induction qs generalizing c v with
+  | nil => rfl
+  | cons q qs ih =>
+    change q.toProp (fun x => _) ↔ _
+    rw [q.congr fun x => ih (c + 1) (fun v j x hj hj' => hX v j x (by omega)
+      (by simp only [List.length_cons]; omega)) (setAt v c x)]
+    rw [q.congr fun x => k.congr (hX v c x (Nat.le_refl c) (by simp)) Iff.rfl]
+    exact q.move_right k _ _
+
+/-- A factor independent of the prefix coordinates moves out on the right. -/
+theorem Scoped.holds_right (k : Connective) (qs : List Quantifier) (c : Nat)
+    (X : (Fin N → ℝ) → Prop) {Y : (Fin N → ℝ) → Prop}
+    (hY : ∀ v j x, c ≤ j → j < c + qs.length → (Y (setAt v j x) ↔ Y v)) (v : Fin N → ℝ) :
+    holds qs c (fun v => k.toProp (X v) (Y v)) v ↔ k.toProp (holds qs c X v) (Y v) := by
+  induction qs generalizing c v with
+  | nil => rfl
+  | cons q qs ih =>
+    change q.toProp (fun x => _) ↔ _
+    rw [q.congr fun x => ih (c + 1) (fun v j x hj hj' => hY v j x (by omega)
+      (by simp only [List.length_cons]; omega)) (setAt v c x)]
+    rw [q.congr fun x => k.congr Iff.rfl (hY v c x (Nat.le_refl c) (by simp))]
+    exact q.move_left k _ _
+
+/-- The final coordinate of local coordinate `i`. -/
+def Scoped.pos (rs : List (Nat × Nat)) (i : Nat) : Nat := i + offset rs i
+
+/-- The local valuation that reads final coordinates through `rs`. -/
+def Scoped.pull (rs : List (Nat × Nat)) (v : Fin N → ℝ) (i : Fin a) : ℝ := valAt v (pos rs i)
+
+/-- `φ` places the scoped meaning `P` with prefix `qs` at final coordinates from
+`c`: it reads only the local coordinates and its binders, and the prefix over it
+means `P` of the local valuation. -/
+def Scoped.Placed (rs : List (Nat × Nat)) (c : Nat) (qs : List Quantifier) (φ : (Fin N → ℝ) → Prop)
+    (P : (Fin a → ℝ) → Prop) : Prop :=
+  Frame φ (fun j => (∃ i : Fin a, pos rs i = j) ∨ (c ≤ j ∧ j < c + qs.length)) ∧
+    ∀ v, holds qs c φ v ↔ P (pull rs v)
+
+theorem Scoped.Placed.congr {rs : List (Nat × Nat)} {c : Nat} {qs : List Quantifier}
+    {φ ψ : (Fin N → ℝ) → Prop} {P Q : (Fin a → ℝ) → Prop} (h : Placed rs c qs φ P)
+    (hφ : ∀ v, ψ v ↔ φ v) (hP : ∀ ρ, P ρ ↔ Q ρ) : Placed rs c qs ψ Q := by
+  obtain rfl : ψ = φ := funext fun v => propext (hφ v)
+  obtain rfl : P = Q := funext fun ρ => propext (hP ρ)
+  exact h
+
+theorem Scoped.Placed.join (k : Connective) {rs : List (Nat × Nat)} {c c' : Nat}
+    {l r : List Quantifier} {φ ψ : (Fin N → ℝ) → Prop} {P Q : (Fin a → ℝ) → Prop}
+    (hrs : ∀ i : Fin a, pos rs i < c) (hc : c' = c + l.length) (hl : Placed rs c l φ P)
+    (hr : Placed rs c' r ψ Q) :
+    Placed rs c (l ++ r) (fun v => k.toProp (φ v) (ψ v)) fun ρ => k.toProp (P ρ) (Q ρ) := by
+  subst hc
+  have hpos : ∀ j : Nat, (∃ i : Fin a, pos rs i = j) → j < c := by
+    rintro j ⟨i, rfl⟩; exact hrs i
+  refine ⟨fun v w hvw => k.congr (hl.1 v w fun j hj => hvw j ?_)
+    (hr.1 v w fun j hj => hvw j ?_), fun v => ?_⟩
+  · simp only [List.length_append]
+    rcases hj with hj | hj
+    · exact Or.inl hj
+    · exact Or.inr (by omega)
+  · simp only [List.length_append]
+    rcases hj with hj | hj
+    · exact Or.inl hj
+    · exact Or.inr (by omega)
+  rw [holds_append, holds_congr l c (fun v => holds_left k r (c + l.length) ψ
+    (fun v j x hj _ => hl.1.setAt (fun h => by
+      rcases h with h | h
+      · have := hpos j h; omega
+      · omega) v x) v)]
+  rw [holds_right k l c φ (fun v j x hj hj' => (holds_frame r (c + l.length) hr.1).setAt
+    (fun h => by
+      rcases h with ⟨h | h, h'⟩
+      · have := hpos j h; omega
+      · exact h' ⟨by omega, by omega⟩) v x) v]
+  exact k.congr (hl.2 v) (hr.2 v)
+
+theorem Prenex.arity_eq (n : Nat) (qs : List Quantifier) : arity n qs = n + qs.length := by
+  induction qs generalizing n with
+  | nil => rfl
+  | cons q qs ih => simp only [arity, ih, List.length_cons]; omega
+
+theorem Prenex.quantify_correct (qs : List Quantifier) (p : QF (arity n qs)) (ρ : Fin n → ℝ)
+    (v : Fin (arity n qs) → ℝ) (hv : ∀ i : Fin n, Scoped.valAt v i = ρ i) :
+    (quantify qs p).toProp ρ ↔ Scoped.holds qs n p.toProp v := by
+  induction qs generalizing n with
+  | nil =>
+    have e : v = ρ := funext fun i => by
+      have h := hv i
+      rw [Scoped.valAt, dite_eq_left (show (i : Nat) < arity n [] from i.isLt)] at h
+      exact h
+    subst e; rfl
+  | cons q qs ih =>
+    rw [quantify, quant_correct]
+    refine q.congr fun x => ih p (append ρ x) (Scoped.setAt v n x) fun i => ?_
+    have hn : n < arity (n + 1) qs := by rw [arity_eq]; omega
+    rcases Nat.lt_or_ge i.val n with hi | hi
+    · have h1 := hv ⟨i, hi⟩
+      have hi' : i.val < arity (n + 1) qs := by omega
+      rw [Scoped.valAt, dite_eq_left (show i.val < arity n (q :: qs) from hi')] at h1
+      rw [Scoped.valAt, dite_eq_left hi']
+      simp only [Scoped.setAt, Nat.ne_of_lt hi, ite_false, append, hi, dite_eq_left]
+      exact h1
+    · have e : i.val = n := by omega
+      simp [Scoped.valAt, Scoped.setAt, append, e, hn]
+
+theorem Scoped.shape_qf (p : Scoped n) : p.shape.qf = p.isQF := by
+  induction p <;> simp_all [shape, Shape.qf, isQF]
+
+theorem Scoped.prefixWith_append (p : Scoped n) (neg : Bool) (acc : List Quantifier) :
+    p.prefixWith neg p.shape acc = p.prefixWith neg p.shape [] ++ acc := by
+  induction p generalizing neg acc with
+  | matrix => rfl
+  | not p ih => exact ih _ _
+  | and p q ihp ihq | or p q ihp ihq =>
+    simp only [prefixWith, shape, Shape.left, Shape.right, shape_qf]; rw [ihp, ihp _ (q.prefixWith neg q.shape []), ihq]; simp
+  | iff p q ihp ihq =>
+    simp only [prefixWith, shape, Shape.left, Shape.right, shape_qf]
+    split
+    · rfl
+    · rw [ihp neg acc, ihq (!neg) (p.prefixWith neg p.shape [] ++ acc),
+        ihq (!neg) (p.prefixWith neg p.shape []),
+        ihq neg (q.prefixWith (!neg) q.shape [] ++ (p.prefixWith neg p.shape [] ++ acc)),
+        ihq neg (q.prefixWith (!neg) q.shape [] ++ p.prefixWith neg p.shape []),
+        ihp (!neg) (q.prefixWith neg q.shape [] ++ (q.prefixWith (!neg) q.shape [] ++ (p.prefixWith neg p.shape [] ++ acc))),
+        ihp (!neg) (q.prefixWith neg q.shape [] ++ (q.prefixWith (!neg) q.shape [] ++ p.prefixWith neg p.shape []))]
+      simp
+  | quant q p ih => simp only [prefixWith, shape, Shape.left]; rw [ih]; rfl
+
+theorem Scoped.prefixWith_isQF {p : Scoped n} (h : p.isQF) (neg : Bool) (acc : List Quantifier) :
+    p.prefixWith neg p.shape acc = acc := by
+  induction p generalizing neg acc with
+  | matrix => rfl
+  | not p ih => exact ih h _ _
+  | and p q ihp ihq | or p q ihp ihq =>
+    simp only [isQF, Bool.and_eq_true] at h
+    simp only [prefixWith, shape, Shape.left, Shape.right, shape_qf]; rw [ihq h.2, ihp h.1]
+  | iff p q ihp ihq =>
+    have h' : (p.isQF && q.isQF) = true := h
+    simp only [prefixWith, shape, Shape.left, Shape.right, shape_qf, h', ↓reduceIte]
+  | quant q p ih => simp [isQF] at h
+
+theorem Scoped.prefixWith_iff (p q : Scoped n) (neg : Bool) (h : (p.isQF && q.isQF) = false) :
+    (p.iff q).prefixWith neg (p.iff q).shape [] = p.prefixWith (!neg) p.shape [] ++
+      (q.prefixWith neg q.shape [] ++ (q.prefixWith (!neg) q.shape [] ++ p.prefixWith neg p.shape [])) := by
+  simp only [prefixWith, shape, Shape.left, Shape.right, shape_qf, h, Bool.false_eq_true, ↓reduceIte]
+  rw [prefixWith_append p (!neg) (q.prefixWith neg q.shape (q.prefixWith (!neg) q.shape (p.prefixWith neg p.shape []))),
+    prefixWith_append q neg (q.prefixWith (!neg) q.shape (p.prefixWith neg p.shape [])),
+    prefixWith_append q (!neg) (p.prefixWith neg p.shape [])]
+
+theorem Scoped.matrixWith_fst (p : Scoped n) (N : Nat) (neg : Bool) (rs : List (Nat × Nat))
+    (c : Nat) : (p.matrixWith N neg p.shape rs c).1 = c + (p.prefixWith neg p.shape []).length := by
+  induction p generalizing neg rs c with
+  | matrix => rfl
+  | not p ih => exact ih _ _ _
+  | and p q ihp ihq | or p q ihp ihq =>
+    simp only [matrixWith, shape, Shape.left, Shape.right, shape_qf, prefixWith]
+    rw [ihq, ihp, prefixWith_append p neg (q.prefixWith neg q.shape [])]; simp; omega
+  | iff p q ihp ihq =>
+    by_cases h : (p.isQF && q.isQF) = true
+    · simp only [matrixWith, shape, Shape.left, Shape.right, shape_qf, h, ↓reduceIte, prefixWith]
+      have h' := (Bool.and_eq_true ..).mp h
+      rw [ihq, ihp, prefixWith_isQF h'.1, prefixWith_isQF h'.2]; rfl
+    · simp only [Bool.not_eq_true] at h
+      rw [prefixWith_iff p q neg h]
+      simp only [matrixWith, shape, Shape.left, Shape.right, shape_qf, h, Bool.false_eq_true, ↓reduceIte]
+      rw [ihp, ihq, ihq, ihp]; simp; omega
+  | quant q p ih => simp only [matrixWith, shape, Shape.left, prefixWith]; rw [ih]; simp; omega
+
+theorem Scoped.offset_place {rs : List (Nat × Nat)} {a c i : Nat} (h : i < a) :
+    offset (place rs a c) i = offset rs i := by
+  unfold place
+  split
+  · rfl
+  · simp [offset, Nat.not_le.mpr h]
+
+theorem Scoped.pos_place (rs : List (Nat × Nat)) {a c : Nat} (h : a ≤ c) : pos (place rs a c) a = c := by
+  unfold pos place
+  split
+  · omega
+  · simp [offset]; omega
+
+theorem Scoped.leaf_correct (N : Nat) (rs : List (Nat × Nat)) (p : QF a) {c : Nat}
+    (hrs : ∀ i : Fin a, pos rs i < c) (hc : c ≤ N) (v : Fin N → ℝ) :
+    (leaf N rs p).toProp v ↔ p.toProp (pull rs v) := by
+  have ha : a ≤ N := by
+    rcases Nat.eq_zero_or_pos a with h | h
+    · omega
+    · have := hrs ⟨a - 1, by omega⟩; simp only [pos] at this; omega
+  unfold leaf
+  by_cases h : a = N ∧ rs = []
+  · rw [dite_eq_left h]
+    obtain ⟨rfl, rfl⟩ := h
+    have e : pull [] v = v := funext fun i => by simp [pull, pos, offset, valAt]
+    rw [e]
+  · rw [dite_eq_right h, dite_eq_left ha, QF.rename_correct]
+    have e : v ∘ coord rs ha = pull rs v := funext fun i => by
+      have hi := hrs i
+      have hlt : pos rs i < N := by omega
+      simp only [Function.comp, coord, pull, valAt]
+      rw [dite_eq_left hlt]
+      exact congrArg v (Fin.ext (Nat.mod_eq_of_lt hlt))
+    rw [e]
+
+theorem Scoped.matrixWith_correct (p : Scoped a) (N : Nat) (neg : Bool)
+    (rs : List (Nat × Nat)) (c : Nat) (hrs : ∀ i : Fin a, pos rs i < c)
+    (hN : c + (p.prefixWith neg p.shape []).length ≤ N) :
+    Placed rs c (p.prefixWith neg p.shape []) (p.matrixWith N neg p.shape rs c).2.toProp
+      fun ρ => if neg then ¬p.toProp ρ else p.toProp ρ := by
+  induction p generalizing neg rs c with
+  | matrix p =>
+    have h := fun v => leaf_correct N rs (p.nnfWith neg) hrs (by simpa [prefixWith] using hN) v
+    refine ⟨fun v w hvw => ?_, fun v => (h v).trans (p.nnfWith_correct neg _)⟩
+    change (leaf N rs (p.nnfWith neg)).toProp v ↔ (leaf N rs (p.nnfWith neg)).toProp w
+    rw [h, h]
+    have e : pull rs v = (pull rs w : Fin _ → ℝ) := funext fun i => by
+      simp only [pull, valAt]
+      split
+      · rename_i hi; exact hvw ⟨_, hi⟩ (Or.inl ⟨i, rfl⟩)
+      · rfl
+    rw [e]
+  | not p ih =>
+    have := ih (!neg) rs c hrs hN
+    refine ⟨this.1, fun v => (this.2 v).trans ?_⟩
+    cases neg <;> simp [toProp]
+  | and p q ihp ihq | or p q ihp ihq =>
+    simp only [prefixWith, shape, Shape.left, Shape.right, shape_qf, matrixWith] at hN ⊢
+    rw [prefixWith_append p neg (q.prefixWith neg q.shape [])] at hN ⊢
+    simp only [List.length_append] at hN
+    have hl := ihp neg rs c hrs (by omega)
+    have hr := ihq neg rs (p.matrixWith N neg p.shape rs c).1
+      (fun i => by have := hrs i; rw [matrixWith_fst]; omega) (by rw [matrixWith_fst]; omega)
+    refine (Placed.join _ hrs (matrixWith_fst p N neg rs c) hl hr).congr
+      (fun v => Connective.apply_correct ..) (fun ρ => ?_)
+    cases neg
+    · simp only [toProp, Connective.toProp, Bool.false_eq_true, ↓reduceIte]
+    · simp only [toProp, Connective.toProp, ↓reduceIte]; tauto
+  | iff p q ihp ihq =>
+    by_cases hqf : (p.isQF && q.isQF) = true
+    · have hp := prefixWith_isQF (Bool.and_eq_true .. |>.mp hqf).1
+      have hq := prefixWith_isQF (Bool.and_eq_true .. |>.mp hqf).2
+      simp only [prefixWith, shape, Shape.left, Shape.right, shape_qf, matrixWith, hqf, ↓reduceIte] at hN ⊢
+      have hl := ihp false rs c hrs (by rw [hp]; simpa using hN)
+      have hr := ihq neg rs (p.matrixWith N false p.shape rs c).1
+        (fun i => by have := hrs i; rw [matrixWith_fst]; omega)
+        (by rw [matrixWith_fst, hp, hq]; simpa using hN)
+      have hc1 : (p.matrixWith N false p.shape rs c).1 = c := by rw [matrixWith_fst, hp]; rfl
+      rw [hp] at hl
+      rw [hc1, hq] at hr
+      rw [hc1]
+      refine ⟨fun v w hvw => iff_congr (hl.1 v w hvw) (hr.1 v w hvw),
+        fun v => (iff_congr (hl.2 v) (hr.2 v)).trans ?_⟩
       cases neg
       · simp only [toProp, Bool.false_eq_true, ↓reduceIte]
       · simp only [toProp, ↓reduceIte]; tauto
-    · have h1 := ihp true ρ
-      have h2 := ihp false ρ
-      simp only [↓reduceIte, Bool.false_eq_true] at h1 h2
-      cases neg <;> simp only [Prenex.join_correct, toProp, Connective.toProp, ihq] <;>
-        simp <;> tauto
-  | quant q p ih =>
-    cases neg <;> cases q <;>
-      simp [toPrenexWith, toProp, Prenex.toProp, Quantifier.toProp, Quantifier.dual, ih]
+    · simp only [Bool.not_eq_true] at hqf
+      rw [prefixWith_iff p q neg hqf] at hN ⊢
+      simp only [matrixWith, shape, Shape.left, Shape.right, shape_qf, hqf, Bool.false_eq_true, ↓reduceIte]
+      simp only [List.length_append] at hN
+      have hA := ihp (!neg) rs c hrs (by omega)
+      have hcA := matrixWith_fst p N (!neg) rs c
+      have hB := ihq neg rs (p.matrixWith N (!neg) p.shape rs c).1
+        (fun i => by have := hrs i; omega) (by omega)
+      have hcB := matrixWith_fst q N neg rs (p.matrixWith N (!neg) p.shape rs c).1
+      have hD := ihq (!neg) rs (q.matrixWith N neg q.shape rs (p.matrixWith N (!neg) p.shape rs c).1).1
+        (fun i => by have := hrs i; omega) (by omega)
+      have hcD := matrixWith_fst q N (!neg) rs
+        (q.matrixWith N neg q.shape rs (p.matrixWith N (!neg) p.shape rs c).1).1
+      have hE := ihp neg rs (q.matrixWith N (!neg) q.shape rs
+        (q.matrixWith N neg q.shape rs (p.matrixWith N (!neg) p.shape rs c).1).1).1
+        (fun i => by have := hrs i; omega) (by omega)
+      have h1 := Placed.join (if neg then .and else .or) hrs hcA hA hB
+      have h2 := Placed.join (if neg then .and else .or)
+        (fun i => by have := hrs i; omega) hcD hD hE
+      have h := Placed.join (if neg then .or else .and) hrs
+        (by rw [hcB, hcA]; simp; omega) h1 h2
+      rw [List.append_assoc] at h
+      refine h.congr (fun v => ?_) (fun ρ => ?_)
+      · simp only [Connective.apply_correct]
+      · cases neg <;> simp [toProp, Connective.toProp] <;> tauto
+  | @quant n q p ih =>
+    have hnc : n ≤ c := by
+      rcases Nat.eq_zero_or_pos n with h | h
+      · omega
+      · have := hrs ⟨n - 1, by omega⟩; simp only [pos] at this; omega
+    have hrs' : ∀ i : Fin (n + 1), pos (place rs n c) i < c + 1 := by
+      intro i
+      rcases Nat.lt_or_ge i.val n with h | h
+      · have := hrs ⟨i, h⟩
+        simp only [pos] at this ⊢
+        rw [offset_place h]; omega
+      · have e : i.val = n := by omega
+        rw [e, pos_place rs hnc]; omega
+    simp only [prefixWith, shape, Shape.left, matrixWith, List.length_cons] at hN ⊢
+    have h := ih neg (place rs n c) (c + 1) hrs' (by omega)
+    refine ⟨h.1.mono fun j hj => ?_, fun v => ?_⟩
+    · rcases hj with ⟨i, rfl⟩ | hj
+      · rcases Nat.lt_or_ge i.val n with hi | hi
+        · refine Or.inl ⟨⟨i, hi⟩, ?_⟩
+          simp only [pos]; rw [offset_place hi]
+        · have e : i.val = n := by omega
+          refine Or.inr ?_
+          rw [e, pos_place rs hnc]; simp
+      · exact Or.inr (by simp only [List.length_cons]; omega)
+    · have hp : ∀ x, (pull (place rs n c) (setAt v c x) : Fin (n + 1) → ℝ) =
+          append (pull rs v) x := by
+        intro x
+        funext i
+        rcases Nat.lt_or_ge i.val n with hi | hi
+        · have hlt := hrs ⟨i, hi⟩
+          have e : pos (place rs n c) i = pos rs i := by simp only [pos]; rw [offset_place hi]
+          simp only [pull, append, hi, dite_true]
+          rw [e, valAt_setAt_ne (by simp only at hlt; omega)]
+        · have e : pos (place rs n c) i = c := by
+            rw [show i.val = n by omega, pos_place rs hnc]
+          simp only [pull, append, show ¬i.val < n by omega, dite_false]
+          rw [e, valAt_setAt_self (by omega)]
+      change (if neg then q.dual else q).toProp (fun x => _) ↔ _
+      rw [Quantifier.congr _ fun x => (h.2 (setAt v c x)).trans (by rw [hp])]
+      cases neg <;> cases q <;> simp [toProp, Quantifier.toProp, Quantifier.dual]
 
 /-- Prenex normalization preserves interpretation for every free valuation. -/
 theorem Scoped.toPrenex_correct (p : Scoped n) (ρ : Fin n → ℝ) :
     p.toPrenex.toProp ρ ↔ p.toProp ρ := by
-  simpa [toPrenex] using p.toPrenexWith_correct false ρ
+  let v : Fin (Prenex.arity n (p.prefixWith false p.shape [])) → ℝ := fun j =>
+    if h : j.val < n then ρ ⟨j, h⟩ else 0
+  have hrs : ∀ i : Fin n, pos [] i < n := fun i => by simp [pos, offset]
+  have h := p.matrixWith_correct (Prenex.arity n (p.prefixWith false p.shape [])) false [] n hrs
+    (by rw [Prenex.arity_eq])
+  rw [toPrenex, Prenex.quantify_correct _ _ ρ v fun i => by
+    have := i.isLt; simp [v, valAt, Prenex.arity_eq]; intro; omega,
+    h.2 v]
+  have e : pull [] v = ρ := funext fun i => by
+    have := i.isLt; simp [pull, pos, offset, valAt, v, Prenex.arity_eq]; intro; omega
+  simp [e]
 
 end Hex.RealFormula
