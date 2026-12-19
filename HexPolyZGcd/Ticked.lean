@@ -36,11 +36,16 @@ These are the ticked forms of the integer-gcd route. The older `ZPoly.squareFree
 reference route instead; callers that want the compiled integer route should use
 `sqfCoreM` and `sqfDecompM`.
 
-Between two ticks there is at most one CRT fold, one candidate reconstruction, one GCDHEU
-evaluation, one elimination step or chunk of one, one row of a schoolbook product, one
-coefficient operation of a subresultant step, or one packed product replay. The single
-passes over the inputs (contents, primitive parts, reductions modulo a prime) and the
-structural route's zero, constant and common-factor reductions also run between two ticks.
+Polling is cooperative: each step between two ticks runs to completion. Between two ticks
+there is at most one CRT fold, one candidate reconstruction, one GCDHEU evaluation, one
+elimination step or chunk of one, one row of a schoolbook product, one coefficient operation
+of a subresultant step, or one packed product replay. Some pure steps also run between two
+ticks: the single passes over the inputs (contents, primitive parts, reductions modulo a
+prime), the structural route's zero, constant and common-factor reductions, Brown's prime
+budget, the rational candidate of `sqfDecomp` below degree eight, and the rational
+contingency of the dispatch. Their cost grows with the input, so a step can still be long on
+pathological sizes (a degree in the millions, a dense monomial factor of high degree, a
+packed replay of billions of bits); these are known limits, not polling points.
 -/
 
 namespace Hex
@@ -248,19 +253,51 @@ private theorem candidateWitnessM_id (f h : ZPoly) :
     cases checkCoprime f h (CoprimeWitness.constant 1 (-1) ((f - h).coeff 0)) <;> rfl
   · simp only [hd, Bool.false_eq_true, ↓reduceIte]
 
+/-- A certificate whose left cofactor is a quotient with a nonzero remainder fails the
+checker. -/
+private theorem checkGcd_remL {f h g cofR : ZPoly} {w : CoprimeWitness} (hg : g ≠ 0)
+    (hr : (DensePoly.divMod f g).2 ≠ 0) :
+    checkGcd f h { gcd := g, cofL := (DensePoly.divMod f g).1, cofR, coprime := w } = false := by
+  cases hk : checkGcd f h { gcd := g, cofL := (DensePoly.divMod f g).1, cofR, coprime := w } with
+  | false => rfl
+  | true =>
+      have hf := (checkGcd_sound hk).1
+      have hd := ZPoly.divMod_eq_mul_of_ne_zero f g (DensePoly.divMod f g).1 hg
+        (by rw [DensePoly.mul_comm_poly]; exact hf.symm)
+      exact absurd (congrArg Prod.snd hd) hr
+
+/-- A certificate whose right cofactor is a quotient with a nonzero remainder fails the
+checker. -/
+private theorem checkGcd_remR {f h g cofL : ZPoly} {w : CoprimeWitness} (hg : g ≠ 0)
+    (hr : (DensePoly.divMod h g).2 ≠ 0) :
+    checkGcd f h { gcd := g, cofL, cofR := (DensePoly.divMod h g).1, coprime := w } = false := by
+  cases hk : checkGcd f h { gcd := g, cofL, cofR := (DensePoly.divMod h g).1, coprime := w } with
+  | false => rfl
+  | true =>
+      have hh := (checkGcd_sound hk).2.1
+      have hd := ZPoly.divMod_eq_mul_of_ne_zero h g (DensePoly.divMod h g).1 hg
+        (by rw [DensePoly.mul_comm_poly]; exact hh.symm)
+      exact absurd (congrArg Prod.snd hd) hr
+
 /-- `checkedCandidate?`, through `DensePoly.divModM`, `candidateWitnessM` and
-`checkGcdM`. -/
+`checkGcdM`. A candidate that leaves a nonzero remainder is rejected before the witness
+search and the product replays, which the checker would reject. -/
 def checkedCandidateM (tick : m Unit) (f h candidate : ZPoly) :
     m (Option GcdCert) := do
   if candidate == 0 then
     return none
-  let cofL := (← DensePoly.divModM tick f candidate).1
-  let cofR := (← DensePoly.divModM tick h candidate).1
-  match ← candidateWitnessM tick cofL cofR with
-  | none => pure none
-  | some witness =>
-      let cert : GcdCert := { gcd := candidate, cofL, cofR, coprime := witness }
-      if ← checkGcdM tick f h cert then pure (some cert) else pure none
+  let qf ← DensePoly.divModM tick f candidate
+  let qh ← DensePoly.divModM tick h candidate
+  if qf.2 ≠ 0 ∨ qh.2 ≠ 0 then
+    pure none
+  else
+    let cofL := qf.1
+    let cofR := qh.1
+    match ← candidateWitnessM tick cofL cofR with
+    | none => pure none
+    | some witness =>
+        let cert : GcdCert := { gcd := candidate, cofL, cofR, coprime := witness }
+        if ← checkGcdM tick f h cert then pure (some cert) else pure none
 
 private theorem checkedCandidateM_id (f h candidate : ZPoly) :
     Id.run (checkedCandidateM (pure ()) f h candidate) = checkedCandidate? f h candidate := by
@@ -268,13 +305,25 @@ private theorem checkedCandidateM_id (f h candidate : ZPoly) :
   by_cases hzero : (candidate == 0) = true
   · simp only [hzero, ↓reduceIte]
     rfl
-  · simp only [hzero, Bool.false_eq_true, ↓reduceIte, Id.run_bind, DensePoly.divModM_id,
-      candidateWitnessM_id]
-    cases candidateWitness (DensePoly.divMod f candidate).1 (DensePoly.divMod h candidate).1 with
-    | none => rfl
-    | some witness =>
-        simp only [Id.run_bind, checkGcdM_id]
-        split <;> simp_all
+  · have hc0 : candidate ≠ 0 := by simpa using hzero
+    simp only [hzero, Bool.false_eq_true, ↓reduceIte, Id.run_bind, DensePoly.divModM_id]
+    by_cases hg : (DensePoly.divMod f candidate).2 ≠ 0 ∨ (DensePoly.divMod h candidate).2 ≠ 0
+    · rw [ite_eq_left hg]
+      cases candidateWitness (DensePoly.divMod f candidate).1 (DensePoly.divMod h candidate).1 with
+      | none => rfl
+      | some witness =>
+          rcases hg with hr | hr
+          · simp only [checkGcd_remL hc0 hr]
+            rfl
+          · simp only [checkGcd_remR hc0 hr]
+            rfl
+    · rw [ite_eq_right hg]
+      simp only [Id.run_bind, candidateWitnessM_id]
+      cases candidateWitness (DensePoly.divMod f candidate).1 (DensePoly.divMod h candidate).1 with
+      | none => rfl
+      | some witness =>
+          simp only [Id.run_bind, checkGcdM_id]
+          split <;> simp_all
 
 /-- `coprimeCert?`, through `modularWitnessGoM` and `checkGcdM`. -/
 def coprimeCertM (tick : m Unit) (f h : ZPoly) : m (Option GcdCert) := do
@@ -302,14 +351,19 @@ def differenceCertM (tick : m Unit) (f h : ZPoly) : m (Option GcdCert) := do
   if min f.size h.size <= difference.size then return none
   let sign : Int := if difference.leadingCoeff < 0 then -1 else 1
   let candidate := normalizePrimitiveSign difference
-  let cofL := (← DensePoly.divModM tick f candidate).1
-  let cofR := cofL - DensePoly.C sign
-  let cert : GcdCert :=
-    { gcd := candidate
-      cofL
-      cofR
-      coprime := .constant 1 (-1) sign }
-  if ← checkGcdM tick f h cert then pure (some cert) else pure none
+  let qf ← DensePoly.divModM tick f candidate
+  -- A nonzero remainder fails the checker; rejecting it here skips its product replays.
+  if qf.2 ≠ 0 ∧ candidate ≠ 0 then
+    pure none
+  else
+    let cofL := qf.1
+    let cofR := cofL - DensePoly.C sign
+    let cert : GcdCert :=
+      { gcd := candidate
+        cofL
+        cofR
+        coprime := .constant 1 (-1) sign }
+    if ← checkGcdM tick f h cert then pure (some cert) else pure none
 
 private theorem differenceCertM_id (f h : ZPoly) :
     Id.run (differenceCertM (pure ()) f h) = differenceCert? f h := by
@@ -318,9 +372,15 @@ private theorem differenceCertM_id (f h : ZPoly) :
   · simp [h0]
   · by_cases h1 : min f.size h.size ≤ (f - h).size
     · simp [h0, h1]
-    · simp only [h0, h1, Bool.false_eq_true, ↓reduceIte, Id.run_bind, DensePoly.divModM_id,
-        checkGcdM_id, pure_bind]
-      split <;> split <;> rfl
+    · simp only [h0, h1, Bool.false_eq_true, ↓reduceIte, Id.run_bind, DensePoly.divModM_id]
+      by_cases hg : (DensePoly.divMod f (normalizePrimitiveSign (f - h))).2 ≠ 0 ∧
+          normalizePrimitiveSign (f - h) ≠ 0
+      · rw [ite_eq_left hg]
+        simp only [checkGcd_remL hg.2 hg.1]
+        rfl
+      · rw [ite_eq_right hg]
+        simp only [Id.run_bind, checkGcdM_id]
+        split <;> rfl
 
 /-- `brownImage?`, with the image gcd through `DensePoly.gcdM`. -/
 def brownImageM (tick : m Unit) (f h : ZPoly) (p : ZMod64.Prime) :
