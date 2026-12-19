@@ -493,7 +493,8 @@ example : ∀ x : ℝ, (x ^ 2 - Real.pi) ^ 2 < 0 := by rcf
 set_option rcf.algebraic.directDepth 0 in
 example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 1 < x ∧ x < 2 := by rcf
 
--- Bounds too wide to sign any bracketing endpoint end in the same diagnostic.
+-- The Fujiwara fallback proposes root intervals, but bounds this wide cannot
+-- certify the atom queries.
 @[irreducible] noncomputable def wide : ℝ := Real.pi
 @[expose] def wideBounds : Bounds := ⟨1, 2 ^ 62, by decide⟩
 @[rcf_constant, expose] def wideRegistration : Registration wide where
@@ -505,7 +506,7 @@ example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 1 < x ∧ x < 2 := by rcf
     · linarith [Real.pi_gt_three]
     · linarith [Real.pi_lt_four]
 
-/-- error: rcf: polynomial root isolation remains unresolved with the current search limits and coefficient bounds -/
+/-- error: rcf: polynomial query production remains unresolved -/
 #guard_msgs in
 example : ∃ x : ℝ, x ^ 2 = wide ∧ 1 < x ∧ x < 2 := by rcf
 
