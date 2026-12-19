@@ -769,7 +769,7 @@ def squareFreeCore (f : ZPoly) : ZPoly :=
 
 section Ticked
 
-variable {m : Type → Type} [Monad m]
+variable {m : Type → Type} [Monad m] [MonadCharge m]
 
 /-- `primitiveSquareFreeDecomposition` in a monad: the rational gcd with the
 derivative and the exact division by it run through `DensePoly.gcdM` and

@@ -162,7 +162,7 @@ def chainWork (prev cur : DensePoly (Poly n)) : Nat :=
 each pseudo-division and `tick` before every coefficient product within it and within
 each row of that product (`DensePoly.positivePseudoDivWith` with `MvPoly.mulM`). The
 sign of a leading coefficient is read by `sign`. -/
-def chainAuxM {m : Type → Type} [Monad m]
+def chainAuxM {m : Type → Type} [Monad m] [MonadCharge m]
     (guard : DensePoly (Poly n) → DensePoly (Poly n) → m Unit) (tick : m Unit)
     (sign : Poly n → m Int) :
     Nat → DensePoly (Poly n) → DensePoly (Poly n) → Array (DensePoly (Poly n)) →
@@ -218,11 +218,13 @@ pseudo-division, the initial one included, and `tick` before every coefficient
 product within one and within each row of that product (`chainAuxM`). The initial
 dividend `f * p.derivative` is formed by `DensePoly.mulWithM` with `MvPoly.mulM`, so it
 ticks the same way before the first guard; `p.derivative` itself, one scalar multiple per
-coefficient and linear in `p`, is computed before the first tick. -/
-def chainM {m : Type → Type} [Monad m]
+coefficient and linear in `p`, is computed before the first tick. The product's limb
+products are charged before it is formed. -/
+def chainM {m : Type → Type} [Monad m] [MonadCharge m]
     (guard : DensePoly (Poly n) → DensePoly (Poly n) → m Unit) (tick : m Unit)
     (sign : Poly n → m Int)
     (p f : DensePoly (Poly n)) : m (SignedRemainderChain (Poly n)) := do
+  MonadCharge.charge (Weigh.weigh f * Weigh.weigh p.derivative)
   let dividend ← DensePoly.mulWithM tick (MvPoly.mulM tick) f p.derivative
   guard dividend p
   let r ← DensePoly.positivePseudoDivWith tick (MvPoly.mulM tick)
@@ -243,7 +245,7 @@ theorem chainM_pure (sign : Poly n → Int) (p f : DensePoly (Poly n)) :
   have hd : DensePoly.mulWithM (m := Id) (pure ()) (MvPoly.mulM (pure ())) f p.derivative =
       pure (f * p.derivative) := by
     rw [mulM_pure]; exact DensePoly.mulWithM_pure f p.derivative
-  simp only [chainM, SignedRemainderChain.build, hd, pure_bind]
+  simp only [chainM, SignedRemainderChain.build, charge_id, hd, pure_bind]
   have hr := divide_pure sign (f * p.derivative) p
   simp only [Id.run] at hr
   simp only [bind, hr]
@@ -254,7 +256,7 @@ theorem chainM_pure (sign : Poly n → Int) (p f : DensePoly (Poly n)) :
 
 /-- `buildResult`, running `guard prev cur` before each pseudo-division of every signed
 remainder chain it builds and `tick` before every coefficient product within one. -/
-def buildResultM {m : Type → Type} [Monad m]
+def buildResultM {m : Type → Type} [Monad m] [MonadCharge m]
     (guard : DensePoly (Poly n) → DensePoly (Poly n) → m Unit)
     (bounds : Fin n → Bounds) (formula : QF (n + 1)) (depth : Nat)
     (refine : (Poly n → Int) → DensePoly (Poly n) → TarskiCertificate (Poly n) (Poly n) Unit →

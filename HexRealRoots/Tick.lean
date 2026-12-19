@@ -35,11 +35,12 @@ last tick. Each ticked driver agrees with its pure form (`fooM_id`).
 -/
 namespace Hex
 
-variable {m : Type → Type} [Monad m]
+variable {m : Type → Type} [Monad m] [MonadCharge m]
 
 namespace ZPoly
 
-/-- `spemAux`, running `tick` before each reduction step. -/
+/-- `spemAux`, running `tick` before each reduction step and charging the step's
+limb products: `r` scaled by the leading coefficient of `g`, and `g` by that of `r`. -/
 @[expose] def spemAuxM (tick : m Unit) (g : ZPoly) :
     (fuel : Nat) → (r : ZPoly) → m {x // x = spemAux g fuel r}
   | 0, r => pure ⟨r, rfl⟩
@@ -47,6 +48,8 @@ namespace ZPoly
       if h₁ : r.isZero then pure ⟨r, by simp [spemAux, h₁]⟩
       else if h₂ : r.natDegree < g.natDegree then pure ⟨r, by simp [spemAux, h₁, h₂]⟩
       else do
+        MonadCharge.charge (Int.weigh g.leadingCoeff * Weigh.weigh r +
+          Int.weigh r.leadingCoeff * Weigh.weigh g)
         tick
         let x ← spemAuxM tick g fuel (spemStep g r)
         pure ⟨x.1, by rw [x.2]; simp [spemAux, h₁, h₂]⟩

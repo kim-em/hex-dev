@@ -36,7 +36,7 @@ take under a second, against minutes for the builder.
 
 namespace Hex.RCF
 
-variable {m : Type → Type} [Monad m]
+variable {m : Type → Type} [Monad m] [MonadCharge m]
 
 private theorem gcdM_pure (p q : DensePoly Rat) :
     DensePoly.gcdM (m := Id) (pure ()) p q = pure (DensePoly.gcd p q) := DensePoly.gcdM_id p q
@@ -98,7 +98,8 @@ theorem squareFreeDecompositionM_id (f : ZPoly) :
       ZPoly.primitiveSquareFreeDecomposition f := by
   rw [squareFreeDecompositionM_pure]; rfl
 
-/-- `buildSpemAux`, running `tick` before each reduction step. -/
+/-- `buildSpemAux`, running `tick` before each reduction step and charging the
+step's limb products: the scaled remainder, `g` and quotient, and the left scale. -/
 private def buildSpemAuxM (tick : m Unit) (g : ZPoly) :
     Nat → SpemWitness → m (Option SpemWitness)
   | 0, state => pure (buildSpemAux g 0 state)
@@ -106,9 +107,12 @@ private def buildSpemAuxM (tick : m Unit) (g : ZPoly) :
       if state.remainder.isZero then pure (some state)
       else if (state.remainder).natDegree < (g).natDegree then pure (some state)
       else do
-        tick
         let cg := DensePoly.leadingCoeff g
         let lr := DensePoly.leadingCoeff state.remainder
+        MonadCharge.charge (Int.weigh cg * (Weigh.weigh state.remainder +
+          Weigh.weigh state.quotient + Int.weigh state.leftScale) +
+          Int.weigh lr * Weigh.weigh g)
+        tick
         let a := if cg < 0 then -cg else cg
         let b := if cg < 0 then -lr else lr
         let k := (state.remainder).natDegree - (g).natDegree
@@ -127,7 +131,7 @@ private theorem buildSpemAuxM_id (g : ZPoly) (fuel : Nat) (state : SpemWitness) 
       · rfl
       · split
         · rfl
-        · simp only [ih, pure_bind]
+        · simp only [ih, charge_id, pure_bind]
 
 /-- `buildReplayAux`, running `tick` before each chain step. -/
 private def buildReplayAuxM (tick : m Unit) (derivScale : Int) :

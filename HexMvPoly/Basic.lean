@@ -9,6 +9,7 @@ module
 public import HexBasic.ListShim
 public import HexMvPoly.Mono
 public import HexMvPoly.Terms
+public import HexPoly.Charge
 
 @[expose] public section
 set_option backward.proofsInPublic true
@@ -45,6 +46,11 @@ variable {n : Nat} {R : Type u} {cmp : Mono n → Mono n → Ordering}
 section Representation
 
 variable [Zero R]
+
+/-- Limbs of a polynomial: the sum over its coefficients, so a product `p * q`
+weighs `weigh p * weigh q`, its limb products over all pairs of terms. -/
+instance instWeigh [Weigh R] : Weigh (MvPoly n R cmp) :=
+  ⟨fun p => p.terms.foldl (fun s t => s + Weigh.weigh t.2) 0⟩
 
 /-- The absent coefficient of a monomial. -/
 @[inline] def coeff? (m : Mono n) (p : MvPoly n R cmp) : Option R :=

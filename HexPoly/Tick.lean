@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexPoly.Euclid.DivGcd
+public import HexPoly.Charge
 import all HexPoly.Euclid.DivGcd
 
 public section
@@ -36,7 +37,7 @@ namespace Hex
 
 namespace DensePoly
 
-variable {R : Type} [Zero R] [DecidableEq R] {m : Type → Type} [Monad m]
+variable {R : Type} [Zero R] [DecidableEq R] [Weigh R] {m : Type → Type} [Monad m] [MonadCharge m]
 
 /-- The number of inner iterations between two ticks within one row of a product, one
 elimination step or one degree scan. -/
@@ -46,6 +47,7 @@ section Chunks
 
 variable {α : Type}
 
+omit [MonadCharge m] in
 /-- `f j n acc` in consecutive chunks of {name}`tickSpan` indices covering the `n` indices from
 `j`, running `tick` between two chunks; the fuel bounds the number of ticks, and the last
 chunk takes whatever remains. -/
@@ -78,6 +80,7 @@ theorem chunksM_id (g : α → Nat → α) (f : Nat → Nat → α → α)
 
 end Chunks
 
+omit [Weigh R] in
 /-- Add `pi * q[j]` into `acc[i + j]` for the `n` indices `j` from `j₀`: part of one row of
 the convolution of `mulImpl`. -/
 def addRow [Add R] [Mul R] (pi : R) (q : DensePoly R) (i : Nat) :
@@ -86,6 +89,7 @@ def addRow [Add R] [Mul R] (pi : R) (q : DensePoly R) (i : Nat) :
   | j, n + 1, acc =>
       addRow pi q i (j + 1) n (acc.set! (i + j) (acc.getD (i + j) (Zero.zero : R) + pi * q.coeff j))
 
+omit [Weigh R] in
 private theorem addRow_eq [Add R] [Mul R] (pi : R) (q : DensePoly R) (i n : Nat) :
     ∀ j acc, addRow pi q i j n acc =
       (List.range' j n).foldl
@@ -101,17 +105,19 @@ private theorem addRow_eq [Add R] [Mul R] (pi : R) (q : DensePoly R) (i n : Nat)
       exact ih _ _
 
 /-- Rows `i` to `i + n - 1` of the convolution of `mulImpl`, running `tick` before each row and
-between chunks of {name}`tickSpan` columns. -/
-def rowsM [Add R] [Mul R] (tick : m Unit) (p q : DensePoly R) :
+between chunks of {name}`tickSpan` columns. Before each row it charges the row's limb products,
+`weigh (p.coeff i)` times `qW`, the limbs of `q`. -/
+def rowsM [Add R] [Mul R] (tick : m Unit) (p q : DensePoly R) (qW : Nat) :
     Nat → Nat → Array R → m (Array R)
   | 0, _, acc => pure acc
   | n + 1, i, acc => do
+      MonadCharge.charge (Weigh.weigh (p.coeff i) * qW)
       tick
       let acc ← chunksM tick (addRow (p.coeff i) q i) q.size 0 q.size acc
-      rowsM tick p q n (i + 1) acc
+      rowsM tick p q qW n (i + 1) acc
 
-private theorem rowsM_id [Add R] [Mul R] (p q : DensePoly R) (n : Nat) :
-    ∀ i acc, Id.run (rowsM (pure ()) p q n i acc) =
+private theorem rowsM_id [Add R] [Mul R] (p q : DensePoly R) (qW n : Nat) :
+    ∀ i acc, Id.run (rowsM (pure ()) p q qW n i acc) =
       (List.range' i n).foldl
         (fun acc i =>
           let pi := p.coeff i
@@ -124,16 +130,18 @@ private theorem rowsM_id [Add R] [Mul R] (p q : DensePoly R) (n : Nat) :
   | zero => intro i acc; rfl
   | succ n ih =>
       intro i acc
-      simp only [rowsM, pure_bind, Id.run_bind]
+      simp only [rowsM, charge_id, pure_bind, Id.run_bind]
       rw [chunksM_id _ _ (fun j n acc => addRow_eq (p.coeff i) q i n j acc), ih, List.range'_succ, List.foldl_cons,
         addRow_eq, List.range_eq_range']
 
 /-- `p * q` by the schoolbook convolution of `mulImpl`, running `tick` before each row, between
-chunks of {name}`tickSpan` columns within a row, and once after the last row. -/
+chunks of {name}`tickSpan` columns within a row, and once after the last row. Before each row
+it charges the row's limb products, `weigh (p.coeff i)` times the limbs of `q`. -/
 @[expose] def mulM [Add R] [Mul R] (tick : m Unit) (p q : DensePoly R) :
     m (DensePoly R) := do
   if p.isZero || q.isZero then pure 0 else
-    let coeffs ← rowsM tick p q p.size 0
+    let qW := q.toArray.foldl (fun s a => s + Weigh.weigh a) 0
+    let coeffs ← rowsM tick p q qW p.size 0
       (Array.replicate (p.size + q.size - 1) (Zero.zero : R))
     tick
     pure (ofCoeffs coeffs)
@@ -149,6 +157,7 @@ theorem mulM_id [Add R] [Mul R] (p q : DensePoly R) :
     rw [rowsM_id]
     simp only [List.range_eq_range']
 
+omit [MonadCharge m] in
 /-- `mulM` with the coefficient products through `mul`: when neither factor is zero it runs
 `tick` before each row and once after the last, and `mul` runs each coefficient product
 of a row, so a caller whose coefficients are polynomials can also poll within each
@@ -171,6 +180,7 @@ product. A zero factor returns `0` without ticking. -/
     tick
     pure (ofCoeffs coeffs)
 
+omit [Weigh R] in
 /-- With the trivial tick and `mul a b = pure (a * b)` in `Id`, `mulWithM` is `p * q`. -/
 theorem mulWithM_pure [Add R] [Mul R] (p q : DensePoly R) :
     Id.run (mulWithM (pure ()) (fun a b => pure (a * b)) p q) = p * q := by
@@ -183,10 +193,15 @@ theorem mulWithM_pure [Add R] [Mul R] (p q : DensePoly R) :
 
 /-- `compose p q` by Horner's rule, running `tick` before each step and once
 after the last. Each step multiplies by `q`, so the work between ticks is one
-product with `q`: linear in the degree for a Taylor shift. -/
+product with `q`: linear in the degree for a Taylor shift. Before each step it
+charges that product's limb products, the limbs of the accumulator times those of `q`. -/
 @[expose] def composeM [Add R] [Mul R] (tick : m Unit) (p q : DensePoly R) :
     m (DensePoly R) := do
-  let r ← p.toArray.foldrM (fun coeff acc => do tick; pure (acc * q + C coeff)) 0
+  let qW := q.toArray.foldl (fun s a => s + Weigh.weigh a) 0
+  let r ← p.toArray.foldrM (fun coeff acc => do
+    MonadCharge.charge (acc.toArray.foldl (fun s a => s + Weigh.weigh a) 0 * qW)
+    tick
+    pure (acc * q + C coeff)) 0
   tick
   pure r
 
@@ -195,9 +210,11 @@ theorem composeM_id [Add R] [Mul R] (p q : DensePoly R) :
   rw [compose_eq_composeImpl]
   rfl
 
+omit [Weigh R] in
 /-- The first `n` entries of `coeffs`. -/
 @[expose] def takeCoeffs (coeffs : Array R) (n : Nat) : Array R := coeffs.extract 0 n
 
+omit [Weigh R] in
 /-- Runtime implementation of {name}`takeCoeffs`: the array itself when no entry goes, popped
 in place when at most half of them go, and copied otherwise. For an array the caller owns,
 the work beyond releasing it is at most the smaller of the kept and the dropped parts; a
@@ -207,6 +224,7 @@ def takeCoeffsImpl (coeffs : Array R) (n : Nat) : Array R :=
   else if coeffs.size - n ≤ n then coeffs.shrink n
   else coeffs.extract 0 n
 
+omit [Weigh R] in
 /-- {name}`takeCoeffsImpl` computes {name}`takeCoeffs`. -/
 @[csimp]
 theorem takeCoeffs_eq_impl : @takeCoeffs = @takeCoeffsImpl := by
@@ -216,6 +234,7 @@ theorem takeCoeffs_eq_impl : @takeCoeffs = @takeCoeffsImpl := by
   · exact Array.extract_eq_self_of_le (by omega)
   · split <;> simp
 
+omit [Weigh R] in
 /-- Keeping only the first `n` coefficients does not change the polynomial when every
 coefficient at or above `n` is zero. -/
 theorem ofCoeffs_takeCoeffs {coeffs : Array R} {n : Nat}
@@ -234,6 +253,7 @@ theorem ofCoeffs_takeCoeffs {coeffs : Array R} {n : Nat}
       simp [Array.getD, hi, hs, hz]
     · simp [Array.getD, hi, hs]
 
+omit [Weigh R] in
 /-- The highest index in `[lo, lo + n)` whose coefficient is nonzero. -/
 def topNonzero (coeffs : Array R) (lo : Nat) : Nat → Option Nat
   | 0 => none
@@ -241,6 +261,7 @@ def topNonzero (coeffs : Array R) (lo : Nat) : Nat → Option Nat
       if coeffs.getD (lo + n) (Zero.zero : R) = (Zero.zero : R) then topNonzero coeffs lo n
       else some (lo + n)
 
+omit [Weigh R] in
 private theorem arrayDegreeAux_add (coeffs : Array R) (lo n : Nat) :
     arrayDegreeAux coeffs (lo + n) = (topNonzero coeffs lo n).or (arrayDegreeAux coeffs lo) := by
   induction n with
@@ -252,6 +273,7 @@ private theorem arrayDegreeAux_add (coeffs : Array R) (lo n : Nat) :
       · exact ih
       · rfl
 
+omit [Weigh R] [MonadCharge m] in
 /-- {name}`arrayDegreeAux` `coeffs ceil`, scanning down in chunks of {name}`tickSpan` indices and
 running `tick` between two chunks; the fuel bounds the number of ticks. -/
 def degreeScanM (tick : m Unit) (coeffs : Array R) : Nat → Nat → m (Option Nat)
@@ -265,6 +287,7 @@ def degreeScanM (tick : m Unit) (coeffs : Array R) : Nat → Nat → m (Option N
             tick
             degreeScanM tick coeffs fuel (ceil - tickSpan)
 
+omit [Weigh R] in
 private theorem degreeScanM_id (coeffs : Array R) (fuel : Nat) :
     ∀ ceil, Id.run (degreeScanM (pure ()) coeffs fuel ceil) = arrayDegreeAux coeffs ceil := by
   induction fuel with
@@ -287,19 +310,21 @@ private theorem degreeScanM_id (coeffs : Array R) (fuel : Nat) :
           rw [hi, Option.none_or, ← ih (ceil - k)]
           rfl
 
+omit [Weigh R] [MonadCharge m] in
 /-- `rem - coeff * xˢʰⁱᶠᵗ * q` as {name}`subtractScaledShiftImpl` computes it, running `tick`
 between chunks of {name}`tickSpan` indices of `q`. -/
 def subDenseM [Sub R] [Mul R] (tick : m Unit) (q : Array R) (shift : Nat) (coeff : R)
     (rem : Array R) : m (Array R) :=
   chunksM tick (subtractScaledShiftImpl q shift coeff) q.size 0 q.size rem
 
-omit [DecidableEq R] in
+omit [DecidableEq R] [Weigh R] in
 private theorem subDenseM_id [Sub R] [Mul R] (q : Array R) (shift : Nat) (coeff : R)
     (rem : Array R) :
     Id.run (subDenseM (pure ()) q shift coeff rem) =
       subtractScaledShiftImpl q shift coeff 0 q.size rem :=
   chunksM_id _ _ (fun j n acc => subtractScaledShiftImpl_eq_foldl q shift coeff n j acc) _ _ _ _
 
+omit [Weigh R] in
 /-- Append to `acc` the indices in `[j, j + n)` at which `q` is nonzero, in increasing order. -/
 def pushSupport (q : Array R) : Nat → Nat → Array Nat → Array Nat
   | _, 0, acc => acc
@@ -307,6 +332,7 @@ def pushSupport (q : Array R) : Nat → Nat → Array Nat → Array Nat
       pushSupport q (j + 1) n
         (if q.getD j (Zero.zero : R) = (Zero.zero : R) then acc else acc.push j)
 
+omit [Weigh R] in
 private theorem pushSupport_eq (q : Array R) (n : Nat) :
     ∀ j acc, pushSupport q j n acc =
       (List.range' j n).foldl
@@ -319,6 +345,7 @@ private theorem pushSupport_eq (q : Array R) (n : Nat) :
       rw [pushSupport, List.range'_succ, List.foldl_cons]
       exact ih _ _
 
+omit [Weigh R] in
 private theorem toList_foldl_push (q : Array R) :
     ∀ (l : List Nat) (acc : Array Nat),
       (l.foldl
@@ -337,12 +364,14 @@ private theorem toList_foldl_push (q : Array R) :
       · rw [decide_eq_true hj]
         simp only [hj, ↓reduceIte, Array.toList_push, List.append_assoc, List.singleton_append]
 
+omit [Weigh R] [MonadCharge m] in
 /-- The indices of the nonzero coefficients of `q`, in increasing order, running `tick`
 between chunks of {name}`tickSpan` indices. The array is allocated with room for every index
 of `q`, so it never grows. -/
 def supportM (tick : m Unit) (q : Array R) : m (Array Nat) :=
   chunksM tick (pushSupport q) q.size 0 q.size (Array.emptyWithCapacity q.size)
 
+omit [Weigh R] in
 private theorem supportM_id (q : Array R) :
     (Id.run (supportM (pure ()) q)).toList =
       (List.range q.size).filter (fun j => decide (q.getD j (Zero.zero : R) ≠ (Zero.zero : R))) := by
@@ -351,6 +380,7 @@ private theorem supportM_id (q : Array R) :
     List.range_eq_range']
   rfl
 
+omit [Weigh R] in
 /-- {name}`subtractScaledShiftStep` at the divisor indices `support[t]` for the `n` positions
 `t` from `t₀`. -/
 def subAt [Sub R] [Mul R] (q : Array R) (shift : Nat) (coeff : R) (support : Array Nat) :
@@ -360,7 +390,7 @@ def subAt [Sub R] [Mul R] (q : Array R) (shift : Nat) (coeff : R) (support : Arr
       subAt q shift coeff support (t + 1) n
         (subtractScaledShiftStep q shift coeff rem (support.getD t 0))
 
-omit [DecidableEq R] in
+omit [DecidableEq R] [Weigh R] in
 private theorem subAt_eq [Sub R] [Mul R] (q : Array R) (shift : Nat) (coeff : R)
     (support : Array Nat) (n : Nat) :
     ∀ t rem, subAt q shift coeff support t n rem =
@@ -373,6 +403,7 @@ private theorem subAt_eq [Sub R] [Mul R] (q : Array R) (shift : Nat) (coeff : R)
       rw [subAt, List.range'_succ, List.foldl_cons]
       exact ih _ _
 
+omit [Weigh R] [MonadCharge m] in
 /-- `rem - coeff * xˢʰⁱᶠᵗ * q` over the divisor indices in `support` only, running `tick`
 between chunks of {name}`tickSpan` of them. -/
 def subSparseM [Sub R] [Mul R] (tick : m Unit) (q : Array R) (support : Array Nat)
@@ -403,7 +434,7 @@ private theorem foldl_filter {β : Type} (g : β → Nat → β) (P : Nat → Bo
       · rw [List.foldl_cons, ih]
         rfl
 
-omit [DecidableEq R] in
+omit [DecidableEq R] [Weigh R] in
 /-- An elimination step at a zero coefficient of the divisor changes nothing. -/
 private theorem subtractScaledShiftStep_zero [Sub R] [Mul R] [SubMulZeroLaw R] (q : Array R)
     (shift : Nat) (coeff : R) (rem : Array R) (j : Nat)
@@ -416,6 +447,7 @@ private theorem subtractScaledShiftStep_zero [Sub R] [Mul R] [SubMulZeroLaw R] (
   · simp [Array.getD, h, Array.setIfInBounds_def]
   · simp [Array.setIfInBounds_eq_of_size_le (Nat.le_of_not_lt h)]
 
+omit [Weigh R] in
 private theorem subSparseM_id [Sub R] [Mul R] [SubMulZeroLaw R] (q : Array R)
     (support : Array Nat)
     (hs : support.toList =
@@ -433,10 +465,16 @@ private theorem subSparseM_id [Sub R] [Mul R] [SubMulZeroLaw R] (q : Array R)
 
 /-- The ceiling-tracking long-division loop, running `tick` before each
 elimination step and within its degree scan, with `sub shift coeff rem` the step's subtraction
-`rem - coeff * xˢʰⁱᶠᵗ * q` ({name}`subDenseM` or {name}`subSparseM`). It also returns a final ceiling: when the remainder is zero at and above
+`rem - coeff * xˢʰⁱᶠᵗ * q` ({name}`subDenseM` or {name}`subSparseM`). It charges each step's
+limb products: `leadW`, the limbs of the divisor's leading coefficient, times the limbs of the
+remainder's top coefficient for the division `scaleLead`, plus the quotient coefficient's limbs
+times `qW`, the limbs of the coefficients `sub` visits, for the elimination. A caller whose
+`scaleLead` does no big-number work passes `leadW = 0`. A step's charge is seen by the next
+tick: the loop's own, within the subtraction, or the caller's after the last step. It also
+returns a final ceiling: when the remainder is zero at and above
 the seed ceiling, it is zero at and above the final one (`divModLoopM_zero_ge`), so the
 remainder is its prefix below it. -/
-def divModLoopM [Sub R] [Mul R] (tick : m Unit) (q : Array R) (qDegree : Nat)
+def divModLoopM [Sub R] [Mul R] (tick : m Unit) (q : Array R) (leadW qW qDegree : Nat)
     (scaleLead : R → R) (sub : Nat → R → Array R → m (Array R)) :
     Nat → Nat → Array R → Array R → m (Array R × Array R × Nat)
   | 0, ceil, quot, rem => pure (quot, rem, ceil)
@@ -449,19 +487,21 @@ def divModLoopM [Sub R] [Mul R] (tick : m Unit) (q : Array R) (qDegree : Nat)
             pure (quot, rem, rd + 1)
           else
             let shift := rd - qDegree
-            let coeff := scaleLead (rem.getD rd (Zero.zero : R))
+            let top := rem.getD rd (Zero.zero : R)
+            let coeff := scaleLead top
             let quot := quot.set! shift coeff
+            MonadCharge.charge (leadW * Weigh.weigh top + Weigh.weigh coeff * qW)
             let rem ← sub shift coeff rem
-            divModLoopM tick q qDegree scaleLead sub fuel
+            divModLoopM tick q leadW qW qDegree scaleLead sub fuel
               (Nat.max (rd + 1) (shift + q.size)) quot rem
 
-private theorem divModLoopM_id [Sub R] [Mul R] (q : Array R) (qDegree : Nat)
+private theorem divModLoopM_id [Sub R] [Mul R] (q : Array R) (leadW qW qDegree : Nat)
     (scaleLead : R → R) (sub : Nat → R → Array R → Id (Array R))
     (hsub : ∀ shift coeff rem,
       Id.run (sub shift coeff rem) = subtractScaledShiftImpl q shift coeff 0 q.size rem)
     (fuel ceil : Nat) (quot rem : Array R) :
-    ((Id.run (divModLoopM (pure ()) q qDegree scaleLead sub fuel ceil quot rem)).1,
-        (Id.run (divModLoopM (pure ()) q qDegree scaleLead sub fuel ceil quot rem)).2.1) =
+    ((Id.run (divModLoopM (pure ()) q leadW qW qDegree scaleLead sub fuel ceil quot rem)).1,
+        (Id.run (divModLoopM (pure ()) q leadW qW qDegree scaleLead sub fuel ceil quot rem)).2.1) =
       divModArrayAuxImplGo q qDegree scaleLead fuel ceil quot rem := by
   induction fuel generalizing ceil quot rem with
   | zero => rfl
@@ -477,15 +517,15 @@ private theorem divModLoopM_id [Sub R] [Mul R] (q : Array R) (qDegree : Nat)
 
 /-- Every remainder coefficient at or above the final ceiling of {name}`divModLoopM` is zero,
 provided every coefficient at or above the seed ceiling is. -/
-private theorem divModLoopM_zero_ge [Sub R] [Mul R] (q : Array R) (qDegree : Nat)
+private theorem divModLoopM_zero_ge [Sub R] [Mul R] (q : Array R) (leadW qW qDegree : Nat)
     (scaleLead : R → R) (sub : Nat → R → Array R → Id (Array R))
     (hsub : ∀ shift coeff rem,
       Id.run (sub shift coeff rem) = subtractScaledShiftImpl q shift coeff 0 q.size rem)
     (fuel : Nat) :
     ∀ (ceil : Nat) (quot rem : Array R),
       (∀ i, ceil ≤ i → rem.getD i (Zero.zero : R) = (Zero.zero : R)) →
-      ∀ i, (Id.run (divModLoopM (pure ()) q qDegree scaleLead sub fuel ceil quot rem)).2.2 ≤ i →
-        (Id.run (divModLoopM (pure ()) q qDegree scaleLead sub fuel ceil quot rem)).2.1.getD i
+      ∀ i, (Id.run (divModLoopM (pure ()) q leadW qW qDegree scaleLead sub fuel ceil quot rem)).2.2 ≤ i →
+        (Id.run (divModLoopM (pure ()) q leadW qW qDegree scaleLead sub fuel ceil quot rem)).2.1.getD i
           (Zero.zero : R) = (Zero.zero : R) := by
   induction fuel with
   | zero => intro ceil quot rem hzero; exact hzero
@@ -518,7 +558,7 @@ private theorem divModLoopM_zero_ge [Sub R] [Mul R] (q : Array R) (qDegree : Nat
               (scaleLead (rem.getD rd (Zero.zero : R))) i (by intro j hj; omega)]
             exact arrayDegree?_some_above_eq_zero hd (by omega)
 
-omit [DecidableEq R] in
+omit [DecidableEq R] [Weigh R] in
 /-- Every coefficient of an array at or above its size is zero. -/
 private theorem getD_size_le (a : Array R) :
     ∀ i, a.size ≤ i → a.getD i (Zero.zero : R) = (Zero.zero : R) := by
@@ -530,23 +570,23 @@ private theorem getD_size_le (a : Array R) :
 `divModM`, is {name}`divMod` for any subtraction that agrees with
 {name}`subtractScaledShiftImpl`. -/
 private theorem divMod_of_loop [One R] [Add R] [Sub R] [Mul R] [Div R] (p q : DensePoly R)
-    (hlt : ¬p.natDegree < q.natDegree) (hq : ¬q.isZero = true)
+    (hlt : ¬p.natDegree < q.natDegree) (hq : ¬q.isZero = true) (leadW qW : Nat)
     (sub : Nat → R → Array R → Id (Array R))
     (hsub : ∀ shift coeff rem,
       Id.run (sub shift coeff rem) = subtractScaledShiftImpl q.toArray shift coeff 0 q.size rem) :
     (fun qr : Array R × Array R × Nat => (ofCoeffs qr.1, ofCoeffs (takeCoeffs qr.2.1 qr.2.2)))
-        (Id.run (divModLoopM (pure ()) q.toArray (q.size - 1) (fun coeff => coeff / q.leadingCoeff)
+        (Id.run (divModLoopM (pure ()) q.toArray leadW qW (q.size - 1) (fun coeff => coeff / q.leadingCoeff)
           sub p.size p.size (Array.replicate (p.size - (q.size - 1)) (Zero.zero : R))
           p.toArray)) = divMod p q := by
   unfold divMod divModArray
   simp only [hlt, hq, ↓reduceIte, Bool.false_eq_true]
   rw [divModArrayAux_eq_impl]
-  have h := divModLoopM_id q.toArray (q.size - 1) (fun coeff => coeff / q.leadingCoeff) sub hsub
+  have h := divModLoopM_id q.toArray leadW qW (q.size - 1) (fun coeff => coeff / q.leadingCoeff) sub hsub
     p.size p.size (Array.replicate (p.size - (q.size - 1)) (Zero.zero : R)) p.toArray
-  have hz := divModLoopM_zero_ge q.toArray (q.size - 1) (fun coeff => coeff / q.leadingCoeff)
+  have hz := divModLoopM_zero_ge q.toArray leadW qW (q.size - 1) (fun coeff => coeff / q.leadingCoeff)
     sub hsub p.size p.size (Array.replicate (p.size - (q.size - 1)) (Zero.zero : R)) p.toArray
     (getD_size_le p.toArray)
-  generalize Id.run (divModLoopM (pure ()) q.toArray (q.size - 1)
+  generalize Id.run (divModLoopM (pure ()) q.toArray leadW qW (q.size - 1)
     (fun coeff => coeff / q.leadingCoeff) sub p.size p.size
     (Array.replicate (p.size - (q.size - 1)) (Zero.zero : R)) p.toArray) = r at h hz ⊢
   rw [ofCoeffs_takeCoeffs hz]
@@ -567,8 +607,9 @@ scanned again. -/
     let qLead := q.leadingCoeff
     let qDegree := q.size - 1
     let quot := Array.replicate (p.size - qDegree) (Zero.zero : R)
-    let qr ← divModLoopM tick q.toArray qDegree (fun coeff => coeff / qLead)
-      (subDenseM tick q.toArray) p.size p.size quot p.toArray
+    let qW := q.toArray.foldl (fun s a => s + Weigh.weigh a) 0
+    let qr ← divModLoopM tick q.toArray (Weigh.weigh qLead) qW qDegree
+      (fun coeff => coeff / qLead) (subDenseM tick q.toArray) p.size p.size quot p.toArray
     pure (ofCoeffs qr.1, ofCoeffs (takeCoeffs qr.2.1 qr.2.2))
 
 theorem divModM_id [One R] [Add R] [Sub R] [Mul R] [Div R] (p q : DensePoly R) :
@@ -581,7 +622,7 @@ theorem divModM_id [One R] [Add R] [Sub R] [Mul R] [Div R] (p q : DensePoly R) :
     · unfold divMod divModArray
       simp [hlt, hq]
     · simp only [hlt, hq, ↓reduceIte, Bool.false_eq_true]
-      exact divMod_of_loop p q hlt hq _ (subDenseM_id q.toArray)
+      exact divMod_of_loop p q hlt hq _ _ _ (subDenseM_id q.toArray)
 
 /-- {name}`divModM` with the elimination steps subtracting at the nonzero coefficients of the
 divisor only, when fewer than half of its coefficients are nonzero; finding them is one more
@@ -597,11 +638,14 @@ coefficients is then `k` subtractions. -/
     let support ← supportM tick q.toArray
     let sub := if 2 * support.size < q.size then subSparseM tick q.toArray support
       else subDenseM tick q.toArray
+    let qW := if 2 * support.size < q.size then
+        support.foldl (fun s j => s + Weigh.weigh (q.toArray.getD j (Zero.zero : R))) 0
+      else q.toArray.foldl (fun s a => s + Weigh.weigh a) 0
     let qLead := q.leadingCoeff
     let qDegree := q.size - 1
     let quot := Array.replicate (p.size - qDegree) (Zero.zero : R)
-    let qr ← divModLoopM tick q.toArray qDegree (fun coeff => coeff / qLead) sub p.size p.size
-      quot p.toArray
+    let qr ← divModLoopM tick q.toArray (Weigh.weigh qLead) qW qDegree
+      (fun coeff => coeff / qLead) sub p.size p.size quot p.toArray
     pure (ofCoeffs qr.1, ofCoeffs (takeCoeffs qr.2.1 qr.2.2))
 
 theorem divModSparseM_id [One R] [Add R] [Sub R] [Mul R] [Div R] [SubMulZeroLaw R]
@@ -614,7 +658,7 @@ theorem divModSparseM_id [One R] [Add R] [Sub R] [Mul R] [Div R] [SubMulZeroLaw 
     · unfold divMod divModArray
       simp [hlt, hq]
     · simp only [hlt, hq, ↓reduceIte, Bool.false_eq_true]
-      refine divMod_of_loop p q hlt hq _ ?_
+      refine divMod_of_loop p q hlt hq _ _ _ ?_
       intro shift coeff rem
       split
       · exact subSparseM_id q.toArray _ (supportM_id q.toArray) shift coeff rem
@@ -623,7 +667,7 @@ theorem divModSparseM_id [One R] [Add R] [Sub R] [Mul R] [Div R] [SubMulZeroLaw 
 /-- The remainder-only long-division loop, running `tick` before each elimination step and
 within its degree scan and subtraction `sub`, returning the remainder with its final ceiling
 as `divModLoopM` does. -/
-def modLoopM [Sub R] [Mul R] (tick : m Unit) (q : Array R) (qDegree : Nat)
+def modLoopM [Sub R] [Mul R] (tick : m Unit) (q : Array R) (leadW qW qDegree : Nat)
     (scaleLead : R → R) (sub : Nat → R → Array R → m (Array R)) :
     Nat → Nat → Array R → m (Array R × Nat)
   | 0, ceil, rem => pure (rem, ceil)
@@ -636,17 +680,19 @@ def modLoopM [Sub R] [Mul R] (tick : m Unit) (q : Array R) (qDegree : Nat)
             pure (rem, rd + 1)
           else
             let shift := rd - qDegree
-            let coeff := scaleLead (rem.getD rd (Zero.zero : R))
+            let top := rem.getD rd (Zero.zero : R)
+            let coeff := scaleLead top
+            MonadCharge.charge (leadW * Weigh.weigh top + Weigh.weigh coeff * qW)
             let rem ← sub shift coeff rem
-            modLoopM tick q qDegree scaleLead sub fuel (Nat.max (rd + 1) (shift + q.size)) rem
+            modLoopM tick q leadW qW qDegree scaleLead sub fuel (Nat.max (rd + 1) (shift + q.size)) rem
 
 /-- At `Id`, {name}`modLoopM` is the remainder and ceiling of {name}`divModLoopM`, whatever
 the quotient seed. -/
-private theorem modLoopM_eq [Sub R] [Mul R] (q : Array R) (qDegree : Nat)
+private theorem modLoopM_eq [Sub R] [Mul R] (q : Array R) (leadW qW qDegree : Nat)
     (scaleLead : R → R) (sub : Nat → R → Array R → Id (Array R)) (fuel ceil : Nat)
     (quot rem : Array R) :
-    Id.run (modLoopM (pure ()) q qDegree scaleLead sub fuel ceil rem) =
-      (Id.run (divModLoopM (pure ()) q qDegree scaleLead sub fuel ceil quot rem)).2 := by
+    Id.run (modLoopM (pure ()) q leadW qW qDegree scaleLead sub fuel ceil rem) =
+      (Id.run (divModLoopM (pure ()) q leadW qW qDegree scaleLead sub fuel ceil quot rem)).2 := by
   induction fuel generalizing ceil quot rem with
   | zero => rfl
   | succ fuel ih =>
@@ -661,20 +707,20 @@ private theorem modLoopM_eq [Sub R] [Mul R] (q : Array R) (qDegree : Nat)
 
 /-- The prefix of {name}`modLoopM`'s remainder below its final ceiling, seeded at the
 dividend's size, is the remainder of the pure remainder-only loop. -/
-private theorem ofCoeffs_modLoopM [Sub R] [Mul R] (q : Array R) (qDegree : Nat)
+private theorem ofCoeffs_modLoopM [Sub R] [Mul R] (q : Array R) (leadW qW qDegree : Nat)
     (scaleLead : R → R) (sub : Nat → R → Array R → Id (Array R))
     (hsub : ∀ shift coeff rem,
       Id.run (sub shift coeff rem) = subtractScaledShiftImpl q shift coeff 0 q.size rem)
     (fuel : Nat) (rem : Array R) :
     ofCoeffs (takeCoeffs
-        (Id.run (modLoopM (pure ()) q qDegree scaleLead sub fuel rem.size rem)).1
-        (Id.run (modLoopM (pure ()) q qDegree scaleLead sub fuel rem.size rem)).2) =
+        (Id.run (modLoopM (pure ()) q leadW qW qDegree scaleLead sub fuel rem.size rem)).1
+        (Id.run (modLoopM (pure ()) q leadW qW qDegree scaleLead sub fuel rem.size rem)).2) =
       ofCoeffs (modArrayAuxImplGo q qDegree scaleLead fuel rem.size rem) := by
-  rw [modLoopM_eq q qDegree scaleLead sub fuel rem.size #[] rem,
-    ofCoeffs_takeCoeffs (divModLoopM_zero_ge q qDegree scaleLead sub hsub fuel rem.size #[] rem
+  rw [modLoopM_eq q leadW qW qDegree scaleLead sub fuel rem.size #[] rem,
+    ofCoeffs_takeCoeffs (divModLoopM_zero_ge q leadW qW qDegree scaleLead sub hsub fuel rem.size #[] rem
       (getD_size_le rem)),
     modArrayAuxImplGo_eq_divModArrayAuxImplGo_snd q qDegree scaleLead fuel rem.size #[] rem,
-    ← divModLoopM_id q qDegree scaleLead sub hsub]
+    ← divModLoopM_id q leadW qW qDegree scaleLead sub hsub]
 
 /-- `p % q` without the quotient, running `tick` before each elimination step and between
 chunks of {name}`tickSpan` indices within it; the remainder is the prefix below the loop's
@@ -687,7 +733,8 @@ final ceiling, as in `divModM`. -/
     pure p
   else do
     let qLead := q.leadingCoeff
-    let r ← modLoopM tick q.toArray (q.size - 1) (fun coeff => coeff / qLead)
+    let qW := q.toArray.foldl (fun s a => s + Weigh.weigh a) 0
+    let r ← modLoopM tick q.toArray (Weigh.weigh qLead) qW (q.size - 1) (fun coeff => coeff / qLead)
       (subDenseM tick q.toArray) p.size p.size p.toArray
     pure (ofCoeffs (takeCoeffs r.1 r.2))
 
@@ -700,18 +747,20 @@ theorem modM_id [One R] [Add R] [Sub R] [Mul R] [Div R] (p q : DensePoly R) :
   · by_cases hq : q.isZero
     · simp [hlt, hq]
     · simp only [hlt, hq, ↓reduceIte, Bool.false_eq_true]
-      exact ofCoeffs_modLoopM q.toArray (q.size - 1) (fun coeff => coeff / q.leadingCoeff)
+      exact ofCoeffs_modLoopM q.toArray _ _ (q.size - 1) (fun coeff => coeff / q.leadingCoeff)
         _ (subDenseM_id q.toArray) p.size p.toArray
 
 /-- `modByMonic p q hq` without the quotient, running `tick` before each elimination step
-and between chunks of {name}`tickSpan` indices within it; the remainder is the prefix below
-the loop's final ceiling. -/
+and between chunks of {name}`tickSpan` indices within it, and charging its elimination products
+(the quotient coefficient is the remainder's top coefficient, so there is no division to
+charge); the remainder is the prefix below the loop's final ceiling. -/
 @[expose] def modByMonicM [One R] [Add R] [Sub R] [Mul R] (tick : m Unit)
     (p q : DensePoly R) (_hq : Monic q) : m (DensePoly R) :=
   if q.isZero then
     pure p
   else do
-    let r ← modLoopM tick q.toArray (q.size - 1) id (subDenseM tick q.toArray) p.size p.size
+    let qW := q.toArray.foldl (fun s a => s + Weigh.weigh a) 0
+    let r ← modLoopM tick q.toArray 0 qW (q.size - 1) id (subDenseM tick q.toArray) p.size p.size
       p.toArray
     pure (ofCoeffs (takeCoeffs r.1 r.2))
 
@@ -724,7 +773,8 @@ theorem modByMonicM_id [One R] [Add R] [Sub R] [Mul R] (p q : DensePoly R)
   by_cases hz : q.isZero
   · simp [hz]
   · simp only [hz, Bool.false_eq_true, ↓reduceIte]
-    exact ofCoeffs_modLoopM q.toArray (q.size - 1) id _ (subDenseM_id q.toArray) p.size p.toArray
+    exact ofCoeffs_modLoopM q.toArray _ _ (q.size - 1) id _ (subDenseM_id q.toArray) p.size
+      p.toArray
 
 /-- The Euclidean gcd loop, running `tick` before each step, including the
 step that finds a zero remainder, and in each division. -/
