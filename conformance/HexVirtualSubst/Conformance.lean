@@ -1806,6 +1806,12 @@ private def pair : Formula := .and (.atom [([1], 1)] .gt) (.atom [([1], -1)] .gt
 #guard match psNew 2 [.atom x0 .ge, .atom x0 .le, .atom (ListPoly.mul x0 x1) .gt] 2 true with
   | (.ok (.branch .., _), _) => true
   | _ => false
+-- Strict atoms inside biconditionals: the case `¬p ∧ ¬q` of `x₀ < 0 ↔ ⊥` and `x₀ > 0 ↔ ⊥`
+-- leaves the degenerate pair `x₀ ≥ 0`, `x₀ ≤ 0`, so `Psatz.produce` needs a degeneracy split.
+private def iffPair : List Formula :=
+  [.iff (.atom x0 .lt) .ff, .iff (.atom x0 .gt) .ff, .atom (ListPoly.mul x0 x1) .gt]
+#guard (Psatz.produce 2 iffPair).toOption.isSome
+#guard Psatz.produce 2 iffPair { splits := 0 } matches .error (.splits 0)
 -- The tags agree with the list scans, on lists long enough to be tagged.
 private def tagCases : List (List Formula) :=
   [[], [neq 1], [neq 2], [neq 1, neq 2, .tt, neq 2], [neq 2, neq 2, neq 2],
@@ -1839,6 +1845,8 @@ private def cappedRefutes (cs : List Formula) (work : Nat) : Bool :=
 private def iffFirst : List Formula := .iff .tt .ff :: List.replicate 40 (.or .tt .tt)
 #guard (produceRefute {} 0 iffFirst 3).isSome
 #guard cappedRefutes iffFirst 3
+#guard (produceRefute {} 0 iffFirst 2).isNone
+#guard !cappedRefutes iffFirst 2
 -- `(⊤ ∨ H) ↔ (⊥ ∨ ⊥)`, `H` the conjunction of 40 disjunctions `⊤ ∨ ⊤`: the case
 -- `¬p ∧ ¬q` closes on `⊥`, and the case `q ∧ p` splits `⊥ ∨ ⊥`, whose two cases close at once,
 -- before `⊤ ∨ H`.

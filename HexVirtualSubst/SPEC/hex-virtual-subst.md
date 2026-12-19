@@ -505,7 +505,8 @@ not solved again exactly: the low rungs are mostly infeasible, and exact solves
 of them would spend the time that the rung with the certificate needs.
 
 When the search fails and some conjunct has a non-strict linear atom (also
-under a disjunction), a second search, with at most eight splits, makes
+under a disjunction), or a linear atom of either kind under a biconditional,
+whose case `¬p ∧ ¬q` makes a strict atom non-strict, a second search, with at most eight splits, makes
 degeneracy case splits. A certificate may need a non-strict factor to be strict, as the bilinear interpolation
 `(b-a)(d-c)(x-uv) + …` bounding `uv` on a box needs `a < b` and `c < d`. In
 this search, every non-strict linear factor counts as strict in the
@@ -561,9 +562,9 @@ of `Psatz.Options`, with these defaults:
   uninterruptible-evaluation guard.
 - `centered = 4`: the conjuncts have more variables, so the centered squares
   are left out.
-- `exactSize = 60000`: the last rung's floating-point vertex did not
-  reconstruct, and its tableau has more entries, so it is not solved again
-  exactly.
+- `exactSize = 60000`: the last rung's floating-point simplex was unsure or
+  its vertex did not reconstruct, and its tableau has more entries, so it is not
+  solved again exactly.
 - `splits = 8`: a branch with a non-strict linear conjunct ran its whole ladder
   when the degeneracy splits had run out.
 
