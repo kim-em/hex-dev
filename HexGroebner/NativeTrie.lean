@@ -126,9 +126,11 @@ def lookupFromPortable (view : @& View) (width : UInt8) (count monomial : UInt64
     out := { out with work := out.work+1 }
     let bound := word view.nodes (6*node+4)
     if out.reducer.isSome && bound != 0 && bound ≥ bestPriority then continue
-    let top := if word view.nodes (6*node+3) != 0 then word view.nodes (6*node+3)
-      else word view.nodes (6*node+5)
-    if out.reducer.isSome && since != 0 && top != 0 && top ≤ since.toNat then continue
+    -- The largest key at or below `node`: a leaf's own key, else the branch word.
+    let key := word view.nodes (6*node+3)
+    let newest := word view.nodes (6*node+5)
+    if out.reducer.isSome && since != 0 && (key != 0 && key ≤ since.toNat ||
+        key == 0 && newest != 0 && newest ≤ since.toNat) then continue
     let depth := word view.nodes (6*node)
     if depth == view.arity then
       let key := word view.nodes (6*node+3)

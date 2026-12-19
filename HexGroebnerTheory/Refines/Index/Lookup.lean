@@ -140,11 +140,13 @@ theorem lookupFrom_post {v : Native.Trie.View} {T T' : MonomialTable} {n m : Nat
       Native.Trie.word v.nodes (6 * a + 5) = lead basis r)
     (harity : v.arity = n) (hT : Coherent T n) (hT' : Coherent T' n) (hext : Extends T T')
     (hL : Leads T basis) (hm : m < T'.count) {width : UInt8} {count monomial : UInt64}
-    {arena metadata : ByteArray} (remaining seed priority : UInt64) (hw : width.toNat = T'.width.bytes)
+    {arena metadata : ByteArray} (remaining seed priority since : UInt64)
+    (hw : width.toNat = T'.width.bytes)
     (hmo : monomial.toNat = m) (ha : arena = T'.exponents) (hmd : metadata = T'.metadata)
     (hseed : seed ≠ 0 → Answer T' n basis m (some (seed.toNat - 1))) :
     LookupPost T' n basis m
-      (Native.Trie.lookupFromPortable v width count monomial arena metadata remaining seed priority) := by
+      (Native.Trie.lookupFromPortable v width count monomial arena metadata remaining seed priority
+        since) := by
   unfold Native.Trie.lookupFromPortable
   dsimp only
   refine post_ite (P := LookupPost T' n basis m) (fun _ => ?_) (fun hok => ?_)
@@ -176,6 +178,10 @@ theorem lookupFrom_post {v : Native.Trie.View} {T T' : MonomialTable} {n m : Nat
     refine step_ite (fun h4 => ?_) (fun h4 => ?_)
     · have hsome : out.reducer.isSome := by
         simp only [Bool.and_eq_true] at h4; exact h4.1.1
+      exact ⟨rfl, hI.skip hs hne hsome⟩
+    refine step_ite (fun h4' => ?_) (fun _ => ?_)
+    · have hsome : out.reducer.isSome := by
+        simp only [Bool.and_eq_true] at h4'; exact h4'.1.1
       exact ⟨rfl, hI.skip hs hne hsome⟩
     refine step_ite (fun h5 => ?_) (fun h5 => ?_)
     · have hd : n ≤ (Graph.ofView v).depth P.back! := by
@@ -254,7 +260,7 @@ theorem lookup_post {v : Native.Trie.View} {T T' : MonomialTable} {n m : Nat}
     (hmo : monomial.toNat = m) (ha : arena = T'.exponents) (hmd : metadata = T'.metadata) :
     LookupPost T' n basis m
       (Native.Trie.lookupPortable v width count monomial arena metadata remaining) :=
-  lookupFrom_post hs hlead harity hT hT' hext hL hm remaining 0 0 hw hmo ha hmd (fun h => absurd rfl h)
+  lookupFrom_post hs hlead harity hT hT' hext hL hm remaining 0 0 0 hw hmo ha hmd (fun h => absurd rfl h)
 
 /-- The native trie lookup, called as `ReducerIndex.find` calls it, returns a
 correct answer whenever its status is neither `3` (declined) nor `2`
@@ -287,17 +293,17 @@ theorem lookupFrom_answer {v : Native.Trie.View} {T T' : MonomialTable} {n m : N
     (hlead : ∀ a < (Graph.ofView v).size, ∀ r, (Graph.ofView v).reducer a = some r →
       Native.Trie.word v.nodes (6 * a + 5) = lead basis r)
     (harity : v.arity = n) (hT : Coherent T n) (hT' : Coherent T' n) (hext : Extends T T')
-    (hL : Leads T basis) (hm : m < T'.count) (remaining seed priority : UInt64)
+    (hL : Leads T basis) (hm : m < T'.count) (remaining seed priority since : UInt64)
     (hseed : seed ≠ 0 → Answer T' n basis m (some (seed.toNat - 1)))
     (h3 : ((Native.Trie.lookupFrom v T'.width.bytes.toUInt8 T'.count.toUInt64 m.toUInt64
-      T'.exponents T'.metadata remaining seed priority).status == 3) = false)
+      T'.exponents T'.metadata remaining seed priority since).status == 3) = false)
     (h2 : ((Native.Trie.lookupFrom v T'.width.bytes.toUInt8 T'.count.toUInt64 m.toUInt64
-      T'.exponents T'.metadata remaining seed priority).status == 2) = false) :
+      T'.exponents T'.metadata remaining seed priority since).status == 2) = false) :
     Answer T' n basis m (Native.Trie.lookupFrom v T'.width.bytes.toUInt8 T'.count.toUInt64
-      m.toUInt64 T'.exponents T'.metadata remaining seed priority).reducer := by
+      m.toUInt64 T'.exponents T'.metadata remaining seed priority since).reducer := by
   have hm' : m.toUInt64.toNat = m :=
     UInt64.toNat_ofNat_of_lt' (Nat.lt_of_lt_of_le hm (Nat.le_trans hT'.count (by norm_num)))
-  exact lookupFrom_post hs hlead harity hT hT' hext hL hm remaining seed priority
+  exact lookupFrom_post hs hlead harity hT hT' hext hL hm remaining seed priority since
     (toNat_bytes_toUInt8 _) hm' rfl rfl hseed
     (fun h => by simp [Native.Trie.lookupFrom, h] at h2) (fun h => by simp [Native.Trie.lookupFrom, h] at h3)
 
