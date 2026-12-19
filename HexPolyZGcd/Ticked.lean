@@ -5,6 +5,8 @@ Authors: Kim Morrison
 -/
 module
 
+public meta import HexPoly.Tick
+public meta import HexPolyZGcd.SquareFree
 public import HexPoly.Tick
 public import HexPolyZGcd.SquareFree
 import all HexPolyZGcd.Cert
@@ -55,8 +57,43 @@ def coprimeWeight (f h : ZPoly) : CoprimeWitness → Nat
   | .constant u v _ => limbs u * limbs f + limbs v * limbs h
   | .modular _ _ _ => 0
 
+/-- `checkCoprime`, with a modular witness's two image products through `DensePoly.mulM`
+and a constant witness's Bézout replay charged. -/
+@[expose] def checkCoprimeM (tick : m Unit) (f h : ZPoly) : CoprimeWitness → m Bool
+  | .constant u v k => do
+      tick
+      MonadCharge.charge (coprimeWeight f h (.constant u v k))
+      pure (decide (k ≠ 0) && (u * f + v * h == DensePoly.C k))
+  | .modular p alpha beta =>
+      letI : ZMod64.Bounds p.m := p.bounds
+      letI : ZMod64.PrimeModulus p.m := ZMod64.primeModulusOfPrime p.prime
+      let fp := reduceModP p.m f
+      let hp := reduceModP p.m h
+      if decide (fp.size = f.size) && decide (hp.size = h.size) then do
+        let a ← DensePoly.mulM tick alpha fp
+        let b ← DensePoly.mulM tick beta hp
+        pure (a + b == 1)
+      else pure false
+
+theorem checkCoprimeM_id (f h : ZPoly) (w : CoprimeWitness) :
+    Id.run (checkCoprimeM (pure ()) f h w) = checkCoprime f h w := by
+  cases w with
+  | constant u v k => rfl
+  | modular p alpha beta =>
+      unfold checkCoprimeM checkCoprime
+      dsimp only
+      split
+      · next hs =>
+        simp only [Id.run_bind, DensePoly.mulM_id]
+        rw [hs]
+        rfl
+      · next hs =>
+        simp only [Bool.not_eq_true] at hs
+        rw [hs]
+        rfl
+
 /-- `checkGcd`, with `tick` and a charge before each of its two packed product replays and
-before the remaining checks. -/
+through `checkCoprimeM`. -/
 @[expose] def checkGcdM (tick : m Unit) (f h : ZPoly) (c : GcdCert) : m Bool := do
   tick
   MonadCharge.charge (limbs c.gcd * limbs c.cofL)
@@ -64,18 +101,59 @@ before the remaining checks. -/
     tick
     MonadCharge.charge (limbs c.gcd * limbs c.cofR)
     if mulEqPacked c.gcd c.cofR h then
-      tick
-      MonadCharge.charge (coprimeWeight c.cofL c.cofR c.coprime)
-      pure (NormalizedGcd c.gcd &&
-        decide (Int.gcd (content c.cofL) (content c.cofR) = 1) &&
-        checkCoprime c.cofL c.cofR c.coprime)
+      if NormalizedGcd c.gcd && decide (Int.gcd (content c.cofL) (content c.cofR) = 1) then
+        checkCoprimeM tick c.cofL c.cofR c.coprime
+      else pure false
     else pure false
   else pure false
 
 theorem checkGcdM_id (f h : ZPoly) (c : GcdCert) :
     Id.run (checkGcdM (pure ()) f h c) = checkGcd f h c := by
   unfold checkGcdM checkGcd
-  cases mulEqPacked c.gcd c.cofL f <;> cases mulEqPacked c.gcd c.cofR h <;> rfl
+  cases mulEqPacked c.gcd c.cofL f <;> cases mulEqPacked c.gcd c.cofR h <;>
+    cases NormalizedGcd c.gcd <;>
+    cases decide (Int.gcd (content c.cofL) (content c.cofR) = 1) <;>
+    simp [checkCoprimeM_id]
+
+/-- `modularWitnessAt`, with the image gcd through `DensePoly.gcdM`, the Bézout witness
+through `DensePoly.xgcdM` and its replay through `checkCoprimeM`. -/
+private def modularWitnessAtM (tick : m Unit) (f h : ZPoly) (p : ZMod64.Prime) :
+    m (Option CoprimeWitness) :=
+  letI : ZMod64.Bounds p.m := p.bounds
+  letI : ZMod64.PrimeModulus p.m := ZMod64.primeModulusOfPrime p.prime
+  let fp := reduceModP p.m f
+  let hp := reduceModP p.m h
+  if fp.size != f.size || hp.size != h.size then
+    pure none
+  else do
+    let imageGcd ← DensePoly.gcdM tick fp hp
+    if imageGcd.size != 1 then
+      pure none
+    else do
+      let xg ← DensePoly.xgcdM tick fp hp
+      let scalar := xg.gcd.coeff 0
+      if scalar == 0 then
+        pure none
+      else
+        let alpha := DensePoly.scale scalar⁻¹ xg.left
+        let beta := DensePoly.scale scalar⁻¹ xg.right
+        let witness := CoprimeWitness.modular p alpha beta
+        if ← checkCoprimeM tick f h witness then pure (some witness) else pure none
+
+private theorem modularWitnessAtM_id (f h : ZPoly) (p : ZMod64.Prime) :
+    Id.run (modularWitnessAtM (pure ()) f h p) = modularWitnessAt f h p := by
+  unfold modularWitnessAtM modularWitnessAt
+  dsimp only
+  split
+  · rfl
+  · simp only [Id.run_bind, DensePoly.gcdM_id, ← FpPoly.gcdCached_eq]
+    split
+    · rfl
+    · simp only [Id.run_bind, DensePoly.xgcdM_id]
+      split
+      · rfl
+      · simp only [Id.run_bind, checkCoprimeM_id]
+        split <;> rfl
 
 /-- `modularWitness.go`, with `tick` before each prime. -/
 private def modularWitnessGoM (tick : m Unit) (f h : ZPoly) (supply : Array ZMod64.Prime)
@@ -84,7 +162,7 @@ private def modularWitnessGoM (tick : m Unit) (f h : ZPoly) (supply : Array ZMod
     pure none
   else if hi : index < supply.size then do
     tick
-    match modularWitnessAt f h supply[index] with
+    match ← modularWitnessAtM tick f h supply[index] with
     | some witness => pure (some witness)
     | none => modularWitnessGoM tick f h supply (index + 1) (fuel - 1)
   else
@@ -103,7 +181,8 @@ private theorem modularWitnessGoM_id (f h : ZPoly) (supply : Array ZMod64.Prime)
       unfold modularWitnessGoM modularWitness.go
       simp only [Nat.add_one_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
       split
-      · cases modularWitnessAt f h supply[index] with
+      · simp only [Id.run_bind, modularWitnessAtM_id]
+        cases modularWitnessAt f h supply[index] with
         | some witness => rfl
         | none => exact ih (index + 1)
       · rfl
@@ -113,9 +192,7 @@ private def candidateWitnessM (tick : m Unit) (f h : ZPoly) : m (Option CoprimeW
   let difference := f - h
   if difference.size = 1 && difference.coeff 0 != 0 then
     let witness := CoprimeWitness.constant 1 (-1) (difference.coeff 0)
-    tick
-    MonadCharge.charge (coprimeWeight f h witness)
-    if checkCoprime f h witness then
+    if ← checkCoprimeM tick f h witness then
       return some witness
   modularWitnessGoM tick f h witnessSupply 0 witnessSupply.size
 
@@ -124,7 +201,7 @@ private theorem candidateWitnessM_id (f h : ZPoly) :
   unfold candidateWitnessM candidateWitness differenceWitness? modularWitness
   rw [← modularWitnessGoM_id]
   by_cases hd : ((f - h).size = 1 && (f - h).coeff 0 != 0) = true
-  · simp only [hd, ↓reduceIte]
+  · simp only [hd, ↓reduceIte, Id.run_bind, checkCoprimeM_id]
     cases checkCoprime f h (CoprimeWitness.constant 1 (-1) ((f - h).coeff 0)) <;> rfl
   · simp only [hd, Bool.false_eq_true, ↓reduceIte]
 
@@ -480,7 +557,9 @@ private theorem reducedGcdCertM_id (f h : ZPoly) :
 /-- `gcdCert f h`, with `tick` before the structural route and through the ticked route
 twins: the modular witness and Brown searches tick per prime, GCDHEU per evaluation, the
 exact divisions per elimination step and the checker per product replay. -/
-def gcdCertM (tick : m Unit) (f h : ZPoly) : m GcdCert := do
+-- Not specialized at call sites: its route twins call private helpers of the route modules,
+-- which a specialization in an importing module cannot reach.
+@[nospecialize] def gcdCertM (tick : m Unit) (f h : ZPoly) : m GcdCert := do
   tick
   MonadCharge.charge (limbs f + limbs h)
   match structuralGcdCert? f h with
