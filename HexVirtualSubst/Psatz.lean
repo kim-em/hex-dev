@@ -77,6 +77,8 @@ inductive Decline where
   | exactSize (limit size k D : Nat)
   /-- A branch with a non-strict linear conjunct was left when the degeneracy splits ran out. -/
   | splits (limit : Nat)
+  /-- The last search spent its `work` units. -/
+  | work (limit : Nat)
   /-- A malformed task list (implementation failure). -/
   | internal
   deriving Repr, Inhabited, BEq, DecidableEq
@@ -94,6 +96,7 @@ def Decline.message : Decline → String
   | .exactSize l s k D =>
     s!"exact retry tableau entries exceeded: limit {l}, requested {s} at (k, D) = ({k}, {D})"
   | .splits l => s!"degeneracy splits exhausted: limit {l}"
+  | .work l => s!"work units exceeded: limit {l}"
   | .internal => "malformed task list (implementation failure)"
 
 /-- A heartbeat check of the search for a step of `units` work units, at every refutation node,
@@ -104,9 +107,15 @@ place; the check is a plain `tick`. -/
 
 /-- The work units of the search without degeneracy splits, when a search with them follows. A
 strategy constant, not a limit: when the units run out, the search hands over to the one with
-splits, which has no such bound. Without it, that first search would run every rung of a large
+splits, which runs within `work`. Without it, that first search would run every rung of a large
 conjunct list before the splits are tried, as on the box goal of the `psatz` tests. -/
 def firstWork : Nat := 40000000
+
+/-- The work units of the search that runs last. A strategy constant, not an option: an
+incomplete method that has not found a certificate within it hands the goal to the next method.
+Without it, a failing search runs until the heartbeat limit, which on the slow goals of the
+usefulness corpus costs up to 14 s instead of under 1 s and proves nothing more. -/
+def work : Nat := 40000000
 
 /-- `charge` within the work left in the state: it ends the search, by the exception, at a step
 of more units than are left, or once none are. -/
@@ -872,16 +881,22 @@ def produceAux {M : Type → Type} [Monad M] (meter : Meter M) (n : Nat) (cs : L
 the last search stopped. If a conjunct has a non-strict linear atom and `opts.splits` is
 positive, a search without degeneracy splits within `firstWork` units comes first, and then one
 with up to `opts.splits` of them; otherwise the search without splits is the only one. The last
-search has no work bound. `tick` runs at every `charge`; a tactic passes `Core.checkSystem`, so
-heartbeat limits and cancellation stop the search. -/
+search runs within `work` units. `tick` runs at every `charge`; a tactic passes
+`Core.checkSystem`, so heartbeat limits and cancellation stop the search. -/
 def produceM {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List Formula)
     (opts : Options := {}) : M (Except Decline Refutation) := do
   -- without a non-strict linear atom, the second search would repeat the first
   if opts.splits = 0 || !cs.any weak then
-    return (← produceAux (.plain tick) n cs opts 0).map (·.1)
+    return ← last 0 false
   if let .ok (.ok (r, _), _) ← ((produceAux (.capped tick) n cs opts 0).run firstWork).run then
     return .ok r
-  return (← produceAux (.plain tick) n cs opts opts.splits (skipRecheck := true)).map (·.1)
+  last opts.splits true
+where
+  /-- The last search, within `work` units. -/
+  last (splits : Nat) (skipRecheck : Bool) : M (Except Decline Refutation) := do
+    match ← ((produceAux (.capped tick) n cs opts splits skipRecheck).run work).run with
+    | .ok (r, _) => return r.map (·.1)
+    | .error () => return .error (.work work)
 
 /-- `produceM` without interruption. -/
 def produce (n : Nat) (cs : List Formula) (opts : Options := {}) : Except Decline Refutation :=
