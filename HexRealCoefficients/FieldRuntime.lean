@@ -24,11 +24,11 @@ open Lean Meta Qq
 fixed-field powers and inverses it performs poll the elaboration's heartbeat limit and
 cancellation and decline an operation above `FieldCompile.fieldWorkLimit` before it runs.
 `evalRatPoly`, which evaluates payload leaves as written, runs under it; the other
-evaluators run library constructions of already bounded values and are not limited, so
-library algorithms never see a refused operation's substitute. A stopped evaluation's
-value is never used: an interruption is rethrown by `Core.checkSystem`, and a declined
-operation is reported by name. Only the leaf's own code can observe the substitute a
-refused operation returns, as `Hex.EvalLimit` describes. -/
+evaluators run library constructions of already bounded values and are not limited. A
+stopped evaluation's value is never used: an interruption is rethrown by
+`Core.checkSystem`, and a declined operation is reported by name. The code the leaf runs,
+library code included, sees the substitute a refused operation returns, and a cache it
+fills keeps it, as `Hex.EvalLimit` describes. -/
 meta def limited (act : MetaM α) : MetaM α := do
   let ctx ← readThe Core.Context
   let deadline := if ctx.maxHeartbeats == 0 then none

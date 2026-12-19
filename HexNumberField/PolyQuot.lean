@@ -115,7 +115,7 @@ def coordinateBits (a : PolyQuot p x) : Nat :=
 denominators are cleared: the largest numerator plus all the denominators. -/
 def clearedHeight (a : PolyQuot p x) : Nat :=
   a.coeffs.coeffs.foldl (fun h q => Nat.max h (Nat.log2 q.num.natAbs + 1)) 0 +
-  a.coeffs.coeffs.foldl (fun bits q => bits + Nat.log2 q.den) 0
+  a.coeffs.coeffs.foldl (fun bits q => bits + if q.den = 1 then 0 else Nat.log2 q.den + 1) 0
 
 /-- The degree and coefficient height of the defining polynomial. -/
 private def presentation (p : ZPoly) : Nat × Nat :=
@@ -134,21 +134,23 @@ def productBits (a b : PolyQuot p x) : Nat :=
     a.coeffs.coeffs.size * b.coeffs.coeffs.size
 
 /-- A worst-case bound on the bits the inverse of the rational constant `c` builds in a
-presentation `p` of degree `d` and height `h`. The extended gcd divides `p` by `c`, so
-each of its `d + 1` quotient coefficients carries the bits of `c` and of a coefficient
-of `p`. -/
+presentation `p` of degree `d` and height `h`. The extended gcd makes `p` monic and
+divides it by `c`, so each of its `d + 1` quotient coefficients carries the bits of `c`,
+of a coefficient of `p` and of its leading coefficient. -/
 def constantInverseBits (p : ZPoly) (c : Rat) : Nat :=
   let (d, h) := presentation p
-  (d + 1) * (coefficientBits #[c] + h + 1)
+  (d + 1) * (coefficientBits #[c] + 2 * (h + 1))
 
-/-- A worst-case bound on the coordinate bits of `b⁻¹` in a presentation of degree
-`d` and height `h`. With denominators cleared, the Hadamard bound on the Sylvester
-matrix of `p` and `b` bounds the resultant, and every coordinate of the inverse is a
-cofactor over it. A rational constant is bounded by `constantInverseBits`. -/
+/-- A worst-case bound on the coordinate bits the extended gcd builds when it inverts `b`
+in a presentation of degree `d` and height `h`. With denominators cleared, the Hadamard
+bound on the Sylvester matrix of `p` and `b` bounds the resultant, and the coefficients
+of every remainder, quotient and Bezout coefficient are minors over it. The gcd
+multiplies a quotient by a Bezout coefficient, so the bound is twice the Hadamard bound.
+A rational constant is bounded by `constantInverseBits`. -/
 def inverseBits (b : PolyQuot p x) : Nat :=
   let (d, h) := presentation p
   if b.coeffs.coeffs.size ≤ 1 then constantInverseBits p (b.coeffs.coeffs.getD 0 0) else
-  2 * d * (d * (clearedHeight b + h + Nat.log2 (2 * d) + 1))
+  4 * d * (d * (clearedHeight b + h + Nat.log2 (2 * d) + 1))
 
 /-- The all-ones coordinate vector `1 + x + ⋯ + x^(d - 1)` of a presentation of degree
 `d`: the value a refused compiled power or inverse of a nonzero element returns. It has
@@ -271,20 +273,31 @@ def natPow (a : PolyQuot p x) : Nat → PolyQuot p x
 termination_by n => n
 decreasing_by omega
 
+/-- A bound on the bit operations of the exponent halvings of a power `a ^ n`: about
+`b² / 2` for an exponent of `b` bits, as each halving copies the exponent. A huge exponent
+costs this much before the first squaring, and heartbeats, which count allocations rather
+than bignum work, barely see it. -/
+def exponentBits (n : Nat) : Nat :=
+  let b := Nat.log2 n + 1
+  b * b / 2
+
 /-- `natPow`, which returns a substitute without multiplying once the current thread's
 `EvalLimit` declines a square or product of `productBits`: `0` for a zero base, as the
 power is, and otherwise `substitute`, which is nonzero as a power of a nonzero element of a
-field is. Compiled code runs it for `natPow`, so a limit polls once per squaring, the step at
-which coordinates double. -/
+field is. Compiled code runs it for `natPow`, so a limit polls at each halving of the
+exponent, checking `exponentBits`, and checks the size of each squaring, the step at which
+coordinates double. -/
 @[expose]
 def natPowLimited (a : PolyQuot p x) : Nat → PolyQuot p x
   | 0 => 1
   | n + 1 =>
-      let q := natPowLimited a ((n + 1) / 2)
-      if EvalLimit.allow fun _ => productBits q q then
-        let q2 := q * q
-        if (n + 1) % 2 = 0 then q2
-        else if EvalLimit.allow fun _ => productBits q2 a then q2 * a
+      if EvalLimit.allow fun _ => exponentBits (n + 1) then
+        let q := natPowLimited a ((n + 1) / 2)
+        if EvalLimit.allow fun _ => productBits q q then
+          let q2 := q * q
+          if (n + 1) % 2 = 0 then q2
+          else if EvalLimit.allow fun _ => productBits q2 a then q2 * a
+          else if a.isZero then 0 else substitute
         else if a.isZero then 0 else substitute
       else if a.isZero then 0 else substitute
 termination_by n => n

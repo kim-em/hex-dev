@@ -755,7 +755,8 @@ private def lastCoordinate (v : QAdjoin cube) : Rat :=
 /--
 info: true false 3 none
 false false 3 some (Hex.EvalLimit.Stop.work 8388608 13784517)
-false false 3 some (Hex.EvalLimit.Stop.work 1000 1422)
+false false 3 some (Hex.EvalLimit.Stop.work 8388608 12505000)
+false false 3 some (Hex.EvalLimit.Stop.work 1000 2844)
 false false 3 some (Hex.EvalLimit.Stop.interrupted)
 false false 3 some (Hex.EvalLimit.Stop.interrupted)
 true true 0 some (Hex.EvalLimit.Stop.interrupted)
@@ -769,6 +770,8 @@ true
   run { work := 2 ^ 23 } power 64 (power 64)
   -- A large power stops at its first oversized product.
   run { work := 2 ^ 23 } power (10 ^ 9) 0
+  -- A huge exponent stops before its halvings run.
+  run { work := 2 ^ 23 } power (2 ^ 5000) 0
   -- An inverse whose worst-case size exceeds the limit is refused before the gcd runs.
   let big := power (64 + (← IO.getNumHeartbeats) % 1)
   run { work := 1000 } (fun n => (big + ((n % 1 : Nat) : QAdjoin cube))⁻¹) 0 big⁻¹
@@ -794,16 +797,16 @@ true
   let k ← IO.getNumHeartbeats
   IO.println s!"{decide (power (64 + k % 1) = power 64)}"
 
-/-- The bits of `p / c`, which the extended gcd builds when it inverts the rational
-constant `c` in a presentation `p`. -/
+/-- The bits of `p / (lc(p) c)`, which the extended gcd builds when it inverts the
+rational constant `c` in a presentation `p`: it makes `p` monic, then divides by `c`. -/
 private def quotientBits (p : ZPoly) (c : Rat) : Nat :=
-  PolyQuot.coefficientBits (DensePoly.scale c⁻¹ (ZPoly.toRatPoly p)).coeffs
+  let monic := DensePoly.scale (p.leadingCoeff : Rat)⁻¹ (ZPoly.toRatPoly p)
+  PolyQuot.coefficientBits (DensePoly.scale c⁻¹ monic).coeffs
 
 -- The inverse bound of a constant counts every coefficient of `p / c`: in `ℚ(∛2)` the
 -- quotient of `x³ - 2` by `2 ^ 100000` has twice the bits of the constant.
 #guard quotientBits cube.p (2 ^ 100000) ≤
   PolyQuot.inverseBits (PolyQuot.ofRat (2 ^ 100000) : QAdjoin cube)
-
 
 /-- `2 + 2x + ⋯ + 2x^999 + x^1000`, irreducible by Eisenstein's criterion at `2`. -/
 private def eisenstein : ZPoly := DensePoly.ofCoeffs ((Array.replicate 1000 2).push 1)
@@ -811,6 +814,10 @@ private def eisenstein : ZPoly := DensePoly.ofCoeffs ((Array.replicate 1000 2).p
 -- At degree 1000 the quotient has a thousand times the bits of the constant.
 #guard quotientBits eisenstein (2 ^ 100000) ≤
   PolyQuot.constantInverseBits eisenstein (2 ^ 100000)
+
+-- A presentation that is not monic adds the bits of its leading coefficient.
+#guard quotientBits #p[-254, 254, 254, 254, 257] 1 ≤
+  PolyQuot.constantInverseBits #p[-254, 254, 254, 254, 257] 1
 
 /-- A shared `Thunk` forced during a stopped evaluation keeps the substitute, and a later
 unlimited force reads it: the boundary documented for `Hex.EvalLimit`. -/

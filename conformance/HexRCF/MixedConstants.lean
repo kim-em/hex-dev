@@ -219,7 +219,7 @@ example : ∀ x : ℝ,
 
 -- In a field of higher degree, the worst-case bound declines the extended gcd before it
 -- runs.
-/-- error: rcf: field operation bits (uninterruptible-evaluation guard) exceeded: limit 8388608, requested 16778240 -/
+/-- error: rcf: field operation bits (uninterruptible-evaluation guard) exceeded: limit 8388608, requested 33556480 -/
 #guard_msgs (whitespace := lax) in
 example : ∀ x : ℝ, x ^ 2 + 1 / ((2 : ℝ) ^ (1 / 8 : ℝ) -
     (((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (32 : ℕ)) > 0 := by rcf
