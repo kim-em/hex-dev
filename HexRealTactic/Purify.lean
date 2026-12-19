@@ -898,6 +898,55 @@ def Result.generalized (r : Result) : String := Id.run do
         "are closed scalars whose evaluations"} exceeded maxBits = {maxBits} bits"
   return s!" (opaque terms generalized{guard})"
 
+/-- The locals of the purified goal that only constrain purified variables the target does not
+need. The target needs the variables it mentions and, through their constraints, the variables
+inside their terms; a constraint belongs to the last variable it mentions, the outermost term it
+states. A hypothesis, other than a constraint, is unrelated when it mentions purified variables
+and none that the target needs. The result is those hypotheses, together with the constraints
+and variables that neither the target nor a remaining hypothesis needs, or `#[]` when there are
+no such hypotheses. Clearing them leaves fewer hypotheses, a stronger statement, so a proof of
+the cleared goal proves the purified goal. The variables the target or a remaining hypothesis
+mentions stay bound as locals, and a cleared variable occurs in neither, so no term of the
+cleared goal refers to a cleared local. -/
+def Result.unrelated (r : Result) : MetaM (Array FVarId) := r.goal.withContext do
+  let vars := r.entries.map (·.var.fvarId!)
+  let index : Std.HashMap FVarId Nat := vars.zipIdx.foldl (fun m (v, i) => m.insert v i) {}
+  let mentioned (e : Expr) : MetaM (Array Nat) := do
+    return (collectFVars {} (← instantiateMVars e)).fvarIds.filterMap index.get?
+  let constraints ← r.hyps.mapM fun h => return (h, ← mentioned (← h.getType))
+  let owner (is : Array Nat) : Option Nat := is.foldl (fun m i => some (max (m.getD i) i)) none
+  let close (seed : Std.HashSet Nat) : Std.HashSet Nat := Id.run do
+    let mut s := seed
+    let mut changed := true
+    while changed do
+      changed := false
+      for (_, is) in constraints do
+        if let some o := owner is then
+          if s.contains o then
+            for i in is do
+              unless s.contains i do
+                s := s.insert i
+                changed := true
+    return s
+  let target := close (Std.HashSet.ofArray (← mentioned (← r.goal.getType)))
+  let mut dropped := #[]
+  let mut kept := target
+  for d in ← getLCtx do
+    if d.isImplementationDetail || r.hyps.contains d.fvarId || index.contains d.fvarId then
+      continue
+    unless ← isProp d.type do continue
+    let is ← mentioned d.type
+    if !is.isEmpty && is.all (!target.contains ·) then dropped := dropped.push d.fvarId
+    else kept := kept.insertMany is
+  if dropped.isEmpty then return #[]
+  let needed := close kept
+  for (h, is) in constraints do
+    if let some o := owner is then
+      unless needed.contains o do dropped := dropped.push h
+  for (v, i) in vars.zipIdx do
+    unless needed.contains i do dropped := dropped.push v
+  return dropped
+
 /-- Introduce the leading `∀ x : ℝ` binders of the target and the antecedents between them.
 Returns the introduced antecedents too. -/
 partial def introBlock (goal : MVarId) (props : Array FVarId := #[]) :

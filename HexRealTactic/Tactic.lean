@@ -571,6 +571,12 @@ goal often needs only a product of two hypotheses, as `|e| * t * √5 < 1` times
 its low rungs find faster than the other methods' certificates check. -/
 def purifiedMethods : List Method := [.psatz, .virtualSubst, .nra, .cad]
 
+/-- The methods of `purifiedMethods` that, when they fail on the purified goal, run once more
+without the hypotheses that only constrain purified variables the target does not need
+(`Purify.Result.unrelated`). Such a hypothesis brings the constraints of its variables, which
+can enlarge a search without helping it. -/
+def refocused : List Method := [.psatz]
+
 /-! ## The report -/
 
 register_option rcf.times : Bool := {
@@ -763,6 +769,7 @@ def purified (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
       {r.generalized}"
     trace[rcf.dispatch] "purified: {head}"
     let mut rows := #[]
+    let unrelated ← r.unrelated
     let last := (purifiedMethods.filter fun m =>
       cfg.methods.contains m && (notApplicable s false m).isNone).getLast?
     for m in purifiedMethods do
@@ -775,6 +782,19 @@ def purified (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
       match ← attempt m cfg stx hints (final := finalAllowed && last == some m) with
       | none => return none
       | some (e, ms) =>
+          let mut ms := ms
+          if refocused.contains m && !unrelated.isEmpty then
+            let before ← saveState
+            let g ← r.goal.tryClearMany unrelated
+            if g != r.goal then
+              replaceMainGoal [g]
+              let hints := hints.map (·.filter fun h => !(h.isFVar && unrelated.contains h.fvarId!))
+              trace[rcf.dispatch] "{m.name} after purification: again without the hypotheses \
+                that only constrain purified variables absent from the target"
+              match ← g.withContext do attempt m cfg stx hints (final := false) with
+              | none => return none
+              | some (_, ms') => ms := ms + ms'
+            before.restore (restoreInfo := true)
           let msg ← (← addMessageContext e.toMessageData).toString
           let row ← failedRow m e msg ms
           rows := rows.push <| (m, if row.ending == .falsified then
