@@ -1,0 +1,6 @@
+{
+  "path": "HexBerlekampZassenhaus/Factorization.lean",
+  "baseline_blob": "7e3fd98b23da384268b9b377a8bf15f1917d07e2",
+  "current_blob": "3b05e6f5b36e5319b3e3338247cbae612d330ac8",
+  "reason": "On top of the transition to 973ede44 (exempted as 7e3fd98b -> 973ede44), adds `[MonadCharge M]` to the ticked lattice twins' section variable. No pure definition changes; hexbz_factor_service dispatches to the pure ZPoly.factorize, which reaches none of the changed definitions, so the compiled code the hex-factor sweep times is unchanged."
+}

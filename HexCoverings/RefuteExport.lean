@@ -336,7 +336,7 @@ def chainIn (es : Array RAN) (i : Nat) : Coverings.Cell → Bool
 
 /-- Export a covering over the prefix `s`, running `tick` before each sample
 point, projection member, cell and atom. -/
-def exportCoverM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (atoms : List (Poly n))
+def exportCoverM {m : Type → Type} [Monad m] [Factorizer m] [MonadCharge m] (tick : m Unit) (atoms : List (Poly n))
     (budget : Budget) :
     Nat → Array RAN → List (LevelInfo n) → List (Tree n) → OptionT m Cover
   | 0, _, _, _ => failure
@@ -416,7 +416,7 @@ def exportCoverM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (a
 
 /-- Export a refutation certificate from a covering of `x₀`, running `tick`
 before each sample point, projection member, cell and atom. -/
-def refutationM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (φ : QF n) (cover : List (Tree n))
+def refutationM {m : Type → Type} [Monad m] [Factorizer m] [MonadCharge m] (tick : m Unit) (φ : QF n) (cover : List (Tree n))
     (budget : Budget := {}) : m (Option RefutationCert) :=
   if n = 0 then pure (some (.mk [] [] [] [] [0]))
   else (exportCoverM tick (qfAtoms φ) budget (n + 1) #[] [] cover).run

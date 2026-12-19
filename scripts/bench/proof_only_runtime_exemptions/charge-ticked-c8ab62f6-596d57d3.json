@@ -1,0 +1,6 @@
+{
+  "path": "HexBerlekampZassenhaus/Ticked.lean",
+  "baseline_blob": "c8ab62f6b2905c7720f51f56df2346c3af52bf76",
+  "current_blob": "596d57d3b18a6b2e8c9986475fc15576bebf8cfa",
+  "reason": "On top of the transition to 2f9ae7a1 (exempted as c8ab62f6 -> 2f9ae7a1), adds `[MonadCharge m]` to the ticked factorization twins. No pure definition changes; hexbz_factor_service dispatches to the pure ZPoly.factorize, which reaches none of the changed definitions, so the compiled code the hex-factor sweep times is unchanged."
+}

@@ -230,7 +230,7 @@ private def bhksRecoverClassifiedWithAllOnes (f : ZPoly) (d : LiftData) :
 `bhksLatticeBasisM` and the LLL reduction and Gram-Schmidt cut through
 `bhksProjectedRowsM`, which run `tick` before each logarithmic-derivative row, each
 Gram row, each Schur entry, each size reduction and each swap. -/
-def bhksRecoverClassifiedWithAllOnesM {M : Type → Type} [Monad M] (tick : M Unit)
+def bhksRecoverClassifiedWithAllOnesM {M : Type → Type} [Monad M] [MonadCharge M] (tick : M Unit)
     (f : ZPoly) (d : LiftData) : M (BhksRecoveryResult × Bool) := do
   let L ← bhksLatticeBasisM tick f d.p d.k d.liftedFactors
   if hrows : 1 ≤ L.factorCount + L.coeffWidth then

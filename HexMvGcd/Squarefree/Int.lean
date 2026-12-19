@@ -383,7 +383,8 @@ def imageCoprime {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
 
 /-- `imageCoprime` in a monad, running `tick` before the extended Euclidean
 algorithm of the two images and within it (`DensePoly.xgcdSparseM`), and in the two
-products of the Bézout check (`DensePoly.mulM`). -/
+products of the Bézout check (`DensePoly.mulM`). The loops run on the images modulo a
+word-sized prime (`ZMod64`), so they do no big-number work and charge nothing. -/
 def imageCoprimeM {m : Type → Type} [Monad m] (tick : m Unit)
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     [IsMonomialOrder cmp] (i : Fin (n + 1)) (f h : MvPoly (n + 1) Int cmp) :
