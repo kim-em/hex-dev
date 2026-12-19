@@ -653,6 +653,16 @@ constant, including zero, returns the empty array, and the correspondence
 theorem is stated for nonzero `p`, matching `Polynomial.roots 0 = 0`. `none`
 is reserved for certificate failure, and `algebraicRoots?_isSome` retires it.
 
+`ZPoly.algebraicRootsM? tick p` (`HexNumberField/Ticked.lean`) returns
+`algebraicRoots? p` together with the equation that identifies the two, in
+any monad. It isolates through hex-roots' ticked
+`ZPoly.isolateComplexRootsM?`. It ticks around the squarefree reduction and
+the simple-roots decision, and before each root's conversion to a refined
+isolation, each root's exactification and the final sort. Each of these steps
+runs with no tick inside it. An exactification includes its factorization and,
+through `exactFactor?`, a fresh pure isolation of the complex roots of the
+factor that contains the root.
+
 The array is sorted by `AlgebraicNumber.rootLe`: real roots first by their
 canonical dyadic centres, then nonreal conjugate pairs with the lower member
 first. Pair keys are the canonical upper base's `(im, re, precision)`, followed

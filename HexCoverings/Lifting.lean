@@ -8,6 +8,7 @@ module
 
 public import HexCoverings.Basic
 public import HexRealAlgebraic.Roots
+public import HexRealAlgebraic.Ticked
 public import HexCoverings.Projection
 public import HexNumberField.Convert
 public import HexRealAlgebraic.FieldSign
@@ -189,9 +190,9 @@ def realRootsZ (p : ZPoly) : Array RAN :=
     else acc ++ ZPoly.realAlgebraicRoots f) #[]
   (roots.toList.mergeSort fun a b => decide (a ≤ b)).toArray
 
-/-- Ticked twin of `realRootsZ`, factoring through `ZPoly.factorizeM` and running
-`tick` before each factor's root count, before its isolation and before the sort. Its roots are
-untrusted. -/
+/-- Ticked twin of `realRootsZ`, factoring through `ZPoly.factorizeM` and running `tick`
+before each factor's root count, isolating through `ZPoly.realAlgebraicRootsM` and ticking
+before the sort. Its roots are untrusted. -/
 def realRootsZM {m : Type → Type} [Monad m] (tick : m PUnit) (p : ZPoly) :
     m (Array RAN) := do
   if p.natDegree = 0 then return #[]
@@ -200,7 +201,7 @@ def realRootsZM {m : Type → Type} [Monad m] (tick : m PUnit) (p : ZPoly) :
     tick
     if f.natDegree = 0 || ZPoly.rootCount f = 0 then return acc
     tick
-    return acc ++ ZPoly.realAlgebraicRoots f) #[]
+    return acc ++ (← ZPoly.realAlgebraicRootsM tick f).1) #[]
   tick
   pure (roots.toList.mergeSort fun a b => decide (a ≤ b)).toArray
 

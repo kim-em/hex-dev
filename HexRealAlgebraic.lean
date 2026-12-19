@@ -13,5 +13,6 @@ public import HexRealAlgebraic.Laws
 public import HexRealAlgebraic.Roots
 public import HexRealAlgebraic.Complex
 public import HexRealAlgebraic.Norm
+public import HexRealAlgebraic.Ticked
 
 /-! Executable canonical real algebraic numbers and exact order. -/

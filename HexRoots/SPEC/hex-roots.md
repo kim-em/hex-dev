@@ -636,14 +636,68 @@ Thus the exact branch of `ZPoly.isolateComplexRoots?` returns `some` for
 every nonzero squarefree input, and so does the function itself, since it
 falls back to that branch whenever the seeded run is rejected.
 
+### Interruption points
+
+`HexRoots/Ticked.lean` gives the driver ticked twins for callers that must
+stay interruptible, such as compiled tactic entry points that poll
+`Core.checkSystem`. Each twin takes a caller-supplied `tick : m Unit` in any
+`Monad m`. It returns its pure counterpart's value together with the equation
+identifying the two, `m {r // r = f x}`, so facts proved about the pure value
+apply to the result. The twins are structural on the same fuel and lists as the
+pure functions and assume no monad laws.
+
+The chain runs from `ZPoly.isolateComplexRootsM?` through `ZPoly.isolateWithM?`,
+`Seed.atomsM?`, `exactAtomsM?`, `isolateAllM?` and `isolateLoopM` to the round
+steps (`IsolationLoop.attemptsM`, `nextM`, `finishAtomsM?`). It then reaches the
+refinement loop (`refineLoopM`, `refineAtomM?`) and the `T₀` discard
+(`rootFreeM`, `coarseRootFreeM`, which computes its Taylor shift through
+`taylorM`). Ticks fall between components of a
+certification round, before each child's `T₀` test, before each Graeffe level,
+and before each output coefficient of a Graeffe step (`graeffeM`).
+`Component.certifyM?` computes the component's Taylor shift through
+`TaylorShift.computeM`, then runs the Newton–Kantorovich half of `certify?`
+(`certifyNkM?`) and its Pellet half (`certifyWideM?`). The Pellet half ticks
+before each count of the soft candidate search and of the exact fallback, and
+computes a recentred candidate's shift through `computeM`. Exact Pellet
+comparisons (`TaylorShift.witnessCheckM`, through `pelletAtM`) tick before each
+term of the comparison sum. Newton–Kantorovich witness checks
+(`TaylorShift.nkWitnessCheckM`) tick before the fold's coefficient indices
+`0, nkTerms, 2·nkTerms, …` (`TaylorShift.nkTerms`; the Lipschitz summands start
+at index `2`). `certifyAtomM?` computes the Taylor shift through `taylorM`,
+whose synthetic-division passes (`Taylor.intPassM`) tick before each row of
+zero-based index `0, passRows, 2·passRows, …` (`Taylor.passRows`). It also decides the soft
+Pellet witness through
+`TaylorShift.softWitnessCheckM`, which ticks before each working precision,
+each Graeffe level and each term of a Pellet comparison, and before each Taylor
+ball when the balls are built from `p` (`taylorBallsM`); balls rounded from an
+already computed shift are built after a single tick.
+
+The seeded run computes its Aberth estimates through `Seed.approxM`, which
+ticks before each Aberth sweep and, on each attempt, before the final error
+radii, and its coarse worklist through `Seed.workM?`,
+which ticks before each level of the guided descent and before each square's
+frozen test and guided step. `ZPoly.isolateWithM?` takes the estimator's twin
+alongside the estimator.
+
+Each of the following runs to completion with no tick inside it:
+- `refineFastAtom?`, a fuelled loop of pure certification rounds;
+- the deep-square soft and exact `T₀` tests, and the exact `T₀` test of a
+  coarse square of a polynomial with fewer than `coarseSoftSize` coefficients;
+- the computation of one coefficient of one Taylor ball;
+- one Aberth sweep (at most 400 per attempt), and the error radii of an
+  attempt's final estimates;
+- the regluing of a round's surviving squares, and of the seeded descent's
+  survivors (`glueCovered`), and the round's pairwise disjointness guards;
+- the acceptance check of a seeded run (`Seed.accepts`).
+
 ### Floating-point seeding
 
 Before the exact driver, `ZPoly.isolateWith?` tries a seeded run. For the
 Pellet-bearing strategies (the NK-only strategy is not seeded):
 
 1. `Seed.approx p` runs the Aberth–Ehrlich iteration in binary64 arithmetic
-   (at most 400 sweeps, from points on a circle of radius half the root
-   bound). It iterates on `q(w) = p(2^R w)/(lc p · 2^{nR})` with
+   (at most 400 sweeps per attempt, from points on a circle of radius half
+   the root bound). It iterates on `q(w) = p(2^R w)/(lc p · 2^{nR})` with
    `R = rootBoundExp p`, whose roots lie in the unit disc and whose
    coefficients have modulus at most one up to rounding, and evaluates points
    outside the unit disc through the reversed polynomial; complex division
@@ -1031,6 +1085,9 @@ is made here for pure Pellet refinement of a non-squarefree ambient polynomial.
   `ZPoly.isolateComplexRoots?`, and the local
   `isolateOne?` entry point as thin wrappers over the shared driver loops, and
   the refined threading operation `RefinedIsolation.refineTo?` (below).
+- `HexRoots/Ticked.lean`: the ticked twins of the isolation driver,
+  of the Taylor shift, of the soft Graeffe witness and of `certifyAtom?`
+  (see "Interruption points").
 - `HexRoots/SimpleRoot.lean`: `RefinedIsolation`, `Intersects`,
   `SimpleRoot`, `sameRoot`, and the constructor
   `DyadicRootIsolation.toRefined?`; the threading-pattern guidance
