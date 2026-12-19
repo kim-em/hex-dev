@@ -294,9 +294,14 @@ large coefficients, or of a large generator, is reported only as irrational.
 ## Purification
 
 When no method proves the goal, dispatch *purifies* it
-(`HexRealTactic/Purify.lean`) and tries `virtual_subst`, `nra` and `cad`
-again on the result, those of them that `methods` allows; with none allowed,
-it does not purify. `(purify := false)` turns this off, together with the
+(`HexRealTactic/Purify.lean`) and tries `psatz`, `virtual_subst`, `nra` and
+`cad` again on the result, in that order, those of them that `methods`
+allows; with none allowed, it does not purify. `psatz` comes first because
+a purified goal often needs only a product of two hypotheses, which its low
+rungs find quickly: on `|t1*v1 - t2| * t1 * √5 < 1 → 0 < t1 →
+|t1*v1 - t2| * (√5 * t1^2) < 1 * t1`
+([#12172](https://github.com/kim-em/hex-dev/issues/12172)), `virtual_subst`
+also proves the purified goal, but its kernel check takes about 20 s. `(purify := false)` turns this off, together with the
 closed-goal rule below. Purification runs with a fresh heartbeat budget. If
 it fails, heartbeat exhaustion included, the report of the attempts before
 it is kept and gains a row `purification` with the error.
@@ -349,8 +354,8 @@ discarded. Lean's `q / 0 = 0` gives a scalar division by zero the
 value `0`, as `norm_num` does. `ℝ` and the scalar types `ℕ`, `ℤ` and `ℚ` are
 read up to reducible unfolding and the natural exponent type up to
 definitional unfolding. Hints
-are first added as hypotheses, so they are purified too, and `virtual_subst`
-then receives them together with the constraints and the antecedents
+are first added as hypotheses, so they are purified too, and `psatz` and
+`virtual_subst` then receive them together with the constraints and the antecedents
 introduced below.
 
 | Term | Constraint on `t` |
@@ -407,6 +412,7 @@ verdict there does not decide the goal. The error gains the lines
 
 ```
 After purification (ρ₁ := 1 / x, ρ₂ := √(x + 1)):
+  psatz          <the method's reason>
   virtual_subst  <the method's reason>
   nra            the formula it read from the purified goal is false, which does not decide the goal
 ```

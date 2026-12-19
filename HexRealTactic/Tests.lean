@@ -369,6 +369,7 @@ error: rcf: no method proved the goal.
   cad            a cast of a variable is unsupported: only casts of numeric literals are read
                    ↑n
 After purification (ρ₁ := ↑n (opaque terms generalized)):
+  psatz          no Positivstellensatz certificate within the search budget
   virtual_subst  the formula it read from the purified goal is false, which does not decide the goal
   nra            the formula it read from the purified goal is false, which does not decide the goal
   cad            the formula it read from the purified goal is false, which does not decide the goal
@@ -706,13 +707,14 @@ elab "dag_sqrt_goal% " d:num : term => dagGoal true d.getNat
 -- Purification of a goal built with sharing finishes within the budget: the report has the
 -- attempts before it, the purified term, and each method's attempt after it.
 /--
-error: rcf: no method proved the goal; 4 attempts ran out of heartbeats.
+error: rcf: no method proved the goal; 5 attempts ran out of heartbeats.
   univariate     stopped at maxHeartbeats 20000, in rcf
   psatz          not applicable: the goal is not polynomial: it contains √1
   virtual_subst  not applicable: the goal is not polynomial: it contains √1
   nra            not applicable: the goal is not polynomial: it contains √1
   cad            not applicable: the goal is not polynomial: it contains √1
 After purification (ρ₁ := √1):
+  psatz          stopped at maxHeartbeats 20000, in «hex-reflect reifier»
   virtual_subst  stopped at maxHeartbeats 20000, in «hex-reflect reifier»
   nra            stopped at maxHeartbeats 20000, in «hex-reflect reifier»
   cad            stopped at maxHeartbeats 20000, in «hex-reflect reifier»
@@ -723,13 +725,14 @@ set_option maxHeartbeats 20000 in
 example : dag_sqrt_goal% 20 := by rcf
 
 /--
-error: rcf: no method proved the goal; 4 attempts ran out of heartbeats.
+error: rcf: no method proved the goal; 5 attempts ran out of heartbeats.
   univariate     stopped at maxHeartbeats 20000, in rcf
   psatz          not applicable: the goal is not polynomial: it contains √1
   virtual_subst  not applicable: the goal is not polynomial: it contains √1
   nra            not applicable: the goal is not polynomial: it contains √1
   cad            not applicable: the goal is not polynomial: it contains √1
 After purification (ρ₁ := √1):
+  psatz          stopped at maxHeartbeats 20000, in «hex-reflect reifier»
   virtual_subst  stopped at maxHeartbeats 20000, in «hex-reflect reifier»
   nra            stopped at maxHeartbeats 20000, in «hex-reflect reifier»
   cad            stopped at maxHeartbeats 20000, in «hex-reflect reifier»
@@ -1379,5 +1382,13 @@ example : shared_conjunction% 40 := by rcf
 
 /-- So does an antecedent: the conjunction is not the body of the block. -/
 example : ∀ x : ℝ, x > 0 → x ^ 2 > 0 ∧ x + 1 > 0 := by rcf
+
+/-- A purified goal that needs only the product of its two hypotheses (#12172, from Mathlib's
+`Hurwitz.lean`): `psatz` finds it on the purified goal, where the certificate of
+`virtual_subst` takes about 20 s to check. Only `psatz` is enabled, so the test needs the purified
+`psatz` attempt. -/
+example (v1 t1 t2 : ℝ) (hmul : |t1 * v1 - t2| * t1 * √5 < 1) (hposR : 0 < t1) :
+    |t1 * v1 - t2| * (√5 * t1 ^ 2) < 1 * t1 := by
+  rcf (methods := [.psatz])
 
 end Hex.RealTactic.Tests

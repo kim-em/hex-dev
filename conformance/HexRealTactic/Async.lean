@@ -86,6 +86,7 @@ error: rcf: no method proved the goal.
   nra            not applicable: the goal is not polynomial: it contains Real.pi
   cad            not applicable: the goal is not polynomial: it contains Real.pi
 After purification (ρ₁ := Real.pi (opaque terms generalized)):
+  psatz          no Positivstellensatz certificate within the search budget
   virtual_subst  the formula it read from the purified goal is false, which does not decide the goal
   nra            the formula it read from the purified goal is false, which does not decide the goal
   cad            the formula it read from the purified goal is false, which does not decide the goal

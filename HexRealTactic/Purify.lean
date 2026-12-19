@@ -15,9 +15,10 @@ public meta import HexRealFormulaTheory.Reify
 /-!
 # Purification of non-polynomial terms
 
-The polynomial methods `virtual_subst`, `nra` and `cad` read only polynomial arithmetic. Before
-the front-end gives up on a goal, it *purifies* it: each real term outside that grammar becomes a
-fresh real variable `ρᵢ`, and a hypothesis states the term's defining polynomial constraint.
+The polynomial methods `psatz`, `virtual_subst`, `nra` and `cad` read only polynomial arithmetic.
+Before the front-end gives up on a goal, it *purifies* it: each real term outside that grammar
+becomes a fresh real variable `ρᵢ`, and a hypothesis states the term's defining polynomial
+constraint.
 
 * `a / b`, `b⁻¹`, `√e`, `|e|`, `max a b`, `min a b` and `x ^ (k : ℝ)` for a literal natural `k`
   are *interpreted*: the constraint has exactly one solution, the value of the term, so
