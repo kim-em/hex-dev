@@ -18,8 +18,11 @@
    monomial-table state is read beyond the borrowed arena and metadata or
    written at all. Equal LCMs are grouped through a private open-addressing
    table (its hash is internal and unobservable), the distinct LCMs are sorted
-   in increasing term order (on packed sort keys when exponents fit 16 bits)
-   and tested against the earlier minimal LCMs in insertion order.
+   in increasing term order (on packed sort keys when exponents fit 16 bits;
+   one-word keys of more than 64 groups by radix sort) and tested against the
+   earlier minimal LCMs in insertion order. Frames of at most INSTALL_DENSE
+   variables with one-byte exponents form, group and test their LCMs as
+   32-byte vectors with AVX-512BW/VL when the CPU has it.
 
    Admission (status 3 otherwise, mirrored by the portable model): width 1/2/4,
    1 <= arity <= 4096, count <= 2^32-1, at most 2^20 positions and at most
@@ -296,6 +299,38 @@ static void install_sort_flat(uint64_t *keys,uint64_t *tmp,uint32_t m) {
 }
 
 
+/* Least-significant-digit radix sort of m distinct one-word keys by their
+   bits from `low` up, in 8-bit digits; `tmp` holds m words. Digits on which
+   every key agrees are skipped. Callers embed distinct identifiers below
+   `low` and the key prefixes from `low` up are distinct, so the order is that
+   of install_sort_flat. */
+__attribute__((noinline))
+static void install_radix_flat(uint64_t *keys,uint64_t *tmp,uint32_t m,unsigned low) {
+    if(m<2) return;
+    uint64_t all=keys[0],any=keys[0];
+    for(uint32_t i=1;i<m;++i) {all&=keys[i];any|=keys[i];}
+    uint64_t varies=all^any;
+    uint64_t *src=keys,*dst=tmp;
+    for(unsigned shift=low;shift<64;shift+=8) {
+        if(!((varies>>shift)&0xff)) continue;
+        uint32_t count[256];
+        memset(count,0,sizeof count);
+        for(uint32_t i=0;i<m;++i) ++count[(src[i]>>shift)&0xff];
+        uint32_t at=0;
+        for(unsigned d=0;d<256;++d) {uint32_t c=count[d];count[d]=at;at+=c;}
+        for(uint32_t i=0;i<m;++i) dst[count[(src[i]>>shift)&0xff]++]=src[i];
+        uint64_t *t=src;src=dst;dst=t;
+    }
+    if(src!=keys) memcpy(keys,src,(size_t)m*8);
+}
+
+/* Sort m one-word keys as install_sort_flat does: merge sort for short runs,
+   radix sort from bit `low` up otherwise. */
+static inline void install_sort_short(uint64_t *keys,uint64_t *tmp,uint32_t m,unsigned low) {
+    if(m<=64) install_sort_flat(keys,tmp,m);
+    else install_radix_flat(keys,tmp,m,low);
+}
+
 /* The scan on dense u32 LCM vectors, for frames of at most INSTALL_DENSE
    variables, where a pass over every variable is cheaper than merging
    supports. It computes the same plan as install_scan. */
@@ -374,13 +409,75 @@ static int install_dense_pack(uint8_t order,const uint32_t *lcm,const uint64_t *
     return 1;
 }
 
+/* One-byte exponents with AVX-512BW/VL: the LCM of rows a and b of at most
+   32 exponents, from masked loads that touch exactly the rows' bytes. Writes
+   the LCM as `arity` u32 words to v and as 32 zero-padded bytes to z8, its
+   degree, support bits (bit i for a nonzero exponent i < 32), grouping hash
+   and the OR of its exponents; returns bit 0 for coprime rows, bit 1 when b
+   divides a and bit 2 when a divides b. The helpers are inlined only into
+   install_scan_dense_avx512; the rest of this file keeps its baseline target. */
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__)) && !defined(HEX_GROEBNER_NO_AVX512)
+#include <immintrin.h>
+#define INSTALL_AVX512 1
+__attribute__((target("avx512f,avx512bw,avx512vl")))
+static inline unsigned install_lcm8(const uint8_t *a,const uint8_t *b,unsigned arity,uint32_t *v,
+        uint8_t *z8,uint64_t *degree,uint64_t *bits,uint64_t *hash,uint32_t *high) {
+    __mmask32 k=arity>=32?~(__mmask32)0:(((__mmask32)1<<arity)-1);
+    __m256i x=_mm256_maskz_loadu_epi8(k,a),y=_mm256_maskz_loadu_epi8(k,b);
+    __m256i z=_mm256_max_epu8(x,y);
+    _mm256_storeu_si256((__m256i *)(void *)z8,z);
+    _mm512_mask_storeu_epi32(v,(__mmask16)k,_mm512_cvtepu8_epi32(_mm256_castsi256_si128(z)));
+    if(arity>16)
+        _mm512_mask_storeu_epi32(v+16,(__mmask16)(k>>16),_mm512_cvtepu8_epi32(_mm256_extracti128_si256(z,1)));
+    __m256i sums=_mm256_sad_epu8(z,_mm256_setzero_si256());
+    __m128i t=_mm_add_epi64(_mm256_castsi256_si128(sums),_mm256_extracti128_si256(sums,1));
+    *degree=(uint64_t)_mm_cvtsi128_si64(t)+(uint64_t)_mm_extract_epi64(t,1);
+    *bits=(uint32_t)_mm256_test_epi8_mask(z,z);
+    uint64_t w[4];
+    memcpy(w,z8,32);
+    *hash=w[0]*UINT64_C(0x9e3779b97f4a7c15)+w[1]*UINT64_C(0xbf58476d1ce4e5b9)+
+        w[2]*UINT64_C(0x94d049bb133111eb)+w[3]*UINT64_C(0xd6e8feb86659fd93);
+    uint64_t o=w[0]|w[1]|w[2]|w[3];
+    o|=o>>32;o|=o>>16;o|=o>>8;
+    *high=(uint32_t)(o&0xff);
+    unsigned coprime=!(_mm256_test_epi8_mask(x,x)&_mm256_test_epi8_mask(y,y));
+    unsigned divided=!_mm256_cmpgt_epu8_mask(y,x),divides=!_mm256_cmpgt_epu8_mask(x,y);
+    return coprime|divided<<1|divides<<2;
+}
+/* Whether two 32-byte LCM byte vectors are equal. */
+__attribute__((target("avx512f,avx512bw,avx512vl")))
+static inline int install_equal8(const uint8_t *x,const uint8_t *y) {
+    return _mm256_cmpeq_epi8_mask(_mm256_loadu_si256((const __m256i *)(const void *)x),
+        _mm256_loadu_si256((const __m256i *)(const void *)y))==~(__mmask32)0;
+}
+/* Whether the 32-byte LCM byte vector x divides y bytewise. */
+__attribute__((target("avx512f,avx512bw,avx512vl")))
+static inline int install_divides8(const uint8_t *x,const uint8_t *y) {
+    return !_mm256_cmpgt_epu8_mask(_mm256_loadu_si256((const __m256i *)(const void *)x),
+        _mm256_loadu_si256((const __m256i *)(const void *)y));
+}
+static int install_simd(void) {
+    return __builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx512bw") &&
+        __builtin_cpu_supports("avx512vl");
+}
+#else
+static unsigned install_lcm8(const uint8_t *a,const uint8_t *b,unsigned arity,uint32_t *v,
+        uint8_t *z8,uint64_t *degree,uint64_t *bits,uint64_t *hash,uint32_t *high) {
+    (void)a;(void)b;(void)arity;(void)v;(void)z8;(void)degree;(void)bits;(void)hash;(void)high;
+    return 0;
+}
+static int install_equal8(const uint8_t *x,const uint8_t *y) {(void)x;(void)y;return 0;}
+static int install_divides8(const uint8_t *x,const uint8_t *y) {(void)x;(void)y;return 0;}
+#endif
+
 /* `leads` holds n identifiers already checked below count, and `ids` n basis
    indices; `flags` and the zeroed `row` are as for install_scan. On status 1 the
-   caller releases the groups with install_release. */
-__attribute__((noinline))
-static struct install_plan install_scan_dense(uint8_t order,unsigned width,uint64_t arity,
-        uint64_t b,const uint8_t *arena,const uint8_t *meta,const uint32_t *leads,const uint32_t *ids,
-        uint64_t n,uint8_t *flags,uint8_t *row) {
+   caller releases the groups with install_release. With `simd`, one-byte
+   exponents take install_lcm8 and group on its byte vectors; the plan is the
+   same. */
+static inline __attribute__((always_inline)) struct install_plan install_scan_dense_with(uint8_t order,
+        unsigned width,uint64_t arity,uint64_t b,const uint8_t *arena,const uint8_t *meta,
+        const uint32_t *leads,const uint32_t *ids,uint64_t n,uint8_t *flags,uint8_t *row,int simd) {
     struct install_plan plan;memset(&plan,0,sizeof plan);
     plan.flags=flags;plan.row=row;
     plan.status=3;
@@ -393,10 +490,13 @@ static struct install_plan install_scan_dense(uint8_t order,unsigned width,uint6
     uint32_t *table=calloc((size_t)slots,4),*rep=malloc((size_t)(n?n:1)*4);
     uint32_t *sorted=malloc((size_t)(n?n:1)*4),*tmp=malloc((size_t)(n?n:1)*4),*minimal=malloc((size_t)(n?n:1)*4);
     plan.groups=malloc((size_t)(n?n:1)*12);plan.degrees=malloc((size_t)(n?n:1)*8);
+    int bytes=simd && width==1;
+    uint8_t *z8=bytes?malloc((size_t)(n?n:1)*32):NULL;
     if(!lcm || !bvec || !mult || !degree || !mask || !table || !rep || !sorted || !tmp ||
-       !minimal || !plan.groups || !plan.degrees) {
+       !minimal || !plan.groups || !plan.degrees || (bytes && !z8)) {
         install_release(&plan);goto done;
     }
+    const uint8_t *brow=arena+(size_t)b*arity*width;
     uint32_t top=0;
     uint64_t dtop=0;
     for(uint64_t i=0;i<arity;++i) {
@@ -418,7 +518,11 @@ static struct install_plan install_scan_dense(uint8_t order,unsigned width,uint6
         uint64_t d=0,bits=0,hash=0;
         uint32_t high=0;
         int product=1,divided=1,divides=1;
-        for(uint64_t i=0;i<arity;++i) {
+        uint8_t *zv=bytes?z8+(size_t)m*32:NULL;
+        if(bytes) {
+            unsigned r=install_lcm8(a,brow,(unsigned)arity,v,zv,&d,&bits,&hash,&high);
+            product=(int)(r&1);divided=(int)((r>>1)&1);divides=(int)((r>>2)&1);
+        } else for(uint64_t i=0;i<arity;++i) {
             uint32_t x=install_read(a+i*width,width),y=bvec[i];
             uint32_t z=x>y?x:y;
             v[i]=z;d+=z;hash+=(uint64_t)z*mult[i];high|=z;
@@ -437,7 +541,10 @@ static struct install_plan install_scan_dense(uint8_t order,unsigned width,uint6
             uint32_t entry=table[s];
             if(!entry) break;
             uint32_t h=entry-1;
-            if(degree[h]==d && mask[h]==bits && !memcmp(lcm+(size_t)h*arity,v,(size_t)arity*4)) {g=h;break;}
+            if(degree[h]==d && mask[h]==bits &&
+               (bytes?install_equal8(z8+(size_t)h*32,zv):!memcmp(lcm+(size_t)h*arity,v,(size_t)arity*4))) {
+                g=h;break;
+            }
             s=(s+1)&(slots-1);
         }
         if(g==UINT32_MAX) {
@@ -458,7 +565,7 @@ static struct install_plan install_scan_dense(uint8_t order,unsigned width,uint6
             if(k.words==1 && id_bits<=spare) {
                 uint64_t id_mask=(UINT64_C(1)<<id_bits)-1;
                 for(uint32_t g=0;g<m;++g) k.key[g]|=g;
-                install_sort_flat(k.key,k.key+m,m);
+                install_sort_short(k.key,k.key+m,m,spare);
                 for(uint32_t g=0;g<m;++g) sorted[g]=(uint32_t)(k.key[g]&id_mask);
             } else install_sort_keys(&k,sorted,tmp,m);
             free(k.key);
@@ -467,13 +574,22 @@ static struct install_plan install_scan_dense(uint8_t order,unsigned width,uint6
             install_dense_sort(&c,sorted,tmp,m);
         }
     }
-    uint32_t kept=0;
+    /* As in install_scan, under a graded order only the `lower` minimal LCMs
+       of smaller degree than g's can divide g. */
+    uint32_t kept=0,lower=0;
+    uint64_t level=0;
     for(uint32_t k=0;k<m;++k) {
         uint32_t g=sorted[k],tested=kept;
         const uint32_t *v=lcm+(size_t)g*arity;
-        for(uint32_t t=0;t<kept;++t) {
+        if(order!=0 && (k==0 || degree[g]!=level)) {level=degree[g];lower=kept;}
+        uint32_t scan=order!=0?lower:kept;
+        for(uint32_t t=0;t<scan;++t) {
             uint32_t h=minimal[t];
             if(degree[h]>degree[g] || (mask[h]&~mask[g])) continue;
+            if(bytes) {
+                if(install_divides8(z8+(size_t)h*32,z8+(size_t)g*32)) {tested=t;break;}
+                continue;
+            }
             const uint32_t *u=lcm+(size_t)h*arity;
             uint64_t i=0;
             while(i<arity && u[i]<=v[i]) ++i;
@@ -489,9 +605,32 @@ static struct install_plan install_scan_dense(uint8_t order,unsigned width,uint6
     plan.status=1;
 done:
     free(lcm);free(bvec);free(mult);free(degree);free(mask);free(table);free(rep);
-    free(sorted);free(tmp);free(minimal);
+    free(sorted);free(tmp);free(minimal);free(z8);
     return plan;
 }
+
+#define INSTALL_DENSE_PARAMS uint8_t order,unsigned width,uint64_t arity,uint64_t b,const uint8_t *arena, \
+    const uint8_t *meta,const uint32_t *leads,const uint32_t *ids,uint64_t n,uint8_t *flags,uint8_t *row
+#define INSTALL_DENSE_ARGS order,width,arity,b,arena,meta,leads,ids,n,flags,row
+__attribute__((noinline))
+static struct install_plan install_scan_dense_base(INSTALL_DENSE_PARAMS) {
+    return install_scan_dense_with(INSTALL_DENSE_ARGS,0);
+}
+#ifdef INSTALL_AVX512
+__attribute__((target("avx512f,avx512bw,avx512vl"),noinline))
+static struct install_plan install_scan_dense_avx512(INSTALL_DENSE_PARAMS) {
+    return install_scan_dense_with(INSTALL_DENSE_ARGS,1);
+}
+#endif
+/* The dense scan, on AVX-512BW/VL when the CPU supports it. */
+static struct install_plan install_scan_dense(INSTALL_DENSE_PARAMS) {
+#ifdef INSTALL_AVX512
+    if(install_simd()) return install_scan_dense_avx512(INSTALL_DENSE_ARGS);
+#endif
+    return install_scan_dense_base(INSTALL_DENSE_ARGS);
+}
+#undef INSTALL_DENSE_PARAMS
+#undef INSTALL_DENSE_ARGS
 
 /* The nonzero exponents of one arena row, in increasing variable order. An
    all-zero 8-byte word of the row (whole exponents, since the width divides 8)

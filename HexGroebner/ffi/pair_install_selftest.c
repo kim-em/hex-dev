@@ -15,7 +15,9 @@
 
 /* Compares install_scan with an independent quadratic model: linear-search
    grouping, insertion sort and the same minimal-LCM test order. Read-only
-   guard-page buffers catch overreads, underreads and writes to borrowed data. */
+   guard-page buffers catch overreads, underreads and writes to borrowed data.
+   Built natively this checks the AVX-512 dense scan where the CPU has it, and
+   with -DHEX_GROEBNER_NO_AVX512 the baseline scan. */
 
 static void require(int condition,const char *message) {
     if(!condition) {fprintf(stderr,"pair_install_selftest: %s\n",message);exit(1);}
@@ -284,9 +286,9 @@ int main(void) {
     new_exponent_lane(4);
     new_exponent_lane(256);
     unsigned widths[3]={1,2,4};
-    uint64_t arities[7]={1,2,3,8,64,65,300};
+    uint64_t arities[12]={1,2,3,8,16,17,31,32,33,64,65,300};
     for(unsigned w=0;w<3;++w)
-        for(unsigned a=0;a<7;++a)
+        for(unsigned a=0;a<12;++a)
             for(unsigned end=0;end<2;++end) {
                 random_case(widths[w],arities[a],1+next()%40,next()%120,end,0);
                 random_case(widths[w],arities[a],3,200,end,0);
@@ -310,6 +312,12 @@ int main(void) {
                 sparse_case(widths[w],wide[a],1+next()%60,next()%300,end,1+next()%4);
                 sparse_case(widths[w],wide[a],2+next()%10,next()%300,end,0);
             }
+    /* Dense frames with thousands of distinct LCMs (the radix sort of the
+       packed keys), in both 16-exponent halves of the one-byte vectors. */
+    random_case(1,9,3000,20000,1,9);
+    random_case(1,15,3000,20000,0,5);
+    random_case(1,32,3000,20000,1,3);
+    random_case(2,9,3000,20000,1,9);
     /* Large frames: 65536 positions of arity 256, 2^20 positions of arity 33,
        and 2^20 positions of arity 64, exactly the visit cap. */
     random_case(1,256,64,65536,1,0);
