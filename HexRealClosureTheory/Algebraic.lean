@@ -753,7 +753,7 @@ theorem inverseFactors_map (head p : DensePoly E) :
   dsimp only
   split
   · next hsize =>
-    rw [← Scaled.map_gcd f hz hs hm hi, ← DensePoly.Interpret.map_monicize f hz hm hi]
+    rw [← Scaled.map_gcd_eq_gcd f hz hs hm hi, ← DensePoly.Interpret.map_monicize f hz hm hi]
     let G := DensePoly.Interpret.map f hz
       (DensePoly.monicize (Scaled.gcd head p))
     have hG : G.size = 1 := by simpa only [G, DensePoly.Interpret.map_size] using hsize
@@ -762,12 +762,12 @@ theorem inverseFactors_map (head p : DensePoly E) :
       intro hzero
       have h0 : G = 0 := by
         simp only [G, DensePoly.Interpret.map_monicize f hz hm hi,
-          Scaled.map_gcd f hz hs hm hi, hzero, DensePoly.monicize_zero]
+          Scaled.map_gcd_eq_gcd f hz hs hm hi, hzero, DensePoly.monicize_zero]
       rw [h0] at hG
       exact absurd hG (by simp [DensePoly.size_zero])
     have hmonic : G.Monic := by
       simpa only [G, DensePoly.Interpret.map_monicize f hz hm hi,
-        Scaled.map_gcd f hz hs hm hi] using DensePoly.monicize_monic hraw
+        Scaled.map_gcd_eq_gcd f hz hs hm hi] using DensePoly.monicize_monic hraw
     have hone : G = 1 := by
       rw [DensePoly.eq_C_leadingCoeff_of_size_one hG,
         DensePoly.leadingCoeff_eq_one_of_monic hmonic]
@@ -783,12 +783,12 @@ theorem inverseFactors_map (head p : DensePoly E) :
       (DensePoly.Interpret.map f hz head) 1 hne
     rw [DensePoly.mul_one_right_poly] at h
     exact h.symm
-  · have h := congrArg Prod.fst (Scaled.map_divMod f hz hs hm hi
+  · have h := congrArg Prod.fst (Scaled.map_divMod_eq_divMod f hz hs hm hi
       head (DensePoly.monicize
         (Scaled.gcd head p)))
     dsimp only at h
     rw [h, DensePoly.Interpret.map_monicize f hz hm hi,
-      Scaled.map_gcd f hz hs hm hi]
+      Scaled.map_gcd_eq_gcd f hz hs hm hi]
 
 omit [LinearOrder K] [IsStrictOrderedRing K] [IsRealClosed K] in
 include hs hm hi in
@@ -880,7 +880,7 @@ theorem cofactor_spec (a : Element context)
       simp only [inverseFactor, inverseFactors_eq]
       split <;> rfl
     rw [interpret_map, h1g, DensePoly.Interpret.map_monicize f hz hm hi,
-      Scaled.map_gcd f hz hs hm hi]
+      Scaled.map_gcd_eq_gcd f hz hs hm hi]
   have hprod0 : toPolynomial h * toPolynomial g ≠ 0 := hsq.ne_zero
   have hh0 : toPolynomial h ≠ 0 := left_ne_zero_of_mul hprod0
   have hg0 : toPolynomial g ≠ 0 := right_ne_zero_of_mul hprod0
@@ -1022,7 +1022,7 @@ theorem candidate_spec (a : Element context)
           context.evalPoly_head f hz h1 ha hs hm hnat hsign
         have hpr : (interpret f hz r).eval x = a.denote f hz h1 ha hs hm hnat hsign := by
           have hrem : interpret f hz r = interpret f hz a.polynomial % interpret f hz head := by
-            have h := congrArg Prod.snd (Scaled.map_divMod f hz hs hm hi a.polynomial head)
+            have h := congrArg Prod.snd (Scaled.map_divMod_eq_divMod f hz hs hm hi a.polynomial head)
             dsimp only at h
             change interpret f hz (Scaled.divModInv a.polynomial head).1.2 = _
             simp only [interpret_map]

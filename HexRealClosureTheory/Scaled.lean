@@ -18,7 +18,7 @@ same results as the shared `DensePoly` operations for the coefficient division
 `a / b := a * b⁻¹`, whose interpretation in a field is ordinary division. So a coefficient interpretation with
 `f a = 0 ↔ a = 0` that preserves subtraction, multiplication and inversion
 carries `Scaled.divMod` and `Scaled.gcd` to the shared field operations
-(`Scaled.map_divMod`, `Scaled.map_gcd`) and the gcd to an associate of Mathlib's gcd
+(`Scaled.map_divMod_eq_divMod`, `Scaled.map_gcd_eq_gcd`) and the gcd to an associate of Mathlib's gcd
 (`Scaled.interpret_gcd`). If it also preserves one and addition, it carries the
 one-sided extended gcd to an interpreted Bézout identity
 (`Scaled.interpret_bezout`).
@@ -47,7 +47,7 @@ private theorem mulInv_hom :
   rw [hm, hi, div_eq_mul_inv]
 
 include hs hm hi in
-theorem map_divMod (p q : DensePoly E) :
+theorem map_divMod_eq_divMod (p q : DensePoly E) :
     let r := divMod p q
     (DensePoly.Interpret.map f hz r.1, DensePoly.Interpret.map f hz r.2) =
       DensePoly.divMod (DensePoly.Interpret.map f hz p) (DensePoly.Interpret.map f hz q) := by
@@ -57,7 +57,7 @@ theorem map_divMod (p q : DensePoly E) :
   exact DensePoly.Interpret.map_divMod f hz hs hm hr p q
 
 include hs hm hi in
-theorem map_gcd (p q : DensePoly E) :
+theorem map_gcd_eq_gcd (p q : DensePoly E) :
     DensePoly.Interpret.map f hz (gcd p q) =
       DensePoly.gcd (DensePoly.Interpret.map f hz p) (DensePoly.Interpret.map f hz q) := by
   have hr := mulInv_hom f hm hi

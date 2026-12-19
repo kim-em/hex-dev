@@ -62,7 +62,7 @@ theorem factorEntries_success (context : Ctx) (factors : List (DensePoly E × Na
     exact ⟨completion.roots.entries.map (fun root => ⟨root, label, positive⟩) ++ entries,
       by simp [factorEntries_cons_eq, positive, completed, remaining]⟩
 
-include hz h1 ha hs hm hnat hsign hn hi hd in
+include hz h1 ha hs hm hnat hsign hn hi in
 /-- The actual raw Yun result satisfies the premises needed to complete all
 of its factors, including a constant input's empty factor list. -/
 theorem factorEntries_yun (context : Ctx) (p : DensePoly E)
@@ -73,7 +73,7 @@ theorem factorEntries_yun (context : Ctx) (p : DensePoly E)
   let mappedFactors := factors.map fun factor =>
     (DensePoly.Interpret.map φ hz factor.1, factor.2)
   have produced : Yun.decomposeRaw mapped = .factors (φ unit) mappedFactors := by
-    have transported := Yun.map_decomposeRaw φ hz hs hm hd hi hnat p
+    have transported := Yun.map_decomposeRaw φ hz hs hm hi hnat p
     rw [decomposed] at transported
     exact transported.symm
   have checked : Yun.check mapped (.factors (φ unit) mappedFactors) = true := by
@@ -97,7 +97,7 @@ theorem factorEntries_yun (context : Ctx) (p : DensePoly E)
   · rw [interpret_map]
     exact Yun.check_factor_squarefree mapped (φ unit) mappedFactors _ present checked
 
-include hz h1 ha hs hm hnat hsign hn hi hd in
+include hz h1 ha hs hm hnat hsign hn hi in
 /-- Root assembly succeeds for every input. Semantic zero retains `all`;
 every other input completes its actual zero extraction and Yun factors. -/
 theorem assemble_success (context : Ctx) (p : DensePoly E) :
@@ -122,7 +122,7 @@ theorem assemble_success (context : Ctx) (p : DensePoly E) :
     simp only [Yun.decomposeRaw, notZero, Bool.false_eq_true, ↓reduceIte] at decomposed
     split at decomposed <;> cases decomposed
   | factors unit factors =>
-    obtain ⟨entries, completed⟩ := factorEntries_yun φ hz h1 ha hs hm hnat hsign hn hi hd
+    obtain ⟨entries, completed⟩ := factorEntries_yun φ hz h1 ha hs hm hnat hsign hn hi
       context (ZeroFactor.remove p).1 decomposed
     by_cases positive : 0 < (ZeroFactor.remove p).2
     · exact ⟨.finite (⟨.point 0, (ZeroFactor.remove p).2, positive⟩ :: entries),
@@ -134,14 +134,14 @@ include hz h1 ha hs hm hnat hsign hn hi hd in
 retains the exact entries and their original positive multiplicities. -/
 theorem roots?_success (context : Ctx) (p : DensePoly E) :
     ∃ output, roots? sign context p = .ok output := by
-  obtain ⟨output, flattened⟩ := assemble_success φ hz h1 ha hs hm hnat hsign hn hi hd context p
+  obtain ⟨output, flattened⟩ := assemble_success φ hz h1 ha hs hm hnat hsign hn hi context p
   cases assembled : assembleRuns sign context p with
   | error error => simp [assemble, assembled] at flattened
   | ok result =>
     cases result with
     | all => exact ⟨.all, by simp [roots?, assembled]⟩
     | finite runs =>
-      have distinct := assemble_nodup φ hz h1 ha hs hm hnat hsign hn hi hd p
+      have distinct := assemble_nodup φ hz h1 ha hs hm hnat hsign hn hi p
         (assemble_of_runs assembled)
       obtain ⟨out, merged⟩ := Isolation.Root.mergeBy_success φ hz h1 ha hs hm hnat hsign
         hn hi hd Entry.root runs distinct
@@ -154,7 +154,7 @@ theorem roots_success (context : Ctx) (p : DensePoly E) :
   obtain ⟨output, built⟩ := roots?_success φ hz h1 ha hs hm hnat hsign hn hi hd context p
   exact ⟨output, built, roots_of_success built⟩
 
-include hz h1 ha hs hm hnat hsign hn hi hd in
+include hz h1 ha hs hm hnat hsign hn hi in
 /-- Checked complete roots cover exactly the input's mathematical roots
 with their exact multiplicities after the actual global merge. -/
 theorem roots?_spec {context : Ctx} (p : DensePoly E) {out : List (Entry sign context)}
@@ -164,7 +164,7 @@ theorem roots?_spec {context : Ctx} (p : DensePoly E) {out : List (Entry sign co
       (interpret φ hz p).IsRoot x ∧ label = (interpret φ hz p).rootMultiplicity x := by
   obtain ⟨runs, assembled, merged⟩ := roots?_finite built
   have preserved := Isolation.Root.mergeBy_perm Entry.root merged
-  rw [← assemble_spec φ hz h1 ha hs hm hnat hsign hn hi hd p (assemble_of_runs assembled) x label]
+  rw [← assemble_spec φ hz h1 ha hs hm hnat hsign hn hi p (assemble_of_runs assembled) x label]
   constructor
   · rintro ⟨entry, member, value, multiplicity⟩
     exact ⟨entry, preserved.mem_iff.mp member, value, multiplicity⟩
@@ -203,7 +203,7 @@ theorem roots_spec {context : Ctx} (p : DensePoly E) {out : List (Entry sign con
       (interpret φ hz p).IsRoot x ∧ label = (interpret φ hz p).rootMultiplicity x := by
   obtain ⟨output, built, computed⟩ := roots_success φ hz h1 ha hs hm hnat hsign hn hi hd context p
   rw [computed.symm.trans returned] at built
-  exact roots?_spec φ hz h1 ha hs hm hnat hsign hn hi hd p built x label
+  exact roots?_spec φ hz h1 ha hs hm hnat hsign hn hi p built x label
 
 include hz h1 ha hs hm hnat hsign hn hi hd in
 /-- The ordinary complete root result is strictly increasing. -/

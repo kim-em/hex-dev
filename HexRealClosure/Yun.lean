@@ -138,7 +138,6 @@ theorem map_loop {E : Type u} {F : Type v}
     (φ : E → F) (hz : ∀ x, φ x = 0 ↔ x = 0)
     (hs : ∀ a b, φ (a - b) = φ a - φ b)
     (hm : ∀ a b, φ (a * b) = φ a * φ b)
-    (_hd : ∀ a b, φ (a / b) = φ a / φ b)
     (hi : ∀ a, φ a⁻¹ = (φ a)⁻¹)
     (hn : ∀ n : Nat, φ (n : E) = (n : F))
     (v w : DensePoly E) (i fuel : Nat)
@@ -257,7 +256,6 @@ theorem map_decomposeRaw {E : Type u} {F : Type v}
     (φ : E → F) (hz : ∀ x, φ x = 0 ↔ x = 0)
     (hs : ∀ a b, φ (a - b) = φ a - φ b)
     (hm : ∀ a b, φ (a * b) = φ a * φ b)
-    (hd : ∀ a b, φ (a / b) = φ a / φ b)
     (hi : ∀ a, φ a⁻¹ = (φ a)⁻¹)
     (hn : ∀ n : Nat, φ (n : E) = (n : F))
     (f : DensePoly E) :
@@ -297,7 +295,7 @@ theorem map_decomposeRaw {E : Type u} {F : Type v}
         Decomposition.map, DensePoly.Interpret.map_leading]
       simp only [Bool.false_eq_true, ↓reduceIte]
       rw [← ha, ← hderiv, hdiv, hdiv]
-      have hloop := map_loop φ hz hs hm hd hi hn
+      have hloop := map_loop φ hz hs hm hi hn
           (Scaled.divMod f (DensePoly.monicize
             (Scaled.gcd f (DensePoly.derivativeImpl f)))).1
           (Scaled.divMod (DensePoly.derivativeImpl f) (DensePoly.monicize

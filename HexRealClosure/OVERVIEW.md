@@ -1518,8 +1518,9 @@ ambient field gives the same Yun recurrence there, and the mapped result
 passes Yun's exact factorization replay. For nonzero output, its emitted
 factors cover exactly the ambient roots of the input, and each root has the factor's labelled
 multiplicity in the original polynomial. The proof uses the level's verified
-division and inverse, which require the predecessor interpretation to preserve
-division. It assumes no field laws on stored representatives.
+subtraction, multiplication, inverse and natural casts, with zero reflection;
+the predecessor interpretation need not preserve division. It assumes no field
+laws on stored representatives.
 
 `AlgebraicReencode.lean` changes one level's defining polynomial through a
 checked `SignDet.Reencoding` of the same selected root. `Element.reencode`
@@ -1540,12 +1541,14 @@ supplied finite suffix. Automatic dependency-closure selection remains separate.
 
 `AlgebraicRoots.lean` applies the successful root-assembly theorems to actual
 `Algebraic.Element` coefficients. Given a zero-reflecting predecessor interpretation into an ordered real closed
-field that preserves arithmetic, negation, inverse, division and sign, the
+field that preserves arithmetic, negation, inverse and sign, the
 level's selected-value interpretation supplies every coefficient premise. A
 successful finite assembly therefore covers exactly the ambient roots of the
 interpreted input with original multiplicities and no duplicate values; `all`
 is equivalent to semantic zero. The generic complete-root success and strict-order
-theorems can also be instantiated with this interpretation. The native tower
+theorems, which also need the interpretation to preserve division for the
+common-product squarefreeness of root comparison, can be instantiated with this
+interpretation as well. The native tower
 wrapper above supplies the complete root operation and its extension embeddings
 for context-indexed values.
 

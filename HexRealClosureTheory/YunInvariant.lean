@@ -528,8 +528,7 @@ theorem loop_bound_map {K L : Type*} [Field K] [Field L] [CharZero L]
       (fun x y => map_sub φ x y) (fun x y => map_mul φ x y)
       (fun x y => map_div₀ φ x y)
   have hmap (fuel : Nat) := map_loop φ (hom_zero φ)
-    (fun x y => map_sub φ x y) (fun x y => map_mul φ x y)
-    (fun x y => map_div₀ φ x y) (fun x => map_inv₀ φ x)
+    (fun x y => map_sub φ x y) (fun x y => map_mul φ x y) (fun x => map_inv₀ φ x)
     (fun n => map_natCast φ n) (f / a) (DensePoly.derivativeImpl f / a)
     1 fuel #[]
   change loop (f / a) (DensePoly.derivativeImpl f / a) 1 (f.natDegree + extra) #[] =
@@ -1021,8 +1020,7 @@ private theorem map_result {K L : Type*} [Field K] [Field L]
         (DensePoly.Interpret.map φ (hom_zero φ) entry.1, entry.2)) := by
   have hmap := map_decomposeRaw φ (hom_zero φ)
     (fun a b => map_sub φ a b) (fun a b => map_mul φ a b)
-    (fun a b => map_div₀ φ a b) (fun a => map_inv₀ φ a)
-    (fun n => map_natCast φ n) f
+    (fun a => map_inv₀ φ a) (fun n => map_natCast φ n) f
   rw [hresult] at hmap
   exact hmap.symm
 

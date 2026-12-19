@@ -868,7 +868,7 @@ Two executable changes in `HexRealClosure/Algebraic.lean` target the
   for the coefficient division `a / b := a * b⁻¹` (`Scaled.divMod_eq`,
   `Scaled.gcd_eq`, `Scaled.xgcdLeft_eq`), so HexPoly is unchanged. The
   companion transports interpretation through that division
-  (`Scaled.map_divMod`, `Scaled.map_gcd`, `Scaled.interpret_gcd`,
+  (`Scaled.map_divMod_eq_divMod`, `Scaled.map_gcd_eq_gcd`, `Scaled.interpret_gcd`,
   `Scaled.interpret_bezout`); `cofactor_spec`, `cofactor_constant`,
   `candidate_spec` and `denote_inv` keep their conclusions and no longer take the
   coefficient division hypothesis.
@@ -929,9 +929,8 @@ multiplication per division than a coefficient division `a * b⁻¹`; this is an
 unprofiled explanation, consistent with short quotients saving few inverses.
 The measurements above are of the `a * (1 / b)` form. `Scaled` now scales by
 `b⁻¹`, which removes that multiplication. The inverse theorems (`candidate_spec`, `cofactor_spec`, `denote_inv`,
-`denote_div` and their tower, root-assembly and Yun consumers) no longer take the
-coefficient division hypothesis; `Context.field` and `Value` keep it in their
-signatures. The sign change helps
+`denote_div` and their tower, root-assembly and Yun consumers), `Context.field`
+and `Value` do not take the coefficient division hypothesis. The sign change helps
 every algebraic case. The generated-C entry counters of §Operation counters do
 not enter either changed site: on `algebraic2`, `algebraic4`, `depth2` and
 `depth3` every counter is identical before and after.

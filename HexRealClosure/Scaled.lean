@@ -26,7 +26,7 @@ division `a / b := a * b⁻¹` (`Scaled.mulInv`; `Scaled.divMod_eq` and the
 theorems after it), so the shared interpretation theorems apply unchanged.
 Wherever coefficient division agrees with `a * b⁻¹`, as over `Rat`,
 `RationalFn Rat` and tower elements, the output is unchanged from the shared
-operation (`Scaled.divMod_of_div`, `Scaled.gcd_of_div`, `Scaled.xgcdLeft_of_div`).
+operation (`Scaled.divMod_of_div`, `Scaled.gcd_of_div`).
 
 The last division of a gcd or extended gcd divides by the gcd itself, so it has
 already inverted the gcd's leading coefficient. `Scaled.gcdInv` and
@@ -321,11 +321,6 @@ theorem divMod_of_div [Div E] (h : ∀ a b : E, a / b = a * b⁻¹) (p q : Dense
 theorem gcd_of_div [Div E] (h : ∀ a b : E, a / b = a * b⁻¹) (p q : DensePoly E) :
     gcd p q = DensePoly.gcd p q := by
   rw [gcd_eq, mulInv_of_div h]
-
-/-- When coefficient division is `a * b⁻¹`, `Scaled.xgcdLeft` is `DensePoly.xgcdLeft`. -/
-theorem xgcdLeft_of_div [Div E] (h : ∀ a b : E, a / b = a * b⁻¹) (p q : DensePoly E) :
-    xgcdLeft p q = DensePoly.xgcdLeft p q := by
-  rw [xgcdLeft_eq, mulInv_of_div h]
 
 omit [Zero E] [DecidableEq E] [One E] [Add E] [Sub E] [Mul E] [Inv E] in
 private theorem field_div {K : Type v} [Lean.Grind.Field K] (a b : K) : a / b = a * b⁻¹ :=

@@ -71,7 +71,6 @@ theorem Context.assemble_spec (context : Context E Ctx coeffSign parent)
     (Element.sign_spec f hz h1 ha hs hm hnat hsign hn hi)
     (Element.denote_neg f hz h1 ha hs hm hnat hsign hn hi)
     (Element.denote_inv f hz h1 ha hs hm hnat hsign hn hi)
-    (Element.denote_div f hz h1 ha hs hm hnat hsign hn hi)
     p accepted x label
 
 include hn hi in
@@ -102,7 +101,6 @@ theorem Context.assemble_nodup (context : Context E Ctx coeffSign parent)
     (Element.sign_spec f hz h1 ha hs hm hnat hsign hn hi)
     (Element.denote_neg f hz h1 ha hs hm hnat hsign hn hi)
     (Element.denote_inv f hz h1 ha hs hm hnat hsign hn hi)
-    (Element.denote_div f hz h1 ha hs hm hnat hsign hn hi)
     p accepted
 
 /-- The separate all-roots result over actual algebraic coefficients is
