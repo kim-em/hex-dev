@@ -15,13 +15,16 @@ public section
 
 `ZPoly.factorizeM tick` repeats `ZPoly.factorize` with a caller-supplied `tick` run
 before each leaf of the classical subset recombination, before each Frobenius power,
-column, pivot and split of the modular factorizations of prime selection, and before
-each stage of the route, so a caller in `CoreM` can raise the heartbeat error inside a recombination
-search that would otherwise run uninterrupted (`x ^ 1000 + 1`, whose modular
-factorization has many more factors than the integer one, is one). Each docstring
-names its pure twin. The twins are not proved equal to their pure counterparts, so
-their factorizations are untrusted: callers reach users only through a checker of
-the final answer, such as `MvFactor.checkDecomp`. -/
+column, pivot and split of the modular factorizations of prime selection, before
+each Gram row, Schur entry, size reduction and swap of the lattice recombination's
+LLL reduction, and before each stage of the route, so a caller in `CoreM` can raise
+the heartbeat error inside a recombination search that would otherwise run
+uninterrupted (`x ^ 1000 + 1`, whose modular factorization has many more factors
+than the integer one, is one). Each docstring names its pure twin. The lattice
+recombination twin `runLatticePlanM` is proved equal to `runLatticePlan` at `Id`
+(`runLatticePlanM_id`); the twins here are not, so their factorizations are
+untrusted: callers reach users only through a checker of the final answer, such as
+`MvFactor.checkDecomp`. -/
 
 namespace Hex
 
@@ -304,9 +307,9 @@ def routeClassicalM {m : Type → Type} [Monad m] (tick : m PUnit) (f : ZPoly) :
             else
               runPlannedM tick f modular
 
-/-- Ticked twin of `runFactor`: the classical route is ticked, and `tick` runs before
-the product check and before each fallback (proposal replay, lattice recombination,
-trial division), which run unticked. -/
+/-- Ticked twin of `runFactor`: the classical route and the lattice recombination
+(`runLatticePlanM`) are ticked, and `tick` runs before the product check and before
+the proposal replay and trial-division fallbacks, which run unticked. -/
 def runFactorM {m : Type → Type} [Monad m] (tick : m PUnit) (f : ZPoly) : m FactorRun := do
   let run ← routeClassicalM tick f
   tick
@@ -336,11 +339,11 @@ def runFactorM {m : Type → Type} [Monad m] (tick : m PUnit) (f : ZPoly) : m Fa
                              classical := proposal.2.classical } }
               | none =>
                   tick
-                  pure (runLatticePlan f run.trace modular)
+                  runLatticePlanM tick f run.trace modular
             else
-              pure (runLatticePlan f run.trace modular)
+              runLatticePlanM tick f run.trace modular
           else
-            pure (runLatticePlan f run.trace modular)
+            runLatticePlanM tick f run.trace modular
       | none =>
           pure { factors :=
                    factorTrialFactorsWithBound f (ZPoly.defaultFactorCoeffBound f)

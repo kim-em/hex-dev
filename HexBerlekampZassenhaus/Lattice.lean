@@ -1175,6 +1175,135 @@ theorem bhksProjectedRows_eq_trace
         projectedRows := (bhksProjectedRowsTrace L hrows).projectedRows } := by
   simp [bhksProjectedRows, bhksProjectedRowsTrace]
 
+section Ticked
+
+variable {M : Type → Type} [Monad M]
+
+/-- `bhksLatticeBasis f p a liftedFactors`, running `tick` before each cut threshold
+and before and after the logarithmic-derivative quotient of each lifted factor. The
+rows reuse the cut thresholds (`cldCoeffs_eq_cutThresholds`). -/
+@[expose]
+def bhksLatticeBasisM (tick : M Unit) (f : ZPoly) (p a : Nat) (liftedFactors : Array ZPoly) :
+    M BhksLatticeBasis := do
+  let r := liftedFactors.size
+  let n := f.natDegree
+  let thresholds ← (List.range n).mapM fun j => do
+    tick
+    pure (bhksCoeffCutThreshold p f j)
+  let thresholds := thresholds.toArray
+  let cldRows ← liftedFactors.mapM fun g => do
+    tick
+    let quotient := cldQuotientMod f g p a
+    tick
+    pure ((List.range n).map
+      (fun j => psiCut p a (thresholds.getD j 0) (quotient.coeff j))).toArray
+  pure
+    { p
+      precision := a
+      factorCount := r
+      coeffWidth := n
+      liftedFactors
+      cutThresholds := thresholds
+      cldRows
+      basis := Matrix.ofFn (bhksLatticeEntry r n p a thresholds cldRows) }
+
+/-- Reading the cut thresholds from `bhksCutThresholds` gives the coefficients of
+`cldCoeffs`. -/
+theorem cldCoeffs_eq_cutThresholds (f : ZPoly) (p a : Nat) (g : ZPoly) :
+    ((List.range f.natDegree).map (fun j => psiCut p a ((bhksCutThresholds f p).getD j 0)
+      ((cldQuotientMod f g p a).coeff j))).toArray = cldCoeffs f p a g := by
+  unfold cldCoeffs
+  congr 1
+  apply List.map_congr_left
+  intro j hj
+  rw [bhksCutThresholds_getD_of_lt f p j (List.mem_range.mp hj)]
+
+theorem bhksLatticeBasisM_id (f : ZPoly) (p a : Nat) (liftedFactors : Array ZPoly) :
+    Id.run (bhksLatticeBasisM (pure ()) f p a liftedFactors) =
+      bhksLatticeBasis f p a liftedFactors := by
+  have hT : (List.map (bhksCoeffCutThreshold p f) (List.range f.natDegree)).toArray =
+      bhksCutThresholds f p := rfl
+  have hrow : ∀ g, ((List.range f.natDegree).map (fun j => psiCut p a
+      ((Option.map (bhksCoeffCutThreshold p f) (List.range f.natDegree)[j]?).getD 0)
+      ((cldQuotientMod f g p a).coeff j))).toArray = cldCoeffs f p a g := by
+    intro g
+    rw [← cldCoeffs_eq_cutThresholds]
+    simp [bhksCutThresholds]
+  simp [bhksLatticeBasisM, bhksLatticeBasis, hT, hrow]
+
+/-- `bhksCutPrefixCount L reduced`, with the leading Gram determinants through
+`GramSchmidt.Int.gramDetVecM`, which runs `tick` before each Gram row and each
+Schur entry. -/
+@[expose]
+def bhksCutPrefixCountM (tick : M Unit) (L : BhksLatticeBasis)
+    (reduced : Matrix Int (L.factorCount + L.coeffWidth)
+        (L.factorCount + L.coeffWidth)) : M Nat := do
+  let dets ← GramSchmidt.Int.gramDetVecM tick reduced
+  pure <| (List.finRange (L.factorCount + L.coeffWidth)).foldl
+    (fun acc i =>
+      if bhksWithinGramSchmidtCut L dets i then i.val + 1 else acc)
+    0
+
+theorem bhksCutPrefixCountM_id (L : BhksLatticeBasis)
+    (reduced : Matrix Int (L.factorCount + L.coeffWidth)
+        (L.factorCount + L.coeffWidth)) :
+    Id.run (bhksCutPrefixCountM (pure ()) L reduced) = bhksCutPrefixCount L reduced := by
+  have h := GramSchmidt.Int.gramDetVecM_id reduced
+  simp only [Id.run] at h
+  simp only [bhksCutPrefixCountM, bhksCutPrefixCount, Id.run, bind_pure_comp, h]
+  rfl
+
+/-- `bhksCutProjectReducedRows L reduced`, through `bhksCutPrefixCountM`. -/
+@[expose]
+def bhksCutProjectReducedRowsM (tick : M Unit) (L : BhksLatticeBasis)
+    (reduced : Matrix Int (L.factorCount + L.coeffWidth)
+        (L.factorCount + L.coeffWidth)) : M (Array (Array Int)) := do
+  let t ← bhksCutPrefixCountM tick L reduced
+  pure <| (List.finRange (L.factorCount + L.coeffWidth)).foldl
+    (fun acc i =>
+      if i.val < t then
+        acc.push (bhksProjectIndicator L.factorCount L.coeffWidth (reduced.row i))
+      else
+        acc)
+    #[]
+
+theorem bhksCutProjectReducedRowsM_id (L : BhksLatticeBasis)
+    (reduced : Matrix Int (L.factorCount + L.coeffWidth)
+        (L.factorCount + L.coeffWidth)) :
+    Id.run (bhksCutProjectReducedRowsM (pure ()) L reduced) =
+      bhksCutProjectReducedRows L reduced := by
+  have h := bhksCutPrefixCountM_id L reduced
+  simp only [Id.run] at h
+  simp only [bhksCutProjectReducedRowsM, bhksCutProjectReducedRows, Id.run, bind_pure_comp, h]
+  rfl
+
+/-- `bhksProjectedRows L hrows`, through `lllNativeM` and `bhksCutProjectReducedRowsM`. -/
+@[expose]
+def bhksProjectedRowsM (tick : M Unit) (L : BhksLatticeBasis)
+    (hrows : 1 ≤ L.factorCount + L.coeffWidth) : M BhksProjectedRows := do
+  let reduced ← lllNativeM tick L.basis (3 / 4) lll_delta_lower lll_delta_upper hrows
+  let reducedRows := reduced.rows.toArray
+  let reducedBasis :=
+    bhksRowsArrayToMatrix (L.factorCount + L.coeffWidth) reducedRows
+  let projectedRows ← bhksCutProjectReducedRowsM tick L reducedBasis
+  pure { factorCount := L.factorCount
+         coeffWidth := L.coeffWidth
+         cutRadiusSq4 := bhksCutRadiusSq4 L
+         reducedRowCount := reducedRows.size
+         projectedRows }
+
+theorem bhksProjectedRowsM_id (L : BhksLatticeBasis)
+    (hrows : 1 ≤ L.factorCount + L.coeffWidth) :
+    Id.run (bhksProjectedRowsM (pure ()) L hrows) = bhksProjectedRows L hrows := by
+  have h₁ := lllNativeM_id L.basis (3 / 4) lll_delta_lower lll_delta_upper hrows
+  have h₂ := bhksCutProjectReducedRowsM_id L
+  simp only [Id.run] at h₁ h₂
+  simp only [bhksProjectedRowsM, bhksProjectedRows, lllNative.shortVectors, Id.run, bind,
+    h₁, h₂]
+  rfl
+
+end Ticked
+
 #guard psiCut 5 4 1 3 = 1
 #guard psiCut 5 4 1 3 ≠ 3 / (5 : Int)
 #guard centeredResiduePow 5 1 (-3) = 2

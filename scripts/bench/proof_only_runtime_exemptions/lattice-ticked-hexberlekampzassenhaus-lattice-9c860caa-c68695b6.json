@@ -1,0 +1,6 @@
+{
+  "path": "HexBerlekampZassenhaus/Lattice.lean",
+  "baseline_blob": "9c860caac0a1c797e43ac25c4a38e52355b16ca5",
+  "current_blob": "c68695b62539a1b0e4735c3ccff0125b5b854db6",
+  "reason": "Appends a `Ticked` section with ticked twins of the BHKS lattice basis, cut and projected rows, the lemma `cldCoeffs_eq_cutThresholds` and `Id` equations. No existing definition changes; hexbz_factor_service dispatches to the pure ZPoly.factorize, which reaches none of the new definitions, so the compiled code the hex-factor sweep times is unchanged."
+}

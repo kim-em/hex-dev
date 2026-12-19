@@ -1,0 +1,6 @@
+{
+  "path": "HexBerlekampZassenhaus/BhksRecover.lean",
+  "baseline_blob": "78585034031f7343c72bf3c4c566f7a11bf6f2ee",
+  "current_blob": "dbbe68de5ef4ccca93846efdce8c51a4a46a8993",
+  "reason": "Makes `BhksRecoveryResult` public (with docstrings) and appends `bhksRecoverClassifiedWithAllOnesM`, the ticked twin of the fused recovery classifier, with its `Id` equation. No existing definition's body changes; hexbz_factor_service dispatches to the pure ZPoly.factorize, which reaches none of the new definitions, so the compiled code the hex-factor sweep times is unchanged."
+}
