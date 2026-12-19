@@ -212,6 +212,354 @@ preparation hit its 600-second cap before entering the counted workload.
 That retained interruption supplies no clean depth-three expression timing
 or matched depth-three comparison.
 
+## Deep-tower measurements
+
+These runs measure a five-stage adaptation of the archived `tower8` and three
+nested-radical towers. They use the executables `hexrealclosure_tower`
+(`bench/HexRealClosure/TowerMeasurements.lean`) and
+`hexrealclosure_nested_normalization`
+(`bench/HexRealClosure/NestedNormalization.lean`). The five-stage workload
+keeps `tower8`'s five defining polynomials over one positive infinitesimal
+`ε` and replaces π and e by 3 and 2. It selects the least real root at
+every stage, whereas the archived script selects root index zero, which is a
+different root at r0; the workload is therefore not an execution of
+`tower8`. A censored point claims nothing beyond its cap.
+
+**Storage arms.** *Clean* stores representatives unreduced. In the
+five-stage tower, T1 and T2 it passes no cleanliness predicate; in T3 it
+passes the parent's production predicate (see below). *Eager* differs by
+family:
+
+- In the five-stage tower, eager passes the production predicate, so
+  production reduces a level only when its selected head is monic with
+  coefficients that pass `isClean`.
+- In T1 and T2 (below), eager passes the parent's production predicate and
+  the bench packing reduces every stored value modulo the monic quadratic
+  head.
+- T3's head `(2X² − α)(X − 3)` is not monic, so production never reduces
+  it. Both arms pass the parent's production predicate, and eager packing
+  reduces every stored value modulo the monic associate of the full cubic.
+
+**Protocol.** Each run is one single-threaded process pinned to one CPU,
+with the host's load average recorded before it, and every completed run is
+retained.
+
+- *Five-stage runs.* Each arm runs alone, clean then eager. A driver samples
+  the process with `eu-stack` every 5 s, reads peak resident memory as
+  `VmHWM` from `/proc` at each sample, and kills the process 1800 s after
+  launch. The cap covers the whole process, including the earlier stages.
+  The baseline ran on one automatically leased CPU (163) for both arms. The
+  normalized variant drew one CPU with `shuf -i 96-191` (144) for both arms.
+  The split-counting rerun drew one per arm (115 clean, 97 eager) and ran
+  under `timeout -s KILL 1800 /usr/bin/time -v`, which records no memory
+  figure when the cap kills `time` itself.
+- *Paired nested runs.* Each point runs clean, eager, eager, clean (an AB
+  pair followed by a BA pair), each arm a fresh process under
+  `/usr/bin/time -f %M timeout -s KILL 1800`. `time` sits outside
+  `timeout`, but it reports no usable peak memory for a censored arm. The
+  1800 s cap covers the whole process, including tower preparation. When
+  the clean arm of the first pair was censored, that pair's eager arm still
+  ran and the second pair was not run. Every point at the same or larger
+  depth and `m` in the same workload was then skipped in both arms. The
+  certification and split-counting sweeps ran one pair per point. Each paired
+  driver kept one automatically leased CPU for its whole sequence: CPU 58
+  for the T1 runs, and CPU 187 for the T1 split-counting and certification
+  runs and for T2 and T3.
+- *Unpaired eager runs* (below) draw one CPU per run with `shuf -i 96-191`
+  and run under `timeout -s KILL 1800 /usr/bin/time -v`. Peak memory is
+  recorded for completed runs only.
+
+**Timers.** The nested executable times three spans separately:
+
+- tower preparation;
+- the workload, including encoding and hashing its raw result;
+- recursive normalization and retrieval of the cached sign.
+
+Runs take either the `nocert` or the `certify` option. Only `certify` runs
+also build the final sign certificate,
+replay it and replay the root descriptors. A separate timer covers that
+work. Every nested table and list below is from `nocert` runs except the
+certification paragraph, which is from `certify` runs. The tower executable
+has neither option; those of its sign queries that reach the BKR fallback,
+after the constant, endpoint and count-one Sturm paths, produce and replay
+query certificates internally. Each nested run prints its sign, normal-form
+hash and normal-form length; each five-stage run prints its stage
+observations and a fingerprint.
+Cross-arm agreement below means that both arms printed the same normal-form
+hash and the same sign.
+
+The five-stage, T1 and T2 runs use the generic `ℚ(ε)` base; T3 runs over
+`ℚ`. The `ℚ(ε)` gcd is the generic
+`RationalFn` normalization, not the ascribed `RationalFn Rat` fast path that
+reuses HexPolyZGcd's modular gcd. With that fast path,
+[#11687](https://github.com/kim-em/hex-dev/pull/11687) reduced one captured
+normalization gcd from 167 s to 2 ms (see also
+[#11634](https://github.com/kim-em/hex-dev/issues/11634#issuecomment-7789367877))
+and stage r1 to 0.56 s; stage r2 then still does not finish, inside
+`inversePolynomial`, the gcd/xgcd over the algebraic tower field (#11687).
+No fast-path run was made here, so the `ℚ(ε)` gcd shares below describe the
+generic base only.
+
+Z3 builds all five `tower8` stages in about 7 ms but produces no
+certificates. A Hex sign query that falls through the constant, endpoint and
+count-one paths builds and replays a query certificate internally, and the
+sampled r2 path spends much of its attributable time there. The 7 ms is
+therefore not comparable to a Hex time.
+
+### Five-stage tower to an 1800 s cap
+
+Stage r0 took 0.052 s in both arms. Stage r1 took 1.03 s clean and 1.01 s
+eager. Stage r2 was censored in both arms, with peak resident memory 80 MB
+clean and 86 MB eager. Stages r3 and r4 were not reached.
+
+The r2 span was attributed from the `eu-stack` samples (352 clean, 351
+eager), because the shared host forbids `perf` sampling. About half the
+samples (53.7% clean, 52.4% eager) end in GMP assembly frames without
+unwind information and have no recoverable Hex caller. The table gives the
+share of *all* samples whose stack contains each frame, so it describes the
+attributable samples only. Categories nest and do not sum.
+
+| Inclusive frame (r2 span) | clean | eager |
+| --- | --- | --- |
+| Yun `decomposeRaw` (squarefree decomposition of the r2 head) | 46.3% | 47.6% |
+| Coefficient zero tests through `signQuery` inside Yun | 45.5% | 47.6% |
+| BKR tree build (`buildTree`) | 24.7% | 27.1% |
+| Query-certificate production (`certifyPrepared`) | 23.9% | 26.2% |
+| Signed remainder chain build | 20.2% | 22.8% |
+| Certificate replay (`Replay.check`) | 20.7% | 20.5% |
+| Isolation outside Yun | 0 | 0 |
+| `RationalFn.commonWith` (`ℚ(ε)` normalization gcd) | 46% | 47% |
+
+Every attributable sample lies in Yun's `monicGcd` over the r1 field. Its
+`modInv` multiplies algebraic elements, and each product packs through
+`ofPoly`, which computes the product's sign. The sampled sign queries fall
+through the constant, endpoint and count-one Sturm paths to the BKR
+producer; BKR certificate production and replay appear on that path. The chain build
+spends its time in `ℚ(ε)` pseudo-division and normalization gcds. No
+attributable sample lies in the root-isolation steps after Yun. The
+unattributable half could hold other work.
+
+### Nested radicals
+
+Tower T1 starts from `α₀ = ε` over `ℚ(ε)`, and `α_k` is the positive root of
+`X² − (2 + α_{k−1})` for `k = 1..d`. Supporting tower T2 also starts from
+`α₀ = ε` and uses heads `X² − (α_{k−1} + 1 + ε)`. Supporting tower T3 is
+the `ℚ` family from the nested comparison above: it starts from `α₀ = 1`,
+and `α_k` is the positive root of the factor `2X² − α_{k−1}` of the head
+`(2X² − α_{k−1})(X − 3)`.
+
+Each level is a genuine quadratic extension:
+
+- **T1.** Let `f(X) = X² − 2`. Then `α_{k−1} = f(α_k)`, so `α_k` is a root
+  of `P_k = f^{∘k}(X) − ε`. This is monic of degree `2^k` in `X` and linear
+  in `ε` with unit coefficient. As a degree-one polynomial in `ε` over
+  `ℚ[X]` with coprime coefficients it is irreducible in `ℚ[ε, X]`. Being
+  monic in `X`, it is primitive over `ℚ[ε]`, so by Gauss's lemma it is
+  irreducible over `ℚ(ε)`. Hence `[ℚ(ε)(α_k) : ℚ(ε)] = 2^k`. The recurrence
+  recovers `α_{k−1}` from `α_k`, so `ℚ(ε)(α_{k−1}) ⊆ ℚ(ε)(α_k)`, and each
+  level has degree two over the previous one.
+- **T2.** With `g(X) = X² − 1 − ε`, `α_k` is a root of the monic
+  `P_k = g^{∘k}(X) − ε` of `X`-degree `2^k`. At `ε = −1` it becomes
+  `X^{2^k} + 1`, the cyclotomic polynomial `Φ_{2^{k+1}}`, which is
+  irreducible over `ℚ`. A factorization over `ℚ[ε]` into monic factors would
+  specialize to one of the same degrees, so `P_k` is irreducible over
+  `ℚ(ε)` by Gauss's lemma. The recurrence again gives degree two per level.
+- **T3.** `(2α_k)^{2^k} = 2`, so `2α_k` is a root of `X^{2^k} − 2`, which
+  is Eisenstein at 2. Hence `[ℚ(α_k) : ℚ] = 2^k`.
+
+Independently, python-flint 0.9.0 factors each `P_k` for `k = 1..5` exactly
+in `ℤ[ε, X]` (over `ℚ` for T3) and finds it irreducible of `X`-degree `2^k`.
+
+The main workload is `(1 + α_d)^m / (α_d − 3)` at `m = 2, 4, 8, 16`. The
+inversion workload is the inverse of `Σ_{j ≤ m} (j + 1)·α_dʲ`, which is not
+a power of `α_d − 3`. In every completed pair both arms printed the same
+normal-form hash and sign. The normal form reduces each level modulo the
+monic minimal quadratic of its generator. Peak resident memory was 69–79 MB
+in every completed paired T1 and T2 run.
+
+T1 main workload (`nocert`), median of the two runs, milliseconds,
+clean/eager. All 20 points completed both pairs:
+
+| d | m = 2 | m = 4 | m = 8 | m = 16 |
+| --- | --- | --- | --- | --- |
+| 1 | 0.61/0.45 | 0.97/0.50 | 2.0/0.70 | 5.2/1.1 |
+| 2 | 4.2/2.6 | 7.7/2.8 | 22/3.5 | 84/5.1 |
+| 3 | 30/15 | 60/17 | 182/20 | 894/28 |
+| 4 | 241/102 | 491/111 | 1622/134 | 8047/170 |
+| 5 | 2630/1086 | 5113/1163 | 16364/1237 | 82821/1392 |
+
+Eager/clean falls from 0.74 at `d = 1, m = 2` to 0.017 at `d = 5, m = 16`.
+At `m = 2`, each further level from `d = 3` to `d = 5` multiplies the time
+by 7–11 in both arms. At `d = 5, m = 16` the clean result keeps 18
+coefficients at the top level against eager's 2, and its largest base
+coefficient takes 93 bytes against 121. Its encoding takes 26,128 bytes
+against 3,441. Eager stores length 2 at every level.
+
+T1 inversion workload (`nocert`), milliseconds, clean/eager. *C* means the clean arm
+was censored at 1800 s in the first pair, so the point ran one eager arm and
+no second pair. *S* means both arms were skipped as larger than a censored
+point:
+
+| d | m = 2 | m = 4 | m = 8 | m = 16 |
+| --- | --- | --- | --- | --- |
+| 1 | 0.43/0.43 | 1.3/1.2 | 4.3/3.8 | 17.8/15.3 |
+| 2 | 6.2/3.3 | 120/30 | 7041/255 | 1,715,578/7048 |
+| 3 | 192/37 | C/558 | S | S |
+| 4 | C/450 | S | S | S |
+| 5 | S | S | S | S |
+
+Completed pairs cover `d = 1, 2` at every `m` and `d = 3` at `m = 2`. The
+clean arm's inverse grows much faster than its main workload. At
+`d = 2, m = 16` it takes 1,716 s against eager's 7.0 s, with a top-level
+stored length of 12 against 2 and 30,829 against 3,514 encoded bytes. This
+is unreduced-representative growth: clean inversion runs its gcd on
+products whose stored degree follows the operation history, not the field
+degree 2.
+
+Unpaired eager runs (`nocert`) at some skipped points are observations
+only, with no ratio. Inversion took 28.9 s at `d = 4, m = 4` and 5.9 s at
+`d = 5, m = 2`. It was censored at `d = 4, m = 8` and `d = 5, m = 4`; larger
+`m` at those depths was not run.
+
+Certification (`certify`) ran one pair per point on the main
+workload at `m = 2`. The certify timer took 8.7/7.4 ms clean/eager at
+`d = 1` and 51.6 s/60 ms at `d = 2`. At `d = 3` the clean arm was censored,
+and eager took 0.70 s. Both arms were skipped at `d = 4` and `d = 5`. Unpaired
+eager `certify` runs took 17.1 s at `d = 4` and were censored at `d = 5`.
+
+T2 (`nocert`) ran at `m = 2` and `m = 16`. Main workload, milliseconds, clean/eager,
+both pairs completed:
+
+- `d = 1`: 0.54/0.40 (`m = 2`) and 4.5/1.0 (`m = 16`);
+- `d = 2`: 6.2/3.7 and 134/9.0;
+- `d = 3`: 118/56 and 4643/134;
+- `d = 4`: 3443/1555 and 238,504/4133;
+- `d = 5, m = 2`: 157,560/64,265.
+
+At `d = 5, m = 16` the clean arm was censored; the single eager arm took
+235 s.
+
+T2 inversion completed both pairs at:
+
+- `d = 1`: 0.40/0.36 ms (`m = 2`) and 16.7/13.4 ms (`m = 16`);
+- `d = 2, m = 2`: 13.9/8.7 ms;
+- `d = 3, m = 2`: 14.4 s/0.56 s.
+
+The clean arm was censored at `d = 2, m = 16`, where eager took 131 s, and
+at `d = 4, m = 2`, where eager took 722 s. Both arms were skipped at
+`d = 3, m = 16`, `d = 4, m = 16` and `d = 5`.
+
+T3 runs are `nocert`. At `d = 3, m = 2` the clean arm was censored in the first pair of every
+workload, so each point ran one eager arm. Eager took 0.93 s for the main workload and 1.81 s for
+inversion. Both arms were skipped at larger `m` and at `d ≥ 4`.
+Unpaired eager runs at `d = 4` took:
+
+- 252 s, 280 s and 693 s for the main workload at `m = 2, 4, 8`;
+- 239 s, 557 s and 1525 s for inversion at `m = 2, 4, 8`.
+
+Both workloads were censored at `m = 16`. At `d = 5, m = 2` both workloads
+were censored, and larger `m` was not run.
+
+### Discarded inversion splits
+
+`inv` inverts by a gcd with the defining polynomial. A nonconstant gcd is a
+split of that polynomial: the inverse is then computed against the
+complementary factor locally, and the original context is retained.
+A local count-only `@[implemented_by]` patch, not in this tree, counted
+direct and split inversions.
+
+- **T1 and T2.** The heads are irreducible quadratics, so no inversion can
+  split. None did, at any depth or `m`, in either arm.
+- **T3, main workload.** The head `(2X² − α)(X − 3)` is divisible by
+  `X − 3`. Dividing by `α − 3` takes the monic gcd `X − 3`, a split, while
+  the selected root, a root of the quadratic factor, is not 3. This split
+  occurs once per division in both arms, including the unpaired eager run
+  at `d = 4`.
+- **T3, inversion workload.** It never splits: `Σ (j + 1)·Xʲ` is positive
+  at 3, so it shares no factor with `X − 3`, and it is nonzero at the
+  selected root.
+- The censored eager `d = 5` T3 runs had made no split before the cap.
+
+The five-stage tower was rerun to the same cap with this instrumentation,
+and both arms gave the same counts. Stage r1 performs 8 direct inversions,
+all modulo r0's degree-4 head. Up to the cap, the r2 span performs 9 direct
+inversions: 7 modulo r0's head and 2 modulo r1's degree-2 head. No inversion
+splits. The stage records reached match the uninstrumented run.
+
+### Certificate share and the one-chain Tarski query
+
+No compiled run without certificates was built. In the five-stage r2
+samples, the certificate functions appear in 157 of the 163 attributable
+samples clean (157/352 = 44.6% of all samples) and 164 of 167 eager
+(164/351 = 46.7%). Those functions are query-certificate production
+(`certifyPrepared`, including its query-chain build), replay
+(`Replay.check` and everything below it) and `TarskiCertificate.fromChains`.
+
+- Production accounts for 84/92 of those samples, 71/80 of them in the
+  query-chain build, and replay for 73/72.
+- With about half the samples unattributable, these figures describe frame
+  coverage. They are not a bound on the time a certificate-free computation
+  would save.
+- A certificate-free sign computation would still build the query chain.
+
+The one-chain Tarski root-sum query of
+[#12025](https://github.com/kim-em/hex-dev/pull/12025) was measured against
+`main` with no HexRealClosure call sites migrated. The runs used fixed
+lean-bench runs of the five-stage tower's first one and two stages, over four
+rounds alternating AB and BA, on one CPU drawn with `shuf -i 96-191` (186).
+The ratios to `main` were 1.01 and 1.00 clean (one and two stages) and 1.01
+and 0.99 eager, with identical result hashes. None of the 330 attributable
+r2 samples lies in the squarefree chain's build or replay.
+
+HexRealClosure's soundness also uses squarefreeness of its heads:
+
+- `Context.head_squarefree` feeds `sign_change_of_unique_root`;
+- `Root.real_squarefree` supplies coprimality in the rational inversion
+  proof;
+- the isolation, deflation and bound hypotheses rely on it as well.
+
+Under the migration rule (no use of squarefreeness and ratio at most 0.9),
+these call sites stay on the current query.
+
+### Normalized first quadratic
+
+Stage r1's defining polynomial is `L·X² + c` with `L = 2ε⁴ − 8ε² + 8 > 0`.
+The normalized variant substitutes `Y = L·X`, so r1 is adjoined as the
+least root of the monic `Y² + L·c`, whose coefficients are clean. Later
+stages use `r₁ = Y·L⁻¹`; the tower and its roots are unchanged.
+
+In the capped run, stage r1 took 1.06 s clean and 1.01 s eager. Stage r2
+was censored in both arms, with peak resident memory 85/86 MB. The samples
+have the same shape as the baseline:
+
+- every attributable sample (159 of 351 clean, 166 of 352 eager) lies in
+  r2's Yun `monicGcd` and `modInv`;
+- `signQuery` appears in 43.3%/47.2% of all samples;
+- `RationalFn.commonWith` appears in 44.2%/46.6% of all samples.
+
+### Findings
+
+- **T1 main workload.** It completes paired through `d = 5` at every `m`, with matching
+  normal-form hashes and signs. Eager is about 60× faster at `d = 5, m = 16`
+  (82.8 s against 1.39 s); the gap widens with `m` at every depth and
+  generally with depth.
+- **T1 clean inversion.** At `d = 2, m = 16` it takes 1,715,578 ms
+  against 84 ms for the clean main workload at the same point, and against
+  eager inversion's 7048 ms.
+- **Five-stage tower.** Stage r0 takes 0.05 s and r1 about 1 s in both
+  arms. Stage r2 does not finish within 1800 s in either arm, nor with the
+  normalized first quadratic. Every attributable r2 sample lies in Yun's
+  gcd over the r1 field. BKR certificate production and replay appear on
+  that sampled path.
+- **Splits.** No inversion splits in T1 or T2, nor in the five-stage
+  tower's work before the cap. T3 splits once per division by `α − 3`.
+- **#12025.** Without migrated call sites the five-stage prefix gives
+  matching result hashes, ratios 0.99–1.01.
+- **Certificates.** Certificate production and replay frames appear in
+  about 45% of all baseline r2 samples. About half the samples have no recoverable
+  Hex caller, so the samples do not bound the saving from dropping
+  certificates.
+
 ## MetiTarski second-stage scaling
 
 The [degree-ladder protocol and results](bench-results/real-closure-metitarski-scaling/README.md)
