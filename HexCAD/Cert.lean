@@ -365,12 +365,13 @@ def checkQE (S : Statement) (cert : QECert) : Bool :=
 
 /-! # Native pre-check
 
-`checkQEM` is a ticked copy of `checkQE`, for the `cad` tactic's native pre-check. It is native
-only and is not proved equal to `checkQE`: the kernel evaluates `checkQE` independently, so
-`checkQEM` only decides whether a certificate is rejected before the kernel replay. -/
+`checkQEM` is a ticked copy of `checkQE`, for the `cad` tactic's native pre-check. With
+`tick = pure ()` in `Id` it is `checkQE` (`checkQEM_id`). A certificate is quoted only once
+`checkQEM` accepts it, and the kernel then evaluates `checkQE` itself. The outcomes reported
+without a replay (a rejected certificate, or a wrong answer whose own certificate the compiled
+check accepts) rest on `checkQEM` alone. -/
 
-/-- `projOK`, running `tick` through the projection and before each product check. Native
-only (see the section header). -/
+/-- `projOK`, running `tick` through the projection and before each product check. -/
 def projOKM {m : Type → Type} [Monad m] (tick : m Unit) (op : Operator) (path : Path) (k : Nat)
     (fam : List KPoly) (proj : List Prod) (rc : ResCerts := {}) : m Bool := do
   if op == .collins && k == 0 then return true
@@ -383,8 +384,7 @@ def projOKM {m : Type → Type} [Monad m] (tick : m Unit) (op : Operator) (path 
   (qs.zip proj).allM fun (q, pr) => do tick; pure (pr.check path k q)
 
 mutual
-/-- `checkNode`, running `tick` at every node and through `checkCoverM`. Native only (see the
-section header). -/
+/-- `checkNode`, running `tick` at every node and through `checkCoverM`. -/
 def checkNodeM {m : Type → Type} [Monad m] (tick : m Unit) (S : Statement) :
     Nat → Path → Nat → List KPoly → List KPoly → List (Boundary × Counts) →
     Option Hex.Coverings.LiteralSample → Option Link → Node → OptionT m Bool
@@ -411,7 +411,7 @@ def checkNodeM {m : Type → Type} [Monad m] (tick : m Unit) (S : Statement) :
     return value
 
 /-- `checkCover`, running `tick` at every cover and chain point and through `projOKM` and
-`checkNodeM`. Native only (see the section header). -/
+`checkNodeM`. -/
 def checkCoverM {m : Type → Type} [Monad m] (tick : m Unit) (S : Statement) :
     Nat → Path → Nat → Option Hex.Coverings.LiteralSample → Cover → OptionT m Bool
   | 0, _, _, _, _ => failure
@@ -451,8 +451,7 @@ def checkCoverM {m : Type → Type} [Monad m] (tick : m Unit) (S : Statement) :
     | none => failure
 end
 
-/-- `checkQE`, running `tick` through the replay (`checkCoverM`). Native only (see the section
-header). -/
+/-- `checkQE`, running `tick` through the replay (`checkCoverM`). -/
 def checkQEM {m : Type → Type} [Monad m] (tick : m Unit) (S : Statement) (cert : QECert) :
     m Bool := do
   if !(decide (S.φ.Valid S.arity) && decide (S.ψ.Valid S.n)) then return false
@@ -461,6 +460,98 @@ def checkQEM {m : Type → Type} [Monad m] (tick : m Unit) (S : Statement) (cert
   match ← (checkCoverM tick S (2 * S.arity + 2) [] 0 none cert).run with
   | some v => return S.n != 0 || closedValue S.ψ == some v
   | none => return false
+
+/-! `OptionT Id` is `Option`: the walks at `m := Id` run in `Option`'s monad. -/
+
+private theorem optionTId_bind {α β : Type} (x : OptionT Id α) (f : α → OptionT Id β) :
+    x >>= f = ((x : Option α) >>= (f · : α → Option β) : Option β) := by
+  change Option α at x
+  cases x <;> rfl
+
+private theorem optionTId_liftOption {α : Type} (x : Option α) :
+    (liftOption x : OptionT Id α) = x := by
+  cases x <;> rfl
+
+private theorem optionTId_guard (p : Prop) [Decidable p] :
+    (guard p : OptionT Id Unit) = (guard p : Option Unit) := rfl
+
+private theorem optionTId_pure {α : Type} (a : α) :
+    (pure a : OptionT Id α) = (pure a : Option α) := rfl
+
+private theorem optionTId_failure {α : Type} :
+    (failure : OptionT Id α) = (failure : Option α) := rfl
+
+private theorem optionTId_mapM {α β : Type} (f : α → OptionT Id β) :
+    ∀ l : List α, l.mapM f = (l.mapM (m := Option) (f · : α → Option β) : Option (List β))
+  | [] => rfl
+  | a :: l => by
+    simp only [List.mapM_cons, optionTId_bind, optionTId_pure, optionTId_mapM f l]
+
+theorem projOKM_id (op : Operator) (path : Path) (k : Nat) (fam : List KPoly) (proj : List Prod)
+    (rc : ResCerts) :
+    Id.run (projOKM (pure ()) op path k fam proj rc) = projOK op path k fam proj rc := by
+  have h1 : (Operator.collins == Operator.collins) = true := rfl
+  cases op with
+  | collins =>
+    by_cases hk : k = 0
+    · subst hk
+      simp [projOKM, projOK]
+    · have hk' : (k == 0) = false := by simpa using hk
+      simp only [projOKM, projOK, h1, hk', Bool.true_and, Bool.false_or, Bool.false_eq_true,
+        ite_false, Id.run_bind, Id.run_map, Hex.Coverings.Cert.projectionM_id]
+      by_cases hl : (Hex.Coverings.Cert.projection k fam).length = proj.length <;> simp [hl]
+  | mcCallum =>
+    have h0 : (Operator.mcCallum == Operator.collins) = false := rfl
+    simp only [projOKM, projOK, h0, Bool.false_and, Bool.false_eq_true, ite_false, Id.run_bind,
+      mcProjectionM_id]
+    generalize mcProjection k fam rc = o
+    rcases o with _ | qs
+    · rfl
+    · by_cases hl : qs.length = proj.length <;> simp [hl]
+  | lazard =>
+    have h0 : (Operator.lazard == Operator.collins) = false := rfl
+    simp only [projOKM, projOK, h0, Bool.false_and, Bool.false_eq_true, ite_false, Id.run_bind,
+      lzProjectionM_id]
+    generalize lzProjection k fam rc = o
+    rcases o with _ | qs
+    · rfl
+    · by_cases hl : qs.length = proj.length <;> simp [hl]
+
+mutual
+theorem checkNodeM_id (S : Statement) :
+    ∀ (fuel : Nat) (path : Path) (k : Nat) (fam famL : List KPoly)
+      (pts : List (Boundary × Counts)) (parent : Option Hex.Coverings.LiteralSample)
+      (link : Option Link) (node : Node),
+      checkNodeM (m := Id) (pure ()) S fuel path k fam famL pts parent link node =
+        (checkNode S fuel path k fam famL pts parent link node : OptionT Id Bool)
+  | 0, _, _, _, _, _, _, _, _ => rfl
+  | fuel + 1, path, k, fam, famL, pts, parent, link, node => by
+    simp only [checkNodeM, checkNode, checkCoverM_id S fuel, optionTId_bind, optionTId_liftOption,
+      optionTId_guard, optionTId_pure]
+    cases node <;> simp [Option.pure_def, Option.bind_some] <;> rfl
+
+theorem checkCoverM_id (S : Statement) :
+    ∀ (fuel : Nat) (path : Path) (k : Nat) (parent : Option Hex.Coverings.LiteralSample)
+      (cover : Cover),
+      checkCoverM (m := Id) (pure ()) S fuel path k parent cover =
+        (checkCover S fuel path k parent cover : OptionT Id Bool)
+  | 0, _, _, _, _ => rfl
+  | fuel + 1, path, k, parent,
+      .mk fam proj chain chainLinks children childLinks assign fibres rc => by
+    have hp : projOKM (m := Id) (pure ()) S.operator path k fam proj rc =
+        projOK S.operator path k fam proj rc := projOKM_id ..
+    simp only [checkCoverM, checkCover, hp, checkNodeM_id S fuel, optionTId_bind,
+      optionTId_liftOption, optionTId_guard, optionTId_pure, optionTId_failure, optionTId_mapM]
+    cases (path.length == k && fam.all fun f => f.all fun t => t.1.length == k + 1) <;>
+      cases projOK S.operator path k fam proj rc <;> simp [Option.pure_def] <;> rfl
+end
+
+theorem checkQEM_id (S : Statement) (cert : QECert) :
+    Id.run (checkQEM (pure ()) S cert) = checkQE S cert := by
+  unfold checkQEM checkQE
+  simp only [OptionT.run, checkCoverM_id]
+  cases decide (S.φ.Valid S.arity) <;> cases decide (S.ψ.Valid S.n) <;>
+    cases S.arity == 0 <;> rfl
 
 /-! # Export -/
 
@@ -513,6 +604,12 @@ def fibreOf (P : LiteralSample) (k : Nat) (f : KPoly) (exps : List Nat) :
     let w ← signWitness P (MvPoly.Kernel.normalize (bucket k d g))
     if w.sign != 0 then some (d, w) else none
   return ({ exps, zeros, deg, nonzero }, g)
+
+/-- The export error for an answer atom whose polynomial is not, up to a constant factor, a
+product of the projection factors on the cell's path (or whose sign witness at the cell's sample
+cannot be formed). The `cad` tactic then tries to prove the equivalence true instead, so that
+both of its sides are projected. -/
+def answerUnfactored : String := "the answer's atoms must be products of projection factors"
 
 open Hex.Coverings in
 /-- Export the covering of the stack over `s`, whose children in the
@@ -620,7 +717,7 @@ def exportCoverM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : 
       let answer ← if k + 1 = n then
           (Hex.Coverings.Kernel.atomPolys ψ.kernelBody).mapM fun a =>
             Hex.Coverings.Cert.needM (do liftOption (← known n n a))
-              "the answer's atoms must be products of projection factors"
+              answerUnfactored
         else pure []
       if t.children.isEmpty && t'.size ≥ n then
         tick
@@ -692,10 +789,18 @@ def certify {n : Nat} (φ : Prenex n) (opts : Options := {})
   | .ok (_, .error _) => collins ()
   | .error e => throw e
 
+/-- Why a McCallum or Lazard run falls back to Collins' operator (`qeRunM`, `proveM`). -/
+def fallbackCauses : String :=
+  "a projection level is not a certified squarefree basis (or a coefficient's degree in a base \
+  variable exceeds replayDetSize / 2 = " ++ toString (replayDetSize / 2) ++ "), McCallum's \
+  lifting refuses a nullified factor, the answer is not definable by the projection factors, or \
+  the certificate fails to export or check"
+
 /-- The outcome of certifying a stated answer. -/
 inductive Outcome where
-  /-- The stated answer is wrong: a certificate of the run's own answer passes the native
-  check (`checkQEM`), and the two answers differ at a free sample. -/
+  /-- The stated answer is wrong, by a compiled diagnosis that no proof backs: a certificate of
+  the run's own answer passes the native check (`checkQEM`), which the kernel does not replay,
+  and the two answers differ at a free sample. -/
   | wrong
   /-- No certificate exports; `reason` says why, naming the export limit that was hit. -/
   | unexported (reason : String)
@@ -706,7 +811,9 @@ inductive Outcome where
 
 /-- Eliminate the quantifiers of `φ` under the operator of `opts` and certify that `ψ` is the
 answer, running `tick` through the elimination, the export and the native check (`checkQEM`).
-The run's free cells decide whether `ψ` is the answer. When a free cell disagrees with `ψ`, the
+Agreement with the run's answer at the free samples does not decide whether `ψ` is the answer,
+since the cells are sign-invariant only for the projection factors; the certificate decides it.
+When a free cell disagrees with `ψ`, the
 outcome is `wrong` only once a certificate of the run's own answer passes the native check and
 that answer differs from `ψ` at the cell's sample; otherwise the export failure or rejection of
 that certificate is the outcome. A McCallum or Lazard run whose certificate fails to export or

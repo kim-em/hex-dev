@@ -269,6 +269,20 @@ def holdsAtM {m : Type → Type} [Monad m] (tick : m Unit) (t : Array RAN) : QF 
     let b ← holdsAtM tick t q
     return (!a || b) && (!b || a)
 
+theorem holdsAtM_id (t : Array RAN) : ∀ φ : QF n, Id.run (holdsAtM (pure ()) t φ) = holdsAt t φ
+  | .atom a => by simp only [holdsAtM, holdsAt, Id.run_bind, Id.run_pure, Sample.signM_id]
+  | .tt => rfl
+  | .ff => rfl
+  | .not p => by simp only [holdsAtM, holdsAt, Id.run_bind, Id.run_pure, holdsAtM_id t p]
+  | .and p q => by
+    simp only [holdsAtM, holdsAt, Id.run_bind, holdsAtM_id t p]
+    cases holdsAt t p <;> simp [holdsAtM_id t q]
+  | .or p q => by
+    simp only [holdsAtM, holdsAt, Id.run_bind, holdsAtM_id t p]
+    cases holdsAt t p <;> simp [holdsAtM_id t q]
+  | .iff p q => by
+    simp only [holdsAtM, holdsAt, Id.run_bind, Id.run_pure, holdsAtM_id t p, holdsAtM_id t q]
+
 /-- A top-level conjunct atom with its precomputed level and factors. -/
 structure Conjunct (n : Nat) where
   p : Poly n

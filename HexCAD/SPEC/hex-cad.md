@@ -106,6 +106,32 @@ the `realRoots` fallback
 ([hex-coverings](../../HexCoverings/SPEC/hex-coverings.md#search-termination-and-fall-through)),
 or the sorting and indexing of a stack's roots.
 
+Three numeric limits remain, none of them a bound on the size of a run (the
+canonical-point check on resultant certificates, `nonCanonical`, is a
+separate named decline):
+
+- **`exportDegree`** (`Coverings.Budget.exportDegree`, default 64,
+  `exportDegreeName`). Export declines a sample whose coordinate degrees have
+  a product above it, because the compiled search for one number field
+  containing them is uninterruptible. The error names the guard and its value.
+- **`exportFuel`** (`Coverings.Budget.exportFuel`, default 12,
+  `exportFuelName`). Export refines a sample's isolating interval, and
+  brackets a sample coordinate among the other roots, at most this many times,
+  starting at 8 bits and doubling the precision after each failure, because
+  each refinement is one uninterruptible compiled call. The error names the
+  guard and its value.
+- **`replayDetSize`** (8). A McCallum or Lazard level is certified only when
+  no coefficient of a member has degree above `replayDetSize / 2` in a base
+  variable (`primCertM`, the producer's form of the checker's
+  `primIn`). Otherwise the operator is refused and the run falls back to
+  Collins' operator. This is a downgrade, not a decline: the `cad` tactic
+  traces it (`trace.cad`, `fell back from … to …`, with
+  `Cert.fallbackCauses`) and names the fallback operator in a later failure
+  message.
+
+The `cad` tactic runs export with the default `Budget`, so it uses the first
+two at their defaults.
+
 ## Certificates for quantifier elimination
 
 A checked answer must establish `∀ x : Fin n → ℝ, Q y. φ (x, y) ↔ ψ x`. The
@@ -278,18 +304,26 @@ goal may hold under it. The elimination and
 export run compiled (HexCoverings and HexCAD are precompiled), the compiled
 checker vets the certificate before it is quoted, and the kernel evaluates
 `checkQE`. The compiled check is `checkQEM`, a copy of `checkQE` with a tick at
-every cover, node, chain point, projection member and resultant; it is not
-proved equal to `checkQE`, which the kernel evaluates independently, so it only
-decides whether a certificate is rejected early. The run's free cells decide
-whether the stated answer is right, so a false goal, a goal false at some
-parameter value, or a wrong answer is reported by name, separately from a
-certificate the checker rejects. The report waits for the compiled check of a
-certificate of the run's own answer, which differs from the stated answer at a
-free sample; when that certificate fails to export or check, the tactic fails
-as for any other failure, and the front end goes on to the next method. The
-answer's atoms must be products of projection factors of the left side;
-otherwise export fails and the goal is refused. An equivalence whose
-right-hand side is not quantifier-free is proved true. Kahan's ellipse problem with a free centre
+every cover, node, chain point, projection member and resultant. At `Id` with
+the no-op tick it equals `checkQE` (`checkQEM_id`). The tactic runs it in `EIO`,
+where a tick either returns or throws (cancellation, heartbeats), so when the
+compiled check returns `false` the kernel's `checkQE` is `false` too. A proof
+still has the kernel evaluate `checkQE` itself. A free cell at whose sample
+the stated answer differs from the run's answer shows that the stated answer
+is wrong, so a false goal, a goal false at some parameter value, or a wrong
+answer is reported by name, separately from a certificate the checker
+rejects. This report is a compiled diagnosis, not a proof: it waits for the
+compiled check (`checkQEM`) of a certificate of the run's own answer, and
+when that certificate fails to export or check, the tactic fails as for any
+other failure, and the front end goes on to the next method. Agreement at
+every free sample does not make the stated answer right, because the free
+cells are sign-invariant only for the projection of the left side; the
+certificate decides it. A certificate states the answer through those
+projection factors, so the answer's atoms must be products of them. When
+they are not (`answerUnfactored`), the tactic tries to prove the whole
+equivalence true instead, which projects both sides; that attempt can itself
+decline, at a named limit, or report the goal false. An equivalence whose right-hand side
+is not quantifier-free is proved true. Kahan's ellipse problem with a free centre
 checks in the kernel in several minutes, so it is the manual target
 `HexCADTheoryKahan`, outside CI.
 
