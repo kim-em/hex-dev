@@ -35,7 +35,9 @@ inductive Phase where
   deriving BEq, Inhabited
 
 /-- Basis, unresolved pairs and reducer cache commit only after a whole stage succeeds.
-On exhaustion the old checkpoint remains valid, including all pair obligations.
+On exhaustion the old checkpoint remains valid, including all pair obligations;
+the driver retains it with an empty reducer cache, a checked memo, so the stage
+owns the cache instead of copying it.
 `choices` are the reducer choices of the earlier batches of pair priority
 `priority`; the batches of one priority reuse them and their cached rows. The
 map has at most one entry per interned monomial, so the monomial limit bounds
@@ -124,7 +126,10 @@ private def select (context : Context) (limits : Limits) (checkpoint : Checkpoin
   let priority := pairs[0]!.priority
   let same := checkpoint.priority == priority
   let more := queue.heap.first?.any (·.priority == priority)
-  let rows ← PairRows.prepare context limits checkpoint.basis pairs checkpoint.cache
+  -- Moving the cache out leaves `PairRows.prepare` its only owner.
+  let cache := checkpoint.cache
+  let checkpoint := { checkpoint with cache := .empty }
+  let rows ← PairRows.prepare context limits checkpoint.basis pairs cache
   spend limits rows.targets.size
   let targets := rows.targets.map fun row => BasisElement.mk row.polynomial row.sugar
   let matrix ← SymbolicMatrix.prepareWith context limits index checkpoint.basis targets
@@ -146,11 +151,13 @@ private def commit (context : Context) (limits : Limits) (checkpoint : Checkpoin
 
 private def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
     Computation Checkpoint := do
+  -- `commit` replaces the cache, so the round keeps none while `select` uses it.
+  let rest := { checkpoint with cache := .empty }
   match ← select context limits checkpoint with
   | .inl checkpoint => return checkpoint
   | .inr batch =>
     let new ← batch.matrix.eliminate context limits
-    commit context limits checkpoint batch.queue batch.pairs batch.matrix.cache
+    commit context limits rest batch.queue batch.pairs batch.matrix.cache
       batch.matrix.choices new
 
 /-- One `.pairs` step: the certified exit (`Exit.attempt`), when the flag is
@@ -386,7 +393,11 @@ def resumeBasis (limits : Limits) (initial : ResumeState) : Except ComputeResult
       | .ok checkpoint => state := { state with workspace, checkpoint, signature := { phase := .handover } }
       | .error error => return fail { state with workspace } error
       continue
-    let (result, workspace) := (F4.step state.context limits state.generators state.checkpoint).run workspace
+    -- The retained checkpoint keeps its basis and queue for exhaustion but
+    -- releases its reducer cache, a checked memo, so the step owns the cache.
+    let checkpoint := state.checkpoint
+    state := { state with checkpoint := { checkpoint with cache := .empty } }
+    let (result, workspace) := (F4.step state.context limits state.generators checkpoint).run workspace
     match result with
     | .ok checkpoint => state := { state with workspace, checkpoint }
     | .error error => return fail { state with workspace } error
