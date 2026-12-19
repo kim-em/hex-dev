@@ -554,14 +554,25 @@ instance : SMul Int AlgebraicNumber :=
 /-- Natural powers by repeated squaring using executable canonical
 multiplication. -/
 @[expose]
-def natPow (a : AlgebraicNumber) : Nat → AlgebraicNumber
+def natPowSq (a : AlgebraicNumber) : Nat → AlgebraicNumber
   | 0 => 1
   | n + 1 =>
-      let q := natPow a ((n + 1) / 2)
+      let q := natPowSq a ((n + 1) / 2)
       let q2 := q * q
       if (n + 1) % 2 = 0 then q2 else q2 * a
 termination_by n => n
 decreasing_by omega
+
+/-- Natural powers. As in `powers?`, the power `a^n` has coordinates `x^n mod p` in `ℚ(a)` and
+is converted to its canonical number from them, by a minimal polynomial of degree at most that
+of `a`, rather than multiplied out by eliminants of degree up to `deg(a)^2` and exactified by
+factoring their square-free cores. Repeated squaring (`natPowSq`) is the fallback when the
+conversion fails. -/
+@[expose]
+def natPow (a : AlgebraicNumber) (n : Nat) : AlgebraicNumber :=
+  match @PolyQuot.toAlgebraicNumber? a.p a.x a.checked (a.toQAdjoin ^ n) a.rep a.rep_mk with
+  | some b => b
+  | none => natPowSq a n
 
 instance : Pow AlgebraicNumber Nat := ⟨natPow⟩
 

@@ -41,17 +41,17 @@ theorem smul_toComplex (q : Rat) (a : AlgebraicNumber) :
   change (smul q a).toComplex = _
   rw [smul, mul_toComplex, ofRat_toComplex]
 
-/-- Executable natural powers preserve interpretation. -/
-theorem natPow_toComplex (a : AlgebraicNumber) (n : Nat) :
-    (natPow a n).toComplex = a.toComplex ^ n := by
+/-- Repeated squaring preserves interpretation. -/
+theorem natPowSq_toComplex (a : AlgebraicNumber) (n : Nat) :
+    (natPowSq a n).toComplex = a.toComplex ^ n := by
   induction n using Nat.strongRecOn with
   | ind n ih =>
       cases n with
-      | zero => simp [natPow]
+      | zero => simp [natPowSq]
       | succ n =>
           have hlt : (n + 1) / 2 < n + 1 :=
             Nat.div_lt_self (Nat.succ_pos n) (by decide : 1 < 2)
-          rw [natPow]
+          rw [natPowSq]
           by_cases heven : (n + 1) % 2 = 0
           · rw [ite_eq_left heven, mul_toComplex, ih ((n + 1) / 2) hlt,
               ← pow_add]
@@ -64,6 +64,17 @@ theorem natPow_toComplex (a : AlgebraicNumber) (n : Nat) :
             have hmod := Nat.mod_two_eq_zero_or_one (n + 1)
             congr 1
             omega
+
+/-- Executable natural powers preserve interpretation. -/
+theorem natPow_toComplex (a : AlgebraicNumber) (n : Nat) :
+    (natPow a n).toComplex = a.toComplex ^ n := by
+  unfold natPow
+  split
+  · rename_i b hb
+    rw [@PolyQuot.toAlgebraicNumber?_sound a.p a.x a.checked _ a.rep a.rep_mk b hb]
+    change PolyQuot.toComplex (PolyQuot.natPow a.toQAdjoin n) a.rep a.rep_mk = _
+    rw [PolyQuot.map_natPow, AlgebraicNumber.toQAdjoin_toComplex]
+  · exact natPowSq_toComplex a n
 
 /-- Executable integer powers preserve interpretation. -/
 theorem intPow_toComplex (a : AlgebraicNumber) (n : Int) :
