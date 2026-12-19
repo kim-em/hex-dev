@@ -759,10 +759,80 @@ end IsolationLoop
         else none
       | none => none, by rw [refineAtom?, ite_eq_right h, r.2]; rfl⟩
 
+/-- `refineFastLoop` with `tick` before each round and through the ticked round steps. -/
+@[expose] def refineFastLoopM (tick : m Unit) (p : ZPoly) (target : Int)
+    (strategy : AtomStrategy) :
+    (fuel : Nat) → (work : Array Component) →
+      m {r : Option (Array (Certified p)) // r = refineFastLoop p target strategy fuel work}
+  | 0, _ => pure ⟨none, by simp [refineFastLoop]⟩
+  | fuel + 1, work => do
+    tick
+    if hw : work.isEmpty = true then pure ⟨some #[], by rw [refineFastLoop, ite_eq_left hw]⟩
+    else do
+      let tried ← IsolationLoop.attemptsM tick p strategy work
+      if hd : (IsolationLoop.allReady target tried.1 && IsolationLoop.disjoint tried.1 &&
+          IsolationLoop.allAtoms tried.1 && (IsolationLoop.outputs tried.1).size == 1) = true then
+        pure ⟨some (IsolationLoop.outputs tried.1), by
+          rw [refineFastLoop, ite_eq_right hw]; simp only [← tried.2]; rw [ite_eq_left hd]⟩
+      else do
+        let w ← IsolationLoop.nextLocalM tick p target tried.1
+        let r ← refineFastLoopM tick p target strategy fuel w.1
+        pure ⟨r.1, by
+          rw [refineFastLoop, ite_eq_right hw]; simp only [← tried.2]
+          rw [ite_eq_right hd, r.2, w.2]⟩
+
+/-- `refineFastAtom?` through `refineFastLoopM`. -/
+@[expose] def refineFastAtomM? {p : ZPoly} (tick : m Unit) (iso : DyadicRootIsolation p)
+    (target : Int) (strategy : AtomStrategy) :
+    m {r : Option (DyadicRootIsolation p) // r = refineFastAtom? iso target strategy} := do
+  let r ← refineFastLoopM tick p target strategy fastRefineFuel
+    #[⟨#[{ iso.square with prec := fastStart p strategy iso.square.prec target }], 1⟩]
+  pure ⟨match r.1 with
+    | some rs =>
+      if rs.size = 1 then
+        match rs[0]? with
+        | some (Certified.atom iso') => some iso'
+        | _ => none
+      else none
+    | none => none, by rw [refineFastAtom?, r.2]; rfl⟩
+
+/-- `DyadicRootIsolation.refineTo?`: the lineage-local pass through `refineFastAtomM?`, and on
+its failure the full driver through `refineAtomM?`. -/
+@[expose] def DyadicRootIsolation.refineToM? {p : ZPoly} (tick : m Unit)
+    (iso : DyadicRootIsolation p) (target : Int) (strategy : AtomStrategy := .nkThenPellet) :
+    m {r : Option (DyadicRootIsolation p) // r = iso.refineTo? target strategy} :=
+  if ht : target ≤ iso.square.prec then
+    pure ⟨some iso, by rw [DyadicRootIsolation.refineTo?, ite_eq_left ht]⟩
+  else do
+    let f ← refineFastAtomM? tick iso target strategy
+    match hf : f.1 with
+    | some iso' => pure ⟨some iso', by
+        rw [DyadicRootIsolation.refineTo?, ite_eq_right ht, ← f.2, hf]⟩
+    | none => do
+      let r ← refineAtomM? tick iso target strategy
+      pure ⟨r.1, by rw [DyadicRootIsolation.refineTo?, ite_eq_right ht, ← f.2, hf, r.2]⟩
+
+/-- `RefinedIsolation.refineTo?` through `DyadicRootIsolation.refineToM?`; the result's
+precision check and the `Intersects` re-check run whole after a final tick. -/
+@[expose] def RefinedIsolation.refineToM? {p : ZPoly} (tick : m Unit) (r : RefinedIsolation p)
+    (target : Int) (strategy : AtomStrategy := .nkThenPellet) :
+    m {x : Option {r' : RefinedIsolation p // SimpleRoot.mk r' = SimpleRoot.mk r} //
+      x = r.refineTo? target strategy} := do
+  let i ← r.1.refineToM? tick (max target (mahlerPrec p : Int)) strategy
+  tick
+  pure ⟨do
+    let iso' ← i.1
+    if h : (mahlerPrec p : Int) ≤ iso'.square.prec then
+      let r' : RefinedIsolation p := ⟨iso', h⟩
+      if hI : Intersects r' r then
+        some ⟨r', Quot.sound hI⟩
+      else none
+    else none, by rw [RefinedIsolation.refineTo?, i.2]⟩
+
 namespace IsolationLoop
 
-/-- `refineAttempt?`, with the full refinement through `refineAtomM?`. The bounded
-lineage-local pass `refineFastAtom?` runs between two ticks. -/
+/-- `refineAttempt?`, with the lineage-local pass through `refineFastAtomM?` and the full
+refinement through `refineAtomM?`. -/
 @[expose] def refineAttemptM? {p : ZPoly} (tick : m Unit) (target : Int)
     (strategy : AtomStrategy) (t : Component × Option (Certified p)) :
     m {r : Option (DyadicRootIsolation p) // r = refineAttempt? target strategy t} :=
@@ -770,12 +840,12 @@ lineage-local pass `refineFastAtom?` runs between two ticks. -/
   | (_, some (.atom iso)) =>
     if ht : target ≤ iso.square.prec then pure ⟨some iso, by simp [refineAttempt?, ht]⟩
     else do
-      tick
-      match hf : refineFastAtom? iso target strategy with
-      | some iso' => pure ⟨some iso', by simp [refineAttempt?, ht, hf]⟩
+      let f ← refineFastAtomM? tick iso target strategy
+      match hf : f.1 with
+      | some iso' => pure ⟨some iso', by simp [refineAttempt?, ht, ← f.2, hf]⟩
       | none => do
         let r ← refineAtomM? tick iso target strategy
-        pure ⟨r.1, by simp [refineAttempt?, ht, hf, r.2]⟩
+        pure ⟨r.1, by simp [refineAttempt?, ht, ← f.2, hf, r.2]⟩
   | (_, some (.cluster _)) => pure ⟨none, rfl⟩
   | (_, none) => pure ⟨none, rfl⟩
 
