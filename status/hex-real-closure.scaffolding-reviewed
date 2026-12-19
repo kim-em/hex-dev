@@ -1,0 +1,94 @@
+Phase-2 scaffolding attestation for HexRealClosure.
+
+Independent reviewer: a Claude sub-agent that did not write the code, source
+basis 9486e4a75740443e09712facf02d2ecbaa1d1049, against
+HexRealClosure/SPEC/hex-real-closure.md and PLAN/Phase2.md. All 104 non-test
+modules were read, with a declaration ledger and an answer to every Phase-2
+review question. The complete findings are retained in
+status/reviews/hex-real-closure-scaffolding.md. A second independent reviewer
+agent re-reviewed the modules changed since that basis; its documentation
+findings are applied by #11690 and its alias finding is #11683. A third
+independent reviewer agent re-reviewed the changes from 0cb1a09d01 to
+f7fea26055 and found no blocker; its follow-ups are listed under finding 16.
+From f7fea26055 to this commit's base, the HexRealClosure,
+HexRealClosureTheory, HexSignDet and HexSturm sources are unchanged; the
+HexRealRoots and HexRealRootsTheory dependencies gain the additive root-sum
+layer of #12021, which leaves the Sturm count and replay definitions used
+here unchanged.
+
+Every def, structure field and instance was checked against its SPEC
+algorithm: Yun decomposition and its check, bound search, the capped bisection
+frontier with deflation on root cuts, cell completion by retained count, root
+comparison and merge-sorted factor runs, the algebraic inverse by gcd and
+one-sided extended gcd, negation, evidence packing with the opaque
+missing-record branches, child sign packets, shared live contexts, base
+reordering and inclusion, and serialization round trips. No data-level
+placeholders, trivial returns, wrong-shape scaffolds, extern trampolines or
+native-type detours remain.
+
+Findings and their resolution:
+
+1. Quadratic insertion sort of roots: replaced by a natural merge sort
+   (#11537) and merged factor runs (#11570); the Thom-order sort of the
+   sign-determination roots that cell completion uses (HexSignDet
+   Descriptor.rootsFromTable) is a merge sort by #12075. The bisection
+   frontier rescans its item list from the front on each split and rebuilds
+   the prefix (BisectionFrontier.lean:125, :395): O(deg) list steps per split,
+   O(deg²) over the budget of 2·(deg + 1) splits (BisectionFrontier.lean:559).
+   Each split also makes two Sturm counts, each evaluating the chain at both
+   endpoints, whose cost is quadratic in the degree in the worst case
+   (HexRealRoots/Tick.lean:32); the list work therefore stays within the
+   worst-case bound of the Sturm work, though for short chains it can be
+   comparable. A root cut transports every pending cell to the quotient head
+   by design. No change.
+2. Total forms and fallbacks: classified under design principle 8 in the SPEC
+   (#11579).
+3. Cell completion re-prepares Sturm domains and recomputes moment data per
+   cell: the query-one chain is reused by #11694, and in compiled completion
+   the domain and the moment data of one head are shared across its cells by
+   #11749 (the kernel equations keep the per-cell preparation). The
+   remaining cross-call sharing is a follow-up, #11664: per unresolved cell,
+   the head's derivative queries, their preprocessing and the squarefree
+   chain check; per selected root, the chain rebuild at root-context
+   construction; and per singleton cell, the duplicate replay check.
+4. Temporal wording in Basic.lean: fixed by #11625.
+5. Collection retains descriptor heads without deflation, and conversion
+   queries each nonzero coefficient: the review records these costs but names
+   no faster required algorithm; #11676 records the SPEC decision.
+6. Private proof aliases of public theorems: #11677.
+7. Context.adjoin? always succeeds: #11678.
+8. Duplicated bodies: #11679.
+9. Element.neg runs a sign query: under the executable invariant the stored
+   sign is the actual signPoly result and coeffSign need not respect
+   subtraction, so the cached sign determines neither the new sign nor zero
+   status. The SPEC and the docstring state this (#11690); a fast path needing
+   a different invariant or a lawful coefficient interface is #11684.
+10. SPEC names without a declaration: RealContext.constant (#11530),
+    Context.transport? (#11534, cited by #11620) and Sample.sector (#11610)
+    are implemented and named in their rows; #11626 cites the delivered
+    theorem names. The rows still without a declaration are marked remaining,
+    and they and the checked exporter to the HexCoverings literal format are
+    listed in reports/deferrals/HexRealClosure.md.
+11. Definitions in the Hex.SignDet namespace: #11680.
+12. Downstream sector accessor and exported lemmas: #11681.
+13. Opaque missing-record values named in the SPEC: #11579.
+14. Module docstring titles: #11519 and #11690.
+15. Repeated computations on the tower's Yun path (#11733): bisection computes
+    each midpoint once (#11759), the reciprocal of the final gcd and of a
+    shared divisor are reused (#11760), and a linear remainder is inverted by
+    pseudo-division when that yields a nonzero constant (#12013). Three
+    residuals are accepted with their measured
+    costs: the repeated coefficient inversion in two separate packings of one
+    long-division step, the duplicate head-chain Sturm preparation per stage
+    (about 0.04% through r1), and the monic leading-coefficient shortcut,
+    which would add hypotheses to public transport theorems (#11733 comments
+    7809557062, 7850903699 and 7809699254).
+16. Follow-ups from the third reviewer, none a blocker (#12074): the SPEC
+    should state the inverse's actual order (one-sided extended gcd first,
+    splitting only on a nonconstant gcd); two unused hypotheses; a redundant
+    `1 - c * 0`; a confusable pair of transport-lemma names and one unused
+    lemma; a single-use alias; and a possible repeated inversion of a monic
+    gcd's leading coefficient, to be measured before any change.
+
+No unresolved Phase-2 blocker. This token attests scaffolding only; it does not
+attest conformance, benchmark budgets, later phases or publication readiness.
