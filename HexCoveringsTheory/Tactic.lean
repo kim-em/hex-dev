@@ -387,14 +387,31 @@ def localReals : MetaM (Array Expr) := do
       if ← isDefEq d.type q(ℝ) then xs := xs.push d.toExpr
   return xs
 
+/-- Rewrite a goal `¬∃ x : ℝ, P x` to `∀ x, ¬P x` with `not_exists`, and introduce the new
+binders, as long as the goal is such a negation. Returns the introduced locals and the goal. -/
+partial def introNotExists (goal : MVarId) (acc : Array FVarId := #[]) :
+    MetaM (Array FVarId × MVarId) := goal.withContext do
+  let some e := (← whnfR (← instantiateMVars (← goal.getType))).not? | return (acc, goal)
+  let some (ty, p) := (← whnfR e).app2? ``Exists | return (acc, goal)
+  unless ← isDefEq ty q(ℝ) do return (acc, goal)
+  let name := match p with | .lam x _ _ _ => x | _ => `x
+  let pushed ← withLocalDeclD name ty fun x ↦ do mkForallFVars #[x] (mkNot (p.beta #[x]))
+  let next ← mkFreshExprSyntheticOpaqueMVar pushed (← goal.getTag)
+  goal.assign (← mkAppM ``Iff.mpr #[← mkAppOptM ``not_exists #[ty, p], next])
+  let (fvars, next) ← next.mvarId!.intros
+  introNotExists next (acc ++ fvars)
+
 /-- Prove a universal goal, after introducing its binders, by refuting the negated body. The
-real variables of the local context are the parameters. The antecedents are the introduced
+real variables of the local context are the parameters. A negated real existential is read as
+the universal of the negated body (`not_exists`). The antecedents are the introduced
 hypotheses and the hypotheses of the local context that reify on their own over the
 parameters. The search runs within `budget`. A counterexample refutes the goal only when no
 hypothesis of the local context was dropped; otherwise the goal is reported undecided, naming
 each dropped hypothesis. -/
 def proveForall (goal : MVarId) (budget : Budget := {}) : MetaM Unit := do
   let (fvars, goal) ← goal.intros
+  let (pushed, goal) ← introNotExists goal
+  let fvars := fvars ++ pushed
   goal.withContext do
     for x in fvars do
       let ty ← inferType (.fvar x)
