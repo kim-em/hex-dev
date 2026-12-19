@@ -47,7 +47,7 @@ error: rcf: no method proved the goal.
   nra            not applicable: the goal is not polynomial: it contains Real.pi
   cad            not applicable: the goal is not polynomial: it contains Real.pi
 After purification (ρ₁ := Real.pi (opaque terms generalized)):
-  psatz          no Positivstellensatz certificate within the search budget
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   virtual_subst  the formula it read from the purified goal is false, which does not decide the goal
   nra            the formula it read from the purified goal is false, which does not decide the goal
   cad            the formula it read from the purified goal is false, which does not decide the goal
@@ -345,7 +345,7 @@ error: rcf: no method proved the goal.
   nra            not applicable: the goal is not polynomial: it contains Real.pi
   cad            not applicable: the goal is not polynomial: it contains Real.pi
 After purification (ρ₁ := Real.pi, ρ₂ := 1 / (ρ₁ - ρ₁), ρ₃ := 1 / ρ₂ (opaque terms generalized)):
-  psatz          no Positivstellensatz certificate within the search budget
+  psatz          work units exceeded: limit 40000000; no Positivstellensatz certificate
   virtual_subst  the formula it read from the purified goal is false, which does not decide the goal
   nra            the formula it read from the purified goal is false, which does not decide the goal
   cad            the formula it read from the purified goal is false, which does not decide the goal
@@ -367,7 +367,7 @@ error: rcf: no method proved the goal.
   nra            not applicable: the goal is not polynomial: it contains √2
   cad            not applicable: the goal is not polynomial: it contains √2
 After purification (ρ₁ := 0⁻¹, ρ₂ := √2):
-  psatz          no Positivstellensatz certificate within the search budget
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   virtual_subst  the formula it read from the purified goal is false, which does not decide the goal
   nra            the formula it read from the purified goal is false, which does not decide the goal
   cad            the formula it read from the purified goal is false, which does not decide the goal

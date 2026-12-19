@@ -546,7 +546,7 @@ error: rcf: no method proved the goal.
   cad            a cast of a variable is unsupported: only casts of numeric literals are read
                    ↑n
 After purification (ρ₁ := ↑n (opaque terms generalized)):
-  psatz          no Positivstellensatz certificate within the search budget
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   virtual_subst  the formula it read from the purified goal is false, which does not decide the goal
   nra            the formula it read from the purified goal is false, which does not decide the goal
   cad            the formula it read from the purified goal is false, which does not decide the goal
