@@ -2102,7 +2102,7 @@ lean_lib HexStructuralTacticProofProbe where
 -- must exactly mirror the repositories already present in the release manifest.
 -- ci: conformance
 lean_lib HexMvFactorizationTests where
-  globs := #[`HexPolyZGcd.Kernel,
+  globs := #[`HexPolyZGcd.Kernel, `HexPolyZGcd.ChargeTests,
     `HexMvGcd.KernelTests,
     `HexMvGcd.CertTests,
     `HexMvGcd.Eval,
