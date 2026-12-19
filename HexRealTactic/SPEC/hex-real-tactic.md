@@ -14,6 +14,9 @@ lists the methods in that order:
 | coverings | `nra` | [hex-coverings](../../HexCoverings/SPEC/hex-coverings.md) | one block of `∀` or of `∃` over a quantifier-free polynomial body |
 | CAD | `cad` | [hex-cad](../../HexCAD/SPEC/hex-cad.md) | any polynomial first-order goal, including quantifier elimination `P ↔ R` |
 
+A linear sentence over `ℚ` is first replaced by the same sentence over `ℝ`
+(§ Rational goals), which the methods then decide.
+
 The front-end adds no trusted step. Each method closes the goal through its
 own kernel-checked certificate and soundness theorem, with one exception: the
 registered-constant handlers of the univariate method (`HexRealCoefficients`)
@@ -27,7 +30,9 @@ theorem `rcf` proves depends only on `propext`, `Classical.choice` and
 
 `HexRealTactic` is a Mathlib library that imports `HexRCF`,
 `HexVirtualSubstTheory`, `HexCoveringsTheory` and `HexCADTheory`. It is not
-released. Released `hex-rcf` does not import it, and its dependency surface
+released. The transfer of linear goals over `ℚ` to `ℝ` and its
+correctness proof are in `HexRealTactic/Rational.lean` and
+`HexRealTactic/Transfer.lean`. Released `hex-rcf` does not import it, and its dependency surface
 does not change.
 
 Closed real coefficients reach the univariate method through the
@@ -73,6 +78,72 @@ remain available as the entry points of their methods.
 skipped and why, and the outcome and wall time of each attempt.
 `set_option trace.rcf.limits true` logs whether each stage runs under a
 heartbeat limit (§ Dispatch).
+
+## Rational goals
+
+Before anything else, also when a method is pinned, a goal over `ℚ` is
+replaced by the same sentence over `ℝ`. A goal is over `ℚ` when it has a
+binder of type `ℚ` or a comparison `=`, `≠`, `<`, `≤`, `>`, `≥` of rationals.
+A goal that is not over `ℚ` is left as it is, also when it mentions rationals
+in other ways, such as a cast `(q : ℝ)`.
+
+Every variable of type `ℚ` of the local context is reverted into the goal,
+with every hypothesis that mentions it, so the goal becomes a sentence with
+the hypotheses as antecedents. A hypothesis about a rational variable is
+never dropped: when it is not linear, the goal declines.
+
+The sentence must be *linear over `ℚ`*: it is built from `∀ x : ℚ`,
+`∃ x : ℚ`, `¬`, `∧`, `∨`, `→`, `↔`, `True`, `False` and comparisons of
+rationals, whose sides are linear terms. A linear term is built from the
+bound variables and rational constants by `+`, `-` and negation, a product
+with a factor whose linear form is constant, a quotient or inverse of a term
+that mentions no variable, and a power with a literal natural exponent whose
+base is constant or whose exponent is `0` or `1`. A constant is read as its
+exact rational value: numerals, decimals such as `0.5`, and the operations
+above, with `q / 0 = 0` and `0⁻¹ = 0` as in `ℚ`. Each comparison is read as
+an atom `∑ cᵢ xᵢ + d ⋈ 0` with rational coefficients, `⋈` one of `<`, `≤`,
+`=`; `≠` is the negation of `=`, and `>`, `≥` swap the sides. Every other
+goal over `ℚ` declines with
+
+```
+rcf: over ℚ only linear sentences are supported (found x * y)
+```
+
+naming the first term or proposition that is not in the fragment: a product
+of two terms with variables, a power of a variable above `1`, a division by a
+term with a variable, a quantifier over another type, a comparison over
+another type, or any other head. `¬∃ x : ℚ, x ^ 2 = 2` is true over `ℚ` and
+false over `ℝ`, and declines.
+
+The formula `φ` read from the goal has a meaning `denote K φ` in every
+ordered field `K`. The theorem
+
+```
+Formula.transfer (φ : Formula) (ρ : List ℚ) :
+  denote ℚ φ ρ ↔ denote K φ (ρ.map (↑))
+```
+
+states that a linear formula has the same truth value over `ℚ` and over any
+ordered field, for rational values of its free variables: ordered divisible
+abelian groups admit quantifier elimination. Its proof eliminates the
+quantifiers by the Ferrante–Rackoff method, correct in every ordered field:
+`∃ x, φ` holds exactly when `φ` holds at `-∞`, at `+∞`, or at the midpoint of
+two roots of its atoms in `x`, a root paired with itself included. A
+quantifier-free formula transfers because the cast is an ordered field
+embedding. The elimination is a proof device: no proof evaluates it.
+
+The goal over `ℚ` and the sentence over `ℝ` are each proved equivalent to
+`denote` of the same formula, one congruence lemma per connective and
+quantifier, and one `ring` identity per comparison relating its two sides to
+its atom. The goal is closed by `transfer` from a proof of the sentence over
+`ℝ`, which becomes the goal for the rest of the tactic: the universal
+conjunction split, the shape pass and dispatch. Errors and false verdicts are
+reported for the sentence over `ℝ`, whose truth value is the goal's.
+
+Nonlinear goals over `ℚ` are outside the fragment even when they are true,
+such as `∃ x y : ℚ, x ^ 2 + y ^ 2 = 1 ∧ x > 0`: the theory of `ℚ` as an
+ordered field is undecidable, and its sentences need not keep their truth
+value in `ℝ`.
 
 ## Shape pass
 
@@ -798,3 +869,8 @@ they import `HexRealCoefficients`. The tests cover:
   conformance file;
 - the method tactics on their own;
 - the axioms of proved theorems.
+
+`HexRealTactic/RationalTests.lean` tests goals over `ℚ`: the `zulip-exists`
+rows of the usefulness corpus, quantifier alternation, rational constants
+and division by `0`, rational variables of the local context with linear and
+nonlinear hypotheses, a pinned method, the declines, and the axioms.
