@@ -661,10 +661,11 @@ before each count of the soft candidate search and of the exact fallback, and
 computes a recentred candidate's shift through `computeM`. Exact Pellet
 comparisons (`TaylorShift.witnessCheckM`, through `pelletAtM`) tick before each
 term of the comparison sum. Newton–Kantorovich witness checks
-(`TaylorShift.nkWitnessCheckM`) tick every `TaylorShift.nkTerms` coefficient
-indices of the Lipschitz sum. `certifyAtomM?` computes the Taylor shift through
-`taylorM`, whose synthetic-division passes (`Taylor.intPassM`) tick before the
-first row and after every `Taylor.passRows` rows. It also decides the soft
+(`TaylorShift.nkWitnessCheckM`) tick before the fold's coefficient indices
+`0, nkTerms, 2·nkTerms, …` (`TaylorShift.nkTerms`; the Lipschitz summands start
+at index `2`). `certifyAtomM?` computes the Taylor shift through `taylorM`,
+whose synthetic-division passes (`Taylor.intPassM`) tick before each row of
+zero-based index `0, passRows, 2·passRows, …` (`Taylor.passRows`). It also decides the soft
 Pellet witness through
 `TaylorShift.softWitnessCheckM`, which ticks before each working precision,
 each Graeffe level and each term of a Pellet comparison, and before each Taylor
@@ -672,7 +673,8 @@ ball when the balls are built from `p` (`taylorBallsM`); balls rounded from an
 already computed shift are built after a single tick.
 
 The seeded run computes its Aberth estimates through `Seed.approxM`, which
-ticks before each Aberth sweep, and its coarse worklist through `Seed.workM?`,
+ticks before each Aberth sweep and, on each attempt, before the final error
+radii, and its coarse worklist through `Seed.workM?`,
 which ticks before each level of the guided descent and before each square's
 frozen test and guided step. `ZPoly.isolateWithM?` takes the estimator's twin
 alongside the estimator.
@@ -694,8 +696,8 @@ Before the exact driver, `ZPoly.isolateWith?` tries a seeded run. For the
 Pellet-bearing strategies (the NK-only strategy is not seeded):
 
 1. `Seed.approx p` runs the Aberth–Ehrlich iteration in binary64 arithmetic
-   (at most 400 sweeps, from points on a circle of radius half the root
-   bound). It iterates on `q(w) = p(2^R w)/(lc p · 2^{nR})` with
+   (at most 400 sweeps per attempt, from points on a circle of radius half
+   the root bound). It iterates on `q(w) = p(2^R w)/(lc p · 2^{nR})` with
    `R = rootBoundExp p`, whose roots lie in the unit disc and whose
    coefficients have modulus at most one up to rounding, and evaluates points
    outside the unit disc through the reversed polynomial; complex division
