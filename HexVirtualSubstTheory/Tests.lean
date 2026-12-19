@@ -420,4 +420,31 @@ private def qfAnd : Hex.RealFormula.QF 1 := (List.range deep).foldl (fun p _ => 
 #guard Tactic.denseCount ((List.range deep).foldl (fun φ _ => .and φ (.atom [([3], 1)] .gt))
   (.atom [([3], 1)] .gt)) == 4 * (deep + 1)
 
+-- Biconditional chains under a quantifier (#11859): `x > 0 ↔ x > 1 ↔ ⋯ ↔ x > h` is decided
+-- with each biconditional kept, at a cost polynomial in `h`.
+private def iffLeaf (c : Int) : Kernel.Tree := .body (.atom [([1], 1), ([0], -c)] .gt)
+private def iffChain : Nat → Kernel.Tree
+  | 0 => iffLeaf 0
+  | k + 1 => .iff (iffChain k) (iffLeaf (k + 1))
+example : Kernel.decideTree (.quant .existsReal (iffChain 9)) {} = some true := by decide +kernel
+example : Kernel.decideTree (.quant .existsReal (iffChain 12)) {} = some true := by decide +kernel
+example : Kernel.decideTree (.quant .existsReal (iffChain 16)) {} = some true := by decide +kernel
+/--
+info: Try this:
+  [apply] virtual_subst
+---
+info: route: reflect (nested); 0 parameter(s) closed, 1 binder(s), 20 node(s)
+-/
+#guard_msgs in
+example : ∃ x : ℝ, (((((((((x > 0 ↔ x > 1) ↔ x > 2) ↔ x > 3) ↔ x > 4) ↔ x > 5) ↔ x > 6) ↔
+    x > 7) ↔ x > 8) ↔ x > 9) := by virtual_subst?
+
+-- The Positivstellensatz producer splits a biconditional conjunct:
+-- `(x > 0 ↔ y > 0) ∧ x > 0 ∧ xy < 0`.
+private def iffProduct : Formula :=
+  .and (.iff (.atom [([1, 0], 1)] .gt) (.atom [([0, 1], 1)] .gt))
+    (.and (.atom [([1, 0], 1)] .gt) (.atom [([1, 1], 1)] .lt))
+#guard (Psatz.produce 2 (expand [nnf true iffProduct])).map (Kernel.checkRefute 1 iffProduct)
+  == some true
+
 end Hex.VirtualSubst.Tests

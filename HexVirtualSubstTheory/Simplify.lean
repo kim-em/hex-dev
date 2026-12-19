@@ -130,10 +130,6 @@ theorem valid_mkIff {n : Nat} {p q : Formula} (hp : p.Valid n) (hq : q.Valid n) 
     (mkIff p q).Valid n := by
   unfold mkIff; split <;> first | exact valid_mkNot ‹_› | trivial
 
-theorem valid_expandIff {n : Nat} {p q : Formula} (hp : p.Valid n) (hq : q.Valid n) :
-    (Formula.expandIff mkNot mkAnd mkOr p q).Valid n :=
-  valid_mkAnd (valid_mkOr (valid_mkNot hp) hq) (valid_mkOr (valid_mkNot hq) hp)
-
 namespace Simplify
 
 /-! # Atoms -/
@@ -620,42 +616,203 @@ theorem valid_foldr {n : Nat} (conj : Bool) (f : Bool → Formula → Formula)
     exact ⟨hf _ _ (h c (List.mem_cons_self ..)),
       valid_foldr conj f hf (fun c' h' => h c' (List.mem_cons_of_mem _ h'))⟩
 
-theorem holds_foldIff {l : List ℝ} {g : Formula → Formula}
-    (hg : ∀ φ, holds l (g φ) ↔ ¬holds l φ) (a b : Formula) :
-    holds l (foldIff g a b) ↔ (holds l a ↔ holds l b) := by
-  unfold foldIff
-  split <;> simp only [holds, hg, true_iff, false_iff, iff_true, iff_false]
+theorem holds_neg (l : List ℝ) : ∀ φ : Formula, holds l (neg φ) ↔ ¬holds l φ
+  | .atom p c => by simp [neg, holds, Cmp.complement_correct]
+  | .tt => by simp [neg, holds]
+  | .ff => by simp [neg, holds]
+  | .not p => by simp [neg, holds]
+  | .and p q => by simp only [neg, holds, holds_neg l p, holds_neg l q]; tauto
+  | .or p q => by simp only [neg, holds, holds_neg l p, holds_neg l q]; tauto
+  | .iff p q => by simp only [neg, holds, holds_neg l q]; tauto
 
-theorem valid_foldIff {n : Nat} {g : Formula → Formula}
-    (hg : ∀ φ : Formula, φ.Valid n → (g φ).Valid n) {a b : Formula} (ha : a.Valid n)
-    (hb : b.Valid n) : (foldIff g a b).Valid n := by
-  unfold foldIff
+theorem valid_neg {n : Nat} : ∀ {φ : Formula}, φ.Valid n → (neg φ).Valid n
+  | .atom _ _, h => h
+  | .tt, _ | .ff, _ => trivial
+  | .not _, h => h
+  | .and _ _, h | .or _ _, h => ⟨valid_neg h.1, valid_neg h.2⟩
+  | .iff _ _, h => ⟨h.1, valid_neg h.2⟩
+
+theorem holds_pair (l : List ℝ) (conj : Bool) (a b : Formula) :
+    holds l (pair conj a b) ↔ Op conj (holds l a) (holds l b) := by
+  rw [pair, holds_combine, sem_parts, sem_parts]
+  cases conj <;> simp [Op]
+
+theorem valid_pair {n : Nat} (conj : Bool) {a b : Formula} (ha : a.Valid n) (hb : b.Valid n) :
+    (pair conj a b).Valid n :=
+  valid_combine conj ((valid_parts conj a _).mpr ⟨ha, (valid_parts conj b []).mpr ⟨hb, by simp⟩⟩)
+
+theorem holds_expansion (l : List ℝ) (dnf : Bool) (a b : Formula) :
+    holds l (expansion dnf a b) ↔ (holds l a ↔ holds l b) := by
+  cases dnf <;>
+    simp only [expansion, Bool.cond_true, Bool.cond_false, holds_pair, holds_neg, Op,
+      Bool.false_eq_true, ↓reduceIte] <;> tauto
+
+theorem valid_expansion {n : Nat} (dnf : Bool) {a b : Formula} (ha : a.Valid n) (hb : b.Valid n) :
+    (expansion dnf a b).Valid n := by
+  cases dnf
+  · exact valid_pair _ (valid_pair _ (valid_neg ha) hb) (valid_pair _ (valid_neg hb) ha)
+  · exact valid_pair _ (valid_pair _ ha hb) (valid_pair _ (valid_neg ha) (valid_neg hb))
+
+theorem holds_expand (l : List ℝ) (dnf : Bool) : ∀ φ : Formula, holds l (expand dnf φ) ↔ holds l φ
+  | .iff a b => by
+    simp only [expand]
+    cases expandable (.iff a b)
+    · rfl
+    · rw [Bool.cond_true, holds_expansion]; rfl
+  | .atom _ _ | .tt | .ff | .not _ | .and _ _ | .or _ _ => Iff.rfl
+
+theorem valid_expand {n : Nat} (dnf : Bool) : ∀ {φ : Formula}, φ.Valid n → (expand dnf φ).Valid n
+  | .iff a b, h => by
+    simp only [expand]
+    cases expandable (.iff a b)
+    · exact h
+    · exact valid_expansion dnf h.1 h.2
+  | .atom _ _, h | .tt, h | .ff, h | .not _, h | .and _ _, h | .or _ _, h => h
+
+theorem smaller_cases {P : Formula → Prop} {a b : Formula} (ha : P a) (hb : P b) :
+    P (smaller a b) := by
+  unfold smaller; split <;> assumption
+
+theorem holds_pick (l : List ℝ) : ∀ φ : Formula, holds l (pick φ) ↔ holds l φ
+  | .iff a b => by
+    unfold pick
+    cases expandable (.iff a b)
+    · rfl
+    · rw [Bool.cond_true]
+      refine smaller_cases (P := fun ψ => holds l ψ ↔ holds l (.iff a b))
+        (smaller_cases (P := fun ψ => holds l ψ ↔ holds l (.iff a b)) Iff.rfl ?_) ?_ <;>
+        exact holds_expansion l _ a b
+  | .atom _ _ | .tt | .ff | .not _ | .and _ _ | .or _ _ => Iff.rfl
+
+theorem valid_pick {n : Nat} : ∀ {φ : Formula}, φ.Valid n → (pick φ).Valid n
+  | .iff a b, h => by
+    unfold pick
+    cases expandable (.iff a b)
+    · exact h
+    · exact smaller_cases (P := fun ψ => ψ.Valid n)
+        (smaller_cases (P := fun ψ => ψ.Valid n) h (valid_expansion _ h.1 h.2))
+        (valid_expansion _ h.1 h.2)
+  | .atom _ _, h | .tt, h | .ff, h | .not _, h | .and _ _, h | .or _ _, h => h
+
+theorem holds_iffClose (l : List ℝ) (a b : Formula) :
+    holds l (iffClose a b) ↔ (holds l a ↔ holds l b) := by
+  unfold iffClose
   split
-  · exact hb
-  · exact hg _ hb
+  · simp [holds]
+  · simp [holds, holds_neg]
+  · rw [holds_pick]; rfl
+
+theorem valid_iffClose {n : Nat} {a b : Formula} (ha : a.Valid n) (hb : b.Valid n) :
+    (iffClose a b).Valid n := by
+  unfold iffClose
+  split
   · exact ha
-  · exact hg _ ha
-  · exact ⟨ha, hb⟩
+  · exact valid_neg ha
+  · exact valid_pick ⟨ha, hb⟩
+
+theorem const_cases {φ : Formula} (h : isConst φ = true) : φ = .tt ∨ φ = .ff := by
+  cases φ <;> simp_all [isConst]
 
 theorem holds_joinIff {l : List ℝ} {f : Bool → Formula → Formula}
-    (hf : ∀ c φ, holds l (f c φ) ↔ Lit l (c, φ)) (pos : Bool) (a b : Formula) :
-    holds l (joinIff f pos a b) ↔ (holds l a ↔ holds l b) := by
-  unfold joinIff
+    (hf : ∀ c φ, holds l (f c φ) ↔ Lit l (c, φ)) (pos : Bool) (p q : Formula) :
+    holds l (joinIff f pos p q) ↔ Lit l (pos, .iff p q) := by
+  unfold joinIff iffOpen
   split
-  · rw [hf]
-    cases pos
-    · simp only [Lit, holds, Formula.expandIff, ↓reduceIte, Bool.false_eq_true]; tauto
-    · simp only [Lit, holds, Formula.expandIff, ↓reduceIte]; tauto
-  · exact holds_foldIff (fun φ => by rw [hf]; simp only [Lit, Bool.false_eq_true, ↓reduceIte]) a b
+  · rename_i hp
+    rw [hf]
+    rcases const_cases hp with rfl | rfl <;> cases pos <;> simp [Lit, holds, constPos]
+  split
+  · rename_i _ hq
+    rw [hf]
+    rcases const_cases hq with rfl | rfl <;> cases pos <;> simp [Lit, holds, constPos]
+  split
+  · rename_i _ _ ha
+    rw [hf]
+    have hp := hf true p
+    rcases const_cases ha with h | h <;> rw [h] at hp ⊢ <;> cases pos <;>
+      simp only [Lit, holds, constPos, ↓reduceIte, Bool.false_eq_true, Bool.not_true,
+        Bool.not_false] at hp ⊢ <;> tauto
+  · rw [holds_iffClose, hf, hf]
+    cases pos <;> simp only [Lit, holds, ↓reduceIte, Bool.false_eq_true]
+    tauto
 
 theorem valid_joinIff {n : Nat} {f : Bool → Formula → Formula}
-    (hf : ∀ (c : Bool) (φ : Formula), φ.Valid n → (f c φ).Valid n) (pos : Bool) {a b : Formula}
-    (ha : a.Valid n) (hb : b.Valid n) : (joinIff f pos a b).Valid n := by
-  unfold joinIff
+    (hf : ∀ (c : Bool) (φ : Formula), φ.Valid n → (f c φ).Valid n) (pos : Bool) {p q : Formula}
+    (hp : p.Valid n) (hq : q.Valid n) : (joinIff f pos p q).Valid n := by
+  unfold joinIff iffOpen
   split
-  · have hb' : (if pos then b else .not b).Valid n := by cases pos <;> exact hb
-    exact hf _ _ ⟨⟨ha, hb'⟩, ⟨hb', ha⟩⟩
-  · exact valid_foldIff (hf false) ha hb
+  · exact hf _ _ hq
+  split
+  · exact hf _ _ hp
+  split
+  · exact hf _ _ hq
+  · exact valid_iffClose (hf _ _ hp) (hf _ _ hq)
+
+theorem sem_foldr_parts (l : List ℝ) (conj : Bool) {e : Formula → Formula}
+    (he : ∀ φ, holds l (e φ) ↔ holds l φ) :
+    ∀ rs : List Formula,
+      Sem conj (holds l) (rs.foldr (fun r acc => parts conj (e r) acc) []) ↔ Sem conj (holds l) rs
+  | [] => Iff.rfl
+  | r :: rs => by
+    rw [List.foldr_cons, sem_parts, sem_foldr_parts l conj he rs, sem_cons, he]
+
+theorem valid_foldr_parts {n : Nat} (conj : Bool) {e : Formula → Formula}
+    (he : ∀ φ : Formula, φ.Valid n → (e φ).Valid n) :
+    ∀ {rs : List Formula}, (∀ r ∈ rs, r.Valid n) →
+      ∀ c ∈ rs.foldr (fun r acc => parts conj (e r) acc) [], c.Valid n
+  | [], _ => by simp
+  | r :: rs, h => by
+    rw [List.foldr_cons, valid_parts]
+    exact ⟨he _ (h r (List.mem_cons_self ..)),
+      valid_foldr_parts conj he (fun r' h' => h r' (List.mem_cons_of_mem _ h'))⟩
+
+theorem holds_expandChain (l : List ℝ) (conj : Bool) (rs : List Formula) :
+    holds l (expandChain conj rs) ↔ Sem conj (holds l) rs := by
+  have h₀ := sem_foldr_parts l conj (e := id) (fun _ => Iff.rfl) rs
+  have h₁ := sem_foldr_parts l conj (holds_expand l false) rs
+  have h₂ := sem_foldr_parts l conj (holds_expand l true) rs
+  unfold expandChain
+  cases (!rs.any (isNode conj) && rs.any expandable)
+  · rw [Bool.cond_false, holds_combine]; exact h₀
+  · rw [Bool.cond_true]
+    refine smaller_cases (P := fun ψ => holds l ψ ↔ _)
+      (smaller_cases (P := fun ψ => holds l ψ ↔ _) ?_ ?_) ?_ <;> rw [holds_combine]
+    · exact h₀
+    · exact h₁
+    · exact h₂
+
+theorem valid_expandChain {n : Nat} (conj : Bool) {rs : List Formula} (h : ∀ r ∈ rs, r.Valid n) :
+    (expandChain conj rs).Valid n := by
+  have h₀ := valid_combine conj (valid_foldr_parts conj (e := id) (fun _ h => h) h)
+  have h₁ := valid_combine conj (valid_foldr_parts conj (fun _ h => valid_expand false h) h)
+  have h₂ := valid_combine conj (valid_foldr_parts conj (fun _ h => valid_expand true h) h)
+  unfold expandChain
+  cases (!rs.any (isNode conj) && rs.any expandable)
+  · exact h₀
+  · exact smaller_cases (P := fun ψ => ψ.Valid n) (smaller_cases (P := fun ψ => ψ.Valid n) h₀ h₁) h₂
+
+/-- The chain arm of `go`, for any choice `b` of trying the expansions. -/
+theorem holds_chainArm (l : List ℝ) (conj : Bool) {f : Bool → Formula → Formula}
+    (hf : ∀ pos φ, holds l (f pos φ) ↔ Lit l (pos, φ)) (cs : List (Bool × Formula)) (b : Bool) :
+    holds l (bif b then expandChain conj (cs.map fun c => f c.1 c.2)
+      else combine conj (cs.foldr (fun c acc => parts conj (f c.1 c.2) acc) [])) ↔
+        Sem conj (Lit l) cs := by
+  cases b
+  · rw [Bool.cond_false, holds_combine, sem_foldr l conj f hf]
+  · rw [Bool.cond_true, holds_expandChain, sem_map]
+    exact sem_congr conj cs fun c _ => hf c.1 c.2
+
+theorem valid_chainArm {n : Nat} (conj : Bool) {f : Bool → Formula → Formula}
+    (hf : ∀ pos φ, φ.Valid n → (f pos φ).Valid n) {cs : List (Bool × Formula)}
+    (h : ∀ c ∈ cs, c.2.Valid n) (b : Bool) :
+    (bif b then expandChain conj (cs.map fun c => f c.1 c.2)
+      else combine conj (cs.foldr (fun c acc => parts conj (f c.1 c.2) acc) [])).Valid n := by
+  cases b
+  · exact valid_combine conj (valid_foldr conj f hf h)
+  · apply valid_expandChain
+    intro r hr
+    obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hr
+    exact hf _ _ (h c hc)
 
 theorem holds_go (l : List ℝ) :
     ∀ (fuel : Nat) (pos : Bool) (φ : Formula), holds l (go fuel pos φ) ↔ Lit l (pos, φ)
@@ -671,23 +828,15 @@ theorem holds_go (l : List ℝ) :
     cases pos <;> simp [Lit, holds]
   | fuel + 1, pos, .and p q => by
     simp only [go]
-    rw [holds_combine, sem_foldr l pos _ (holds_go l fuel), sem_chain]
+    rw [holds_chainArm l pos (holds_go l fuel), sem_chain]
     cases pos <;> simp [Op]
   | fuel + 1, pos, .or p q => by
     simp only [go]
-    rw [holds_combine, sem_foldr l (!pos) _ (holds_go l fuel), sem_chain]
+    rw [holds_chainArm l (!pos) (holds_go l fuel), sem_chain]
     cases pos <;> simp [Op]
   | fuel + 1, pos, .iff p q => by
     rw [go]
-    split
-    · rw [holds_go l fuel pos]
-      cases pos
-      · simp only [Lit, holds, Formula.expandIff, ↓reduceIte, Bool.false_eq_true]; tauto
-      · simp only [Lit, holds, Formula.expandIff, ↓reduceIte]; tauto
-    · rw [holds_joinIff (holds_go l fuel), holds_go l fuel true p, holds_go l fuel pos q]
-      cases pos
-      · simp only [Lit, holds, ↓reduceIte, Bool.false_eq_true]; tauto
-      · simp only [Lit, holds, ↓reduceIte]
+    exact holds_joinIff (holds_go l fuel) pos p q
 
 theorem valid_go {n : Nat} :
     ∀ (fuel : Nat) (pos : Bool) {φ : Formula}, φ.Valid n → (go fuel pos φ).Valid n
@@ -698,20 +847,15 @@ theorem valid_go {n : Nat} :
   | fuel + 1, pos, .not p, h => by simp only [go]; exact valid_go fuel _ h
   | fuel + 1, pos, .and p q, h => by
     simp only [go]
-    apply valid_combine
-    apply valid_foldr pos _ (fun pos φ hφ => valid_go fuel pos hφ)
-    exact (valid_chain pos pos (.and p q) []).mpr ⟨h, by simp⟩
+    exact valid_chainArm pos (fun pos φ hφ => valid_go fuel pos hφ)
+      ((valid_chain pos pos (.and p q) []).mpr ⟨h, by simp⟩) _
   | fuel + 1, pos, .or p q, h => by
     simp only [go]
-    apply valid_combine
-    apply valid_foldr (!pos) _ (fun pos φ hφ => valid_go fuel pos hφ)
-    exact (valid_chain (!pos) pos (.or p q) []).mpr ⟨h, by simp⟩
+    exact valid_chainArm (!pos) (fun pos φ hφ => valid_go fuel pos hφ)
+      ((valid_chain (!pos) pos (.or p q) []).mpr ⟨h, by simp⟩) _
   | fuel + 1, pos, .iff p q, h => by
     rw [go]
-    split
-    · exact valid_go fuel pos (φ := Formula.expandIff .not .and .or p q) ⟨⟨h.1, h.2⟩, ⟨h.2, h.1⟩⟩
-    · exact valid_joinIff (fun c _ hφ => valid_go fuel c hφ) pos (valid_go fuel true h.1)
-        (valid_go fuel pos h.2)
+    exact valid_joinIff (fun c _ hφ => valid_go fuel c hφ) pos h.1 h.2
 
 end Simplify
 

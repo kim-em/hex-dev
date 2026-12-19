@@ -137,7 +137,9 @@ theorem modifyAt_holds {l : List ℝ} {f : Formula → Option Formula}
              | exact and_congr (ih _ _ hψ) Iff.rfl
              | exact and_congr Iff.rfl (ih _ _ hψ)
              | exact or_congr (ih _ _ hψ) Iff.rfl
-             | exact or_congr Iff.rfl (ih _ _ hψ))
+             | exact or_congr Iff.rfl (ih _ _ hψ)
+             | exact iff_congr (ih _ _ hψ) Iff.rfl
+             | exact iff_congr Iff.rfl (ih _ _ hψ))
         | cases h
 
 theorem ev_combination (l : List ℝ) (gs : List (ListPoly × ListPoly)) :

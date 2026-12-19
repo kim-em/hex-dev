@@ -138,6 +138,7 @@ inductive Indexed where
   | not (φ : Indexed)
   | and (φ ψ : Indexed)
   | or (φ ψ : Indexed)
+  | iff (φ ψ : Indexed)
 
 namespace Indexed
 
@@ -149,7 +150,7 @@ def ofFormula (ps : List ListPoly) : Formula → Indexed
   | .not φ => .not (ofFormula ps φ)
   | .and φ ψ => .and (ofFormula ps φ) (ofFormula ps ψ)
   | .or φ ψ => .or (ofFormula ps φ) (ofFormula ps ψ)
-  | .iff φ ψ => Formula.expandIff .not .and .or (ofFormula ps φ) (ofFormula ps ψ)
+  | .iff φ ψ => .iff (ofFormula ps φ) (ofFormula ps ψ)
 
 /-- Truth when the polynomial at position `i` has the sign `a[i]`, and a
 polynomial at no position the sign `0`. -/
@@ -161,6 +162,7 @@ def eval (a : Array Int) : Indexed → Bool
   | .not φ => !eval a φ
   | .and φ ψ => eval a φ && eval a ψ
   | .or φ ψ => eval a φ || eval a ψ
+  | .iff φ ψ => eval a φ == eval a ψ
 
 theorem eval_ofFormula (ps : List ListPoly) (v : List Int) (φ : Formula) :
     (ofFormula ps φ).eval v.toArray = signEval (signOf ps v) φ := by
@@ -173,26 +175,27 @@ theorem eval_ofFormula (ps : List ListPoly) (v : List Int) (φ : Formula) :
   | tt | ff => rfl
   | not φ ih => simp only [ofFormula, eval, signEval, ih]
   | and φ ψ ihφ ihψ | or φ ψ ihφ ihψ => simp only [ofFormula, eval, signEval, ihφ, ihψ]
-  | iff φ ψ ihφ ihψ => simp only [ofFormula, Formula.expandIff, eval, signEval, ihφ, ihψ]
+  | iff φ ψ ihφ ihψ =>
+    simp only [ofFormula, eval, signEval, ihφ, ihψ]
+    cases signEval (signOf ps v) φ <;> cases signEval (signOf ps v) ψ <;> rfl
 
 theorem ofFormula_eq_rebuild (ps : List ListPoly) (φ : Formula) :
     ofFormula ps φ = Formula.rebuild (fun p c => .atom (slot p ps) c) .tt .ff .not .and .or
-      (Formula.expandIff .not .and .or) φ := by
+      .iff φ := by
   induction φ <;> simp only [ofFormula, Formula.rebuild, *]
 
 /-- `ofFormula ps`, recursing natively to depth `k` and rebuilding the subformulas below it
 with `Formula.rebuildGo` (`ofFormulaCut_eq`). -/
 def ofFormulaCut (ps : List ListPoly) : Nat → @& Formula → Indexed
   | 0, φ => Formula.rebuildGo (fun p c => .atom (slot p ps) c) .tt .ff .not .and .or
-      (Formula.expandIff .not .and .or) .tt [.visit φ] []
+      .iff .tt [.visit φ] []
   | _ + 1, .atom p c => .atom (slot p ps) c
   | _ + 1, .tt => .tt
   | _ + 1, .ff => .ff
   | k + 1, .not φ => .not (ofFormulaCut ps k φ)
   | k + 1, .and φ ψ => .and (ofFormulaCut ps k φ) (ofFormulaCut ps k ψ)
   | k + 1, .or φ ψ => .or (ofFormulaCut ps k φ) (ofFormulaCut ps k ψ)
-  | k + 1, .iff φ ψ =>
-    Formula.expandIff .not .and .or (ofFormulaCut ps k φ) (ofFormulaCut ps k ψ)
+  | k + 1, .iff φ ψ => .iff (ofFormulaCut ps k φ) (ofFormulaCut ps k ψ)
 
 theorem ofFormulaCut_eq (ps : List ListPoly) :
     ∀ (k : Nat) (φ : Formula), ofFormulaCut ps k φ = ofFormula ps φ
@@ -213,15 +216,18 @@ inductive Frame where
   | not
   | and (ψ : Indexed)
   | or (ψ : Indexed)
+  | iffL (ψ : Indexed)
+  | iffR (v : Bool)
 
 /-- A bound on the steps `evalGo` takes for one pending connective. -/
 noncomputable def Frame.cost : Frame → Nat
-  | .not => 1
-  | .and ψ | .or ψ => 3 * sizeOf ψ + 2
+  | .not | .iffR _ => 1
+  | .and ψ | .or ψ => 4 * sizeOf ψ + 2
+  | .iffL ψ => 4 * sizeOf ψ + 3
 
 /-- A bound on the steps `evalGo` takes from its current state. -/
 noncomputable def evalCost : Indexed ⊕ Bool → Nat
-  | .inl φ => 3 * sizeOf φ + 1
+  | .inl φ => 4 * sizeOf φ + 1
   | .inr _ => 0
 
 /-- `eval a` with the pending connectives on the list `k`, at constant native stack: `.inl φ`
@@ -235,10 +241,13 @@ def evalGo (a : Array Int) : Indexed ⊕ Bool → List Frame → Bool
   | .inl (.not φ), k => evalGo a (.inl φ) (.not :: k)
   | .inl (.and φ ψ), k => evalGo a (.inl φ) (.and ψ :: k)
   | .inl (.or φ ψ), k => evalGo a (.inl φ) (.or ψ :: k)
+  | .inl (.iff φ ψ), k => evalGo a (.inl φ) (.iffL ψ :: k)
   | .inr v, [] => v
   | .inr v, .not :: k => evalGo a (.inr !v) k
   | .inr v, .and ψ :: k => if v then evalGo a (.inl ψ) k else evalGo a (.inr false) k
   | .inr v, .or ψ :: k => if v then evalGo a (.inr true) k else evalGo a (.inl ψ) k
+  | .inr v, .iffL ψ :: k => evalGo a (.inl ψ) (.iffR v :: k)
+  | .inr w, .iffR v :: k => evalGo a (.inr (v == w)) k
 termination_by s k => evalCost s + (k.map Frame.cost).sum
 decreasing_by
   all_goals simp_wf
@@ -257,6 +266,9 @@ theorem evalGo_inl (a : Array Int) :
     rw [evalGo, evalGo_inl a φ, evalGo]
     simp only [eval]
     cases eval a φ <;> simp [evalGo_inl a ψ]
+  | .iff φ ψ, k => by
+    rw [evalGo, evalGo_inl a φ, evalGo, evalGo_inl a ψ, evalGo]
+    rfl
 
 /-- `eval a`, recursing natively to depth `k` and evaluating the subformulas below it with
 `evalGo` (`evalCut_eq`). The depth is a `UInt8`, so the shallow path adds only an unboxed
@@ -271,6 +283,7 @@ def evalCut (a : @& Array Int) (k : UInt8) (φ : @& Indexed) : Bool :=
   | .not φ => !evalCut a (k - 1) φ
   | .and φ ψ => evalCut a (k - 1) φ && evalCut a k ψ
   | .or φ ψ => evalCut a (k - 1) φ || evalCut a k ψ
+  | .iff φ ψ => evalCut a (k - 1) φ == evalCut a (k - 1) ψ
 termination_by structural φ
 
 theorem evalCut_eq (a : Array Int) (φ : Indexed) : ∀ k : UInt8, evalCut a k φ = eval a φ := by
@@ -287,7 +300,7 @@ theorem evalCut_eq (a : Array Int) (φ : Indexed) : ∀ k : UInt8, evalCut a k �
     intro k; unfold evalCut; split
     · rw [evalGo_inl, evalGo]
     · simp only [eval, ih]
-  | and φ ψ ihφ ihψ | or φ ψ ihφ ihψ =>
+  | and φ ψ ihφ ihψ | or φ ψ ihφ ihψ | iff φ ψ ihφ ihψ =>
     intro k; unfold evalCut; split
     · rw [evalGo_inl, evalGo]
     · simp only [eval, ihφ, ihψ]
@@ -307,6 +320,7 @@ def evalNative (a : @& Array Int) : @& Indexed → Bool
   | .not φ => !evalNative a φ
   | .and φ ψ => evalNative a φ && evalNative a ψ
   | .or φ ψ => evalNative a φ || evalNative a ψ
+  | .iff φ ψ => evalNative a φ == evalNative a ψ
 
 theorem evalNative_eq : @evalNative = @eval := by
   funext a φ
@@ -314,7 +328,7 @@ theorem evalNative_eq : @evalNative = @eval := by
   | atom i c => cases i <;> rfl
   | tt | ff => rfl
   | not φ ih => simp only [evalNative, eval, ih]
-  | and φ ψ ihφ ihψ | or φ ψ ihφ ihψ => simp only [evalNative, eval, ihφ, ihψ]
+  | and φ ψ ihφ ihψ | or φ ψ ihφ ihψ | iff φ ψ ihφ ihψ => simp only [evalNative, eval, ihφ, ihψ]
 
 /-- What is left of the node budget `n` after a scan of `φ` that stops at depth `k`: `0` when
 the budget runs out, or when some path from the root has more than `k` nodes. It inspects at
@@ -325,7 +339,7 @@ def fits (k : UInt8) (n : UInt32) (φ : @& Indexed) : UInt32 :=
   match φ with
   | .atom .. | .tt | .ff => n - 1
   | .not φ => fits (k - 1) (n - 1) φ
-  | .and φ ψ | .or φ ψ =>
+  | .and φ ψ | .or φ ψ | .iff φ ψ =>
     let r := fits (k - 1) (n - 1) φ
     if r = 0 then 0 else fits (k - 1) r ψ
 termination_by structural φ
@@ -630,6 +644,8 @@ def modifyAt (f : Formula → Option Formula) : List Nat → Formula → Option 
   | 1 :: path, .and p q => (modifyAt f path q).map (.and p ·)
   | 0 :: path, .or p q => (modifyAt f path p).map (.or · q)
   | 1 :: path, .or p q => (modifyAt f path q).map (.or p ·)
+  | 0 :: path, .iff p q => (modifyAt f path p).map (.iff · q)
+  | 1 :: path, .iff p q => (modifyAt f path q).map (.iff p ·)
   | _, _ => none
 
 /-- A formula with one child left out, as `modifyAt` descends. -/
@@ -639,6 +655,8 @@ inductive Hole where
   | andR (p : Formula)
   | orL (q : Formula)
   | orR (p : Formula)
+  | iffL (q : Formula)
+  | iffR (p : Formula)
 
 /-- Put `φ` in the hole. -/
 def Hole.fill : Hole → Formula → Formula
@@ -647,6 +665,8 @@ def Hole.fill : Hole → Formula → Formula
   | .andR p, φ => .and p φ
   | .orL q, φ => .or φ q
   | .orR p, φ => .or p φ
+  | .iffL q, φ => .iff φ q
+  | .iffR p, φ => .iff p φ
 
 /-- Fill the holes `hs`, innermost first. -/
 def plug : List Hole → Formula → Formula
@@ -661,6 +681,8 @@ def modifyGo (f : Formula → Option Formula) : List Nat → Formula → List Ho
   | 1 :: path, .and p q, hs => modifyGo f path q (.andR p :: hs)
   | 0 :: path, .or p q, hs => modifyGo f path p (.orL q :: hs)
   | 1 :: path, .or p q, hs => modifyGo f path q (.orR p :: hs)
+  | 0 :: path, .iff p q, hs => modifyGo f path p (.iffL q :: hs)
+  | 1 :: path, .iff p q, hs => modifyGo f path q (.iffR p :: hs)
   | _, _, _ => none
 
 theorem modifyGo_eq (f : Formula → Option Formula) :
@@ -684,6 +706,8 @@ def modifyCut (f : Formula → Option Formula) : Nat → List Nat → Formula �
   | k + 1, 1 :: path, .and p q => (modifyCut f k path q).map (.and p ·)
   | k + 1, 0 :: path, .or p q => (modifyCut f k path p).map (.or · q)
   | k + 1, 1 :: path, .or p q => (modifyCut f k path q).map (.or p ·)
+  | k + 1, 0 :: path, .iff p q => (modifyCut f k path p).map (.iff · q)
+  | k + 1, 1 :: path, .iff p q => (modifyCut f k path q).map (.iff p ·)
   | _, _, _ => none
 
 theorem modifyCut_eq (f : Formula → Option Formula) (k : Nat) :
@@ -835,6 +859,8 @@ def modifyC (f : Formula → Edit) : List Nat → Formula → Edit
   | 1 :: path, .and p q => (modifyC f path q).wrap (.and p ·)
   | 0 :: path, .or p q => (modifyC f path p).wrap (.or · q)
   | 1 :: path, .or p q => (modifyC f path q).wrap (.or p ·)
+  | 0 :: path, .iff p q => (modifyC f path p).wrap (.iff · q)
+  | 1 :: path, .iff p q => (modifyC f path q).wrap (.iff p ·)
   | _, _ => .fail
 
 theorem Edit.wrap_wrap (k k' : Formula → Formula) (e : Edit) :
@@ -851,6 +877,8 @@ def modifyCGo (f : Formula → Edit) : List Nat → Formula → List Hole → Ed
   | 1 :: path, .and p q, hs => modifyCGo f path q (.andR p :: hs)
   | 0 :: path, .or p q, hs => modifyCGo f path p (.orL q :: hs)
   | 1 :: path, .or p q, hs => modifyCGo f path q (.orR p :: hs)
+  | 0 :: path, .iff p q, hs => modifyCGo f path p (.iffL q :: hs)
+  | 1 :: path, .iff p q, hs => modifyCGo f path q (.iffR p :: hs)
   | _, _, _ => .fail
 
 theorem modifyCGo_eq (f : Formula → Edit) :
@@ -874,6 +902,8 @@ def modifyCCut (f : Formula → Edit) : Nat → List Nat → Formula → Edit
   | k + 1, 1 :: path, .and p q => (modifyCCut f k path q).wrap (.and p ·)
   | k + 1, 0 :: path, .or p q => (modifyCCut f k path p).wrap (.or · q)
   | k + 1, 1 :: path, .or p q => (modifyCCut f k path q).wrap (.or p ·)
+  | k + 1, 0 :: path, .iff p q => (modifyCCut f k path p).wrap (.iff · q)
+  | k + 1, 1 :: path, .iff p q => (modifyCCut f k path q).wrap (.iff p ·)
   | _, _, _ => .fail
 
 theorem modifyCCut_eq (f : Formula → Edit) (k : Nat) :
@@ -919,6 +949,10 @@ private theorem modifyAt_or₀ (g : Formula → Option Formula) (path : List Nat
     modifyAt g (0 :: path) (.or p q) = (modifyAt g path p).map (.or · q) := rfl
 private theorem modifyAt_or₁ (g : Formula → Option Formula) (path : List Nat) (p q : Formula) :
     modifyAt g (1 :: path) (.or p q) = (modifyAt g path q).map (.or p ·) := rfl
+private theorem modifyAt_iff₀ (g : Formula → Option Formula) (path : List Nat) (p q : Formula) :
+    modifyAt g (0 :: path) (.iff p q) = (modifyAt g path p).map (.iff · q) := rfl
+private theorem modifyAt_iff₁ (g : Formula → Option Formula) (path : List Nat) (p q : Formula) :
+    modifyAt g (1 :: path) (.iff p q) = (modifyAt g path q).map (.iff p ·) := rfl
 
 theorem modifyC_good {f : Formula → Edit} {g : Formula → Option Formula}
     (hf : ∀ φ, (f φ).Good φ g) :
@@ -974,8 +1008,28 @@ theorem modifyC_good {f : Formula → Edit} {g : Formula → Option Formula}
       obtain ⟨h1, h2, h3⟩ := ih
       refine ⟨by simp [h1, modifyAt_or₁], ?_, ?_⟩ <;>
         simp only [Formula.nodeCount, Formula.termCount] at * <;> omega
+  | 0 :: path, .iff p q => by
+    have ih := modifyC_good hf path p
+    simp only [modifyC]
+    cases h : modifyC f path p with
+    | fail => rw [h] at ih; simp only [Edit.Good] at ih; simp [Edit.wrap, Edit.Good, ih, modifyAt_iff₀]
+    | done ψ oN oT nN nT =>
+      rw [h] at ih
+      obtain ⟨h1, h2, h3⟩ := ih
+      refine ⟨by simp [h1, modifyAt_iff₀], ?_, ?_⟩ <;>
+        simp only [Formula.nodeCount, Formula.termCount] at * <;> omega
+  | 1 :: path, .iff p q => by
+    have ih := modifyC_good hf path q
+    simp only [modifyC]
+    cases h : modifyC f path q with
+    | fail => rw [h] at ih; simp only [Edit.Good] at ih; simp [Edit.wrap, Edit.Good, ih, modifyAt_iff₁]
+    | done ψ oN oT nN nT =>
+      rw [h] at ih
+      obtain ⟨h1, h2, h3⟩ := ih
+      refine ⟨by simp [h1, modifyAt_iff₁], ?_, ?_⟩ <;>
+        simp only [Formula.nodeCount, Formula.termCount] at * <;> omega
   | 0 :: _, .atom .. | 0 :: _, .tt | 0 :: _, .ff | 1 :: _, .atom .. | 1 :: _, .tt | 1 :: _, .ff
-  | 1 :: _, .not _ | 0 :: _, .iff .. | 1 :: _, .iff .. => rfl
+  | 1 :: _, .not _ => rfl
   | (_ + 2) :: _, φ => by cases φ <;> rfl
 
 /-- `Step.apply`, reporting the counts of the subformula it replaces. -/

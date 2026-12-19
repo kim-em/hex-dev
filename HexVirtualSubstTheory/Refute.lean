@@ -32,7 +32,8 @@ theorem holds_nnf (l : List ℝ) (φ : Formula) (pos : Bool) :
     tauto
   | or p q ihp ihq => cases pos <;> simp [nnf, holds, ihp, ihq]
   | iff p q ihp ihq =>
-    cases pos <;> simp [nnf, holds, ihp, ihq] <;> tauto
+    cases pos <;> simp [nnf, holds, ihp, ihq]
+    tauto
 
 theorem holds_expand (l : List ℝ) (cs : List Formula) :
     (∀ c ∈ expand cs, holds l c) ↔ ∀ c ∈ cs, holds l c := by
@@ -354,6 +355,18 @@ theorem refute_sound {budget : Budget} :
       rcases hor with hp | hq
       · exact refute_sound h.1 ρ ((holds_expand _ _).mpr (hset p hp))
       · exact refute_sound h.2 ρ ((holds_expand _ _).mpr (hset q hq))
+    · rename_i p q hi
+      simp only [Bool.and_eq_true] at h
+      intro hcs
+      have hiff := hcs _ (List.mem_of_getElem? hi)
+      have hset : ∀ a, holds (List.ofFn ρ) a → ∀ c ∈ cs.set i a, holds (List.ofFn ρ) c :=
+        fun a ha c hc => (List.mem_or_eq_of_mem_set hc).elim (hcs c) (· ▸ ha)
+      simp only [holds] at hiff
+      by_cases hp : holds (List.ofFn ρ) p
+      · exact refute_sound h.2 ρ ((holds_expand _ _).mpr (hset _ ⟨hiff.mp hp, hp⟩))
+      · refine refute_sound h.1 ρ ((holds_expand _ _).mpr (hset _ ?_))
+        simp only [holds, holds_nnf, Bool.false_eq_true, ↓reduceIte]
+        exact ⟨hp, fun hq => hp (hiff.mpr hq)⟩
     · rename_i p hi
       simp only [Bool.and_eq_true] at h
       intro hcs

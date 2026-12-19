@@ -207,7 +207,7 @@ noncomputable def substFormula (n : Nat) (b : Int) (c : ListPoly) : Formula → 
   | .and p q => mkAnd (substFormula n b c p) (substFormula n b c q)
   | .or p q => mkOr (substFormula n b c p) (substFormula n b c q)
   | .iff p q =>
-    Formula.expandIff mkNot mkAnd mkOr (substFormula n b c p) (substFormula n b c q)
+    mkIff (substFormula n b c p) (substFormula n b c q)
 
 /-- `substFormula`, except that an atom free of `x` keeps its exponent vectors,
 whose entry for `x` is zero, rather than dropping that entry: evaluation stops
@@ -221,7 +221,7 @@ noncomputable def substKeep (n : Nat) (b : Int) (c : ListPoly) : Formula → For
   | .and p q => mkAnd (substKeep n b c p) (substKeep n b c q)
   | .or p q => mkOr (substKeep n b c p) (substKeep n b c q)
   | .iff p q =>
-    Formula.expandIff mkNot mkAnd mkOr (substKeep n b c p) (substKeep n b c q)
+    mkIff (substKeep n b c p) (substKeep n b c q)
 
 /-- Drop the exponent entries past the first `n` coordinates. -/
 def truncate (n : Nat) : Formula → Formula
@@ -636,7 +636,7 @@ def substFormulaWith (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
   | .and p q => mkAnd (substFormulaWith n b nc T p) (substFormulaWith n b nc T q)
   | .or p q => mkOr (substFormulaWith n b nc T p) (substFormulaWith n b nc T q)
   | .iff p q =>
-    Formula.expandIff mkNot mkAnd mkOr (substFormulaWith n b nc T p) (substFormulaWith n b nc T q)
+    mkIff (substFormulaWith n b nc T p) (substFormulaWith n b nc T q)
 
 /-- `substKeep`, given `nc` evaluating to `-c` and a table of its powers. -/
 def substKeepWith (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
@@ -648,7 +648,7 @@ def substKeepWith (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
   | .and p q => mkAnd (substKeepWith n b nc T p) (substKeepWith n b nc T q)
   | .or p q => mkOr (substKeepWith n b nc T p) (substKeepWith n b nc T q)
   | .iff p q =>
-    Formula.expandIff mkNot mkAnd mkOr (substKeepWith n b nc T p) (substKeepWith n b nc T q)
+    mkIff (substKeepWith n b nc T p) (substKeepWith n b nc T q)
 
 /-- The atom of `substFormulaWith`. -/
 def substAtom (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (p : ListPoly)
@@ -660,14 +660,14 @@ def substAtom (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (p : ListP
 theorem substFormulaWith_eq_rebuild (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie)
     (φ : Formula) :
     substFormulaWith n b nc T φ =
-      Formula.rebuild (substAtom n b nc T) .tt .ff mkNot mkAnd mkOr (Formula.expandIff mkNot mkAnd mkOr) φ := by
+      Formula.rebuild (substAtom n b nc T) .tt .ff mkNot mkAnd mkOr mkIff φ := by
   induction φ <;> simp only [substFormulaWith, Formula.rebuild, substAtom, *]
 
 /-- `substFormulaWith`, recursing natively to depth `k` and rebuilding the subformulas below it with
 `Formula.rebuildGo` (`substFormulaCut_eq`). -/
 def substFormulaCut (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
     Nat → @& Formula → Formula
-  | 0, φ => Formula.rebuildGo (substAtom n b nc T) .tt .ff mkNot mkAnd mkOr (Formula.expandIff mkNot mkAnd mkOr) .tt [.visit φ] []
+  | 0, φ => Formula.rebuildGo (substAtom n b nc T) .tt .ff mkNot mkAnd mkOr mkIff .tt [.visit φ] []
   | _ + 1, .atom p c => substAtom n b nc T p c
   | _ + 1, .tt => .tt
   | _ + 1, .ff => .ff
@@ -675,7 +675,7 @@ def substFormulaCut (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
   | k + 1, .and p q => mkAnd (substFormulaCut n b nc T k p) (substFormulaCut n b nc T k q)
   | k + 1, .or p q => mkOr (substFormulaCut n b nc T k p) (substFormulaCut n b nc T k q)
   | k + 1, .iff p q =>
-    Formula.expandIff mkNot mkAnd mkOr (substFormulaCut n b nc T k p) (substFormulaCut n b nc T k q)
+    mkIff (substFormulaCut n b nc T k p) (substFormulaCut n b nc T k q)
 
 theorem substFormulaCut_eq (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
     ∀ (k : Nat) (φ : Formula), substFormulaCut n b nc T k φ = substFormulaWith n b nc T φ
@@ -704,14 +704,14 @@ def keepAtom (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (p : ListPo
 
 theorem substKeepWith_eq_rebuild (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie)
     (φ : Formula) :
-    substKeepWith n b nc T φ = Formula.rebuild (keepAtom n b nc T) .tt .ff mkNot mkAnd mkOr (Formula.expandIff mkNot mkAnd mkOr) φ := by
+    substKeepWith n b nc T φ = Formula.rebuild (keepAtom n b nc T) .tt .ff mkNot mkAnd mkOr mkIff φ := by
   induction φ <;> simp only [substKeepWith, Formula.rebuild, keepAtom, *]
 
 /-- `substKeepWith`, recursing natively to depth `k` and rebuilding the subformulas below it with
 `Formula.rebuildGo` (`substKeepCut_eq`). -/
 def substKeepCut (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
     Nat → @& Formula → Formula
-  | 0, φ => Formula.rebuildGo (keepAtom n b nc T) .tt .ff mkNot mkAnd mkOr (Formula.expandIff mkNot mkAnd mkOr) .tt [.visit φ] []
+  | 0, φ => Formula.rebuildGo (keepAtom n b nc T) .tt .ff mkNot mkAnd mkOr mkIff .tt [.visit φ] []
   | _ + 1, .atom p c => keepAtom n b nc T p c
   | _ + 1, .tt => .tt
   | _ + 1, .ff => .ff
@@ -719,7 +719,7 @@ def substKeepCut (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
   | k + 1, .and p q => mkAnd (substKeepCut n b nc T k p) (substKeepCut n b nc T k q)
   | k + 1, .or p q => mkOr (substKeepCut n b nc T k p) (substKeepCut n b nc T k q)
   | k + 1, .iff p q =>
-    Formula.expandIff mkNot mkAnd mkOr (substKeepCut n b nc T k p) (substKeepCut n b nc T k q)
+    mkIff (substKeepCut n b nc T k p) (substKeepCut n b nc T k q)
 
 theorem substKeepCut_eq (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
     ∀ (k : Nat) (φ : Formula), substKeepCut n b nc T k φ = substKeepWith n b nc T φ
@@ -1544,6 +1544,15 @@ def disj (φ ψ : Marked) : Marked :=
   | φ, .ff => φ
   | φ, ψ => .or φ ψ
 
+/-- `mkIff`. -/
+def bicond (φ ψ : Marked) : Marked :=
+  match φ, ψ with
+  | .tt, ψ => ψ
+  | .ff, ψ => negate ψ
+  | φ, .tt => φ
+  | φ, .ff => negate φ
+  | φ, ψ => .iff φ ψ
+
 theorem erase_atomOf (k : Nat) (p : ListPoly) (c : Cmp) : (atomOf k p c).erase = mkAtom p c := by
   unfold atomOf mkAtom
   cases constVal? p with
@@ -1569,8 +1578,15 @@ theorem erase_conj (φ ψ : Marked) : (conj φ ψ).erase = mkAnd φ.erase ψ.era
 theorem erase_disj (φ ψ : Marked) : (disj φ ψ).erase = mkOr φ.erase ψ.erase := by
   cases φ <;> cases ψ <;> rfl
 
+theorem erase_bicond (φ ψ : Marked) : (bicond φ ψ).erase = mkIff φ.erase ψ.erase := by
+  cases φ <;> cases ψ <;> rfl
+
 theorem good_negate {k : Nat} {φ : Marked} (h : φ.Good k) : φ.negate.Good k := by
   cases φ <;> simp_all [negate, Good]
+
+theorem good_bicond {k : Nat} {φ ψ : Marked} (h : φ.Good k) (h' : ψ.Good k) :
+    (bicond φ ψ).Good k := by
+  cases φ <;> cases ψ <;> simp_all [bicond, negate, Good]
 
 theorem good_conj {k : Nat} {φ ψ : Marked} (h : φ.Good k) (h' : ψ.Good k) :
     (conj φ ψ).Good k := by
@@ -1639,7 +1655,7 @@ def step (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (k : Nat) : Mar
   | .not φ => (step n b nc T k φ).negate
   | .and φ ψ => conj (step n b nc T k φ) (step n b nc T k ψ)
   | .or φ ψ => disj (step n b nc T k φ) (step n b nc T k ψ)
-  | .iff φ ψ => Formula.expandIff negate conj disj (step n b nc T k φ) (step n b nc T k ψ)
+  | .iff φ ψ => bicond (step n b nc T k φ) (step n b nc T k ψ)
 
 theorem step_eq {n : Nat} {b : Int} {c : ListPoly} {T : PowTrie} {k : Nat} (hk : k ≤ n)
     (hT : PowTable n (negThunk c).get T) :
@@ -1685,8 +1701,7 @@ theorem step_eq {n : Nat} {b : Int} {c : ListPoly} {T : PowTrie} {k : Nat} (hk :
     intro hφ
     obtain ⟨h1, h2⟩ := ihφ hφ.1
     obtain ⟨h3, h4⟩ := ihψ hφ.2
-    exact ⟨by simp only [step, Formula.expandIff, erase_conj, erase_disj, erase_negate, h1, h3,
-      erase, Gauss.substKeep], good_conj (good_disj (good_negate h2) h4) (good_disj (good_negate h4) h2)⟩
+    exact ⟨by simp only [step, erase_bicond, h1, h3, erase, Gauss.substKeep], good_bicond h2 h4⟩
 
 /-! ## Bounded native stack
 
@@ -2002,7 +2017,7 @@ theorem eqAtCut_eq (φ : Marked) :
 
 theorem step_eq_rebuild (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (k : Nat)
     (φ : Marked) :
-    step n b nc T k φ = rebuild (stepAtom n b nc T k) .tt .ff negate conj disj (Formula.expandIff negate conj disj) φ := by
+    step n b nc T k φ = rebuild (stepAtom n b nc T k) .tt .ff negate conj disj bicond φ := by
   induction φ with
   | atom p c d => cases d <;> rfl
   | tt | ff => rfl
@@ -2013,7 +2028,7 @@ theorem step_eq_rebuild (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) 
 `rebuildGo` (`stepCut_eq`). -/
 def stepCut (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (k : Nat) :
     Nat → @& Marked → Marked
-  | 0, φ => rebuildGo (stepAtom n b nc T k) .tt .ff negate conj disj (Formula.expandIff negate conj disj) .tt [.visit φ] []
+  | 0, φ => rebuildGo (stepAtom n b nc T k) .tt .ff negate conj disj bicond .tt [.visit φ] []
   | _ + 1, .atom p c d => stepAtom n b nc T k p c d
   | _ + 1, .tt => .tt
   | _ + 1, .ff => .ff
@@ -2021,7 +2036,7 @@ def stepCut (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (k : Nat) :
   | j + 1, .and φ ψ => conj (stepCut n b nc T k j φ) (stepCut n b nc T k j ψ)
   | j + 1, .or φ ψ => disj (stepCut n b nc T k j φ) (stepCut n b nc T k j ψ)
   | j + 1, .iff φ ψ =>
-    Formula.expandIff negate conj disj (stepCut n b nc T k j φ) (stepCut n b nc T k j ψ)
+    bicond (stepCut n b nc T k j φ) (stepCut n b nc T k j ψ)
 
 theorem stepCut_eq (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (k : Nat) :
     ∀ (j : Nat) (φ : Marked), stepCut n b nc T k j φ = step n b nc T k φ

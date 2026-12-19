@@ -612,9 +612,8 @@ theorem nested_correct {n : Nat} {t : Tree} {ψ : Formula} {budget : Budget}
     · rename_i hs
       split at h
       · rename_i ht; cases h
-        rw [toProp_iff_holds, holds_mkAnd, holds_mkOr, holds_mkOr, holds_mkNot, holds_mkNot,
-          ← toProp_iff_holds, ← toProp_iff_holds, ihs hs, iht ht]
-        simp only [Tree.toProp]; tauto
+        rw [toProp_iff_holds, holds_mkIff, ← toProp_iff_holds, ← toProp_iff_holds, ihs hs,
+          iht ht]; rfl
       · cases h
     · cases h
   | quant q t ih =>

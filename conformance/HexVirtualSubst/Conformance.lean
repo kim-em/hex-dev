@@ -136,40 +136,37 @@ private def eps : Formula :=
 -- fold, so the cubic is never eliminated.
 #guard Kernel.decide? [all, ex] (.iff (.atom [([0, 1], 1)] .eq) (.atom [([3, 0], 1)] .eq)) ==
   some true
--- `∀ y, ∃ x, ((x = 0 ∧ y³ = 0) ↔ y³ = 0)`: a small biconditional is simplified through its
--- expansion, which merges the sign conditions on `y³` across its two sides.
+-- `∀ y, ∃ x, ((x = 0 ∧ y³ = 0) ↔ y³ = 0)`: the simplified expansion of the biconditional
+-- merges the sign conditions on `y³` across its two sides.
 #guard Kernel.decide? [all, ex]
     (.iff (.and (.atom [([0, 1], 1)] .eq) (.atom [([3, 0], 1)] .eq)) (.atom [([3, 0], 1)] .eq)) ==
   some true
--- The same with `y³ = 0` repeated 258 times on the left: the expansion of the substituted
--- biconditional is large, but that of its simplified operands is small.
+-- The same with `y³ = 0` repeated 258 times on the left: the repeated conjuncts collapse when
+-- the expansion is simplified.
 #guard Kernel.decide? [all, ex]
     (.iff (.and (.atom [([0, 1], 1)] .eq)
         ((List.replicate 257 (Kernel.Body.atom [([3, 0], 1)] .eq)).foldr .and
           (.atom [([3, 0], 1)] .eq)))
       (.atom [([3, 0], 1)] .eq)) ==
   some true
--- `∀ y, ∃ x, ¬y³ = 0 ∧ ¬((y³ = 0 ∧ y + 1 = 0) ↔ y³ = 0)`: a small biconditional is
--- simplified as its expansion, whose sign conditions merge with the enclosing chain.
+-- `∃ y, ∃ x, ¬(y ≠ 0 ↔ (y ≠ 0 ∨ y³ = 0))`: the expansion, no larger than the biconditional,
+-- exposes the equation `y = 0` to the next elimination.
+#guard Kernel.decide? [ex, ex] (.not (.iff (.atom [([1, 0], 1)] .ne)
+    (.or (.atom [([1, 0], 1)] .ne) (.atom [([3, 0], 1)] .eq)))) == some true
+-- `∀ y, ∃ x, y ≤ 0 ∨ (((y³ = 0 ∨ y ≥ 0) ↔ y ≥ 0) ∧ (y = 0 ∨ y ≠ 0))`: the expansion of the
+-- biconditional is kept on a tie, so its sign conditions merge with `y ≤ 0`.
+#guard Kernel.decide? [all, ex] (.or (.atom [([1, 0], 1)] .le)
+    (.and (.iff (.or (.atom [([3, 0], 1)] .eq) (.atom [([1, 0], 1)] .ge)) (.atom [([1, 0], 1)] .ge))
+      (.or (.atom [([1, 0], 1)] .eq) (.atom [([1, 0], 1)] .ne)))) == some true
+-- `∀ y, ∃ x, ¬y³ = 0 ∧ ¬((y³ = 0 ∧ y + 1 = 0) ↔ y³ = 0)`: the sign conditions of the
+-- simplified expansion of the biconditional merge with the enclosing chain.
 #guard Kernel.decide? [all, ex]
     (.and (.not (.atom [([3, 0], 1)] .eq))
       (.not (.iff (.and (.atom [([3, 0], 1)] .eq) (.atom [([0, 0], 1), ([1, 0], 1)] .eq))
         (.atom [([3, 0], 1)] .eq)))) ==
   some false
--- Recorded result of the executable `Kernel.qe` (and `decide?`) on a prenex body with a
--- native biconditional, `¬A ∧ ((A ∧ B) ↔ ¬A)`: its positive expansion keeps the cubic, so
--- elimination declines. This input has no counterpart before native biconditionals, when
--- `Kernel.Body` had no `.iff`. No tactic route is affected: `virtual_subst`, `rcf`,
--- `rcf (method := .virtualSubst)` and `rcf (method := .cad)` prove the negation, also when
--- the goal is stated in this prenex form. Native biconditional handling in virtual
--- substitution may turn this into `some false`; otherwise it stays a recorded limitation.
-#guard Kernel.qe 0 [all, ex]
-    (.and (.atom [([3, 0], 1)] .ne)
-      (.iff (.and (.atom [([3, 0], 1)] .eq) (.atom [([0, 0], 1), ([1, 0], 1)] .eq))
-        (.atom [([3, 0], 1)] .ne))) matches
-  .residual _ _ (.degreeExceeded ..)
--- The sentence above with `B` repeated 254 times on the left: its expansion exceeds the
--- limit, the expansion in its simplified operands does not, and keeps the polarity.
+-- The sentence above with `B` repeated 254 times on the left: the repeated conjuncts
+-- collapse in the simplified expansion, which keeps the polarity.
 #guard Kernel.decide? [all, ex]
     (.and (.not (.atom [([3, 0], 1)] .eq))
       (.not (.iff (.and (.atom [([3, 0], 1)] .eq)
@@ -177,9 +174,47 @@ private def eps : Formula :=
             (.atom [([0, 0], 1), ([1, 0], 1)] .eq)))
         (.atom [([3, 0], 1)] .eq)))) ==
   some false
+-- The unrepeated sentence in prenex form with a native biconditional,
+-- `¬A ∧ ((A ∧ B) ↔ ¬A)`: the simplified disjunctive expansion of the biconditional
+-- clashes with `¬A`, so elimination never meets the cubic.
+#guard Kernel.decide? [all, ex]
+    (.and (.atom [([3, 0], 1)] .ne)
+      (.iff (.and (.atom [([3, 0], 1)] .eq) (.atom [([0, 0], 1), ([1, 0], 1)] .eq))
+        (.atom [([3, 0], 1)] .ne))) ==
+  some false
 -- A constant biconditional folds within the node budget.
 #guard match Kernel.elim 0 (.iff .tt .tt) { maxNodes := 1 } with
   | .success .tt => true | _ => false
+
+-- A biconditional beside a sibling atom on one of its operands' polynomials, at both
+-- polarities and one level down, with a cubic in the sibling and an operand: every verdict
+-- and every declined coordinate and degree agree with the expanded biconditional, which is
+-- how sentences reached elimination before native biconditionals.
+private def expandIff (p q : Formula) : Formula := .and (.or (.not p) q) (.or (.not q) p)
+private def siblings (C L X : Cmp → Formula) (iff : Formula → Formula → Formula) :
+    List Formula :=
+  [.and (C .ne) (iff (C .eq) (L .ne)), .and (C .ne) (iff (C .ne) (L .ne)),
+   .and (C .eq) (iff (C .eq) (L .ne)), .and (C .ne) (iff (L .ne) (C .eq)),
+   .and (C .eq) (iff (C .ne) (L .eq)), .and (X .gt) (iff (X .gt) (L .gt)),
+   .and (X .gt) (iff (X .le) (L .gt)), .and (C .ne) (.or (X .gt) (iff (C .eq) (L .ne))),
+   .or (C .eq) (iff (C .eq) (L .eq)), .or (C .eq) (iff (C .ne) (L .eq)),
+   .or (C .ne) (iff (C .eq) (L .ne)), .and (L .eq) (iff (L .ne) (C .gt)),
+   .and (L .eq) (iff (C .gt) (L .ne)), .and (L .eq) (iff (L .eq) (C .gt)),
+   .or (L .ne) (iff (L .eq) (C .gt))]
+private def verdict : Kernel.Outcome → Option Bool × Option Reason
+  | .success ψ => (some (Kernel.evalClosed ψ), none)
+  | .residual _ _ r => (none, some r)
+private def agree (qs : List Quantifier) (C L X : Cmp → Formula) : Bool :=
+  ((siblings C L X .iff).zip (siblings C L X expandIff)).all fun (a, b) =>
+    verdict (Kernel.qe 0 qs a) == verdict (Kernel.qe 0 qs b)
+-- `x³`, `x + 1`, `x`; then `y³`, `x³ + y` and `x + y`, `x` with `x` the last coordinate.
+#guard [[ex], [all]].all fun qs =>
+  agree qs (.atom [([3], 1)] ·) (.atom [([1], 1), ([0], 1)] ·) (.atom [([1], 1)] ·)
+#guard [[all, ex], [ex, all], [ex, ex]].all fun qs =>
+  agree qs (.atom [([3, 0], 1)] ·) (.atom [([0, 1], 1), ([1, 0], 1)] ·) (.atom [([0, 1], 1)] ·)
+#guard [[all, ex], [ex, all]].all fun qs =>
+  agree qs (.atom [([0, 3], 1), ([1, 0], 1)] ·) (.atom [([0, 1], 1), ([1, 0], 1)] ·)
+    (.atom [([0, 1], 1)] ·)
 
 -- Every comparison at a finite (here irrational) root: `x² - 2`.
 private def two : ListPoly := [([2], 1), ([0], -2)]
@@ -865,9 +900,10 @@ private def psCols' : Array (List (Nat × Int)) :=
 #guard (Psatz.squareFamily 4 [0, 1, 2, 3] {} 2).map List.length == some 18
 #guard Psatz.squareFamily 4 [0, 1, 2, 3] { maxColumns := 17 } 2 == none
 #guard Psatz.squareFamily 4 [0, 1, 2, 3] { maxColumns := 18 } 2 |>.isSome
--- The producer's work is shared between split cases.
+-- The producer's work is shared between split cases. The last disjunction does not close both
+-- of its cases at once (its left case needs another split), so it is split after the others.
 private def splits (k : Nat) : Formula :=
-  (List.replicate k (Kernel.Body.or .tt .tt)).foldr .and (.or .ff .ff)
+  (List.replicate k (Kernel.Body.or .tt .tt)).foldr .and (.or (.or .ff .ff) .ff)
 #guard (produceRefute {} 0 (expand [nnf true (splits 3)]) 100).isSome
 #guard (produceRefute {} 0 (expand [nnf true (splits 12)]) 100).isNone
 -- `refuteSentence` needs a universal prefix.
@@ -1349,6 +1385,11 @@ def refuteM {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget) :
       if ← refuteM tick budget n (expand (cs.set i p)) left then
         refuteM tick budget n (expand (cs.set i q)) right
       else pure false
+    | some (.iff p q) => do
+      tick
+      if ← refuteM tick budget n (expand (cs.set i (.and (nnf false p) (nnf false q)))) left then
+        refuteM tick budget n (expand (cs.set i (.and q p))) right
+      else pure false
     | some (.atom p .ne) => do
       tick
       if ← refuteM tick budget n (cs.set i (.atom p .lt)) left then
@@ -1472,6 +1513,16 @@ private def prodCases : List (List ListPoly) :=
     List.replicate 12 (ListPoly.add x0 one)]
 #guard prodCases.all fun ps => prodList ps == RefuteRef.prodList ps
 
+-- Biconditional splits: the cases `¬p ∧ ¬q` and `q ∧ p`, in that conjunct order.
+private def iffRefCases : List (List Formula × Refutation) :=
+  [([.iff .tt .ff], .branch 0 (.leaf (.absurd 0)) (.leaf (.absurd 0))),
+    ([.iff .tt .ff], .branch 0 (.leaf (.absurd 1)) (.leaf (.absurd 0))),
+    ([.iff .tt .ff], .branch 0 (.leaf (.absurd 0)) (.leaf (.absurd 1))),
+    ([.iff .tt .tt], .branch 0 (.leaf (.absurd 0)) (.leaf (.absurd 0))),
+    ([.iff (.atom x0 .gt) (.atom x0 .le)], .branch 0 (.leaf (.clash 0 1)) (.leaf (.clash 0 1)))]
+#guard iffRefCases.all fun (cs, r) => refAgrees 2 cs r
+#guard iffRefCases.map (fun (cs, r) => (runRef 2 cs r).1) == [true, false, false, false, true]
+
 -- The producers, before their conjuncts were tagged and their cases kept on a list.
 namespace ProduceRef
 
@@ -1485,12 +1536,16 @@ private def closedLeaf (cs : List Formula) : Option Leaf :=
       else go (i + 1) rest
   go 0 cs
 
-/-- The first disjunctive conjunct. -/
-private def firstOr (cs : List Formula) : Option Nat :=
-  cs.findIdx? fun | .or .. => true | _ => false
+/-- The first disjunctive or biconditional conjunct. -/
+private def firstSplit (cs : List Formula) : Option Nat :=
+  cs.findIdx? fun | .or .. | .iff .. => true | _ => false
 
-/-- Produce a refutation by eliminating every coordinate and then splitting
-disjunctions until each closed branch is contradictory, with the remaining work.
+/-- The first split conjunct whose two cases close at once, otherwise `firstSplit`. -/
+private def nextSplit (cs : List Formula) : Option Nat :=
+  (cs.findIdx? closesSplit).or (firstSplit cs)
+
+/-- Produce a refutation by eliminating every coordinate and then splitting the conjunct
+`nextSplit` picks until each closed branch is contradictory, with the remaining work.
 Each step ranks and tries the coordinates as `Kernel.qe` does for one block of
 existential quantifiers (`Kernel.candidates`, ties broken by the innermost current
 coordinate), then the last coordinate if it was not ranked, exchanging the first
@@ -1525,18 +1580,20 @@ private partial def produceRefuteAuxM {m : Type → Type} [Monad m] (tick : m Un
           fun (r, w) => (if j = k then .elim r else .swap j (.elim r), w)
       | none => pure none
     | 0 =>
-      match firstOr cs with
-      | some i =>
-        match cs[i]? with
-        | some (.or p q) =>
-          tick
-          let some (l, work) ← produceRefuteAuxM tick budget 0 (expand (cs.set i p)) work
-            | pure none
-          let some (r, work) ← produceRefuteAuxM tick budget 0 (expand (cs.set i q)) work
-            | pure none
-          return some (.branch i l r, work)
-        | _ => pure none
-      | none => pure none
+      -- the two cases of a split conjunct
+      let cases : Option (Formula × Formula) := match nextSplit cs >>= (cs[·]?) with
+        | some (.or p q) => some (p, q)
+        | some (.iff p q) => some (.and (nnf false p) (nnf false q), .and q p)
+        | _ => none
+      match nextSplit cs, cases with
+      | some i, some (p, q) =>
+        tick
+        let some (l, work) ← produceRefuteAuxM tick budget 0 (expand (cs.set i p)) work
+          | pure none
+        let some (r, work) ← produceRefuteAuxM tick budget 0 (expand (cs.set i q)) work
+          | pure none
+        return some (.branch i l r, work)
+      | _, _ => pure none
 
 /-- The first `p ≠ 0` conjunct with `p` of degree at least two, when there are at most three:
 such a conjunct is split into `p < 0` and `p > 0`, since as the factor `p*p` it would need
@@ -1575,9 +1632,13 @@ private partial def produceAux {M : Type → Type} [Monad M] (tick : M Unit) (n 
     let some (r, work, splits) ← produceAux tick n b opts work splits | return none
     return some (.branch i l r, work, splits)
   if let some r := closedLeaf cs then return some (.leaf r, work, splits)
-  if let some i := firstOr cs then
-    let some (.or p q) := cs[i]? | return none
-    return ← both i (expand (cs.set i p)) (expand (cs.set i q)) work splits
+  if let some i := nextSplit cs then
+    match cs[i]? with
+    | some (.or p q) => return ← both i (expand (cs.set i p)) (expand (cs.set i q)) work splits
+    | some (.iff p q) =>
+      return ← both i (expand (cs.set i (.and (nnf false p) (nnf false q))))
+        (expand (cs.set i (.and q p))) work splits
+    | _ => return none
   if let some i := splitNe cs then
     let some (.atom p .ne) := cs[i]? | return none
     return ← both i (cs.set i (.atom p .lt)) (cs.set i (.atom p .gt)) work splits
@@ -1635,7 +1696,10 @@ private def produceCases : List (Nat × List Formula) :=
     (2, [.atom (ListPoly.mul x0 x0) .ne, .atom x1 .ne, .atom (ListPoly.mul x0 x1) .ne,
       .atom (ListPoly.add (ListPoly.mul x0 x0) one) .lt]),
     (2, [.atom x0 .ge, .atom x0 .le, .atom (ListPoly.mul x0 x1) .gt]),
-    (2, [.and (.atom x0 .ge) (.atom x0 .le), .or (.atom (ListPoly.mul x0 x1) .gt) .ff])]
+    (2, [.and (.atom x0 .ge) (.atom x0 .le), .or (.atom (ListPoly.mul x0 x1) .gt) .ff]),
+    (0, [.or .tt .tt, .iff .tt .ff, .or .ff .ff]), (0, [.iff (.atom one .gt) (.or .ff .tt)]),
+    (1, [.iff (.atom x0 .gt) (.atom x0 .lt), .atom x0 .ne]),
+    (1, [.or (.atom x0 .eq) (.atom x0 .gt), .iff (.atom x0 .ge) (.and (.atom x0 .lt) .tt)])]
 -- Each case also behind 20 true conjuncts, so that its conjuncts are tagged, and a case whose
 -- conjuncts become tagged after a split.
 private def conj20 : Formula := (List.replicate 20 (.atom one .gt)).foldr .and (.or .ff .ff)
@@ -1655,13 +1719,15 @@ private def produceCases' : List (Nat × List Formula) :=
 private def tagCases : List (List Formula) :=
   [[], [neq 1], [neq 2], [neq 1, neq 2, .tt, neq 2], [neq 2, neq 2, neq 2],
     [neq 2, neq 2, neq 2, neq 2], [.tt, neq 2, neq 2, neq 2, neq 2, neq 1],
-    [.or .tt .ff, .atom one .lt, .ff], [.and .ff .tt, .ff, .or .ff .ff, .atom one .gt]]
+    [.or .tt .ff, .atom one .lt, .ff], [.and .ff .tt, .ff, .or .ff .ff, .atom one .gt],
+    [.atom one .gt, .iff .tt .ff, .or .ff .tt], [.or .tt .tt, .or (.atom one .lt) .ff]]
 #guard tagCases.all fun cs => (List.range 20).all fun k =>
   let cs := List.replicate k .tt ++ cs
   let t := Tagged.ofList Psatz.neSplit cs
   Psatz.nextNe (.seq t) == PsatzRef.splitNe cs && Psatz.nextNe (.list cs) == PsatzRef.splitNe cs &&
     decide (t.closed = ProduceRef.closedLeaf cs) &&
-    t.sum.or == ProduceRef.firstOr cs && t.sum.flat == !cs.any Formula.isAnd &&
+    t.sum.split == ProduceRef.firstSplit cs && t.sum.close == cs.findIdx? closesSplit &&
+    t.sum.flat == !cs.any Formula.isAnd &&
     t.list == cs
 -- Sixteen conjuncts stay a list, seventeen are tagged.
 #guard match Pool.of (fun _ => false) (List.replicate 16 .tt) with | .list _ => true | _ => false
@@ -1673,6 +1739,39 @@ private def orChain (k : Nat) : List Formula :=
     [(List.range k).foldr (fun _ φ => .or (.atom one .lt) φ) .ff]
 #guard (produceRefute {} 0 (orChain 100000) 1000000).isSome
 #guard (Psatz.produce 0 (orChain 100000) { work := 1000000 }).isSome
+-- A contradictory biconditional before 40 disjunctions is split first, in three nodes.
+private def iffFirst : List Formula := .iff .tt .ff :: List.replicate 40 (.or .tt .tt)
+#guard (produceRefute {} 0 iffFirst 3).isSome
+#guard (Psatz.produce 0 iffFirst { work := 3 }).isSome
+-- `(⊤ ∨ H) ↔ (⊥ ∨ ⊥)`, `H` the conjunction of 40 disjunctions `⊤ ∨ ⊤`: the case
+-- `¬p ∧ ¬q` closes on `⊥`, and the case `q ∧ p` splits `⊥ ∨ ⊥`, whose two cases close at once,
+-- before `⊤ ∨ H`.
+private def iffBuried : List Formula :=
+  [.iff (.or .tt ((List.replicate 40 (Kernel.Body.or .tt .tt)).foldr .and .tt)) (.or .ff .ff)]
+#guard (produceRefute {} 0 iffBuried 6).isSome
+#guard (Psatz.produce 0 iffBuried { work := 6 }).isSome
+-- `¬(P ↔ Q)`, `P` a disjunction of 15 copies of `⊥ ∧ ⊥` and `Q = (⊥ ∨ ⊥) ∨ ⊥`: the case
+-- `¬¬P ∧ ¬Q` reads `P` first and the case `Q ∧ ¬P` reads `Q` before the 15 disjunctions `⊤ ∨ ⊤`
+-- of `¬P`.
+private def iffNeg : List Formula :=
+  let P := (List.replicate 14 (Kernel.Body.and .ff .ff)).foldr .or (.and .ff .ff)
+  expand [nnf true (.not (.iff P (.or (.or .ff .ff) .ff)))]
+#guard (produceRefute {} 0 iffNeg 80).isSome
+#guard (Psatz.produce 0 iffNeg { work := 80 }).isSome
+-- `P ↔ Q` with `P` the conjunction of 15 disjunctions `⊤ ∨ ⊤` and `Q` a disjunction of `⊥`s
+-- (`(⊥ ∨ ⊥) ∨ ⊥`, or 31 or 30 of them), and `¬(D ↔ Q)` and `¬(Q ↔ D)` with `D` the disjunction of
+-- 15 copies of `⊥ ∧ ⊥`: the cases `¬p ∧ ¬q` and `q ∧ p` take the same linear work as the cases
+-- of the expansions `(¬p ∨ q) ∧ (¬q ∨ p)` and `(p ∧ ¬q) ∨ (q ∧ ¬p)`. (`Q ↔ P` takes exponential
+-- work in both.)
+private def iffOrder : List Formula :=
+  let P := (List.replicate 14 (Kernel.Body.or .tt .tt)).foldr .and (.or .tt .tt)
+  let D := (List.replicate 14 (Kernel.Body.and .ff .ff)).foldr .or (.and .ff .ff)
+  let Q (m : Nat) : Formula := (List.replicate (m - 1) Kernel.Body.ff).foldr .or .ff
+  let Qs : List Formula := [.or (.or .ff .ff) .ff, Q 31, Q 30]
+  Qs.map (.iff P ·) ++ Qs.flatMap fun Q => [.not (.iff D Q), .not (.iff Q D)]
+#guard iffOrder.all fun φ => (produceRefute {} 0 (expand [nnf true φ]) 100).isSome
+#guard iffOrder.all fun φ => (Psatz.produce 0 (expand [nnf true φ]) { work := 100 }).isSome
+
 
 
 -- The certificate producer, before its quantifiers were kept on a list.

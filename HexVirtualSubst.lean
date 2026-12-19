@@ -11,6 +11,7 @@ public import HexVirtualSubst.Substitution
 public import HexVirtualSubst.KeySeq
 public import HexVirtualSubst.Seq
 public import HexVirtualSubst.Simplify
+public import HexVirtualSubst.SimplifyCompiled
 public import HexVirtualSubst.Gauss
 public import HexVirtualSubst.Order
 public import HexVirtualSubst.Elim

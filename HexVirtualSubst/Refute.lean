@@ -17,11 +17,13 @@ Refutation certificates. `Kernel.checkRefute n φ r` accepts when `r` refutes
 satisfies `φ` at any parameter valuation.
 
 The checker works on a list of conjuncts in negation normal form (negations
-absorbed into comparisons). A refutation either
+absorbed into comparisons, a biconditional kept with its operands in negation
+normal form and a negation moved into its left operand). A refutation either
 
 - eliminates the last coordinate exactly and refutes the output (`elim`),
 - exchanges a coordinate with the last one in every conjunct (`swap`),
-- splits a disjunctive conjunct and refutes both cases (`branch`), or
+- splits a disjunctive conjunct, a biconditional `p ↔ q` into `¬p ∧ ¬q` and `q ∧ p`, or a
+  comparison, and refutes both cases (`branch`), or
 - closes the branch with a leaf rule on a chosen subset of the conjuncts:
   a `false` conjunct, a failing constant comparison, two comparisons of the same normalized polynomial that
   no sign satisfies, or a linear combination
@@ -44,7 +46,8 @@ namespace Hex.VirtualSubst
 
 open Hex.RealFormula ListPoly
 
-/-- Negation normal form; `pos = false` negates. -/
+/-- Negation normal form; `pos = false` negates, a biconditional by negating its left
+operand. -/
 def nnf : Bool → Formula → Formula
   | true, .atom p c => .atom p c
   | false, .atom p c => .atom p c.complement
@@ -55,8 +58,8 @@ def nnf : Bool → Formula → Formula
   | false, .and p q => .or (nnf false p) (nnf false q)
   | true, .or p q => .or (nnf true p) (nnf true q)
   | false, .or p q => .and (nnf false p) (nnf false q)
-  | true, .iff p q => .and (.or (nnf false p) (nnf true q)) (.or (nnf false q) (nnf true p))
-  | false, .iff p q => .or (.and (nnf true p) (nnf false q)) (.and (nnf true q) (nnf false p))
+  | true, .iff p q => .iff (nnf true p) (nnf true q)
+  | false, .iff p q => .iff (nnf false p) (nnf true q)
 
 /-- Pending work of `nnfGo`: a subformula to put in negation normal form under a polarity, or
 a connective to apply to the two results on top of the result list. -/
@@ -64,12 +67,12 @@ inductive NnfTask where
   | visit (pos : Bool) (φ : Formula)
   | and
   | or
+  | iff
 
-/-- A bound on the nodes of `nnf pos φ`, a biconditional counted as its expansion. -/
+/-- A bound on the nodes of `nnf pos φ`. -/
 def nnfSize : Formula → Nat
   | .not p => 1 + nnfSize p
-  | .and p q | .or p q => 1 + nnfSize p + nnfSize q
-  | .iff p q => 3 + 2 * (nnfSize p + nnfSize q)
+  | .and p q | .or p q | .iff p q => 1 + nnfSize p + nnfSize q
   | _ => 1
 
 /-- A bound on the steps `nnfGo` takes for one pending item. -/
@@ -95,18 +98,16 @@ def nnfGo : List NnfTask → List Formula → Formula
   | .visit true (.or p q) :: todo, rs => nnfGo (.visit true p :: .visit true q :: .or :: todo) rs
   | .visit false (.or p q) :: todo, rs =>
     nnfGo (.visit false p :: .visit false q :: .and :: todo) rs
-  | .visit true (.iff p q) :: todo, rs =>
-    nnfGo (.visit false p :: .visit true q :: .or :: .visit false q :: .visit true p :: .or ::
-      .and :: todo) rs
-  | .visit false (.iff p q) :: todo, rs =>
-    nnfGo (.visit true p :: .visit false q :: .and :: .visit true q :: .visit false p :: .and ::
-      .or :: todo) rs
+  | .visit pos (.iff p q) :: todo, rs => nnfGo (.visit pos p :: .visit true q :: .iff :: todo) rs
   | .and :: todo, [] => nnfGo todo []
   | .and :: todo, [r] => nnfGo todo [r]
   | .and :: todo, r :: s :: rs => nnfGo todo (.and s r :: rs)
   | .or :: todo, [] => nnfGo todo []
   | .or :: todo, [r] => nnfGo todo [r]
   | .or :: todo, r :: s :: rs => nnfGo todo (.or s r :: rs)
+  | .iff :: todo, [] => nnfGo todo []
+  | .iff :: todo, [r] => nnfGo todo [r]
+  | .iff :: todo, r :: s :: rs => nnfGo todo (.iff s r :: rs)
 termination_by todo => (todo.map NnfTask.cost).sum
 decreasing_by
   all_goals simp_wf
@@ -119,11 +120,8 @@ theorem nnfGo_visit : ∀ (φ : Formula) (pos : Bool) (todo : List NnfTask) (rs 
   | .ff, true, _, _ | .ff, false, _, _ => by rw [nnfGo]; rfl
   | .not p, pos, todo, rs => by rw [nnfGo, nnfGo_visit p]; cases pos <;> rfl
   | .and p q, true, todo, rs | .or p q, true, todo, rs | .and p q, false, todo, rs
-  | .or p q, false, todo, rs => by
+  | .or p q, false, todo, rs | .iff p q, true, todo, rs | .iff p q, false, todo, rs => by
     rw [nnfGo, nnfGo_visit p, nnfGo_visit q, nnfGo]; rfl
-  | .iff p q, true, todo, rs | .iff p q, false, todo, rs => by
-    rw [nnfGo, nnfGo_visit p, nnfGo_visit q, nnfGo, nnfGo_visit q, nnfGo_visit p, nnfGo, nnfGo]
-    rfl
 
 /-- `nnf`, recursing natively with at most `k` calls pending, tail calls not counted, and
 handing the subformulas beyond that to `nnfGo` (`nnfCut_eq`). -/
@@ -138,10 +136,8 @@ def nnfCut : Nat → Bool → @& Formula → Formula
   | k + 1, false, .and p q => .or (nnfCut k false p) (nnfCut k false q)
   | k + 1, true, .or p q => .or (nnfCut k true p) (nnfCut k true q)
   | k + 1, false, .or p q => .and (nnfCut k false p) (nnfCut k false q)
-  | k + 1, true, .iff p q =>
-    .and (.or (nnfCut k false p) (nnfCut k true q)) (.or (nnfCut k false q) (nnfCut k true p))
-  | k + 1, false, .iff p q =>
-    .or (.and (nnfCut k true p) (nnfCut k false q)) (.and (nnfCut k true q) (nnfCut k false p))
+  | k + 1, true, .iff p q => .iff (nnfCut k true p) (nnfCut k true q)
+  | k + 1, false, .iff p q => .iff (nnfCut k false p) (nnfCut k true q)
 
 theorem nnfCut_eq : ∀ (k : Nat) (pos : Bool) (φ : Formula), nnfCut k pos φ = nnf pos φ
   | 0, pos, φ => by rw [nnfCut, nnfGo_visit, nnfGo]
@@ -205,8 +201,9 @@ inductive Leaf where
 /-- A refutation of a conjunct list. -/
 inductive Refutation where
   | leaf (rule : Leaf)
-  /-- Conjunct `i` is a disjunction, `p ≠ 0` read as `p < 0 ∨ p > 0`, `p ≥ 0` read as
-  `p > 0 ∨ p = 0`, or `p ≤ 0` read as `p < 0 ∨ p = 0`; refute each case. -/
+  /-- Conjunct `i` is a disjunction, a biconditional `p ↔ q` read as `(¬p ∧ ¬q) ∨ (q ∧ p)`,
+  `p ≠ 0` read as `p < 0 ∨ p > 0`, `p ≥ 0` read as `p > 0 ∨ p = 0`, or `p ≤ 0` read as
+  `p < 0 ∨ p = 0`; refute each case. -/
   | branch (i : Nat) (left right : Refutation)
   /-- Eliminate the last coordinate from the conjunction and refute the output. -/
   | elim (rest : Refutation)
@@ -736,6 +733,9 @@ noncomputable def refute (budget : Budget) : (n : Nat) → List Formula → Refu
     match cs[i]? with
     | some (.or p q) =>
       refute budget n (expand (cs.set i p)) left && refute budget n (expand (cs.set i q)) right
+    | some (.iff p q) =>
+      refute budget n (expand (cs.set i (.and (nnf false p) (nnf false q)))) left &&
+        refute budget n (expand (cs.set i (.and q p))) right
     | some (.atom p .ne) =>
       refute budget n (cs.set i (.atom p .lt)) left &&
         refute budget n (cs.set i (.atom p .gt)) right
@@ -928,6 +928,11 @@ def refuteLoop {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget) :
         tick
         refuteLoop tick budget (⟨n, .pure (expandAt cs.get flat i p), true, left⟩ ::
           ⟨n, .mk fun _ => expandAt cs.get flat i q, true, right⟩ :: rest)
+      | some (.iff p q) => do
+        tick
+        refuteLoop tick budget
+          (⟨n, .pure (expandAt cs.get flat i (.and (nnf false p) (nnf false q))), true, left⟩ ::
+            ⟨n, .mk fun _ => expandAt cs.get flat i (.and q p), true, right⟩ :: rest)
       | some (.atom p .ne) => do
         tick
         refuteLoop tick budget (⟨n, .pure (cs.get.set i (.atom p .lt)), flat, left⟩ ::
@@ -1010,8 +1015,24 @@ theorem refuteLoop_id (budget : Budget) (ps : List Pending) (hp : ∀ p ∈ ps, 
       · exact ⟨sp, fun _ c hc => expand_not_and (ep ▸ hc)⟩
       · exact ⟨sq, fun _ c hc => expand_not_and (eq ▸ hc)⟩
       · exact hrest x hx
-  | case5 n cs flat rest i left right p h ih | case6 n cs flat rest i left right p h ih
-  | case7 n cs flat rest i left right p h ih =>
+  | case5 n cs flat rest i left right p q h ih =>
+    obtain ⟨⟨hs, hf⟩, hrest⟩ := List.forall_mem_cons.mp hp
+    have hi : cs.get.toList[i]? = some (.iff p q) := Seq.get?_eq hs i ▸ h
+    have hlt : i < cs.get.toList.length := (List.getElem?_eq_some_iff.mp hi).1
+    obtain ⟨sp, ep⟩ := expandAt_spec (flat := flat) (.and (nnf false p) (nnf false q)) hs hf hlt
+    obtain ⟨sq, eq⟩ := expandAt_spec (flat := flat) (.and q p) hs hf hlt
+    rw [refuteLoop]
+    simp only [h, pure_bind]
+    rw [ih ?_]
+    · simp only [List.all_cons, Kernel.refute, hi, ep, eq, Bool.and_assoc, get_thunk_pure, get_thunk]
+    · intro x hx
+      simp only [List.mem_cons] at hx
+      rcases hx with rfl | rfl | hx
+      · exact ⟨sp, fun _ c hc => expand_not_and (ep ▸ hc)⟩
+      · exact ⟨sq, fun _ c hc => expand_not_and (eq ▸ hc)⟩
+      · exact hrest x hx
+  | case6 n cs flat rest i left right p h ih | case7 n cs flat rest i left right p h ih
+  | case8 n cs flat rest i left right p h ih =>
     obtain ⟨⟨hs, hf⟩, hrest⟩ := List.forall_mem_cons.mp hp
     have hi := Seq.get?_eq hs i ▸ h
     rw [refuteLoop]
@@ -1025,13 +1046,13 @@ theorem refuteLoop_id (budget : Budget) (ps : List Pending) (hp : ∀ p ∈ ps, 
       · exact Pending.good_set hs hf n i _ rfl _ _ rfl
       · exact Pending.good_set hs hf n i _ rfl _ _ rfl
       · exact hrest x hx
-  | case8 n cs flat rest i left right h1 h2 h3 h4 =>
+  | case9 n cs flat rest i left right h1 h2 h3 h4 h5 =>
     obtain ⟨⟨hs, _⟩, _⟩ := List.forall_mem_cons.mp hp
     rw [refuteLoop]
     simp only [List.all_cons, Kernel.refute, ← Seq.get?_eq hs i]
     simp
-  | case9 => simp [refuteLoop, Kernel.refute]
-  | case10 cs flat rest r n ih =>
+  | case10 => simp [refuteLoop, Kernel.refute]
+  | case11 cs flat rest r n ih =>
     obtain ⟨_, hrest⟩ := List.forall_mem_cons.mp hp
     have h := elimQuantM_id .existsReal n (conj cs.get.toList) budget
     simp only [Kernel.elimQuant] at h
@@ -1047,8 +1068,8 @@ theorem refuteLoop_id (budget : Budget) (ps : List Pending) (hp : ∀ p ∈ ps, 
         · exact ⟨Seq.sized_ofList _, fun _ c hc => expand_not_and (by simpa [get_thunk_pure] using hc)⟩
         · exact hrest x hx
     · rfl
-  | case11 => simp [refuteLoop, Kernel.refute]
-  | case12 cs flat rest j r n l h ih =>
+  | case12 => simp [refuteLoop, Kernel.refute]
+  | case13 cs flat rest j r n l h ih =>
     obtain ⟨⟨hs, hf⟩, hrest⟩ := List.forall_mem_cons.mp hp
     rw [refuteLoop]
     simp only [l] at h ih
@@ -1064,7 +1085,7 @@ theorem refuteLoop_id (budget : Budget) (ps : List Pending) (hp : ∀ p ∈ ps, 
         obtain ⟨d, hd, rfl⟩ := hc
         rw [isAnd_swapTo]; exact hf hfl d hd
       · exact hrest x hx
-  | case13 cs flat rest j r n l h =>
+  | case14 cs flat rest j r n l h =>
     rw [refuteLoop]
     simp only [l] at h
     simp only [h, Bool.false_eq_true, ↓reduceIte]
@@ -1082,6 +1103,12 @@ def refuteListM {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget) 
       tick
       if ← refuteListM tick budget n (expand (cs.set i p)) left then
         refuteListM tick budget n (expand (cs.set i q)) right
+      else pure false
+    | some (.iff p q) => do
+      tick
+      if ← refuteListM tick budget n (expand (cs.set i (.and (nnf false p) (nnf false q))))
+          left then
+        refuteListM tick budget n (expand (cs.set i (.and q p))) right
       else pure false
     | some (.atom p .ne) => do
       tick
@@ -1134,6 +1161,10 @@ theorem refuteListM_id (budget : Budget) (n : Nat) (cs : List Formula) (r : Refu
       cases Kernel.refute budget n _ left
       · rfl
       · exact ihr _ _
+    · simp only [Id.run_bind, pure_bind, ihl]
+      cases Kernel.refute budget n _ left
+      · rfl
+      · exact ihr _ _
     · rfl
   | elim rest ih =>
     cases n with
@@ -1166,9 +1197,9 @@ where
 /-- `Kernel.refute`, running `tick` before each split and elimination. The pending branches
 wait on a list (`refuteLoop`), so the traversal's native stack does not grow with the depth of
 the refutation. The conjuncts are a persistent sequence: a split of a comparison replaces one
-conjunct in logarithmic time, a split of a disjunction also flattens the chosen case and
-inserts its conjuncts (or rebuilds the sequence when an input conjunct is a conjunction), and
-a leaf reads its premises in logarithmic time each. A refutation of at most 32 nodes is
+conjunct in logarithmic time, a split of a disjunction or a biconditional also flattens the
+chosen case and inserts its conjuncts (or rebuilds the sequence when an input conjunct is a
+conjunction), and a leaf reads its premises in logarithmic time each. A refutation of at most 32 nodes is
 checked on the list (`refuteListM`), within a native stack bounded by its depth. -/
 def refuteM {m : Type → Type} [Monad m] (tick : m Unit) (budget : Budget) (n : Nat)
     (cs : List Formula) (r : Refutation) : m Bool :=
@@ -1197,6 +1228,9 @@ def refuteList (budget : Budget) : (n : Nat) → List Formula → Refutation →
     match cs[i]? with
     | some (.or p q) =>
       refuteList budget n (expand (cs.set i p)) left && refuteList budget n (expand (cs.set i q)) right
+    | some (.iff p q) =>
+      refuteList budget n (expand (cs.set i (.and (nnf false p) (nnf false q)))) left &&
+        refuteList budget n (expand (cs.set i (.and q p))) right
     | some (.atom p .ne) =>
       refuteList budget n (cs.set i (.atom p .lt)) left &&
         refuteList budget n (cs.set i (.atom p .gt)) right
@@ -1297,35 +1331,66 @@ def closedLeaf (cs : List Formula) : Option Leaf :=
       else go (i + 1) rest
   go 0 cs
 
-/-- The first disjunctive conjunct. -/
-def firstOr (cs : List Formula) : Option Nat :=
-  cs.findIdx? fun | .or .. => true | _ => false
+/-- Whether a conjunct is split into two cases: a disjunction or a biconditional. -/
+def isSplit : Formula → Bool
+  | .or .. | .iff .. => true
+  | _ => false
+
+/-- Whether a conjunct closes a branch: `false`, or a constant comparison that fails. -/
+def closes (c : Formula) : Bool := c matches .ff || failsConstant c
+
+/-- Whether `nnf pos φ`, its conjuncts flattened, has a conjunct that `closes`, read through
+at most `d` nested conjunctions. -/
+def closesAt : Nat → Bool → Formula → Bool
+  | _, true, .atom p c => failsConstant (.atom p c)
+  | _, false, .atom p c => failsConstant (.atom p c.complement)
+  | _, true, .ff | _, false, .tt => true
+  | d + 1, true, .and p q => closesAt d true p || closesAt d true q
+  | d + 1, false, .or p q => closesAt d false p || closesAt d false q
+  | d + 1, pos, .not p => closesAt d (!pos) p
+  | _, _, _ => false
+
+/-- Whether a split conjunct closes its branch in both cases at once, as far as `closesAt`
+reads its cases: the disjuncts of `p ∨ q`, or `¬p ∧ ¬q` and `q ∧ p` for `p ↔ q`. -/
+def closesSplit : Formula → Bool
+  | .or p q => closesAt 3 true p && closesAt 3 true q
+  | .iff p q =>
+    (closesAt 3 true p || closesAt 3 true q) && (closesAt 3 false q || closesAt 3 false p)
+  | _ => false
+
+/-- The conjunct the producers split next: the first split conjunct that closes both of its
+cases at once, otherwise the first disjunctive or biconditional conjunct. -/
+def nextSplit (cs : List Formula) : Option Nat :=
+  (cs.findIdx? closesSplit).or (cs.findIdx? isSplit)
 
 /-- What the producers look for in a run of conjuncts: its length, whether none is a
 conjunction, the first conjunct that closes a branch (`false`, or a constant comparison that
-fails), the first disjunction, and the first conjunct that passes the caller's `≠` test, with
-the number that do. -/
+fails), the first split conjunct that closes both of its cases at once (`closesSplit`), the
+first disjunction or biconditional, and the first conjunct that passes the caller's `≠` test,
+with the number that do. -/
 structure Tags where
   len : Nat
   flat : Bool
   closed : Option Nat
-  or : Option Nat
+  close : Option Nat
+  split : Option Nat
   ne : Option Nat
   nes : Nat
 
 /-- The tags of two adjacent runs. -/
 def Tags.combine (a b : Tags) : Tags :=
-  ⟨a.len + b.len, a.flat && b.flat, a.closed.or (b.closed.map (a.len + ·)), a.or.or (b.or.map (a.len + ·)),
+  ⟨a.len + b.len, a.flat && b.flat, a.closed.or (b.closed.map (a.len + ·)),
+    a.close.or (b.close.map (a.len + ·)), a.split.or (b.split.map (a.len + ·)),
     a.ne.or (b.ne.map (a.len + ·)), a.nes + b.nes⟩
 
 /-- A conjunct with its tags, for the `≠` test `ne`. -/
 def Tags.of (ne : Formula → Bool) (c : Formula) : Formula × Tags :=
   let at0 (b : Bool) : Option Nat := if b then some 0 else none
-  (c, ⟨1, !c.isAnd, at0 (c matches .ff || failsConstant c), at0 (c matches .or ..), at0 (ne c),
+  (c, ⟨1, !c.isAnd, at0 (closes c), at0 (closesSplit c), at0 (isSplit c), at0 (ne c),
     if ne c then 1 else 0⟩)
 
 /-- A tagged conjunct is summarized by its tags. -/
-instance : Measure (Formula × Tags) Tags := ⟨Prod.snd, ⟨0, true, none, none, none, 0⟩, Tags.combine⟩
+instance : Measure (Formula × Tags) Tags := ⟨Prod.snd, ⟨0, true, none, none, none, none, 0⟩, Tags.combine⟩
 
 /-- The conjunct sequence of the producers, each conjunct with its tags. The tags at the root
 locate the next closed conjunct and the next split in constant time, and a split replaces one
@@ -1389,10 +1454,10 @@ def closed : Pool → Option Leaf
   | .list cs => closedLeaf cs
   | .seq cs => cs.closed
 
-/-- `firstOr` of the conjuncts. -/
-def firstOr : Pool → Option Nat
-  | .list cs => Hex.VirtualSubst.firstOr cs
-  | .seq cs => cs.sum.or
+/-- `nextSplit` of the conjuncts. -/
+def nextSplit : Pool → Option Nat
+  | .list cs => Hex.VirtualSubst.nextSplit cs
+  | .seq cs => cs.sum.close.or cs.sum.split
 
 /-- Conjunct `i` replaced by `c`. -/
 def set (ne : Formula → Bool) : Pool → Nat → Formula → Pool
@@ -1415,7 +1480,7 @@ inductive Task where
   | visit (n : Nat) (cs : Pool)
   /-- Visit `Pool.of ne cs`, for the producer's `≠` test `ne`. -/
   | start (n : Nat) (cs : List Formula)
-  /-- Visit `cs.expandAt ne i p`: the right case of a disjunction. -/
+  /-- Visit `cs.expandAt ne i p`: the right case of a disjunction or a biconditional. -/
   | expand (n : Nat) (cs : Pool) (i : Nat) (p : Formula)
   /-- Visit `cs.set ne i c`: the right case of a comparison split. -/
   | set (n : Nat) (cs : Pool) (i : Nat) (c : Formula)
@@ -1474,7 +1539,7 @@ partial def produceRefuteLoop {m : Type → Type} [Monad m] (tick : m Unit) (bud
             work
         | none => pure none
       | 0 =>
-        match cs.firstOr with
+        match cs.nextSplit with
         | some i =>
           match cs.get? i with
           | some (.or p q) => do
@@ -1482,11 +1547,17 @@ partial def produceRefuteLoop {m : Type → Type} [Monad m] (tick : m Unit) (bud
             produceRefuteLoop tick budget
               (.visit 0 (cs.expandAt (fun _ => false) i p) :: .expand 0 cs i q :: .branch i :: ts)
               rs work
+          | some (.iff p q) => do
+            tick
+            produceRefuteLoop tick budget
+              (.visit 0 (cs.expandAt (fun _ => false) i (.and (nnf false p) (nnf false q))) ::
+                .expand 0 cs i (.and q p) :: .branch i :: ts) rs work
           | _ => pure none
         | none => pure none
 
 /-- Produce a refutation by eliminating every coordinate and then splitting
-disjunctions until each closed branch is contradictory, with the remaining work.
+the conjunct `nextSplit` picks, until each closed branch is contradictory, with the
+remaining work.
 Each step ranks and tries the coordinates as `Kernel.qe` does for one block of
 existential quantifiers (`Kernel.candidates`, ties broken by the innermost current
 coordinate), then the last coordinate if it was not ranked, exchanging the first
