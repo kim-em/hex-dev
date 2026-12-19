@@ -12,8 +12,8 @@ public meta import HexPolyZGcd
 Heartbeat charges in the ticked integer gcd. The square-free core of the square of a degree-10
 polynomial with coefficients of about 20000 bits spends about 3.6 s in GMP: through the charged
 `ZPoly.sqfCoreM`, with `Core.checkSystem` as the tick as in the tactics' entry points, it costs
-about 21700 heartbeats, against about 3200 under the uncharged `MonadCharge` instance. A limit
-of 8000 stops it, and would not stop the uncharged run; a limit of 60000 does not.
+about 25200 heartbeats, against about 6000 under the uncharged `MonadCharge` instance. A limit
+of 8000 stops it and does not stop the uncharged run; a limit of 60000 does not stop it.
 -/
 
 open Lean Meta Hex
@@ -64,6 +64,16 @@ meta def wideSquare : ZPoly :=
 `Core.checkSystem` as the tick. -/
 meta def coreDegree : MetaM Nat := do
   return (← ZPoly.sqfCoreM (Core.checkSystem "sqfCore") wideSquare).natDegree
+
+/-- `coreDegree` under the uncharged `MonadCharge` instance. -/
+meta def coreDegreeUncharged : MetaM Nat := do
+  return (← @ZPoly.sqfCoreM MetaM _ instChargeNone (Core.checkSystem "sqfCore")
+    wideSquare).natDegree
+
+/-- info: degree 10 -/
+#guard_msgs in
+set_option maxHeartbeats 8000 in
+run_meta logInfo m!"degree {← coreDegreeUncharged}"
 
 /--
 error: (deterministic) timeout at `sqfCore`, maximum number of heartbeats (8000) has been reached

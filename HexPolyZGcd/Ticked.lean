@@ -57,12 +57,19 @@ def coprimeWeight (f h : ZPoly) : CoprimeWitness → Nat
   | .constant u v _ => limbs u * limbs f + limbs v * limbs h
   | .modular _ _ _ => 0
 
+/-- The limb products of the packed replay `mulEqPacked p q target`: the limbs of the two
+packed operands, whose slots of `b` bits include the padding between coefficients. -/
+def packedWeight (p q target : ZPoly) : Nat :=
+  let width := bitLen (max (max (maxAbs p) (maxAbs q)) (maxAbs target))
+  let b := 2 * width + ceilLog2 (min p.size q.size) + 1
+  (p.size * b / 64 + 1) * (q.size * b / 64 + 1)
+
 /-- `checkCoprime`, with a modular witness's two image products through `DensePoly.mulM`
 and a constant witness's Bézout replay charged. -/
 @[expose] def checkCoprimeM (tick : m Unit) (f h : ZPoly) : CoprimeWitness → m Bool
   | .constant u v k => do
-      tick
       MonadCharge.charge (coprimeWeight f h (.constant u v k))
+      tick
       pure (decide (k ≠ 0) && (u * f + v * h == DensePoly.C k))
   | .modular p alpha beta =>
       letI : ZMod64.Bounds p.m := p.bounds
@@ -92,14 +99,14 @@ theorem checkCoprimeM_id (f h : ZPoly) (w : CoprimeWitness) :
         rw [hs]
         rfl
 
-/-- `checkGcd`, with `tick` and a charge before each of its two packed product replays and
-through `checkCoprimeM`. -/
+/-- `checkGcd`, with a charge and then `tick` before each of its two packed product replays
+(so the next poll sees the charge), and through `checkCoprimeM`. -/
 @[expose] def checkGcdM (tick : m Unit) (f h : ZPoly) (c : GcdCert) : m Bool := do
+  MonadCharge.charge (packedWeight c.gcd c.cofL f)
   tick
-  MonadCharge.charge (limbs c.gcd * limbs c.cofL)
   if mulEqPacked c.gcd c.cofL f then
+    MonadCharge.charge (packedWeight c.gcd c.cofR h)
     tick
-    MonadCharge.charge (limbs c.gcd * limbs c.cofR)
     if mulEqPacked c.gcd c.cofR h then
       if NormalizedGcd c.gcd && decide (Int.gcd (content c.cofL) (content c.cofR) = 1) then
         checkCoprimeM tick c.cofL c.cofR c.coprime
@@ -279,6 +286,86 @@ private theorem differenceCertM_id (f h : ZPoly) :
         checkGcdM_id, pure_bind]
       split <;> split <;> rfl
 
+/-- `brownImage?`, with the image gcd through `DensePoly.gcdM`. -/
+private def brownImageM (tick : m Unit) (f h : ZPoly) (p : ZMod64.Prime) :
+    m (Option BrownImage) :=
+  letI : ZMod64.Bounds p.m := p.bounds
+  letI : ZMod64.PrimeModulus p.m := ZMod64.primeModulusOfPrime p.prime
+  let f0 := primitivePart f
+  let h0 := primitivePart h
+  let fp := reduceModP p.m f0
+  let hp := reduceModP p.m h0
+  if fp.size != f0.size || hp.size != h0.size then
+    pure none
+  else do
+    let raw ← DensePoly.gcdM tick fp hp
+    if raw.isZero then
+      pure none
+    else
+      let unit := raw.leadingCoeff
+      if unit == 0 then
+        pure none
+      else
+        let monic := DensePoly.scale unit⁻¹ raw
+        let gamma : Int := Int.ofNat (Int.gcd f0.leadingCoeff h0.leadingCoeff)
+        let gammaP := ZMod64.intCast p.m gamma
+        if gammaP == 0 then
+          pure none
+        else
+          let scaled := DensePoly.scale gammaP monic
+          pure (some
+            { degree := scaled.size - 1
+              coeffs := scaled.toArray.map fun c => Int.ofNat c.toNat })
+
+private theorem brownImageM_id (f h : ZPoly) (p : ZMod64.Prime) :
+    Id.run (brownImageM (pure ()) f h p) = brownImage? f h p := by
+  unfold brownImageM brownImage?
+  dsimp only
+  split
+  · rfl
+  · simp only [Id.run_bind, DensePoly.gcdM_id, ← FpPoly.gcdCached_eq]
+    rfl
+
+/-- `brownOffer`, through `brownImageM`. -/
+private def brownOfferM (tick : m Unit) (f h : ZPoly) (state : Option BrownState)
+    (p : ZMod64.Prime) : m BrownOffer := do
+  match ← brownImageM tick f h p with
+  | none => pure .bad
+  | some image =>
+      match state with
+      | none =>
+          match BrownState.start image p.m with
+          | some next => pure (.accumulated next)
+          | none => pure .bad
+      | some old =>
+          if image.degree > old.degree then
+            pure .unlucky
+          else if image.degree < old.degree then
+            match BrownState.start image p.m with
+            | some next => pure (.restarted next)
+            | none => pure .bad
+          else
+            match old.push image p.m with
+            | some next => pure (.accumulated next)
+            | none => pure .bad
+
+private theorem brownOfferM_id (f h : ZPoly) (state : Option BrownState) (p : ZMod64.Prime) :
+    Id.run (brownOfferM (pure ()) f h state p) = brownOffer f h state p := by
+  unfold brownOfferM brownOffer
+  simp only [Id.run_bind, brownImageM_id]
+  cases brownImage? f h p with
+  | none => rfl
+  | some image =>
+      cases state with
+      | none => dsimp only; cases BrownState.start image p.m <;> rfl
+      | some old =>
+          dsimp only
+          split
+          · rfl
+          · split
+            · cases BrownState.start image p.m <;> rfl
+            · cases old.push image p.m <;> rfl
+
 /-- `brownLoop`, with `tick` before each prime's image and a charge for each CRT fold
 (the folded coefficients times the limbs of the accumulated modulus), and the candidate
 check through `checkedCandidateM`. -/
@@ -287,12 +374,15 @@ private def brownLoopM (tick : m Unit) (f h : ZPoly) (supply : Array ZMod64.Prim
   if fuel = 0 then
     pure (.pending state)
   else if hi : index < supply.size then do
-    tick
     let p := supply[index]
-    match brownOffer f h state p with
+    -- A fold multiplies each coordinate by the old modulus and reduces it.
+    MonadCharge.charge (2 * (state.map (fun s => s.degree + 1) |>.getD 0) *
+      ((state.map (fun s => s.crt.modulus.log2) |>.getD 0) / 64 + 1))
+    tick
+    match ← brownOfferM tick f h state p with
     | .bad | .unlucky => brownLoopM tick f h supply (index + 1) (fuel - 1) state
     | .restarted next | .accumulated next =>
-        MonadCharge.charge ((next.degree + 1) * (next.crt.modulus.log2 / 64 + 1))
+        MonadCharge.charge (limbs (next.candidate f h))
         tick
         match ← checkedCandidateM tick f h (next.candidate f h) with
         | some cert => pure (.found cert)
@@ -314,7 +404,8 @@ private theorem brownLoopM_id (f h : ZPoly) (supply : Array ZMod64.Prime)
       unfold brownLoopM brownLoop
       simp only [Nat.add_one_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
       split
-      · cases brownOffer f h state supply[index] with
+      · simp only [Id.run_bind, brownOfferM_id]
+        cases brownOffer f h state supply[index] with
         | bad => exact ih (index + 1) state
         | unlucky => exact ih (index + 1) state
         | restarted next =>
@@ -401,8 +492,8 @@ private def heuLoopM (tick : m Unit) (f h : ZPoly) (base remainingBits : Nat)
   if cost > remainingBits then
     pure none
   else do
-    tick
     MonadCharge.charge ((cost / 64 + 1) * (cost / 64 + 1))
+    tick
     match ← checkedCandidateM tick f h (heuCandidateAt f h base hbase) with
     | some cert => pure (some cert)
     | none => heuLoopM tick f h (2 * base + 1) (remainingBits - cost) (by omega)
@@ -560,8 +651,8 @@ exact divisions per elimination step and the checker per product replay. -/
 -- Not specialized at call sites: its route twins call private helpers of the route modules,
 -- which a specialization in an importing module cannot reach.
 @[nospecialize] def gcdCertM (tick : m Unit) (f h : ZPoly) : m GcdCert := do
-  tick
   MonadCharge.charge (limbs f + limbs h)
+  tick
   match structuralGcdCert? f h with
   | some cert => pure cert
   | none =>
@@ -649,9 +740,8 @@ theorem sqfDecompM_id (f : ZPoly) : Id.run (sqfDecompM (pure ()) f) = sqfDecomp 
       · simp only [Id.run_bind, gcdCertM_id]
         rfl
 
-/-- The square-free core `(sqfDecomp f).squareFreeCore` through `sqfDecompM`; by
-`sqfDecomp_squareFreeCore` this is `squareFreeCore f`. Use this, not the rational
-`ZPoly.squareFreeCoreM`, on a path that should run the integer gcd. -/
+/-- The square-free core `(sqfDecomp f).squareFreeCore` through `sqfDecompM`. Use this, not
+the rational `ZPoly.squareFreeCoreM`, on a path that should run the integer gcd. -/
 def sqfCoreM (tick : m Unit) (f : ZPoly) : m ZPoly := do
   pure (← sqfDecompM tick f).squareFreeCore
 
