@@ -11,6 +11,17 @@ import HexOrderedFn.Infinitesimal
 import Lean.Data.Json
 import LeanBench
 
+/-!
+Emitter for the `real_closure_nested_normalization` oracle
+(`hexrealclosure_nested_normalization`): rational-base towers whose levels select a quadratic
+root from a reducible cubic defining polynomial, in the clean and eager storage arms and in
+the monic clean family, with encoded values, signs, defining polynomials and root and query
+graphs, from which the oracle derives stored-size statistics. The `tower` subcommand runs the
+families `t1` and `t2` over `ℚ(ε)` and the rational-base `t3` outside the oracle tuples. The oracle does not replay the emitted certificate graphs; independent replay
+is tracked with `certify` and `Replay.check` in `reports/deferrals/HexRealClosure.md`
+([#10378](https://github.com/kim-em/hex-dev/issues/10378)).
+-/
+
 namespace Hex.RealClosure.NestedNormalization
 
 open SignDet

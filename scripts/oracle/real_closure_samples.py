@@ -6,6 +6,8 @@ values in pinned Z3 RCF. Check complete distinct boundaries, all cells, strict
 membership and sign vectors, including non-Archimedean gaps. The Lean emitter
 replays each context and value through the native reader; this oracle does not
 independently replay polynomial certificate graphs or certify fraction syntax.
+Independent certificate replay is tracked with `certify` and `Replay.check` in
+reports/deferrals/HexRealClosure.md (https://github.com/kim-em/hex-dev/issues/10378).
 """
 from __future__ import annotations
 

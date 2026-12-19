@@ -4,6 +4,8 @@
 The source's pi-dependent cases are unsupported without a caller provider.
 Selected roots, transported coefficients and native arithmetic are checked in
 one exact RCF context; native replay graph acceptance is checked by the emitter.
+Independent certificate replay is tracked with `certify` and `Replay.check` in
+reports/deferrals/HexRealClosure.md (https://github.com/kim-em/hex-dev/issues/10378).
 """
 import json
 from pathlib import Path
