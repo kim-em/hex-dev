@@ -694,11 +694,7 @@ The univariate method:
 | `fieldWorkLimit` | 2²³ bits | none | `field operation bits (uninterruptible-evaluation guard) exceeded: limit 8388608, requested N` | hex-real-coefficients |
 | `maxChainWork` | 10¹⁰ | none | `remainder-chain work W of one pseudo-division exceeds the limit 10000000000` | hex-real-coefficients |
 
-`psatz`, whose error is `psatz: <guard>; no Positivstellensatz certificate`
-(the guards of [#11917](https://github.com/kim-em/hex-dev/pull/11917); until
-it lands, `psatz` instead stops at the end of its ladder or at the work
-budgets `work` and `splitWork` of 40,000,000 units each, and reports `no
-Positivstellensatz certificate within the search budget` in every case):
+`psatz`, whose error is `psatz: <guard>; no Positivstellensatz certificate`:
 
 | Limit | Value | Option | Reported as | Library |
 | --- | --- | --- | --- | --- |
