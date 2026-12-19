@@ -383,24 +383,26 @@ that replay again when constructing the returned descriptor. It does not cache
 a previous completion.
 
 `Descriptor.buildRoots` enumerates full derivative encodings, validates each
-count-one row, and inserts them by Thom order. `rootsFrom_perm` proves that
-successful construction preserves all input encoding words. Insertion checks
-the common head and canonical full derivative slots before comparing.
+count-one row, and sorts them by Thom order with a top-down merge sort
+(`Thom.sort`). `rootsFrom_perm` proves that successful construction preserves
+all input encoding words. Every merge comparison checks the common head and
+canonical full derivative slots before comparing; every pair adjacent in the
+final order is compared, so a duplicate word is always rejected.
 `ThomOrder` proves transitivity and reversal directly for `compareFrom`, lifts
 them through sign-shape validation and literal descriptor guards, and supplies
-the laws used by `insert_sorted` and `rootsFrom_sorted`. These finite strict
+the laws used by `Thom.sort_sorted` and `rootsFrom_sorted`. These finite strict
 sortedness proofs require no caller-supplied comparator laws. The companion's
 `Descriptor.fullOrder_root` relates applicable full comparisons to strict
 mathematical root order using Tau Ceti's Thom theorems.
-`Descriptor.buildRoots_success` rules out insertion and extraction errors for
+`Descriptor.buildRoots_success` rules out sorting and extraction errors for
 every valid domain under lawful coefficients; `buildRoots_roots` proves the
 actual result covers every root exactly once in strictly increasing order.
 No rational separators or injective coefficient storage are required.
 For positive-degree heads, `rootsFromTable` extracts every descriptor from the
 same accepted full table. Its proof-backed row constructor reuses the literal
 query/context bindings, derives sign shape from the table, and establishes
-count one from membership. Each row performs its count guard and insertion;
-it does not rerun the complete replay, rebuild derivatives or test full-slot
+count one from membership. Each row performs its count guard, and the rows are
+then sorted once; extraction does not rerun the complete replay, rebuild derivatives or test full-slot
 distinctness. `rootsFromTable_eq` proves exact agreement with the literal
 per-descriptor checking path, including diagnostics. `buildRoots_spec` connects
 both degree branches of the public entry point to the actual prepared table;
@@ -414,12 +416,11 @@ proves actual success for one unit-count row without any comparator premise. The
 no admitted dependencies.
 `buildRoots_constant` proves that any successful constant-head result is empty
 using descriptor shape alone. Constants retain the literal checking path.
-Each descriptor still constructs its full index list. Every insertion comparison
+Each descriptor constructs its full index list. Every merge comparison
 rebuilds both canonical index lists and compares the heads; for N descriptors
-of degree n this can add O(N²n) guard work. Since N≤n, this contributes at
-most O(n³), within the SPEC's conservative production bounds. Hoisting could
-reduce repeated guard work, but no measurement here isolates that gain or
-claims optimal root-list construction.
+of degree n the sort makes O(N log N) comparisons, so this adds O(N n log N)
+guard work. Hoisting could reduce repeated guard work, but no measurement here
+isolates that gain.
 
 `CommonProduct.build` uses the shared polynomial gcd and division to form a
 common head. Replay checks the exact context/old heads and three polynomial
