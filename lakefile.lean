@@ -242,6 +242,14 @@ target hexgroebnerLeadsO pkg : FilePath := do
 -- The native symbolic closure attempt; it includes `monomial_hit.c` for its
 -- static product and quotient kernels and calls back into the exported
 -- definitions of `HexGroebner.NativeClose` and `HexGroebner.ReducerCache`.
+-- It defines `NDEBUG` (see `groebnerCompiler`): every `lean.h` assertion it
+-- reaches follows an explicit check. Constructor fields, scalars and array
+-- kinds of its arguments, basis elements, cache entries and the results of the
+-- exported references are checked by `cl_ctor`, `cl_bytes`, `cl_array`,
+-- `cl_element` and `cl_entry`, the monomial table by `hit_layout`, array
+-- indices by explicit bounds, and each grown buffer's size and exclusivity
+-- before `lean_sarray_set_size`. `close_attempt_selftest.c` builds the same
+-- source with assertions enabled.
 target hexgroebnerCloseO pkg : FilePath := do
   let directory := pkg.dir / "HexGroebner" / "ffi"
   let source ← inputTextFile (directory / "close_attempt.c")
@@ -254,7 +262,7 @@ target hexgroebnerCloseO pkg : FilePath := do
   let inputs := inputs.zipWith (fun source _ => source) hash
   buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "close_attempt.o") inputs
     #["-I", (← getLeanIncludeDir).toString]
-    #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
+    #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING", "-DNDEBUG"]
     (compiler := groebnerCompiler)
     (extraDepTrace := do addLeanTrace; addPureTrace groebnerCompiler.toString "compiler"; pure BuildTrace.nil)
 
