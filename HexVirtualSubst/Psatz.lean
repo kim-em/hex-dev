@@ -25,26 +25,28 @@ decline but never produce a wrong certificate. Products of up to `k` pool items
 of total degree at most `D` are tried along a ladder of `(k, D)` rungs, first
 with the premises alone and then with the squares `(xᵢ - xⱼ)²` of the
 differences of the variables, and for at most four variables the squares
-`(xᵢ + xⱼ - 2xₖ)²`. The search runs until the ladder is exhausted, its work units run out
-(`work`), or a heartbeat check (`charge`) stops it; when it finds nothing it names the guard at
-which it stopped (`Decline`).
+`(xᵢ + xⱼ - 2xₖ)²`. A shared work budget, counted in tableau entries updated,
+bounds the whole search.
 -/
 
 namespace Hex.VirtualSubst.Psatz
 
 open Hex.RealFormula ListPoly
 
-/-- The structural guards of the search. When the search ends at one, the producer finds nothing
-and names the guard and its value (`Decline`), and `psatz` fails like any method that does not
-prove its goal. In dispatch the `rcf` front-end then goes on to the complete methods, so the
-guards never make `rcf` decline a goal; run alone, by `(method := .psatz)` or
-`(methods := [.psatz])`, the failure is the error. Running time is bounded by the heartbeat
-checks of `charge`, not by an option. -/
+/-- Search limits. They bound the search of an incomplete method: when they run out the
+producer finds nothing and `psatz` fails like any method that does not prove its goal. In
+dispatch the `rcf` front-end then goes on to the complete methods, so the limits never make
+`rcf` decline a goal; run alone, by `(method := .psatz)` or `(methods := [.psatz])`, the
+failure is the error. -/
 structure Options where
   /-- The `(k, D)` rungs: products of at most `k` pool items of total degree at most `D`. -/
   ladder : List (Nat × Nat) := [(1, 2), (2, 2), (2, 3), (3, 3), (2, 4), (3, 4), (4, 4)]
   /-- Columns of one linear program. -/
   maxColumns : Nat := 3000
+  /-- Work units over the whole search: one per floating-point tableau entry allocated or
+  updated by a pivot, `Scalar.entryCost` per exact one, as much per entry of an exact
+  reconstruction step, and one per refutation node. -/
+  work : Nat := 40000000
   /-- Tableau entries up to which a linear program is solved again exactly when the vertex of
   the floating-point simplex does not reconstruct. -/
   exactSize : Nat := 60000
@@ -53,6 +55,8 @@ structure Options where
   /-- Degeneracy splits `p ≥ 0` into `p > 0` and `p = 0`, over the whole search, after the
   search without them fails. -/
   splits : Nat := 8
+  /-- Work units of the search with degeneracy splits. -/
+  splitWork : Nat := 40000000
   deriving Repr, Inhabited
 
 /-- The guard at which a search that found no certificate stopped, with the guard's value. -/
@@ -72,7 +76,8 @@ inductive Decline where
   | exactSize (limit size k D : Nat)
   /-- A branch with a non-strict linear conjunct was left when the degeneracy splits ran out. -/
   | splits (limit : Nat)
-  /-- The last search spent its `work` units. -/
+  /-- The last search spent its work units (`Options.work`, or `Options.splitWork` for the
+  search with degeneracy splits). -/
   | work (limit : Nat)
   /-- A malformed task list (implementation failure). -/
   | internal
@@ -96,18 +101,6 @@ before every linear program and at every simplex and elimination pivot. Every ch
 search goes through here, so that a weight for the size of the step would be added in this one
 place; the check is a plain `tick`. -/
 @[inline] def charge {M : Type → Type} (tick : M Unit) (_units : Nat) : M Unit := tick
-
-/-- The work units of the search without degeneracy splits, when a search with them follows. A
-strategy constant, not a limit: when the units run out, the search hands over to the one with
-splits, which runs within `work`. Without it, that first search would run every rung of a large
-conjunct list before the splits are tried, as on the box goal of the `psatz` tests. -/
-def firstWork : Nat := 40000000
-
-/-- The work units of the search that runs last. A strategy constant, not an option: an
-incomplete method that has not found a certificate within it hands the goal to the next method.
-Without it, a failing search runs until the heartbeat limit, which on the slow goals of the
-usefulness corpus costs up to 14 s instead of under 1 s and proves nothing more. -/
-def work : Nat := 40000000
 
 /-- `charge` within the work left in the state: it ends the search, by the exception, at a step
 of more units than are left, or once none are. -/
@@ -837,7 +830,7 @@ partial def produceLoop {M : Type → Type} [Monad M] (meter : Meter M) (n : Nat
     | .ok (.leaf r, _) => produceLoop meter n opts ts (.leaf r :: rs) splits false
     | .ok (.split i, t) =>
       -- `skip`: the search without assumptions already ran on `cs`, possibly cut short by
-      -- `firstWork`
+      -- `opts.work`
       if !skip then
         if let .ok (.leaf r, _) ← leaf meter n l opts (upto := t + 1) then
           return ← produceLoop meter n opts ts (.leaf r :: rs) splits false
@@ -869,21 +862,21 @@ def produceAux {M : Type → Type} [Monad M] (meter : Meter M) (n : Nat) (cs : L
 
 /-- A Positivstellensatz refutation of the conjunct list `cs` of arity `n`, or the guard at which
 the last search stopped. If a conjunct has a non-strict linear atom and `opts.splits` is
-positive, a search without degeneracy splits within `firstWork` units comes first, and then one
-with up to `opts.splits` of them; otherwise the search without splits is the only one. The last
-search runs within `work` units. `tick` runs at every `charge`; a tactic passes
+positive, a search without degeneracy splits within `opts.work` units comes first, and then one
+with up to `opts.splits` of them within `opts.splitWork` units; otherwise the search without
+splits is the only one. `tick` runs at every `charge`; a tactic passes
 `Core.checkSystem`, so heartbeat limits and cancellation stop the search. -/
 def produceM {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List Formula)
     (opts : Options := {}) : M (Except Decline Refutation) := do
   -- without a non-strict linear atom, the second search would repeat the first
   if opts.splits = 0 || !cs.any weak then
-    return ← last 0 false
-  if let .ok (.ok (r, _), _) ← ((produceAux (.capped tick) n cs opts 0).run firstWork).run then
+    return ← search 0 false opts.work
+  if let .ok r ← search 0 false opts.work then
     return .ok r
-  last opts.splits true
+  search opts.splits true opts.splitWork
 where
-  /-- The last search, within `work` units. -/
-  last (splits : Nat) (skipRecheck : Bool) : M (Except Decline Refutation) := do
+  /-- A search with `splits` degeneracy splits within `work` units. -/
+  search (splits : Nat) (skipRecheck : Bool) (work : Nat) : M (Except Decline Refutation) := do
     match ← ((produceAux (.capped tick) n cs opts splits skipRecheck).run work).run with
     | .ok (r, _) => return r.map (·.1)
     | .error () => return .error (.work work)

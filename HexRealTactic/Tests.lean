@@ -221,7 +221,7 @@ set_option trace.rcf.limits true in
 example : ∀ x : ℝ, x ^ 4 + 1 > 0 := by rcf (methods := [.psatz, .cad])
 
 -- A failing `psatz` hands the goal on: here the search with degeneracy splits spends its work
--- units (`Psatz.work`), and `nra` then proves the goal.
+-- units (`Psatz.Options.splitWork`), and `nra` then proves the goal.
 /--
 error: psatz: work units exceeded: limit 40000000; no Positivstellensatz certificate
 Other methods may still apply: `rcf` tries them in turn.
