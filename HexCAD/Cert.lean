@@ -944,6 +944,9 @@ def proveM {m : Type → Type} [Monad m] [MonadCharge m] [Coverings.Factorizer m
     else attempt { opts with operator := .collins }
   | _ => return (run, r)
 
+-- The specialization of `proveM` to `EIO ε` includes the ticked canonical arithmetic of
+-- `Sample.evalM`, which needs more than the default compiler heartbeats.
+set_option maxHeartbeats 1000000 in
 /-- `proveM` in `EIO ε`, compiled in this library, for the reason given at `qeRunEIO`. -/
 @[noinline] def proveEIO {ε : Type} (tick : EIO ε Unit) {n : Nat} (φ : Prenex n) (ψ : QF n)
     (opts : Options := {}) (budget : Coverings.Budget := {}) :

@@ -8,12 +8,15 @@ module
 
 public import HexRealAlgebraic.Roots
 public import HexNumberField.Ticked
+public import HexNumberField.TickedLazy
 
 public section
 
 /-!
-Ticked twin of `ZPoly.realAlgebraicRoots`, through `ZPoly.algebraicRootsM?`. The reality
-filter and the final sort each run between two ticks.
+Ticked twins in real algebraic arithmetic: `ZPoly.realAlgebraicRoots`, through
+`ZPoly.algebraicRootsM?`, whose reality filter and final sort each run between two ticks; and
+canonical addition, multiplication and natural powers of real algebraic numbers, through
+`AlgebraicNumber.addM` and `AlgebraicNumber.mulM`, whose reality checks run whole after them.
 -/
 
 namespace Hex
@@ -34,5 +37,78 @@ variable {m : Type → Type} [Monad m]
     simp only [real, r.2]; rw [realAlgebraicRoots, algebraicRoots]⟩
 
 end ZPoly
+
+namespace AlgebraicNumber
+
+variable {m : Type → Type} [Monad m]
+
+/-- `natPow` by the same repeated squaring, through `mulM`. -/
+@[expose] def natPowM (tick : m Unit) (a : AlgebraicNumber) : Nat → m AlgebraicNumber
+  | 0 => pure 1
+  | n + 1 => do
+      let q ← natPowM tick a ((n + 1) / 2)
+      let q2 ← mulM tick q q
+      if (n + 1) % 2 = 0 then pure q2 else mulM tick q2 a
+termination_by n => n
+decreasing_by omega
+
+theorem natPowM_id (a : AlgebraicNumber) (n : Nat) :
+    Id.run (natPowM (pure ()) a n) = natPow a n := by
+  have hmul : ∀ x y : AlgebraicNumber, mulM (m := Id) (pure ()) x y = pure (x * y) :=
+    fun x y => mulM_id x y
+  induction n using Nat.strongRecOn with
+  | _ n ih =>
+    cases n with
+    | zero => rw [natPowM, natPow]; rfl
+    | succ n =>
+      have hq : natPowM (m := Id) (pure ()) a ((n + 1) / 2) = pure (natPow a ((n + 1) / 2)) :=
+        ih ((n + 1) / 2) (by omega)
+      rw [natPowM, natPow, hq, pure_bind, hmul, pure_bind]
+      split
+      · rfl
+      · rw [hmul]; rfl
+
+end AlgebraicNumber
+
+namespace RealAlgebraicNumber
+
+variable {m : Type → Type} [Monad m]
+
+/-- `add` through `AlgebraicNumber.addM`. -/
+@[expose] def addM (tick : m Unit) (a b : RealAlgebraicNumber) : m RealAlgebraicNumber := do
+  let r ← AlgebraicNumber.addM tick a.toAlgebraic b.toAlgebraic
+  pure (Internal.pack r)
+
+theorem addM_id (a b : RealAlgebraicNumber) : Id.run (addM (pure ()) a b) = a + b := by
+  have h := AlgebraicNumber.addM_id a.toAlgebraic b.toAlgebraic
+  simp only [Id.run, pure] at h
+  simp only [addM, Id.run, bind, pure, h]
+  rfl
+
+/-- `mul` through `AlgebraicNumber.mulM`. -/
+@[expose] def mulM (tick : m Unit) (a b : RealAlgebraicNumber) : m RealAlgebraicNumber := do
+  let r ← AlgebraicNumber.mulM tick a.toAlgebraic b.toAlgebraic
+  pure (Internal.pack r)
+
+theorem mulM_id (a b : RealAlgebraicNumber) : Id.run (mulM (pure ()) a b) = a * b := by
+  have h := AlgebraicNumber.mulM_id a.toAlgebraic b.toAlgebraic
+  simp only [Id.run, pure] at h
+  simp only [mulM, Id.run, bind, pure, h]
+  rfl
+
+/-- `natPow` through `AlgebraicNumber.natPowM`. -/
+@[expose] def natPowM (tick : m Unit) (a : RealAlgebraicNumber) (n : Nat) :
+    m RealAlgebraicNumber := do
+  let r ← AlgebraicNumber.natPowM tick a.toAlgebraic n
+  pure (Internal.pack r)
+
+theorem natPowM_id (a : RealAlgebraicNumber) (n : Nat) :
+    Id.run (natPowM (pure ()) a n) = a ^ n := by
+  have h := AlgebraicNumber.natPowM_id a.toAlgebraic n
+  simp only [Id.run, pure] at h
+  simp only [natPowM, Id.run, bind, pure, h]
+  rfl
+
+end RealAlgebraicNumber
 
 end Hex
