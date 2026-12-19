@@ -1089,20 +1089,22 @@ example : Formula.simplify
     .or (.and (lit 0) (lit 1)) (.and (lit 1) (lit 0)) := by decide
 -- The same families above `Simplify.small` nodes, where chains are collected as states;
 -- a pending chain with a repeated written-out child, checked against `goShort`.
+-- These use `decide +kernel`, as the tactic path does: elaboration-time evaluation of
+-- `Formula.simplify` needs recursion depth linear in the formula size, the kernel does not.
 #guard Formula.simplify (growing 20) == Simplify.join false ((List.range 21).map (lit ·))
 example : Formula.simplify (growing 20) = Simplify.join false ((List.range 21).map (lit ·)) := by
-  decide
+  decide +kernel
 #guard Formula.simplify (growingLeft 20) ==
   Simplify.join false ((List.range 21).reverse.map (lit ·))
 example : Formula.simplify (growingLeft 20) =
-    Simplify.join false ((List.range 21).reverse.map (lit ·)) := by decide
+    Simplify.join false ((List.range 21).reverse.map (lit ·)) := by decide +kernel
 #guard Formula.simplify (alternating 40) == alternatingOut 40
-example : Formula.simplify (alternating 40) = alternatingOut 40 := by decide
+example : Formula.simplify (alternating 40) = alternatingOut 40 := by decide +kernel
 private def repeated : Formula :=
   .or (pend (alternating 33) (lit 50)) (.or (alternating 33) (.or (growing 8) (lit 50 .eq)))
 #guard Formula.simplify repeated == Simplify.goShort (Formula.nodeCount repeated) true repeated
 example : Formula.simplify repeated =
-    Simplify.goShort (Formula.nodeCount repeated) true repeated := by decide
+    Simplify.goShort (Formula.nodeCount repeated) true repeated := by decide +kernel
 -- Closed decisions of `tₖ ↔ ±1 > 0` chains, evaluated once per node, and one with a
 -- quantified side.
 private def iffChain (k : Nat) : Kernel.Tree :=
