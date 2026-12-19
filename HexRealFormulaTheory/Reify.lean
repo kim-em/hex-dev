@@ -345,8 +345,9 @@ def unfoldLets (e : Expr) : MetaM Expr := do
   x.run' unfoldNodes
 
 /-- `e` with its own `let`s unfolded as by `unfoldLets`, keeping the local definitions of the
-context. -/
-def elimLets (e : Expr) : MetaM Expr :=
+context. A term without `let`s is returned after one search. -/
+def elimLets (e : Expr) : MetaM Expr := do
+  if (e.find? (·.isLet)).isNone then return e
   (elimLetsM e).run' unfoldNodes
 
 /-- The proof `proof` of a proposition stated as the proposition `target`: as is when its type
