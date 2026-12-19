@@ -314,6 +314,23 @@ of the fold for the Lipschitz sum (whose terms start at index `2`). -/
         have h' := hp; rw [c.2, sh.2] at h'
         unfold certifyAtom?; simp only [h, h', dite_false, Bool.false_eq_true]⟩
 
+/-- `certifyPelletAtom?` through `TaylorShift.computeM`, with a tick before the witness test. -/
+@[expose] def certifyPelletAtomM? (tick : m Unit) (p : ZPoly) (s : DyadicSquare) :
+    m {r : Option (DyadicRootIsolation p) // r = certifyPelletAtom? p s} := do
+  let sh ← TaylorShift.computeM tick p s.center
+  tick
+  let c ← TaylorShift.combinedWitnessCheckM tick s sh.1 1
+  if hp : c.1 = true then
+    pure ⟨some ⟨s, .pellet (by
+      have h := hp; rw [c.2] at h
+      simpa only [witness, TaylorShift.combinedWitnessCheck_eq] using h)⟩, by
+      have h' := hp; rw [c.2, sh.2] at h'
+      unfold certifyPelletAtom?; simp only [h', dite_true]⟩
+  else
+    pure ⟨none, by
+      have h' := hp; rw [c.2, sh.2] at h'
+      unfold certifyPelletAtom?; simp only [h', dite_false, Bool.false_eq_true]⟩
+
 /-- `firstSoftCandidate?` through `softPelletThreeM`. -/
 @[expose] def firstSoftCandidateM? (tick : m Unit) (cs : Array CoeffBall) (rs : SoftRadii) :
     (ks : List Nat) → m {r : Option Nat // r = firstSoftCandidate? cs rs ks}
@@ -882,7 +899,24 @@ end IsolationLoop
     let r ← Seed.foldM tick p target s work.toList #[]
     pure ⟨r.1, by subst he; simp [← hw, r.2, Array.foldlM_toList]⟩
 
-/-- `Seed.atoms?` through `isolateAllM?`. -/
+/-- `Seed.linear?` through `certifyPelletAtomM?` and `certifyAtomM?`. The rational centre is
+computed before the first tick. -/
+@[expose] def Seed.linearM? (tick : m Unit) (p : ZPoly) (target : Int) (strategy : AtomStrategy) :
+    m {r : Option (Array (DyadicRootIsolation p)) // r = Seed.linear? p target strategy} :=
+  let s : DyadicSquare :=
+    ⟨(-(p.coeff 0 : Rat) / (p.coeff 1 : Rat)).toDyadic (target + 2), 0, target⟩
+  match strategy with
+  | .pellet => do
+    let r ← certifyPelletAtomM? tick p s
+    pure ⟨r.1.map (#[·]), by rw [r.2]; rfl⟩
+  | .nk => do
+    let r ← certifyAtomM? tick p s
+    pure ⟨r.1.map (#[·]), by rw [r.2]; rfl⟩
+  | .nkThenPellet => do
+    let r ← certifyAtomM? tick p s
+    pure ⟨r.1.map (#[·]), by rw [r.2]; rfl⟩
+
+/-- `Seed.atoms?` through `Seed.linearM?` and `isolateAllM?`. -/
 @[expose] def Seed.atomsM? (tick : m Unit) (p : ZPoly) (target : Int) (strategy : AtomStrategy)
     (hd : 0 < p.natDegree) (estimate : ZPoly → Array Seed.Approx)
     (estimateM : (q : ZPoly) → m {r : Array Seed.Approx // r = estimate q}) :
@@ -890,12 +924,20 @@ end IsolationLoop
       r = Seed.atoms? p target strategy hd estimate} :=
   match strategy with
   | .nk => pure ⟨none, rfl⟩
-  | .pellet => do
-    let r ← Seed.seededM tick p target .pellet hd estimate estimateM
-    pure ⟨r.1, by rw [r.2]; rfl⟩
-  | .nkThenPellet => do
-    let r ← Seed.seededM tick p target .nkThenPellet hd estimate estimateM
-    pure ⟨r.1, by rw [r.2]; rfl⟩
+  | .pellet =>
+    if h1 : p.natDegree = 1 then do
+      let r ← Seed.linearM? tick p target .pellet
+      pure ⟨r.1, by rw [r.2, Seed.atoms?, ite_eq_left h1]⟩
+    else do
+      let r ← Seed.seededM tick p target .pellet hd estimate estimateM
+      pure ⟨r.1, by rw [r.2, Seed.atoms?, ite_eq_right h1]⟩
+  | .nkThenPellet =>
+    if h1 : p.natDegree = 1 then do
+      let r ← Seed.linearM? tick p target .nkThenPellet
+      pure ⟨r.1, by rw [r.2, Seed.atoms?, ite_eq_left h1]⟩
+    else do
+      let r ← Seed.seededM tick p target .nkThenPellet hd estimate estimateM
+      pure ⟨r.1, by rw [r.2, Seed.atoms?, ite_eq_right h1]⟩
 
 /-- `exactAtoms?` through `isolateAllM?`. -/
 @[expose] def exactAtomsM? (tick : m Unit) (p : ZPoly) (target : Int) (strategy : AtomStrategy)

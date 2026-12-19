@@ -18,11 +18,11 @@ public section
 Successful `Hex.ZPoly.isolateComplexRoots?` calls enumerate the complex roots exactly, for every
 atom strategy and including the executable zero and constant branches.
 
-The positive-degree branch has two sources of atoms: the floating-point-seeded
-run, accepted only through the executable check `Hex.Seed.accepts`, and the
-exact Cauchy-started driver. Both establish `Enumerates`: `natDegree` atoms at
-the driver target with pairwise disjoint discs. Since each atom selects one
-root in its disc, such a family selects `natDegree` distinct roots, which are
+The positive-degree branch has two sources of atoms: the seeded run (floating-point
+estimates, or the exact rational root of a linear polynomial), accepted only through the
+executable check `Hex.Seed.accepts`, and the exact Cauchy-started driver. Both establish
+`Enumerates`: `natDegree` atoms at the driver target with pairwise disjoint discs. Since each
+atom selects one root in its disc, such a family selects `natDegree` distinct roots, which are
 all of them. The results hold for `Hex.ZPoly.isolateWith?` with every root
 estimator, so nothing about the floating-point estimates is used.
 -/
