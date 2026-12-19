@@ -1,0 +1,74 @@
+Phase-2 scaffolding review of HexVirtualSubstTheory against
+HexVirtualSubst/SPEC/hex-virtual-subst.md, which specifies the companion and
+its virtual_subst tactic, and PLAN/Phase2.md, performed by a non-author
+reviewer agent in issue #11509 (review basis 9486e4a75), with an independent
+read-only second review by GPT-6.2 (Sol). Token basis
+main bb4bd4d07e.
+
+Statement faithfulness: elim_sound, elim_ne_malformed, eliminate_correct,
+eps_sameSign, negInf_sameSign, substitute_eventually, root_point,
+elimSet_sub, elimSet_correct, Gauss.exists_iff (no degree bound),
+Gauss.batch_correct (no independence hypothesis), holds_simplify,
+qe_correct, qe_residual, prenexToProp_swap, Kernel.checkElim_sound,
+Kernel.checkRefute_sound, Leaf.check_sound, decideCert_correct,
+refuteSentence_correct, qeParts_residual, RCF.check_sound and the trace
+lemmas carry no vacuous or weakening hypothesis.
+Lean-source sweep: 0 occurrences of sorry / axiom / native_decide / admit and
+0 of TODO / FIXME / placeholder / scaffold / stub in the Lean sources under
+HexVirtualSubstTheory/, bench/HexVirtualSubstTheory/ and
+conformance/HexVirtualSubstTheory/.
+Tactic surface: virtual_subst, virtual_subst?, modes reflect, certificate
+and refute, the budgets, virtual_subst.trace and Meta.eliminate exist; a
+closed false verdict never closes the goal.
+
+Findings fixed before this token: Meta.traceItems accumulates into one
+array, the duplicate valid_mkNot/And/Or lemmas are merged, and the
+refutation producer ranks coordinates as Kernel.qe does with a checked
+exchange node (#11528). #11861 added the contract module
+conformance/HexVirtualSubstTheory/Conformance.lean, covering prenex
+reflection with trace off and Meta.eliminate under both trace settings; the
+remaining one-line aliases and dependency lists stay in #11509.
+
+Complexity exit check, HexVirtualSubstTheory rows:
+- Fixed: Tactic.realParameters and the shared localsIn with one
+  collectFVars set, the falseVerdict membership pass by hash sets, and
+  Reify.dropAll/contextHyps building their skip FVarIdSet once (#11702);
+  RCF.toPoly's compiled twin by array accumulation, O(terms + degree)
+  (#11702; its kernel-replayed body stays Θ(terms × degree), tracked in
+  #11704); Body.decode by one MvPoly.ofTerms per atom (#11596) and the
+  compiled decodeFast checking and converting each exponent list once
+  (#11761), its formula-depth stack residual in #11766; RCF.univariate?'s
+  residue by one checked projection (#11780); RCF.maxExponent at bounded
+  native stack (#11832).
+- Fixed in Meta (#11649): traceItems.go run discovery Θ(b²) → Θ(b), planOf
+  Θ(Σ bᵢ²) → Θ(Σ bᵢ), batchSel's pivot in one scan, placements
+  Θ(km + k²) → O(m + k), and batchOf's exchanges composed into one
+  relabelling when the exponent vectors cover the moved coordinates,
+  Θ(kS) → O(k + l + S); otherwise swapAll applies them in turn, Θ(kS) per
+  attempt, tracked with the retries in #11795.
+- Fixed in compiled code (#11841): RCF.univariate?'s parameter check, one
+  QF.degree walk per parameter (Θ(p·N), quadratic on connective-heavy
+  formulas), runs as univariateImpl (csimp), whose paramsFree reads each
+  nonempty atom polynomial once and queries their degrees for each
+  parameter, O(N + p·T). The reference definition keeps the per-parameter
+  walk; the kernel reduces it only in one conformance proof on a 3-variable
+  formula, and the virtual_subst fallback and RCF.check build their
+  residual sentence with RCF.sentence directly. p negations over
+  one monomial: 136-139 → 4 ms at p = 10⁴ and 12494-12590 → 32 ms at
+  p = 10⁵; 20000 two-term atoms and small formulas unchanged within noise;
+  a left-deep depth-10⁷ probe passes.
+  Residual: QF.polys.go recurses natively on right children, and
+  QF.termCount (renameFast's prepass), QF.degree and QF.map/QF.rename on
+  both children of a binary connective, so nested binary connectives use
+  Θ(height) native stack (#11766 issuecomment-7826924521).
+- Tracked: Meta.traceItems/batchOf suffix rebuild (#11795; realistic k ≤ 2, and
+  under 0.01% of traceProof at k = 32: #11795 issuecomment-7819177878).
+- Tracked: Meta.placements' Θ(m+k) setup with an empty move list, reached
+  only through batchOf's redundant second attempt (#11795).
+- Fixed (#11797, closes #11716): the Kernel.elimQuant equation of traced
+  prenex replay was superlinear in the state. Gauss.equations collects in
+  one pass, long dedup inputs use dedupMerge, and long Simplify.combine
+  chains sort their literal groups; #11929 sorts non-atom groups in
+  combineSort, and #12034 reduces kernel Formula.simplify through
+  Simplify.Tree.goImpl. Two quadratic simplifier families remain (#12036).
+- Not findings: Tactic.coordinateName (diagnostic path, b binders).

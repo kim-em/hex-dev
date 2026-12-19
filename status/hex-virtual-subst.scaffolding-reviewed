@@ -1,0 +1,110 @@
+Phase-2 scaffolding review of HexVirtualSubst against
+HexVirtualSubst/SPEC/hex-virtual-subst.md and PLAN/Phase2.md, performed by a
+non-author reviewer agent in issue #11508 (review basis 9486e4a75), with an
+independent read-only second review by GPT-6.2 (Sol). Token basis main
+bb4bd4d07e.
+
+Every committed def implements its SPEC contract by the SPEC's algorithm:
+the guarded elimination set (testPoints, at most 6m+1 points), the Z/P/N
+radical rules, Root.epsSign and negInfSign, the restricted equational set
+(Kernel.elimSet), Gauss pivots by repeated squaring and balanced merging
+under a saturating work estimate, Formula.simplify, the checkElim trace
+steps and sign truth table, the checkRefute nodes and leaves, the Psatz
+producer and the ranked block order with Kernel.feasible. Every
+HexVirtualSubst-owned backticked SPEC identifier resolves.
+Lean-source sweep: 0 occurrences of sorry / axiom / native_decide and 0 of
+TODO / FIXME / placeholder / scaffold / stub in the Lean sources under
+HexVirtualSubst/, bench/HexVirtualSubst/ and conformance/HexVirtualSubst/.
+No data-level placeholder, wrong-shape body or extern; the only floating
+type is Float, in the untrusted simplex, and fixed-width UInt8/UInt32/UInt64
+serve only as traversal limits and hashes.
+
+Findings fixed before this token: cumulative term and node accounting in
+Kernel.disjuncts/disjunctsM and the universal wrapper, the Psatz centered
+square-family cap, closedLeaf's single scan and the SPEC's stale names (#11528);
+linear Formula.polys and O(m log m) deduplication in the compiled simplify
+(#11545). In kernel reduction, ListPoly.distinct and Order.orderBy keep
+quadratic worst cases; dedup scans lists of at most 32 entries and runs
+dedupMerge on longer ones, O(m log(d+1)) polynomial comparisons for d
+distinct entries, and Simplify.combine runs combineLits up to 32 children and
+combineSort above, O(m log m) literal and O(k log k) non-atom comparisons
+(#11797, #11929). #12023 removed the unproduced decline reasons; the
+diagnostics payload and producer name clashes stay in #11508.
+
+Complexity exit check (PLAN/Phase2.md, canonical-complexity question),
+over both libraries; HexVirtualSubst rows:
+- Fixed: the native-stack walks of #11762 and #11775, and Kernel.degrees in
+  one pass (#11780).
+- Fixed in compiled code (#11666): Simplify.go's re-collection of growing
+  chains, Θ(f²) child visits, by goC's mergeable collect states (expected
+  amortized O(f log² f) collect-state work, with polynomial hashing and key
+  comparisons counted separately; the two families of #12036 still
+  re-collect); nested closed evaluation of ↔, Θ(2ʰ) on the former shared
+  expansion of ↔, by decideTreeImpl/nestedVal carrying each connective's
+  Boolean value with its result.
+- Fixed (#11879): the kernel reduction of Formula.simplify, which
+  Kernel.elimQuant reaches through elim and elimForall (Elim.lean:747 and
+  :753), re-collected growing chains in Θ(f²) child visits and deduplicated
+  non-atom children by k(k-1)/2 equality tests. #11929's combineSort dedups
+  them in O(k log k) comparisons, and #12034 reduces Formula.simplify
+  through Simplify.Tree.goImpl, which merges smaller ordered collect states
+  into larger ones (grow 200: 86-104 s → 1.7-1.8 s kernel). Two constructed
+  families still re-collect, Θ(f²) child visits, as go and goC do: a
+  compound tautology unit and a ↔ whose right side simplifies to false
+  (#12036).
+- Log factor of the replay budget (no change): compiled sign-table indexing
+  (Indexed.ofFormula's slot search) runs only after threePowLe d maxRows
+  passes (Certificate.lean:479 and :1422). For maxRows ≥ 1, indexing A atoms
+  takes at most A·d polynomial equality tests with d ≤ ⌊log₃ maxRows⌋, each
+  costing what its operands cost, plus one visit per Boolean node; a zero
+  row budget rejects before indexing. threePowLe performs at most
+  min(d, ⌊log₃ maxRows⌋) divisions by three, O(log²(maxRows+1)) bit work.
+  The tactic default maxReplay = 243 (Tactic.lean:80) gives d ≤ 5 and at
+  most five divisions.
+- Tracked: candidate ranking and feasibility in one pass (#11792); Gauss
+  batch incidence index (#11793); prodListImpl scalar/monomial fusion needs
+  Kernel.mul/smul laws (#11782; products have at most 4 pool items under the
+  default Psatz ladder, plus squares of the ≠ premises); the shared
+  Kernel.Body BEq and instDecidableValid depth (#11766 items 2 and 1, both
+  pass at 10⁷ in the reported probes; compiled validity runs decideValidFast
+  since #11761); HexMvPoly primitive stack (#11724); HexRealFormula shared
+  traversals (#11741, #11743, #11742).
+- Fixed: compiled simplifier keys and checkElim output comparisons use
+  bounded-stack Formula.eqv (#12012, closes #11913); compiled dedupAux uses
+  List.foldr (#11797), and compiled Gauss.equations/equationsOnto use bounded
+  native recursion with a worklist fallback (#11824, closes #11794).
+- Canonical up to a log factor from a deterministic choice (no change):
+  Formula.dedup, Simplify.combineImpl's literal table, Psatz.products.
+- Tracked: Simplify.combineImpl's non-literal children (a Std.HashSet) and
+  goC's collect state (KeySeq, whose KeyTree index is a Std.HashMap, for
+  literals and other children) rely on structural hashes, so those bounds
+  are expected-case: keys whose hashes collide (a nonnegative Int n hashes
+  to 2n mod 2⁶⁴, so coefficients differing by 2⁶³ agree) cost Θ(m²)
+  comparisons for m keys, against O(m log m) by a total order (#11852 and
+  issuecomment-7827378745).
+- Log factor per inserted entry (no change): Seq.insertAll's k insertions,
+  O(k·log(n+k)) against O(k + log n) by build, split and join (#11834).
+- Output-sensitive refinements with the same worst case (no change):
+  formulaWorkImpl early stop, bounded Indexed.fits, and Proposal.admissible's
+  capped trace-length check. elimCore builds its points before checking
+  maxSteps, and formula fits and checkSize compute the full node count and,
+  if it fits, the full term count.
+- Disclosed residual (#11855, open): the reifier's formulaNodes guard
+  (20000) still charges 5 + 2p + 2q per ↔, its expanded size, so it admits
+  ↔ depth ≤ 10 for chains of two-node leaves such as ∃ x, x > i (≤ 11 for
+  one-node leaves). Kernel.decideTree now evaluates native biconditionals
+  (nested, evalClosed); the expanded-size count still covers prenex
+  expansion of a ↔ with a quantified operand. The #11855 timings predate
+  native biconditionals.
+- Fixed (#11989, closes #11859): ↔ under a quantifier was exponential in the
+  kernel (about 2.2× per level; deterministic timeout at h = 14). Native
+  QF.iff and Kernel.Body.iff (#11891) remove the eager expansion of ↔ inside
+  a quantified matrix; substitution builds it with mkIff, which folds
+  constants, and simplification folds it or picks a local expansion when its
+  biconditional-free operands share an atom polynomial. Prenex conversion
+  still expands a ↔ with a quantified operand. The univariate RCF handoff
+  keeps native ↔ (#11893).
+- Disclosed residuals: SignTable.rowsFrom and rowsFromM recurse to depth
+  O(m) for m sign variables, and agree delegates to rowsFrom; the replay
+  guard bounds m by ⌊log₃ maxRows⌋ on accepted tables. npow and PowTrie.walk
+  recurse to the exponent's bit length.
