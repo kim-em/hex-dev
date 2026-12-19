@@ -438,15 +438,18 @@ def primitive? (coefficients : Array AlgebraicNumber) : Option AlgebraicNumber :
   let first ← nonzero[0]?
   nonzero.toList.drop 1 |>.foldlM extend? first
 
-/-- Checked canonical powers `1, gamma, ..., gamma^last`. -/
+/-- Checked canonical powers `1, gamma, ..., gamma^last`. The power `gamma^k` has
+coordinates `x^k mod p` in `ℚ(gamma)`; each is converted to its canonical number from
+those coordinates, by a minimal polynomial of degree at most that of `gamma`, rather
+than multiplied out by eliminants of degree `deg(gamma)^2`. -/
 @[expose]
 def powers? (gamma : AlgebraicNumber) (last : Nat) :
     Option (Array AlgebraicNumber) := do
   let one ← rational? 1
   (List.range last).foldlM
     (fun powers _ => do
-      let previous ← powers.back?
-      let next ← mul? previous gamma
+      let next ← @PolyQuot.toAlgebraicNumber? gamma.p gamma.x gamma.checked
+        (gamma.toQAdjoin ^ powers.size) gamma.rep gamma.rep_mk
       some (powers.push next))
     #[one]
 
