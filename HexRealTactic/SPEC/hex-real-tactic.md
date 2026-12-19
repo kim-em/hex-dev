@@ -941,12 +941,12 @@ differ from the elaborator's in three ways:
   stops with `(kernel) deterministic timeout` once its count exceeds
   `maxHeartbeats × 1000`; `maxHeartbeats 0` disables the limit.
 - **Scope.** The kernel's counter is per thread, and running a task resets
-  it. Under `Elab.async`, which the command line and
-  the language server turn on by default, each replay runs in its own task, so
-  it starts from zero and its work is not charged against the elaborator's
-  budget for the goal. Under `Elab.async false` the replay continues the
-  calling thread's kernel count, and its allocations also count against the
-  elaborator's budget.
+  it. Each replay runs in a task of its own (`Hex.Coverings.Tactic.kernelCheck`),
+  under `Elab.async` or not, so it starts from zero and its work is not charged
+  against the elaborator's budget for the goal. The attempt waits for the
+  task, so a replay that the kernel rejects or stops is an error of the
+  attempt, and the report names it like any other ending
+  (`HexRealTactic/ReportTests.lean`).
 - **Uncounted start.** Before its first counted step the kernel runs
   `sharecommon` over the declaration's value and type, then checks the type
   for metavariables and free variables. Neither heartbeats nor cancellation

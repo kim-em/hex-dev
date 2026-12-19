@@ -246,11 +246,32 @@ def reportLaplace (tac : String) (cls : Name) (work : Unit → LaplaceWork.Work)
       heaviest {w.size} ({w.site}, {w.maxNodes} nodes), saturated {w.saturated}"
   if let some msg := LaplaceWork.report? w then logInfo m!"{tac}: {msg}"
 
-/-- A kernel-checked proof of `check = true` for a closed Boolean `check`. -/
+/-- A kernel-checked proof of `check = true` for a closed Boolean `check`.
+
+The kernel checks it in a task of its own, as `addDecl` does under `Elab.async`, so the kernel's
+work is not charged against the attempt's heartbeats. The attempt waits for the verdict, so a
+kernel failure, such as running out of heartbeats, is an error of this attempt rather than a
+message logged when the enclosing declaration is closed, after the attempt was accepted. The
+theorem is never taken from the auxiliary-lemma cache, whose entry for an earlier theorem of the
+same statement need not have a verdict yet. The task starts from this state and nothing else runs
+until it ends, so its messages and traces replace this state's, and so does its environment when
+the kernel accepts the theorem. -/
 def kernelCheck (check : Expr) : MetaM Expr := do
   let type ← mkEq check (mkConst ``Bool.true)
   let proof ← mkEqRefl (mkConst ``Bool.true)
-  mkAuxTheorem type proof (zetaDelta := true)
+  let add ← Core.wrapAsync (cancelTk? := (← readThe Core.Context).cancelTk?) fun () => do
+    let result : Except Exception Expr ← tryCatchRuntimeEx
+      (.ok <$> withOptions (Elab.async.set · false)
+        (mkAuxTheorem type proof (zetaDelta := true) (cache := false)).run')
+      fun ex => pure (.error ex)
+    return (result, ← get)
+  let (result, st) ← match ← IO.wait (← EIO.asTask (add ()) (prio := .dedicated)) with
+    | .ok outcome => pure outcome
+    | .error ex => throw ex
+  modifyThe Core.State fun s => { s with messages := st.messages, traceState := st.traceState }
+  match result with
+  | .ok e => setEnv st.env; return e
+  | .error ex => throw ex
 
 /-- A quantifier-free reification over `n` parameters. -/
 structure ReifiedQF (n : Nat) where
