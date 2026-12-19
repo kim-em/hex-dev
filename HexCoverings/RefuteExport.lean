@@ -282,12 +282,12 @@ def pathRequests (path : List (LevelInfo n)) : List (Request n) :=
 
 /-- `c · q = d · ∏ fᵢ^{eᵢ}` over the path, for `q` in `v` variables, running `tick`
 through the factorization of `q`. -/
-def prodOfM {m : Type → Type} [Monad m] (tick : m Unit) (path : List (LevelInfo n)) (v : Nat)
+def prodOfM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (path : List (LevelInfo n)) (v : Nat)
     (q : KPoly) : OptionT m Prod := do
   let qP : Poly n := MvPoly.Kernel.denote (pad n q)
   let mut rest := qP
   let mut factors : Array (Nat × Nat × Nat) := #[]
-  for g in (← Poly.factorsM tick qP) do
+  for g in (← (Factorizer.factors tick qP : m _)) do
     let j := Poly.level g
     let some l := path[j - 1]? | failure
     let some k := l.family.findIdx? (· == g) | failure
@@ -336,7 +336,7 @@ def chainIn (es : Array RAN) (i : Nat) : Coverings.Cell → Bool
 
 /-- Export a covering over the prefix `s`, running `tick` before each sample
 point, projection member, cell and atom. -/
-def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Poly n))
+def exportCoverM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (atoms : List (Poly n))
     (budget : Budget) :
     Nat → Array RAN → List (LevelInfo n) → List (Tree n) → OptionT m Cover
   | 0, _, _, _ => failure
@@ -395,7 +395,7 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
           tick
           -- Factor `a` only once its level qualifies, as the short-circuit `&&` did.
           if Poly.level a ≤ k + 1 then
-            if (← Poly.factorsM tick a).all just.contains then
+            if (← (Factorizer.factors tick a : m _)).all just.contains then
               let f := MvPoly.Kernel.toList a
               let sign ← liftOption (signWitness point.sample f)
               let factors ← if f.isEmpty then pure { c := 1, d := 1, factors := [] }
@@ -416,7 +416,7 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) (atoms : List (Po
 
 /-- Export a refutation certificate from a covering of `x₀`, running `tick`
 before each sample point, projection member, cell and atom. -/
-def refutationM {m : Type → Type} [Monad m] (tick : m Unit) (φ : QF n) (cover : List (Tree n))
+def refutationM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (φ : QF n) (cover : List (Tree n))
     (budget : Budget := {}) : m (Option RefutationCert) :=
   if n = 0 then pure (some (.mk [] [] [] [] [0]))
   else (exportCoverM tick (qfAtoms φ) budget (n + 1) #[] [] cover).run

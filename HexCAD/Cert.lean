@@ -520,7 +520,7 @@ decomposition are `ts`, running `tick` before each sample point, projection
 member and cell. A partial-mode stack that stopped at a deciding cell exports
 only that cell, with the chain points that bound it and no assignment. The error says why
 export failed, naming the export limit when one was hit. -/
-def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) {N n : Nat} (P : Problem N)
+def exportCoverM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit) {N n : Nat} (P : Problem N)
     (ψ : QF n) (budget : Coverings.Budget) :
     Nat → Array RAN → Option LiteralSample → List (LevelInfo N) → Array Tree →
     ExceptT String m Cover
@@ -637,7 +637,7 @@ def exportCoverM {m : Type → Type} [Monad m] (tick : m Unit) {N n : Nat} (P : 
 
 /-- Export a certificate for a `qe` problem lifted to `root`, with answer
 `ψ`, running `tick` before each sample point, projection member and cell. -/
-def exportCertM {m : Type → Type} [Monad m] (tick : m Unit) {N n : Nat} (P : Problem N)
+def exportCertM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit) {N n : Nat} (P : Problem N)
     (ψ : QF n) (root : Array Tree) (budget : Coverings.Budget := {}) :
     ExceptT String m QECert :=
   if N = 0 then pure (.mk [] [] [] [] [] [] [0] [] {})
@@ -712,7 +712,7 @@ that certificate is the outcome. A McCallum or Lazard run whose certificate fail
 to check is rerun with Collins' operator; the run returned is the one the outcome is about. An
 elimination error is not retried: `qeRunM` has already fallen back to Collins' operator
 wherever another operator does not apply. -/
-def proveM {m : Type → Type} [Monad m] (tick : m Unit) {n : Nat} (φ : Prenex n) (ψ : QF n)
+def proveM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit) {n : Nat} (φ : Prenex n) (ψ : QF n)
     (opts : Options := {}) (budget : Coverings.Budget := {}) :
     ExceptT String m (Run n × Outcome) := do
   let v := φ.toView

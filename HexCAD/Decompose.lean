@@ -192,13 +192,13 @@ inductive Matrix where
 /-- Express an atom over the factor table, or fail if its factorization
 is not a constant times a product of table entries, running `tick` through the
 factorization. -/
-def AtomInfo.ofAtomM {m : Type → Type} [Monad m] (tick : m Unit) (P : Projection N)
+def AtomInfo.ofAtomM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit) (P : Projection N)
     (a : Atom N) : OptionT m AtomInfo := do
   if a.p = 0 then return ⟨a.cmp, 0, #[], 0⟩
   let mut q := a.p
   let mut fs : Array (Nat × Nat × Nat) := #[]
   let mut level := 0
-  for f in (← Poly.factorsM tick a.p) do
+  for f in (← (Coverings.Factorizer.factors tick a.p : m _)) do
     let l := Poly.level f - 1
     let some j := (P.level l).findIdx? (· == f) | failure
     let mut e := 0
@@ -219,7 +219,7 @@ def AtomInfo.ofAtom? (P : Projection N) (a : Atom N) : Option AtomInfo :=
 
 /-- Read every atom through the factor table, or fail, running `tick` through the
 atom factorizations. -/
-def Matrix.ofQFM {m : Type → Type} [Monad m] (tick : m Unit) (P : Projection N) :
+def Matrix.ofQFM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit) (P : Projection N) :
     QF N → OptionT m Matrix
   | .atom a => return .atom (← AtomInfo.ofAtomM tick P a)
   | .tt => pure .tt | .ff => pure .ff

@@ -771,7 +771,7 @@ def project (k : Nat) (family : List (Poly n)) : List (Poly n) :=
 
 /-- `project` in a monad, running `tick` through the projection and before
 each factorization. -/
-def projectM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (family : List (Poly n)) :
+def projectM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (k : Nat) (family : List (Poly n)) :
     m (List (Poly n)) := do
   factorSetM tick (← collinsRawM tick k family)
 

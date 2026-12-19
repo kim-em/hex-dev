@@ -89,12 +89,12 @@ factoring only the cofactor. A found irreducible factor that divides the input i
 factors, so with irreducible factors the set is the same; each division is exact and fails
 fast. `tick` runs before each input and each division. A factorization that stops at a coarse
 factor can make the sets differ. Certificate export writes each raw projection polynomial as a
-product of the projection factors (`prodOfM`, by exact lookup of its `Poly.factorsM` factors),
-so a different grouping can make export fail; `certify` and `proveM` then retry with Collins'
-operator, and plain `qe`, which exports no certificate, is unaffected. This serves only
+product of the projection factors (`prodOfM`, by exact lookup of its `Factorizer.factors`
+factors), so a different grouping can make export fail; `certify` and `proveM` then retry with
+Collins' operator, and plain `qe`, which exports no certificate, is unaffected. This serves only
 McCallum's and Lazard's raw projection sets, not the input factors that atoms are looked up
 in. -/
-def factorSetDivM {m : Type → Type} [Monad m] (tick : m Unit) (ps : List (Poly N)) :
+def factorSetDivM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit) (ps : List (Poly N)) :
     m (List (Poly N)) := do
   let mut found : Array (Poly N) := #[]
   for p in ps do
@@ -107,7 +107,7 @@ def factorSetDivM {m : Type → Type} [Monad m] (tick : m Unit) (ps : List (Poly
         match MvPoly.divExact? q f with
         | some q' => q := q'
         | none => break
-    found := found ++ (← Poly.factorsM tick q)
+    found := found ++ (← Coverings.Factorizer.factors tick q)
   return eraseDupsOn MvPoly.termsList found.toList
 
 /-- File each nonconstant normalized factor under its main variable. -/
@@ -118,13 +118,13 @@ def file (levels : Array (List (Poly N))) (fs : List (Poly N)) : Array (List (Po
 
 /-- File the factors of every successive derivative of `f` in `x_k`, running
 `tick` before and inside each factorization. -/
-def fileDerivsM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat)
+def fileDerivsM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit) (k : Nat)
     (levels : Array (List (Poly N))) (f : Poly N) : m (Array (List (Poly N))) := do
   let mut levels := levels
   let mut d := Poly.derivIn k f
   for _ in [0:Poly.degIn k f] do
     tick
-    levels := file levels (← Poly.factorsM tick d)
+    levels := file levels (← Coverings.Factorizer.factors tick d)
     d := Poly.derivIn k d
   return levels
 
@@ -133,7 +133,7 @@ successive derivatives in `x_k`, running `tick` before each factorization. A
 factor of a derivative of `f` has smaller degree in `x_k` than `f`, so
 processing the degrees from the top down reaches every factor created on the
 way. -/
-def closeDerivM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat)
+def closeDerivM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit) (k : Nat)
     (levels : Array (List (Poly N))) : m (Array (List (Poly N))) := do
   let mut levels := levels
   let maxDeg := (levels.getD k []).foldl (fun acc f => max acc (Poly.degIn k f)) 0
@@ -248,14 +248,14 @@ def primCertM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (f : Poly 
 
 /-- `buildM` from the factor set `fs` of its input (`factorSetM`), so that projections of one
 input under several operators or augmentations factor it once. -/
-def buildFromM {m : Type → Type} [Monad m] (tick : m Unit) (fs : List (Poly N))
+def buildFromM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit) (fs : List (Poly N))
     (augment : Nat := 0) (op : Operator := .collins) (certified : Option Nat := none) :
     OptionT m (Projection N) := do
   let mut levels : Array (List (Poly N)) := file (Array.replicate N []) fs
   for i in [0:N] do
     tick
     let k := N - 1 - i
-    if k < augment then levels ← closeDerivM tick k levels
+    if k < augment then levels ← (closeDerivM tick k levels : m _)
     let fam := levels.getD k []
     if k = 0 then break
     if fam.isEmpty then continue
@@ -264,9 +264,9 @@ def buildFromM {m : Type → Type} [Monad m] (tick : m Unit) (fs : List (Poly N)
         for f in fam do
           unless ← primCertM tick k f d do failure
     let proj ← match op with
-      | .collins => projectM tick k fam
-      | .mcCallum => factorSetDivM tick (← mcCallumRawM tick k fam certified.isSome)
-      | .lazard => factorSetDivM tick (← lazardRawM tick k fam certified.isSome)
+      | .collins => (projectM tick k fam : m _)
+      | .mcCallum => (factorSetDivM tick (← mcCallumRawM tick k fam certified.isSome) : m _)
+      | .lazard => (factorSetDivM tick (← lazardRawM tick k fam certified.isSome) : m _)
     levels := file levels proj
   return ⟨levels, op⟩
 
@@ -279,10 +279,10 @@ succeeds. With `certified = some d`, a McCallum or Lazard level above the
 first is also `none` unless every member satisfies `primCertM` with coefficient
 bound `d`, checked before the level's resultants are computed. Levels below `augment`
 are closed under differentiation before they are projected. -/
-def buildM {m : Type → Type} [Monad m] (tick : m Unit) (ps : List (Poly N))
+def buildM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit) (ps : List (Poly N))
     (augment : Nat := 0) (op : Operator := .collins) (certified : Option Nat := none) :
     OptionT m (Projection N) := do
-  buildFromM tick (← factorSetM tick ps) augment op certified
+  buildFromM tick (← (factorSetM tick ps : m _)) augment op certified
 
 /-- `buildM` without interruption points. -/
 def build (ps : List (Poly N)) (augment : Nat := 0) (op : Operator := .collins)

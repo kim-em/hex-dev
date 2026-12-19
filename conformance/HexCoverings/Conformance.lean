@@ -710,6 +710,14 @@ private def positive : QF 1 := .atom ⟨MvPoly.X 0, .gt⟩
 #guard match searchWithStatsM (m := Except String) (throw stopError) positive with
   | .error e => e == stopError
   | _ => false
+
+-- A ticked entry point at a caller's own monad needs only `Monad`: the default
+-- `Factorizer` instance supplies the factorization, and the outcome is the pure one's.
+#guard
+  let (o, k) := (solveM (m := StateT Nat Id) (modify (· + 1)) positive).run 0
+  k ≥ 1 && match o, solve positive with
+    | .sat _, .sat _ => true
+    | _, _ => false
 -- `true` over one variable has a model at the first sample, and the counting tick
 -- runs on entering the first level.
 #guard

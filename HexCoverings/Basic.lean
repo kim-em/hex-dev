@@ -97,6 +97,16 @@ def normalize (p : Poly n) : Poly n :=
     let s : Int := if lc < 0 then -g else g
     MvPoly.ofTerms (p.termsList.map fun (m, c) => (m, c / s))
 
+/-- The body of `factorsM` and `factorsEIO`, inlined into each so that each compiles one copy
+of the factorization. -/
+@[inline] def factorsCore {m : Type → Type} [Monad m] (tick : m Unit) (p : Poly n) :
+    m (List (Poly n)) :=
+  if p = 0 || isConst p then pure [] else do
+  let raw : List (Poly n) := match ← MvFactor.factorM tick p with
+    | .ok d => d.raw.factors.map (·.factor)
+    | .error part => part.found.raw.factors.map (·.factor)
+  pure ((raw.map normalize).filter fun f => !isConst f)
+
 /-- Nonconstant factors of `p`, normalized and without multiplicity, with
 `tick` reaching the loops of the factorization (`MvFactor.factorM`), so a
 caller in `CoreM` can raise the heartbeat error inside it; the final check of
@@ -107,14 +117,19 @@ the factors are checked, so they need not be irreducible.
 Not specialized: `Poly.factorsM` is compiled once, for integer polynomials in
 lexicographic order, and takes the caller's `Monad` instance and `tick` as
 arguments, rather than being copied with the whole factorization into each
-concrete-monad specialization of each caller. -/
+concrete-monad specialization of each caller. In that copy every bind goes
+through the `Monad` dictionary, so the native stack grows by one closure
+application per tick until the call returns; callers in `EIO` reach
+`factorsEIO` instead, through `Factorizer`. -/
 @[nospecialize] def factorsM {m : Type → Type} [Monad m] (tick : m Unit) (p : Poly n) :
     m (List (Poly n)) :=
-  if p = 0 || isConst p then pure [] else do
-  let raw : List (Poly n) := match ← MvFactor.factorM tick p with
-    | .ok d => d.raw.factors.map (·.factor)
-    | .error part => part.found.raw.factors.map (·.factor)
-  pure ((raw.map normalize).filter fun f => !isConst f)
+  factorsCore tick p
+
+/-- `factorsM` compiled once for `EIO ε`, where binds are direct calls and the
+factorization's loops run in constant native stack. -/
+@[noinline] def factorsEIO {ε : Type} (tick : EIO ε Unit) (p : Poly n) :
+    EIO ε (List (Poly n)) :=
+  factorsCore tick p
 
 /-- Nonconstant factors of `p`, normalized and without multiplicity:
 `factorsM` with no tick. -/
@@ -122,6 +137,19 @@ def factors (p : Poly n) : List (Poly n) :=
   Id.run (factorsM (pure ()) p)
 
 end Poly
+
+/-- How a ticked caller factors: by default through the shared generic copy
+`Poly.factorsM`, and in `EIO ε` through `Poly.factorsEIO`. Ticked functions that
+factor take `[Factorizer m]`, so their specializations at `EIO ε` call the
+`EIO` copy; any other monad gets the default instance. -/
+class Factorizer (m : Type → Type) where
+  /-- The nonconstant factors of `p`, normalized and without multiplicity. -/
+  factors {n : Nat} : m Unit → Poly n → m (List (Poly n))
+
+instance (priority := low) {m : Type → Type} [Monad m] : Factorizer m :=
+  ⟨Poly.factorsM⟩
+
+instance {ε : Type} : Factorizer (EIO ε) := ⟨Poly.factorsEIO⟩
 
 /-- `List.flatMapM` in `Id` is `List.flatMap`. -/
 theorem idRun_flatMapM {α β : Type} (f : α → Id (List β)) (l : List α) :
@@ -260,9 +288,9 @@ theorem factorSet_eq (ps : List (Poly n)) :
     union_eq]
 
 /-- `factorSet` in a monad, running `tick` before and inside each factorization. -/
-def factorSetM {m : Type → Type} [Monad m] (tick : m Unit) (ps : List (Poly n)) :
+def factorSetM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (ps : List (Poly n)) :
     m (List (Poly n)) := do
-  return eraseDupsOn MvPoly.termsList (← ps.flatMapM fun p => do tick; Poly.factorsM tick p)
+  return eraseDupsOn MvPoly.termsList (← ps.flatMapM fun p => do tick; Factorizer.factors tick p)
 
 theorem factorSetM_id (ps : List (Poly n)) :
     Id.run (factorSetM (pure ()) ps) = factorSet ps := by
@@ -282,17 +310,17 @@ theorem FactorCache.valid_empty : (∅ : FactorCache n).Valid := by
 
 /-- `Poly.factors p` from the cache, or computed and added to it, running
 `tick` before and inside a factorization. -/
-def factorsCachedM {m : Type → Type} [Monad m] (tick : m Unit) (p : Poly n) :
+def factorsCachedM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (p : Poly n) :
     StateT (FactorCache n) m (List (Poly n)) := fun c =>
   match c[p.termsList]? with
   | some f => pure (f, c)
   | none => do
     tick
-    let f ← Poly.factorsM tick p
+    let f ← Factorizer.factors tick p
     pure (f, c.insert p.termsList f)
 
 /-- `factorSetM` with a cache of factorizations. -/
-def factorSetCachedM {m : Type → Type} [Monad m] (tick : m Unit) (ps : List (Poly n)) :
+def factorSetCachedM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (ps : List (Poly n)) :
     StateT (FactorCache n) m (List (Poly n)) := do
   return eraseDupsOn MvPoly.termsList (← ps.flatMapM (factorsCachedM tick))
 
