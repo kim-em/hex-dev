@@ -133,7 +133,7 @@ example (x : ℝ) (h : x = ((1e-5000 : ℚ) : ℝ)) : Real.exp x > x := by
 /--
 error: rcf: no method proved the goal.
   virtual_subst  `y` has degree 5, above the quadratic bound 2
-  cad            certificate export failed: sample field degree (fixed limit) exportDegree = 64 exceeded: a sample's coordinate degrees have product 75
+  cad            certificate export failed: sample field degree (fixed limit) exportDegree = 64 exceeded: a sample's coordinate degrees have product 75 (under Collins' operator, the fallback from Lazard's)
   univariate     not applicable: it needs exactly one quantified real variable, and the goal has 2
   psatz          not applicable: it needs one block of `∀` quantifiers
   nra            not applicable: it needs one block of quantifiers that are all `∀` or all `∃`

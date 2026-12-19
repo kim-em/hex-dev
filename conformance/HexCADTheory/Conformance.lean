@@ -24,7 +24,8 @@ Mode: `always`.
 
 Covered operations:
 - `cad` on a goal `P ↔ R` with `R` quantifier-free: quantifier elimination of `P` with the
-  stated answer `R`, with and without free parameters
+  stated answer `R`, with and without free parameters, and, when an atom of `R` is not a
+  product of projection factors of `P`, a proof of the whole equivalence as true
 - `cad` on any other goal: proved true at every value of the parameters
 - hypotheses of the local context that reify quantifier-free, used as antecedents in both
   modes; hypotheses that do not reify, dropped, and named when the verdict without them is
@@ -46,15 +47,21 @@ Covered properties (each an elaboration outcome, so each is checked by a kernel-
   the hypothesis with the reifier's reason (`#guard_msgs` on `could not decide the goal`, for
   `h : |x| < 1` and `h : |x| > 0`); a goal that holds without the dropped hypothesis is proved
   (the `by cad` proofs with `_h : |x| < 1` and with `h : 0 < x`, `_h' : |x| < 1`)
-- an answer whose atoms are not products of projection factors is refused at export, and an
-  export limit that is hit is named (`#guard_msgs` on `certificate export failed`, for the
-  answer `a * (a ^ 2 + 1) ≥ 0` and for `exportDegree` under the default and Collins' operator)
+- an equivalence whose answer has atoms that are not products of projection factors is proved
+  true instead (the `by cad` proofs of `(∃ y, y * y = a) ↔ a * (a ^ 2 + 1) ≥ 0`, with and
+  without a hypothesis, and the `trace.cad` line naming the fallback), and a wrong such answer
+  is reported (`#guard_msgs` on the answer `a * (a ^ 2 + 1) * (a - 3) ≤ 0`)
+- an export limit that is hit is named (`#guard_msgs` on `certificate export failed`, for
+  `exportDegree` under the default and Collins' operator)
 - the final operator, as traced, is the requested one on inputs where it applies (Lazard's
   and Collins' on a nullified factor, McCallum's on a well-oriented family and on a leading
   coefficient that vanishes) and Collins' on inputs where McCallum's lifting refuses a
   nullified factor or Lazard's certificate cannot state an answer outside its projection
-  factors; the cause of a fallback is inferred from the input, not traced (`#guard_msgs` on
-  the `trace.cad` line `certified under …` of each `by cad` proof in the operator section)
+  factors; a fallback is traced with its possible causes (`fell back from …`), and the specific
+  cause is inferred from the input (`#guard_msgs` on the `trace.cad` lines `fell back from …`
+  and `certified under …` of each `by cad` proof in the operator section); an export failure
+  after a fallback names the operator it fell back to (`#guard_msgs` on `exportDegree` under
+  the default operator)
 - with a small `maxHeartbeats`, `cad` reports the timeout at `cad` (`#guard_msgs` on the
   deterministic-timeout error)
 - with `maxHeartbeats` 0 (no heartbeat limit), `cad` still decides a goal (the `by cad` proof of
@@ -101,13 +108,30 @@ example (a : ℝ) (h : a ≥ 0) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a �
 /-- An equivalence with a quantified right-hand side is proved true, not eliminated. -/
 example : (∃ x : ℝ, x * x = 2) ↔ ∃ y : ℝ, y > 0 := by cad
 
-/-- error: cad: certificate export failed: the answer's atoms must be products of projection factors -/
-#guard_msgs in
+/-- An answer whose atoms are not products of the projection factors of the left side cannot be
+stated by an elimination certificate, so the equivalence is proved true instead. -/
 example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a * (a ^ 2 + 1) ≥ 0 := by cad
 
--- Export stops at its sample degree limit, which it names.
 /--
-error: cad: certificate export failed: sample field degree (uninterruptible-evaluation guard) exportDegree = 64 exceeded: a sample's coordinate degrees have product 75
+trace: [cad] fell back from Lazard's operator to Collins': a projection level is not a certified squarefree basis (or a coefficient's degree in a base variable exceeds replayDetSize / 2 = 4), McCallum's lifting refuses a nullified factor, the answer is not definable by the projection factors, or the certificate fails to export or check
+[cad] the answer's atoms are not products of projection factors; proving the equivalence true
+[cad] certified under Hex.CAD.Operator.lazard
+-/
+#guard_msgs in
+set_option trace.cad true in
+example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a * (a ^ 2 + 1) ≥ 0 := by cad
+
+/-- The fallback keeps the hypotheses: this answer is right only under `h`. -/
+example (a : ℝ) (h : a ≤ 3) : (∃ y : ℝ, y * y = a) ↔ a * (a ^ 2 + 1) * (a - 3) ≤ 0 := by cad
+
+-- A wrong answer that the elimination cannot state is reported false by the fallback.
+/-- error: cad: the goal is false for some value of the parameters -/
+#guard_msgs in
+example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a * (a ^ 2 + 1) * (a - 3) ≤ 0 := by cad
+
+-- Export stops at its sample degree limit, which it names, with the operator it fell back to.
+/--
+error: cad: certificate export failed: sample field degree (uninterruptible-evaluation guard) exportDegree = 64 exceeded: a sample's coordinate degrees have product 75 (under Collins' operator, the fallback from Lazard's)
 -/
 #guard_msgs in
 example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by cad
@@ -194,7 +218,10 @@ set_option trace.cad true in
 example (a : ℝ) : (∃ x : ℝ, ∀ y : ℝ, y ^ 2 - x * y + a ≥ 0) ↔ a ≥ 0 := by
   cad (operator := .lazard)
 
-/-- trace: [cad] certified under Hex.CAD.Operator.collins -/
+/--
+trace: [cad] fell back from McCallum's operator to Collins': a projection level is not a certified squarefree basis (or a coefficient's degree in a base variable exceeds replayDetSize / 2 = 4), McCallum's lifting refuses a nullified factor, the answer is not definable by the projection factors, or the certificate fails to export or check
+[cad] certified under Hex.CAD.Operator.collins
+-/
 #guard_msgs in
 set_option trace.cad true in
 example (x y : ℝ) : (∃ z : ℝ, x * z + y = 0) ↔ (x ≠ 0 ∨ y = 0) := by
@@ -230,13 +257,19 @@ example (x y : ℝ) : (∃ z : ℝ, x * z ^ 2 + y = 0) ↔ (x ≠ 0 ∧ x * y �
 of the stated answer below, so its certificate does not export and the run falls back to
 Collins', whose projection also has the middle coefficient `a`. -/
 
-/-- trace: [cad] certified under Hex.CAD.Operator.collins -/
+/--
+trace: [cad] fell back from Lazard's operator to Collins': a projection level is not a certified squarefree basis (or a coefficient's degree in a base variable exceeds replayDetSize / 2 = 4), McCallum's lifting refuses a nullified factor, the answer is not definable by the projection factors, or the certificate fails to export or check
+[cad] certified under Hex.CAD.Operator.collins
+-/
 #guard_msgs in
 set_option trace.cad true in
 example (a : ℝ) : (∀ z : ℝ, z ^ 2 + a * z + 1 ≥ 0) ↔ a ^ 2 * (4 - a ^ 2) ≥ 0 := by cad
 
 -- Also when Lazard's operator is requested explicitly.
-/-- trace: [cad] certified under Hex.CAD.Operator.collins -/
+/--
+trace: [cad] fell back from Lazard's operator to Collins': a projection level is not a certified squarefree basis (or a coefficient's degree in a base variable exceeds replayDetSize / 2 = 4), McCallum's lifting refuses a nullified factor, the answer is not definable by the projection factors, or the certificate fails to export or check
+[cad] certified under Hex.CAD.Operator.collins
+-/
 #guard_msgs in
 set_option trace.cad true in
 example (a : ℝ) : (∀ z : ℝ, z ^ 2 + a * z + 1 ≥ 0) ↔ a ^ 2 * (4 - a ^ 2) ≥ 0 := by

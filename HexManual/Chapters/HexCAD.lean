@@ -68,23 +68,20 @@ example (a : ℝ) :
   cad
 ```
 
-A correct answer that `cad` cannot certify. Since `a ^ 2 + 1 > 0`, the answer
+A correct answer outside the projection. Since `a ^ 2 + 1 > 0`, the answer
 `a * (a ^ 2 + 1) ≥ 0` is equivalent to `a ≥ 0`, which is right. But the
-certificate must state the answer in terms of the polynomials that the
-decomposition computes, and `a ^ 2 + 1` is not one of them:
+decomposition of the left side does not compute `a ^ 2 + 1`, so `cad` cannot
+certify the answer as its elimination. It proves the equivalence as a sentence
+over `a` instead, decomposing the polynomials of both sides:
 
 ```lean
-/--
-error: cad: certificate export failed: the answer's atoms
-  must be products of projection factors
--/
-#guard_msgs (whitespace := lax) in
 example (a : ℝ) :
     (∃ y : ℝ, y * y = a) ↔ a * (a ^ 2 + 1) ≥ 0 := by
   cad
 ```
 
-Stated as `a ≥ 0`, the same answer is certified:
+Stated as `a ≥ 0`, the same answer is certified as the elimination, whose
+decomposition is smaller:
 
 ```lean
 example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a ≥ 0 := by
@@ -138,8 +135,10 @@ variables, of the polynomials that the decomposition of `P` actually uses. In
 practice, state `R` with the polynomials that occur in `P` and
 in its natural case distinctions (leading coefficients, discriminants,
 resultants), and remove factors that are known to be positive, as in the
-example above. When `R` is not of this form, the check declines with
-`certificate export failed`, even when `R` is correct.
+example above. When `R` is not of this form, `cad` proves `P ↔ R` as a
+sentence over the free variables instead, which decomposes the polynomials of
+both sides. That decomposition is usually larger, and restating `R` in terms of
+the polynomials of `P` keeps the elimination.
 
 ## Options and tracing
 %%%
@@ -186,7 +185,9 @@ tag := "hex-cad-limits"
 * `could not decide the goal`, when a false verdict was reached without a
   hypothesis it could not read;
 * `certificate export failed`, when the decomposition finished but its
-  result could not be certified; the message says why;
+  certificate could not be built, for example at an export guard; the message
+  says why. A stated answer outside the projection does not fail this way
+  (see {ref "hex-cad-iff"}[checking a stated answer]);
 * `stopped at maxHeartbeats`.
 
 The number of cells of a CAD is in the worst case doubly exponential in the
@@ -202,14 +203,16 @@ export remain, each bounding one compiled step that cannot be interrupted:
 * `exportFuel` (default 12) bounds the number of refinements of a sample's
   isolating interval, each doubling its precision.
 
-A decline names the guard and its value:
+A decline names the guard and its value, and, when it differs from the one
+requested, the operator the run fell back to:
 
 ```lean
 /--
 error: cad: certificate export failed: sample field
   degree (uninterruptible-evaluation guard)
   exportDegree = 64 exceeded: a sample's coordinate
-  degrees have product 75
+  degrees have product 75 (under Collins' operator,
+  the fallback from Lazard's)
 -/
 #guard_msgs (whitespace := lax) in
 example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by
