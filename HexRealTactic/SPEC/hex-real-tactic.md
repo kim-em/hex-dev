@@ -313,7 +313,15 @@ are numbered innermost first. The real arguments of an interpreted term and
 of a bounded opaque term (`Real.exp e`, `x ^ y` with a real `y`, `x ^ n` with
 a symbolic natural `n`) are read before it, so `Real.exp (√x)` gives `√x`
 first; the arguments of any other opaque term are not read, so it is
-replaced as a whole. All of them are then replaced at once: the
+replaced as a whole. A term equal to an earlier one up to reducible unfolding
+and instances, such as `‖t‖` reached through `NormedRing.toNorm` and through
+`SeminormedRing.toNorm`, gets the earlier term's variable, and its own
+constraint, if any, is stated on that variable too. It is compared only
+with the earlier terms of the same constant head and argument count, read as
+above, so a term whose head is not read this way is compared with none, and
+`n` distinct terms of one head make up to `n(n-1)/2` comparisons. Such a
+term that mentions a local reverted for the replacement below, a hypothesis
+or a local depending on one, is left in place. All of them are then replaced at once: the
 hypotheses that mention one are reverted, each occurrence of a term is
 replaced by its variable, and the variables and hypotheses are introduced
 again. Each traversal reads each subterm once, and the head of an
