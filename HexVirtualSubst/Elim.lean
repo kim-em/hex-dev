@@ -927,29 +927,31 @@ theorem getD_degrees (ps : List ListPoly) (j : Nat) : (degrees ps).getD j 0 = de
 
 /-- Whether eliminating coordinate `j` of the normalized matrix `φ` as
 coordinate `m` is worth an attempt: it has a Gauss pivot, whose work is
-capped; or its degree exceeds two, a cheap decline; or `pointBound` times
+capped; or its degree exceeds two, a cheap decline; or `pointBoundOf` times
 the size of `φ`, `size = (Formula.nodeCount φ, Formula.termCount φ)`, fits the
 node and term budgets. A size decline still builds
 output up to the budget, so a predicted one is not attempted. `ps` lists the
-distinct atom polynomials of `φ` and `ds` their `degrees`, as an array. The degree at `j` is read
-from `ds`, and the point bound from the images of `ps` and those of the restricting equations under the
-exchange of `j` and `m`. When every exponent vector of `φ` is longer than `j`
+distinct atom polynomials of `φ`, `ds` their `degrees`, as an array, and `eqs` the
+restricting equations of `φ` (`Gauss.equations`). The degree at `j` is read from `ds`,
+and the point bound from the images of `ps` and `eqs` under the exchange of `j` and
+`m`. When every exponent vector of `φ` is longer than `j`
 and `m`, as on a valid matrix, the exchange is injective, so these are the
 distinct atom polynomials and the equations of the exchanged matrix. -/
-def feasible (q : Quantifier) (m : Nat) (φ : Formula) (ps : List ListPoly) (ds : Array Nat)
+def feasible (m : Nat) (eqs ps : List ListPoly) (ds : Array Nat)
     (size : Nat × Nat) (budget : Budget) (j : Nat) : Bool :=
-  Order.pivot q j m φ || decide (2 < ds.getD j 0) ||
+  Order.pivot eqs j m || decide (2 < ds.getD j 0) ||
     let swap (p : ListPoly) := if j = m then p else ListPoly.swap j m p
-    let k := pointBoundOf m ((Gauss.equations (q == .forallReal) φ).map swap) (ps.map swap)
+    let k := pointBoundOf m (eqs.map swap) (ps.map swap)
     decide (k * size.1 ≤ budget.maxNodes) && decide (k * size.2 ≤ budget.maxTerms)
 
 /-- The candidates for eliminating coordinate `n + b` of a block starting at
 `n`: by `Order.orderBy` those that are `feasible`, or only `n + b` when
-`budget.reorder` is off. The distinct atom polynomials and the size of the
-normalized matrix are computed once, and so are the degrees of every coordinate, in one pass
-over those polynomials into an array read in constant time (`degrees`, `getD_degrees`).
-`Order.orderBy` ranks by these degrees, and `feasible` uses them for its degree cutoff and the
-polynomials for its point bound. -/
+`budget.reorder` is off. The distinct atom polynomials, the restricting equations and
+the size of the normalized matrix are computed once, and so are the degrees of every
+coordinate, in one pass over those polynomials into an array read in constant time
+(`degrees`, `getD_degrees`). `Order.orderBy` ranks by these degrees and the equations'
+pivots, and `feasible` uses them for its pivot test and degree cutoff and the
+polynomials and equations for its point bound. -/
 def candidates (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula) (budget : Budget) :
     List Nat :=
   if budget.reorder then
@@ -957,7 +959,8 @@ def candidates (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula) (b
     let ps := ListPoly.distinct (Formula.polys ψ)
     let ds := (degrees ps).toArray
     let size := (Formula.nodeCount ψ, Formula.termCount ψ)
-    (Order.orderBy q n b slots ψ (ds.getD · 0)).filter (feasible q (n + b) ψ ps ds size budget)
+    let eqs := Gauss.equations (q == .forallReal) ψ
+    (Order.orderBy n b slots eqs (ds.getD · 0)).filter (feasible (n + b) eqs ps ds size budget)
   else [n + b]
 
 /-- The candidates for the step of a block starting at `n` that eliminates

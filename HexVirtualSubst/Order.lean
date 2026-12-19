@@ -85,11 +85,10 @@ end Formula
 
 namespace Order
 
-/-- Whether coordinate `j` of `φ`, moved to coordinate `m` and eliminated by
-`q`, has a Gauss pivot. -/
-def pivot (q : Quantifier) (j m : Nat) (φ : Formula) : Bool :=
-  (Gauss.equations (q == .forallReal) φ).any fun p =>
-    (Gauss.linear? m (MvPoly.Kernel.normalize (ListPoly.swap j m p))).isSome
+/-- Whether coordinate `j`, moved to coordinate `m`, has a Gauss pivot among
+the restricting equations `eqs` of the matrix (`Gauss.equations`). -/
+def pivot (eqs : List ListPoly) (j m : Nat) : Bool :=
+  eqs.any fun p => (Gauss.linear? m (MvPoly.Kernel.normalize (ListPoly.swap j m p))).isSome
 
 /-- The order on ranks `(no pivot, degree, source binder)`: lexicographic,
 the larger source binder (the more inner one) first. -/
@@ -103,14 +102,14 @@ def insert (x : (Nat × Nat × Nat) × Nat) :
   | y :: ys => if lt y.1 x.1 then y :: insert x ys else x :: y :: ys
 
 /-- The coordinates `n, …, n + b` of a block, for eliminating coordinate
-`n + b` of the normalized matrix `φ` by `q`, best first: a Gauss pivot, then the least degree, then
-the innermost source binder, where `slots[i]` is the source binder of
-coordinate `n + i`. The degree of coordinate `j` is `deg j`. -/
-noncomputable def orderBy (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula) (deg : Nat → Nat) :
+`n + b` of a normalized matrix with restricting equations `eqs`, best first: a Gauss
+pivot, then the least degree, then the innermost source binder, where `slots[i]` is the
+source binder of coordinate `n + i`. The degree of coordinate `j` is `deg j`. -/
+noncomputable def orderBy (n b : Nat) (slots : List Nat) (eqs : List ListPoly) (deg : Nat → Nat) :
     List Nat :=
   let m := n + b
   let rank j : Nat × Nat × Nat :=
-    (if pivot q j m φ then 0 else 1, deg j, slots.getD (j - n) j)
+    (if pivot eqs j m then 0 else 1, deg j, slots.getD (j - n) j)
   (((List.range (b + 1)).map (n + ·)).foldr (fun j acc => insert (rank j, j) acc) []).map (·.2)
 
 theorem insert_eq_insertLE (x : (Nat × Nat × Nat) × Nat) :
@@ -141,20 +140,20 @@ theorem lt_le_total (a b : (Nat × Nat × Nat) × Nat) :
 /-- The ranked coordinates `n + i, …, n + i + k - 1` of `orderBy`, reading the source
 binders from `ss` in one pass and, where `ss` has run out, the current coordinate `j`,
 as `slots.getD` does. -/
-def ranked (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → Nat) :
+def ranked (m n : Nat) (eqs : List ListPoly) (deg : Nat → Nat) :
     Nat → List Nat → Nat → List ((Nat × Nat × Nat) × Nat)
   | _, _, 0 => []
   | i, ss, k + 1 =>
     let j := n + i
-    ((if pivot q j m φ then 0 else 1, deg j, ss.headD j), j) :: ranked q m n φ deg (i + 1) ss.tail k
+    ((if pivot eqs j m then 0 else 1, deg j, ss.headD j), j) :: ranked m n eqs deg (i + 1) ss.tail k
 
-theorem ranked_eq (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → Nat) :
-    ∀ (k i : Nat) (ss : List Nat), ranked q m n φ deg i ss k =
+theorem ranked_eq (m n : Nat) (eqs : List ListPoly) (deg : Nat → Nat) :
+    ∀ (k i : Nat) (ss : List Nat), ranked m n eqs deg i ss k =
       (List.range' i k).map fun t =>
-        ((if pivot q (n + t) m φ then 0 else 1, deg (n + t), ss.getD (t - i) (n + t)), n + t)
+        ((if pivot eqs (n + t) m then 0 else 1, deg (n + t), ss.getD (t - i) (n + t)), n + t)
   | 0, _, _ => rfl
   | k + 1, i, ss => by
-    rw [ranked, ranked_eq q m n φ deg k (i + 1) ss.tail, List.range'_succ, List.map_cons]
+    rw [ranked, ranked_eq m n eqs deg k (i + 1) ss.tail, List.range'_succ, List.map_cons]
     cases ss with
     | nil => simp
     | cons s ss =>
@@ -164,58 +163,58 @@ theorem ranked_eq (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → Nat
       simp [e]
 
 /-- `ranked` after the reversed list `acc`, by tail calls (`rankedOnto_eq`). -/
-def rankedOnto (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → Nat) :
+def rankedOnto (m n : Nat) (eqs : List ListPoly) (deg : Nat → Nat) :
     Nat → List Nat → Nat → List ((Nat × Nat × Nat) × Nat) → List ((Nat × Nat × Nat) × Nat)
   | _, _, 0, acc => acc.reverse
   | i, ss, k + 1, acc =>
     let j := n + i
-    rankedOnto q m n φ deg (i + 1) ss.tail k
-      (((if pivot q j m φ then 0 else 1, deg j, ss.headD j), j) :: acc)
+    rankedOnto m n eqs deg (i + 1) ss.tail k
+      (((if pivot eqs j m then 0 else 1, deg j, ss.headD j), j) :: acc)
 
-theorem rankedOnto_eq (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → Nat) :
+theorem rankedOnto_eq (m n : Nat) (eqs : List ListPoly) (deg : Nat → Nat) :
     ∀ (k i : Nat) (ss : List Nat) (acc : List ((Nat × Nat × Nat) × Nat)),
-      rankedOnto q m n φ deg i ss k acc = acc.reverse ++ ranked q m n φ deg i ss k
+      rankedOnto m n eqs deg i ss k acc = acc.reverse ++ ranked m n eqs deg i ss k
   | 0, _, _, _ => by simp [rankedOnto, ranked]
   | k + 1, i, ss, acc => by
-    rw [rankedOnto, rankedOnto_eq q m n φ deg k, ranked]
+    rw [rankedOnto, rankedOnto_eq m n eqs deg k, ranked]
     simp
 
 /-- `ranked`, recursing natively over the first `d` coordinates and continuing with
 `rankedOnto` (`rankedCut_eq`). -/
-def rankedCut (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → Nat) :
+def rankedCut (m n : Nat) (eqs : List ListPoly) (deg : Nat → Nat) :
     Nat → Nat → List Nat → Nat → List ((Nat × Nat × Nat) × Nat)
-  | 0, i, ss, k => rankedOnto q m n φ deg i ss k []
+  | 0, i, ss, k => rankedOnto m n eqs deg i ss k []
   | _ + 1, _, _, 0 => []
   | d + 1, i, ss, k + 1 =>
     let j := n + i
-    ((if pivot q j m φ then 0 else 1, deg j, ss.headD j), j) :: rankedCut q m n φ deg d (i + 1) ss.tail k
+    ((if pivot eqs j m then 0 else 1, deg j, ss.headD j), j) :: rankedCut m n eqs deg d (i + 1) ss.tail k
 
-theorem rankedCut_eq (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → Nat) :
+theorem rankedCut_eq (m n : Nat) (eqs : List ListPoly) (deg : Nat → Nat) :
     ∀ (d i : Nat) (ss : List Nat) (k : Nat),
-      rankedCut q m n φ deg d i ss k = ranked q m n φ deg i ss k
+      rankedCut m n eqs deg d i ss k = ranked m n eqs deg i ss k
   | 0, i, ss, k => by rw [rankedCut, rankedOnto_eq]; simp
   | _ + 1, _, _, 0 => rfl
-  | d + 1, i, ss, k + 1 => by rw [rankedCut, rankedCut_eq q m n φ deg d, ranked]
+  | d + 1, i, ss, k + 1 => by rw [rankedCut, rankedCut_eq m n eqs deg d, ranked]
 
 /-- `ranked` at native stack independent of the number of coordinates
-(`ranked_eq_rankedImpl`). Each rank still runs `pivot`, whose walk of `φ` is not covered
-here. -/
-@[inline] def rankedImpl (q : Quantifier) (m n : Nat) (φ : Formula) (deg : Nat → Nat) (i : Nat)
+(`ranked_eq_rankedImpl`). Each rank still runs `pivot`, whose walk of `eqs` is not
+covered here. -/
+@[inline] def rankedImpl (m n : Nat) (eqs : List ListPoly) (deg : Nat → Nat) (i : Nat)
     (ss : List Nat) (k : Nat) : List ((Nat × Nat × Nat) × Nat) :=
-  rankedCut q m n φ deg 64 i ss k
+  rankedCut m n eqs deg 64 i ss k
 
 @[csimp] theorem ranked_eq_rankedImpl : @ranked = @rankedImpl := by
-  funext q m n φ deg i ss k
-  exact (rankedCut_eq q m n φ deg 64 i ss k).symm
+  funext m n eqs deg i ss k
+  exact (rankedCut_eq m n eqs deg 64 i ss k).symm
 
 /-- `orderBy` with one pass over `slots` and the `O(b log b)` stable merge sort: the same
 ranks and the same order as `orderBy`'s insertion sort (`orderBy_eq_orderByImpl`). -/
-def orderByImpl (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula)
+def orderByImpl (n b : Nat) (slots : List Nat) (eqs : List ListPoly)
     (deg : Nat → Nat) : List Nat :=
-  ((ranked q (n + b) n φ deg 0 slots (b + 1)).mergeSort (fun a b => !lt b.1 a.1)).map (·.2)
+  ((ranked (n + b) n eqs deg 0 slots (b + 1)).mergeSort (fun a b => !lt b.1 a.1)).map (·.2)
 
 @[csimp] theorem orderBy_eq_orderByImpl : @orderBy = @orderByImpl := by
-  funext q n b slots φ deg
+  funext n b slots eqs deg
   simp only [orderBy, orderByImpl, ranked_eq, List.range_eq_range', Nat.sub_zero]
   congr 1
   rw [← foldr_insertLE _ lt_le_trans lt_le_total]

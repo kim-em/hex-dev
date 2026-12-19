@@ -390,7 +390,7 @@ example : Kernel.elim 0 (.and (.atom [([1], 1)] .eq)
 
 /-- `Order.orderBy` with the degrees of `φ`. -/
 private def rank (q : Quantifier) (n b : Nat) (slots : List Nat) (φ : Formula) : List Nat :=
-  Order.orderBy q n b slots φ (Formula.lastDegree · φ)
+  Order.orderBy n b slots (Gauss.equations (q == .forallReal) φ) (Formula.lastDegree · φ)
 
 -- `∃ x y, x = 0 ∧ xy³ + y² = 1`: the pivot `x` is eliminated before the
 -- innermost `y`, of degree three, and leaves `y² = 1`.
@@ -957,14 +957,14 @@ example : dedup [p₀, p₁, p₀, p₂, p₁, p₁, p₂, p₀] = [p₁, p₂, 
 #guard dedup [p₀, p₀] == [p₀]
 #guard dedup [p₀, p₁] == [p₀, p₁]
 -- Ascending degree, then descending source binder; equal ranks keep coordinate order.
-#guard Order.orderBy .existsReal 2 2 [5, 5, 3] .tt (10 - ·) == [4, 3, 2]
-example : Order.orderBy .existsReal 2 2 [5, 5, 3] .tt (10 - ·) = [4, 3, 2] := by decide
-#guard Order.orderBy .existsReal 2 2 [1, 3, 2] .tt (fun _ => 0) == [3, 4, 2]
-#guard Order.orderBy .existsReal 2 2 [7, 7, 7] .tt (fun _ => 0) == [2, 3, 4]
+#guard Order.orderBy 2 2 [5, 5, 3] [] (10 - ·) == [4, 3, 2]
+example : Order.orderBy 2 2 [5, 5, 3] [] (10 - ·) = [4, 3, 2] := by decide
+#guard Order.orderBy 2 2 [1, 3, 2] [] (fun _ => 0) == [3, 4, 2]
+#guard Order.orderBy 2 2 [7, 7, 7] [] (fun _ => 0) == [2, 3, 4]
 -- Past the end of `slots` each coordinate ranks by itself.
-#guard Order.orderBy .existsReal 2 2 [0] .tt (fun _ => 0) == [4, 3, 2]
-example : Order.orderBy .existsReal 2 2 [0] .tt (fun _ => 0) = [4, 3, 2] := by decide
-example : Order.orderBy .existsReal 2 2 [7, 7, 7] .tt (fun _ => 0) = [2, 3, 4] := by decide
+#guard Order.orderBy 2 2 [0] [] (fun _ => 0) == [4, 3, 2]
+example : Order.orderBy 2 2 [0] [] (fun _ => 0) = [4, 3, 2] := by decide
+example : Order.orderBy 2 2 [7, 7, 7] [] (fun _ => 0) = [2, 3, 4] := by decide
 -- `cmp` order: `p₂ < p₀ < p₁`.
 #guard ListPoly.distinct [p₁, p₀, p₂, p₀, p₁, p₂] == [p₂, p₀, p₁]
 example : ListPoly.distinct [p₁, p₀, p₂, p₀, p₁, p₂] = [p₂, p₀, p₁] := by decide
@@ -1906,7 +1906,7 @@ private def nots : Formula := (List.range deep).foldl (fun φ _ => .not φ) leaf
 #guard match modifyC (withCounts fun _ => some .tt) (List.replicate deep 0) nots with
   | .done ψ oN _ nN _ => Formula.nodeCount ψ == deep + 1 && oN == 1 && nN == 1
   | .fail => false
-#guard (Order.orderBy ex 0 longLen [] .tt fun _ => 0).length == longLen + 1
+#guard (Order.orderBy 0 longLen [] [] fun _ => 0).length == longLen + 1
 
 -- Deep formulas through the syntax rebuilds, which hold their pending work on lists.
 private def alt : Formula := (List.range deep).foldl (fun φ i =>
