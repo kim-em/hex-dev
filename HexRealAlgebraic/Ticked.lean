@@ -17,7 +17,9 @@ Ticked twins in real algebraic arithmetic: `ZPoly.realAlgebraicRootsM`, which ru
 `ZPoly.algebraicRootsM?` and then the reality filter between two ticks and the final sort whole
 after the last tick; and
 canonical addition, multiplication and natural powers of real algebraic numbers, through
-`AlgebraicNumber.addM` and `AlgebraicNumber.mulM`, whose reality checks run whole after them.
+`AlgebraicNumber.addM`, `AlgebraicNumber.mulM` and `AlgebraicNumber.natPowM`, whose reality checks
+run whole after them. `AlgebraicNumber.natPowM` converts `x^n mod p` whole after a tick, with
+repeated squaring through `mulM` as the fallback.
 -/
 
 namespace Hex
@@ -73,20 +75,28 @@ theorem natPowSqM_id (a : AlgebraicNumber) (n : Nat) :
 
 /-- `natPow`: the conversion of `x^n mod p` runs whole after a tick, and the fallback through
 `natPowSqM`. -/
-@[expose] def natPowM (tick : m Unit) (a : AlgebraicNumber) (n : Nat) : m AlgebraicNumber := do
-  tick
-  match @PolyQuot.toAlgebraicNumber? a.p a.x a.checked (a.toQAdjoin ^ n) a.rep a.rep_mk with
-  | some b => pure b
-  | none => natPowSqM tick a n
+@[expose] def natPowM (tick : m Unit) (a : AlgebraicNumber) : Nat → m AlgebraicNumber
+  | 0 => pure 1
+  | 1 => pure a
+  | n + 2 => do
+    tick
+    match @PolyQuot.toAlgebraicNumber? a.p a.x a.checked (a.toQAdjoin ^ (n + 2)) a.rep
+        a.rep_mk with
+    | some b => pure b
+    | none => natPowSqM tick a (n + 2)
 
 /-- At `tick = pure ()` in `Id`, `natPowM` is `a ^ n`. -/
 theorem natPowM_id (a : AlgebraicNumber) (n : Nat) :
     Id.run (natPowM (pure ()) a n) = natPow a n := by
-  unfold natPowM natPow
-  simp only [Id.run, pure_bind]
-  split <;> rename_i h <;> simp only [h]
-  · rfl
-  · exact natPowSqM_id a n
+  match n with
+  | 0 => rfl
+  | 1 => rfl
+  | n + 2 =>
+    unfold natPowM natPow
+    simp only [Id.run, pure_bind]
+    split <;> rename_i h <;> simp only [h]
+    · rfl
+    · exact natPowSqM_id a (n + 2)
 
 end AlgebraicNumber
 

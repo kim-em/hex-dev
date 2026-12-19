@@ -754,11 +754,12 @@ and `Sample.signM`, used by `specializeM`, the exact fallback of `prefixSignM`,
 the search's atom signs and `holdsAtM`) runs `tick` before each top-level
 canonical power, product, sum and sign, and inside each power, product and sum through the
 ticked canonical arithmetic `RealAlgebraicNumber.natPowM`, `mulM` and `addM`
-(`HexRealAlgebraic`). A power `a^n` is converted, whole after a tick, from the coordinates of
-`x^n mod p` in `ℚ(a)` through a minimal polynomial of degree at most that of `a`, as
-`powers?` converts; this is an intentionally coarse tick, bounded by the factorization of a
-polynomial of degree at most that of `a`. Repeated squaring through `mulM` is the fallback when
-the conversion fails. Each product
+(`HexRealAlgebraic`). A power `a^n` with `n ≥ 2` is converted from the coordinates of
+`x^n mod p` in `ℚ(a)`, as `powers?` converts, in one intentionally coarse step after a tick:
+the power in `ℚ(a)`, the Krylov orbit and rational row reduction of size at most the degree of
+`a`, the factorization of the resulting minimal polynomial of degree at most that of `a`, its
+root isolation and the refinement of `a`'s root. Repeated squaring through `mulM` is the
+fallback when the conversion fails. Each product
 with nonzero operands, and each sum, ticks through its eliminant's Brown run, operand refinement, root isolation and
 exactification; the eliminant's square-free core and the factorization of the enclosing
 polynomial during exactification each run whole after a tick. `realRootsZM` runs `tick`
