@@ -180,10 +180,11 @@ structure Limits where
   stop at `batchSize` while at most this fraction of the pairs popped by the
   selection were pruned; it stops at the end of the class or as soon as more
   were. Over GF(2), or when the rows of the last matrix averaged at most
-  `sparseTerms` terms, a class's first batch takes the whole class, since its
-  elimination is cheap next to forming the reducer rows that splitting the
-  class forms twice; otherwise it stops at `batchSize`, so its basis elements
-  can prune the rest of the class. Zero always caps, as do the signature
+  `sparseTerms` terms, a class's first batch takes the whole class, up to
+  `PairQueue.classFactor` pairs per basis element, since its elimination is
+  cheap next to forming the reducer rows that splitting the class forms twice;
+  otherwise it stops at `batchSize`, so its basis elements can prune the rest
+  of the class. Zero always caps, as do the signature
   route's own batches. -/
   batchProbe : Nat := 500
   /-- Mean terms per row of the last plain-F4 Macaulay matrix at or below which,

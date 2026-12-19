@@ -431,13 +431,24 @@ def chain (context : Context) (limits : Limits) (queue : PairQueue)
     if properLeft && properRight then return .proper
   return .keep
 
+/-- The most pairs per basis element that a class's first batch takes when it
+takes the whole class. Each selected pair can add a basis element, and every
+new element is installed against the basis and the other new ones, so a class
+of `c` pairs over a basis of `b` elements can cost `c * (b + c / 2)` pair
+considerations at once; splitting it lets the first batch's elements retire
+others and keep the basis small. Classes of every corpus input stay below
+eight pairs per element except those formed by all pairs of the input at once,
+as on `triangular`, where they reach half the basis size. -/
+def classFactor : Nat := 16
+
 /-- Select one fair priority batch of at most `batchSize` pairs. When `previous`
 is the batch's priority and `limits.batchProbe` is nonzero, the batch goes on
 past `batchSize` while at most `batchProbe` thousandths of the pairs popped by
 this selection were pruned, up to the end of the priority class. When
 `previous` is given and `limits.batchProbe` is nonzero, a batch of another
 priority, the first of its class, takes the whole class over GF(2) or when
-the rows of the last matrix averaged at most `limits.sparseTerms` terms.
+the rows of the last matrix averaged at most `limits.sparseTerms` terms, up
+to `classFactor` pairs per basis element.
 Only completed-dependency chains enter `resolved`. Proper-LCM omissions
 remain distinct; both classes are removed atomically with the checkpoint. -/
 def select (context : Context) (limits : Limits) (queue : PairQueue)
@@ -452,8 +463,8 @@ def select (context : Context) (limits : Limits) (queue : PairQueue)
         !(limits.batchProbe != 0 && previous.isSome &&
           (priority == previous &&
               (count - queue.heap.size) * (1000 - min 1000 limits.batchProbe) ≤ selected.size * 1000 ||
-            priority != previous && (context.field.modulus == 2 ||
-              queue.density.any (· ≤ limits.sparseTerms))))) then break
+            priority != previous && selected.size < classFactor * basis.size &&
+              (context.field.modulus == 2 || queue.density.any (· ≤ limits.sparseTerms))))) then break
     if let some d := priority then
       if queue.heap.first?.any (fun pair => pair.priority != d) then break
     let (queued, next) ← queue.pop limits
