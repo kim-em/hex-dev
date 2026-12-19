@@ -360,8 +360,8 @@ and `rcf.algebraic.maxDoublings` (default 10). The latter bounds fallback
 interval attempts at precisions 1, 2, 4, …; a zero limit disables fallback.
 This frontend calls the existing fixed-field root driver directly and retains
 its selected coordinates, avoiding a redundant common-field reconstruction.
-Exhaustion reports `rcf: algebraic interval refinement budget exhausted` and
-is terminal. Rejected construction/replay has a different terminal diagnostic.
+Exhaustion reports `rcf: algebraic interval refinement budget exhausted`,
+names both options with their current values, and is terminal. Rejected construction/replay has a different terminal diagnostic.
 The complete library producer retains raw cores and its progress/decision laws
 are unaffected by the frontend budget or the tactic's monic default. Increasing
 the limits permits further refinement;

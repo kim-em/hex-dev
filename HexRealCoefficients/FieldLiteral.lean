@@ -622,7 +622,7 @@ meta def produceRefining {p : ZPoly} {s : DyadicSquare}
     match result with
     | .error .exhausted =>
         Core.checkInterrupted
-        throwError "rcf: algebraic interval refinement budget exhausted; increase rcf.algebraic.maxDoublings or rcf.algebraic.directDepth"
+        throwError "rcf: algebraic interval refinement budget exhausted; increase rcf.algebraic.maxDoublings (currently {rcf.algebraic.maxDoublings.get options}) or rcf.algebraic.directDepth (currently {rcf.algebraic.directDepth.get options})"
     | .error .invalidReplay =>
         Core.checkInterrupted
         throwError "rcf: algebraic certificate construction or replay failed"

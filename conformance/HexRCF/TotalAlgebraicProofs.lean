@@ -66,12 +66,12 @@ set_option rcf.algebraic.directDepth 0 in
 set_option rcf.algebraic.maxDoublings 8 in
 example (_impossible : False) : ∃ x : ℝ, x = Real.sqrt 2 ∧
     x < Real.sqrt 2 + 1 / (5444517870735015415413993718908291383296 : ℝ) := by
-  expect_rcf_error "rcf: algebraic interval refinement budget exhausted; increase rcf.algebraic.maxDoublings or rcf.algebraic.directDepth"
+  expect_rcf_error "rcf: algebraic interval refinement budget exhausted; increase rcf.algebraic.maxDoublings (currently 8) or rcf.algebraic.directDepth (currently 0)"
 
 set_option rcf.algebraic.directDepth 0 in
 set_option rcf.algebraic.maxDoublings 0 in
 example (_impossible : False) : ∃ x : ℝ, x = Real.sqrt 2 ∧ x ≠ 0 := by
-  expect_rcf_error "rcf: algebraic interval refinement budget exhausted; increase rcf.algebraic.maxDoublings or rcf.algebraic.directDepth"
+  expect_rcf_error "rcf: algebraic interval refinement budget exhausted; increase rcf.algebraic.maxDoublings (currently 0) or rcf.algebraic.directDepth (currently 0)"
 
 end Hex.RCF.TotalAlgebraicProofs
 
