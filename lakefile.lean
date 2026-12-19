@@ -17,7 +17,7 @@ require verso from git
 -- Test-only native oracle. Released Hex libraries do not depend on it.
 require NautyFFI from git
   "https://github.com/leanprover/nauty-ffi.git" @
-    "c3aa3d03b4f35bc220b6e5fc262b9138a807bc06"
+    "5acf80ba8ba4b5b4d85f08fe40c097bfbe47a92f"
 
 require «lean-bench» from git
   "https://github.com/kim-em/lean-bench.git" @ "master"

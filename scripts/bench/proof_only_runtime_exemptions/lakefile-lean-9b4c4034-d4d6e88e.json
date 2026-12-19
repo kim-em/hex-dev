@@ -1,0 +1,6 @@
+{
+  "path": "lakefile.lean",
+  "baseline_blob": "9b4c4034f4c919a993592fb69f844709ddad9e4c",
+  "current_blob": "d4d6e88e5637d643369cb818a8356f8ee9f1942d",
+  "reason": "Baseline is the lakefile of the recorded factor sweep (7dabacc6). Among the declarations the factorization binary is built from, the only change relative to main is the NautyFFI require's revision, moved from c3aa3d03 to 5acf80ba; main's own lakefile already passes against the baseline. No module in the import closure of HexBench.FactorService comes from NautyFFI, which is built only as its own conformance executable, so the measured factorization binary is unchanged."
+}
