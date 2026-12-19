@@ -65,12 +65,13 @@ def campaign_files(campaign, *, hex_scale, fingerprint, comparator="msolve", sig
 
 
 def frame_files(*, hex_scale, previous_scale, fingerprint, previous_sha="c" * 64, coverage=(),
-                hex_timeouts=(), compute="e" * 64, v3=False):
+                hex_timeouts=(), compute="e" * 64, v3=False, stalls=None):
     """A method-2 frame: frame.json and one three-arm campaign per input.
 
     Coverage inputs run arms A and B in two orders; the rest A, B and P in six.
     A timeout entry is a case name (every repetition) or (case, repetition).
-    `v3` measures SUITE_V3, whose added inputs take msolve 2 s and Hex half that."""
+    `v3` measures SUITE_V3, whose added inputs take msolve 2 s and Hex half that.
+    `stalls` maps (case, arm, repetition) to a factor on that run's wall time only."""
     files = {"frame.json": dict(method=2, previous_commit="1" * 40, previous_compute_sha256=previous_sha,
                                 orders=cactus.ORDERS, coverage_orders=cactus.COVERAGE_ORDERS,
                                 coverage=sorted(coverage), jobs=14, **({"corpus": "v3"} if v3 else {}))}
@@ -89,7 +90,9 @@ def frame_files(*, hex_scale, previous_scale, fingerprint, previous_sha="c" * 64
                     ok[arm] = not (arm == "A" and (case in hex_timeouts or (case, block) in hex_timeouts))
                     done[arm] += ok[arm]
                     wall = int(round(seconds[arm] * (1 + 0.01 * block) * 1e9)) if ok[arm] else 300 * 10**9
-                    samples.append(dict(case=case, family=family, p=2, block=block, arm=arm, wall_nanos=wall,
+                    stall = (stalls or {}).get((case, arm, block), 1)
+                    samples.append(dict(case=case, family=family, p=2, block=block, arm=arm,
+                                        wall_nanos=int(wall * stall),
                                         user_nanos=int(wall * 0.8), system_nanos=int(wall * 0.1),
                                         status="ok" if ok[arm] else "timeout",
                                         canonical_basis_sha256="h" + case if ok[arm] else None))
@@ -183,24 +186,42 @@ class CactusTests(unittest.TestCase):
             self.assertEqual((noon["pairs"], noon["solved"], noon["lost"]), (53, [8, 9], ["noon3"]))
             cyclic = new["result"]["per_family"]["cyclic"]
             self.assertEqual((cyclic["pairs"], cyclic["solved"]), (8 * 6 + 2, [9, 9]))
-            # cross-checks: Hex/previous, chained from the previous frame, CPU time
+            # cross-checks: Hex/previous and chained from the previous frame. Method 1 did not
+            # record CPU time, so the CPU chain stops there and the wall chain continues.
+            self.assertEqual((old["clock"], new["clock"]), ("wall", "cpu"))
             self.assertTrue(math.isclose(new["step"]["balanced"], 0.75, rel_tol=1e-6))
+            self.assertIsNone(new["chained"])
             for family in cactus.FAMILIES:
-                expected = old["result"]["per_family"][family]["ratio"] * new["step"]["per_family"][family]
-                self.assertTrue(math.isclose(new["chained"]["per_family"][family], expected, rel_tol=1e-12))
-            self.assertTrue(math.isclose(new["cpu"]["balanced"], 1.5, rel_tol=1e-6))
+                expected = old["result"]["per_family"][family]["ratio"] * new["wall"]["step"]["per_family"][family]
+                self.assertTrue(math.isclose(new["wall"]["chained"]["per_family"][family], expected, rel_tol=1e-12))
+            self.assertTrue(math.isclose(new["wall"]["result"]["balanced"], 1.5, rel_tol=1e-6))
             self.assertIsNone(old["step"])
             self.assertEqual(len(new["hex"]), 89)
             self.assertEqual(new["unsolved"], ["noon3"])
             table = cactus.build_table(data)
             self.assertIn("- Method 1 (frames 1–2):", table)
             self.assertIn("- Method 2 (frame 3):", table)
-            self.assertIn("Hex/previous | Chained | CPU Hex/msolve |", table)
-            self.assertIn("| 3 | 3 | `222222222` | #102 | 2026-01-03 | `eeeeeeeeeeee` | 2 | v2 | 89/90 | 1.500 | — | 1.500 | 0.750 |", table)
+            self.assertIn("Hex/previous | Chained | Wall Hex/msolve | Wall Hex/previous |", table)
+            self.assertIn("| 3 | 3 | `222222222` | #102 | 2026-01-03 | `eeeeeeeeeeee` | 2 | v2 | 89/90 | cpu | 1.500 | — "
+                          "| 1.500 | 0.750 | — | 1.500 | — | 1.500 | 0.750 |", table)
             history = cactus.build_svg(data, data["frames"])
             self.assertIn("Measurement method 1 (", history)
             self.assertIn(") from 222222222.", history)
             self.assertIn("method 2", cactus.build_svg(data, data["frames"][-1:]))
+
+    def test_stalls_move_wall_not_cpu(self):
+        """A run that stalls on the shared host inflates its wall time but not the CPU ratios."""
+        with tempfile.TemporaryDirectory() as directory:
+            stalls = {("eco3", "A", 1): 9.0, ("kat2", "B", 0): 9.0}
+            files = frame_files(hex_scale=1.5, previous_scale=2.0, fingerprint="eeeeeeeeeeee", stalls=stalls)
+            new = cactus.load(self.with_frame(Path(directory), files))["frames"][-1]
+            self.assertTrue(math.isclose(new["result"]["balanced"], 1.5, rel_tol=1e-6))
+            self.assertTrue(math.isclose(new["step"]["balanced"], 0.75, rel_tol=1e-6))
+            self.assertTrue(math.isclose(new["step"]["per_family"]["eco"], 0.75, rel_tol=1e-6))
+            wall = new["wall"]
+            self.assertGreater(wall["step"]["per_family"]["eco"], 0.75 * 1.01)
+            self.assertLess(wall["result"]["per_family"]["kat"]["ratio"], 1.5 * 0.99)
+            self.assertTrue(math.isclose(wall["result"]["per_family"]["cyclic"]["ratio"], 1.5, rel_tol=1e-6))
 
     def test_corpus_change(self):
         """A v3 frame: its own headline, the msolve-slow headline, its v2 inputs, no chain across."""
@@ -277,7 +298,7 @@ class CactusTests(unittest.TestCase):
                 new = cactus.load(self.with_frame(root / str(i), files, order=10, **entry))["frames"][-1]
                 self.assertEqual(new["previous"], "p" * 40)
                 self.assertTrue(math.isclose(new["step"]["balanced"], 0.75, rel_tol=1e-6))
-                self.assertEqual(new["chained"] is not None, chained)
+                self.assertEqual(new["wall"]["chained"] is not None, chained)
             for i, entry in enumerate([{}, dict(previous_order=1), dict(previous_order=10)]):
                 (root / f"bad{i}").mkdir()
                 with self.assertRaisesRegex(ValueError, "neither an earlier frame"):
@@ -657,6 +678,21 @@ class CactusTests(unittest.TestCase):
             self.assertIn("| frame 3 `555555555` | msolve | kat8 | 2/2 | 5.0, 5.0 | yes |", table)
             self.assertIn("| frame 3 `555555555` | msolve | noon8 | 1/2 | 5.0 | no |", table)
             self.assertIn("output-file limit", cactus.build_svg(data, data["frames"][-1:]))
+
+    def test_output_limit_cpu_view(self):
+        """Under method 2 an output-limited run also completes at its CPU time in the CPU view."""
+        with tempfile.TemporaryDirectory() as directory:
+            files = frame_files(hex_scale=1.5, previous_scale=2.0, fingerprint="eeeeeeeeeeee")
+            unit = "kat/kat3/msolve"
+            for sample in files[f"{unit}/metadata.json"]["samples"]:
+                if sample["arm"] == "B":
+                    sample.update(status="output_limit", returncode=153)
+            files[f"{unit}/analysis.json"] = dict(per_family={}, solved_cases=dict(A=1, B=0, P=1))
+            new = cactus.load(self.with_frame(Path(directory), files))["frames"][-1]
+            for view in (new, new["wall"]):
+                kat = view["result"]["per_family"]["kat"]
+                self.assertEqual((kat["solved"], kat["lost"], kat["pairs"]), ([9, 9], [], 54))
+            self.assertTrue(math.isclose(new["result"]["balanced"], 1.5, rel_tol=1e-6))
 
     def test_render_check(self):
         with tempfile.TemporaryDirectory() as directory:
