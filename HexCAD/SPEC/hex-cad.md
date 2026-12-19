@@ -101,7 +101,9 @@ other than its sign changes, `Chain.produceM`), member and cell, so `maxHeartbea
 collection ticks before each tree node. Exact evaluation at a sample with several irrational
 coordinates (specialization, Lazard evaluation, the exact fallback of a factor's sign and
 formula evaluation at a sample) ticks before each top-level canonical power, product, sum and
-sign. No tick lies inside a canonical operation, the isolation of one integer factor's roots,
+sign, and inside each power, product and sum as described for `Sample.evalM` in
+[hex-coverings](../../HexCoverings/SPEC/hex-coverings.md). No tick lies inside a sign, the
+square-free core of an eliminant, the factorization during exactification,
 the `realRoots` fallback
 ([hex-coverings](../../HexCoverings/SPEC/hex-coverings.md#search-termination-and-fall-through)),
 or the sorting and indexing of a stack's roots.
