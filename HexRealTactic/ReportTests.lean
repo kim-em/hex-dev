@@ -173,7 +173,7 @@ example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by
 
 /--
 error: rcf: no method proved the goal; 3 attempts ran out of heartbeats.
-  psatz          no Positivstellensatz certificate within the search budget
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   virtual_subst  stopped at maxHeartbeats 1
   nra            stopped at maxHeartbeats 1
   cad            stopped at maxHeartbeats 1
