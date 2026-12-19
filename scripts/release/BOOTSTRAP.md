@@ -131,7 +131,9 @@ then starts from a fresh baseline: the sync writes the skeleton itself (the
 monorepo's `LICENSE` and `lean-toolchain`, the `.gitignore` and `AGENTS.md` in
 `scripts/release/skeletons/empty/`, and a lockfile it fills with the entry's
 pins) and makes the first commit on `main`. An empty target that does have a
-baseline entry is refused like any other uncoordinated one.
+baseline entry is refused like any other uncoordinated one. Every first
+publication, including a hand-seeded mirror whose tree already matches, pushes
+a new sync commit and its tag atomically, leased on the `main` the guard read.
 
 After every repository exists, empty or with its starting files, ensure the fine-grained tokens behind
 `RELEASED_SYNC_PAT` and
@@ -201,7 +203,12 @@ For a newly allocated release, start its `repos`, `fingerprints` and `sources`
 empty. Dispatch at that exact source commit, first dry and then real. Recovery
 checks each unrecorded tag's parent against the restored baseline, its sync
 commit message against the source, and its contents against the regenerated
-tree. Do not advance the source until that recovery finishes, and never delete
+tree. A first publication has no recorded parent: a retry adopts its tagged
+commit only if `_pending_release.candidates` names that exact commit, which
+the run records before pushing. If the runner was lost before that record
+was published, add the entry by hand once the mirror's `main` and tag are a
+single sync commit from this source whose tree matches the staged one. Do not
+advance the source until that recovery finishes, and never delete
 or move the existing tags. If the artifact or original source cannot be
 recovered, reconcile the recorded and published commits before proceeding.
 
