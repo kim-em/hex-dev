@@ -61,7 +61,7 @@ the companion.
 | `PreparedDomain.changeOps` | Builds the target value with the public constructor, copying the data fields literally and rewriting the endpoint and producer proofs along the operation equalities. Validation is not rerun. |
 | `PreparedDomain.changeOps_data` | Holds by `rfl`: the projections of the constructed value are the source's data fields. |
 | `PreparedDomain.changeOps_self` | Holds by `rfl` through structure eta; identity transport returns the same value. |
-| `prepared_domain` (companion) | Statement unchanged; the docstring covers every prepared value, including one built with the public constructor, whose proof fields supply the domain. |
+| `prepared_domain` (companion) | Statement unchanged; the docstring covers every prepared value, including one built with the public constructor. The domain conclusion needs `domain.sign = sign` and the companion's interpretation and sign laws; the stored guards alone do not supply it. |
 | `rootCount_eq` (companion) | Statement and hypotheses are unchanged. The proof rewrites `result` with `rootCount_eq_query` and then uses `query_count`. |
 | `rootCount_isSome` (companion) | Statement and hypotheses are unchanged. The proof rewrites with `rootCount_eq_query` before `Option.isSome_map` and `query_isSome`. |
 | `rootCount_query` (companion) | Statement and hypotheses are unchanged. The existence witness is `value.toNat`; its equation is closed through `rootCount_eq_query` and its round trip by `query_nonneg`. |
