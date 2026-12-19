@@ -669,16 +669,18 @@ each Graeffe level and each term of a Pellet comparison, and before each Taylor
 ball when the balls are built from `p` (`taylorBallsM`); balls rounded from an
 already computed shift are built after a single tick.
 
-The seeded run computes its coarse worklist through `Seed.workM?`, which ticks
-before each level of the guided descent and before each square's frozen test
-and guided step.
+The seeded run computes its Aberth estimates through `Seed.approxM`, which
+ticks before each Aberth sweep, and its coarse worklist through `Seed.workM?`,
+which ticks before each level of the guided descent and before each square's
+frozen test and guided step. `ZPoly.isolateWithM?` takes the estimator's twin
+alongside the estimator.
 
 Each of the following runs to completion with no tick inside it:
 - `refineFastAtom?`, a fuelled loop of pure certification rounds;
 - the deep-square soft and exact `T₀` tests, and the exact `T₀` test of a
   coarse square of a polynomial with fewer than `coarseSoftSize` coefficients;
 - the computation of one coefficient of one Taylor ball;
-- the Aberth–Ehrlich estimates (`Seed.approx`) before the seeded run;
+- one Aberth sweep, and the error radii of the final estimates;
 - the regluing of a round's surviving squares (`glueCovered`) and the round's
   pairwise disjointness guards.
 

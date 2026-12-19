@@ -857,7 +857,8 @@ end IsolationLoop
 
 /-- The seeded run of `Seed.atoms?` for a Pellet-bearing strategy `s`. -/
 @[expose] def Seed.seededM (tick : m Unit) (p : ZPoly) (target : Int) (s : AtomStrategy)
-    (hd : 0 < p.natDegree) (estimate : ZPoly → Array Seed.Approx) :
+    (hd : 0 < p.natDegree) (estimate : ZPoly → Array Seed.Approx)
+    (estimateM : (q : ZPoly) → m {r : Array Seed.Approx // r = estimate q}) :
     m {r : Option (Array (DyadicRootIsolation p)) //
       r = do
         let work ← Seed.work? p hd (estimate p) (Seed.depth target)
@@ -866,26 +867,29 @@ end IsolationLoop
           let atoms := acc ++ (← rs.mapM Certified.asAtom?)
           if atoms.size ≤ p.natDegree then some atoms else none} :=
   do
-  let w ← Seed.workM? tick p hd (estimate p) (Seed.depth target)
+  let ⟨e, he⟩ ← estimateM p
+  tick
+  let w ← Seed.workM? tick p hd e (Seed.depth target)
   match w with
-  | ⟨none, hw⟩ => pure ⟨none, by simp [← hw]⟩
+  | ⟨none, hw⟩ => pure ⟨none, by subst he; simp [← hw]⟩
   | ⟨some work, hw⟩ => do
     tick
     let r ← Seed.foldM tick p target s work.toList #[]
-    pure ⟨r.1, by simp [← hw, r.2, Array.foldlM_toList]⟩
+    pure ⟨r.1, by subst he; simp [← hw, r.2, Array.foldlM_toList]⟩
 
 /-- `Seed.atoms?` through `isolateAllM?`. -/
 @[expose] def Seed.atomsM? (tick : m Unit) (p : ZPoly) (target : Int) (strategy : AtomStrategy)
-    (hd : 0 < p.natDegree) (estimate : ZPoly → Array Seed.Approx) :
+    (hd : 0 < p.natDegree) (estimate : ZPoly → Array Seed.Approx)
+    (estimateM : (q : ZPoly) → m {r : Array Seed.Approx // r = estimate q}) :
     m {r : Option (Array (DyadicRootIsolation p)) //
       r = Seed.atoms? p target strategy hd estimate} :=
   match strategy with
   | .nk => pure ⟨none, rfl⟩
   | .pellet => do
-    let r ← Seed.seededM tick p target .pellet hd estimate
+    let r ← Seed.seededM tick p target .pellet hd estimate estimateM
     pure ⟨r.1, by rw [r.2]; rfl⟩
   | .nkThenPellet => do
-    let r ← Seed.seededM tick p target .nkThenPellet hd estimate
+    let r ← Seed.seededM tick p target .nkThenPellet hd estimate estimateM
     pure ⟨r.1, by rw [r.2]; rfl⟩
 
 /-- `exactAtoms?` through `isolateAllM?`. -/
@@ -898,11 +902,13 @@ end IsolationLoop
 /-- `ZPoly.isolateWith?` through `Seed.atomsM?` and `exactAtomsM?`. -/
 @[expose] def ZPoly.isolateWithM? (tick : m Unit) (p : ZPoly) (h : HasOnlySimpleRoots p)
     (atom_prec : Int) (estimate : ZPoly → Array Seed.Approx)
+    (estimateM : (q : ZPoly) → m {r : Array Seed.Approx // r = estimate q})
     (strategy : AtomStrategy := .nkThenPellet) :
     m {r : Option (Array (DyadicRootIsolation p)) //
       r = p.isolateWith? h atom_prec estimate strategy} :=
   if hd : 0 < p.natDegree then do
     let s ← Seed.atomsM? tick p (max atom_prec (separationDepth p : Int)) strategy hd estimate
+      estimateM
     match hs : s.1 with
     | some atoms =>
       if ha : Seed.accepts (max atom_prec (separationDepth p : Int)) atoms = true then
@@ -923,6 +929,6 @@ end IsolationLoop
     (atom_prec : Int) (strategy : AtomStrategy := .nkThenPellet) :
     m {r : Option (Array (DyadicRootIsolation p)) //
       r = p.isolateComplexRoots? h atom_prec strategy} :=
-  ZPoly.isolateWithM? tick p h atom_prec Seed.approx strategy
+  ZPoly.isolateWithM? tick p h atom_prec Seed.approx (Seed.approxM tick) strategy
 
 end Hex
