@@ -48,6 +48,11 @@ def p : DensePoly Rat := DensePoly.ofCoeffs #[-1, 0, 1]
 - `certify`, `certifyPrepared` and `certifyCountPrepared` produce finite
   certificates bound to the caller's context and inputs. `check` replays a
   certificate; `check_bindings` exposes what acceptance establishes.
+- `queryRootSum`, `certifyRootSum` and `checkRootSum` compute, certify and
+  check the same signed root sum when the head has repeated roots: they need
+  a nonzero head but no squarefree one, and the sum still runs over distinct
+  roots (see the
+  [operations table](SPEC/hex-sturm.md#endpoints-domain-and-public-operations)).
 - `queryReduced` and `queryReducedPrepared` compute the query after reducing
   the second polynomial modulo the first.
 - `HexSturm.Transport` provides `TarskiCertificate.clearDenominators` for
