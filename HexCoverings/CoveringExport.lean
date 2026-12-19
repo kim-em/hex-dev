@@ -453,14 +453,29 @@ def refutation (φ : QF n) (cover : List (Tree n)) (budget : Budget := {})
     (op : Operator := .collins) : Except String RefutationCert :=
   Id.run (refutationM (pure ()) φ cover budget op).run
 
+mutual
 /-- Every resultant witness of a covering of level `k + 1` and of those below it has
-`Kron.pointFor`'s point (`Hex.CAD.Cert.ResCerts.canonical`). It is `partial`: it runs only in
-compiled code (`refutationAutoM`'s pre-validation, and tests), never in the kernel. -/
-partial def Cover.canonical (k : Nat) : Cover → Bool
-  | .mk _ _ _ children _ certs =>
-    certs.all (·.canonical k) && children.all fun
-      | .conflict .. => true
-      | .split _ _ _ c => c.canonical (k + 1)
+`Kron.pointFor`'s point (`Hex.CAD.Cert.ResCerts.canonical`), running `tick` before each witness
+(`Hex.CAD.Cert.ResCerts.canonicalM`). `refutationAutoM` declines a certificate for which it is
+`false` before checking it. `Cover.canonical` is its run at `Id` with the no-op tick. -/
+def Cover.canonicalM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) : Cover → m Bool
+  | .mk _ _ _ children _ certs => do
+    if !(← certs.allM (·.canonicalM tick k)) then return false
+    Node.canonicalM tick k children
+
+/-- `Cover.canonicalM` of the cover of every split among `ns`, children of a covering of level
+`k + 1`. -/
+def Node.canonicalM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) :
+    List Node → m Bool
+  | [] => pure true
+  | .conflict .. :: ns => Node.canonicalM tick k ns
+  | .split _ _ _ c :: ns => do
+    if !(← c.canonicalM tick (k + 1)) then return false
+    Node.canonicalM tick k ns
+end
+
+/-- `Cover.canonicalM` at `Id` with the no-op tick. -/
+def Cover.canonical (k : Nat) (c : Cover) : Bool := Id.run (c.canonicalM (pure ()) k)
 
 /-- The reason `why` that Collins' certificate failed, followed on a second line by the reason
 `mc` that McCallum's was not used, unless the two are the same. -/
@@ -469,9 +484,10 @@ def fallbackReason (why mc : String) : String :=
 
 /-- Export a refutation certificate from a covering of `x₀` and check it with
 `checkRefutationWith`: with McCallum's projection if it is exported and accepted, and with
-Collins' when McCallum's export fails or its check rejects it. Runs `tick` through both exports and both checks (`checkRefutationWithM`).
+Collins' when McCallum's export fails or its check rejects it. Runs `tick` through both exports,
+both canonical-point pre-checks (`Cover.canonicalM`) and both checks (`checkRefutationWithM`).
 Returns the operator with the certificate, or why it declined. A certificate with a witness
-whose point is not `Kron.pointFor`'s (`Cover.canonical`) is declined (`Hex.CAD.Cert.nonCanonical`)
+whose point is not `Kron.pointFor`'s (`Cover.canonicalM`) is declined (`Hex.CAD.Cert.nonCanonical`)
 before it is checked, so that a wide point is never evaluated; a McCallum certificate declined so
 is not retried with Collins'. When Collins' certificate fails, the decline also says why
 McCallum's was not used (`fallbackReason`). -/
@@ -482,14 +498,14 @@ def refutationAutoM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit)
   let mut mc := ""
   match ← (refutationM tick φ cover budget .mcCallum).run with
   | .ok cert =>
-    if !cert.canonical 0 then return .error declined
+    if !(← cert.canonicalM tick 0) then return .error declined
     if ← checkRefutationWithM tick .mcCallum n φ.kernelBody cert then
       return .ok (.mcCallum, cert)
     mc := "its certificate was rejected"
   | .error e => mc := s!"refutation export failed: {e}"
   match ← (refutationM tick φ cover budget).run with
   | .ok cert =>
-    if !cert.canonical 0 then return .error (fallbackReason declined mc)
+    if !(← cert.canonicalM tick 0) then return .error (fallbackReason declined mc)
     return if ← checkRefutationWithM tick .collins n φ.kernelBody cert then .ok (.collins, cert)
       else .error (fallbackReason "internal error: exported refutation rejected" mc)
   | .error e => return .error (fallbackReason s!"refutation export failed: {e}" mc)
