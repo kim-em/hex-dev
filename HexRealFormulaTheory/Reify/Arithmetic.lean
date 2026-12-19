@@ -311,8 +311,10 @@ partial def arithmeticIn (coords : Array Expr) (source : Expr) : ReifyM Arithmet
     arithmeticCache := s.arithmeticCache.insert key (k, if k == 0 then none else coords[k - 1]?, r) }
   return r
 
-/-- One step of `arithmeticIn`, recursing through the cache. -/
+/-- One step of `arithmeticIn`, recursing through the cache. It polls at every node, so a long
+product or sum stops at `maxHeartbeats`. -/
 partial def arithmeticStep (coords : Array Expr) (source : Expr) : ReifyM Arithmetic := do
+  checkpoint "real formula arithmetic"
   let e := source.consumeMData
   if e.isFVar then
     let some i ← position? coords e | abort (.unsupported source "undeclared real parameter")

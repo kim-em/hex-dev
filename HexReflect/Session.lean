@@ -82,14 +82,14 @@ def polyTermsM (n : Nat) (poly : Lean.Grind.CommRing.Poly) : MetaM (Option (List
       p := rest
   return some out.toList
 
-/-- Kernel-check `e` in the current local context through `addDecl`, which
-passes `maxHeartbeats` and the cancellation token to the kernel.
-`Lean.Meta.checkWithKernel` passes neither, so a costly reduction in it can run
-past both limits. The temporary declaration is discarded. A failed check is
-reported in the same shape as `checkWithKernel`; interrupts propagate. -/
-def kernelCheck (e : Expr) : MetaM Unit := do
-  let original ← instantiateMVars e
-  let e ← mkLambdaFVars (← getLCtx).getFVars original (usedOnly := true)
+/-- The kernel's verdict on `e` in the current local context: `none` when it accepts `e`, and
+otherwise the kernel's exception. The kernel checks a temporary declaration directly, under
+`maxHeartbeats`, `maxRecDepth` and the cancellation token, as `addDecl` does, and synchronously
+whatever `Elab.async` says. `Lean.Meta.checkWithKernel` passes none of these limits, so a costly
+reduction in it can run past them. The temporary declaration is discarded. An interrupt
+propagates. -/
+def kernelVerdict (e : Expr) : MetaM (Option Kernel.Exception) := do
+  let e ← mkLambdaFVars (← getLCtx).getFVars (← instantiateMVars e) (usedOnly := true)
   let ty ← instantiateMVars (← inferType e)
   let levelParams := (collectLevelParams (collectLevelParams {} ty) e).params.toList
   let name ← mkAuxDeclName `_hexReflectKernelCheck
@@ -98,14 +98,45 @@ def kernelCheck (e : Expr) : MetaM Unit := do
       Declaration.thmDecl ⟨constant, e, [name]⟩
     else
       Declaration.defnDecl ⟨constant, e, .opaque, .safe, [name]⟩
-  try
-    withoutModifyingEnv <|
-      withOptions (fun o => debug.skipKernelTC.set (Elab.async.set o false) false) <|
-        addDecl decl
-  catch ex =>
-    if ex.isInterrupt || ex.isRuntime then throw ex
-    throwError "kernel type checker failed at{indentExpr original}\nwith error message\n\
-      {ex.toMessageData}"
+  let opts ← getOptions
+  let depth := maxRecDepth.get opts
+  -- On an unlocked copy, as `withoutModifyingEnv` does, so the declaration is not refused for
+  -- its name outside an asynchronous declaration's prefix.
+  match (← getEnv).unlockAsync.addDeclCore (Core.getMaxHeartbeats opts).toUSize
+      (if depth < USize.size then depth.toUSize else 0) decl (← readThe Core.Context).cancelTk? with
+  | .ok _ => return none
+  | .error .interrupted => throwInterruptException
+  | .error ex => return some ex
+
+/-- Whether a kernel exception is one of the kernel's own limits, `maxHeartbeats`, its recursion
+depth or its memory, rather than a rejection of the term. -/
+def isKernelLimit : Kernel.Exception → Bool
+  | .deterministicTimeout | .deepRecursion | .excessiveMemory => true
+  | _ => false
+
+/-- Kernel-check `e` in the current local context (`kernelVerdict`). A rejection is reported in
+the same shape as `checkWithKernel`; the kernel's limits are reported as the kernel reports them,
+and interrupts propagate. -/
+def kernelCheck (e : Expr) : MetaM Unit := do
+  let some ex ← kernelVerdict e | return
+  if isKernelLimit ex then throwKernelException ex
+  throwError "kernel type checker failed at{indentExpr (← instantiateMVars e)}\nwith error \
+    message\n{ex.toMessageData (← getOptions)}"
+
+/-- `a =?= b` for `a b : type`, where `type : Type u`. `Meta.isDefEq` decides it, except that
+when it reaches `maxRecDepth`, which it does along a product or sum spine with frames in proportion
+to the spine's length, the kernel checks `Eq.refl b : a = b` instead, from the state before the
+attempt. The kernel's limits propagate. -/
+def defEqOrKernel (type : Expr) (u : Level) (a b : Expr) : MetaM Bool := do
+  let saved ← saveState
+  tryCatchRuntimeEx (isDefEq a b) fun ex => do
+    unless ex.isMaxRecDepth do throw ex
+    saved.restore
+    let step ← mkExpectedTypeHint (mkApp2 (mkConst ``Eq.refl [.succ u]) type b)
+      (mkApp3 (mkConst ``Eq [.succ u]) type a b)
+    let some ex ← kernelVerdict step | return true
+    if isKernelLimit ex then throwKernelException ex
+    return false
 
 section Ops
 
@@ -783,11 +814,11 @@ private def Conversion.mkProofWith (c : Conversion) (input : Expr) (cfg : Config
   -- nonstandard instance can make the denoted syntax differ from the source.
   let denoted ← (denoteRingExpr' c.sealed.atoms c.reflected.expr : ReaderT Nat m Expr).run
     c.reflected.ringId
-  unless ← (isDefEq rhs denoted : MetaM Bool) do
+  unless ← (defEqOrKernel ring.type ring.u rhs denoted : MetaM Bool) do
     failWith (.illTypedProof "the denoted reflected syntax is not definitionally the \
       theorem's denotation")
   let source ← (instantiateMVars input : MetaM Expr)
-  unless ← (isDefEq denoted source : MetaM Bool) do
+  unless ← (defEqOrKernel ring.type ring.u denoted source : MetaM Bool) do
     failWith (.illTypedProof "the denoted reflected syntax is not definitionally the source")
   let proofDenoted ← (mkExpectedTypeHint proofCanon
     (mkApp3 (mkConst ``Eq [.succ ring.u]) ring.type lhs denoted) : MetaM Expr)
@@ -795,9 +826,9 @@ private def Conversion.mkProofWith (c : Conversion) (input : Expr) (cfg : Config
   let proof ← (mkExpectedTypeHint proofDenoted target : MetaM Expr)
   let value := c.valueOf tsE
   if cfg.checkProofs then
-    match ← (observing? (kernelCheck proof) : MetaM (Option Unit)) with
-    | some () => pure ()
-    | none => failWith (.illTypedProof "the generated proof does not type-check")
+    if let some ex ← (kernelVerdict proof : MetaM (Option Kernel.Exception)) then
+      if isKernelLimit ex then (throwKernelException ex : MetaM Unit)
+      failWith (.illTypedProof "the generated proof does not type-check")
   return ({
     source := source
     value := value

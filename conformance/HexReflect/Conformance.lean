@@ -58,8 +58,9 @@ import HexReflect.TestProviders
 **Covered edge cases:** empty batches, constants, the zero polynomial modulo
 the characteristic, out-of-range reflected variables, ambiguous, declining,
 and malformed providers, a numeral with a nonstandard `OfNat` instance, a
-symbolic semiring power, a batch mixing two carriers, a metavariable assigned
-between attempts, and declines for unclassified carriers and mismatched views.
+symbolic semiring power, products of 128 and 512 atoms under the default
+`maxRecDepth`, a batch mixing two carriers, a metavariable assigned between
+attempts, and declines for unclassified carriers and mismatched views.
 -/
 
 namespace Hex.ReflectConformance
@@ -1139,8 +1140,24 @@ run_meta do
       tryCatchRuntimeEx (do discard <| reflectRing e .lex; logInfo "finished")
         fun e => do logInfo (← firstLine e)
 
--- `kernelCheck` goes through `addDecl`, so the kernel sees `maxHeartbeats` and
--- the cancellation token. It accepts a closed proof and a well-typed proof with local variables,
+-- A product of many atoms converts under the default `maxRecDepth`, and its proof is
+-- kernel-checked: the session relates the theorem's denotation to the denoted syntax in the
+-- kernel once `Meta.isDefEq` reaches `maxRecDepth` along the product's spine.
+set_option maxRecDepth 512 in
+run_meta do
+  for n in [128, 512] do
+    let decls := (Array.range n).map fun i => (Name.mkSimple s!"x{i}", fun _ => pure intExpr)
+    withLocalDeclsD decls fun xs => do
+      let mut p := xs[0]!
+      for i in [1:n] do p ← mul p xs[i]!
+      match ← reflectRing p .lex with
+      | .success e _ =>
+        expect (terms e == [(List.replicate n 1, 1)]) s!"the product of {n} atoms"
+        kernelCheck xs e
+      | o => throwError (o.toMessageData fun _ => m!"?")
+
+-- `kernelCheck` passes `maxHeartbeats`, `maxRecDepth` and the cancellation token to the
+-- kernel. It accepts a closed proof and a well-typed proof with local variables,
 -- leaves the environment unchanged, and reports an ill-typed term in the same
 -- shape as `checkWithKernel`.
 run_meta do
@@ -1158,5 +1175,17 @@ run_meta do
   expect (message.startsWith "kernel type checker failed at" &&
       (message.splitOn "(kernel) application type mismatch").length > 1)
     s!"kernelCheck reported an unexpected failure: {message}"
+
+-- The kernel's own limits are reported as the kernel reports them, not as a rejection.
+run_meta do
+  let ty ← mkEq (← mkAppM ``List.length #[← mkAppM ``List.range #[mkNatLit 5000]]) (mkNatLit 5000)
+  let proof ← mkExpectedTypeHint (← mkEqRefl (mkNatLit 5000)) ty
+  let message ← withOptions (maxHeartbeats.set · 1) do
+    try
+      Hex.Reflect.kernelCheck proof
+      pure none
+    catch ex => pure (some (← ex.toMessageData.toString))
+  expect (message == some "(kernel) deterministic timeout")
+    s!"kernelCheck reported an unexpected kernel limit: {message}"
 
 end Hex.ReflectConformance

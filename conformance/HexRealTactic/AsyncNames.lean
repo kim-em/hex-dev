@@ -57,9 +57,9 @@ run_meta do
 
 /-! `rcf` kernel-checks the guards of a rational divisor (`Hex.Reflect.kernelCheck`) as
 an auxiliary declaration named under the theorem; `HexRCF.AlgebraicDivision` has the same
-route with divisor 2 (`single_rational_divisor`). That declaration is added inside
-`withoutModifyingEnv`, which lifts the prefix restriction, so this theorem covers the
-route but would not detect a name outside the theorem. -/
+route with divisor 2 (`single_rational_divisor`). The kernel checks that declaration on
+an environment with the prefix restriction lifted (`Environment.unlockAsync`), so this
+theorem covers the route but would not detect a name outside the theorem. -/
 
 theorem rationalDivisor : ∀ x : ℝ, x / 3 + Real.sqrt 2 > x / 3 := by rcf
 
