@@ -141,6 +141,5 @@ private def certifies (qs : List Quantifier) (φ : Hex.VirtualSubst.Formula) (s 
   (.atom [([0, 3], 1), ([1, 0], -1)] .eq) {} .constants
 #guard !Hex.VirtualSubst.RCF.check cubeQs (.atom [([3, 0], 1)] .eq) {} .constants
 #guard !certifies cubeQs cubeMatrix (.forallReal .tt)
-#guard Hex.VirtualSubst.RCF.maxExponent cubeMatrix == 3
 
 end Hex.RCF.RealFormulaConformance

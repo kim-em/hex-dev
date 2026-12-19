@@ -67,7 +67,7 @@ quantifiers outermost first, after the free parameters.
 - `Kernel.elim`, `Kernel.elimForall`, `Kernel.qe` and `Kernel.decide?` are
   the budgeted list-form entry points; universal quantifiers are eliminated as
   `¬∃¬`. `Kernel.qe` eliminates each block of like quantifiers in the order
-  chosen by `Order.order` (a Gauss pivot first, then least degree), moving
+  chosen by `Order.orderBy` (a Gauss pivot first, then least degree), moving
   the chosen variable last by `Formula.swap`. `Kernel.nested` and
   `Kernel.decideTree` eliminate quantified subformulas under connectives,
   innermost first, and each side of a `↔` once. `elim` and `qe` are the

@@ -360,8 +360,6 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
       let some built ← (Hex.RCF.build?EIO (← tickEIO) s : EIO Exception _)
         | return decline m!"rcf certificate construction failed"
       unless built.verdict do return .ok (← falseVerdict)
-      unless built.certificate.check s do
-        return decline m!"the rcf certificate is not accepted (implementation failure)"
       let cert ← Hex.RCF.Reify.certificateExpr built.certificate
       let plan ← planOf 0 qsV steps
       let lhs := mkApp5 (mkConst ``RCF.check) qs φ (quoteBudget budget) cert plan
@@ -396,7 +394,10 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
     unless budget.reorder do throwError why
     match ← prenex { budget with reorder := false } with
     | .ok res => return res
-    | .error _ => throwError why
+    | .error why' =>
+      -- The retry's own reason, when it differs, can name a different obstruction.
+      if (← why.toString) == (← why'.toString) then throwError why
+      throwError m!"{why}\nWith the reified elimination order (reorder := false): {why'}"
 
 /-- Prove `target` from `hyps` by a Positivstellensatz refutation of its negated matrix
 (`Psatz.produceEIO`, with `Core.checkSystem` between steps), which the kernel checks by reducing

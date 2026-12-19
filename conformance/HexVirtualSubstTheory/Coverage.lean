@@ -161,16 +161,28 @@ def blockJson (qs : List Quantifier) (φ : Formula) (r : Reason) : Json :=
     ("eq_quadratic", toJson (eqDeg.any (· == 2))),
     ("degree", toJson (Formula.lastDegree m φ))]
 
+/-- The largest exponent in a list-form formula, walked at constant native stack. -/
+def maxExponent (φ : Formula) : Nat :=
+  Formula.walk (fun m ψ => match ψ with
+    | .atom p _ => p.foldl (fun m t => max m (t.1.foldl max 0)) m
+    | _ => m) 0 [φ]
+
+#guard maxExponent (.atom [([3], 1), ([0], -2)] .eq) == 3
+#guard maxExponent .tt == 0
+-- The largest exponent of any coordinate, under negation and the binary connectives.
+#guard maxExponent (.or (.not (.atom [([2, 5], 1)] .lt)) (.and .ff (.atom [([4, 1], 1)] .gt))) == 5
+#guard maxExponent (.iff (.atom [([1], 1)] .eq) (.atom [([0, 6], 1)] .lt)) == 6
+
 def outcomeJson : Kernel.Outcome → Json
   | .success ψ => Json.mkObj [("outcome", "success"), ("closed", toJson (Kernel.evalClosed ψ))]
   | .residual pre ψ r => Json.mkObj [("outcome", "residual"), ("left", toJson pre.length),
-      ("step", reasonJson r), ("exponent", toJson (RCF.maxExponent ψ))]
+      ("step", reasonJson r), ("exponent", toJson (maxExponent ψ))]
 
 /-- A strategy's outcome: the closed answer, or the refused step. -/
 def strategyJson : Except (List Quantifier × Formula × Reason) Formula → Json
   | .ok ψ => Json.mkObj [("outcome", "success"), ("closed", toJson (Kernel.evalClosed ψ))]
   | .error (qs, ψ, r) => Json.mkObj [("outcome", "residual"), ("left", toJson qs.length),
-      ("step", reasonJson r), ("exponent", toJson (RCF.maxExponent ψ))]
+      ("step", reasonJson r), ("exponent", toJson (maxExponent ψ))]
 
 /-- The analysis `strategy` of case `i`. -/
 def analyze (i : Nat) (strategy : Name) (stx : Syntax) : TermElabM Json := do
