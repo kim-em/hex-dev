@@ -11,8 +11,9 @@ Every file that calls one of the tactics is copied with
 after its `module` line and re-elaborated against the built Mathlib, with
 Mathlib's `autoImplicit` and `maxSynthPendingDepth` options. The added
 elaborators append one JSON line per call to `<out dir>/<file>.jsonl` and then
-decline, so Mathlib's own elaborators run unchanged. Each file is one `lean`
-process pinned to a CPU chosen by `scripts/bench/idle_core.py`.
+decline, so Mathlib's own elaborators run unchanged. Each file is one `lean --setup`
+process, with the setup `lake setup-file` gives for its header, pinned to a CPU
+chosen as `run_corpus.py` chooses one.
 """
 from __future__ import annotations
 
@@ -29,17 +30,36 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
-import idle_core  # noqa: E402
 import project  # noqa: E402
+import run_corpus  # noqa: E402
 
 PROJECT = project.PROJECT
 
 FILE_CAP = 1800.0
 lock = threading.Lock()
-busy: set[int] = set()
+# Files whose setup failed: the run exits nonzero, and a later run takes them again.
+failed: list[str] = []
+
+
+def launched(output: bytes, rc: int) -> bool:
+    """Whether Lean ran, given the output after the log's header and the exit code:
+    `taskset` exits 126 or 127 when it cannot run Lean, and 1 with its own message as
+    the first line when it cannot set the CPU."""
+    return rc not in (126, 127) and not (rc == 1 and output.startswith(b"taskset: "))
 
 
 def main() -> None:
+    caught: list[int] = []
+
+    def stop(signum: int, _frame: object) -> None:
+        # The setups and Lean runs are process groups of their own, out of reach of a
+        # terminal's interrupt: kill them here.
+        caught.append(signum)
+        run_corpus.stopping.set()
+        run_corpus.kill_live()
+
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(sig, stop)
     ap = argparse.ArgumentParser()
     ap.add_argument("mathlib")
     ap.add_argument("out")
@@ -62,12 +82,19 @@ def main() -> None:
     if a.only:
         keep = set(a.only.split(","))
         files = [x for x in files if str(x[0].relative_to(root)) in keep]
+    if caught:
+        sys.exit(128 + caught[0])
     project.ensure()
-    env = dict(os.environ)
-    env["LEAN_PATH"] = subprocess.run(["lake", "env", "printenv", "LEAN_PATH"], cwd=PROJECT,
-                                      capture_output=True, text=True, check=True).stdout.strip()
-    lean = subprocess.run(["lake", "env", "which", "lean"], cwd=PROJECT, capture_output=True,
-                          text=True, check=True).stdout.strip()
+    if caught:
+        sys.exit(128 + caught[0])
+    # Each file runs as `lean --setup` with the setup `lake setup-file` gives for its
+    # header, which names the imports' build outputs as a downstream build finds them,
+    # including those kept only in Lake's artifact cache.
+    try:
+        env = run_corpus.lake_env()
+    except run_corpus.Stopped:
+        sys.exit(128 + caught[0])
+    harness = run_corpus.harness_digest()
     it = iter(files)
     print(f"{len(files)} files", flush=True)
 
@@ -76,8 +103,12 @@ def main() -> None:
         key = rel.replace("/", "__")
         jl = out / f"{key}.jsonl"
         log = out / f"{key}.log"
-        if log.exists() and "RCFUSE-DONE" in log.read_text():
-            return
+        # A file is done when its log ends a Lean run under the same harness modules.
+        head = f"RCFUSE-HARNESS {harness}\n".encode()
+        if log.exists() and (t := log.read_bytes()).startswith(head):
+            m = re.search(rb"^RCFUSE-DONE rc=(-?\d+) s=\d+\.\d cpu=\d+\n\Z", t, re.M)
+            if m and launched(t[len(head):], int(m[1])):
+                return
         jl.unlink(missing_ok=True)
         text = f.read_text()
         add = ("public import RcfUse.CaptureNl\n" if nl else "") + \
@@ -88,43 +119,89 @@ def main() -> None:
             text = add.replace("public ", "") + text
         src = out / "src" / f"{key}.lean"
         src.write_text(text)
-        with lock:
-            sib = idle_core.sibling_map()
-            avoid = set(idle_core.AVOID)
-            for c in busy:
-                avoid |= sib.get(c, {c})
-            cpu = idle_core.pick(frozenset(avoid))
-            busy.add(cpu)
-        e = dict(env)
-        e["RCFUSE_CAPTURE_OUT"] = str(jl)
-        t0 = time.monotonic()
-        with log.open("w") as h:
-            p = subprocess.Popen(["taskset", "-c", str(cpu), lean, "-DautoImplicit=false",
-                                  "-DmaxSynthPendingDepth=3", str(src)], cwd=PROJECT, env=e,
-                                 stdout=h, stderr=subprocess.STDOUT)
-            try:
-                rc = p.wait(timeout=FILE_CAP)
-            except subprocess.TimeoutExpired:
-                os.kill(p.pid, signal.SIGKILL)
-                rc = p.wait()
-            h.write(f"\nRCFUSE-DONE rc={rc} s={time.monotonic() - t0:.1f} cpu={cpu}\n")
-        with lock:
-            busy.discard(cpu)
-            print(f"{rel} rc={rc} {time.monotonic() - t0:.0f}s", flush=True)
+        # The corpus runner's choice: round-robin over the allowed CPUs, avoiding only
+        # those of this run's other files, with no look at the host's load.
+        cpu = run_corpus.pick_cpu()
+        try:
+            e = dict(env)
+            e["RCFUSE_CAPTURE_OUT"] = str(jl)
+            t0 = time.monotonic()
+            with log.open("w") as h:
+                h.write(f"RCFUSE-HARNESS {harness}\n")
+                h.flush()
+                setup = out / "src" / f"{key}.setup.json"
+                try:
+                    sout, serr, src_rc = run_corpus.run_group(["lake", "setup-file", str(src)],
+                                                              dict(os.environ), timeout=FILE_CAP)
+                except Exception as ex:  # noqa: BLE001 - recorded as a setup failure
+                    sout, serr, src_rc = "", repr(ex), 1
+                if src_rc != 0:
+                    # No `RCFUSE-DONE` line, so a later run takes the file again.
+                    h.write(serr)
+                    with lock:
+                        failed.append(rel)
+                        print(f"{rel} setup failed", flush=True)
+                    return
+                setup.write_text(sout)
+                p = subprocess.Popen(["taskset", "-c", str(cpu), env["LEAN"],
+                                      "-DautoImplicit=false", "-DmaxSynthPendingDepth=3",
+                                      str(src), "--setup", str(setup)],
+                                     cwd=PROJECT, env=e, stdout=h, stderr=subprocess.STDOUT,
+                                     start_new_session=True)
+                with run_corpus.lock:
+                    run_corpus.live.add(p.pid)
+                if run_corpus.stopping.is_set():
+                    os.killpg(p.pid, signal.SIGKILL)
+                try:
+                    rc = p.wait(timeout=FILE_CAP)
+                except subprocess.TimeoutExpired:
+                    os.killpg(p.pid, signal.SIGKILL)
+                    rc = p.wait()
+                with run_corpus.lock:
+                    run_corpus.live.discard(p.pid)
+                if run_corpus.stopping.is_set():
+                    # A file cut off by a stop is not done.
+                    return
+                if not launched(log.read_bytes()[len(head):], rc):
+                    # Lean never ran: no `RCFUSE-DONE` line, so a later run takes the file again.
+                    with lock:
+                        failed.append(rel)
+                        print(f"{rel} did not start (rc={rc})", flush=True)
+                    return
+                h.write(f"\nRCFUSE-DONE rc={rc} s={time.monotonic() - t0:.1f} cpu={cpu}\n")
+            setup.unlink(missing_ok=True)
+            with lock:
+                print(f"{rel} rc={rc} {time.monotonic() - t0:.0f}s", flush=True)
+        finally:
+            with run_corpus.lock:
+                run_corpus.busy.discard(cpu)
 
     def worker() -> None:
-        while True:
+        while not run_corpus.stopping.is_set():
             with lock:
                 nxt = next(it, None)
             if nxt is None:
                 return
-            run(*nxt)
+            try:
+                run(*nxt)
+            except run_corpus.Stopped:
+                return
+            except Exception as ex:  # noqa: BLE001 - the file is reported and taken again later
+                rel = str(nxt[0].relative_to(root))
+                with lock:
+                    failed.append(rel)
+                    print(f"{rel} failed: {ex!r}", flush=True)
 
     ths = [threading.Thread(target=worker) for _ in range(a.jobs)]
     for t in ths:
         t.start()
     for t in ths:
-        t.join()
+        while t.is_alive():
+            t.join(timeout=0.5)
+    if caught:
+        sys.exit(128 + caught[0])
+    if failed:
+        sys.exit(f"{len(failed)} files were not captured: {', '.join(failed)}")
 
 
 if __name__ == "__main__":
