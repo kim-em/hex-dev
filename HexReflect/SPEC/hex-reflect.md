@@ -443,13 +443,20 @@ The Meta proof returned to a caller is assembled as follows:
    is `(polyTerms? n p).getD []` of the normal form `p`, so checking the proof
    builds no exponent vector.
 3. Apply the general conversion soundness theorem.
-4. Use `denoteRingExpr'` (the explicit-atoms form) and definitional equality to relate the reflected
-   syntax and atom array to the canonical source expression.
-5. Compose with the definitional equality between the caller's instantiated
-   source and its canonical form.
+4. Use `denoteRingExpr'` (the explicit-atoms form) and definitional equality to relate the
+   theorem's denotation of the reflected syntax to the explicit-atoms denotation over the atom
+   array.
+5. Compose with the definitional equality between the explicit-atoms denotation and the
+   caller's instantiated source.
 
 Both definitional equalities are checked by the session before the proof is
-returned, independently of any optional full type check. The pinned reifier
+returned, independently of any optional full type check. The session tries
+`Meta.isDefEq` for each. Along a product or sum spine it uses stack frames in
+proportion to the spine's length, which exceed the default `maxRecDepth` for
+about a hundred factors; when it reaches `maxRecDepth`, the kernel checks that
+equality instead (`kernelVerdict`), from the state before the attempt. Reaching
+`maxRecDepth` is the only trigger for the kernel check, and the kernel's own
+limits propagate rather than counting as a mismatch. The pinned reifier
 accepts a numeral without inspecting its `OfNat` instance, so a nonstandard
 instance can make the denoted syntax differ from the source; that case is
 reported as an ill-typed-proof failure rather than a success. A
@@ -821,15 +828,15 @@ goal is declined for its atom count.
 Everything else is interruptible and has no budget dimension. Every `MetaM`
 loop that builds proofs or quotes values calls `Core.checkSystem` once per
 step, so `maxHeartbeats` and cancellation stop it promptly. Kernel
-checking is also bounded: `addDecl` receives the cancellation token, and the
-kernel reports `(kernel) deterministic timeout` once it exceeds
-`maxHeartbeats`. `Lean.Meta.checkWithKernel` passes neither limit to the
+checking is also bounded: `addDecl` and `kernelVerdict` pass the cancellation
+token, `maxHeartbeats` and `maxRecDepth` to the kernel, and the kernel reports
+`(kernel) deterministic timeout` once it exceeds `maxHeartbeats`. `Lean.Meta.checkWithKernel` passes neither limit to the
 kernel. Generated proofs are not checked separately at tactic time: each is
 part of the final proof, or of an auxiliary theorem it references, and is
 checked once when that declaration is added. A separate check would check the
 same term twice, and no caller relies on it failing early. This library's own
-test and conformance code that checks a term on its own goes through `addDecl`,
-either with `Hex.Reflect.kernelCheck` or a local helper; so does
+test and conformance code that checks a term on its own passes these limits,
+either with `Hex.Reflect.kernelCheck` or with a local helper through `addDecl`; so does
 `Config.checkProofs`, which only test and benchmark-probe code sets. Some consumers' tests (in
 HexRCF and the real-formula reifier conformance) call
 `Lean.Meta.checkWithKernel`, which runs without these limits.
