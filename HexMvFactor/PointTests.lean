@@ -335,4 +335,66 @@ private def productLeading : Decomp 2 Mono.lex :=
     values.eraseDups.length == 6 &&
       values.all fun v => (coordinatePrimes 6).contains (Int.ofNat v)
 
+/-! # Square-freeness of the image -/
+
+/-- Integer coefficients in `[-2^(bits-1), 2^(bits-1))` from a linear congruential
+generator, with a nonzero leading coefficient. -/
+private def lcgPoly (seed degree bits : Nat) : ZPoly := Id.run do
+  let mut x := seed * 6364136223846793005 + 1442695040888963407
+  let mut cs : Array Int := #[]
+  for _ in [0:degree + 1] do
+    x := (x * 6364136223846793005 + 1442695040888963407) % (2 ^ 64)
+    cs := cs.push (Int.ofNat (x % (2 ^ bits)) - Int.ofNat (2 ^ (bits - 1)))
+  cs := cs.set! degree (if cs[degree]! = 0 then 1 else cs[degree]!)
+  return DensePoly.ofCoeffs cs
+
+/-- `squareFreeImageM` with a counting tick: the verdict and the number of ticks. -/
+private def countTicks (image : ZPoly) : Bool × Nat :=
+  (squareFreeImageM (m := StateM Nat) (modify (· + 1)) image).run 0
+
+/-- The image `(c + 2) x^d + (c^2 + c + 1)` of the `nra` quadratic at `y = c`. -/
+private def quadImage (d : Nat) (c : Int) : ZPoly :=
+  DensePoly.ofCoeffs
+    (((Array.replicate (d + 1) (0 : Int)).set! 0 (c * c + c + 1)).set! d (c + 2))
+
+/- A non-squarefree image `a^2 b` (degrees 10 and 20, 64-bit coefficients) fails
+all three modular trials and is decided by the untimed integer gcd: the ticks
+are the trials' alone, with no rational gcd steps. -/
+#guard
+  let image := lcgPoly 17 10 64 * lcgPoly 17 10 64 * lcgPoly 29 20 64
+  let (verdict, ticks) := countTicks image
+  verdict == false && squareFreeImage image == false && ticks ≤ 400
+
+/-- Ticks of one `separableTrialM` on the primitive part of `image`. -/
+private def trialTicks (image : ZPoly) (p : Nat) [ZMod64.Bounds p] : Nat :=
+  ((separableTrialM (m := StateM Nat) (modify (· + 1)) (ZPoly.primitivePart image) p).run 0).2
+
+/- The `nra` quadratic image is decided by the trial at 499: the ticks are the two
+setup ticks and that trial's. -/
+#guard
+  let image := quadImage 10000 2
+  separableTrial (ZPoly.primitivePart image) 499 &&
+    countTicks image == (true, 2 + trialTicks image 499) &&
+    -- the modular gcd ticks, beyond the two reduction ticks
+    2 < trialTicks image 499
+
+/- `x^2 + k` with `k` divisible by the earlier trial primes: the first success is
+at 503, at 509, and (for `499 * 503 * 509`) only in the integer fallback.  The
+later decisions also run the failed trial at 503, so they take more ticks. -/
+private def shifted (k : Int) : ZPoly := DensePoly.ofCoeffs #[k, 0, 1]
+
+#guard
+  let at503 := shifted 499
+  let at509 := shifted (499 * 503)
+  let fallback := shifted (499 * 503 * 509)
+  let prim := ZPoly.primitivePart
+  !separableTrial (prim at503) 499 && separableTrial (prim at503) 503 &&
+    !separableTrial (prim at509) 503 && separableTrial (prim at509) 509 &&
+    !separableTrial (prim fallback) 509 &&
+    countTicks at503 == (true, 2 + trialTicks at503 499 + trialTicks at503 503) &&
+    (countTicks at509).1 && (countTicks fallback).1 &&
+    squareFreeImage fallback &&
+    (countTicks at503).2 < (countTicks at509).2 &&
+    (countTicks at503).2 < (countTicks fallback).2
+
 end Hex.MvFactor
