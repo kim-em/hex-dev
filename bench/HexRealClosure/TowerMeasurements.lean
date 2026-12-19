@@ -174,25 +174,46 @@ def head₁ (C₀ : Algebraic.Context E₀ Unit BaseContext.Element.sign ()) :
   poly #[up (16 - 20 * e2 + 8 * e4 - e4 * e2) * gen C₀ + up (-8 * e4 * e + 32 * e3 - 32 * e),
     0, up (2 * e4 - 8 * e2 + 8)]
 
+/-- The leading coefficient `L = 2ε⁴ − 8ε² + 8` of the `r₁` polynomial. -/
+def lead₁ : E₀ :=
+  let e := eps
+  let e2 := e * e
+  2 * e2 * e2 - 8 * e2 + 8
+
+/-- The normalized first quadratic: with `Y = L·X`, the `r₁` polynomial
+`L·X² + c` becomes the monic `Y² + L·c` with clean coefficients. Its least root
+is `L·r₁` because `L > 0`; later stages use `r₁ = Y·L⁻¹`. -/
+def head₁Normalized (C₀ : Algebraic.Context E₀ Unit BaseContext.Element.sign ()) :
+    DensePoly (Algebraic.Element C₀) :=
+  let up (a : E₀) : Algebraic.Element C₀ := Algebraic.Element.ofCoeff a
+  let h := head₁ C₀
+  poly #[up lead₁ * h.coeff 0, 0, 1]
+
 set_option maxHeartbeats 1000000 in
 /-- Build the whole tower. `eager` selects the production cleanliness
-predicate; `clock` records each stage's isolation time. -/
-def build (eager clock : Bool) (stages : Nat := 5) : IO (Array Observation) := do
+predicate; `clock` records each stage's isolation time. `normalized` adjoins
+`r₁` through the normalized first quadratic (`Y = L·X`), the same tower in a
+different representation. -/
+def build (eager clock : Bool) (stages : Nat := 5) (normalized : Bool := false) :
+    IO (Array Observation) := do
   let codec₀ := BaseContext.Element.codec base
   let clean₀ : E₀ → Bool := if eager then BaseContext.Element.isClean else fun _ => false
   let (C₀, o₀) ← step BaseContext.Element.sign codec₀.encode clean₀ clock "r0" head₀
   if stages ≤ 1 then return #[o₀]
   let codec₁ := Algebraic.Element.codec (context := C₀) codec₀
   let (C₁, o₁) ← step Algebraic.Element.sign codec₁.encode (cleanOf eager C₀) clock "r1"
-    (head₁ C₀)
+    (if normalized then head₁Normalized C₀ else head₁ C₀)
   if stages ≤ 2 then return #[o₀, o₁]
+  let r₁ : Algebraic.Element C₁ := if normalized then
+      gen C₁ * Algebraic.Element.ofCoeff (Algebraic.Element.ofCoeff lead₁⁻¹)
+    else gen C₁
   let codec₂ := Algebraic.Element.codec (context := C₁) codec₁
   let (C₂, o₂) ← step Algebraic.Element.sign codec₂.encode (cleanOf eager C₁) clock "r2"
-    (poly #[-1, 0, gen C₁, nat 3, 1])
+    (poly #[-1, 0, r₁, nat 3, 1])
   if stages ≤ 3 then return #[o₀, o₁, o₂]
   let codec₃ := Algebraic.Element.codec (context := C₂) codec₂
   let (C₃, o₃) ← step Algebraic.Element.sign codec₃.encode (cleanOf eager C₂) clock "r3"
-    (poly #[-(nat 3), 0, nat 3 * gen C₂, Algebraic.Element.ofCoeff (gen C₁), 0, 1])
+    (poly #[-(nat 3), 0, nat 3 * gen C₂, Algebraic.Element.ofCoeff r₁, 0, 1])
   if stages ≤ 4 then return #[o₀, o₁, o₂, o₃]
   let codec₄ := Algebraic.Element.codec (context := C₃) codec₃
   let (_, o₄) ← step Algebraic.Element.sign codec₄.encode (cleanOf eager C₃) clock "r4"
@@ -227,11 +248,12 @@ end Hex.RealClosure.TowerMeasurements
 
 def main (args : List String) : IO UInt32 := do
   match args with
-  | ["functional", arm, stages] =>
+  | ["functional", arm, stages] | ["functional", arm, stages, "normalized"] =>
     unless arm == "clean" || arm == "eager" do throw (IO.userError "arm must be clean|eager")
     let some n := stages.toNat? | throw (IO.userError "stages must be natural")
     unless 1 ≤ n && n ≤ 5 do throw (IO.userError "stages must be 1..5")
     let obs ← Hex.RealClosure.TowerMeasurements.build (arm == "eager") true n
+      (args.length == 4)
     for o in obs do
       IO.println (Lean.Json.mkObj [("arm", Lean.toJson arm), ("observation", Lean.toJson o)]).compress
     IO.println (Lean.Json.mkObj [("arm", Lean.toJson arm), ("stages", Lean.toJson n),
