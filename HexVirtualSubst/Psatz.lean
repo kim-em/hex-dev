@@ -85,15 +85,15 @@ inductive Decline where
 def Decline.message : Decline → String
   | .ladder (some (k, D)) => s!"ladder exhausted at (k, D) = ({k}, {D})"
   | .ladder none => "ladder exhausted: ladder = []"
-  | .columns l k D => s!"column guard maxColumns = {l} reached at (k, D) = ({k}, {D})"
-  | .squares l c => s!"column guard maxColumns = {l} reached by a square family of {c} squares"
-  | .centered l v => s!"centered-squares guard centered = {l} reached by {v} variables"
+  | .columns l k D => s!"linear program columns exceeded: limit {l} at (k, D) = ({k}, {D})"
+  | .squares l c => s!"square family columns exceeded: limit {l}, requested {c}"
+  | .centered l v => s!"centered-square variables exceeded: limit {l}, requested {v}"
   | .tableau l s k D =>
-    s!"tableau guard maxTableau = {l} reached by a tableau of {s} entries at (k, D) = ({k}, {D})"
+    s!"dense tableau entries (uninterruptible-evaluation guard) exceeded: limit {l}, \
+      requested {s} at (k, D) = ({k}, {D})"
   | .exactSize l s k D =>
-    s!"exact-retry guard exactSize = {l} reached by a tableau of {s} entries at \
-      (k, D) = ({k}, {D})"
-  | .splits l => s!"degeneracy-split guard splits = {l} exhausted"
+    s!"exact retry tableau entries exceeded: limit {l}, requested {s} at (k, D) = ({k}, {D})"
+  | .splits l => s!"degeneracy splits exhausted: limit {l}"
   | .internal => "malformed task list (implementation failure)"
 
 /-- A heartbeat check of the search for a step of `units` work units, at every refutation node,

@@ -123,7 +123,10 @@ example (x y z a b : ℝ) (h₀ : 0 < x ∧ 0 < y ∧ 0 < z) (h₁ : x ≠ y) (h
 #guard_msgs in
 example : ∃ x : ℝ, x * x = 2 := by rcf (method := .psatz)
 
-/-- error: psatz: ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate -/
+/--
+error: psatz: ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
+Other methods may still apply: `rcf` tries them in turn.
+-/
 #guard_msgs in
 example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by rcf (method := .psatz)
 
@@ -142,31 +145,38 @@ meta def psatzWith (opts : Hex.VirtualSubst.Psatz.Options) : TacticM Unit := wit
   g.assign (← Hex.VirtualSubst.Tactic.provePsatz (← getRef) (← g.getType) hs opts)
   replaceMainGoal []
 
-/-- error: psatz: column guard maxColumns = 3 reached at (k, D) = (4, 4); no Positivstellensatz certificate -/
+/--
+error: psatz: linear program columns exceeded: limit 3 at (k, D) = (4, 4); no Positivstellensatz certificate
+Other methods may still apply: `rcf` tries them in turn.
+-/
 #guard_msgs in
 example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by run_tac psatzWith { maxColumns := 3 }
 
 /--
-error: psatz: column guard maxColumns = 0 reached by a square family of 1 squares; no Positivstellensatz certificate
+error: psatz: square family columns exceeded: limit 0, requested 1; no Positivstellensatz certificate
+Other methods may still apply: `rcf` tries them in turn.
 -/
 #guard_msgs in
 example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by run_tac psatzWith { maxColumns := 0 }
 
 /--
-error: psatz: tableau guard maxTableau = 10 reached by a tableau of 150 entries at (k, D) = (4, 4); no Positivstellensatz certificate
+error: psatz: dense tableau entries (uninterruptible-evaluation guard) exceeded: limit 10, requested 150 at (k, D) = (4, 4); no Positivstellensatz certificate
+Other methods may still apply: `rcf` tries them in turn.
 -/
 #guard_msgs in
 example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by run_tac psatzWith { maxTableau := 10 }
 
 /--
-error: psatz: centered-squares guard centered = 2 reached by 3 variables; no Positivstellensatz certificate
+error: psatz: centered-square variables exceeded: limit 2, requested 3; no Positivstellensatz certificate
+Other methods may still apply: `rcf` tries them in turn.
 -/
 #guard_msgs in
 example : ∀ x y z : ℝ, x * y * z > 0 := by run_tac psatzWith { centered := 2 }
 
 -- The floating-point vertex of this badly scaled program does not reconstruct.
 /--
-error: psatz: exact-retry guard exactSize = 0 reached by a tableau of 60 entries at (k, D) = (4, 4); no Positivstellensatz certificate
+error: psatz: exact retry tableau entries exceeded: limit 0, requested 60 at (k, D) = (4, 4); no Positivstellensatz certificate
+Other methods may still apply: `rcf` tries them in turn.
 -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + 1000000000000 ≥ 2000000 * x := by
@@ -175,14 +185,18 @@ example : ∀ x : ℝ, x ^ 2 + 1000000000000 ≥ 2000000 * x := by
 -- A false goal: the search without splits runs its whole ladder on a non-strict linear
 -- conjunct, with no split allowed.
 /--
-error: psatz: degeneracy-split guard splits = 0 exhausted; no Positivstellensatz certificate
+error: psatz: degeneracy splits exhausted: limit 0; no Positivstellensatz certificate
+Other methods may still apply: `rcf` tries them in turn.
 -/
 #guard_msgs in
 example : ∀ x : ℝ, x ≥ 0 → x < 0 := by run_tac psatzWith { splits := 0 }
 
 -- In dispatch a `psatz` guard is a failed attempt like any other: here `psatz` stops at the
 -- top of its ladder, and `cad`, which runs after it, proves the goal.
-/-- error: psatz: ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate -/
+/--
+error: psatz: ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
+Other methods may still apply: `rcf` tries them in turn.
+-/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 4 + 1 > 0 := by rcf (method := .psatz)
 /--

@@ -632,7 +632,8 @@ by how it begins, so that nothing it quotes changes its category. A heartbeat st
 phrase; a typeclass-synthesis timeout, which has its own option, keeps Lean's message. A reason
 whose first line says that a limit named as an uninterruptible-evaluation guard was exceeded or
 exhausted is a fixed limit.
-`virtual_subst` keeps only why its first route declined. -/
+`virtual_subst` keeps only why its first route declined, and `psatz` drops its pointer to the
+other methods. -/
 def failedRow (m : Method) (e : Exception) (msg : String) (ms : Float) : CoreM Row := do
   let row : Row := { label := m.label, text := "", ms := some ms }
   if falseVerdicts.any (msg.startsWith ·) then
@@ -667,6 +668,7 @@ def failedRow (m : Method) (e : Exception) (msg : String) (ms : Float) : CoreM R
     -- The first route's reason opens with its constructor name, as in `degreeExceeded: `.
     if let some (tag :: rest@(_ :: _)) := some (text.splitOn ": ") then
       if tag.all Char.isAlpha then text := ": ".intercalate rest
+  if m == .psatz then text := (before text "\nOther methods may still apply").1
   let guard := "(uninterruptible-evaluation guard)"
   let head := (text.splitOn "\n").headD ""
   if (head.splitOn guard).length > 1 &&

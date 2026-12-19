@@ -694,16 +694,17 @@ The univariate method:
 | `fieldWorkLimit` | 2²³ bits | none | `field operation bits (uninterruptible-evaluation guard) exceeded: limit 8388608, requested N` | hex-real-coefficients |
 | `maxChainWork` | 10¹⁰ | none | `remainder-chain work W of one pseudo-division exceeds the limit 10000000000` | hex-real-coefficients |
 
-`psatz`, whose error is `psatz: <guard>; no Positivstellensatz certificate`:
+`psatz`, whose error is `psatz: <guard>; no Positivstellensatz certificate`
+and, run alone, a second line saying that other methods may still apply:
 
 | Limit | Value | Option | Reported as | Library |
 | --- | --- | --- | --- | --- |
 | `ladder` | top rung `(4, 4)` | `Psatz.Options.ladder` | `ladder exhausted at (k, D) = (4, 4)` | [hex-virtual-subst](../../HexVirtualSubst/SPEC/hex-virtual-subst.md) |
-| `maxColumns` | 3000 | `Psatz.Options.maxColumns` | `column guard maxColumns = 3000 reached …` | hex-virtual-subst |
-| `maxTableau` | 40,000,000 entries | `Psatz.Options.maxTableau` | `tableau guard maxTableau = 40000000 reached …`, an uninterruptible-evaluation guard that its message does not mark | hex-virtual-subst |
-| `centered` | 4 variables | `Psatz.Options.centered` | `centered-squares guard centered = 4 reached …` | hex-virtual-subst |
-| `exactSize` | 60000 entries | `Psatz.Options.exactSize` | `exact-retry guard exactSize = 60000 reached …` | hex-virtual-subst |
-| `splits` | 8 | `Psatz.Options.splits` | `degeneracy-split guard splits = 8 exhausted` | hex-virtual-subst |
+| `maxColumns` | 3000 | `Psatz.Options.maxColumns` | `linear program columns exceeded: limit 3000 at …`, or `square family columns exceeded: limit 3000, requested N` | hex-virtual-subst |
+| `maxTableau` | 40,000,000 entries | `Psatz.Options.maxTableau` | `dense tableau entries (uninterruptible-evaluation guard) exceeded: limit 40000000, requested N at …` | hex-virtual-subst |
+| `centered` | 4 variables | `Psatz.Options.centered` | `centered-square variables exceeded: limit 4, requested N` | hex-virtual-subst |
+| `exactSize` | 60000 entries | `Psatz.Options.exactSize` | `exact retry tableau entries exceeded: limit 60000, requested N at …` | hex-virtual-subst |
+| `splits` | 8 | `Psatz.Options.splits` | `degeneracy splits exhausted: limit 8` | hex-virtual-subst |
 
 `virtual_subst`, whose row in the report of `rcf` keeps only why its first
 route declined; the pinned method reports the others (§ Dispatch):
