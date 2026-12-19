@@ -878,10 +878,13 @@ package for the CI image, so the `ci` oracle that always runs is pinned Z3
 tail and skip when not installed. For an exact `∃` fixture it checks
 `φ ∧ ¬ψ` unsatisfiable (quantifier-free) and `ψ ∧ ∀x ¬φ` unsatisfiable
 (quantified), dually for `∀`, and it decides closed sentences or their
-negations. Each query runs under a deterministic resource limit. A Z3
-`unknown` fails the run unless the record is on the script's list of records Z3
-does not decide within that limit (#12201); listed records are not checked in
-CI. Redlog and the Isabelle export remain the `local` comparators.
+negations. Each query runs under a deterministic resource limit, and a Z3
+`unknown` fails the run. The seeded eliminations Z3 does not decide within that
+limit but Redlog does are emitted to a separate `local` fixture
+(`conformance-fixtures/HexVirtualSubst/local.jsonl`, `hexvirtualsubst_emit_fixtures
+local`), whose every record Redlog must decide; seeds no pinned oracle decides are
+emitted in no fixture (#12201). Redlog and the Isabelle export remain the `local`
+comparators.
 
 Under [testing](../../SPEC/testing.md), Redlog and the Isabelle export are
 `if_available` in `ci`, so they SKIP in CI even under `HEX_REQUIRE_ORACLES=1`,
