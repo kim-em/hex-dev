@@ -149,6 +149,7 @@ private theorem round_next {limits : Limits} {s s' : Workspace} {cp cp' : F4.Che
   simp only []
   refine Refines.Round.holds_bind_ok fun N s₈ hel => ?_
   obtain ⟨hf₈, hE⟩ := eliminate_spec hM.valid hel
+  rw [Refines.Round.commit_cache]
   generalize hc : (F4.commit context limits cp { Q' with density := some M.density } pairs M.cache M.choices
     N).run s₈ = r
   rcases r with ⟨_ | cp'', s₉⟩

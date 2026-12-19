@@ -97,6 +97,12 @@ theorem select_facts {limits : Limits} {s s₂ s₃ : Workspace} {cp : F4.Checkp
     rw [Normalize.mono_extend context hA hxt (lead_lt h.basis hkB)] at hkd
     exact ⟨hkB, hkd⟩
 
+/-- `F4.commit` replaces the checkpoint's reducer cache, so it ignores it. -/
+private theorem commit_cache (limits : Limits) (cp : F4.Checkpoint) (c : ReducerCache) Q pairs cache choices
+    new : F4.commit context limits { cp with cache := c } Q pairs cache choices new =
+      F4.commit context limits cp Q pairs cache choices new := by
+  unfold F4.commit; rfl
+
 private theorem round_spec {limits : Limits} {s s' : Workspace} {cp cp' : F4.Checkpoint}
     (hphase : cp.phase = .pairs) (h : Inv context F s cp)
     (hrun : (F4.round context limits cp).run s = (.ok cp', s')) :
@@ -172,6 +178,7 @@ private theorem round_spec {limits : Limits} {s s' : Workspace} {cp cp' : F4.Che
   simp only []
   refine holds_bind_ok fun N s₈ hel => ?_
   obtain ⟨hf₈, hE⟩ := eliminate_spec hM.valid hel
+  rw [commit_cache]
   generalize hc : (F4.commit context limits cp { Q' with density := some M.density } pairs M.cache M.choices
     N).run s₈ = r
   rcases r with ⟨_ | cp'', s₉⟩
