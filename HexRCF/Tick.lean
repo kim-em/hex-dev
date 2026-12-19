@@ -45,8 +45,9 @@ private theorem divModM_pure (p q : DensePoly Rat) :
     DensePoly.divModM (m := Id) (pure ()) p q = pure (DensePoly.divMod p q) :=
   DensePoly.divModM_id p q
 
-private theorem xgcdM_pure (p q : DensePoly Rat) :
-    DensePoly.xgcdM (m := Id) (pure ()) p q = pure (DensePoly.xgcd p q) := DensePoly.xgcdM_id p q
+private theorem xgcdSparseM_pure (p q : DensePoly Rat) :
+    DensePoly.xgcdSparseM (m := Id) (pure ()) p q = pure (DensePoly.xgcd p q) :=
+  DensePoly.xgcdSparseM_id p q
 
 private theorem isolateRealRootsM_pure (p : ZPoly) :
     ZPoly.isolateRealRootsM (m := Id) (pure ()) p = pure (ZPoly.isolateRealRoots? p) :=
@@ -279,7 +280,7 @@ def buildCommonRootM (tick : m Unit) (atom carrier : ZPoly) :
     m (Option CommonRootCert) := do
   let atomRat := ZPoly.toRatPoly atom
   let carrierRat := ZPoly.toRatPoly carrier
-  let result ← DensePoly.xgcdM tick atomRat carrierRat
+  let result ← DensePoly.xgcdSparseM tick atomRat carrierRat
   let gcd := ZPoly.ratPolyPrimitivePart result.gcd
   if gcd.isZero then pure none
   else
@@ -317,7 +318,7 @@ set_option maxHeartbeats 2000000 in
 private theorem buildCommonRootM_pure (atom carrier : ZPoly) :
     buildCommonRootM (m := Id) (pure ()) atom carrier = pure (buildCommonRoot? atom carrier) := by
   unfold buildCommonRootM buildCommonRoot? buildGcdReplay?
-  simp only [xgcdM_pure, divModM_pure, buildSturmReplayM_pure, div_eq, pure_bind]
+  simp only [xgcdSparseM_pure, divModM_pure, buildSturmReplayM_pure, div_eq, pure_bind]
   tclose
 
 /-- `buildCommonRootM` at `Id` is `buildCommonRoot?`. -/

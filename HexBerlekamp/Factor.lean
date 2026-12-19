@@ -2020,7 +2020,7 @@ private def modCachedM {m : Type → Type} [Monad m] (tick : m PUnit) (f g : FpP
   else do
     let invLead := ZMod64.inv g.leadingCoeff
     let r ← DensePoly.modLoopM tick g.toArray (g.size - 1) (fun coeff => coeff * invLead)
-      f.size f.size f.toArray
+      (DensePoly.subDenseM tick g.toArray) f.size f.size f.toArray
     pure (DensePoly.ofCoeffs (DensePoly.takeCoeffs r.1 r.2))
 
 /-- Ticked twin of `FpPoly.gcdAuxCached`, running `tick` before each Euclidean step and in
