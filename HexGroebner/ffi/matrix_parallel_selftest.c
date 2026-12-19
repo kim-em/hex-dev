@@ -44,7 +44,13 @@ static _Atomic uint64_t moved=0;
 struct group_frame;
 static void head_rank(const struct group_frame *f,uint64_t col,uint64_t rank);
 #define HEX_GROEBNER_GROUP_HEAD(f,col,rank) head_rank((f),(col),(rank))
-/* Every delayed job finds its slot's touched map cleared by the previous one. */
+/* Every delayed job finds its slot's touched map cleared by the previous one,
+   and its cells zero, or p when lazy. */
+#define HEX_GROEBNER_GROUP_ZERO(f,g) \
+    for(uint64_t zero_i=0;zero_i<(f)->columns*((f)->narrow?32:16);++zero_i) { \
+        uint32_t zero_x=(f)->narrow?((const uint16_t *)(g)->acc)[zero_i]:((const uint32_t *)(g)->acc)[zero_i]; \
+        assert(!zero_x || ((f)->lazy && zero_x==(f)->p)); \
+    }
 #define HEX_GROEBNER_GROUP_CLEAN(map,bytes) \
     for(uint64_t clean_i=0;clean_i<(bytes);++clean_i) assert(!(map)[clean_i])
 #define HEX_GROEBNER_GROUP_BINARY(packed,words) (atomic_fetch_add(&f2_jobs,1),atomic_fetch_or(&f2_widths,(words)), \
@@ -447,8 +453,56 @@ static void check_bare(uint64_t columns,uint64_t nt,unsigned density,int echelon
     lean_dec(reference);lean_dec(rs);lean_dec(ts);lean_dec(ss);free(cols);free(vals);
 }
 
+/* Wide head multipliers against the scalar Shoup multipliers, at the
+   residues nearest 0, p/2 and p and at random ones, for small and large p. */
+static void check_head32(void) {
+#if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
+    if(!delayed_avx512_available()) return;
+    uint64_t primes[]={65537,65539,1000003,1073741827,2147483587,2147483629,2147483647};
+    unsigned low=0,high=0;
+    uint32_t cell[16] __attribute__((aligned(64))),a[16] __attribute__((aligned(64))),m[16] __attribute__((aligned(64)));
+    for(unsigned i=0;i<sizeof(primes)/sizeof(primes[0]);++i) {
+        group_frame f;memset(&f,0,sizeof(f));
+        f.p=primes[i];f.pinv=UINT64_MAX/f.p;f.scale=4294967296.0/(double)f.p;
+        /* 2^-32 mod p, by Fermat. */
+        uint64_t inverse=1,base=(UINT64_C(1)<<32)%f.p;
+        for(uint64_t e=f.p-2;e;e>>=1,base=base*base%f.p) if(e&1) inverse=inverse*base%f.p;
+        for(unsigned round=0;round<20000;++round) {
+            for(unsigned r=0;r<16;++r) {
+                uint64_t x=next(),k=x%64;
+                unsigned kind=(unsigned)(x>>8)%7;
+                /* a*2^32 = +-(k+1) mod p: the double product lies within
+                   (k+1)/p of an integer, where its truncation can be off by one. */
+                uint64_t near=(k+1)*inverse%f.p;
+                cell[r]=(uint32_t)(kind==0?0:kind==1?k%f.p:kind==2?f.p-1-k%f.p:kind==3?(f.p/2+k)%f.p:
+                    kind==4?near:kind==5?f.p-near:(x>>16)%f.p);
+            }
+            uint32_t want=0;
+            for(unsigned r=0;r<16;++r) want|=(uint32_t)(cell[r]!=0)<<r;
+            uint32_t in[16];memcpy(in,cell,sizeof(in));
+            uint32_t nz=group_head32(&f,cell,a,m);
+            assert(nz==want);
+            if(!nz) continue;
+            for(unsigned r=0;r<16;++r) {
+                /* How often the truncation needed each correction. */
+                if(in[r]) {
+                    double t=(double)in[r]*f.scale;
+                    uint64_t q=(uint64_t)t,exact=((uint64_t)in[r]<<32)/f.p;
+                    low+=q<exact;high+=q>exact;
+                }
+                assert(cell[r]==0 && a[r]==in[r]);
+                assert(m[r]==group_shoup(in[r],f.p,f.pinv));
+                assert(m[r]==(uint32_t)(((uint64_t)in[r]<<32)/f.p));
+            }
+        }
+    }
+    assert(low && high);
+#endif
+}
+
 int main(void) {
     lean_initialize_runtime_module();
+    check_head32();
     uint64_t primes[]={3,251,257,65521,65537,2147483647};
     uint64_t shapes[][2]={{1,9},{40,7},{97,9},{150,40},{301,100},{600,300}};
     for(unsigned i=0;i<sizeof(primes)/sizeof(primes[0]);++i)
