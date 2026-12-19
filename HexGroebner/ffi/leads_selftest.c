@@ -7,7 +7,8 @@
    filtered exactly as the reference filters it), and 128-bit work sums.
    Random tables cover every exponent width, empty arity and count, repeated,
    out-of-range and non-scalar leading identifiers, every start position,
-   zero charges and every exhaustion boundary. Inputs outside the fast range
+   zero charges and every exhaustion boundary. Up to 48 leads exercise the
+   eight-position AVX-512 filter and its scalar tail where the CPU has it. Inputs outside the fast range
    must reach the portable definition, stubbed here, with every argument. */
 #include <assert.h>
 #include <stdio.h>
