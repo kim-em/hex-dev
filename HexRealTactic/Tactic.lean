@@ -101,6 +101,8 @@ structure Shape where
   block : Array Bool := #[]
   /-- A real quantifier occurs outside the leading block. -/
   nested : Bool := false
+  /-- The leading block has a negated `∃`, which `nra` reads as the `∀` of the negated body. -/
+  negated : Bool := false
   /-- Real quantifiers in the goal. -/
   binders : Nat := 0
   /-- Real variables of the local context that occur in the goal. -/
@@ -285,7 +287,17 @@ partial def scanBlock (e : Expr) : StateT Shape ScanM Unit := do
           modify fun s =>
             { s with block := s.block.push false, binders := min maxBinders (s.binders + 1) }
           scanBlock body
-      | none => scanRest e
+      | none =>
+          match Purify.head? e with
+          | some (``Not, #[a]) =>
+              match ← realExists? a.consumeMData with
+              | some body =>
+                  modify fun s =>
+                    { s with block := s.block.push true, negated := true,
+                             binders := min maxBinders (s.binders + 1) }
+                  scanBlock (mkNot body)
+              | none => scanRest e
+          | _ => scanRest e
 
 /-- The local that the hypothesis type `ty` equates with a closed real value, if `ty` is `y = c`
 or `c = y`: a coefficient alias the univariate method may read `y` through. The metadata around
@@ -356,7 +368,7 @@ def notApplicable (s : Shape) (closed : Bool := false) : Method → Option Messa
       if closed && s.binders == 0 && (s.params == 0 || s.aliased) then none
       else if s.binders != 1 then
         some m!"it needs exactly one quantified real variable, and the goal has {s.binders}"
-      else if s.nested then some m!"the quantifier is not at the head of the goal"
+      else if s.nested || s.negated then some m!"the quantifier is not at the head of the goal"
       else if s.params != 0 && !s.aliased then
         some m!"the goal mentions {s.params} real variable(s) of the local context"
       else none
@@ -371,7 +383,7 @@ def notApplicable (s : Shape) (closed : Bool := false) : Method → Option Messa
   | .psatz =>
       if let some e := s.atom then
         some m!"the goal is not polynomial: it contains {shownAtom e}"
-      else if s.nested || s.block.any (!·) then
+      else if s.nested || s.negated || s.block.any (!·) then
         some m!"it needs one block of `∀` quantifiers"
       else none
   | .virtualSubst | .cad =>
@@ -776,7 +788,8 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
   -- `maxHeartbeats 0`, a bound here could end dispatch before the final attempt.
   let s ← withMainContext do shape (← getMainTarget)
   let atom := match s.atom with | some e => m!"{e}" | none => m!"none"
-  trace[rcf.dispatch] "shape: block {s.block}, nested {s.nested}, {s.binders} binder(s), \
+  trace[rcf.dispatch] "shape: block {s.block}, nested {s.nested}, negated {s.negated}, \
+    {s.binders} binder(s), \
     {s.params} parameter(s), non-polynomial term {atom}"
   let decisive := hints.isNone && !(← constrained)
   let times := rcf.times.get (← getOptions)

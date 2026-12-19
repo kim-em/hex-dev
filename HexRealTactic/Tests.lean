@@ -225,6 +225,21 @@ example : ∀ x : ℝ, ∃ y : ℝ, y * y = x ∨ x < 0 := by rcf (method := .nr
 
 example : ∀ x : ℝ, ∃ y : ℝ, y * y = x ∨ x < 0 := by rcf (methods := [.cad])
 
+-- A negated real existential is refuted as the universal of its negated body, also under
+-- binders and hypotheses.
+example : ¬∃ a b c : ℝ, a + b + c = 10 ∧ a + b - c = 8 ∧ a + b + 2 * c = 12 := by
+  rcf (method := .nra)
+example : ∀ a : ℝ, a > 0 → ¬∃ x : ℝ, x ^ 2 + a = 0 := by rcf (method := .nra)
+example : ¬∃ x y : ℝ, x ^ 2 + y ^ 2 < 0 := by rcf (method := .nra)
+-- Dispatch reads the negated existential as a block of `∀` binders, so `nra` is tried.
+example : ¬∃ a b c : ℝ, a + b + c = 10 ∧ a + b - c = 8 ∧ a + b + 2 * c = 12 := by
+  rcf (methods := [.nra])
+example : ∀ a : ℝ, a > 0 → ¬∃ x : ℝ, x ^ 2 + a = 0 := by rcf (methods := [.nra])
+
+/-- error: nra: the goal is false; the search found a counterexample: x = 0 -/
+#guard_msgs in
+example : ¬∃ x : ℝ, x ^ 2 = 0 := by rcf (method := .nra)
+
 /-! ## Errors -/
 
 /--
@@ -757,6 +772,18 @@ run_meta do
     mkForallFVars #[x] (mkAnd p p)
   let s ← shape g
   unless s.binders == 3 && s.nested do throwError "binders {s.binders}, nested {s.nested}"
+
+-- A negated real existential in the leading block reads as a `∀` binder.
+open Lean Meta in
+run_meta do
+  let real := mkConst ``Real
+  let g ← withLocalDeclD `x real fun x => do
+    let p ← mkAppM ``Exists #[← withLocalDeclD `y real fun y => do
+      mkLambdaFVars #[y] (mkNot (← mkEq y x))]
+    mkForallFVars #[x] (mkNot p)
+  let s ← shape g
+  unless s.block == #[true, true] && s.negated && !s.nested do
+    throwError "block {s.block}, negated {s.negated}, nested {s.nested}"
 
 
 open Lean Elab Term in
