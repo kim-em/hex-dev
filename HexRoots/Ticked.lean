@@ -70,7 +70,8 @@ variable {m : Type → Type} [Monad m]
 /-- Rows of a synthetic-division pass between two ticks of `Taylor.intPassM`. -/
 @[expose] def Taylor.passRows : Nat := 8
 
-/-- `Taylor.intPass`, with `tick` before every `Taylor.passRows`-th row. -/
+/-- `Taylor.intPass`, with `tick` before the first row and after every `Taylor.passRows`
+rows. -/
 @[expose] def Taylor.intPassM (tick : m Unit) (n : Nat) (z : Int × Int)
     (a : Array (Int × Int)) (k : Nat) : m {r : Array (Int × Int) // r = Taylor.intPass n z a k} := do
   let r ← Ticked.listFoldlEvery tick Taylor.passRows (fun a jr =>
@@ -251,8 +252,12 @@ of deep squares run between two ticks. -/
       let e ← TaylorShift.witnessCheckM tick s shift k
       pure ⟨e.1, by rw [sw.2] at hw; simp [TaylorShift.combinedWitnessCheck, h, hw, e.2]⟩
 
-/-- `TaylorShift.nkWitnessCheck`, with `tick` before every `Taylor.passRows`-th term of the
-Lipschitz sum. -/
+/-- Coefficient indices of the Lipschitz sum between two ticks of
+`TaylorShift.nkWitnessCheckM`. -/
+@[expose] def TaylorShift.nkTerms : Nat := 8
+
+/-- `TaylorShift.nkWitnessCheck`, with `tick` at coefficient indices `0, nkTerms, 2·nkTerms, …`
+of the fold for the Lipschitz sum (whose terms start at index `2`). -/
 @[expose] def TaylorShift.nkWitnessCheckM (tick : m Unit) {p : ZPoly} (s : DyadicSquare)
     (shift : TaylorShift p s.center) : m {b : Bool // b = shift.nkWitnessCheck s} := do
   let cs := shift.coeffs
@@ -263,7 +268,7 @@ Lipschitz sum. -/
     let u := Hex.Dyadic.invFloor nsq q
     let w : GaussDyadic := (c₁.1 * u, -(c₁.2) * u)
     let ρ := s.radiusHi
-    let ⟨acc, hacc⟩ ← Ticked.listFoldlEvery tick Taylor.passRows (fun acc i =>
+    let ⟨acc, hacc⟩ ← Ticked.listFoldlEvery tick TaylorShift.nkTerms (fun acc i =>
         if 2 ≤ i then
           let di := GaussDyadic.mul w (cs.getD i (0, 0))
           (acc.1 + Dyadic.ofInt i * GaussDyadic.hi di * acc.2, acc.2 * ρ)
