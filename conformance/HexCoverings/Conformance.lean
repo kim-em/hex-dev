@@ -739,6 +739,17 @@ private def aboveRoot : QF 2 := .and (.atom ⟨x * x - c 2, .eq⟩) (.atom ⟨y 
 #guard !holdsAt #[sqrt2, sqrt2] aboveRoot &&
   holdsAt #[sqrt2, RealAlgebraicNumber.ofRat 2] aboveRoot
 
+/-- `x² = 2 ↔ y > x`. -/
+private def rootIffAbove : QF 2 := .iff (.atom ⟨x * x - c 2, .eq⟩) (.atom ⟨y - x, .gt⟩)
+
+-- `holdsAtM` agrees with `holdsAt` on an `iff`, and both are right by hand: at `(√2, √2)` the
+-- equation holds and `y > x` fails, at `(√2, 2)` both hold, and at `(0, 0)` both fail.
+#guard
+  let pts := #[#[sqrt2, sqrt2], #[sqrt2, RealAlgebraicNumber.ofRat 2],
+    #[RealAlgebraicNumber.ofRat 0, RealAlgebraicNumber.ofRat 0]]
+  pts.map (fun t => Id.run (holdsAtM (pure ()) t rootIffAbove)) == #[false, true, true] &&
+    pts.map (holdsAt · rootIffAbove) == #[false, true, true]
+
 private def twoCirclesCert : Option ModelCert := match solve twoCircles with
   | .sat cert => some cert
   | _ => none
