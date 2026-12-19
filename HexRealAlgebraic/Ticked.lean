@@ -13,8 +13,9 @@ public import HexNumberField.TickedLazy
 public section
 
 /-!
-Ticked twins in real algebraic arithmetic: `ZPoly.realAlgebraicRoots`, through
-`ZPoly.algebraicRootsM?`, whose reality filter and final sort each run between two ticks; and
+Ticked twins in real algebraic arithmetic: `ZPoly.realAlgebraicRootsM`, which runs
+`ZPoly.algebraicRootsM?` and then the reality filter between two ticks and the final sort whole
+after the last tick; and
 canonical addition, multiplication and natural powers of real algebraic numbers, through
 `AlgebraicNumber.addM` and `AlgebraicNumber.mulM`, whose reality checks run whole after them.
 -/

@@ -752,19 +752,24 @@ rational.
 Exact evaluation at a sample with several irrational coordinates (`Sample.evalM`
 and `Sample.signM`, used by `specializeM`, the exact fallback of `prefixSignM`,
 the search's atom signs and `holdsAtM`) runs `tick` before each top-level
-canonical power, product, sum and sign; a power is one `RealAlgebraicNumber`
-operation, computed by repeated squaring inside it. `realRootsZM` runs `tick`
+canonical power, product, sum and sign, and inside each power, product and sum through the
+ticked canonical arithmetic `RealAlgebraicNumber.natPowM`, `mulM` and `addM`
+(`HexRealAlgebraic`). A power is computed by repeated squaring through `mulM`. Each product
+with nonzero operands, and each sum, ticks through its eliminant's Brown run, operand refinement, root isolation and
+exactification; the eliminant's square-free core and the factorization of the enclosing
+polynomial during exactification each run whole after a tick. `realRootsZM` runs `tick`
 before each factor's Sturm count and before its isolation, isolates through the
 ticked `ZPoly.realAlgebraicRootsM` (`HexRealAlgebraic`), and runs `tick` before
 the final sort, and `eliminantRootsM` runs `tick` before each candidate's interval
 exclusion at 64 and 512 bits and before each candidate's field-root test. The
 `realRoots` fallback, reached when the bound on the eliminant's degree exceeds
 `eliminantCap`, a resultant vanishes identically or a field-root test is
-undecided, has a tick on each side. No interruption point lies inside a single
-`RealAlgebraicNumber` operation, the `realRoots` call (a common field of the
+undecided, has a tick on each side. No interruption point lies inside the whole steps of
+canonical arithmetic named above, the `realRoots` call (a common field of the
 specialized coefficients, then the isolation of the complex roots of each norm),
-the eliminant's resultant chain, or a sort of canonical numbers. Ticks inside
-the first two need a monadic seam in `HexRealAlgebraic` and `HexNumberField`. Two measured single operations were long:
+the resultant chain of the specialization eliminant in `eliminantRootsM`, or a sort of
+canonical numbers. Ticks inside the `realRoots` call need a monadic seam in
+`HexRealAlgebraic` and `HexNumberField`. Two measured single operations were long:
 for `∃ x : ℝ, x ^ 5 - x - 1 = 0` the sign at its own root took 47 s in canonical
 arithmetic, and for `∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y` the isolation of a
 degree-12 projection factor without real roots took about 9 s. The `ℚ(γ)` sign

@@ -18,9 +18,11 @@ returns its result together with a proof that it is the pure `foo`, so it holds 
 The public `fooM` forgets the proof, and `fooM_id` states that at `Id` with the trivial tick
 it is `foo`. A tactic passes `Core.checkSystem` as `tick`.
 
-Canonical multiplication and addition run through `AlgebraicRoot.exactEliminantM?`, which
-ticks through the operand refinement, root isolation and exactification. Each of the following
-runs as one step between ticks: the eliminant, its square-free core, one fixed-field conversion
+`AlgebraicRoot.exactMulTicked` (for nonzero operands) and `AlgebraicRoot.exactAddTicked`
+compute the eliminant whole before a tick, then run through
+`AlgebraicRoot.exactEliminantM?`, which ticks through the operand refinement, root
+isolation and exactification. Each of the following runs as one step between ticks: the
+eliminant's square-free core, one fixed-field conversion
 `PolyQuot.toAlgebraicNumber?`, one trace-pairing solve, one composition or division in a
 fixed field, and one Horner embedding of a coordinate.
 -/
