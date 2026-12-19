@@ -168,26 +168,26 @@ example : True := by
   refuse_conversion (∀ x : ℝ,
     x ^ 2 + ((RealAlgebraicNumber.ofAlgebraic? (AlgebraicNumber.ofRat 1)).getD
       (0 / (CubeTwo.realAlgebraic - CubeTwo.realAlgebraic))).toReal > 0)
-    expect "rcf: original closed divisor is zero"
+    expect "rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf"
 
 example : True := by
   refuse_conversion (∀ x : ℝ,
     x ^ 2 + ((RealAlgebraicNumber.ofAlgebraic? CubeTwo.realAlgebraic.toAlgebraic).getD
       ((1 / 0 : ℚ) • CubeTwo.realAlgebraic)).toReal > 0)
-    expect "rcf: original closed divisor is zero"
+    expect "rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf"
 
 example : True := by
   refuse_conversion (∀ x : ℝ,
     x ^ 2 + ((RealAlgebraicNumber.ofAlgebraic? CubeTwo.realAlgebraic.toAlgebraic).getD
       (CubeTwo.realAlgebraic / (CubeTwo.realAlgebraic - CubeTwo.realAlgebraic))).toReal > 0)
-    expect "rcf: original closed divisor is zero"
+    expect "rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf"
 
 example : True := by
   refuse_conversion (∀ x : ℝ,
     x ^ 2 + ((RealAlgebraicNumber.ofAlgebraic? CubeTwo.realAlgebraic.toAlgebraic).getD
       (Coefficients.ofField CubeTwo.realAlgebraic
         (CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin / 0))).toReal > 0)
-    expect "rcf: original closed divisor is zero"
+    expect "rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf"
 
 run_meta do
   let sources : Array Q(Prop) := #[
@@ -214,7 +214,7 @@ example : True := by
   refuse_conversion (∀ x : ℝ,
     x ^ 2 + ((RealAlgebraicNumber.ofAlgebraic? CubeTwo.realAlgebraic.toAlgebraic).getD
       (RealAlgebraicNumber.ofRat (0 / (1 - 1)))).toReal > 0)
-    expect "rcf: original closed divisor is zero"
+    expect "rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf"
 
 example : True := by
   refuse_conversion (∀ x : ℝ,
@@ -226,12 +226,12 @@ example : True := by
   refuse_conversion (∀ x : ℝ, x ^ 2 + 0 *
     ((CubeTwo.realAlgebraic - CubeTwo.realAlgebraic) /
       (CubeTwo.realAlgebraic - CubeTwo.realAlgebraic)).toReal > 0)
-    expect "rcf: original closed divisor is zero"
+    expect "rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf"
 
 example : True := by
   refuse_conversion (∀ x : ℝ, x ∈ Set.Ioc (0 : ℝ) 0 → x ^ 2 +
     (RealAlgebraicNumber.ofRat 0 / RealAlgebraicNumber.ofRat 0).toReal > 0)
-    expect "rcf: original closed divisor is zero"
+    expect "rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf"
 
 example : True := by
   refuse_conversion (∀ x : ℝ,

@@ -51,7 +51,7 @@ example (_impossible : False) : ∀ x : ℝ, x ^ 2 < Real.sqrt 2 := by
 
 -- Lean defines division by zero, but this extension rejects every original zero divisor.
 example (_impossible : False) : ∀ _x : ℝ, 0 / (Real.sqrt 2 - Real.sqrt 2) = 0 := by
-  expect_rcf_error "rcf: original closed divisor is zero"
+  expect_rcf_error "rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf"
 
 -- A quoted proof through the same prepared-sign fallback used by the tactic.
 set_option rcf.algebraic.directDepth 0 in

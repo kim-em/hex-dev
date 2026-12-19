@@ -118,6 +118,14 @@ private def repeatedAtom : RealFormula.QF 1 :=
 #guard_msgs in
 #print axioms Specialize.product_ne_zero
 
+/-- Source preparation refuses `source` for a zero divisor, as a terminal error. -/
+private meta def zeroRefused (source : Expr) : MetaM Unit := do
+  let refused ← try
+      let _ ← Reify.prepare source
+      pure false
+    catch e => pure (((← e.toMessageData.toString).splitOn "original closed divisor is zero").length > 1)
+  unless refused do throwError "zero divisor accepted in {source}"
+
 private meta def prepared (source : Expr) (guards : Nat) : MetaM Reify.Source := do
   let result ← match ← Reify.prepare source with
     | .ok result => pure result
@@ -379,7 +387,12 @@ run_meta do
       let _ ← prepared q(∀ x : ℝ, x + $a > x) 0
       pure ()
   let _ ← prepared q(∀ x : ℝ, x * (0 * Real.sqrt (1 / 0)) = 0) 1
-  unsupported q(∀ x : ℝ, x + (2 : ℝ) ^ (1 / (3 + 0 / 0) : ℝ) > x)
+  -- A zero divisor that would make its syntax declined is refused instead.
+  zeroRefused q(∀ x : ℝ, x + (2 : ℝ) ^ (1 / (3 + 0 / 0) : ℝ) > x)
+  zeroRefused q(∀ x ∈ Set.Ioc ((1 : ℝ) / 0) 1, x ≤ 1)
+  -- `(0 : ℝ)⁻¹` beside a symbolic coefficient: normalization would read it as `1 / 0`.
+  zeroRefused q(∀ x : ℝ, x ^ 2 + Real.pi + (0 : ℝ)⁻¹ ≥ 0)
+  zeroRefused q(∀ x : ℝ, x ^ 2 + Real.sqrt 2 + (0 : ℝ)⁻¹ ≥ 0)
   unsupported q(∀ x : ℝ, x + Real.sqrt x = 0)
   unsupported q(∀ x : ℝ, x ^ (1 / 3 : ℝ) = 0)
   unsupported q(∀ x : ℝ, (2 : ℝ) ^ x = 0)

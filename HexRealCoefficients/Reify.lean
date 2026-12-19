@@ -172,6 +172,7 @@ private partial def scalar (registered : Array Expr) (source : Expr) : ScanM Uni
         return .continue
       let (op, args) := part.getAppFnArgs
       let divisor := if op == ``HDiv.hDiv && args.size == 6 then some args[5]!
+        else if op == ``Div.div && args.size == 4 then some args[3]!
         else if op == ``Inv.inv && args.size == 3 then some args[2]! else none
       if let some d := divisor then
         unless isClosed d do
@@ -567,7 +568,7 @@ private def prepareCore (registered : Array Expr) (original : Expr) (config : He
             (_inst := q(inferInstance))
           return (value, ← instantiateMVars proof)
         finally saved.restore : MetaM (Rat × Expr))
-      if value == 0 then throwError "rcf: original closed divisor is zero"
+      if value == 0 then throwError Hex.RCF.Reify.zeroDivisor
   let normalized ← normalize registered rationalized
   -- Metadata is kernel-transparent. Erase it once before inventory and
   -- substitution, so equivalent annotations share the same coordinate.
@@ -719,6 +720,12 @@ def prepare (source : Expr) (config : Hex.RealFormula.Reify.Config := {})
       (do
         let outcome ← ((prepareCore registered source config split).run
           { config, budget := .ofBudget config.ring.budget }).run
+        -- A declined source with a divisor whose rational value is zero, for instance in an
+        -- interval endpoint or a real exponent (`2 ^ ((1 : ℝ) / 0)`), is refused instead:
+        -- the zero, not the syntax, is the reason. Within the configured coefficient bits.
+        if let .error (.unsupported _ _) := outcome then
+          Hex.RCF.Reify.checkDivisors source
+            (min config.ring.budget.coefficientBits Hex.RCF.Reify.maxClosedBits)
         return outcome.map Prod.fst)
       (fun result => do
         match result with

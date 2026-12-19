@@ -279,7 +279,7 @@ example : ∀ x : ℝ,
 example : ∀ x : ℝ, x ^ 2 + Real.pi * Real.sqrt 2 * Real.sqrt 2 - 2 * Real.pi +
     0 / (Real.sqrt 2 * Real.sqrt 2 - 2 + 1 / 10 ^ 60) ≥ 0 := by rcf
 -- `√(π - 4) = 0`: the root of a nonpositive radicand bound is exactly zero.
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 + 1 / Real.sqrt (Real.pi - 4) ≥ 0 := by rcf
 
@@ -321,7 +321,7 @@ example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 1 < x ∧ x < 2 := by rcf
 #guard_msgs in
 example : ∃ x : ℝ, x ^ 2 = wide ∧ 1 < x ∧ x < 2 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 0 / (Real.pi - Real.pi) = 0 := by rcf
 

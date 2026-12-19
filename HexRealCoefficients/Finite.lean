@@ -244,6 +244,73 @@ private def sqrtOf (request : Rat) (source : Expr) (inner : Enclosure) : MetaM E
   checked source bounds
     (← mkAppM ``Contains.sqrt #[inner.proof, literal, lowerSide, upperSide]) inner.observations
 
+/-- The diagnostic for an exactly zero original divisor. Finer bounds cannot
+change it. -/
+private def zeroDivisor : String := Hex.RCF.Reify.zeroDivisor
+
+/-- Whether `e` is a rational literal of the source: a numeral, a decimal literal, a cast to `ℝ`
+of a natural, integer or rational term built from numerals, negation and division, or the
+negation of one. Its value is decided exactly, so
+a divisor that is a rational literal has its guard decided in the original pass, even when a
+provider is registered for it. -/
+private partial def rationalLiteral (e : Expr) : Bool :=
+  let e := e.consumeMData
+  match e.getAppFnArgs with
+  | (``OfNat.ofNat, #[_, n, _]) => n.rawNatLit?.isSome
+  | (``OfScientific.ofScientific, #[_, _, m, _, d]) => m.rawNatLit?.isSome && d.rawNatLit?.isSome
+  | (``Nat.cast, #[_, _, a]) | (``Int.cast, #[_, _, a]) | (``Rat.cast, #[_, _, a]) =>
+    payload a
+  | (``Neg.neg, #[_, _, a]) => rationalLiteral a
+  | _ => false
+where
+  /-- A natural, integer or rational term built from numerals, negation and division. -/
+  payload (e : Expr) : Bool :=
+    let e := e.consumeMData
+    match e.getAppFnArgs with
+    | (``OfNat.ofNat, #[_, n, _]) => n.rawNatLit?.isSome
+    | (``OfScientific.ofScientific, #[_, _, m, _, d]) => m.rawNatLit?.isSome && d.rawNatLit?.isSome
+    | (``Neg.neg, #[_, _, a]) => payload a
+    | (``HDiv.hDiv, #[_, _, _, _, a, b]) => payload a && payload b
+    | _ => false
+
+/-- The tag of the failure of a quotient whose divisor's bounds contain zero, by which a caller
+recognizes it, rather than by its text. -/
+private def separationTag : Name := `Hex.RCF.RealCoefficients.Finite.separation
+
+/-- Fail for a quotient whose divisor's bounds contain zero. -/
+private def throwSeparation : MetaM α := do
+  throw (.error (← getRef)
+    (.tagged separationTag m!"rcf: supplied bounds do not separate a divisor from zero"))
+
+/-- Whether every ring operation, negation and inversion of the real term `e` is the standard
+one, also over a reducible alias of `ℝ`. -/
+private def standardArithmetic (e : Expr) : MetaM Bool := do
+  let standard ← IO.mkRef true
+  discard <| Meta.transform e (pre := fun s => do
+    unless ← standard.get do return .done s
+    let (op, args) := s.getAppFnArgs
+    let canonical? : Option Expr ← match op, args.size with
+      | ``HAdd.hAdd, 6 | ``HSub.hSub, 6 | ``HMul.hMul, 6 | ``HDiv.hDiv, 6 =>
+        if (← whnfR args[0]!).isConstOf ``Real then do
+          let a : Q(ℝ) := args[4]!
+          let b : Q(ℝ) := args[5]!
+          pure <| some <| if op == ``HAdd.hAdd then q($a + $b)
+            else if op == ``HSub.hSub then q($a - $b)
+            else if op == ``HMul.hMul then q($a * $b) else q($a / $b)
+        else pure none
+      | ``Neg.neg, 3 | ``Inv.inv, 3 =>
+        if (← whnfR args[0]!).isConstOf ``Real then do
+          let a : Q(ℝ) := args[2]!
+          pure <| some <| if op == ``Neg.neg then q(-$a) else q($a⁻¹)
+        else pure none
+      | _, _ => pure none
+    if let some canonical := canonical? then
+      unless ← withNewMCtxDepth (isDefEq s canonical) do
+        standard.set false
+        return .done s
+    return .continue)
+  standard.get
+
 /-- The observations of two subterms, each provider once. A registration fixes
 one subject, so at one request any of its claims serves every occurrence,
 including a reducibly equal alias; the first is kept. -/
@@ -268,6 +335,20 @@ private partial def observed (cache : Cache) (entries : Array (Name × Expr)) (r
     let child ← enclose cache entries request subject
     observations := union observations child.observations
   return {evidence with observations}
+
+/-- A divisor's enclosure: exact for a rational literal, even when a provider is registered
+for it, whose claim is still frozen; otherwise, or when the literal does not evaluate, the
+ordinary enclosure. -/
+private partial def literalOrEnclose (cache : Cache) (entries : Array (Name × Expr))
+    (request : Rat) (divisor : Expr) : MetaM Enclosure := do
+  if rationalLiteral divisor then
+    let saved ← saveState
+    try
+      return ← observed cache entries request (← rational divisor)
+    catch ex =>
+      if ex.isInterrupt || ex.isRuntime then throw ex
+      saved.restore
+  enclose cache entries request divisor
 
 private partial def algebraic (cache : Cache) (entries : Array (Name × Expr)) (request : Rat)
     (source : Expr) : MetaM Enclosure := do
@@ -345,7 +426,10 @@ private partial def encloseCore (cache : Cache) (entries : Array (Name × Expr))
     return ← algebraic cache entries request source
   if [``HAdd.hAdd, ``HSub.hSub, ``HMul.hMul, ``HDiv.hDiv].contains op && args.size == 6 then
     let left ← enclose cache entries request args[4]!
-    let right ← enclose cache entries request args[5]!
+    -- A divisor that is a rational literal is enclosed exactly, as its guard is decided, even
+    -- when a provider is registered for it; the provider's claim is still frozen.
+    let right ← if op == ``HDiv.hDiv then literalOrEnclose cache entries request args[5]!
+      else enclose cache entries request args[5]!
     if op == ``HSub.hSub then
       if ← Registration.sameSubject left.source right.source then
         let zero ← rational q((0 : ℝ))
@@ -379,9 +463,11 @@ private partial def encloseCore (cache : Cache) (entries : Array (Name × Expr))
       return ← checked source (left.bounds.mul right.bounds)
         (← mkAppM ``Contains.mul #[left.proof, right.proof]) (union left.observations right.observations)
         (some (← mkAppM ``Bounds.mul #[left.literal, right.literal]))
+    -- A divisor enclosed by the singleton `0` is exactly zero, which no finer request
+    -- changes: the guard fails before the quotient's work guard and its retryable diagnostic.
+    if right.bounds.lower == 0 && right.bounds.upper == 0 then throwError zeroDivisor
     guardProduct left.bounds right.bounds
-    let some bounds := left.bounds.div? right.bounds |
-      throwError "rcf: supplied bounds do not separate a divisor from zero"
+    let some bounds := left.bounds.div? right.bounds | throwSeparation
     let divided ← mkAppM ``Contains.div
       #[left.proof, right.proof, ← mkDecideProof
         (← mkAppM ``Eq #[← mkAppM ``Bounds.div? #[left.literal, right.literal],
@@ -509,10 +595,6 @@ private def witnessSource? (source : Reify.Source) (entries : Array (Name × Exp
   if (equalityWitness? statement).isSome then return none
   Reify.firstNamed? (entries.map Prod.snd) source.coefficients
 
-/-- The diagnostic for an exactly zero original divisor. Finer bounds cannot
-change it. -/
-private def zeroDivisor : String := "rcf: original closed divisor is zero"
-
 /-- Freeze supplied bounds and discharge every source guard before proof search.
 An exact zero is invalid; a nonseparating bound is unresolved. -/
 private def prepareCore (target : Expr) (request : Rat := 1 / 16)
@@ -529,10 +611,32 @@ private def prepareCore (target : Expr) (request : Rat := 1 / 16)
   let cache : Cache := { map := ← IO.mkRef {}, extended, shared }
   let mut guards := #[]
   let mut guardBounds := #[]
+  -- A rational literal's guard is decided exactly, even when a provider is registered for the
+  -- literal; the provider's claim is still frozen as an observation. Every divisor is
+  -- enclosed before any is reported, so the verdict does not depend on their order.
+  let mut enclosures : Array (Except Exception Enclosure) := #[]
   for divisor in source.divisors do
-    let evidence ← enclose cache entries request divisor
-    if evidence.bounds.lower == 0 && evidence.bounds.upper == 0 then
+    -- A failure is held, and the first is rethrown below unless a divisor is zero; a
+    -- deferral is rethrown too, after the later divisors have recorded theirs.
+    -- Interruptions and runtime failures propagate at once.
+    enclosures := enclosures.push <| ← try
+        .ok <$> literalOrEnclose cache entries request divisor
+      catch ex => if ex.isInterrupt || ex.isRuntime then throw ex else pure (.error ex)
+  if enclosures.any fun | .ok e => e.bounds.lower == 0 && e.bounds.upper == 0 | _ => false then
+    throwError zeroDivisor
+  -- A divisor whose enclosure fails or contains zero may still be exactly zero, as a ring
+  -- identity in its atoms or through an exact algebraic value (`π - (π + 1) + 1`), which no
+  -- finer request separates. The collector reads arithmetic as standard, so the divisor's
+  -- instances are checked first.
+  if enclosures.any fun | .ok e => !e.bounds.separated | .error _ => true then
+    if ← source.divisors.anyM fun d => do
+        unless ← standardArithmetic d do return false
+        Relations.zero? entries #[d] #[[([1], 1)]] (formal := true) then
       throwError zeroDivisor
+  for divisor in source.divisors, enclosure in enclosures do
+    let evidence ← match enclosure with
+      | .ok evidence => pure evidence
+      | .error ex => throw ex
     unless evidence.bounds.separated do
       throwError "rcf: original closed divisor remains unresolved in supplied bounds"
     let separated ← mkDecideProof (← mkAppM ``Eq
@@ -1066,16 +1170,26 @@ literal, including the real-algebraic carrier divisions that source admission
 inventories (`Conversion.divisor?`). Such a subterm keeps its original divisor
 guard. -/
 private def hasDivisor (e : Expr) : MetaM Bool := do
+  let candidates ← Registration.candidates
+  -- Only a rational literal, whose guard the original pass decides exactly and which is no
+  -- registered subject, may lose its division in a rewrite.
+  let exempt (divisor : Expr) : MetaM Bool := do
+    unless rationalLiteral divisor do return false
+    if ← candidates.anyM fun (_, subject) => Registration.sameSubject divisor subject then
+      return false
+    match ← (Hex.RCF.Reify.recognizeCoefficient divisor).run with
+    | .ok value => return value != 0
+    | .error _ => return false
   let found ← IO.mkRef false
   discard <| Meta.transform e (pre := fun s => do
     if ← found.get then return .done s
     if (← Conversion.divisor? s).isSome then
       found.set true
       return .done s
-    let divisor? := if s.isAppOfArity ``HDiv.hDiv 6 then some s.appArg!
-      else if s.isAppOfArity ``Inv.inv 3 then some s.appArg! else none
+    let divisor? := if s.isAppOfArity ``HDiv.hDiv 6 || s.isAppOfArity ``Div.div 4 ||
+        s.isAppOfArity ``Inv.inv 3 then some s.appArg! else none
     if let some divisor := divisor? then
-      unless ← rationalSyntax divisor do
+      unless ← exempt divisor do
         found.set true
         return .done s
     return .continue)
@@ -1346,6 +1460,10 @@ def handle : Hex.RCF.Handler := fun target => do
         pure (.error error)
     let pending ← shared.pending.get
     if let .ok (.proved proof) := outcome then return .proved proof
+    -- A final verdict, such as a zero divisor found while enclosures were deferred, is
+    -- reported without another round.
+    if let .error error := outcome then
+      if ← final error then throw error
     if pending.isEmpty then
       match outcome with
       | .ok result => return result

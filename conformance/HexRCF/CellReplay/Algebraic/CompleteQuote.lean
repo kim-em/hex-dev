@@ -126,9 +126,12 @@ elab "#complete_guarded_quote" : command => liftTermElabM do
   let zeroTarget ← elabType (← `(∃ x : ℝ, x ^ 2 - Real.sqrt 2 ≥ 0 ∧ x ^ 2 - Real.sqrt 2 ≤ 0 ∧ 0 / (0 : ℝ) = 0))
   synthesizeSyntheticMVarsNoPostponing
   let zeroTarget ← instantiateMVars zeroTarget
-  -- Known zero divisors are rejected during source preflight itself.
-  let .error _ ← Reify.prepare zeroTarget
-    | throwError "source preflight accepted a cancelled zero divisor"
+  -- A known zero divisor is a terminal input error of source preparation itself.
+  let refused ← try
+      let _ ← Reify.prepare zeroTarget
+      pure false
+    catch e => pure (((← e.toMessageData.toString).splitOn "original closed divisor is zero").length > 1)
+  unless refused do throwError "source preparation accepted a zero divisor"
   -- This tests rollback through the already established source-preflight error.
   refuse "zero-divisor source preflight" (CellQuote.finishPacket zeroTarget checker
     (Lean.mkConst ``guarded_checked) (Lean.mkConst ``original) identity

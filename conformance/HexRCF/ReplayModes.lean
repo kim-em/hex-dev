@@ -65,7 +65,7 @@ run_meta do
       (q(∀ x : ℝ, x ^ 2 + Real.sqrt 2 < 0),
         "rcf: the universal sentence is false"),
       (q(∀ x : ℝ, x ^ 2 + 0 / (Real.sqrt 2 - Real.sqrt 2) ≥ 0),
-        "rcf: original closed divisor is zero")] do
+        "rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf")] do
     let saved ← saveState
     let error? ← try
       let _ ← Hex.RCF.proveGoal target

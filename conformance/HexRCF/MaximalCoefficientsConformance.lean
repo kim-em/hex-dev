@@ -24,7 +24,7 @@ theorem square_positive : ∀ x : ℝ, x^2 + (Real.sqrt 2 + Real.sqrt 3)^2 > 0 :
 
 theorem negative_witness : ∃ x : ℝ, x = -(Real.sqrt 2 + Real.sqrt 3) ∧ x < -3 := by rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ,
     x^2 + 0 * (1 / (Real.sqrt 2 - Real.sqrt 2)) = x^2 := by rcf

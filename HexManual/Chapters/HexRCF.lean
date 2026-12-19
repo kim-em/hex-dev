@@ -209,6 +209,36 @@ expression containing the variable, and non-polynomial functions such as
 `Real.sin` are outside the supported fragment. The tactic reports which of
 these conditions failed.
 
+## Division by zero
+%%%
+tag := "hex-rcf-division-by-zero"
+%%%
+
+Lean's division is total, `q / 0 = 0`, but `rcf` refuses a closed divisor whose
+value is zero, wherever it occurs: a quotient, an inverse, a cast rational, a
+factor multiplied by zero, an interval endpoint or a real exponent. The coefficient
+handlers refuse it the same way, including a divisor that is zero only exactly,
+such as `Real.pi - Real.pi`. This is a change of behaviour: the goal below was
+once proved by reading `7 / 0` as `0`. Rewriting the division away first, with
+`div_zero` or `inv_zero`, recovers that reading. The refusal belongs to this
+univariate method only: under the `rcf` front end of `HexRealTactic` the later
+methods, purification and `norm_num` keep `q / 0 = 0`, so `rcf` there still
+proves such a goal when another method can, and reports the refusal only when
+every method fails.
+
+```lean
+/--
+error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + ((0 : ℕ) : ℝ) + ((1 : ℤ) : ℝ) + ((7 / 0 : ℚ) : ℝ) > 0 := by
+  rcf
+
+example : ∀ x : ℝ, x ^ 2 + ((0 : ℕ) : ℝ) + ((1 : ℤ) : ℝ) + ((7 / 0 : ℚ) : ℝ) > 0 := by
+  simp only [div_zero]
+  rcf
+```
+
 # False sentences and fall-through
 %%%
 tag := "hex-rcf-false"
@@ -512,7 +542,8 @@ Visible `RealAlgebraicNumber.ofRat` constructors also retain their proved
 rational value. They use the rational decision path after checked source
 lowering; mixed expressions may still use the algebraic path. Divisions inside
 the rational constructor's input remain original guard obligations. A known
-zero guard reports `rcf: original closed divisor is zero`, including when
+zero guard reports `rcf: original closed divisor is zero`, with a hint to rewrite it
+with `div_zero` or `inv_zero`, including when
 zero multiplication or an empty domain would otherwise hide it.
 
 ```lean
@@ -974,7 +1005,7 @@ example : ∃ x : ℝ,
     x ^ 2 = 1 / (Real.sqrt 2 + 1) ∧ 0 < x ∧ x < 1 := by
   rcf
 
-/-- error: rcf: original closed divisor is zero -/
+/-- error: rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf -/
 #guard_msgs in
 example : ∀ x : ℝ,
     x ^ 2 + 0 / (normalizedPlastic.toReal -

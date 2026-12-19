@@ -121,6 +121,19 @@ private def rationalValue? (e : Expr) : MetaM (Option Rat) := do
 private def isReal (e : Expr) : MetaM Bool := do
   return (← whnfR (← inferType e)).isConstOf ``Real
 
+/-- Whether `e` divides by, or inverts, a registered subject. -/
+private def registeredDivisor (entries : Array (Name × Expr)) (e : Expr) : MetaM Bool := do
+  if entries.isEmpty then return false
+  let found ← IO.mkRef false
+  discard <| Meta.transform e (pre := fun s => do
+    if ← found.get then return .done s
+    if s.isAppOfArity ``HDiv.hDiv 6 || s.isAppOfArity ``Inv.inv 3 then
+      if ← entries.anyM fun (_, subject) => Registration.sameSubject s.appArg! subject then
+        found.set true
+        return .done s
+    return .continue)
+  found.get
+
 mutual
 /-- Collect through the pointer cache, so collection follows the DAG size. Each
 distinct subterm is collected, and probed by `rationalValue?`, once. -/
@@ -141,9 +154,16 @@ private partial def collectStep (entries : Array (Name × Expr)) (x : Option Exp
     CollectM Poly := do
   for (_, subject) in entries do
     if ← Registration.sameSubject e subject then return Poly.atom (← atomIndex e false)
+  -- A registered divisor keeps its guard, even when it is rational syntax: the check precedes
+  -- every rational fold, which would erase the division.
+  if (e.isAppOfArity ``HDiv.hDiv 6 || e.isAppOfArity ``Inv.inv 3) then
+    for (_, subject) in entries do
+      if ← Registration.sameSubject e.appArg! subject then fail
   if let some q ← rationalValue? e then
-    if bits q > maxBits then fail
-    return Poly.const q
+    -- A fold of `-(1 / 7)` would erase a registered divisor below it; collect it instead.
+    unless ← registeredDivisor entries e do
+      if bits q > maxBits then fail
+      return Poly.const q
   let (op, args) := e.getAppFnArgs
   if [``HAdd.hAdd, ``HSub.hSub, ``HMul.hMul].contains op && args.size == 6 then
     let a ← collect entries x args[4]!
@@ -156,9 +176,7 @@ private partial def collectStep (entries : Array (Name × Expr)) (x : Option Exp
   if op == ``Neg.neg && args.size == 3 then
     return (← collect entries x args[2]!).scale (-1)
   if op == ``HDiv.hDiv && args.size == 6 then
-    -- A registered divisor keeps its guard, even when it is rational syntax.
-    for (_, subject) in entries do
-      if ← Registration.sameSubject args[5]! subject then fail
+    if ← registeredDivisor entries args[5]! then fail
     let some q ← rationalValue? args[5]! | fail
     if q == 0 || bits q > maxBits then fail
     let p := (← collect entries x args[4]!).scale q⁻¹
@@ -315,9 +333,10 @@ zero. Each polynomial is collected over the atoms of the coordinates and grouped
 as in `coefficients`; it is zero when every group is formally zero or a closed
 algebraic coefficient whose exact rational value is zero. At least one such
 algebraic coefficient is required, so a zero that holds only through registered
-providers is never reported. No proof is built. -/
+providers is never reported, unless `formal`, when a ring identity in the atoms also counts.
+No proof is built. -/
 def zero? (entries : Array (Name × Expr)) (coordinates : Array Expr)
-    (values : Array (List (List Nat × Rat))) : MetaM Bool := do
+    (values : Array (List (List Nat × Rat))) (formal : Bool := false) : MetaM Bool := do
   let some (coordinates, atoms) ← (coordinates.mapM (collect entries none) |>.run {}).run
     | return false
   let mut algebraic := false
@@ -344,7 +363,7 @@ def zero? (entries : Array (Name × Expr)) (coordinates : Array Expr)
       unless (← AlgebraicBounds.value? (← coefficient.toExpr atoms.exprs)) == some 0 do
         return false
       algebraic := true
-  return algebraic
+  return algebraic || formal
 
 /-- Rewrite one difference `d` into its collected normal form `Σ cᵢ · mᵢ`, where
 `mᵢ` ranges over monomials in the variable and opaque atoms and `cᵢ` is a closed

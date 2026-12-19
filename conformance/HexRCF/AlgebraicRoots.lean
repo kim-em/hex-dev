@@ -253,9 +253,9 @@ run_elab do
     q(∀ x : ℝ, x ^ 2 + Real.sqrt (0 / (Real.sqrt 2 - Real.sqrt 2)) ≥ 0),
     q(∀ x : ℝ, x ^ 2 + 0 * Real.sqrt (1 / (Real.sqrt 2 - Real.sqrt 2)) ≥ 0),
     q(∀ x : ℝ, x / Real.sqrt (Real.sqrt 2 - Real.sqrt 2) = 0),
-    q(∀ x : ℝ, x ^ 2 + Real.sqrt (Real.sqrt 2 + 1 / (2 - 2)) ≥ 0)]
+    q(∀ x : ℝ, x ^ 2 + Real.sqrt (Real.sqrt 2 + 1 / (2 - 2)) ≥ 0),
+    q(∀ x : ℝ, x ^ 2 + (Real.sqrt 2) ^ (1 / (2 - 2) : ℝ) ≥ 0)]
   let unsupportedTargets := #[
-    q(∀ x : ℝ, x ^ 2 + (Real.sqrt 2) ^ (1 / (2 - 2) : ℝ) ≥ 0),
     q(∀ x : ℝ, x ^ 2 + Real.sqrt (Real.sin 0 + Real.sqrt 2) ≥ 0),
     q(∀ x : ℝ, x ^ 2 + Real.sqrt (x + Real.sqrt 2) ≥ 0)]
   let negativeTargets := #[
@@ -270,7 +270,7 @@ run_elab do
         pure (.error (← error.toMessageData.toString))
     if zeroTargets.contains target then
       match outcome with
-      | .error "rcf: original closed divisor is zero" => pure ()
+      | .error "rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf" => pure ()
       | .ok (.error (.unsupported _ "division by zero is unsupported")) => pure ()
       | _ => throwError "zero-divisor source did not fail with its guard diagnostic: {target}\n{match outcome with
           | .error message => m!"{message}"

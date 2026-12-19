@@ -240,7 +240,7 @@ bound (`closedBits`) on the bit length of a numerator or denominator, its own or
 a subterm's, exceeds this limit is declined by name before `norm_num` runs. It is
 the default `coefficientBits` limit of `Hex.Reflect.Budget`, which the
 real-coefficient handler applies to the rationals it evaluates. -/
-private meta def maxClosedBits : Nat := 2 ^ 18
+meta def maxClosedBits : Nat := 2 ^ 18
 
 /-- The name reported when `maxClosedBits` declines: the report of
 `Hex.Reflect.BudgetExhausted` for its `coefficientBits` dimension, which
@@ -375,6 +375,81 @@ private meta def checkClosedBits (e : Expr) : MetaM Unit := do
   let requested := closedBitsMax maxClosedBits e
   if requested > maxClosedBits then
     throwError "rcf: {closedName} exceeded: limit {maxClosedBits}, requested {requested}"
+
+/-- The diagnostic for a closed divisor of the source whose value is exactly zero. -/
+meta def zeroDivisor : String :=
+  "rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` " ++
+    "(Lean's x / 0 = 0) before calling rcf"
+
+/-- The exact rational value `norm_num` computes for a closed term of type `ℝ` or `ℚ`, if it
+computes one within the coefficient size and bit limits. The probe leaves no metavariable
+assignments behind. -/
+private meta def closedRat? (bits : Nat) (ty e : Expr) : MetaM (Option Rat) := do
+  if exceedsNodes e maxTreeNodes then return none
+  -- The bit bound precedes evaluation, also for a divisor in a binder type, which
+  -- `checkClosedBits` does not read; a term without a bound is not evaluated.
+  let (bound, bounds) := ((closedBits bits e).run {}).run
+  if bound.isNone then return none
+  if bounds.fold (init := false) fun acc _ b =>
+      acc || b.any fun (n, d) => max n d + 1 > bits then
+    return none
+  let saved ← saveState
+  try
+    if ty.isConstOf ``Real then
+      let eQ : Q(ℝ) := e
+      let ⟨value, _, _, _⟩ ← Mathlib.Meta.NormNum.deriveRat eQ (_inst := q(inferInstance))
+      return some value
+    else
+      let eQ : Q(ℚ) := e
+      let ⟨value, _, _, _⟩ ← Mathlib.Meta.NormNum.deriveRat eQ (_inst := q(inferInstance))
+      return some value
+  catch _ => return none
+  finally saved.restore
+
+/-- The divisor of `e`, with its type `ℝ` or `ℚ`, when `e` is a division or an inversion in `ℝ`
+or `ℚ`, up to reducible unfolding of the type. -/
+private meta def divisorOf? (e : Expr) : MetaM (Option (Expr × Expr)) := do
+  let field (ty : Expr) : MetaM (Option Expr) := do
+    let ty ← whnfR ty
+    return if ty.isConstOf ``Real || ty.isConstOf ``Rat then some ty else none
+  let divisor? := match e.getAppFnArgs with
+    | (``HDiv.hDiv, #[_, ty, _, _, _, d]) => some (ty, d)
+    | (``Div.div, #[ty, _, _, d]) => some (ty, d)
+    | (``Inv.inv, #[ty, _, d]) => some (ty, d)
+    | _ => none
+  let some (ty, d) := divisor? | return none
+  return (← field ty).map (·, d)
+
+/-- `checkDivisors` on `e`, skipping the subterms in `visited`; a divisor is evaluated once
+however many divisions share it. -/
+private meta partial def visitDivisors
+    (bits : Nat) (visited divisors : IO.Ref (Std.HashSet Sym.ExprPtr)) (e : Expr) : MetaM Unit := do
+  if (← visited.get).contains ⟨e⟩ then return
+  visited.modify (·.insert ⟨e⟩)
+  Core.checkSystem "rcf divisor guards"
+  if let some (ty, d) ← divisorOf? e then
+    if !d.hasLooseBVars && !d.hasFVar && !d.hasMVar then
+      unless (← divisors.get).contains ⟨d⟩ do
+        divisors.modify (·.insert ⟨d⟩)
+        if (← closedRat? bits ty d) == some 0 then throwError zeroDivisor
+  let visit := visitDivisors bits visited divisors
+  match e with
+  | .app f a => visit f; visit a
+  | .lam _ t b _ | .forallE _ t b _ => visit t; visit b
+  -- A `let` body is read with its value, so a divisor bound by the `let` is closed.
+  | .letE _ t v b _ => visit t; visit v; visit (b.instantiate1 v)
+  | .mdata _ b | .proj _ _ b => visit b
+  | _ => pure ()
+
+/-- Refuse `e` when one of its divisions, in `ℝ` or `ℚ`, has a closed divisor whose value is
+exactly zero (`zeroDivisor`): every division of the source is guarded by `c ≠ 0`, including one
+that a cast, a root, a cancellation or a multiplication by zero would hide, so the rational
+path does not read Lean's `c / 0 = 0`. A divisor whose value `norm_num` does not compute, such
+as one containing `Real.pi` or `Real.sqrt 2`, is left to the coefficient handlers, which guard
+it the same way, as is one whose evaluation could exceed `bits` bits. Each distinct subterm is
+visited once. -/
+meta def checkDivisors (e : Expr) (bits : Nat := maxClosedBits) : MetaM Unit := do
+  visitDivisors bits (← IO.mkRef {}) (← IO.mkRef {}) e
 
 /-- Exact rational recognition. Only failure of the scalar recognizer becomes
 an unsupported-coefficient result; kernel transport and solver failures never
@@ -531,7 +606,7 @@ private meta partial def parseStep (x : Expr) (fuel : Nat) (input : Expr) :
         throwError "rcf: division by an expression containing the variable is not polynomial. \
           Clear denominators by hand"
       let q ← scalarRat denominator
-      if q = 0 then throwError "rcf: division by zero in a polynomial coefficient"
+      if q = 0 then throwError zeroDivisor
       return DensePoly.scale q⁻¹ (← parseCore x fuel numerator)
   | (``Inv.inv, #[_, _, value]) =>
       if mentions x value then
@@ -925,6 +1000,8 @@ private meta def ratLit? (e : Expr) : MetaM (Option Rat) := do
     let u := Level.zero
     unless e == mkApp6 (mkConst ``HDiv.hDiv [u, u, u]) rat rat rat div a b do
       return none
+    -- `(m / 0 : ℚ)` is `0` in Lean; the source's divisor guard `0 ≠ 0` fails instead.
+    if n = 0 then throwError zeroDivisor
     discard <| RawSize.check ⟨1, clog2 m.natAbs, clog2 n.natAbs⟩
     return some ((m : Rat) / n)
   if let some q ← quotient e then return some q
@@ -1418,6 +1495,7 @@ meta def recognizeSentence (source : Expr) : ExceptT UnsupportedCoefficient Meta
   -- Before any coefficient is declined to a handler, so the guard ends `rcf`
   -- whichever coefficient a handler would evaluate.
   checkClosedBits source
+  checkDivisors source
   let source := source.consumeMData
   match source with
   | .forallE _ domain body _ => reifyForall source domain body
