@@ -1,0 +1,6 @@
+{
+  "path": "lake-manifest.json",
+  "baseline_blob": "77b471b738415813414b78d86fc70761fcdf2443",
+  "current_blob": "1ededbae48ee76ba7426bfc3f238eed10c405ca5",
+  "reason": "The lockfile moves only the NautyFFI revision, from c3aa3d03 to 5acf80ba, which changes that package's own toolchain file, README and doc-build project. Every other dependency keeps its revision. No factorization library or HexBench.FactorService module imports NautyFFI, and it is built only as its own conformance executable, so the measured factorization binary is unchanged."
+}
