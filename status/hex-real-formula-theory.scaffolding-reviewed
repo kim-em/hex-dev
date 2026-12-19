@@ -1,0 +1,66 @@
+HexRealFormulaTheory Phase 2 scaffolding reviewed.
+
+Independent review against the theory-companion contract in
+HexRealFormula/SPEC/hex-real-formula.md (semantics, reifier and prenex
+conversion) and the PLAN/Phase2.md questions, at source 60022e5f55, by an
+independent reviewer agent (Opus; not the scaffolding author), with Sol (second
+read). The findings are in status/reviews/hex-real-formula-theory-phase2.md.
+This token attests main at b408efa844249a7d536b0c284362df3b44136f80.
+
+The headline theorems (`QF.nnf_correct`, `QF.rename_correct`,
+`Prenex.rename_correct`, `Poly.rename_correct`, `QF.kernel_correct`,
+`QF.evalRat_correct`, `Kernel.Body.evalRat_correct`, `Scoped.toPrenex_correct`,
+and `Poly.reorder_correct` for a lawful source order) state the SPEC's content
+with no extra hypothesis. The decode-success premise of
+`Kernel.Body.decode_correct` is the SPEC's raw-data well-formedness condition.
+The reifier's `Reify.Result` carries a proof term for `∀ ρ`, which the kernel
+checks. The library has no `sorry`, `axiom`, `native_decide`, `admit`,
+`@[extern]` or data-level placeholder. It has no `UInt` or `Float` code; `Fin` occurs
+only as a bounded coordinate index (for example `Scoped.coord`), not as a numeric
+type routed through `Nat`.
+
+Dispositions of the blocking findings:
+- B1 (prenex conversion re-widened the accumulated matrix at every join, a
+  factor of the number of quantified conjuncts above its output, in compiled
+  code and kernel replay): fixed in #12202. It renames each matrix leaf once,
+  at the final arity, and keeps the output and `Scoped.toPrenex_correct`
+  unchanged. The docstring, `QF.iff_correct` and `Tree.source` findings were
+  fixed there too. The same PR keeps a quantifier-free body as one matrix at its
+  own arity (`Scoped.toPrenexWith`), as the real-coefficient replay requires.
+- B2 (binder closing through `Expr.abstract`, whose substitution lookup is
+  linear in the run length): kept. Measured, the proposed hash-indexed
+  `abstractIds` made `Reify.reify` slower at runs of 128, 256 and 512 binders,
+  because it runs interpreted while `Expr.abstract` is native (numbers in
+  #12202, measured on consecutive binder runs). Under decision 71(a) (#12005) the
+  lookup is judged on realistic goals, which have short runs.
+
+Remaining superlinear paths:
+- `elimLets` re-walks the body once per enclosing `let`, Θ(k·|body|) for a
+  chain of k. This is a complexity defect, tracked with the let-unfolding
+  rework in https://github.com/kim-em/hex-dev/issues/12190.
+- `Scoped.toPrenex` looks up each local coordinate of a leaf, once per leaf,
+  in the list of binder runs above it. That list grows only when quantified
+  siblings interleave with those binders. Kernel replay has the further costs
+  in the docstring of `Scoped.prenexWith`. The SPEC states the cost.
+- `atomPoly` rebuilds per-scope index data for each atom. This is a constant
+  factor, since each projected term is already a dense vector of the scope's
+  width, so no follow-up issue is filed.
+
+SPEC wording in HexRealFormula/SPEC/hex-real-formula.md is updated with this
+token:
+- the budget is hex-reflect's per-operation `coefficientBits` guard;
+- the polling claim names where each walk polls;
+- the prenex cost is stated separately for `Tree.prefix` and
+  `Scoped.toPrenex`.
+
+Disclosed trust gap: `Result.scopedValue` is built in parallel with
+`scopedFormula`, and nothing proves they agree. Every proof goes through the
+kernel, and consumers treat a false verdict from it as diagnostic only.
+
+Open follow-ups (none is a proof gap):
+- https://github.com/kim-em/hex-dev/issues/11755 (loops that do not poll)
+- https://github.com/kim-em/hex-dev/issues/11756 (coordinate tactic fallback)
+- https://github.com/kim-em/hex-dev/issues/11757 (`contextHyps` result reuse)
+- https://github.com/kim-em/hex-dev/issues/11758 (shared formula theory proved downstream)
+- https://github.com/kim-em/hex-dev/issues/11940 (merging same-kind quantifier blocks)
+- https://github.com/kim-em/hex-dev/issues/11941 (one kernel-facing `MvPoly.ofTerms`)

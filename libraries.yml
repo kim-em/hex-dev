@@ -98,7 +98,7 @@ libraries:
     deps: [HexRealFormula, HexMvPolyTheory, HexReflectTheory]
     mathlib: true
     proof_probes: [bench/HexRealFormulaTheory/ProofProbe]
-    done_through: 1
+    done_through: 2
     status: active
   HexVirtualSubst:
     deps: [HexRealFormula, HexMvPoly]
