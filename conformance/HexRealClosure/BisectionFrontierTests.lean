@@ -17,6 +17,14 @@ roots for positive, negative and fractional scalings.
 
 namespace Hex.RealClosure.Bisection.Tests
 
+/-- Every cell's cached count against a fresh preparation of its endpoints on
+the frontier's final head, and no emitted point inside any cell. -/
+private def recounted {sign : Rat → Int} (result : Frontier sign) : Bool :=
+  result.cells.all fun cell =>
+    (Sturm.prepare sign result.head (.finite cell.lower) (.finite cell.upper)).map
+        Sturm.countPrepared == some cell.count &&
+      result.removed.all fun r => !(cell.lower < r && r < cell.upper)
+
 private def pending (scalar : Rat) : Option (Array Bool) := do
   let head := DensePoly.scale scalar
     (linearFactor (-3 : Rat) * linearFactor 1 * linearFactor 2 * linearFactor 3)
@@ -29,17 +37,17 @@ private def pending (scalar : Rat) : Option (Array Bool) := do
     decide (result.chain.head == quotient),
     decide (result.cells.all fun cell => cell.count == 1),
     decide (result.cells.any fun cell => cell.lower == -4 && cell.upper == 0),
-    decide ((select result.items).isNone)]
+    decide ((select result.items).isNone), recounted result]
 
-/-- info: some #[true, true, true, true, true, true, true, true] -/
+/-- info: some #[true, true, true, true, true, true, true, true, true] -/
 #guard_msgs in
 #eval pending 3
 
-/-- info: some #[true, true, true, true, true, true, true, true] -/
+/-- info: some #[true, true, true, true, true, true, true, true, true] -/
 #guard_msgs in
 #eval pending (-3)
 
-/-- info: some #[true, true, true, true, true, true, true, true] -/
+/-- info: some #[true, true, true, true, true, true, true, true, true] -/
 #guard_msgs in
 #eval pending (1 / 2)
 
@@ -64,9 +72,10 @@ private def retained : Option (Array Bool) := do
   let initial ← Frontier.prepare? Sturm.orderSign head 0 2
   let result ← initial.refine?
   return #[decide (result.nodes = 0), decide (result.removed = []),
-    decide (result.cells.length = 1), decide (result.cells.all fun cell => cell.count == 1)]
+    decide (result.cells.length = 1), decide (result.cells.all fun cell => cell.count == 1),
+    recounted result]
 
-/-- info: some #[true, true, true, true] -/
+/-- info: some #[true, true, true, true, true] -/
 #guard_msgs in
 #eval retained
 
@@ -79,9 +88,10 @@ private def multiple : Option (Array Bool) := do
     decide (result.head = active), decide (result.cells.length = 3),
     decide (result.cells.any fun cell => cell.count == 0),
     decide (result.chain.head == active),
-    decide ((result.cells.map (·.count)).sum = 2), decide ((select result.items).isNone)]
+    decide ((result.cells.map (·.count)).sum = 2), decide ((select result.items).isNone),
+    recounted result]
 
-/-- info: some #[true, true, true, true, true, true, true, true] -/
+/-- info: some #[true, true, true, true, true, true, true, true, true] -/
 #guard_msgs in
 #eval multiple
 
@@ -112,19 +122,12 @@ private def pendingMultiple : Option (Array Bool) := do
   return #[decide (result.nodes = 3), decide (result.removed = [-2, 2]),
     decide (result.head = active), decide (result.cells.length = 4),
     decide (result.chain.head == active),
-    decide (result.cells.all fun cell => cell.count == 1), decide ((select result.items).isNone)]
+    decide (result.cells.all fun cell => cell.count == 1), decide ((select result.items).isNone),
+    recounted result]
 
-/-- info: some #[true, true, true, true, true, true, true] -/
+/-- info: some #[true, true, true, true, true, true, true, true] -/
 #guard_msgs in
 #eval pendingMultiple
-
-/-- Every cell's cached count against a fresh preparation of its endpoints on
-the frontier's final head, and no emitted point inside any cell. -/
-private def recounted {sign : Rat → Int} (result : Frontier sign) : Bool :=
-  result.cells.all fun cell =>
-    (Sturm.prepare sign result.head (.finite cell.lower) (.finite cell.upper)).map
-        Sturm.countPrepared == some cell.count &&
-      result.removed.all fun r => !(cell.lower < r && r < cell.upper)
 
 /- A root cut at `6` transports the earlier count-one cells `(0, 2)` and
 `(2, 4)` of `(X - 1)(X - 3)(X - 5)(X - 6)` to the quotient. Transport is only
@@ -172,33 +175,13 @@ private def overlapping : Option (Array Bool) := do
 #guard_msgs in
 #eval overlapping
 
-/-- info: [true, true, true, true, true, true] -/
-#guard_msgs in
-#eval [
-  (do let f ← Frontier.prepare? Sturm.orderSign
-        (DensePoly.scale 3 (linearFactor (-3 : Rat) * linearFactor 1 * linearFactor 2 *
-          linearFactor 3)) (-4) 4
-      let r ← f.refine?
-      return recounted r) == some true,
-  (do let f ← Frontier.prepare? Sturm.orderSign
-        (linearFactor (0 : Rat) * linearFactor 1 * linearFactor 2 * linearFactor 3) (-4) 4
-      let r ← f.refine?
-      return recounted r) == some true,
-  (do let f ← Frontier.prepare? Sturm.orderSign
-        (linearFactor (-3 : Rat) * linearFactor (-2) * linearFactor (-1) *
-          linearFactor 1 * linearFactor 2 * linearFactor 3) (-4) 4
-      let r ← f.refine?
-      return recounted r) == some true,
-  (do let f ← Frontier.prepare? Sturm.orderSign
-        (linearFactor (0 : Rat) * linearFactor 1 * linearFactor 2) (-4) 4
-      let r ← f.refine?
-      return recounted r) == some true,
-  (do let f ← Frontier.prepare? Sturm.orderSign (linearFactor (1 : Rat)) 0 2
-      let r ← f.refine?
-      return recounted r) == some true,
-  (do let f ← Frontier.prepare? Sturm.orderSign
-        (linearFactor (1 : Rat) * linearFactor 3 * linearFactor 5 * linearFactor 6) 0 8
-      let r ← f.refine?
-      return recounted r) == some true]
+/-- The cached counts on `X(X - 1)(X - 2)` over `(-4, 4)` agree with fresh recounts. -/
+private def consecutive : Option Bool := do
+  let f ← Frontier.prepare? Sturm.orderSign
+    (linearFactor (0 : Rat) * linearFactor 1 * linearFactor 2) (-4) 4
+  let r ← f.refine?
+  return recounted r
+
+#guard consecutive == some true
 
 end Hex.RealClosure.Bisection.Tests

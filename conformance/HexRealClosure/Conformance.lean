@@ -25,7 +25,8 @@ and the factorizations of the committed polynomials.
   - `Context.adjoin` on validated descriptors for `X² - 2` on `(1, 2)` and on
     `(-2, -1)` and for `2X - 3` on `(1, 2)`, with `Extension.pack`,
     `Extension.embed` and `Extension.generator`; `Root.ofSelection` on selected and
-    point roots; and adjoining through `Context.roots` over an algebraic context
+    point roots; and adjoining through `Context.roots` over the algebraic context `ℚ(√2)`
+    for `Z² - √2`, `Z - √2` and `Z² - 2`
   - `Algebraic.Context.adjoin` with three reduction policies (clean monic,
     unclean, nonmonic), `Algebraic.Element.ofPoly`, structural `=`,
     `Element.equal` and `Element.inv?`
@@ -58,7 +59,8 @@ and the factorizations of the committed polynomials.
   - each root returned by `Context.roots` is a zero of its input, with the
     signs of the listed probe polynomials at it: the roots of `X² - 2`,
     `X²(X - 1)³`, `(X - 1)²(X + 1)`, `(X - ε)(X - 2ε)` and, over `ℚ(√2)`,
-    `Z² - √2`, whose positive root `t` satisfies `t⁴ = 2`
+    `Z² - √2`, whose positive root `t` satisfies `t⁴ = 2`, `Z - √2`, whose root is the
+    generator, and `Z² - 2`, which splits over the context
   - an adjoined generator `g` is a zero of its defining polynomial, both packed
     and evaluated at `g` by Horner's rule, has the sign of its interval and
     compares equal to the root found by `Context.roots`
@@ -94,6 +96,11 @@ and the factorizations of the committed polynomials.
     `none` for the stored zero and for a
     representative of zero (`X² - 2`), and inverting `X - 3`, which shares a factor
     with the head, gives a true inverse
+  - the reducible head `(X - 1)(X + 1)` at `1`: `X - 1` is the canonical zero with no
+    inverse, and the inverse of `X + 1`, which splits the head locally to `X - 1`, is `1/2`
+  - the nonmonic clean heads `2X² - 1` and `1 - 2X²` (negative leading coefficient) at
+    `1/√2`: the representative `X³` above the head's degree equals `X/2` semantically but
+    not structurally, `X · X = 1/2` and `X⁻¹ = 2X`
   - a representative of zero packs to the canonical zero; semantically equal
     representatives `X` and `X + (X² - 2)` differ structurally
   - Yun on zero, on a nonzero constant and on an input built by cancellation
@@ -112,23 +119,53 @@ and the factorizations of the committed polynomials.
     different root
   - `Family.sector?` is `none` for an out-of-range index, including on a root-free input
 
-Covered by sibling modules rather than here: lexical limits,
+Covered by sibling modules rather than here, all in this directory: lexical limits,
 noncanonical vectors and context reconstruction in `BytesConformance.lean` (checked by
 its executable in the oracle step); `Sample.sector` in `LocalSampleTests.lean`;
-`Algebraic.Element.compare` in `AlgebraicTests.lean`; and the finite live-request API
-(`Request.gather?`, `Collection.enlarge?`) in `LiveRequestTests.lean`, all in this directory.
+`Algebraic.Element.compare` in `AlgebraicTests.lean`; the finite live-request API
+(`Request.gather?`, `Collection.enlarge?`) in `LiveRequestTests.lean`; `Tower.Split.build?`
+and `Split.inclusion` on `(X² - 2)(X² - 3)` at `√2` in `TowerRefinementTests.lean`; the
+paper example `(εX² - 1)(εX³ - 1)` in `ExplorationTests.lean`; a root at a bisection
+point in `BisectionTests.lean`; a root beyond every dyadic bound candidate in
+`IsolationTests.lean`; and agreement of the isolation policies in `RootPolicyTests.lean`.
 `RealContext.constant` takes search-progress proofs for a registered provider, which are
 proved with the theory library, so it is checked on a validated Liouville provider in
-`conformance/HexRealClosureTheory/ConstantConformance.lean`.
+`conformance/HexRealClosureTheory/ConstantConformance.lean`, together with rejection of a
+value read under a changed registration. Rejection of a sign table omitting a realized
+condition belongs to the BKR replay this library consumes and is checked in
+`conformance/HexSignDet/Conformance.lean`.
 
 Not covered here:
 - `certify` and `Replay.check` have no declaration yet; they are listed in
   `reports/deferrals/HexRealClosure.md`.
+- `Realization.check` has no declaration yet (listed in the same file), so rejecting an
+  infinitesimal literal offered as a real witness, or a missing sign constraint, has no
+  executable check; its delivered cases `Tower.Sample.Family.cell_signs` and
+  `Tower.Sample.Region.sample_correct` are theorems of `HexRealClosureTheory`.
+- `Sample.specialize` has no declaration yet (listed in the same file), so incomplete
+  parameter transport under specialization to the reals has no executable check.
+- Bounded sign attempts on registered expressions, and their divisor guards, are not part
+  of this library's API. In `HexOrderedFn`, `OrderedFn.Real.finiteAttempt` requires a
+  separated normalized denominator, and the emitter
+  `conformance/HexOrderedFn/EmitRealFixtures.lean` checks every divisor on the original
+  syntax and uses that result to gate the finite sign attempt on the normalized fraction
+  (including the cancelled pole `(X - 2)/(X - 2)` at `2`), cross-checked by
+  `scripts/oracle/ordered_fn_real.py`.
+- Forged constant evidence has no runtime rejection to check: `RealContext.constant`
+  requires the search-progress (termination) proofs as arguments, and readers resolve
+  constants through the catalog without accepting serialized progress evidence. A
+  provider's approximation laws are caller assumptions, used by the theory library and not
+  checked at runtime.
+- The archived `tower8.py` registers Z3's `Pi()` and `E()`. Registering both needs `π` and
+  `e` to be algebraically independent over `ℚ`, which no library this project depends on
+  proves, so that case is unsupported. The Phase-4 tower in
+  `bench/HexRealClosure/TowerMeasurements.lean` substitutes `3` and `2` for them and
+  records the substitution.
 
 Sizes follow the `core` profile: root isolation and Yun reach degree 10, and towers
 reach two algebraic and three infinitesimal levels. The module elaborates in a few
-seconds. Randomized inputs are covered by the oracle-backed modules in this
-directory.
+seconds. The oracle-backed emitters in this directory and in `bench/HexRealClosure` use
+fixed named cases.
 -/
 
 namespace Hex.RealClosure.Conformance
@@ -370,18 +407,19 @@ private def selectionRow (selection : base.Poly × base.Value × base.Value × N
 
 private def selectionTable := selections.map selectionRow
 
+/-- The descriptor of the selection at `index`. -/
+private def selected? (index : Nat) :=
+  selections[index]?.bind fun (head, lower, upper, _) => descriptor head lower upper
+
 /-- info: [some ([0, 0, 1, -1, 1], some (Ordering.eq, true)),
   some ([0, 0, -1, -1, -1], some (Ordering.eq, true)),
   some ([0, 0, 1, 0, 1], some (Ordering.eq, true))] -/
 #guard_msgs (whitespace := lax) in #eval selectionTable
 
-/-- Every generator is a zero of its head, packed and evaluated, and has the sign of
-both ends of its isolating interval; the root found by `Context.roots` compares equal
-to the selection and agrees with the generator on the probe signs. -/
+/-- Every generator has the sign of both ends of its isolating interval. -/
 private def selectionInvariants := (selections.zip selectionTable).all fun
-  | ((_, lower, upper, _), some (signs, found)) =>
-    signs.take 2 == [0, 0] && signs[2]? == some (base.sign lower) &&
-      base.sign lower == base.sign upper && found == some (.eq, true)
+  | ((_, lower, upper, _), some (signs, _)) =>
+    signs[2]? == some (base.sign lower) && base.sign lower == base.sign upper
   | (_, none) => false
 
 #guard selectionInvariants
@@ -394,7 +432,7 @@ private def pointChecks : Option (List Ordering × List Int) :=
   let pointHalf := Root.ofSelection base (.point (rat 3 2))
   let pointZero := Root.ofSelection base (.point 0)
   let probes := [x - DensePoly.C (rat 3 2), quadratic, x]
-  match descriptor linear 1 two, descriptor quadratic 1 two with
+  match selected? 2, selected? 0 with
   | some h, some r =>
     let selectedHalf := Root.ofSelection base (.selected h)
     let selectedSqrt := Root.ofSelection base (.selected r)
@@ -411,10 +449,7 @@ private def pointChecks : Option (List Ordering × List Int) :=
 
 /-- The first selection, `√2`, adjoined to `ℚ`. -/
 private def sqrt2? : Option (Tower.Root base) :=
-  match selections with
-  | (head, lower, upper, _) :: _ =>
-    (descriptor head lower upper).map fun d => Root.ofSelection base (.selected d)
-  | [] => none
+  (selected? 0).map fun d => Root.ofSelection base (.selected d)
 
 /-! ## Arithmetic in `ℚ(√2)` -/
 
@@ -522,6 +557,32 @@ private def fourthRootProperties := sqrt2?.map fun r =>
 
 #guard fourthRootProperties == some true
 
+/-- Two more inputs over `ℚ(√2)`: the linear `Z - √2`, whose root is the generator, and
+`Z² - 2`, which splits over the context with roots `-√2 < √2`. -/
+private def splitHeads (r : Tower.Root base) : List r.context.Poly :=
+  [zOf r.context - DensePoly.C r.value,
+    zOf r.context * zOf r.context - DensePoly.C (r.embed two)]
+
+/-- The probes `Z`, `Z - √2` and the input. -/
+private def splitProbes (r : Tower.Root base) (p : r.context.Poly) : List r.context.Poly :=
+  [zOf r.context, zOf r.context - DensePoly.C r.value, p]
+
+private def splitTable (r : Tower.Root base) :=
+  (splitHeads r).map fun p => table (r.context.roots p) (splitProbes r p)
+
+private def splitTableAt := sqrt2?.map splitTable
+
+/-- info: some [some [(1, [1, 0, 0])], some [(1, [-1, -1, 0]), (1, [1, 0, 0])]] -/
+#guard_msgs in #eval splitTableAt
+
+private def splitProperties := sqrt2?.map fun r =>
+  ((splitHeads r).zip [1, 2]).all fun (p, degree) =>
+    vanishes (table (r.context.roots p) (splitProbes r p)) degree &&
+      increasing (r.context.roots p) && exactMultiplicities p (r.context.roots p) &&
+      probesAgree (r.context.roots p) (splitProbes r p)
+
+#guard splitProperties == some true
+
 /-- The positive root `t` of `Z² - √2` satisfies `t⁴ = 1 + 1` in its own context. -/
 private def fourthPower (r : Tower.Root base) : Bool :=
   match r.context.roots (fourthHead r) with
@@ -541,13 +602,26 @@ private def a : DensePoly Rat := DensePoly.ofCoeffs #[0, 1]
 /-- The reducible monic head `(X² - 2)(X - 3) = X³ - 3X² - 2X + 6`, selecting `√2` on `(1, 2)`. -/
 private def cubicHead : DensePoly Rat := (a * a - DensePoly.C 2) * (a - DensePoly.C 3)
 
-private def algebraic? : Option (Algebraic.Context Rat Nat Sturm.orderSign 7) :=
+/-- `Algebraic.Context.adjoin` of the root of `head` on `(lower, upper)`, with the
+coefficient predicate `clean`. -/
+private def adjoinOn (head : DensePoly Rat) (lower upper : Rat) (clean : Rat → Bool) :
+    Option (Algebraic.Context Rat Nat Sturm.orderSign 7) :=
   (SignDet.Descriptor.validate Sturm.orderSign 7
-    { context := 7, head := cubicHead, lower := .finite 1, upper := .finite 2,
-      indices := [], signs := [] }).map fun root =>
-    Algebraic.Context.adjoin root (fun c => c.den == 1)
+    { context := 7, head := head, lower := .finite lower, upper := .finite upper,
+      indices := [], signs := [] }).map fun root => Algebraic.Context.adjoin root clean
 
-/-- Canonical zero, structural equality of stored forms and `inv?`:
+/-- Three reduction policies at `√2` on `(1, 2)`: the clean monic head
+`(X² - 2)(X - 3)`; the same head with every coefficient treated as unclean; and the
+nonmonic head `2X² - 4`. -/
+private def policies : List (DensePoly Rat × (Rat → Bool)) :=
+  [(cubicHead, fun c => c.den == 1), (cubicHead, fun _ => false),
+    (DensePoly.C 2 * a * a - DensePoly.C 4, fun c => c.den == 1)]
+
+/-- The first policy: `√2` on `(1, 2)` with the clean monic head `(X² - 2)(X - 3)`. -/
+private def algebraic? : Option (Algebraic.Context Rat Nat Sturm.orderSign 7) :=
+  policies.head?.bind fun (head, clean) => adjoinOn head 1 2 clean
+
+/-- Canonical zero, structural equality of stored forms and `inv?`, under the first policy:
 - `X` is not the canonical zero;
 - `X` and `X + (X² - 2)` are structurally different but semantically equal, and
   `X` is not equal to `1`;
@@ -565,21 +639,12 @@ private def elementChecksAt := algebraic?.map elementChecks
 
 #guard elementChecksAt == some [false, false, true, false, true, true, true]
 
-/-- `Algebraic.Context.adjoin` with three reduction policies at `√2` on `(1, 2)`: the
-clean monic head `(X² - 2)(X - 3)`; the same head with every coefficient treated as
-unclean; and the nonmonic head `2X² - 4`. Only the first reduces stored forms. Each
-row records that `X² - 2` packs to the canonical zero, whether `X³` and
-`3X² + 2X - 6` have equal stored forms, that they are semantically equal, and that
+/-- `Algebraic.Context.adjoin` under each of the `policies`. Only the first reduces
+stored forms. Each row records that `X² - 2` packs to the canonical zero, whether `X³`
+and `3X² + 2X - 6` have equal stored forms, that they are semantically equal, and that
 `(X - 3) · (X - 3)⁻¹ = 1`. -/
-private def policies : List (DensePoly Rat × (Rat → Bool)) :=
-  [(cubicHead, fun c => c.den == 1), (cubicHead, fun _ => false),
-    (DensePoly.C 2 * a * a - DensePoly.C 4, fun c => c.den == 1)]
-
 private def policyRow (policy : DensePoly Rat × (Rat → Bool)) : Option (List Bool) :=
-  (SignDet.Descriptor.validate Sturm.orderSign 7
-    { context := 7, head := policy.1, lower := .finite 1, upper := .finite 2,
-      indices := [], signs := [] }).map fun root =>
-    let context := Algebraic.Context.adjoin root policy.2
+  (adjoinOn policy.1 1 2 policy.2).map fun context =>
     let e (p : DensePoly Rat) := Algebraic.Element.ofPoly (context := context) p
     let cube := e (a * a * a)
     let reduced := e (DensePoly.C 3 * a * a + DensePoly.C 2 * a - DensePoly.C 6)
@@ -591,6 +656,42 @@ private def policyTable := policies.map policyRow
 
 #guard policyTable ==
   [some [true, true, true, true], some [true, false, true, true], some [true, false, true, true]]
+
+/-- The reducible head `(X - 1)(X + 1) = X² - 1`, selecting `1` on `(0, 2)`. The row
+records that `X - 1` is the canonical zero, has sign `0` and no inverse from `inv?`;
+that `X + 1`, which shares the factor `X + 1` with the head and is `2` at the root,
+has sign `1`; that the local gcd of the head with `X + 1` is `X + 1`, with
+complementary factor `X - 1`; and that `inv?` returns its inverse, which equals `1/2`
+and gives `(X + 1) · (X + 1)⁻¹ = 1`. -/
+private def unitRow : Option (List Bool) :=
+  (adjoinOn ((a - DensePoly.C 1) * (a + DensePoly.C 1)) 0 2 fun c => c.den == 1).map
+    fun context =>
+    let e (p : DensePoly Rat) := Algebraic.Element.ofPoly (context := context) p
+    let lower := e (a - DensePoly.C 1)
+    let upper := e (a + DensePoly.C 1)
+    [decide (lower = 0), lower.sign == 0, lower.inv?.isNone, upper.sign == 1,
+      decide (upper.inverseFactor = (a + DensePoly.C 1, a - DensePoly.C 1)),
+      (upper.inv?.map fun i => i.equal (e (DensePoly.C (1 / 2)))) == some true,
+      (upper.inv?.map fun i => (upper * i).equal 1) == some true]
+
+#guard unitRow == some [true, true, true, true, true, true, true]
+
+/-- The nonmonic clean heads `2X² - 1` and `1 - 2X²`, selecting `1/√2` on `(0, 1)`. Each
+row records that the representative `X³`, above the head's degree, is semantically
+equal to `X/2` but stored differently (a nonmonic head does not reduce stored forms);
+that `X · X = 1/2`; that `X⁻¹ = 2X`; and that `X` is positive and below `3/4`. -/
+private def nonmonicRow (head : DensePoly Rat) : Option (List Bool) :=
+  (adjoinOn head 0 1 fun c => c.den == 1).map fun context =>
+    let e (p : DensePoly Rat) := Algebraic.Element.ofPoly (context := context) p
+    let cube := e (a * a * a)
+    let half := e (DensePoly.C (1 / 2) * a)
+    [cube.equal half, decide (cube = half), (e a * e a).equal (e (DensePoly.C (1 / 2))),
+      ((e a).inv?.map fun i => i.equal (e (DensePoly.C 2 * a))) == some true,
+      (e a).sign == 1, (e a).compare (e (DensePoly.C (3 / 4))) == .lt]
+
+#guard [DensePoly.C 2 * a * a - DensePoly.C 1, DensePoly.C 1 - DensePoly.C 2 * a * a].map
+    nonmonicRow == [some [true, false, true, true, true, true],
+      some [true, false, true, true, true, true]]
 
 /-! ## Evidence-lookup operations
 
@@ -1065,7 +1166,7 @@ private def sqrtTransportAt := sqrt2?.map sqrtTransport
 
 /-- The frame over `ℚ` holding `2`, `X² - 2` and the `√2` selection. -/
 private def baseFrame : Option (Live.Frame base) :=
-  (descriptor quadratic 1 two).map fun d =>
+  (selected? 0).map fun d =>
     { values := [two], polynomials := [quadratic], descriptors := [d] }
 
 /-- Over `ℚ`: the empty frame and the frame holding `2`, `X² - 2` and the `√2`
@@ -1086,32 +1187,6 @@ private def baseTransport : List (Option (List Int × List Bool × List (List In
 /-- info: [some ([], [], []), some ([], [], []), some ([1, 0], [true], [[0, 1, -1]]),
   some ([1, 0], [true], [[0, 1, -1]])] -/
 #guard_msgs (whitespace := lax) in #eval baseTransport
-
-/-- A moved row is faithful: every value is positive and equals its image, every
-polynomial has the image coefficients, and every descriptor selects a root of the
-image square on `(1, 2)`. -/
-private def faithful : Option (List Int × List Bool × List (List Int)) → Bool
-  | some (values, polynomials, descriptors) =>
-    values == (List.replicate (values.length / 2) [1, 0]).flatten && polynomials.all id &&
-      descriptors.all (· == [0, 1, -1])
-  | none => false
-
-/-- Every transport is faithful and moves the whole frame, the empty frame moves to the
-empty frame, and `Context.transport?` and `Context.enlargeFrame?` give the same projected
-rows on every frame. -/
-private def transportProperties :=
-  (sqrt2?.map fun r =>
-    let (moved, framed) := sqrtTransport r
-    faithful moved && moved == framed &&
-      (moved.map fun (v, p, d) => (v.length, p.length, d.length)) == some (2, 1, 1)) == some true &&
-    match baseTransport with
-    | [e₁, e₂, f₁, f₂] =>
-      faithful e₁ && faithful f₁ && e₁ == e₂ && f₁ == f₂ &&
-        (e₁.map fun (v, p, d) => (v.length, p.length, d.length)) == some (0, 0, 0) &&
-        (f₁.map fun (v, p, d) => (v.length, p.length, d.length)) == some (2, 1, 1)
-    | _ => false
-
-#guard transportProperties
 
 /-- The target of `Context.enlarge`, `Context.enlarge?` and `Context.enlargeFrame?`
 has exactly one more infinitesimal than its source and as many algebraic roots. -/
@@ -1173,6 +1248,8 @@ private def readers :=
     (small.readPolyText (base.writePolyText quadratic)).toOption.isNone &&
     (small.readPolyBytes (base.writePolyBytes quadratic)).toOption.isNone &&
     (base.readText (small.writeText ε)).toOption.isNone &&
+    (base.readBytes (small.writeBytes ε)).toOption.isNone &&
+    (base.readPolyText (small.writePolyText close)).toOption.isNone &&
     (base.readPolyBytes (small.writePolyBytes close)).toOption.isNone
 
 #guard readers
@@ -1270,12 +1347,14 @@ private def rootFreeMembers :=
 
 #guard rootFreeMembers
 
+/-- `X(X² - 1)`, whose roots are `-1, 0, 1`. -/
+private def cubic : List base.Poly := [x * (x * x - one)]
+
 /-- Sector requests on `X(X² - 1)`, whose boundaries are `-1, 0, 1`:
 `(-1, 1)` and `(-∞, ∞)` are not adjacent, `(1, 0)` is reversed, and `(0, 1)` and
 `(-∞, -1)` are accepted. Each accepted sample lies in its cell, with sign `-1`,
 and strictly between the requested bounds. -/
 private def sectorRequests : List Bool :=
-  let cubic := [x * (x * x - one)]
   let cells := Sample.partition base cubic
   let point (v : base.Value) := cells.collection.input.value v
   [(cells.sectorBetween? (.finite (point (-1))) (.finite (point 1))).isNone,
@@ -1298,7 +1377,6 @@ boundaries: `Family.sectorBetween?` on the root handles `-1, 0, 1`, and
 out-of-range `Family.sector? 4` is `none`. For the root-free `X² + 1`, `Family.sector? 0`
 is the whole line and `Family.sector? 1` is `none`. -/
 private def familyRequests : List Bool :=
-  let cubic := [x * (x * x - one)]
   let cells := Sample.family base cubic
   match cells.boundaries with
   | [m, z, p] =>
@@ -1346,12 +1424,5 @@ private def sectionTable :=
 
 /-- info: [some (true, [0, 1]), some (true, [0, -1]), some (true, [0, 1])] -/
 #guard_msgs in #eval sectionTable
-
-/-- Every section sample is a section at its own value and a zero of its head. -/
-private def sectionInvariants := sectionTable.all fun
-  | some (member, signs) => member && signs.head? == some 0
-  | none => false
-
-#guard sectionInvariants
 
 end Hex.RealClosure.Conformance

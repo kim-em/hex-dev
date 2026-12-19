@@ -5,6 +5,8 @@ Reconstruct selected real roots, evaluate every coefficient in its original
 embedding, and check all sections, sectors and repeated-root multiplicities.
 Native certificate graphs and byte readers are exercised by the Lean emitter;
 this oracle independently checks their selected-root semantics.
+Independent certificate replay is tracked with `certify` and `Replay.check` in
+reports/deferrals/HexRealClosure.md (https://github.com/kim-em/hex-dev/issues/10378).
 """
 from fractions import Fraction
 from functools import cmp_to_key

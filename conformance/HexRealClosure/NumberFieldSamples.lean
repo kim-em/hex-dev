@@ -17,6 +17,10 @@ public section
 Emitter for the `real_closure_number_field_samples` oracle
 (`hexrealclosure_number_field_samples`): samples over number-field contexts, with packed
 arithmetic and the all-roots case for zero.
+
+The oracle does not replay the emitted certificate graphs; independent replay is tracked with
+`certify` and `Replay.check` in `reports/deferrals/HexRealClosure.md`
+([#10378](https://github.com/kim-em/hex-dev/issues/10378)).
 -/
 
 open Hex Hex.RealClosure Hex.RealClosure.Tower

@@ -10,6 +10,8 @@ differential conformance after conversion. Independently reconstructed cubic
 and quadratic generators also check every original recursive coefficient and
 its cached sign against the emitted canonical value. Native certificate graphs
 are not replayed by this oracle.
+Independent certificate replay is tracked with `certify` and `Replay.check` in
+reports/deferrals/HexRealClosure.md (https://github.com/kim-em/hex-dev/issues/10378).
 """
 from __future__ import annotations
 

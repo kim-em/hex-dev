@@ -4,6 +4,8 @@
 Checks the actual inputs, scalar-preserving deflation, retained cell counts,
 selected roots, exact deflated Yun heads, completeness and absence of duplicates.
 Proof graphs and producer totality are not replayed by this oracle.
+Independent certificate replay is tracked with `certify` and `Replay.check` in
+reports/deferrals/HexRealClosure.md (https://github.com/kim-em/hex-dev/issues/10378).
 """
 from __future__ import annotations
 import json

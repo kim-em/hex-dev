@@ -4,6 +4,8 @@
 These checks use Q(gamma), gamma^(2^depth)=2, independently of Hex root
 selection, Sturm queries and inversion. Evidence statistics validate graph
 structure only; mathematical certificate replay belongs to the Lean checker.
+Independent certificate replay is tracked with `certify` and `Replay.check` in
+reports/deferrals/HexRealClosure.md (https://github.com/kim-em/hex-dev/issues/10378).
 No elapsed time or asymptotic conclusion is derived here.
 """
 from __future__ import annotations

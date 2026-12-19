@@ -10,6 +10,10 @@ import Lean.Data.Json
 /-!
 Emitter for the `real_closure_trivial` oracle (`hexrealclosure_trivial_conformance`): runs
 `Trivial.Checks` and prints each case.
+
+The oracle does not replay the emitted certificate graphs; independent replay is tracked with
+`certify` and `Replay.check` in `reports/deferrals/HexRealClosure.md`
+([#10378](https://github.com/kim-em/hex-dev/issues/10378)).
 -/
 
 open Hex Hex.RealClosure Hex.RealClosure.Trivial Lean

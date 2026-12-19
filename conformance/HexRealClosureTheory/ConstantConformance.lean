@@ -7,6 +7,8 @@ module
 
 public import HexRealClosure.BaseContext
 public meta import HexRealClosure.BaseContext
+public import HexRealClosure.BaseCatalog
+public meta import HexRealClosure.BaseCatalog
 public import HexRationalFnTheory.Correspondence
 public import HexOrderedFnTheory.LiouvilleTests
 public meta import HexOrderedFnTheory.LiouvilleTests
@@ -25,6 +27,7 @@ the theory library, so this module imports `HexOrderedFnTheory`.
 - **Covered operations:**
   - `RealContext.constant`, on keys of versions `1`, `0` and `2^64`
   - `RealContext.approx` of the constant, at widths `2^(-10)`, `2^(-30)`, `2^(-50)`, `0` and `-1`
+  - `Catalog.insert` and `Catalog.readElement` of a value over the constant's context
   - `Element.sign` over the constant's `Context.real`, with spot values pinned by `#guard_msgs`
     for `X - 5/4`, `X - 13/10` (typical), `X - X` (zero) and the adversarial offsets below
 - **Covered properties:**
@@ -38,6 +41,8 @@ the theory library, so this module imports `HexOrderedFnTheory`.
   - zero, as `X - X`, has sign `0`
   - key version `0`, and nonpositive widths `0` and `-1`
   - an unregistered key name is not present in the registry
+  - a written value is rejected by `Catalog.readElement` when the catalog holds no
+    constant, or only the same provider's constant under a different key version
 - **Adversarial cases:**
   - `X - 81/64` and `X - (81/64 + 2^(-23))`, whose values are `≈ ±2^(-24)`, so the sign needs
     the `i = 4` term of the series
@@ -135,5 +140,23 @@ private def approxChecks : List Bool :=
       decide (partial4 + 1 / 2 ^ 120 < b.upper) && decide (b.lower < partial4 + 1 / 2 ^ 119)
 
 #guard approxChecks == [true, true, true, true, true]
+
+/-- A catalog holding the constant context of key version `version`. -/
+private def catalogOf (version : Nat) : Option (Catalog registry) :=
+  (Catalog.empty registry).insert (PackedContext.pack (context version)).realPrefix
+
+/-- The value `X - 1`, written over the version-`1` constant. -/
+private def written := (offset 1 1).write
+
+/-- A changed registration is rejected: `written` reads back with sign `1` through a catalog
+holding the version-`1` constant, and is rejected by the empty catalog and by catalogs
+holding only the version-`0` or version-`2^64` constant of the same provider. -/
+private def registrationChecks : List Bool :=
+  [((catalogOf 1).bind fun c => (c.readElement written).map PackedElement.sign) == some 1,
+    ((Catalog.empty registry).readElement written).isNone,
+    ((catalogOf 0).map fun c => (c.readElement written).isNone) == some true,
+    ((catalogOf (2 ^ 64)).map fun c => (c.readElement written).isNone) == some true]
+
+#guard registrationChecks == [true, true, true, true]
 
 end Hex.RealClosure.BaseContext.ConstantConformance
