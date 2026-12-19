@@ -90,14 +90,19 @@ lean_exe hexgraphiso_cactus where
         after = after.replace("lean_exe hexgraphiso_cactus", "-- ci: none\nlean_exe hexgraphiso_cactus")
         self.assertFalse(
             graphiso_guard.lakefile_texts_differ(self.BASE, after))
+        # Any other comment is removed before the blocks are compared too.
         other = self.BASE.replace("lean_exe hexgraphiso_cactus", "-- note\nlean_exe hexgraphiso_cactus")
-        self.assertTrue(
+        self.assertFalse(
             graphiso_guard.lakefile_texts_differ(self.BASE, other))
         # The same text inside a string literal is code.
         def flags(text):
             return 'def flags := "\n' + text + '\n"\n'
         self.assertNotEqual(freshness.lakefile_blocks(flags("-- ci: a")),
                             freshness.lakefile_blocks(flags("-- ci: b")))
+
+    def test_lakefile_is_not_judged_by_the_comment_only_rule(self):
+        self.assertFalse(freshness.lean_comment_only(
+            freshness.Difference("lakefile.lean", "a" * 40, "b" * 40)))
 
     def test_cactus_executable_change_is_relevant(self):
         after = self.BASE.replace("HexGraphIso.Cactus", "HexGraphIso.CactusV2")

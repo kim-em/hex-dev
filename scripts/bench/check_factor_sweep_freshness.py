@@ -67,7 +67,9 @@ def _claims_factor_module(declaration: str, body: str) -> bool:
     names = [declaration]
     module = r"`[A-Za-z_][A-Za-z0-9_.']*"
     item = rf"(?:(?:Glob)?\.(?:one|submodules|andSubmodules)\s+)?{module}"
-    vector = rf"#\[\s*(?:{item}(?:\s*,\s*{item})*\s*,?\s*)?\](?:\s*\.map\s+Glob\.one)?"
+    # `#[...].map Glob.one` and `#[...] |>.map Glob.one` only convert each
+    # listed name to its one-module glob.
+    vector = rf"#\[\s*(?:{item}(?:\s*,\s*{item})*\s*,?\s*)?\](?:\s*(?:\|>\s*)?\.map\s+Glob\.one)?"
     for expression in fields:
         # Filtering a literal module list can remove modules but cannot create
         # new names. Other computed roots/globs remain conservatively relevant.
@@ -89,12 +91,16 @@ def _executable_lib_settings(body: str) -> str:
     change nothing at all. Dropping them lets such edits pass without an
     exemption tied to one lakefile blob.
     """
+    if not freshness.layout_safe(body):
+        # A `--` line may be string data here; compare the block exactly.
+        return body
     lines = []
     for line in body.splitlines():
         stripped = line.strip()
         if not stripped or stripped.startswith("--") or (re.fullmatch(r"precompileModules\s*:=\s*(?:true|false)", freshness.strip_lean_comments(stripped).strip()) is not None):
             continue
-        lines.append(re.sub(r"^(lean_lib\s+\S+)\s+where$", r"\1", stripped))
+        # Indentation stays: it decides which `do` branch a line is in.
+        lines.append(re.sub(r"^(lean_lib\s+\S+)\s+where$", r"\1", line.rstrip()))
     return "\n".join(lines)
 
 
@@ -110,6 +116,10 @@ def factorization_blocks(text: str) -> dict[str, str]:
     libs = set(freshness.FACTOR_LIBRARIES)
     relevant = {}
     blocks = freshness.lakefile_blocks(text)
+    if any(re.search(r"(?:^|\.)(?:Glob\.one|Glob)$", name.partition(" ")[2])
+           for name in blocks) or re.search(r"(?m)^\s*namespace\s+(?:\S+\.)?Glob\b", text):
+        # The literal-glob reading below assumes Lake's own `Glob.one`.
+        blocks["command uncertain"] = text
     for name, body in blocks.items():
         kind, _, decl = name.partition(" ")
         target_attribute = freshness.lake_target_attribute(body)
@@ -137,7 +147,7 @@ def factorization_blocks(text: str) -> dict[str, str]:
             if re.search(r"(?<![\w'])" + re.escape(declaration) + r"(?![\w'])", body):
                 relevant[name] = helper
                 pending.append(helper)
-    return relevant
+    return {name: freshness.normalise_block(name, body) for name, body in relevant.items()}
 
 
 def lakefile_texts_differ(before: str, after: str) -> bool:
