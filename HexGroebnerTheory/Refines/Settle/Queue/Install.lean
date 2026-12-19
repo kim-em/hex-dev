@@ -161,9 +161,8 @@ private theorem install_frame (context : Context) (n : Nat) (queue : PairQueue)
     · refine Stable.bind (Q := fun _ s => TableValid s.table n) (Stable.untracked _
         (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
         (fun _ => rfl) (fun _ => rfl) fun _ h => h) fun _ => Stable.pure _ fun _ h => h
-    refine Stable.bind (Q := fun _ s => TableValid s.table n)
-      ((push_stable (fun T _ => TableValid T n) acc _).weaken (fun _ h => h)
-        fun _ _ h => h.2) fun _ => Stable.pure _ fun _ h => h
+    refine Stable.bind (Q := fun _ s => TableValid s.table n) (Stable.spend _ fun _ h => h)
+      fun _ => Stable.pure _ fun _ h => h
   refine Stable.bind (Q := fun _ s => TableValid s.table n) (Stable.spend _ fun _ h => h)
     fun _ => ?_
   exact Stable.ite (fun _ => Stable.pure _ fun _ h => h) fun _ => Stable.pure _ fun _ h => h
