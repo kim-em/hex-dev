@@ -325,8 +325,15 @@ where
         return some (max na nb, max da db)
       | (``Neg.neg, #[_, _, a]) | (`abs, #[_, _, _, a]) => closedBits cap a
       | (``Inv.inv, #[_, _, a]) => return (← closedBits cap a).map fun (n, d) => (d, n)
-      | (``Nat.cast, #[_, _, a]) | (``Int.cast, #[_, _, a]) | (``Rat.cast, #[_, _, a]) =>
+      | (``Nat.cast, #[_, _, a]) | (``Int.cast, #[_, _, a]) | (``Rat.cast, #[_, _, a])
+      | (``NatCast.natCast, #[_, _, a]) | (``IntCast.intCast, #[_, _, a])
+      | (``RatCast.ratCast, #[_, _, a]) | (``Int.ofNat, #[a]) | (``Int.negOfNat, #[a])
+      | (``Rat.ofInt, #[a]) =>
         closedBits cap a
+      | (``Int.negSucc, #[a]) => return (← closedBits cap a).map fun (n, _) => (sat (n + 1), 0)
+      | (``mkRat, #[a, b]) | (``Rat.divInt, #[a, b]) => do
+        let (some (na, _), some (nb, _)) ← two a b | return none
+        return some (na, nb)
       | (``Nat.succ, #[a]) => return (← closedBits cap a).map fun (n, _) => (sat (n + 1), 0)
       | (`Nat.factorial, #[a]) =>
         return (← closedBits cap a).map fun (n, _) => (sat (natMax a n * n), 0)
@@ -369,9 +376,16 @@ private meta def closedBitsMax (cap : Nat) (e : Expr) : Nat :=
     | some (n, d) => max acc (max n d + 1)
     | none => acc
 
+/-- Whether `closedBits` models `e` and every subterm it reaches, so its bound
+covers every value `norm_num` may compute for `e`. A caller that evaluates
+syntax with `norm_num` only when this holds never meets an unbounded head. -/
+meta def closedModelled (e : Expr) : Bool :=
+  let (top, bounds) := ((closedBits maxClosedBits e).run {}).run
+  top.isSome && bounds.fold (init := true) fun ok _ b => ok && b.isSome
+
 /-- Decline `e` by name when a value `norm_num` may compute for it, or for any of
 its subterms, could have more than `maxClosedBits` bits. -/
-private meta def checkClosedBits (e : Expr) : MetaM Unit := do
+meta def checkClosedBits (e : Expr) : MetaM Unit := do
   let requested := closedBitsMax maxClosedBits e
   if requested > maxClosedBits then
     throwError "rcf: {closedName} exceeded: limit {maxClosedBits}, requested {requested}"
@@ -451,16 +465,21 @@ visited once. -/
 meta def checkDivisors (e : Expr) (bits : Nat := maxClosedBits) : MetaM Unit := do
   visitDivisors bits (← IO.mkRef {}) (← IO.mkRef {}) e
 
+/-- The resource guards of rational recognition, raised before `norm_num` sees
+`e`: its tree size, which `norm_num` walks, and the bits of every value it may
+compute natively (`checkClosedBits`). A caller that calls `norm_num` on closed
+syntax directly runs these first. -/
+meta def checkClosed (e : Expr) : MetaM Unit := do
+  if exceedsNodes e maxTreeNodes then
+    throwError "rcf: a closed coefficient expands to more than {maxTreeNodes} syntax nodes"
+  checkClosedBits e
+
 /-- Exact rational recognition. Only failure of the scalar recognizer becomes
 an unsupported-coefficient result; kernel transport and solver failures never
 do. Lean's ordinary exception handler propagates heartbeat/depth exhaustion
 and interrupts. Scalar probing leaves no metavariable assignments behind. -/
 private meta def scalarRat (e : Expr) : RecognitionM Rat := do
-  -- `norm_num` walks the coefficient as a tree.
-  if exceedsNodes e maxTreeNodes then
-    throwError "rcf: a closed coefficient expands to more than {maxTreeNodes} syntax nodes"
-  -- `norm_num` computes literal powers natively.
-  checkClosedBits e
+  checkClosed e
   let value? ← (do
     let saved ← saveState
     try

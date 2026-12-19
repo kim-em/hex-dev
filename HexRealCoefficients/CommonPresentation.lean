@@ -576,4 +576,31 @@ theorem checkRoot_sound {p : ZPoly} {s : DyadicSquare}
         | pos => exact le_of_lt (sign_eq_one_iff.mp h)
   rw [← power, one_div, Real.pow_rpow_inv_natCast nonnegative parts.1.1]
 
+/-- A recorded nonpositive sign of a field element. -/
+@[expose] def checkNonpos {p : ZPoly} {root : SimpleRoot p}
+    (table : LiteralSign.Table (PolyQuot p root)) (v : PolyQuot p root) : Bool :=
+  (table.lookup? v).any (fun observed => decide (observed ≤ 0))
+
+/-- A recorded nonpositive sign of a field element makes the square root of
+its value zero, as `Real.sqrt` of a nonpositive real is zero. -/
+theorem sqrt_eq_zero_of_checkNonpos {p : ZPoly} {s : DyadicSquare}
+    (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec)
+    (table : LiteralSign.Table (PolyQuot p (SimpleRoot.ofSquare p s hw hp)))
+    (checked : Field.checkSignTable p s hw hp table = true)
+    (v : PolyQuot p (SimpleRoot.ofSquare p s hw hp))
+    (source : ℝ) (identity : Field.value (Field.literalRep p s hw hp) v = source)
+    (accepted : checkNonpos table v = true) :
+    Real.sqrt source = 0 := by
+  apply Real.sqrt_eq_zero_of_nonpos
+  rw [← identity]
+  cases hit : table.lookup? v with
+  | none => simp [checkNonpos, hit] at accepted
+  | some observed =>
+      have nonpositive : observed ≤ 0 := by simpa [checkNonpos, hit] using accepted
+      have sign := Field.checkSignTable_lookup p s hw hp table checked v observed hit
+      cases h : SignType.sign (Field.value (Field.literalRep p s hw hp) v) with
+      | zero => exact le_of_eq (sign_eq_zero_iff.mp h)
+      | neg => exact le_of_lt (sign_eq_neg_one_iff.mp h)
+      | pos => simp [h] at sign; omega
+
 end Hex.RCF.RealCoefficients.CommonPresentation

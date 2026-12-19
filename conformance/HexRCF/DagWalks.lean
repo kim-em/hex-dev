@@ -161,4 +161,35 @@ run_meta do
   let target ← shared ``HAdd.hAdd 50
   logInfo m!"{(← RealCoefficients.Relations.reduce? #[] target).isNone}"
 
+-- A comparison whose difference is beyond the tree-size guard declines before
+-- collection and `ring` replay, whose `norm_num` would walk the doubling DAG
+-- `T` of 2^40 nodes as a tree, in either root spelling.
+/-- info: [false, false] -/
+#guard_msgs in
+set_option maxHeartbeats 200000 in
+open Qq in
+run_meta do
+  let mut t : Q(ℝ) := q((0 : ℝ))
+  for _ in [0:40] do t := q($t + $t)
+  let targets := #[
+    q(∀ x : ℝ, Real.sqrt $t + x * (Real.sqrt 2 * Real.sqrt 2 - 2) ≥ 0),
+    q(∀ x : ℝ, $t ^ (1 / 2 : ℝ) + x * (Real.sqrt 2 * Real.sqrt 2 - 2) ≥ 0)]
+  let outcomes ← targets.mapM fun target => do
+    return (← RealCoefficients.Relations.reduce? #[] target).isSome
+  logInfo m!"{outcomes.toList}"
+
+-- Ring replay also declines synthesized operands beyond the tree-size guard:
+-- `(x + A) ^ 32`, for a registered `A = √T` that fits once, expands to 33
+-- copies of `A` in the collected sum.
+/-- info: false -/
+#guard_msgs in
+set_option maxHeartbeats 200000 in
+open Qq in
+run_meta do
+  let mut t : Q(ℝ) := q((0 : ℝ))
+  for _ in [0:10] do t := q($t + $t)
+  let a : Q(ℝ) := q(Real.sqrt $t)
+  let target := q(∀ x : ℝ, (x + $a) ^ 32 + x * (Real.sqrt 2 * Real.sqrt 2 - 2) ≥ 0)
+  logInfo m!"{(← RealCoefficients.Relations.reduce? #[(`A, a)] target).isSome}"
+
 end Hex.RCF.DagWalksTests

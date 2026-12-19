@@ -72,12 +72,14 @@ claim is still frozen. No inverse is silently cleared from an inequality.
 constructor lowering, a quotient `a / b` that is not closed is rewritten
 syntactically: to `a * b⁻¹` when `b` contains a named source (a registered
 subject, `a.toReal`, `Real.sqrt`, a real power, `Real.pi` or `Real.exp`), and
-to `a * (1 / b)` otherwise; a closed quotient keeps its syntax. Coordinate
+to `a * (1 / b)` otherwise; a closed quotient keeps its division head, and
+its operands may be normalized (`1 / (2 : ℝ)⁻¹` becomes `1 / (1 / 2)`). Coordinate
 collection then abstracts each maximal closed term that syntactically contains
 a named source as one parameter, including any quotient inside it, so
 `π + 1 / 2`, `Real.sqrt 2 + Real.sqrt 3` and `(4 - Real.pi)⁻¹` are single
 coordinates, and so is `Real.sqrt 4` although its value is rational; rational
-arithmetic outside those coordinates stays with the shared reifier. When these coordinates fail, the registered-constant handler (see
+arithmetic outside those coordinates stays with the shared reifier, and a closed rational inverse `c⁻¹` there is
+read as the rational division `1 / c` after its guard is inventoried. When these coordinates fail, the registered-constant handler (see
 [Registered closed constants](#registered-closed-constants)) retries once with
 *shared* registered subjects split, so every goal the maximal coordinates prove
 keeps that proof. A shared subject is an occurrence of a registered subject
@@ -115,7 +117,10 @@ The algebraic handler (`CommonTactic.lean`) proceeds as follows.
    generators. `Real.sqrt c` and
    `c ^ (1 / n : ℝ)` with `c ≥ 0` are identified with the nonnegative root of
    `X^n - c` from the power equation (`Real.rpow_inv_natCast_pow`) and
-   nonnegativity. For `n > 1`, negative bases get no signed-root reading.
+   nonnegativity. `Real.sqrt c` of a negative algebraic `c` is `0`
+   (`Real.sqrt_eq_zero_of_nonpos`), from a checked nonpositive sign of `c`'s
+   selected root; the guards of `c` are kept. For `n > 1`, negative bases of
+   `c ^ (1 / n : ℝ)` get no signed-root reading.
 2. **Common field.** `QAdjoin.common` proposes one generator and expresses
    each coordinate as a rational polynomial in it. Each coordinate is checked
    against its source value at the selected root.
@@ -291,14 +296,33 @@ So in `π * (√2 * √2 - 2)` and `(√2 * √3 - √6) * π` the algebraic fac
 exactly zero rather than enclosed.
 
 If that reduced target also fails, or no subterm qualifies, the handler tries
-the coefficients of each comparison (`Relations.reduce?`). A comparison
-`a ⋈ b` without the bound variable of an inner binder is collected as the
-polynomial `a - b` in the quantified variable and the registered subjects (and
-other closed non-algebraic terms), with closed algebraic expressions as
-coefficients: ring operations, natural powers with literal exponents (of type
-`ℕ` up to reducible unfolding, under the standard real power instance) and
-division by nonzero rational literals are expanded, and whole registered
-subjects are matched before descending. Each coefficient with a rational exact
+the coefficients of each comparison (`Relations.reduce?`). A comparison `a ⋈ b`
+without the bound variable of an inner binder is collected as the polynomial
+`a - b` in the quantified variable and the registered subjects (and other closed
+non-algebraic terms, such as `Real.sin 1`), with closed algebraic expressions in
+the exact frontend's syntax (`Registration.exactSyntax`) as coefficients. A
+closed leaf containing a registered subject, other than the whole subject
+itself, is an opaque atom. Rational recognition runs before that rule, so it
+applies only when rational recognition fails or the term divides by or inverts
+a registered subject: with `4` registered, `√4` is collected as the rational `2`, while
+`Real.sqrt (16 / 4)` is an opaque atom so that its divisor guard is kept, and with
+`Real.pi` registered, `Real.sin Real.pi` is an opaque atom. A closed term
+containing a real power is an
+algebraic coefficient only when the exact frontend's value of each such base is
+computed and is nonnegative (`AlgebraicBounds.nonnegative?`, a decision aid
+without a proof); otherwise, as for `(-√2) ^ (1 / 2 : ℝ)`, or when that
+computation fails, as for the base `Real.sqrt 0`, the term is an opaque atom.
+Opaque atoms may
+still cancel formally. The bit guard of rational recognition applies to every
+collected subterm and is an error, not a decline; a comparison whose difference
+exceeds its tree-size guard, or whose `ring` replay would receive a synthesized
+operand that exceeds it, is not rewritten, since `ring` replay walks its
+operands as trees. Exact-syntax classification evaluates a literal or root
+degree only when the bit bound models every head in it. In collection, ring
+operations, natural powers with literal exponents (of type `ℕ` up to reducible
+unfolding, under the standard real power instance) and division by nonzero
+rational literals are expanded, and whole registered subjects are matched before
+descending. Each coefficient with a rational exact
 value (`AlgebraicBounds.rational?`) is replaced by it and zero terms are
 dropped; the comparison becomes the reduced collected sum compared with
 zero, whose equality to `a - b` is proved by ring normalization and the exact

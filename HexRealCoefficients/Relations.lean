@@ -108,8 +108,12 @@ private def atomIndex (e : Expr) (algebraic : Bool) : CollectM Nat := do
 
 private def fail {α : Type} : CollectM α := failure
 
-/-- The rational value of rational syntax for the shared polynomial reifier. -/
+/-- The rational value of rational syntax for the shared polynomial reifier.
+A value whose bits exceed the guard of rational recognition is an error, not a
+decline (`Reify.checkClosedBits`); a tree too large for `norm_num` to walk is
+a decline. -/
 private def rationalValue? (e : Expr) : MetaM (Option Rat) := do
+  Hex.RCF.Reify.checkClosedBits e
   try
     match ← (Hex.RCF.Reify.recognizeCoefficient e).run with
     | .ok q => pure (some q)
@@ -134,6 +138,25 @@ private def registeredDivisor (entries : Array (Name × Expr)) (e : Expr) : Meta
     return .continue)
   found.get
 
+/-- Whether every real power in `e` has a base with a nonnegative exact value
+(`AlgebraicBounds.nonnegative?`). A real power of a negative base has no
+signed-root reading, so a leaf containing one is not an algebraic coefficient.
+Subterms are visited once, by pointer. -/
+private partial def nonnegativeBases (e : Expr) : MetaM Bool := do
+  let rec visit (e : Expr) : StateRefT (Std.HashSet Lean.Meta.Sym.ExprPtr) MetaM Bool := do
+    if (← get).contains { expr := e } then return true
+    modify (·.insert { expr := e })
+    let e := e.consumeMData
+    let base? ← if e.isAppOfArity ``Real.rpow 2 then pure (some e.getAppArgs[0]!)
+      else if ← RationalRoot.isRealPower e then pure (some e.getAppArgs[4]!)
+      else pure none
+    if let some base := base? then
+      unless ← AlgebraicBounds.nonnegative? base do return false
+    match e with
+    | .app fn arg => if ← visit fn then visit arg else return false
+    | _ => return true
+  (visit e).run' {}
+
 mutual
 /-- Collect through the pointer cache, so collection follows the DAG size. Each
 distinct subterm is collected, and probed by `rationalValue?`, once. -/
@@ -147,8 +170,9 @@ private partial def collect (entries : Array (Name × Expr)) (x : Option Expr) (
 /-- Collect a real expression as a polynomial over its atoms. Whole registered
 subjects are matched before ring descent; ring operations, natural powers with
 literal exponents and division by rational syntax are expanded; the variable is
-an atom; a closed term with a registered subject is an opaque atom, and any
-other closed term an algebraic leaf. Anything else declines. Operands are
+an atom; a closed term in the exact frontend's algebraic syntax
+(`Registration.exactSyntax`) without a registered subject is an algebraic leaf,
+and any other closed term an opaque atom. Anything else declines. Operands are
 collected through `collect`. -/
 private partial def collectStep (entries : Array (Name × Expr)) (x : Option Expr) (e : Expr) :
     CollectM Poly := do
@@ -182,8 +206,10 @@ private partial def collectStep (entries : Array (Name × Expr)) (x : Option Exp
     let p := (← collect entries x args[4]!).scale q⁻¹
     unless p.small do fail
     return p
-  if op == ``HPow.hPow && args.size == 6 then
-    unless ← isNatExponent args[5]! do fail
+  -- A real exponent is a closed leaf, classified below.
+  let natPower ← if op == ``HPow.hPow && args.size == 6 then isNatExponent args[5]!
+    else pure false
+  if natPower then
     let some n ← natExponent? (← instantiateMVars args[5]!) | fail
     if n > maxExponent then fail
     unless ← isReal args[4]! do fail
@@ -201,8 +227,14 @@ private partial def collectStep (entries : Array (Name × Expr)) (x : Option Exp
   if x == some e then return Poly.atom (← atomIndex e false)
   if e.hasLooseBVars || e.hasFVar || e.hasMVar then fail
   unless ← isReal e do fail
+  -- Only the exact frontend's algebraic syntax is a coefficient leaf; every
+  -- other closed term, such as `Real.sin 1` or a real power of a negative
+  -- base, is an opaque atom.
   let named := !(← Registration.matching entries #[e]).isEmpty
-  return Poly.atom (← atomIndex e !named)
+  let algebraic ← if named then pure false
+    else if !(← Registration.exactSyntax e) then pure false
+    else nonnegativeBases e
+  return Poly.atom (← atomIndex e algebraic)
 end
 
 /-- A real literal for `q`. -/
@@ -267,11 +299,26 @@ def congruence (key : Name) (marked original : Expr)
 private def mark (key : Name) (i : Nat) (e : Expr) : Expr :=
   mkMData (KVMap.empty.insert key (.ofNat i)) e
 
-/-- Prove `lhs = rhs` as a commutative ring identity. -/
-private def ringEq (lhs rhs : Expr) : MetaM Expr := do
+/-- Whether `ring` replay can take the expression `d`: its `norm_num` atom
+evaluation walks terms as trees, so an expression beyond the tree-size guard of
+rational recognition is declined. The bit guard remains an error. -/
+private def fitsTree (d : Expr) : MetaM Bool := do
+  Hex.RCF.Reify.checkClosedBits d
+  try
+    Hex.RCF.Reify.checkClosed d
+    return true
+  catch error =>
+    if error.isInterrupt || error.isRuntime then throw error
+    return false
+
+/-- Prove `lhs = rhs` as a commutative ring identity, or decline when either
+side, original or synthesized, is beyond the tree-size guard (`fitsTree`). -/
+private def ringEq (lhs rhs : Expr) : MetaM (Option Expr) := do
+  unless ← fitsTree lhs do return none
+  unless ← fitsTree rhs do return none
   let goal ← mkFreshExprMVar (← mkEq lhs rhs)
   Mathlib.Tactic.AtomM.run .reducible (Mathlib.Tactic.Ring.proveEq goal.mvarId!)
-  instantiateMVars goal
+  return some (← instantiateMVars goal)
 
 /-- Exact rational coefficients, memoized across the target. -/
 private abbrev Memo := IO.Ref (ExprMap (Option (Expr × Expr)))
@@ -324,7 +371,7 @@ private def coefficients (memo : Memo) (p : Poly) (atoms : Atoms) (require : Boo
   -- Each rational coefficient equals its literal.
   let some (literalExpr, first) ← congruence key markedExpr collectedExpr holes | return none
   -- Dropping zero terms is a ring identity.
-  let second ← ringEq literalExpr finalExpr
+  let some second ← ringEq literalExpr finalExpr | return none
   return some (collectedExpr, finalExpr, ← mkEqTrans first second)
 
 /-- Whether every polynomial of `values` over the closed real `coordinates`, each
@@ -374,7 +421,7 @@ private def normalize (entries : Array (Name × Expr)) (x : Option Expr) (memo :
   let some (p, atoms) ← (collect entries x d |>.run {}).run | return none
   let some (collected, final, reduction) ← coefficients memo p atoms | return none
   -- `d = Σ cᵢ · mᵢ` is a ring identity in the atoms.
-  let expansion ← ringEq d collected
+  let some expansion ← ringEq d collected | return none
   return some (final, ← mkEqTrans expansion reduction)
 
 /-- Complete the square of a difference `d` that is quadratic in the variable
@@ -412,7 +459,8 @@ private def square (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
   let mut shiftExpr ← shift.toExpr atoms.exprs
   -- Reuse an equal shift already emitted, so both squares share one coordinate.
   if let some other := preferred then
-    try discard <| ringEq other shiftExpr; shiftExpr := other
+    try
+      if (← ringEq other shiftExpr).isSome then shiftExpr := other
     catch error => if error.isInterrupt || error.isRuntime then throw error
   -- The shift is new syntax; its registered subjects must validate, so a
   -- duplicate or invalid provider never displaces the rest of the rewrite.
@@ -425,7 +473,8 @@ private def square (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
   let completed ← if leading == 1 then pure squared
     else mkAppM ``HMul.hMul #[coefficient, squared]
   -- `d = A (x + β)² + (C - A β²)` is a ring identity in the atoms.
-  let expansion ← ringEq d (← mkAppM ``HAdd.hAdd #[completed, collected])
+  let some expansion ← ringEq d (← mkAppM ``HAdd.hAdd #[completed, collected])
+    | return none
   let add ← withLocalDeclD `t (mkConst ``Real) fun t => do
     mkLambdaFVars #[t] (← mkAppM ``HAdd.hAdd #[completed, t])
   let congr ← mkCongrArg add reduction
@@ -433,7 +482,8 @@ private def square (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
   -- A zero residue is dropped.
   unless (← rationalValue? final) == some 0 do
     return some (← mkAppM ``HAdd.hAdd #[completed, final], equality)
-  let dropped ← ringEq (← mkAppM ``HAdd.hAdd #[completed, final]) completed
+  let some dropped ← ringEq (← mkAppM ``HAdd.hAdd #[completed, final]) completed
+    | return none
   return some (completed, ← mkEqTrans equality dropped)
 
 /-- Complete the square twice in a difference `d` that is quartic in the
@@ -487,13 +537,15 @@ private def quartic (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
     else mkAppM ``HMul.hMul #[← literal leading, squared]
   let zero := (← rationalValue? rest) == some 0
   -- `d = A (x² + a x)² + r` is a ring identity in the atoms.
-  let expansion ← ringEq d (← mkAppM ``HAdd.hAdd #[completed, collected])
+  let some expansion ← ringEq d (← mkAppM ``HAdd.hAdd #[completed, collected])
+    | return none
   let add ← withLocalDeclD `t (mkConst ``Real) fun t => do
     mkLambdaFVars #[t] (← mkAppM ``HAdd.hAdd #[completed, t])
   let equality ← mkEqTrans expansion
     (← mkEqTrans (← mkCongrArg add reduction) (← mkCongrArg add restEq))
   unless zero do return some (← mkAppM ``HAdd.hAdd #[completed, rest], equality)
-  let dropped ← ringEq (← mkAppM ``HAdd.hAdd #[completed, rest]) completed
+  let some dropped ← ringEq (← mkAppM ``HAdd.hAdd #[completed, rest]) completed
+    | return none
   return some (completed, ← mkEqTrans equality dropped)
 
 /-- The comparison lemma and arguments for a real comparison, if any. -/
@@ -554,6 +606,7 @@ def reduce? (entries : Array (Name × Expr)) (target : Expr) (complete : Bool :=
     unless (← whnfR t).isConstOf ``Real do return none
     withLocalDecl n bi t fun x => do
       let rewrite := fun d => do
+        unless ← fitsTree d do return none
         unless complete do return ← normalize entries (some x) memo d
         if let some r ← square entries x memo d then return some r
         quartic entries x memo d
@@ -570,6 +623,7 @@ def reduce? (entries : Array (Name × Expr)) (target : Expr) (complete : Bool :=
     let .lam n _ b bi := p | return none
     withLocalDecl n bi t fun x => do
       let rewrite := fun d => do
+        unless ← fitsTree d do return none
         unless complete do return ← normalize entries (some x) memo d
         if let some r ← square entries x memo d then return some r
         quartic entries x memo d

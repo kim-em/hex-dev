@@ -5,6 +5,7 @@ Authors: Kim Morrison
 -/
 module
 public import HexRealCoefficients.Basic
+public meta import HexRealCoefficients.Basic
 public import Mathlib.Analysis.Real.Pi.Bounds
 public section
 
@@ -207,6 +208,91 @@ theorem relationWitness : ∃ x : ℝ, x * Real.sqrt 2 * Real.sqrt 2 = 2 * Real.
 -- quantifier are collected the same way.
 theorem relationOpaque : ∀ x : ℝ,
     x ^ 2 + late * Real.sqrt 2 * Real.sqrt 2 - 2 * late ≥ 0 := by rcf
+-- An unregistered closed non-algebraic leaf is an opaque monomial, not part of
+-- an algebraic coefficient, so the coefficient `√2 * √2 - 2` of `sin 1` is zero.
+open Lean Meta Qq in
+run_meta do
+  let target := q(∀ x : ℝ,
+    x ^ 2 + Real.sin 1 * (Real.sqrt 2 * Real.sqrt 2) - 2 * Real.sin 1 ≥ 0)
+  let some (reduced, back) ← Relations.reduce? #[] target |
+    throwError "the coefficient of an opaque leaf was not reduced"
+  if (reduced.find? fun e => e.isConstOf ``Real.sqrt || e.isConstOf ``Real.sin).isSome then
+    throwError "reduced target kept the cancelled monomial: {reduced}"
+  let proof ← back (← mkFreshExprMVar reduced)
+  unless ← isDefEq (← inferType proof) target do
+    throwError "reduced target is not mapped back to the original"
+-- A real power is a closed leaf: `sin 1 ^ (1 / 2)` is opaque, and
+-- `2 ^ (1 / 3)` is algebraic, so `(2 ^ (1 / 3)) ^ 3 - 2` is the zero coefficient.
+open Lean Meta Qq in
+run_meta do
+  for target in #[
+      q(∀ x : ℝ, x ^ 2 + Real.sin 1 ^ (1 / 2 : ℝ) * (Real.sqrt 2 * Real.sqrt 2) -
+        2 * Real.sin 1 ^ (1 / 2 : ℝ) ≥ 0),
+      q(∀ x : ℝ, x ^ 2 + Real.sin 1 * ((2 : ℝ) ^ (1 / 3 : ℝ)) ^ 3 - 2 * Real.sin 1 ≥ 0)] do
+    let some (reduced, back) ← Relations.reduce? #[] target |
+      throwError "a real-power leaf was not collected: {target}"
+    if (reduced.find? fun e => e.isConstOf ``Real.sin || e.isConstOf ``Real.sqrt ||
+        e.isConstOf ``Real.rpow).isSome then
+      throwError "reduced target kept the cancelled monomial: {reduced}"
+    let proof ← back (← mkFreshExprMVar reduced)
+    unless ← isDefEq (← inferType proof) target do
+      throwError "reduced target is not mapped back to the original"
+-- A real power of a negative base has no signed-root reading, so it is an
+-- opaque atom: it cancels formally, and the coefficient `√2 * √2 - 2` of the
+-- monomial `(-√2) ^ (1 / 2)` is reduced, rather than read with a value.
+open Lean Meta Qq in
+run_meta do
+  let p : Q(ℝ) := q((-Real.sqrt 2) ^ (1 / 2 : ℝ))
+  for target in #[
+      q(∀ x : ℝ, x ^ 2 + x * Real.pi * Real.sqrt 2 * Real.sqrt 2 - 2 * x * Real.pi +
+        x * $p - x * $p ≥ 0),
+      q(∀ x : ℝ, x ^ 2 + $p * (Real.sqrt 2 * Real.sqrt 2) - 2 * $p ≥ 0)] do
+    let some (reduced, back) ← Relations.reduce? (← Registration.candidates) target |
+      throwError "a negative-base real power was not collected as an opaque atom: {target}"
+    if (reduced.find? fun e => e == p || e.isConstOf ``Real.pi ||
+        e.isConstOf ``Real.sqrt).isSome then
+      throwError "reduced target kept a cancelled monomial: {reduced}"
+    let proof ← back (← mkFreshExprMVar reduced)
+    unless ← isDefEq (← inferType proof) target do
+      throwError "reduced target is not mapped back to the original"
+-- The bit guard of rational recognition is an error on direct collection: a
+-- root degree `((2 ^ 64) ^ 64 …) ^ 64` is never evaluated.
+open Lean Meta Qq in
+run_meta do
+  let ratCast : Q(ℝ) := q(RatCast.ratCast (2 : ℚ))
+  let negative : Q(ℝ) := q(IntCast.intCast (Int.negOfNat 2))
+  let quotient : Q(ℝ) := q(RatCast.ratCast (mkRat 2 1))
+  for two in #[q((2 : ℝ)), ratCast, negative, quotient] do
+    let b : Q(ℝ) := q((((((($two ^ 64) ^ 64) ^ 64) ^ 64) ^ 64) ^ 64) ^ 64)
+    let target := q(∀ x : ℝ, x ^ 2 + (2 : ℝ) ^ (1 / $b) ≥ 0)
+    let outcome ← try
+        discard <| Relations.reduce? #[] target
+        pure none
+      catch error => pure (some (← error.toMessageData.toString))
+    let some message := outcome | throwError "an oversized root degree was collected"
+    unless message.startsWith
+        "rcf: coefficient bits (uninterruptible-evaluation guard) exceeded" do
+      throwError "an oversized root degree gave another error: {message}"
+    -- Exact-syntax classification never evaluates it, so it is not exact syntax.
+    if ← Registration.exactSyntax q((2 : ℝ) ^ (1 / $b)) then
+      throwError "an oversized root degree was read as exact syntax"
+  -- A root degree with a head the bit bound does not model is not evaluated.
+  let choose : Q(ℝ) := q(((Nat.choose 100000 50000 : ℕ) : ℝ))
+  if ← Registration.exactSyntax q((2 : ℝ) ^ (1 / $choose)) then
+    throwError "an unmodelled root degree was read as exact syntax"
+  -- `√4` is a head the bit bound does not model, so `2 ^ (1 / √4)` is not exact
+  -- syntax although its value is `√2`: it stays an opaque atom, and
+  -- `2 ^ (1 / √4) - √2` is not cancelled, unlike `2 ^ (1 / 2) - √2`.
+  let p : Q(ℝ) := q((2 : ℝ) ^ (1 / Real.sqrt 4))
+  if ← Registration.exactSyntax p then
+    throwError "a root degree with an unmodelled head was read as exact syntax"
+  if (← Relations.reduce? #[] q(∀ x : ℝ, x ^ 2 + $p - Real.sqrt 2 ≥ 0)).isSome then
+    throwError "a root degree with an unmodelled head was read with a value"
+  let some (reduced, _) ← Relations.reduce? #[]
+      q(∀ x : ℝ, x ^ 2 + (2 : ℝ) ^ (1 / (2 : ℝ)) - Real.sqrt 2 ≥ 0) |
+    throwError "an exact root degree was not reduced"
+  if (reduced.find? fun e => e.isConstOf ``Real.sqrt || e.isConstOf ``Real.rpow).isSome then
+    throwError "an exact root degree was not cancelled: {reduced}"
 theorem relationHalf : ∀ x : ℝ,
     x ^ 2 + Real.pi * Real.sqrt 2 * Real.sqrt 2 / 2 - Real.pi ≥ 0 := by rcf
 theorem relationVacuous : ∀ _ : ℝ,
