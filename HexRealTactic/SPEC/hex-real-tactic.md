@@ -666,7 +666,6 @@ compiled calls (see [hex-coverings](../../HexCoverings/SPEC/hex-coverings.md#sea
 `virtual_subst` keeps `maxNodes` and `maxTerms` (a block whose every
 binder is estimated to exceed them declines with `sizeEstimate`), and `psatz`
 stops at the top of its `(k, D)` ladder or at its guards `maxColumns`,
-`maxTableau` (an uninterruptible-evaluation guard on one dense tableau),
 `centered`, `exactSize` and `splits`, or when its last search spends its
 `work` units (see
 [hex-virtual-subst](../../HexVirtualSubst/SPEC/hex-virtual-subst.md), and
@@ -747,7 +746,6 @@ and, run alone, a second line saying that other methods may still apply:
 | --- | --- | --- | --- | --- |
 | `ladder` | top rung `(4, 4)` | `Psatz.Options.ladder` | `ladder exhausted at (k, D) = (4, 4)` | [hex-virtual-subst](../../HexVirtualSubst/SPEC/hex-virtual-subst.md) |
 | `maxColumns` | 3000 | `Psatz.Options.maxColumns` | `linear program columns exceeded: limit 3000 at …`, or `square family columns exceeded: limit 3000, requested N` | hex-virtual-subst |
-| `maxTableau` | 40,000,000 entries | `Psatz.Options.maxTableau` | `dense tableau entries (uninterruptible-evaluation guard) exceeded: limit 40000000, requested N at …` | hex-virtual-subst |
 | `centered` | 4 variables | `Psatz.Options.centered` | `centered-square variables exceeded: limit 4, requested N` | hex-virtual-subst |
 | `exactSize` | 60000 entries | `Psatz.Options.exactSize` | `exact retry tableau entries exceeded: limit 60000, requested N at …` | hex-virtual-subst |
 | `splits` | 8 | `Psatz.Options.splits` | `degeneracy splits exhausted: limit 8` | hex-virtual-subst |
@@ -792,8 +790,10 @@ Other constants are strategy choices that change which route runs, not
 whether a method can finish: `replayDetSize` (8) sends a projection to
 Collins' operator, `eliminantCap` (1024) to direct isolation over a common
 field, the bisection fuel of `Hex.Coverings.Enclose` (128) to a Tarski
-certificate, the `psatz` work units `firstWork` to the search with
-degeneracy splits, and the `psatz` work units `work` to the next method. The `virtual_subst` rerun without context hypotheses is
+certificate, and the `psatz` work units `firstWork` to the search with
+degeneracy splits. The `psatz` work units `work` do end its last search;
+they are a strategy constant too, because the next method then runs (§ No
+size budgets). The `virtual_subst` rerun without context hypotheses is
 bounded by the attempt's allowance; it is strategy, because it only hands off
 to the final with-hypotheses run, which is unbounded at `maxHeartbeats 0`.
 

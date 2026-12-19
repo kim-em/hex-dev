@@ -523,17 +523,18 @@ When the second search is to follow, the first one runs as a phase of
 option: each tableau entry allocated or updated by a pivot costs one unit (32
 in the exact simplex and in exact reconstruction, which counts only the rows it
 updates), and each refutation node one; an exact retry that does not fit in
-the units left is skipped. When the units run out, including at a tableau
-they cannot pay for that is also above `maxTableau`, the search hands over to
+the units left is skipped, and a tableau is charged before it is allocated,
+in one step that no heartbeat check interrupts, so a search that cannot pay for
+it ends before allocating it. When the units run out the search hands over to
 the second one. At the root of the second search the first one stands in for
 the check against ordinary programs up to the same rung, also where
 `firstWork` cut it short. The search that runs last, the second one or the first when no
 second follows, runs within `Psatz.work` = 40,000,000 units, also a strategy constant: when they
 run out, `psatz` fails with `work units exceeded: limit 40000000`, and in dispatch the next
 method runs. Without it a failing search runs to the heartbeat limit; on the eight slowest goals
-of the usefulness corpus for `psatz`, paired runs against a tree with the bound put a failure at
-1.2 to 14 s instead of 0.15 to 0.9 s uncapped, and at 1.2 to 3.8 s instead of 0.17 to 0.9 s
-under dispatch's allowance, and proved no goal more. Without the phase bound the first search on
+of the usefulness corpus for `psatz`, paired runs put a failure at 1.2 to 14 s without the bound
+and 0.15 to 0.9 s with it under `maxHeartbeats 0`, and at 1.2 to 3.8 s without it and 0.17 to
+0.9 s with it under dispatch's allowance, and the bound lost no proof. Without the phase bound the first search on
 the box goal of the `psatz` tests runs every rung before the splits are tried,
 and the goal no longer closes at the default `maxHeartbeats`.
 
@@ -551,7 +552,8 @@ added; today each check is a plain tick, and the units count against `firstWork`
 `Psatz.produceEIO` with `Core.checkSystem`, so `maxHeartbeats` and cancellation stop the search (see
 `SPEC/benchmarking.md`, "Compiled solvers called from tactics"). Neither
 simplex has a pivot bound: the exact one cannot cycle under Bland's rule, and
-a floating-point cycle would run until a heartbeat check stops it.
+a floating-point cycle would run until a heartbeat check or the work bound stops
+it.
 
 When the search finds no certificate, `produceM` returns the structural guard
 at which it stopped, with the guard's value (`Psatz.Decline`), and the error of
@@ -564,9 +566,6 @@ of `Psatz.Options`, with these defaults:
 - `ladder`, top `(4, 4)`: every rung was tried.
 - `maxColumns = 3000`: the last rung has more columns, or a square family
   alone has more squares.
-- `maxTableau = 40,000,000`: the last rung's dense tableau has more entries. It
-  is allocated in one step that no heartbeat check interrupts, so this is an
-  uninterruptible-evaluation guard.
 - `centered = 4`: the conjuncts have more variables, so the centered squares
   are left out.
 - `exactSize = 60000`: the last rung's floating-point simplex was unsure or
