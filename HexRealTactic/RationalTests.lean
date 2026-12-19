@@ -102,7 +102,35 @@ example : True := by
   have : ∃ x : ℝ, x = r := by rcf
   trivial
 
+-- The value of a `let` is not part of the detection.
+example : let _p := (0 : ℚ) < 1; ∃ x : ℝ, x = 0 := by rcf
+
+-- `Exists` over `ℚ` is detected also when its predicate is not a lambda.
+example : Exists (Eq (0 : ℚ)) := by rcf
+
+-- Nor is an alias of `ℚ` bound by a local definition: the goal goes to the methods over `ℝ`.
+/--
+error: rcf: no method proved the goal.
+  univariate     more than one variable or a nested quantifier is unsupported
+  psatz          quantifier domain must be Real; dependent types are unsupported
+                   ∀ (x : ℚ), True
+  virtual_subst  quantifier domain must be Real; dependent types are unsupported
+                   ∀ (x : ℚ), True
+  nra            binder x✝ is neither real nor a hypothesis
+  cad            quantifier domain must be Real; dependent types are unsupported
+                   ∀ (x : K), True
+-/
+#guard_msgs in
+example : True := by
+  let K := ℚ
+  have : ∀ _ : K, True := by rcf
+  trivial
+
 /-! A goal over `ℚ` with a `let` declines, in the target or among the reverted locals. -/
+
+/-- error: rcf: let-bound terms in ℚ goals are not supported; use `intro` or `simp only []` first -/
+#guard_msgs in
+example (q : ℚ) (_h : let y := q; y = y) : q = q := by rcf
 
 -- A binder whose type is a `let`-bound alias of `ℚ` is not seen as a binder over `ℚ`, since the
 -- detection unfolds nothing: the goal goes to the methods over `ℝ`.
@@ -217,6 +245,13 @@ example : ∃ x : ℚ, x = (2 : ℚ) ^ (10 ^ 9) := by rcf
 /-- error: rcf: over ℚ only linear sentences are supported (found |1e300|) -/
 #guard_msgs in
 example : ∃ x : ℚ, x = |(1e300 : ℚ)| := by rcf
+
+-- A decimal whose exponent is not a literal is never evaluated.
+/--
+error: rcf: over ℚ only linear sentences are supported (found |OfScientific.ofScientific 1 false (200 + 100)|)
+-/
+#guard_msgs in
+example : ∃ x : ℚ, x = |(@OfScientific.ofScientific ℚ _ 1 false (200 + 100))| := by rcf
 
 /-- An alias of `ℚ`. -/
 abbrev Q := ℚ

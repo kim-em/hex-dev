@@ -17,10 +17,11 @@ public meta import Lean.Elab.Tactic
 
 `transfer?` reads a goal over `ℚ` as a linear `Formula`, and replaces it by the same sentence
 over `ℝ`. `Formula.transfer` proves that the two are equivalent, so the methods over `ℝ` decide
-the goal. Rational constants are read exactly: a term without rational variables built from numerals by `+`, `-`, `*`, `/`, `⁻¹`
-and `^` is its rational value, with `q / 0 = 0` and `0⁻¹ = 0` as in `ℚ` and `ℝ`, and any other
-term without rational variables is evaluated by `norm_num`, after each literal exponent of `^` and
-of a decimal in it passes `checkExponent`. A comparison over `ℚ` is linear when
+the goal. Rational constants are read exactly: a term without rational variables built from
+numerals by `+`, `-`, `*`, `/`, `⁻¹` and `^` is its rational value, with `q / 0 = 0` and
+`0⁻¹ = 0` as in `ℚ` and `ℝ`, and any other term without rational variables is evaluated by
+`norm_num`, after each literal exponent of `^` in it passes `checkExponent` and each decimal in it
+has a literal mantissa and a literal exponent that passes it. A comparison over `ℚ` is linear when
 each product has a factor whose form is constant, each divisor and inverted term mentions no
 rational variable, and each power of a term with a variable has exponent `0` or `1`. A power of
 a constant is evaluated only when its exponent passes `checkExponent`.
@@ -28,8 +29,8 @@ a constant is evaluated only when its exponent passes `checkExponent`.
 Every rational variable of the local context is reverted into the goal, with the hypotheses that
 mention it, so the sentence is closed and no hypothesis about a rational is dropped. Anything
 else over `ℚ` declines: a nonlinear term, a quantifier over another type in the reverted goal,
-or a comparison over another type. A goal over `ℚ` with a `let` in its target, or whose
-reverted locals include a local definition, declines.
+or a comparison over another type. A goal over `ℚ` declines when its target or the type of a
+reverted local has a `let`, or a reverted local is a local definition.
 -/
 
 public meta section
@@ -79,19 +80,25 @@ def ratExpr (q : ℚ) (ty : Expr := mkConst ``Rat) : MetaM Expr := do
   let v ← if q.den == 1 then pure n else mkAppM ``HDiv.hDiv #[n, ← mkNumeral ty q.den]
   if q.num < 0 then mkAppM ``Neg.neg #[v] else pure v
 
-/-- The type is `ℚ`, up to reducible unfolding. -/
+/-- The type is `ℚ`, up to reducible unfolding of constants: no `let` and no local definition is
+unfolded, and no metavariable is assigned. -/
 def isRat (ty : Expr) : MetaM Bool := do
   let ty := (← instantiateMVars ty).consumeMData
   if ty.hasLooseBVars || ty.hasMVar then return false
-  withNewMCtxDepth <| withReducible <| isDefEq ty (mkConst ``Rat)
+  withConfig (fun c => { c with zeta := false, zetaDelta := false }) <| withNewMCtxDepth <|
+    withReducible <| isDefEq ty (mkConst ``Rat)
 
-/-- Every literal exponent of `^` and of a decimal in `e` passes `checkExponent`. Each distinct
-subterm is visited once. -/
+/-- Every literal exponent of `^` in `e` passes `checkExponent`, and every decimal in `e` has a
+literal mantissa and a literal exponent that passes it. Each distinct subterm is visited once. -/
 partial def exponentsOk (e : Expr) : StateRefT (Std.HashSet Expr) MetaM Bool := do
   if (← get).contains e then return true
   modify (·.insert e)
   let k? := if e.isAppOfArity ``HPow.hPow 6 then natLit? (e.getArg! 5)
-    else if e.isAppOfArity ``OfScientific.ofScientific 5 then natLit? (e.getArg! 4) else none
+    else if e.isAppOfArity ``OfScientific.ofScientific 5 then
+      if (natLit? (e.getArg! 2)).isNone || (natLit? (e.getArg! 4)).isNone then none
+      else natLit? (e.getArg! 4)
+    else none
+  if e.isAppOfArity ``OfScientific.ofScientific 5 && k?.isNone then return false
   if let some k := k? then
     unless ← checkExponent k (warning := false) do return false
   match e with
@@ -291,8 +298,9 @@ def comparison (e : Expr) : Bool :=
   e.isAppOfArity ``Eq 3 || e.isAppOfArity ``Ne 3 || e.isAppOfArity ``LT.lt 4 ||
     e.isAppOfArity ``LE.le 4 || e.isAppOfArity ``GT.gt 4 || e.isAppOfArity ``GE.ge 4
 
-/-- `e` binds a variable of type `ℚ` or compares rationals. Each distinct subterm is visited
-once, and the search stops at the first such binder or comparison. -/
+/-- `e` binds a variable of type `ℚ`, by a binder or by `Exists`, or compares rationals. Each
+distinct subterm is visited once, the value of a `let` is not visited, and the search stops at
+the first such binder or comparison. -/
 partial def overRat (e : Expr) : StateRefT (Std.HashSet Expr) MetaM Bool := do
   if (← get).contains e then return false
   modify (·.insert e)
@@ -302,12 +310,11 @@ partial def overRat (e : Expr) : StateRefT (Std.HashSet Expr) MetaM Bool := do
     if ← overRat ty then return true
     overRat b
   | .app f a =>
-    if comparison e && (← isRat (e.getArg! 0)) then return true
+    if (comparison e || e.isAppOfArity ``Exists 2) && (← isRat (e.getArg! 0)) then return true
     if ← overRat f then return true
     overRat a
-  | .letE _ ty v b _ =>
+  | .letE _ ty _ b _ =>
     if ← overRat ty then return true
-    if ← overRat v then return true
     overRat b
   | .mdata _ b | .proj _ _ b => overRat b
   | _ => return false
@@ -335,8 +342,11 @@ def transfer? (hints : Option (Array Expr)) : TacticM (Option (Array Expr)) := w
     if !d.isImplementationDetail && (← isRat d.type) then
       vars := vars.push (mkFVar d.fvarId)
   let reverted ← collectForwardDeps vars (preserveOrder := true)
-  let isLet (x : Expr) : TacticM Bool := x.fvarId!.isLetVar (allowNondep := true)
-  if (target.find? (·.isLet)).isSome || (← (vars ++ reverted).anyM isLet) then
+  let hasLet (e : Expr) : Bool := (e.find? (·.isLet)).isSome
+  let isLet (x : Expr) : TacticM Bool := do
+    if ← x.fvarId!.isLetVar (allowNondep := true) then return true
+    return hasLet (← instantiateMVars (← inferType x))
+  if hasLet target || (← (vars ++ reverted).anyM isLet) then
     throwError "rcf: let-bound terms in ℚ goals are not supported; use `intro` or `simp only []` \
       first"
   checkHints hints reverted
