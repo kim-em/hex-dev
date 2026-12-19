@@ -261,7 +261,7 @@ example : ∀ x : ℝ, ∃ y : ℝ, y * y = x ∨ x < 0 := by rcf (methods := [.
 /--
 error: rcf: no method proved the goal.
   virtual_subst  `y` has degree 5, above the quadratic bound 2
-  cad            certificate export failed: sample field degree (fixed limit) exportDegree = 64 exceeded: a sample's coordinate degrees have product 75
+  cad            certificate export failed: sample field degree (fixed limit) exportDegree = 64 exceeded: a sample's coordinate degrees have product 75 (under Collins' operator, the fallback from Lazard's)
   univariate     not applicable: it needs exactly one quantified real variable, and the goal has 2
   psatz          not applicable: it needs one block of `∀` quantifiers
   nra            not applicable: it needs one block of quantifiers that are all `∀` or all `∃`
@@ -272,7 +272,7 @@ example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by rcf
 
 -- A pinned method's decline at one of its limits names the limit and its value.
 /--
-error: cad: certificate export failed: sample field degree (uninterruptible-evaluation guard) exportDegree = 64 exceeded: a sample's coordinate degrees have product 75
+error: cad: certificate export failed: sample field degree (uninterruptible-evaluation guard) exportDegree = 64 exceeded: a sample's coordinate degrees have product 75 (under Collins' operator, the fallback from Lazard's)
 -/
 #guard_msgs in
 example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by rcf (method := .cad)
