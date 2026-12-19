@@ -160,6 +160,8 @@ contracts and, for mature libraries, supply their proofs.
 
 {include 0 HexManual.Chapters.HexResultant}
 
+{include 0 HexManual.Chapters.HexPolyZGcd}
+
 {include 0 HexManual.Chapters.HexGramSchmidt}
 
 {include 0 HexManual.Chapters.HexLLL}
@@ -236,8 +238,6 @@ here to keep the reference chapters above focused on the released libraries.
 {include 2 HexManual.Chapters.HexIntFactor}
 
 {include 2 HexManual.Chapters.HexCharPoly}
-
-{include 2 HexManual.Chapters.HexPolyZGcd}
 
 {include 2 HexManual.Chapters.HexMvGcd}
 
