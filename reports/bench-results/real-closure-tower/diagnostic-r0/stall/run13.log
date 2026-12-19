@@ -1,0 +1,17 @@
+cpus 121 130 131
+== leverc start 00:50:52 cpu 130
+== capture start 00:50:52 cpu 131
+== sizes start 00:50:52 cpu 121
+== capture exit 124 end 01:00:52
+== sizes exit 124 end 01:00:52
+== micro new start 01:00:52
+== leverc exit 124 end 01:05:52
+== micro new exit 124 end 01:20:52
+== micro old start 01:20:52
+== micro old exit 124 end 01:40:52
+== micro prod start 01:40:52
+== micro prod exit 0 end 01:41:29
+== micro gcd0 start 01:41:29
+== micro gcd0 exit 0 end 01:44:54
+== done
+== exit 0 end 2026-12-17T01:44:54Z

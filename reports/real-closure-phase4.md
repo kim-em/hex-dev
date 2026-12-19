@@ -1016,6 +1016,159 @@ computation, so they do not attribute that growth to individual stages.
 These are finite-family counts: they explain the timings above but do not
 fit an asymptotic model.
 
+## Infinitesimally close roots
+
+After `Context.queryPoly`, a constant query takes its coefficient sign. A
+linear query can be decided from its two finite endpoint signs, even when the
+descriptor interval contains several roots, and with strictly opposite signs
+and root count one the endpoint path can also call `rootSide`. If the endpoint
+path fails and the prepared interval has root count one, one Sturm–Tarski query
+decides the sign. Every other nonconstant query goes to BKR sign determination
+on the descriptor's Thom queries plus the reduced query
+(`HexSignDet/SelectedSigns.lean:192`).
+
+The count-one paths are therefore unavailable when no element of the
+coefficient field lies between the selected root and another root of the
+defining polynomial. Over `ℚ(ε)` with `ε` a positive infinitesimal, a nonzero finite
+element can be written `εᵏ a(ε)/b(ε)` with `k ≥ 0` and `a(0) b(0) ≠ 0`; its
+standard part is `0` for `k > 0` and the rational `a(0)/b(0)` for `k = 0`. Any
+field element between two finite roots that differ by an infinitesimal has
+their common standard part, so two roots that differ
+by an infinitesimal and share an irrational standard part cannot be
+separated, while roots such as `±√ε`, with standard part zero, are separated
+by `0`. `Element.ofPoly` packs the result of every field operation that calls
+it, using the sign both to choose the canonical zero representation and to
+cache the sign of a nonzero value. So the BKR fallback can run for operations
+in such a context and, through their coefficient arithmetic, in every
+extension built over it.
+
+The five-stage tower's first stage is the archived `tower8` polynomial
+`(X² − 2)((X − ε)² − 2)`. Its least root `−√2` shares the descriptor interval
+`(−91/64, −45/32)` with `ε − √2`; the two roots belong to different
+irreducible factors over `ℚ(ε)`. This disables the count-one Sturm path,
+so `r₀` queries that reach that branch fall back to BKR. In the 300 s
+instrumented eager run, the
+timed `r₁` stage, including descriptor selection and context construction,
+took 3.6 s, and the `r₁` counter window logged seven completed `r₀`
+BKR calls totalling 3.5 s. At the final retained snapshot of the 1800 s run,
+completed `r₀` BKR calls during `r₂` totalled 1504.5 s, with a cumulative
+mean of 10.6 s per call. In a separate probe run capped at 300 s, at
+its final retained snapshot, the moments for the query and its square
+dominate re-timed moment-certificate construction
+([attribution](bench-results/real-closure-tower/attribution/README.md)).
+
+Neither of the following changes has an end-to-end timing:
+
+- Reusing descriptor-only BKR work across queries. The probe classified the
+  subtrees without the new query and the moments with zero exponent on it.
+  They are about 6% of re-timed moment construction in the probe's `r₁`
+stage-end dump and about 0.5% in its final `r₂` snapshot (both probe runs
+capped at 300 s).
+- Adjoining by a factor that contains the selected root. The displayed
+  factorization identifies `X² − 2` as the factor containing the selected
+  root; its other root lies outside the descriptor
+  interval, so adjoining by it would enable the count-one path; the
+  performance effect is unmeasured. In general a suitable factor may come
+  from the input or a targeted split. One general route over `ℚ(ε)` clears
+  denominators, takes the primitive part in `X` and uses bivariate integer
+  factorization, which `HexRealClosure` does not consume; from `r₁` on the
+  factorization would be over algebraic extensions of `ℚ(ε)`. Specialization
+  at `ε = 0` merges the two factors into `(X² − 2)²`, so it gives no coprime
+  split to lift.
+
+This is a limitation of the current implementation whenever a selected
+root's descriptor interval must contain another root of the defining
+polynomial. Computing signs only when they are required is an open,
+unmeasured alternative; packing would still need exact zero detection.
+
+The mean BKR time per call increases between the archived `r₁` and `r₂`
+counter windows; the cause of that increase, and the time needed to finish
+`r₂`, remain open.
+
+### Diagnostic with separated `r₀` roots
+
+This diagnostic is not the Phase-4 tower and is outside decision D-D. It
+replaces `r₀` by `(X² − 2)((X − ε)² − 3)`, whose roots `ε − √3`, `−√2`,
+`√2`, `ε + √3` have distinct standard parts, and reuses the driver's
+polynomial formulas for `r₁`–`r₄`, evaluated at the diagnostic's preceding
+roots ([declaration, results and counters](bench-results/real-closure-tower/diagnostic-r0/README.md)).
+One instrumented run per arm on one leased CPU, 1800 s cap each:
+
+- At `r₀` and `r₁` each selected descriptor interval contains one root of
+  its context's defining polynomial, and no completed `Context.signPoly` BKR fallback is
+  logged. Both arms complete `r₁`, with stage durations of 3.90 s clean and
+  0.31 s eager, against archived `r₁` stage durations of 6.86 s and 3.56 s
+  in unpaired runs with different instrumentation;
+  the modified root changes the downstream inputs, so this comparison does
+  not isolate the effect of avoiding BKR.
+  The arms' `r₀` and `r₁` stage payloads are identical.
+- Neither arm logs completion of `r₂`, and neither final snapshot contains a
+  completed Yun timer. Count-one Sturm–Tarski sign queries at `r₀` with
+  two enclosing `signPoly` calls total 1245.6 s over 183 calls in the eager
+  arm and 165.5 s over 94 calls in the clean arm: inclusive totals at each
+  arm's final retained snapshot, cumulative since the `r2-pre` dump, over
+  different observation windows. In the eager arm's final snapshot this is the largest
+  inclusive total among the timed `signPoly` branches.
+- The final retained clean snapshot is about 438 s after the first.
+  In a separate 900 s clean rerun with a stack of open timers, one `r₀`
+  product is still open at the last stack sample, 401 s after it started
+  ([stall](bench-results/real-closure-tower/diagnostic-r0/stall/README.md)).
+  The stack places the product inside an `r₁` interval-sign test.
+  From the source, it is one of that test's `r₀` multiplications. In a separate capture of a product with matching size summaries, both operands are the same stored
+  `r₀` value, of degree 10 in `r₀`'s variable; the clean arm does not
+  reduce stored values. Its `ℚ(ε)` coefficients are reduced, share a
+  denominator of `ε`-degree 30 and reach 119 bits.
+- A scratch replacement for that product clears denominators, multiplies
+  in `ℚ[ε][X]` without polynomial gcds and normalizes each of the 21 output
+  coefficients once. In one clean run with a 900 s cap, the `r₀` and `r₁`
+  stage payloads are unchanged and `r₁` takes 3.42 s, against 3.97 s in a
+  concurrent unpaired run without the replacement. `r₂` still does not
+  complete, and a product with the same operand sizes is again open at the
+  last sample.
+- On the captured operands, neither the production product nor the
+  replacement reports a completed product before its 1200 s command cap (both exit by timeout). In separate measurements, the cleared
+  convolution takes 0.17 s, and the first full output normalization, of a
+  degree-56 numerator against a coprime degree-60 denominator (gcd, exact
+  divisions and monic scaling), takes 168 s. The production product's
+  internal split was not timed. The runs with operand sizes used `DESCGCD=0`,
+  so the size describer ran no gcd inside the timed products.
+
+### Status of the limitation
+
+The Phase-4 tower keeps the limitation above: `r₀`'s selected root shares its
+descriptor interval with a second root, so its `r₀` sign queries that need
+a count-one interval fall back to BKR. The separated-`r₀` diagnostic removes
+that fallback and exposes the `ℚ(ε)` normalization cost instead. #11687
+computes the monic gcd of compiled `RationalFn Rat` arithmetic through the
+modular `ℤ[x]` gcd; on the captured degree-56/degree-60 input above, full
+normalization takes 2 ms instead of 167 s (see also
+[#11634](https://github.com/kim-em/hex-dev/issues/11634#issuecomment-7789367877)).
+In a measurement tree whose tower base is declared as `RationalFn Rat`, with
+a 900 s cap, `r₁` takes 0.56 s, down from 3.37–3.94 s, and the `r₂` product
+stall is gone ([#11687](https://github.com/kim-em/hex-dev/pull/11687)); #11687
+does not name the arm, and the baseline is consistent with the clean arm of
+the separated-`r₀` diagnostic above. Two gaps remain open:
+
+- In that measurement tree `r₂` still does not finish within the cap; the
+  open computation is inside `inversePolynomial`. Separately, a probe of the
+  driver over the generic `ℚ(ε)` base found that neither a heartbeat limit
+  nor cancellation stops it
+  ([#12057](https://github.com/kim-em/hex-dev/issues/12057)).
+- The tower driver starts from `BaseContext.rational` and calls
+  `Context.infinitesimal`, which builds the base through `Chain.infinitesimal`
+  with the generic `RationalFn` field instance. Its field operations therefore
+  do not use the `RationalFn Rat` operations that #11687 routes through the
+  `ℤ[x]` gcd.
+
+Diagnosing the first needs a profile of `inversePolynomial` at `r₂`; making
+the computation interruptible needs polling along the arithmetic call chain
+identified in #12057. Enabling the modular gcd needs the tower base
+operations to use the `RationalFn Rat` instance, for example through a
+specialized constructor, and rerunning both the diagnostic and the Phase-4
+tower would measure its effect. For the Phase-4 tower's shared descriptor
+interval, adjoining by `X² − 2` would enable the count-one path; its
+performance effect is unmeasured.
+
 ## Measurement coverage and remaining work
 
 These deliveries supply specific evidence; the library's Phase 4 readiness
