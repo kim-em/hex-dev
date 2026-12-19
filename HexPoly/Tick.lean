@@ -895,6 +895,30 @@ theorem xgcdSparseM_id [One R] [Add R] [Sub R] [Mul R] [Div R] [SubMulZeroLaw R]
     (p q : DensePoly R) : Id.run (xgcdSparseM (pure ()) p q) = xgcd p q :=
   xgcdAuxSparseM_id p 1 0 q 0 1 _
 
+/-! # Ticked computations carrying their values
+
+A `fooTicked` runs `tick` like `fooM` but returns its result together with a proof that
+it is the pure `foo`, in any monad. A caller that builds a structure with proof fields
+from the result, such as a polynomial known to be square-free, can then use it. -/
+
+/-- The Euclidean gcd loop `gcdAux`, running `tick` before each Euclidean step. Each step
+is one remainder-only division (`modImpl`). -/
+@[expose] def gcdAuxTicked [One R] [Add R] [Sub R] [Mul R] [Div R] (tick : m Unit) :
+    (r₀ r₁ : DensePoly R) → (fuel : Nat) → m {g // g = gcdAux r₀ r₁ fuel}
+  | r₀, _, 0 => pure ⟨r₀, rfl⟩
+  | r₀, r₁, fuel + 1 => do
+      tick
+      if hr : r₁.isZero then
+        pure ⟨r₀, by simp [gcdAux, hr]⟩
+      else
+        let g ← gcdAuxTicked tick r₁ (modImpl r₀ r₁) fuel
+        pure ⟨g.1, by rw [g.2, gcdAux]; simp [hr, modImpl_eq_mod, mod]⟩
+
+/-- `gcd p q`, running `tick` before each Euclidean step. -/
+@[expose] def gcdTicked [One R] [Add R] [Sub R] [Mul R] [Div R] (tick : m Unit)
+    (p q : DensePoly R) : m {g // g = gcd p q} :=
+  gcdAuxTicked tick p q (p.size + q.size + 1)
+
 end DensePoly
 
 end Hex

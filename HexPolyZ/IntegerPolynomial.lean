@@ -821,6 +821,28 @@ theorem squareFreeCoreM_id (f : ZPoly) :
   rw [← primitiveSquareFreeDecompositionM_id]
   rfl
 
+/-- `squareFreeCore f` in a monad, carrying its value: the rational gcd with the
+derivative runs through `DensePoly.gcdTicked`, which ticks before each Euclidean step,
+and `tick` runs once more before the exact division by it. -/
+@[expose]
+def squareFreeCoreTicked (tick : m Unit) (f : ZPoly) : m {p // p = squareFreeCore f} := do
+  let primitive := primitivePart f
+  if h₀ : primitive.isZero then
+    pure ⟨0, by simp [squareFreeCore, primitiveSquareFreeDecomposition, primitive, h₀]⟩
+  else
+    let ratPrimitive := toRatPoly primitive
+    let derivative := DensePoly.derivative ratPrimitive
+    if h₁ : derivative.isZero then
+      pure ⟨normalizePrimitiveSign primitive, by
+        simp [squareFreeCore, primitiveSquareFreeDecomposition, primitive, h₀, ratPrimitive,
+          derivative, h₁]⟩
+    else
+      let repeated ← DensePoly.gcdTicked tick ratPrimitive derivative
+      tick
+      pure ⟨ratPolyPrimitivePart (ratPrimitive / repeated.1), by
+        simp [squareFreeCore, primitiveSquareFreeDecomposition, primitive, h₀, ratPrimitive,
+          derivative, h₁, repeated.2]⟩
+
 end Ticked
 
 /-- Coefficientwise congruence modulo `m` is reflexive. -/
