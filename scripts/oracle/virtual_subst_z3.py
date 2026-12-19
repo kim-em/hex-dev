@@ -8,9 +8,14 @@ coordinate `x`, and Lean's quantifier-free output `psi` of arity n. For `exists`
 the oracle checks `psi <-> exists x, phi` as two unsatisfiable queries:
 `phi and not psi` (quantifier-free, `qfnra`) and `psi and forall x, not phi`
 (quantified: Z3's default solver, then `nlqsat`); dually for `forall`. Each
-solver has a 2 s limit per query; a Z3 `unknown` is reported, not a
-disagreement. A declined record must name the
-expected reason; only `cubic-declined` is expected to decline.
+solver runs under a deterministic resource limit (`RLIMIT`), with a wall-clock
+guard (`WALL_MS`) against a stalled search. A record whose outcome Z3 leaves
+unsettled fails the run unless it is in `UNDECIDED`, the `elim` records Z3 does
+not decide within the limit (#12201); those are not solved unless `--undecided`
+is given, which fails if any of them now decides. A certificate shown
+inequivalent by one query is settled whatever the other query returns. A declined
+record must name the expected reason; only `cubic-declined` is expected to
+decline.
 
 A `decide` record holds a closed prefix and matrix with Lean's verdict
 (`true` or `false`; every decision fixture is expected to decide). Z3 decides the sentence, or
@@ -62,7 +67,17 @@ REQUIRED = {
     "cert-guarded-forged", "refute-am-gm", "refute-elim-produced", "refute-branch-unfinished",
 }
 DECLINED = {"cubic-declined": "Hex.VirtualSubst.Reason.degreeExceeded 1 3 2"}
-TIMEOUT_MS = 2000
+# Z3 resource units per solver call, each in a fresh context. The largest query
+# a decided record needs takes 9.0M (random-4, 2.8 s); the wall-clock guard only
+# stops a search that the resource count does not bound.
+RLIMIT = 50_000_000
+WALL_MS = 60_000
+# Records whose equivalence Z3 does not decide within RLIMIT (#12201).
+UNDECIDED = {
+    "random-6", "random-7", "random-10", "random-11", "random-12", "random-14",
+    "random-23", "random-25", "random-26", "random-28", "random-29", "random-31",
+    "random-32",
+}
 
 
 def require(condition, message):
@@ -105,13 +120,17 @@ def formula(z3, body, xs):
 
 
 def solve(z3, constraint, quantified):
-    """Z3's verdict; a quantified query tries the default solver, then `nlqsat`."""
-    solvers = [z3.Solver, lambda: z3.Tactic("nlqsat").solver()] if quantified else \
-        [lambda: z3.SolverFor("QF_NRA")]
+    """Z3's verdict; a quantified query tries the default solver, then `nlqsat`.
+    Each solver call gets a fresh context, so its verdict and resource use do not
+    depend on the queries before it."""
+    solvers = [lambda c: z3.Solver(ctx=c), lambda c: z3.Tactic("nlqsat", ctx=c).solver()] \
+        if quantified else [lambda c: z3.SolverFor("QF_NRA", ctx=c)]
     for make in solvers:
-        s = make()
-        s.set("timeout", TIMEOUT_MS)
-        s.add(constraint)
+        ctx = z3.Context()
+        s = make(ctx)
+        s.set("rlimit", RLIMIT)
+        s.set("timeout", WALL_MS)
+        s.add(constraint.translate(ctx))
         verdict = str(s.check())
         if verdict != "unknown":
             return verdict
@@ -224,8 +243,9 @@ def check_decide(z3, record):
     for x, q in reversed(list(zip(xs, qs))):
         sentence = z3.Exists([x], sentence) if q == "exists" else z3.ForAll([x], sentence)
     expected = solve(z3, sentence, True)
-    if expected == "unknown" and solve(z3, z3.Not(sentence), True) == "sat":
-        expected = "unsat"
+    if expected == "unknown":
+        expected = {"sat": "unsat", "unsat": "sat"}.get(
+            solve(z3, z3.Not(sentence), True), "unknown")
     verdict = record["verdict"]
     require(verdict in (True, False), f"no closed verdict ({verdict})")
     if expected != "unknown":
@@ -240,6 +260,8 @@ def main():
     parser.add_argument("--profile", default="ci")
     parser.add_argument("--seed", type=int, default=20261211)
     parser.add_argument("--failure-dir", type=Path, default=ROOT / "conformance-failures")
+    parser.add_argument("--undecided", action="store_true",
+                        help="also solve the UNDECIDED records, failing if one decides")
     args = parser.parse_args()
     try:
         import z3
@@ -254,7 +276,7 @@ def main():
         return 1
     source = args.source or (DEFAULT if args.check else None)
     stream = Path(source).open() if source else sys.stdin
-    seen, failures, counts, undecided = set(), 0, {}, []
+    seen, failures, counts, undecided, skipped = set(), 0, {}, [], []
     try:
         for line in stream:
             record = json.loads(line)
@@ -264,6 +286,15 @@ def main():
                         record.get("version") == 1, "foreign schema")
                 require(isinstance(case, str) and case not in seen, "duplicate or missing case")
                 seen.add(case)
+                if case in UNDECIDED:
+                    require(record.get("kind") == "elim" and record.get("output") is not None,
+                            "an UNDECIDED case must be an elim record with an output")
+                    if not args.undecided:
+                        # Validate the record and build its queries; only solving is skipped.
+                        require(case not in DECLINED, "expected a decline")
+                        elim_queries(z3, record, record["output"])
+                        skipped.append(case)
+                        continue
                 kind = record["kind"]
                 if kind == "elim":
                     result = check_elim(z3, record)
@@ -277,6 +308,9 @@ def main():
                 counts[result] = counts.get(result, 0) + 1
                 if "unknown" in result:
                     undecided.append(case)
+                    require(case in UNDECIDED, f"Z3 did not decide ({result})")
+                else:
+                    require(case not in UNDECIDED, "listed as undecided, but Z3 decides it")
             except (OracleMismatch, KeyError, TypeError, ValueError, ArithmeticError) as exc:
                 failures += 1
                 write_failure(args.failure_dir, library=LIBRARY, profile=args.profile,
@@ -285,6 +319,10 @@ def main():
                               oracle_output=None, oracle_name="Z3",
                               oracle_version=VERSION, diff=str(exc))
                 print(f"FAIL {case}: {exc}", file=sys.stderr)
+        stale = UNDECIDED - seen
+        if stale:
+            failures += 1
+            print(f"FAIL listed undecided cases not emitted: {sorted(stale)}", file=sys.stderr)
         missing = REQUIRED - seen
         if missing:
             failures += 1
@@ -296,6 +334,8 @@ def main():
     print(f"{LIBRARY}: {len(seen)} cases, {failures} failures ({VERSION}; {summary})")
     if undecided:
         print(f"{LIBRARY}: not decided by Z3: {', '.join(undecided)}")
+    if skipped:
+        print(f"{LIBRARY}: not checked (UNDECIDED, #12201): {', '.join(skipped)}")
     return int(failures != 0)
 
 

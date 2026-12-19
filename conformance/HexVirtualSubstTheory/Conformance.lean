@@ -14,7 +14,9 @@ The contract of `HexVirtualSubst/SPEC/hex-virtual-subst.md`, sections
 a kernel-checked proof; every refusal is pinned by `#guard_msgs`.
 
 **Oracle:** none. Expected outcomes are committed; the exact eliminator these
-proofs replay is cross-checked against Z3 by `HexVirtualSubst.Conformance`.
+proofs replay is cross-checked against Z3 on the fixtures emitted by
+`conformance/HexVirtualSubst/EmitFixtures.lean`, which
+`scripts/oracle/virtual_subst_z3.py` checks.
 
 **Mode:** `always`.
 

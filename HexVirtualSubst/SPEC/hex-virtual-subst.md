@@ -145,11 +145,14 @@ merged in balanced rounds. A power `b^j` of a unit `b = ±1` is formed without
 `Nat.pow`, which the kernel declines at a large exponent. A pivot is tried only when a capped estimate of its
 expansion work fits what remains of `maxTerms`. For a term of degree `k` in
 `x`, the estimate charges `tc^k` (where `tc` is the term count of `c`, at least
-one), times the `2 log k + 1` products of the squaring, times the machine
-words of the coefficients: those of `b` for each of the `e - k` powers of `b`,
-and those of `tc` times the largest coefficient of `c` for each of the `k`
-powers of `c`, where `e` is the atom's scaling exponent. The arithmetic
-saturates, so no large power is formed. The work of every pivot tried is
+one), times the `2 * bitLen k + 1` products of the squaring (`bitLen 0 = 0`),
+times `1 + g_b * (e - k) + g_c * k` coefficient words: `g_b` for each of the
+`e - k` powers of `b` and `g_c` for each of the `k` powers of `c`, where `e` is
+the atom's scaling exponent, `g_b` is the number of 64-bit words of `|b|` and
+`g_c` that of `tc` times the largest absolute coefficient of `c`, each zero when
+that value is at most one. The estimate sums these over every term of every
+atom occurrence, and the arithmetic saturates at one more than the cap, so no
+large power is formed. The work of every pivot tried is
 deducted from one shared allowance, and a pivot whose output fails the node or
 term check falls through to the next. For `∀ x`, eliminated as `¬ ∃ x, ¬ φ`,
 that check applies after the outer negation. Without a pivot that fits, the quadratic
@@ -891,8 +894,12 @@ include seed and tool versions. `core` covers every comparison at all three
 point kinds, linear/constant degenerations, both signs of denominators,
 `D<0`, `D=0`, `D>0`, coincident roots, identically zero polynomials, vacuous
 binders, alternation, and the four acceptance examples. Include negative
-certificates: omitted linear branch, missing guard, wrong radical identity,
-reversed inequality, strengthened disjunct, and changed input digest/data.
+certificates: omitted linear branch, missing guard, forged scaling or guard
+identity in a rewrite trace, reversed inequality, strengthened disjunct, and
+a stale input: a proposal checked against a changed input formula. A
+proposal carries only an output and a trace, so it has no input digest or
+radical identity to forge: the checker regenerates roots and radical values
+from the input it is given by running the elimination.
 
 The independent oracles are Redlog in open-source REDUCE and AFP's exported
 SML code. Use `load_package redlog; rlset ofsf;` followed by `rlqe` on closed
@@ -926,8 +933,10 @@ package for the CI image, so the `ci` oracle that always runs is pinned Z3
 tail and skip when not installed. For an exact `∃` fixture it checks
 `φ ∧ ¬ψ` unsatisfiable (quantifier-free) and `ψ ∧ ∀x ¬φ` unsatisfiable
 (quantified), dually for `∀`, and it decides closed sentences or their
-negations. A Z3 `unknown` is recorded, never treated as agreement or
-disagreement. Redlog and the Isabelle export remain the `local` comparators.
+negations. Each query runs under a deterministic resource limit. A Z3
+`unknown` fails the run unless the record is on the script's list of records Z3
+does not decide within that limit (#12201); listed records are not checked in
+CI. Redlog and the Isabelle export remain the `local` comparators.
 
 Under [testing](../../SPEC/testing.md), Redlog and the Isabelle export are
 `if_available` in `ci`, so they SKIP in CI even under `HEX_REQUIRE_ORACLES=1`,
