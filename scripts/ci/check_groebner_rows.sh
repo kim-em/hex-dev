@@ -128,10 +128,11 @@ fi
   -L"$lean_prefix/lib/lean" -lleanshared -Wl,-rpath,"$lean_prefix/lib/lean"
 "$row_probe_dir/certificate"
 # Interreduction lead scan against an independent model, in native and
-# bytewise byte order, linked to the Lean runtime.
-for variant in native portable; do
+# bytewise byte order and without AVX-512, linked to the Lean runtime.
+for variant in native portable scalar; do
   leads_flags=("${certificate_flags[@]}")
   if [ "$variant" = portable ]; then leads_flags+=(-U__BYTE_ORDER__); fi
+  if [ "$variant" = scalar ]; then leads_flags+=(-DHEX_GROEBNER_NO_AVX512); fi
   "$row_probe_cc" "${leads_flags[@]}" HexGroebner/ffi/leads_selftest.c -o "$row_probe_dir/leads-$variant" \
     -L"$lean_prefix/lib/lean" -lleanshared -Wl,-rpath,"$lean_prefix/lib/lean"
   ASAN_OPTIONS=detect_leaks=0 "$row_probe_dir/leads-$variant"
