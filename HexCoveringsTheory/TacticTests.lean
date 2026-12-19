@@ -263,3 +263,20 @@ at most `printBits`, and approximately beyond. -/
   "≈ 2^5736 (approximately; the exact value is too large to print)"
 #guard Hex.Coverings.Tactic.rational (1 / (2 : Rat) ^ 40000) =
   "≈ 2^-40000 (approximately; the exact value is too large to print)"
+
+-- The real-root isolation of the covering search's lifting (`ZPoly.realAlgebraicRootsM`,
+-- through hex-roots' ticked isolation driver) ticks inside a single polynomial's isolation:
+-- on `x⁹³⁰ + 1`, whose pure isolation runs for minutes, it stops at the heartbeat limit.
+/--
+error: (deterministic) timeout at `nra`, maximum number of heartbeats (100000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs in
+set_option maxHeartbeats 100000 in
+run_meta do
+  let p : Hex.ZPoly := Hex.DensePoly.ofCoeffs (#[1] ++ Array.replicate 929 0 ++ #[1])
+  let tick ← Hex.RealFormula.Reify.tickEIO "nra"
+  let _ ← (Hex.ZPoly.realAlgebraicRootsM tick p : EIO Lean.Exception _)
