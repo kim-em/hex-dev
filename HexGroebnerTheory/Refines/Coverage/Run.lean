@@ -406,14 +406,13 @@ theorem install_gm {context : Context} {limits : Limits} {Q Q' : PairQueue}
     -- group pass
     obtain ⟨_, s₅, hsp₅, h⟩ := bind_ok.1 h
     have hw₅ := (spend_workOnly hsp₅).1
-    obtain ⟨q₂, s₆, hgrp, h⟩ := bind_ok.1 h
+    obtain ⟨fr, s₆, hgrp, h⟩ := bind_ok.1 h
     simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.div_one,
       Nat.sub_zero, Nat.add_sub_cancel] at hgrp
-    have igrp := forIn_inv (fun pref (qu : PairQueue) t => qu.resolved = q₁.resolved ∧
-        (WF Q.heap → WF qu.heap) ∧ (Ordered Q.heap → Ordered qu.heap) ∧
+    have igrp := forIn_inv (fun pref (fr : PairHeap) t => WF fr ∧ Ordered fr ∧
         Combines limits s.table t.table ∧ t.support = s.support ∧
         ∃ pushed : List QueuedPair,
-          toMultiset qu.heap = toMultiset Q.heap + (pushed : Multiset QueuedPair) ∧
+          toMultiset fr = (pushed : Multiset QueuedPair) ∧
           (∀ x ∈ pushed, ∃ g < pref.length,
             ¬ ((Packed.read .u32 plan.groups (3 * g + 2)).toNat / 2 % 2 == 1) = true ∧
             x.left = (considered Q new)[(Packed.read .u32 plan.groups (3 * g)).toNat]! ∧
@@ -423,7 +422,7 @@ theorem install_gm {context : Context} {limits : Limits} {Q Q' : PairQueue}
             ∃ x ∈ pushed, x.left = (considered Q new)[(Packed.read .u32 plan.groups (3 * g)).toNat]! ∧
               x.right = new)) ?_ ?_ hgrp
     rotate_left
-    · rintro pref x suff hxs qu t res t' ⟨hres, hwf, hord, hcomb, hsup, pushed, hheap, hpu, hcov⟩ hb
+    · rintro pref x suff hxs fr t res t' ⟨hwf, hord, hcomb, hsup, pushed, hheap, hpu, hcov⟩ hb
       obtain ⟨rfl, -⟩ := Run.range_split hxs
       simp only [Nat.zero_add] at hb ⊢
       obtain ⟨_, t₁, hse, hb⟩ := bind_ok.1 hb
@@ -433,7 +432,7 @@ theorem install_gm {context : Context} {limits : Limits} {Q Q' : PairQueue}
       · rename_i hdomg
         simp only [bind_ok, modify_ok, pure_ok] at hb
         obtain ⟨_, _, rfl, rfl, rfl⟩ := hb
-        refine ⟨hres, hwf, hord, by simp only; rw [hw₁.table]; exact hcomb,
+        refine ⟨hwf, hord, by simp only; rw [hw₁.table]; exact hcomb,
           by simp only; rw [hw₁.support]; exact hsup, pushed, hheap, ?_, ?_⟩
         · intro y hy
           obtain ⟨g, hg, h2, h3, h4⟩ := hpu y hy
@@ -445,17 +444,18 @@ theorem install_gm {context : Context} {limits : Limits} {Q Q' : PairQueue}
             subst this; exact absurd hdomg h2
       · rename_i hdomg
         simp only [bind_ok, pure_ok] at hb
-        obtain ⟨q', t₃, hpush, rfl, rfl⟩ := hb
-        obtain ⟨y, hyl, hyr, hpush⟩ : ∃ y : QueuedPair,
-            y.left = (considered Q new)[(Packed.read .u32 plan.groups (3 * pref.length)).toNat]! ∧
-            y.right = new ∧ (push limits qu y).run.run t₁ = (.ok q', t₃) :=
-          ⟨_, rfl, rfl, hpush⟩
-        obtain ⟨hpm, hpo, hpw⟩ := push_heap hpush
-        obtain ⟨hq', hw₃, -⟩ := push_ok hpush
-        refine ⟨by rw [hq']; exact hres, fun w => hpw (hwf w), fun o => hpo (hord o),
+        obtain ⟨_, t₃, hsp, rfl, rfl⟩ := hb
+        have hw₃ := (spend_workOnly hsp).1
+        generalize hy : (⟨_, new, _, _⟩ : QueuedPair) = y
+        have hyl : y.left =
+            (considered Q new)[(Packed.read .u32 plan.groups (3 * pref.length)).toNat]! := by
+          rw [← hy]
+        have hyr : y.right = new := by rw [← hy]
+        refine ⟨hwf.meld (wf_single y), hord.meld (ordered_single y),
           by rw [hw₃.table, hw₁.table]; exact hcomb,
           by rw [hw₃.support, hw₁.support]; exact hsup, y :: pushed, ?_, ?_, ?_⟩
-        · rw [hpm, hheap, ← Multiset.cons_coe, Multiset.add_cons]
+        · rw [toMultiset_meld, hheap, ← Multiset.cons_coe, add_comm]
+          simp [toMultiset]
         · intro z hz
           rcases List.mem_cons.1 hz with rfl | hz
           · exact ⟨pref.length, by omega, hdomg, hyl, hyr⟩
@@ -468,11 +468,16 @@ theorem install_gm {context : Context} {limits : Limits} {Q Q' : PairQueue}
           · have : g = pref.length := by omega
             subst this
             exact ⟨y, List.mem_cons_self, hyl, hyr⟩
-    · refine ⟨rfl, by rw [hq₁h]; exact id, by rw [hq₁h]; exact id, ?_, ?_, [], by simp [hq₁h],
-        by simp, by simp⟩
+    · refine ⟨trivial, trivial, ?_, ?_, [], by simp, by simp, by simp⟩
       · rw [hw₅.table, hs₄t, hct, htab]; exact .refl _
       · rw [hw₅.support, hs₄s, hcsu, hs₁'.support]
-    obtain ⟨hq₂r, hq₂w, hq₂o, hs₆t, hs₆s, pushed, hq₂h, hpu, hcov⟩ := igrp
+    obtain ⟨hfw, hfo, hs₆t, hs₆s, pushed, hfh, hpu, hcov⟩ := igrp
+    have hq₂w : WF Q.heap → WF (q₁.heap.meld fr) := fun w => by rw [hq₁h]; exact w.meld hfw
+    have hq₂o : Ordered Q.heap → Ordered (q₁.heap.meld fr) := fun o => by
+      rw [hq₁h]; exact o.meld hfo
+    have hq₂h : toMultiset (q₁.heap.meld fr) =
+        toMultiset Q.heap + (pushed : Multiset QueuedPair) := by
+      rw [toMultiset_meld, hq₁h, hfh]
     have hag' : Install.Agrees (orderLess context.order) (input s.table basis Q new).arity
         (context.order.cmp (input s.table basis Q new).arity) := by
       rw [← htab]; exact hag
@@ -555,7 +560,7 @@ theorem install_gm {context : Context} {limits : Limits} {Q Q' : PairQueue}
         (input s.table basis Q new).rep (orderLess context.order) j < (considered Q new).size := by
       intro j hj
       rw [← hsz]; exact ((input s.table basis Q new).rep_spec (orderLess context.order) hj).1
-    have hcommon : ∀ Q'' : PairQueue, Q''.heap = q₂.heap → Q''.resolved = q₂.resolved →
+    have hcommon : ∀ Q'' : PairQueue, Q''.heap = q₁.heap.meld fr → Q''.resolved = q₁.resolved →
         Q''.frontier = new + 1 →
         Q''.active.toList = (if (List.range (considered Q new).size).any
           (input s.table basis Q new).divisor then (considered Q new).toList
@@ -567,7 +572,7 @@ theorem install_gm {context : Context} {limits : Limits} {Q Q' : PairQueue}
       intro Q'' hh hres hfr hact hlds
       refine ⟨hfr, hv, hact, hlds, ?_, ?_, by rw [hh]; exact hq₂w, by rw [hh]; exact hq₂o,
         by rw [hs₈.table]; exact hs₆t, by rw [hs₈.support]; exact hs₆s⟩
-      · intro k; rw [hres, hq₂r]; exact hq₁r k
+      · intro k; rw [hres]; exact hq₁r k
       · refine ⟨pushed, by rw [hh]; exact hq₂h, ?_, ?_⟩
         · intro x hx
           obtain ⟨g, hg, h2, h3, h4⟩ := hpu x hx

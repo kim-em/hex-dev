@@ -328,7 +328,8 @@ then the transient LCM and its grouping probe) and the pair allowance, with the
 retirement charge at the first retiring position; then one charge for the
 product row, of its length plus a logarithmic set charge; the sort reservation;
 and, per distinct non-product LCM in increasing order, its divisor tests
-followed by any queued pair's insertion. -/
+followed by any queued pair's insertion charge. The queued pairs form a
+fresh heap, melded into the queue once at the end. -/
 def install (context : Context) (limits : Limits) (queue : PairQueue)
     (basis : Array BasisElement) (new : Nat) : Computation PairQueue := do
   if !limits.gebauerMoller then return ← installBuchberger context limits queue basis new
@@ -371,6 +372,7 @@ def install (context : Context) (limits : Limits) (queue : PairQueue)
   queue ← resolveRow limits queue new plan
   let groups := plan.groups.size / 12
   spend limits (groups * (groups.log2 + 1) * (context.variables + 1))
+  let mut fresh : PairHeap := .empty
   for g in [:groups] do
     let position := (Packed.read .u32 plan.groups (3*g)).toNat
     let tested := (Packed.read .u32 plan.groups (3*g+1)).toNat
@@ -388,7 +390,9 @@ def install (context : Context) (limits : Limits) (queue : PairQueue)
     let priority := match limits.scheduling with
       | .degree => degree
       | .sugar => sugar
-    queue ← queue.push limits ⟨i, new, sugar, priority⟩
+    spend limits ((queue.heap.size + fresh.size).log2 + 2)
+    fresh := fresh.meld (.node 1 1 ⟨i, new, sugar, priority⟩ .empty .empty)
+  queue := { queue with heap := queue.heap.meld fresh }
   -- A new element whose leading monomial an eligible one divides stays out of
   -- eligibility and retires nothing; otherwise it retires those it divides.
   let redundant := plan.redundant < n
