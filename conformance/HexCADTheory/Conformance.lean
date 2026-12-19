@@ -347,18 +347,18 @@ example (a b : ℝ) : (∃ x : ℝ, x ^ 2 + a * x + b = 0) ↔ a ^ 2 - 4 * b ≥
 end FirstOrder
 
 /-! The compiled elimination checks heartbeats and cancellation between projection steps and
-lifted cells, so with a small budget this goal, which takes minutes to decide, reports the
-timeout at `cad`. -/
+lifted cells. This goal decides in about 1.3 s, and its search alone costs about 9000
+heartbeats, so with a budget of 2000 the search stops and reports the timeout at `cad`. -/
 
 /--
-error: (deterministic) timeout at `cad`, maximum number of heartbeats (10000) has been reached
+error: (deterministic) timeout at `cad`, maximum number of heartbeats (2000) has been reached
 
 Note: Use `set_option maxHeartbeats <num>` to set the limit.
 
 Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
 -/
 #guard_msgs in
-set_option maxHeartbeats 10000 in
+set_option maxHeartbeats 2000 in
 example : ∀ x y z : ℝ, x ^ 2 + y ^ 2 + z ^ 2 = 1 → x * y * z ≤ 1 := by cad
 
 /-! `cad` derives no limit from `maxHeartbeats`; `0` means no heartbeat limit, and `cad` still
