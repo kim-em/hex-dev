@@ -442,7 +442,7 @@ example : ∀ x : ℝ, x ^ 2 + a > 0 := by
 example : ∀ a x : ℝ, a * x ^ 2 + 1 > 0 := by
   rcf
 
-/-- error: rcf: nested quantifiers are unsupported -/
+/-- error: rcf: the univariate method reads one quantifier at the head; the body has another -/
 #guard_msgs in
 example : ∀ x : ℝ, ∃ y : ℝ, x = y := by
   rcf

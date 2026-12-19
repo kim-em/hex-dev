@@ -418,7 +418,9 @@ def proveForall (goal : MVarId) (budget : Budget := {}) : MetaM Unit := do
       -- `isProp` first: unifying a hypothesis such as `a ^ 2025 < 1` with `ℝ` unfolds it.
       if ← isProp ty then continue
       unless ← isDefEq ty q(ℝ) do
-        throwError "nra: binder {Expr.fvar x} is neither real nor a hypothesis"
+        if (← x.getDecl).isLet then
+          throwError "nra: the local definition {Expr.fvar x} is neither real nor a hypothesis"
+        throwError "nra: only quantifiers over ℝ are supported (found {ty} for {Expr.fvar x})"
     let params ← localReals
     let (used, dropped) ← Reify.contextHyps params (skip := fvars)
     let mut hyps := used
@@ -466,7 +468,7 @@ model of the body found within `budget`. No hypothesis is used, so the absence o
 refutes the goal only when the local context has no hypothesis. -/
 def proveModel (goal : MVarId) (body : Expr) (xs : Array Expr) (budget : Budget := {}) :
     MetaM Unit := do
-  if xs.isEmpty then throwError "nra: the goal is neither universal nor existential over ℝ"
+  if xs.isEmpty then throwError "nra: the goal has no existential quantifier over ℝ"
   let { qf, proof := h, value := φ, .. } ← reifyQF body xs #[]
   let n := xs.size
   match ← (solveEIO (← Reify.tickEIO "nra") φ budget : EIO Exception _) with
@@ -500,7 +502,7 @@ partial def proveExists (goal : MVarId) (t : Expr) (xs : Array Expr := #[])
       -- `Exists (LT.lt 0)`, whose body is the application to the new local.
       let name := match p with | .lam x _ _ _ => x | _ => `x
       withLocalDeclD name ty fun v ↦ proveExists goal (p.beta #[v]) (xs.push v) budget
-    else proveModel goal t xs budget
+    else throwError "nra: only quantifiers over ℝ are supported (found {ty})"
   | none => proveModel goal t xs budget
 
 /-- Close `goal`, a quantifier-free polynomial goal over `ℝ` under universal or existential real
