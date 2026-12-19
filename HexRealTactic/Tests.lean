@@ -1620,4 +1620,16 @@ example (v1 t1 t2 : ℝ) (hmul : |t1 * v1 - t2| * t1 * √5 < 1) (hposR : 0 < t1
     |t1 * v1 - t2| * (√5 * t1 ^ 2) < 1 * t1 := by
   rcf (methods := [.psatz])
 
+/-- The same goal as stated in Mathlib, with a hypothesis `h` whose purified variables, the two
+quotients, are not in the target (#12188). Their constraints exhaust the first `psatz` search;
+the retry without `h` and those constraints finds the product. -/
+example (v1 t1 t2 : ℝ) (hmul : |t1 * v1 - t2| * t1 * √5 < 1) (hposR : 0 < t1)
+    (_h : v1 - t2 / t1 = (t1 * v1 - t2) / t1) :
+    |t1 * v1 - t2| * (√5 * t1 ^ 2) < 1 * t1 := by
+  rcf (methods := [.psatz])
+
+/-- A hypothesis that shares a purified variable with the target is kept. -/
+example (x : ℝ) (hx : 0 < x) (h : 2 ≤ √x) : 4 ≤ √x * √x := by
+  rcf (methods := [.psatz])
+
 end Hex.RealTactic.Tests
