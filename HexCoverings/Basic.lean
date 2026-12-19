@@ -169,6 +169,33 @@ def denseDecline? (limit : Nat) (remedy : String) (φ : RealFormula.QF n) : Opti
   if r ≤ limit then none
   else some s!"{denseName} exceeded: limit {limit}, requested {r}; {remedy}"
 
+/-- The size the projection guard measures for `p`: the maximum over its terms and coordinates
+of the exponent plus one, the largest dense coefficient array that `Poly.coeffsIn` allocates for
+`p` in a coordinate it depends on. By the guard's convention a constant measures `0` (as in
+`denseSize` of the input), though `coeffsIn` allocates one slot for it. -/
+def Poly.denseSize (p : Poly n) : Nat :=
+  p.termsList.foldl (fun acc t =>
+    t.1.toArray.foldl (fun acc e => if e == 0 then acc else max acc (e + 1)) acc) 0
+
+/-- The name of the guard on the `Poly.denseSize` of projection outputs. A projection can
+raise degrees far above its input's (`Res_x(x - z^a, y - x^b) = ±(y - z^(ab))`) while its
+sparse arithmetic stays cheap; the guard declines before such an output is factored, viewed
+densely or lifted over. `denseName` bounds the input, this guard the projections that the
+search and the decomposition compute and that certificate export recomputes. -/
+def projectionName : String := "projection coefficients (uninterruptible-evaluation guard)"
+
+/-- The default limit of the projection guard: `Hex.Reflect.denseLimit` at Lean's default
+`maxHeartbeats`. The `nra` and `cad` tactics replace it with `denseLimit` of the current
+`maxHeartbeats`. -/
+def projectionLimit : Nat := 200000000
+
+/-- The decline when a polynomial of `ps` has `Poly.denseSize` above `limit`, or `none`;
+`remedy` says how to raise the limit. -/
+def projectionDecline? (limit : Nat) (remedy : String) (ps : List (Poly n)) : Option String :=
+  let r := ps.foldl (fun acc p => max acc (Poly.denseSize p)) 0
+  if r ≤ limit then none
+  else some s!"{projectionName} exceeded: limit {limit}, requested {r}; {remedy}"
+
 /-- `List.flatMapM` in `Id` is `List.flatMap`. -/
 theorem idRun_flatMapM {α β : Type} (f : α → Id (List β)) (l : List α) :
     Id.run (l.flatMapM f) = l.flatMap (fun a => Id.run (f a)) := by

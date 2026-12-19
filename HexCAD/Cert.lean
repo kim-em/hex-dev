@@ -587,6 +587,9 @@ def exportCoverM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : 
       | .mcCallum => Cert.need (← (mcProjectionM tick k famK rc : m _)) refused
       | .lazard => Cert.need (← (lzProjectionM tick k famK rc : m _)) refused
       | .collins => if k = 0 then pure [] else (projectionM tick k famK : m _)
+    if let some e :=
+        Coverings.Cert.projectionDeclineK? budget.projectionSize budget.projectionRemedy N qs then
+      throw e
     let proj ← qs.mapM fun q => do
       tick
       Hex.Coverings.Cert.needM (prodOfM tick path k q)
@@ -661,10 +664,14 @@ partial def Cover.canonical (k : Nat) : Cover → Bool
 /-- Eliminate the quantifiers of `φ` and export a certificate for the answer, under the
 operator of `opts`. Every exported certificate is checked natively (`checkQEM`), Collins' ones
 included. A McCallum or Lazard run whose certificate fails to export or to check is rerun with
-Collins' operator; operator refusals are retried under Collins' inside the run (`qeRunM`). -/
+Collins' operator; operator refusals are retried under Collins' inside the run (`qeRunM`). The
+export checks the projection members it recomputes against `opts.projectionSize`, as the run
+does. -/
 def certify {n : Nat} (φ : Prenex n) (opts : Options := {})
     (budget : Coverings.Budget := {}) : Except String (Result n × Statement × QECert) := do
   let v := φ.toView
+  let budget := { budget with
+    projectionSize := opts.projectionSize, projectionRemedy := opts.projectionRemedy }
   -- The operator of the run, and its certificate or the reason it failed to export or check.
   let attempt (opts : Options) :
       Except String (Operator × Except String (Result n × Statement × QECert)) := do
@@ -711,11 +718,14 @@ that answer differs from `ψ` at the cell's sample; otherwise the export failure
 that certificate is the outcome. A McCallum or Lazard run whose certificate fails to export or
 to check is rerun with Collins' operator; the run returned is the one the outcome is about. An
 elimination error is not retried: `qeRunM` has already fallen back to Collins' operator
-wherever another operator does not apply. -/
+wherever another operator does not apply. The export checks the projection members it
+recomputes against `opts.projectionSize`, as the run does (`projectionDeclineK?`). -/
 def proveM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit) {n : Nat} (φ : Prenex n) (ψ : QF n)
     (opts : Options := {}) (budget : Coverings.Budget := {}) :
     ExceptT String m (Run n × Outcome) := do
   let v := φ.toView
+  let budget := { budget with
+    projectionSize := opts.projectionSize, projectionRemedy := opts.projectionRemedy }
   let attempt (opts : Options) : ExceptT String m (Run n × Outcome) := do
     let run ← qeRunM tick n v.prefix.toArray v.matrix (certOptions opts)
     let S : Statement :=

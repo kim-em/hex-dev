@@ -116,7 +116,7 @@ def prepLines (n : Nat) : List (RealFormula.Poly 2) := Id.run do
 
 /-- The projection set of `n` lines, built outside the timed region. -/
 def prepLineProjection (n : Nat) : Projection 2 :=
-  (Projection.build (prepLines n)).getD default
+  (Projection.build (prepLines n)).toOption.getD default
 
 instance : Hashable (Projection 2) where
   hash P := hash P.levels.toList
@@ -219,12 +219,12 @@ def sizes (name : String) (opName : String) (projOnly : Bool) : IO UInt32 := do
   let t0 ← IO.monoNanosNow
   if projOnly then
     match Projection.build c.formula.toView.matrix.polys 0 op with
-    | some P =>
+    | .ok P =>
       IO.println s!"{c.name} op={opName} proj-ms={((← IO.monoNanosNow) - t0) / 1000000} \
         projection={P.sizes} \
         roots-degree-bits={(List.range P.levels.size).map fun k => operands k (P.level k)}"
       return 0
-    | none => IO.println s!"{c.name} op={opName} projection refused"; return 1
+    | .error e => IO.println s!"{c.name} op={opName} projection refused: {e}"; return 1
   match qe c.formula { operator := op } with
   | .ok r =>
     let t1 ← IO.monoNanosNow

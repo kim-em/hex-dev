@@ -280,6 +280,12 @@ level's family with its roots `roots[i]`, for every bound `i` of the level's cel
 def pathRequests (path : List (LevelInfo n)) : List (Request n) :=
   (path.zipIdx 1).flatMap fun (l, j) => boundRequests j l.cell l.family l.roots
 
+/-- `projectionDecline?` on the kernel lists `qs` read in `n` variables: the check an export
+makes on the projection members it recomputes, before `prodOfM` factors them. -/
+def projectionDeclineK? (limit : Nat) (remedy : String) (n : Nat) (qs : List KPoly) :
+    Option String :=
+  projectionDecline? limit remedy (qs.map fun q => (MvPoly.Kernel.denote (pad n q) : Poly n))
+
 /-- `c · q = d · ∏ fᵢ^{eᵢ}` over the path, for `q` in `v` variables, running `tick`
 through the factorization of `q`. -/
 def prodOfM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (path : List (LevelInfo n)) (v : Nat)
@@ -335,7 +341,8 @@ def chainIn (es : Array RAN) (i : Nat) : Coverings.Cell → Bool
         | none, _ => true | some _, none => false | some h, some x => decide (x ≤ h))
 
 /-- Export a covering over the prefix `s`, running `tick` before each sample
-point, projection member, cell and atom. -/
+point, projection member, cell and atom. A projection member past `budget.projectionSize`
+(`projectionDeclineK?`) fails the export before it is factored. -/
 def exportCoverM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (atoms : List (Poly n))
     (budget : Budget) :
     Nat → Array RAN → List (LevelInfo n) → List (Tree n) → OptionT m Cover
@@ -370,10 +377,13 @@ def exportCoverM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (a
       tick
       return { aliases := aliasesAt b,
                point := ← liftOption (← ((pointOfM tick (s.push b) reqs budget).run : m _)).toOption }
-    let proj ← if k == 0 then pure [] else
-      (← (projectionM tick k famK : m _)).mapM fun q => do
-      tick
-      prodOfM tick path k q
+    let proj ← if k == 0 then pure [] else do
+      let qs ← (projectionM tick k famK : m _)
+      if (projectionDeclineK? budget.projectionSize budget.projectionRemedy n qs).isSome then
+        failure
+      qs.mapM fun q => do
+        tick
+        prodOfM tick path k q
     let nodes ← children.mapM fun t => do
       tick
       let info := t.info

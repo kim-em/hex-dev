@@ -471,10 +471,17 @@ partial def proveExists (goal : MVarId) (t : Expr) (xs : Array Expr := #[])
 
 /-- Close `goal`, a quantifier-free polynomial goal over `ℝ` under universal or existential real
 binders, by a kernel-checked coverings certificate found within `budget`. This is the entry point
-of the `nra` tactic, for front ends that pass their own budget. On failure the metavariable
+of the `nra` tactic, for front ends that pass their own budget; its `projectionSize` is set to
+`Hex.Reflect.denseLimit` of the current `maxHeartbeats`, and its `projectionRemedy` to
+`Hex.Reflect.denseRemedy`. On failure the metavariable
 context is restored, so `goal` is unassigned and a caller may retry it. -/
 def nra (goal : MVarId) (budget : Budget := {}) : MetaM Unit :=
   commitIfNoEx <| goal.withContext do
+    -- Projection can raise degrees far above the input's; the input's limit bounds every
+    -- projection polynomial before it is factored.
+    let budget := { budget with
+      projectionSize := Hex.Reflect.denseLimit (← readThe Core.Context).maxHeartbeats
+      projectionRemedy := Hex.Reflect.denseRemedy }
     let target ← whnfR (← instantiateMVars (← goal.getType))
     if target.isAppOfArity ``Exists 2 then
       -- `collectFVars` caches visited subterms; `containsFVar` would walk a

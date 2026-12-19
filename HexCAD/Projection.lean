@@ -72,6 +72,12 @@ structure Projection (N : Nat) where
   operator : Operator := .collins
   deriving Inhabited
 
+/-- The error raised when McCallum's or Lazard's operator does not apply: a
+projection level is not a squarefree basis or, under McCallum's, a
+projection factor is nullified. -/
+def operatorRefused : String :=
+  "projection operator does not apply: not a squarefree basis, or a factor is nullified"
+
 namespace Projection
 
 /-- Factors with main variable `x_k`. -/
@@ -247,10 +253,14 @@ def primCertM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (f : Poly 
   return true
 
 /-- `buildM` from the factor set `fs` of its input (`factorSetM`), so that projections of one
-input under several operators or augmentations factor it once. -/
-def buildFromM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit) (fs : List (Poly N))
-    (augment : Nat := 0) (op : Operator := .collins) (certified : Option Nat := none) :
-    OptionT m (Projection N) := do
+input under several operators or augmentations factor it once. A raw projection with a member
+past `limit` dense coefficients (`Poly.denseSize`) is declined by name before it is factored
+(`projectionDecline?`). -/
+def buildFromM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit)
+    (fs : List (Poly N)) (augment : Nat := 0) (op : Operator := .collins)
+    (certified : Option Nat := none) (limit : Nat := projectionLimit)
+    (remedy : String := "a larger projection limit raises it") :
+    ExceptT String m (Projection N) := do
   let mut levels : Array (List (Poly N)) := file (Array.replicate N []) fs
   for i in [0:N] do
     tick
@@ -262,32 +272,45 @@ def buildFromM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m 
     if let some d := certified then
       if op != .collins then
         for f in fam do
-          unless ← primCertM tick k f d do failure
+          unless ← primCertM tick k f d do throw operatorRefused
+    let raw ← match op with
+      | .collins => collinsRawM tick k fam
+      | .mcCallum => do
+        let some r ← (mcCallumRawM tick k fam certified.isSome).run | throw operatorRefused
+        pure r
+      | .lazard => do
+        let some r ← (lazardRawM tick k fam certified.isSome).run | throw operatorRefused
+        pure r
+    if let some e := projectionDecline? limit remedy raw then throw e
     let proj ← match op with
-      | .collins => (projectM tick k fam : m _)
-      | .mcCallum => (factorSetDivM tick (← mcCallumRawM tick k fam certified.isSome) : m _)
-      | .lazard => (factorSetDivM tick (← lazardRawM tick k fam certified.isSome) : m _)
+      | .collins => (factorSetM tick raw : m _)
+      | .mcCallum | .lazard => (factorSetDivM tick raw : m _)
     levels := file levels proj
   return ⟨levels, op⟩
 
 /-- The projection set of `ps` under `op`, running `tick` before each level and factorization,
 before every Brown step of a Collins pair (`pscsM`; self pairs are in closed form and run no
 tick), and before each resultant evaluated through `Poly.pscM`. Under McCallum's or Lazard's
-operator it is
-`none` when a level is not a squarefree basis; Collins' operator always
-succeeds. With `certified = some d`, a McCallum or Lazard level above the
-first is also `none` unless every member satisfies `primCertM` with coefficient
+operator it throws `operatorRefused` when a level is not a squarefree basis; Collins' operator
+refuses no level. With `certified = some d`, a McCallum or Lazard level above the
+first is also refused unless every member satisfies `primCertM` with coefficient
 bound `d`, checked before the level's resultants are computed. Levels below `augment`
-are closed under differentiation before they are projected. -/
-def buildM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit) (ps : List (Poly N))
-    (augment : Nat := 0) (op : Operator := .collins) (certified : Option Nat := none) :
-    OptionT m (Projection N) := do
-  buildFromM tick (← (factorSetM tick ps : m _)) augment op certified
+are closed under differentiation before they are projected. Under every operator, a level
+whose raw projection has a member past `limit` dense coefficients throws the
+`projectionName` decline. -/
+def buildM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit)
+    (ps : List (Poly N)) (augment : Nat := 0) (op : Operator := .collins)
+    (certified : Option Nat := none) (limit : Nat := projectionLimit)
+    (remedy : String := "a larger projection limit raises it") :
+    ExceptT String m (Projection N) := do
+  buildFromM tick (← (factorSetM tick ps : m _)) augment op certified limit remedy
 
 /-- `buildM` without interruption points. -/
 def build (ps : List (Poly N)) (augment : Nat := 0) (op : Operator := .collins)
-    (certified : Option Nat := none) : Option (Projection N) :=
-  Id.run (buildM (pure ()) ps augment op certified).run
+    (certified : Option Nat := none) (limit : Nat := projectionLimit)
+    (remedy : String := "a larger projection limit raises it") :
+    Except String (Projection N) :=
+  Id.run (buildM (pure ()) ps augment op certified limit remedy).run
 
 end Projection
 

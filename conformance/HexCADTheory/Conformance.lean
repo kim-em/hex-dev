@@ -57,6 +57,10 @@ Covered properties (each an elaboration outcome, so each is checked by a kernel-
   the `trace.cad` line `certified under …` of each `by cad` proof in the operator section)
 - with a small `maxHeartbeats`, `cad` reports the timeout at `cad` (`#guard_msgs` on the
   deterministic-timeout error)
+- a projection polynomial past the projection-coefficients limit declines the elimination with
+  the guard's name, the limit, the requested size and the remedy, and one at the limit is
+  eliminated, under Collins' operator for four families and under McCallum's and Lazard's
+  (`#guard_msgs` on `eliminateAt` at limits `M - 1` and `M`)
 - with `maxHeartbeats` 0 (no heartbeat limit), `cad` still decides a goal (the `by cad` proof of
   `x ^ 2 + y ^ 2 ≥ 2 * x * y` under `set_option maxHeartbeats 0`)
 - `checkQE_formula` applied to the checked certificate of an elimination type-checks as a
@@ -312,6 +316,120 @@ example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a ≥ 0 := by cad_formula
 example (a b : ℝ) : (∃ x : ℝ, x ^ 2 + a * x + b = 0) ↔ a ^ 2 - 4 * b ≥ 0 := by cad_formula
 
 end FirstOrder
+
+/-! `cad` also compares every raw projection with `Hex.Reflect.denseLimit` before it is factored
+(`Options.projectionSize`, `Projection.buildFromM`), since a projection can raise degrees far
+above its input's. These cases run the compiled elimination with a small limit: a tactic run
+needs `maxHeartbeats` of at least 10000 to reach a projection, which puts the limit at `10^7` or
+more. Each pair pins both sides of the boundary: the largest raw projection polynomial has `M`
+dense coefficients, so a limit of `M - 1` declines and `M` eliminates. -/
+
+section ProjectionGuard
+open Hex Hex.RealFormula
+
+private meta def poly {n : Nat} (ts : List (List Nat × Int)) : Poly n :=
+  MvPoly.ofTerms (ts.filterMap fun (e, c) =>
+    if h : e.toArray.size = n then some (⟨e.toArray, h⟩, c) else none)
+
+/-- `x - z^a = 0 ∧ y - x^b = 0 ∧ y + 1 ≤ 0` over `(z, y, x)`, unsat for `a` even and `b` odd. -/
+private meta def chain (a b : Nat) : QF 3 :=
+  .and (.atom ⟨poly [([0, 0, 1], 1), ([a, 0, 0], -1)], .eq⟩)
+    (.and (.atom ⟨poly [([0, 1, 0], 1), ([0, 0, b], -1)], .eq⟩)
+      (.atom ⟨poly [([0, 1, 0], 1), ([0, 0, 0], 1)], .le⟩))
+
+/-- `w - z^a = 0 ∧ x - w^b = 0 ∧ y - x^c = 0 ∧ y + 1 ≤ 0` over `(z, y, x, w)`. -/
+private meta def chain3 (a b c : Nat) : QF 4 :=
+  .and (.atom ⟨poly [([0, 0, 0, 1], 1), ([a, 0, 0, 0], -1)], .eq⟩)
+    (.and (.atom ⟨poly [([0, 0, 1, 0], 1), ([0, 0, 0, b], -1)], .eq⟩)
+      (.and (.atom ⟨poly [([0, 1, 0, 0], 1), ([0, 0, c, 0], -1)], .eq⟩)
+        (.atom ⟨poly [([0, 1, 0, 0], 1), ([0, 0, 0, 0], 1)], .le⟩)))
+
+/-- `y^2 + (x^d + 1) y + (2 x^d + 1) < 0` over `(x, y)`: the input has `d + 1` dense
+coefficients, its discriminant in `y` has `2 d + 1`. -/
+private meta def quad (d : Nat) : QF 2 :=
+  .atom ⟨poly [([0, 2], 1), ([d, 1], 1), ([0, 1], 1), ([d, 0], 2), ([0, 0], 1)], .lt⟩
+
+/-- `y^d = 2 ∧ y = x^d` over `(x, y)`: the resultant in `y` is `x^(d²) - 2`. -/
+private meta def eis (d : Nat) : QF 2 :=
+  .and (.atom ⟨poly [([0, d], 1), ([0, 0], -2)], .eq⟩) (.atom ⟨poly [([0, 1], 1), ([d, 0], -1)], .eq⟩)
+
+/-- The outcome of the compiled elimination of the sentence `qs. φ` under `op` with the
+projection guard at `limit`: the answer and the operator that produced it, or the decline. -/
+private meta def eliminateAt {n : Nat} (qs : Array Quantifier) (φ : QF n) (limit : Nat)
+    (op : CAD.Operator := .collins) : Lean.Meta.MetaM Unit := do
+  let opts : CAD.Options :=
+    { operator := op, projectionSize := limit, projectionRemedy := Reflect.denseRemedy }
+  match ← (CAD.qeRunEIO (← Reify.tickEIO "cad") 0 qs φ opts : EIO Lean.Exception _) with
+  | .ok r =>
+    let answer := match r.result.formula with | .tt => "true" | .ff => "false" | _ => "other"
+    Lean.logInfo m!"eliminated: {answer} under {repr r.result.operator}"
+  | .error e => Lean.logInfo m!"declined: {e}"
+
+end ProjectionGuard
+
+/--
+info: declined: projection coefficients (uninterruptible-evaluation guard) exceeded: limit 20, requested 21; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+-/
+#guard_msgs in
+run_meta eliminateAt #[.forallReal, .forallReal, .forallReal] (.not (chain 4 5)) 20
+
+/-- info: eliminated: true under Hex.CAD.Operator.collins -/
+#guard_msgs in
+run_meta eliminateAt #[.forallReal, .forallReal, .forallReal] (.not (chain 4 5)) 21
+
+/--
+info: declined: projection coefficients (uninterruptible-evaluation guard) exceeded: limit 6, requested 7; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+-/
+#guard_msgs in
+run_meta eliminateAt #[.existsReal, .existsReal] (quad 3) 6
+
+/-- info: eliminated: true under Hex.CAD.Operator.collins -/
+#guard_msgs in
+run_meta eliminateAt #[.existsReal, .existsReal] (quad 3) 7
+
+/--
+info: declined: projection coefficients (uninterruptible-evaluation guard) exceeded: limit 9, requested 10; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+-/
+#guard_msgs in
+run_meta eliminateAt #[.existsReal, .existsReal] (eis 3) 9
+
+/-- info: eliminated: true under Hex.CAD.Operator.collins -/
+#guard_msgs in
+run_meta eliminateAt #[.existsReal, .existsReal] (eis 3) 10
+
+/--
+info: declined: projection coefficients (uninterruptible-evaluation guard) exceeded: limit 18, requested 19; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+-/
+#guard_msgs in
+run_meta eliminateAt #[.forallReal, .forallReal, .forallReal, .forallReal] (.not (chain3 2 3 3)) 18
+
+/-- info: eliminated: true under Hex.CAD.Operator.collins -/
+#guard_msgs in
+run_meta eliminateAt #[.forallReal, .forallReal, .forallReal, .forallReal] (.not (chain3 2 3 3)) 19
+
+/--
+info: declined: projection coefficients (uninterruptible-evaluation guard) exceeded: limit 6, requested 7; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+-/
+#guard_msgs in
+run_meta eliminateAt #[.existsReal, .existsReal] (quad 3) 6 .mcCallum
+
+/-- info: eliminated: true under Hex.CAD.Operator.mcCallum -/
+#guard_msgs in
+run_meta eliminateAt #[.existsReal, .existsReal] (quad 3) 7 .mcCallum
+
+/--
+info: declined: projection coefficients (uninterruptible-evaluation guard) exceeded: limit 6, requested 7; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+-/
+#guard_msgs in
+run_meta eliminateAt #[.existsReal, .existsReal] (quad 3) 6 .lazard
+
+/-- info: eliminated: true under Hex.CAD.Operator.lazard -/
+#guard_msgs in
+run_meta eliminateAt #[.existsReal, .existsReal] (quad 3) 7 .lazard
+
+-- The tactic sets the guard to `Hex.Reflect.denseLimit` of the current `maxHeartbeats`, far above
+-- the largest projection of this chain (`M = 7`), and decides it.
+example : ∀ z y x : ℝ, x - z ^ 2 = 0 → y - x ^ 3 = 0 → 0 < y + 1 := by cad
 
 /-! The compiled elimination checks heartbeats and cancellation between projection steps and
 lifted cells, so with a small budget this goal, which takes minutes to decide, reports the
