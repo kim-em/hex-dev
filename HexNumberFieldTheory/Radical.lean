@@ -64,8 +64,9 @@ theorem select_value (a : AlgebraicNumber) {n : Nat} (hn : n ≠ 0) :
     obtain ⟨c, hc, ⟨s, hs, hcs⟩, hdom⟩ := select_spec roots hne
     refine ⟨c, ?_, ?_⟩
     · simpa only [RootSet.toArray, RootSet.finite?, Option.getD_some] using hc
-    · have hvalue (r : RootCount) : (candidate r).value.toComplex = r.root.toComplex :=
-        AlgebraicRoot.exact_toComplex r.root
+    · have hvalue (r : RootCount) : (candidate r).value.toComplex = r.root.toComplex := by
+        rw [candidate]
+        exact AlgebraicRoot.exact_toComplex r.root
       have hw : c.value.toComplex ^ n = a.toComplex := by
         apply (hcontains _).mp
         rw [hr, hcs, hvalue]

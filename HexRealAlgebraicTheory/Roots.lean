@@ -52,9 +52,10 @@ theorem realRoot?_complete (r : RootCount) (x : ℝ) (h : r.root.toComplex = (x 
       (RealAlgebraicNumber.ofAlgebraic?_eq_some _ a).mpr
         (RealAlgebraicNumber.toAlgebraic_ofAlgebraic _ _).symm]
     rfl
-  · change r.root.exact.toComplex.re = x
-    rw [AlgebraicRoot.exact_toComplex, h]
-    rfl
+  · show (RealAlgebraicNumber.ofAlgebraic r.root.exact hr).toReal = x
+    apply Complex.ofReal_injective
+    rw [RealAlgebraicNumber.ofReal_toReal, RealAlgebraicNumber.toAlgebraic_ofAlgebraic,
+      AlgebraicRoot.exact_toComplex, h]
 
 /-- Filtering and sorting retain exactly the real members of a complex root set. -/
 theorem contains_realRoots (roots : RootSet) (x : ℝ) :

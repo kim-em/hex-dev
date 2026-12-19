@@ -93,7 +93,7 @@ theorem integerHom_injective : Function.Injective (integerHom (p := p) (x := x))
       rwa [hcomp']
     have hirr : _root_.Irreducible (HexPolyZTheory.toPolynomial p) :=
       (ZPoly.Irreducible_iff_polynomialIrreducible p).mp
-        ((ZPoly.isIrreducible_iff p).mp ZPoly.CheckedIrreducible.is_true)
+        (ZPoly.CheckedIrreducible.irreducible p)
     have hprim := hirr.isPrimitive (by
       rw [HexPolyTheory.natDegree_toPolynomial]
       exact Nat.ne_of_gt (ZPoly.CheckedIrreducible.pos_degree (p := p)))

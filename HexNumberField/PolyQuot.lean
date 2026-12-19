@@ -257,7 +257,7 @@ example : LawfulBEq (PolyQuot sqrtTwoPoly sqrtTwoRoot) := inferInstance
 #guard
     if hirred : ZPoly.isIrreducible sqrtTwoPoly = true then
       letI : ZPoly.CheckedIrreducible sqrtTwoPoly :=
-        ⟨hirred, by decide⟩
+        (.ofIsIrreducible hirred (by decide))
       let xPoly := DensePoly.ofList ([0, 1] : List Rat)
       let x : PolyQuot sqrtTwoPoly sqrtTwoRoot :=
         reduce sqrtTwoPoly sqrtTwoRoot xPoly

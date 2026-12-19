@@ -273,7 +273,7 @@ def runFixedMul : Unit → IO UInt64 := fun _ => do
 def runFixedInv : Unit → IO UInt64 :=
   if hirred : ZPoly.isIrreducible degreeTenPoly = true then
     letI : ZPoly.CheckedIrreducible degreeTenPoly :=
-      ⟨hirred, by decide⟩
+      (.ofIsIrreducible hirred (by decide))
     fun _ => do
       let a ← requireSome "fixed/inv" (← fixedFieldRef.get)
       return fixedChecksum a⁻¹
@@ -283,7 +283,7 @@ def runFixedInv : Unit → IO UInt64 :=
 def runFixedMinpoly : Unit → IO UInt64 :=
   if hirred : ZPoly.isIrreducible degreeTenPoly = true then
     letI : ZPoly.CheckedIrreducible degreeTenPoly :=
-      ⟨hirred, by decide⟩
+      (.ofIsIrreducible hirred (by decide))
     fun _ => do
       let a ← requireSome "fixed/minpoly" (← fixedFieldRef.get)
       return polyChecksum (← requireSome "fixed/minpoly" a.minpoly?)
@@ -488,7 +488,7 @@ initialize canonicalPolyQuotRef : IO.Ref
 
 def runQAdjoinCanonical : Unit → IO UInt64 :=
   if hirred : ZPoly.isIrreducible sqrtTwoPoly = true then
-    letI : ZPoly.CheckedIrreducible sqrtTwoPoly := ⟨hirred, by decide⟩
+    letI : ZPoly.CheckedIrreducible sqrtTwoPoly := (.ofIsIrreducible hirred (by decide))
     fun _ => do
       let input ← requireSome "qadjoin/canonical"
         (← canonicalPolyQuotRef.get)
@@ -535,7 +535,7 @@ private def rootSetChecksum : RootSet → UInt64
 def runRoots : Unit → IO UInt64 :=
   if hirred : ZPoly.isIrreducible sqrtTwoPoly = true then
     letI : ZPoly.CheckedIrreducible sqrtTwoPoly :=
-      ⟨hirred, by decide⟩
+      (.ofIsIrreducible hirred (by decide))
     fun _ => do
       let polynomial ← requireSome "roots" (← rootsRef.get)
       let result := PolyQuot.roots polynomial sqrtTwoRep rfl
@@ -1089,7 +1089,7 @@ def prepInvInput (n : Nat) : InvInput :=
         { p := p, x := x, rep := rep, rep_mk := rfl
           a := PolyQuot.reduce p x (DensePoly.ofCoeffs (denseRatCoeffs m 5))
           b := PolyQuot.reduce p x (DensePoly.ofCoeffs (denseRatCoeffs m 9))
-          checked := some ⟨⟨hirr, hdeg⟩⟩ }
+          checked := some ⟨(.ofIsIrreducible hirr (hdeg))⟩ }
       | none => panic! "prepInvInput: isolation failed"
     else panic! "prepInvInput: degree check failed"
   else panic! "prepInvInput: irreducibility check failed"
@@ -1818,7 +1818,7 @@ private def prepFieldRootsInput (n : Nat) : FieldRootsInput :=
   let linear : DensePoly (PolyQuot sqrtTwoPoly sqrtTwoRoot) :=
     DensePoly.ofList [-1, 1]
   if hirr : ZPoly.isIrreducible sqrtTwoPoly = true then
-    ⟨g * g * linear, some ⟨⟨hirr, by decide⟩⟩⟩
+    ⟨g * g * linear, some ⟨(.ofIsIrreducible hirr (by decide))⟩⟩
   else
     panic! "prepFieldRootsInput: irreducibility check failed"
 
@@ -1850,7 +1850,7 @@ private structure RootPhaseInput where
 
 private def rootPhaseInput? : Option RootPhaseInput :=
   if hirred : ZPoly.isIrreducible sqrtTwoPoly = true then
-    letI : ZPoly.CheckedIrreducible sqrtTwoPoly := ⟨hirred, by decide⟩
+    letI : ZPoly.CheckedIrreducible sqrtTwoPoly := (.ofIsIrreducible hirred (by decide))
     let input := prepFieldRootsInput 6
     match (PolyQuot.Roots.yun input.f).toList.find? fun component =>
         component.1.natDegree == 6 with
@@ -1884,7 +1884,7 @@ def runEvalEliminant : Unit → IO UInt64 := fun _ => do
 
 def runComponentRoots : Unit → IO UInt64 :=
   if hirred : ZPoly.isIrreducible sqrtTwoPoly = true then
-    letI : ZPoly.CheckedIrreducible sqrtTwoPoly := ⟨hirred, by decide⟩
+    letI : ZPoly.CheckedIrreducible sqrtTwoPoly := (.ofIsIrreducible hirred (by decide))
     fun _ => do
       let input ← getRootPhaseInput
       let roots ← requireSome "roots/component" <|

@@ -319,7 +319,7 @@ private def flattenSqrtTwoRoot : SimpleRoot flattenSqrtTwoPoly :=
 #guard
     if hirred : ZPoly.isIrreducible flattenSqrtTwoPoly = true then
       letI : ZPoly.CheckedIrreducible flattenSqrtTwoPoly :=
-        ⟨hirred, by decide⟩
+        (.ofIsIrreducible hirred (by decide))
       if hsimple : HasOnlySimpleRoots flattenSqrtTwoPoly then
         let base := ofQAdjoin (x := flattenSqrtTwoRoot)
           hsimple flattenSqrtTwoRep rfl
@@ -360,7 +360,7 @@ private def flattenFourthRootTwoRep :
 #guard
     if hirred : ZPoly.isIrreducible flattenSqrtTwoPoly = true then
       letI : ZPoly.CheckedIrreducible flattenSqrtTwoPoly :=
-        ⟨hirred, by decide⟩
+        (.ofIsIrreducible hirred (by decide))
       if htwo : HasOnlySimpleRoots flattenSqrtTwoPoly then
         let base := ofQAdjoin (x := flattenSqrtTwoRoot)
           htwo flattenSqrtTwoRep rfl
@@ -404,7 +404,7 @@ private def flattenFourthRootTwoRep :
 #guard
     if hirred : ZPoly.isIrreducible flattenSqrtTwoPoly = true then
       letI : ZPoly.CheckedIrreducible flattenSqrtTwoPoly :=
-        ⟨hirred, by decide⟩
+        (.ofIsIrreducible hirred (by decide))
       if htwo : HasOnlySimpleRoots flattenSqrtTwoPoly then
         let base := ofQAdjoin (x := flattenSqrtTwoRoot)
           htwo flattenSqrtTwoRep rfl
