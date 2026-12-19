@@ -28,6 +28,9 @@ example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 1 < x ∧ x < 2 := by rcf
 public theorem quadratic : ∀ x : ℝ, x ^ 2 - Real.pi * x + 3 > 0 := by rcf
 example : ∀ x : ℝ, Real.pi * x ^ 2 - 2 * x + 1 > 0 := by rcf
 
+-- A root near `10 ^ 10 * π`, beyond the `2 ^ 31` doubling bracket.
+example : ∃ x : ℝ, 31415926535 < x ∧ x ^ 2 - 10000000000 * Real.pi * x + 1 < 0 := by rcf
+
 -- Here `π ^ 2 / 4 > 2`, so the goal is false at `x = π / 2`.
 /--
 error: rcf: the goal is false, so no further method was tried.

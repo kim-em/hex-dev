@@ -589,6 +589,20 @@ private def acceptedIntervals (head : Hex.DensePoly Rat) (expected : Nat) : Bool
 #guard acceptedIntervals (Hex.DensePoly.ofCoeffs #[(0 : Rat), -1, 0, 1]) 3
 #guard (FieldIsolate.propose? Hex.Sturm.orderSign ratPoint
   (Hex.DensePoly.ofCoeffs #[(1 : Rat), -2, 1])).isNone
+-- Roots beyond the `2 ^ 31` doubling search are bracketed by a Fujiwara bound:
+-- one near `10 ^ 10 * π`, two adjacent roots there, one near `10 ^ 33`, and the
+-- roots `±2 ^ 4096` of `x ^ 16 - 2 ^ 65536`.
+#guard acceptedIntervals (Hex.DensePoly.ofCoeffs #[(-31415926536 : Rat), 1]) 1
+#guard acceptedIntervals
+  (Hex.DensePoly.ofCoeffs #[(31415926535 * 31415926536 : Rat), -(31415926535 + 31415926536), 1]) 2
+#guard acceptedIntervals (Hex.DensePoly.ofCoeffs #[(-(10 : Rat) ^ 100), 0, 0, 1]) 1
+#guard acceptedIntervals
+  (Hex.DensePoly.ofCoeffs ((Array.replicate 16 (0 : Rat)).set! 0 (-(2 : Rat) ^ 65536) |>.push 1)) 2
+-- Large complex roots: the bound is shrunk to the real roots `2 ^ 32` and `2 ^ 32 + 1`
+-- of `(x - 2 ^ 32) (x - 2 ^ 32 - 1) (x ^ 2 + 2 ^ 512)`.
+#guard acceptedIntervals
+  (Hex.DensePoly.ofCoeffs #[(2 : Rat) ^ 32 * (2 ^ 32 + 1), -(2 * 2 ^ 32 + 1), 1] *
+    Hex.DensePoly.ofCoeffs #[(2 : Rat) ^ 512, 0, 1]) 2
 
 private def plasticGenerator :
     Hex.PolyQuot plasticPolynomial
@@ -609,6 +623,18 @@ private def plasticHead : Hex.DensePoly (Hex.PolyQuot plasticPolynomial
     (Field.literalRep plasticPolynomial plasticSquare (by decide) (by decide))
     (Field.literalRep_mk plasticPolynomial plasticSquare (by decide) (by decide)))
   FieldDecision.point plasticHead).isSome
+
+private def plasticFar : Hex.DensePoly (Hex.PolyQuot plasticPolynomial
+    (Hex.SimpleRoot.ofSquare plasticPolynomial plasticSquare
+      (by decide) (by decide))) :=
+  Hex.DensePoly.ofList [-(31415926536 : Hex.PolyQuot _ _) * plasticGenerator, 1]
+
+-- A fixed-field root near `4.2 * 10 ^ 10`, beyond the `2 ^ 31` doubling search.
+#guard (FieldIsolate.propose?
+  (FieldBuild.proposalSign
+    (Field.literalRep plasticPolynomial plasticSquare (by decide) (by decide))
+    (Field.literalRep_mk plasticPolynomial plasticSquare (by decide) (by decide)))
+  FieldDecision.point plasticFar).isSome
 
 /-- info: 'Hex.RCF.RealCoefficients.Specialize.prepare_eval' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
