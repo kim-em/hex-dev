@@ -13,6 +13,10 @@ public section
 /-!
 Emitter for the `real_closure_replay_size` oracle (`hexrealclosure_replay_size`): graph and
 operand sizes of selected-sign replay for repeated and distinct linear queries.
+
+The oracle does not replay the emitted certificate graphs; independent replay is tracked with
+`certify` and `Replay.check` in `reports/deferrals/HexRealClosure.md`
+([#10378](https://github.com/kim-em/hex-dev/issues/10378)).
 -/
 
 namespace Hex.RealClosure.ReplaySize

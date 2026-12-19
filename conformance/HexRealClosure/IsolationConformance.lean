@@ -17,6 +17,10 @@ public section
 /-!
 Emitter for the `real_closure_isolation` oracle (`hexrealclosure_isolation_conformance`): root
 isolation and its assembly over the rationals and infinitesimal stages.
+
+The oracle does not replay the emitted certificate graphs; independent replay is tracked with
+`certify` and `Replay.check` in `reports/deferrals/HexRealClosure.md`
+([#10378](https://github.com/kim-em/hex-dev/issues/10378)).
 -/
 
 open Hex Hex.RealClosure Hex.RealClosure.Isolation

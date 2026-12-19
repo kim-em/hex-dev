@@ -55,6 +55,17 @@ class ByteTests(unittest.TestCase):
                 }[field]
                 with self.assertRaisesRegex(ValueError,reason): verify(rows)
 
+    def test_payload_values(self):
+        for index,reason in [(1,'wrong reducible inverse payload'),
+                             (2,'wrong nested root payload'),
+                             (3,'wrong successive infinitesimal payload')]:
+            with self.subTest(index=index):
+                rows = copy.deepcopy(self.rows)
+                value = rows[index]['value_json']
+                value[1] = copy.deepcopy(rows[index]['polynomial_json'][1][-1])
+                rows[index]['value_text'] = json.dumps(value)
+                with self.assertRaisesRegex(ValueError,reason): verify(rows)
+
     def test_polynomial_binding_literal_types(self):
         rows = copy.deepcopy(self.rows)
         polynomial = rows[1]['polynomial_json']

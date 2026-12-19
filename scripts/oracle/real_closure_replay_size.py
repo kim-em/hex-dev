@@ -4,6 +4,8 @@
 Native certificate replay checks mathematical evidence. This independent
 checker validates the input meanings, graph bindings and query slices, and
 computes payload sizes from compact UTF-8 JSON, excluding transport whitespace.
+Independent certificate replay is tracked with `certify` and `Replay.check` in
+reports/deferrals/HexRealClosure.md (https://github.com/kim-em/hex-dev/issues/10378).
 """
 from __future__ import annotations
 import argparse
