@@ -26,8 +26,9 @@ intentional public API from dead declarations. Each retained public
 characterization has an individual contract and disposition; production
 reference counts alone do not decide usefulness. The private computational
 helper `modImpl_eq_mod` reaches the public reduced-query characterization.
-At the reviewed revision, PreparedDomain's private constructor supported
-checked reconstruction; the constructor is now public and takes the same proofs.
+At the reviewed revision, PreparedDomain's constructor was private; the
+[current prepared-domain and root-count API](#prepared-domain-and-root-count-api)
+assesses the public constructor and the declarations that use it.
 No declaration is accepted solely because it compiled or passed a linter.
 
 The compiler inventory is historical, preserved at
@@ -42,6 +43,33 @@ also checks all seven companion modules (96 declarations): normalizing only
 the recorded Mathlib-to-Theory names makes the historical reviewed bytes
 identical to the files at its `acceptance_base` revision. This checks the rename without presenting
 the historical reference graph as a new capture.
+
+## Prepared-domain and root-count API
+
+At `8116528efb74269f6aee8ab3ba19f070fe33c1d1` the declarations below differ
+from the individual assessments, which bind the `acceptance_base` revision.
+Each is assessed in the same format. Names are relative to `Hex.Sturm`.
+
+| Declaration | Assessment |
+| --- | --- |
+| `PreparedDomain` | The public constructor `PreparedDomain.mk` takes the sign, head, endpoints and chain with three proofs: `endpoints_valid` (nonzero head and endpoint guards under the stored sign), `last_constant` (the stored chain ends in a nonzero constant) and `produced` (the stored chain equals `SignedRemainderChain.build sign (normalize sign) head 1`). These are exactly the two guards and the chain binding of `prepare`, so every value is the one preparation returns on its own inputs (`prepare_mk`). Serialized chain data cannot supply `produced` without a proof about the producer. The proof fields are propositions, so values with equal data are equal. |
+| `prepare_mk` | Given the constructor's proofs, preparation on the bound sign, head and endpoints returns exactly the constructed value. Each hypothesis is needed: `endpoints` and `last` decide the two branches of `prepare`, and `produced` identifies the stored chain with the one preparation builds. The value is assembled without executing preparation. |
+| `rootCount` | Prepares the domain and converts `countPrepared` through `Int.toNat`, so the query-one chain is built once and used in both certificate positions. Domain failure is the failure of `prepare`. A lawful answer is nonnegative only by the companion's `query_nonneg`; for an arbitrary sign dictionary the conversion clamps a negative value. |
+| `rootCount_eq_query` | Whole-`Option` equality with `(query sign p 1 a b).map Int.toNat`, with no hypotheses on the sign or operations. Failure follows from `prepare_isSome`; success from `prepare_eq_some`, `query_prepared` and `countPrepared_eq`. The companion's `rootCount_eq`, `rootCount_isSome`, `rootCount_query`, `rootCount_map` and `rootCount_sturm` keep their statements and are proved through it. |
+| `PreparedDomain.changeOps` | Builds the target value with the public constructor, copying the data fields literally and rewriting the endpoint and producer proofs along the operation equalities. Validation is not rerun. |
+| `PreparedDomain.changeOps_data` | Holds by `rfl`: the projections of the constructed value are the source's data fields. |
+| `PreparedDomain.changeOps_self` | Holds by `rfl` through structure eta; identity transport returns the same value. |
+
+The names `PreparedDomain.ofChecked`, its projection and eta lemmas, and
+`prepare_ofChecked` do not occur in any Lean source, SPEC, README, manual
+chapter, test or conformance module. They remain only in the retained
+review artifacts under `sturm-declaration-review/`, which bind the
+acceptance base. The docstrings of `PreparedDomain` and `rootCount`, the
+[SPEC](../HexSturm/SPEC/hex-sturm.md), the [README](../HexSturm/README.md)
+and the [Verso chapter](../HexManual/Chapters/HexSturm.lean) describe the
+public constructor and the single chain build. The native regression
+comparison below binds its producer revision; it does not measure the
+current `rootCount` body.
 
 ## Native regression comparison
 
