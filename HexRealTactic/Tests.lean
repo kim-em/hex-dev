@@ -160,13 +160,6 @@ Other methods may still apply: `rcf` tries them in turn.
 example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by run_tac psatzWith { maxColumns := 0 }
 
 /--
-error: psatz: dense tableau entries (uninterruptible-evaluation guard) exceeded: limit 10, requested 150 at (k, D) = (4, 4); no Positivstellensatz certificate
-Other methods may still apply: `rcf` tries them in turn.
--/
-#guard_msgs in
-example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by run_tac psatzWith { maxTableau := 10 }
-
-/--
 error: psatz: centered-square variables exceeded: limit 2, requested 3; no Positivstellensatz certificate
 Other methods may still apply: `rcf` tries them in turn.
 -/

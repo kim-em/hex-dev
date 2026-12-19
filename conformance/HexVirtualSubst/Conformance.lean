@@ -1771,8 +1771,6 @@ private def sumOf {ε α : Type} : Except ε α → Sum ε α
   .error (.ladder none)
 #guard Psatz.produce 2 [.atom [([1, 0], 1), ([0, 1], 1)] .gt] { ladder := [], maxColumns := 0 }
   matches .error (.ladder none)
--- A tableau above `maxTableau` is not allocated.
-#guard Psatz.produce 1 [.atom [([1], 1)] .gt] { maxTableau := 0 } matches .error (.tableau 0 _ 4 4)
 /-- A capped search with `work` units on the pair `x > 0`, `-x > 0`: `none` if the work ran out,
 else whether it found a refutation. -/
 private def cappedRun (opts : Psatz.Options) (work : Nat) : Option Bool :=
@@ -1780,11 +1778,10 @@ private def cappedRun (opts : Psatz.Options) (work : Nat) : Option Bool :=
       [.atom [([1], 1)] .gt, .atom [([1], -1)] .gt] opts 0).run work).run with
   | .ok (r, _) => some r.toBool
   | .error () => none
--- Its tableau has 132 entries at (4, 4) and 21 at (1, 2). A capped search that cannot pay for
--- a tableau above `maxTableau` ends there, as it would without the guard; one that can skips the
--- rung and finds the refutation at the next.
-#guard [cappedRun { ladder := [(4, 4), (1, 2)], maxTableau := 100 } 131,
-  cappedRun { ladder := [(4, 4), (1, 2)], maxTableau := 100 } 100000] == [none, some true]
+-- Its tableau has 132 entries at (4, 4). A capped search that cannot pay for a tableau ends
+-- before allocating it; one that can finds the refutation.
+#guard [cappedRun { ladder := [(4, 4), (1, 2)] } 131,
+  cappedRun { ladder := [(4, 4), (1, 2)] } 100000] == [none, some true]
 /-- `cappedRun` on any conjunct list of arity one. -/
 private def cappedOn (cs : List Formula) (work : Nat) : Option Bool :=
   match Id.run ((Psatz.produceAux (.capped (pure ())) 1 cs { ladder := [(1, 2)] } 0).run

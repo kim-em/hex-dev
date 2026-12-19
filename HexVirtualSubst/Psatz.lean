@@ -25,8 +25,9 @@ decline but never produce a wrong certificate. Products of up to `k` pool items
 of total degree at most `D` are tried along a ladder of `(k, D)` rungs, first
 with the premises alone and then with the squares `(xᵢ - xⱼ)²` of the
 differences of the variables, and for at most four variables the squares
-`(xᵢ + xⱼ - 2xₖ)²`. The search runs until the ladder is exhausted or a heartbeat check
-(`charge`) stops it; when it finds nothing it names the guard at which it stopped (`Decline`).
+`(xᵢ + xⱼ - 2xₖ)²`. The search runs until the ladder is exhausted, its work units run out
+(`work`), or a heartbeat check (`charge`) stops it; when it finds nothing it names the guard at
+which it stopped (`Decline`).
 -/
 
 namespace Hex.VirtualSubst.Psatz
@@ -44,9 +45,6 @@ structure Options where
   ladder : List (Nat × Nat) := [(1, 2), (2, 2), (2, 3), (3, 3), (2, 4), (3, 4), (4, 4)]
   /-- Columns of one linear program. -/
   maxColumns : Nat := 3000
-  /-- Entries of the dense tableau of one linear program, which is allocated in one step that no
-  heartbeat check interrupts. -/
-  maxTableau : Nat := 40000000
   /-- Tableau entries up to which a linear program is solved again exactly when the vertex of
   the floating-point simplex does not reconstruct. -/
   exactSize : Nat := 60000
@@ -68,9 +66,6 @@ inductive Decline where
   /-- The centered squares are left out: the conjuncts have `vars` variables, more than
   `centered`. -/
   | centered (limit vars : Nat)
-  /-- The dense tableau of the last rung, `(k, D)`, has `size` entries, more than
-  `maxTableau`. -/
-  | tableau (limit size k D : Nat)
   /-- The floating-point simplex of the last rung, `(k, D)`, was unsure or its vertex did not
   reconstruct, and its tableau of `size` entries is larger than `exactSize`, so it is not solved
   again exactly. -/
@@ -90,9 +85,6 @@ def Decline.message : Decline → String
   | .columns l k D => s!"linear program columns exceeded: limit {l} at (k, D) = ({k}, {D})"
   | .squares l c => s!"square family columns exceeded: limit {l}, requested {c}"
   | .centered l v => s!"centered-square variables exceeded: limit {l}, requested {v}"
-  | .tableau l s k D =>
-    s!"dense tableau entries (uninterruptible-evaluation guard) exceeded: limit {l}, \
-      requested {s} at (k, D) = ({k}, {D})"
   | .exactSize l s k D =>
     s!"exact retry tableau entries exceeded: limit {l}, requested {s} at (k, D) = ({k}, {D})"
   | .splits l => s!"degeneracy splits exhausted: limit {l}"
@@ -582,10 +574,8 @@ def attempt {M : Type → Type} [Monad M] (meter : Meter M) (n : Nat) (cs : List
   let floatB := (Array.range m).map fun i =>
     Float.ofInt b[i]! + 1e-7 * (1 + Float.ofNat (i * 7919 % 997) / 997)
   let size := m * (cols.size + m + 1)
-  if opts.maxTableau < size then
-    -- a search whose work cannot pay for the tableau ends here, guard or not
-    unless ← meter.fits size do meter.charge size
-    return .error (some (.tableau opts.maxTableau size k D))
+  -- charged before the tableau is allocated, in one step that no heartbeat check interrupts: a
+  -- search whose work cannot pay for it ends here
   meter.charge size
   let phase ← phaseOne meter.charge m floatCols floatB
   -- the exact solution on the floating-point basis, dropping columns that come out negative
