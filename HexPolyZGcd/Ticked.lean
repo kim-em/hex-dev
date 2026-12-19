@@ -36,9 +36,11 @@ These are the ticked forms of the integer-gcd route. The older `ZPoly.squareFree
 reference route instead; callers that want the compiled integer route should use
 `sqfCoreM` and `sqfDecompM`.
 
-Between two ticks there is at most one modular image gcd with its Bézout witness, one CRT
-fold with its reconstruction, one GCDHEU evaluation, one elimination step, one packed
-product replay, or the deterministic subresultant fallback, which runs as one step.
+Between two ticks there is at most one CRT fold, one candidate reconstruction, one GCDHEU
+evaluation, one elimination step or chunk of one, one row of a schoolbook product, one
+coefficient operation of a subresultant step, or one packed product replay. The single
+passes over the inputs (contents, primitive parts, reductions modulo a prime) and the
+structural route's zero, constant and common-factor reductions also run between two ticks.
 -/
 
 namespace Hex

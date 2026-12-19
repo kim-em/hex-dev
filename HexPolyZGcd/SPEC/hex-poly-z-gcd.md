@@ -383,12 +383,8 @@ replays, CRT folds, candidate reconstructions and GCDHEU evaluations charge
 their limb products through `MonadCharge`.
 
 The route twins live in `Hex.ZPoly.GcdRoute.Internal`, and the route helpers
-they call are `protected`, rather than private: the twins are stack-safe only
-once the compiler has specialized them at a concrete monad (an unspecialized
-monadic loop grows the native stack with every iteration), and a downstream
-specialization can only reach public declarations.
-`scripts/ci/audit_unspecialized_ticks.py` checks the emitted C of the tactic
-entry points for calls to unspecialized ticked twins.
+they call are `protected`, rather than private, so that a downstream caller can
+specialize the twins at its concrete monad.
 
 These are the twins of the integer route. The older `ZPoly.squareFreeCoreM` and
 `ZPoly.primitiveSquareFreeDecompositionM` in hex-poly-z tick the rational
@@ -791,6 +787,7 @@ HexPolyZGcd/
   Maximal.lean      -- dvd_gcd_of_coprimeCofactors
   SquareFree.lean   -- sqfDecomp, the integer square-free decomposition
   Ticked.lean       -- the ticked and charged twins
+  ChargeTests.lean  -- heartbeat charges of the ticked twins
 HexPolyZGcd.lean
 HexPolyZGcdTheory/
   Gcd.lean          -- divisibility, maximality, the Associated statements

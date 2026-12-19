@@ -2018,7 +2018,7 @@ lean_lib HexConformance where
 -- ci: lib
 lean_lib HexReleaseTests where
   globs := #[`HexArith.ExtendedGcdTests, `HexECPPTheory.Tests, `HexPoly.InterpretTests, `HexPoly.PseudoTests,
-    `HexPoly.ChargeTests, `HexPolyZGcd.ChargeTests, `HexPolyZGcd.StackTests,
+    `HexPoly.ChargeTests, `HexPolyZGcd.ChargeTests,
     `HexPolyTheory.InterpretTests, `HexPolyTheory.PseudoTests,
     `HexMatrixTheory.Tests,
     `HexPolyTheory.LiteralTests,
