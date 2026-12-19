@@ -59,7 +59,7 @@ syntax (name := rcfuseMethod) "rcfuse_method " str : tactic
     | none =>
         stepLine <| .mkObj [("stage", "main"), ("status", "proved"), ("ms", toJson ms)]
         return
-    | some e =>
+    | some (e, _) =>
         let msg ← (← addMessageContext e.toMessageData).toString
         let false_ := falseVerdicts.any (msg.startsWith ·)
         stepLine <| .mkObj [("stage", "main"), ("status", "failed"), ("ms", toJson ms),
@@ -74,8 +74,8 @@ syntax (name := rcfuseMethod) "rcfuse_method " str : tactic
   match r with
   | none =>
       stepLine <| .mkObj [("stage", "purified"), ("status", "proved"), ("ms", toJson ms)]
-  | some lines =>
-      let lines ← lines.mapM (·.toString)
+  | some (_, rows) =>
+      let lines := rows.map (·.2.text)
       stepLine <| .mkObj [("stage", "purified"),
         ("status", if lines.isEmpty then "n/a" else "failed"), ("ms", toJson ms),
         ("lines", toJson lines)]
