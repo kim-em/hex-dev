@@ -83,15 +83,18 @@ heartbeat limit (§ Dispatch).
 
 After the options and hints are elaborated, and before anything else, also
 when a method is pinned, a goal over `ℚ` is replaced by the same sentence
-over `ℝ`. A goal is over `ℚ` when its target has a binder of type `ℚ`, an `Exists` over `ℚ`, or a
-comparison `=`, `≠`, `<`, `≤`, `>`, `≥` of rationals; the detection visits each distinct subterm
-of the target once, skips the value of each `let`, and stops at the first one. Types are compared
-with `ℚ` up to reducible unfolding of constants, without unfolding any `let` or local definition
-and without assigning metavariables: an `abbrev` of `ℚ` counts, and an alias of `ℚ` bound by a
-`let`, in the target or in the local context, does not. A goal that is not over `ℚ` is left as it
-is, also when it mentions rationals in other ways, such as a cast `(q : ℝ)`, the type or value of a
-`let`, or the value of a local definition. A goal over `ℚ` whose target or the type of a reverted
-local has a `let`, or whose reverted locals include a local definition, declines with
+over `ℝ`. A goal is over `ℚ` when its target contains a binder of type `ℚ`, an `Exists` over `ℚ`,
+or a comparison `=`, `≠`, `<`, `≤`, `>`, `≥` of rationals; the detection visits each distinct
+subterm of the target once, does not read the value of a `let`, and stops at the first one. So
+`let p : Prop := (0 : ℚ) < 1; p` is not detected and goes to the methods over `ℝ`, while a binder
+or comparison over `ℚ` anywhere in the target, even in an argument that is not used, makes the
+goal over `ℚ`. Types are compared with `ℚ` by `isDefEq` at reducible transparency, at a fresh
+metavariable depth, and with `zeta`, `zetaDelta` and `zetaUnused` off: an `abbrev` of `ℚ` counts,
+while neither a `let` inside the type nor a local definition is unfolded, so an alias of `ℚ` bound
+by a `let`, in the target or in the local context, does not count. A goal that is not over `ℚ` is
+left as it is, also when it mentions rationals in other ways, such as a cast `(q : ℝ)`, the type
+or value of a `let`, or the value of a local definition. A goal over `ℚ` whose target or the type
+of a reverted local has a `let`, or whose reverted locals include a local definition, declines with
 ``rcf: let-bound terms in ℚ goals are not supported; use `intro` or `simp only []` first``.
 
 Every variable of type `ℚ` of the local context is reverted into the goal,
@@ -121,10 +124,11 @@ has a literal mantissa and a literal exponent that passes it, and declines when 
 exponent of a decimal are evaluated only when the exponent passes Lean's
 `exponentiation.threshold` (`checkExponent`, 256 by default), the guard that
 `norm_num` applies to each power; `(2 : ℚ) ^ 1000000000` and `|(1e300 : ℚ)|` decline, and so
-does a decimal whose mantissa or exponent is not a literal. Nested
-powers such as `((2 : ℚ) ^ 200) ^ 200` pass the guard at each level and can
-still build very large constants: a known limit, as for closed real
-coefficients (#12032). Each comparison is read as
+does a decimal whose mantissa or exponent is not a literal. The guard covers the applications of
+`^` and the decimals that appear in the term itself. Two known limits, as for closed real
+coefficients (#12032): nested powers such as `((2 : ℚ) ^ 200) ^ 200` pass the guard at each level
+and can still build very large constants, and a constant behind a definition that `norm_num`
+unfolds, such as `abbrev big : ℚ := 1e300`, is not checked. Each comparison is read as
 an atom `∑ cᵢ xᵢ + d ⋈ 0` with rational coefficients, `⋈` one of `<`, `≤`,
 `=`; `≠` is the negation of `=`, and `>`, `≥` swap the sides. Every other
 goal over `ℚ` declines with

@@ -85,8 +85,8 @@ unfolded, and no metavariable is assigned. -/
 def isRat (ty : Expr) : MetaM Bool := do
   let ty := (← instantiateMVars ty).consumeMData
   if ty.hasLooseBVars || ty.hasMVar then return false
-  withConfig (fun c => { c with zeta := false, zetaDelta := false }) <| withNewMCtxDepth <|
-    withReducible <| isDefEq ty (mkConst ``Rat)
+  let noZeta (c : Meta.Config) := { c with zeta := false, zetaDelta := false, zetaUnused := false }
+  withConfig noZeta <| withNewMCtxDepth <| withReducible <| isDefEq ty (mkConst ``Rat)
 
 /-- Every literal exponent of `^` in `e` passes `checkExponent`, and every decimal in `e` has a
 literal mantissa and a literal exponent that passes it. Each distinct subterm is visited once. -/
@@ -346,7 +346,7 @@ def transfer? (hints : Option (Array Expr)) : TacticM (Option (Array Expr)) := w
   let isLet (x : Expr) : TacticM Bool := do
     if ← x.fvarId!.isLetVar (allowNondep := true) then return true
     return hasLet (← instantiateMVars (← inferType x))
-  if hasLet target || (← (vars ++ reverted).anyM isLet) then
+  if hasLet target || (← reverted.anyM isLet) then
     throwError "rcf: let-bound terms in ℚ goals are not supported; use `intro` or `simp only []` \
       first"
   checkHints hints reverted
