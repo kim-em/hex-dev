@@ -293,6 +293,48 @@ run_meta do
     throwError "an exact root degree was not reduced"
   if (reduced.find? fun e => e.isConstOf ``Real.sqrt || e.isConstOf ``Real.rpow).isSome then
     throwError "an exact root degree was not cancelled: {reduced}"
+
+/-- A registered constant whose provider cannot be evaluated. -/
+@[irreducible] noncomputable def unevaluated : ℝ := 1
+
+@[expose] noncomputable def unevaluatedBounds (_ : Rat) : Bounds := .singleton 1
+
+@[rcf_constant] noncomputable def unevaluatedRegistration : Registration unevaluated where
+  version := 1
+  approximation := unevaluatedBounds
+  containment _ _ := by
+    unfold unevaluatedBounds
+    norm_num [Contains, Bounds.singleton, unevaluated]
+
+-- A provider whose approximation fails fails every request, so the reduced
+-- targets are still tried: the coefficient `√2 * √2 - 2` of the subject is
+-- zero, and the reduced target has no registered subject.
+theorem relationUnevaluated : ∀ x : ℝ,
+    x ^ 2 + unevaluated * (Real.sqrt 2 * Real.sqrt 2 - 2) + 1 > 0 := by rcf
+
+/-- A registered constant whose provider version the kernel cannot read. -/
+@[irreducible] noncomputable def unversioned : ℝ := 1
+
+/-- Opaque to the kernel; evaluation reads its default. -/
+opaque unknownVersion : Nat
+
+@[expose] def unversionedBounds (_ : Rat) : Bounds := .singleton 1
+
+@[rcf_constant] def unversionedRegistration : Registration unversioned where
+  version := unknownVersion
+  approximation := unversionedBounds
+  containment _ _ := by
+    unfold unversionedBounds
+    norm_num [Contains, Bounds.singleton, unversioned]
+
+-- A validation failure of the certificate is not a failed provider request: it
+-- stands, although the reduced target of `relationUnevaluated`'s shape would prove
+-- the goal.
+/-- error: rcf: finite certificate has a stale provider version -/
+#guard_msgs in
+example : ∀ x : ℝ,
+    x ^ 2 + unversioned * (Real.sqrt 2 * Real.sqrt 2 - 2) + 1 > 0 := by rcf
+
 -- A comparison beyond a collection bound is kept, and `reduceLimit?` names the first
 -- bound that declined it; at the bound it is reduced with no bound named. The monomial
 -- `π · √2 ^ 2 · x ^ 61` has degree 64, the coefficient `2 ^ 4097 - 2` has `Nat.log2`
@@ -394,6 +436,21 @@ theorem quarticBelow : ∃ x : ℝ,
 /-- error: rcf: real-coefficient statement is false -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + 2 * Real.pi ^ 2 > 0 := by rcf
+-- Checks that a reduced-target retry that exhausts the shared heartbeat counter stops
+-- the retries with its note. Probed `maxHeartbeats` from 5 to 16000 report Lean's
+-- timeout, 20000 to 40000 this note, and 44000 and up refute the goal.
+/-- rcf: a reduced-target retry ran out of heartbeats -/
+#guard_msgs (substring := true) in
+set_option maxHeartbeats 28000 in
+example : ∀ x : ℝ, x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + 2 * Real.pi ^ 2 > 0 := by rcf
+-- Checks that the reported failure is the true-verdict replay's depth diagnostic.
+-- The provider's bounds are fixed, so only the first request builds and replays;
+-- the later ones repeat its bounds and are skipped. Probed depths 56 to 100 give
+-- this message; 48 fails before replay, and 112 proves the goal.
+/-- error: rcf: replay of a true verdict reached the maximum recursion depth -/
+#guard_msgs (substring := true) in
+set_option maxRecDepth 72 in
+example : ∃ x : ℝ, x ^ 2 = Real.pi ∧ 1 < x ∧ x < 2 := by rcf
 /-- error: rcf: real-coefficient statement is false -/
 #guard_msgs in
 example : ∀ x : ℝ, x ^ 2 - 2 * Real.sqrt 2 * Real.pi * x + 2 * Real.pi ^ 2 ≠ 0 := by rcf
@@ -550,6 +607,7 @@ example (p : ℝ) (hp : p = Real.pi) : ∀ x : ℝ, x ^ 2 + (p + ((Real.sqrt 2 *
 #print axioms relationImplication
 #print axioms relationWitness
 #print axioms relationOpaque
+#print axioms relationUnevaluated
 #print axioms relationHalf
 #print axioms relationVacuous
 #print axioms squareTangent

@@ -138,12 +138,16 @@ local elab "squareRejection%" : term => do
   let rejection ← try
     let _ ← CommonTactic.handle target
     pure none
-  catch error => pure (some (← error.toMessageData.toString))
+  catch error => pure (some error)
   saved.restore
-  let some message := rejection | throwError "hidden square was accepted"
+  let some error := rejection | throwError "hidden square was accepted"
+  let message ← error.toMessageData.toString
   unless message.startsWith
       "rcf: normalized source square must reduce to its literal encoding in the kernel" do
     throwError "unexpected hidden-square rejection: {message}"
+  -- A failed authentication is terminal, never a retried request.
+  unless Hex.RCF.invariant error && !Retry.taggedWith Retry.retryTag error do
+    throwError "the hidden-square rejection is not a failed invariant"
   return q(True.intro)
 
 example : True := squareRejection%
