@@ -380,8 +380,9 @@ def proveForall (goal : MVarId) (budget : Budget := {}) : MetaM Unit := do
         trace[nra.laplace] "Collins: {LaplaceWork.collinsTrigger 0 cert}"
       let Q ← Quote.make
       let body ← mkAppM ``QF.kernelBody #[← mkAppM ``QF.not #[qf]]
+      -- Shared before use: quoting duplicates the subcertificates the certificate shares.
       let check := mkApp4 (mkConst ``Covering.checkRefutationWith) (Quote.op op) (toExpr n) body
-        (Q.cover cert)
+        (ShareCommon.shareCommon' (Q.cover cert))
       let checked ← kernelCheck check
       let all ← mkAppM ``HexCoveringsTheory.Covering.checkRefutationWith_sound_not #[checked]
       let proof := mkAppN (← mkAppM ``Iff.mp #[h, mkApp all ρ]) hyps
@@ -416,7 +417,7 @@ def proveModel (goal : MVarId) (body : Expr) (xs : Array Expr) (budget : Budget 
   let n := xs.size
   match ← (solveEIO (← Reify.tickEIO "nra") φ budget : EIO Exception _) with
   | .sat cert =>
-    let certE := (← Quote.make).model cert
+    let certE := ShareCommon.shareCommon' ((← Quote.make).model cert)
     let check := mkApp3 (mkConst ``checkModel) (toExpr n) (← mkAppM ``QF.kernelBody #[qf]) certE
     let checked ← kernelCheck check
     let ex ← mkAppM ``HexCoveringsTheory.checkModel_sound_qf #[checked]
