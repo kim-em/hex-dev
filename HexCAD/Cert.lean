@@ -514,6 +514,12 @@ def fibreOf (P : LiteralSample) (k : Nat) (f : KPoly) (exps : List Nat) :
     if w.sign != 0 then some (d, w) else none
   return ({ exps, zeros, deg, nonzero }, g)
 
+/-- The export error for an answer atom whose polynomial is not, up to a constant factor, a
+product of the projection factors on the cell's path (or whose sign witness at the cell's sample
+cannot be formed). The `cad` tactic then tries to prove the equivalence true instead, so that
+both of its sides are projected. -/
+def answerUnfactored : String := "the answer's atoms must be products of projection factors"
+
 open Hex.Coverings in
 /-- Export the covering of the stack over `s`, whose children in the
 decomposition are `ts`, running `tick` before each sample point, projection
@@ -620,7 +626,7 @@ def exportCoverM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : 
       let answer ← if k + 1 = n then
           (Hex.Coverings.Kernel.atomPolys ψ.kernelBody).mapM fun a =>
             Hex.Coverings.Cert.needM (do liftOption (← known n n a))
-              "the answer's atoms must be products of projection factors"
+              answerUnfactored
         else pure []
       if t.children.isEmpty && t'.size ≥ n then
         tick
@@ -692,10 +698,18 @@ def certify {n : Nat} (φ : Prenex n) (opts : Options := {})
   | .ok (_, .error _) => collins ()
   | .error e => throw e
 
+/-- Why a McCallum or Lazard run falls back to Collins' operator (`qeRunM`, `proveM`). -/
+def fallbackCauses : String :=
+  "a projection level is not a certified squarefree basis (or a coefficient's degree in a base \
+  variable exceeds replayDetSize / 2 = " ++ toString (replayDetSize / 2) ++ "), McCallum's \
+  lifting refuses a nullified factor, the answer is not definable by the projection factors, or \
+  the certificate fails to export or check"
+
 /-- The outcome of certifying a stated answer. -/
 inductive Outcome where
-  /-- The stated answer is wrong: a certificate of the run's own answer passes the native
-  check (`checkQEM`), and the two answers differ at a free sample. -/
+  /-- The stated answer is wrong, by a compiled diagnosis that no proof backs: a certificate of
+  the run's own answer passes the native check (`checkQEM`, not proved equal to `checkQE`), and
+  the two answers differ at a free sample. -/
   | wrong
   /-- No certificate exports; `reason` says why, naming the export limit that was hit. -/
   | unexported (reason : String)
@@ -706,7 +720,9 @@ inductive Outcome where
 
 /-- Eliminate the quantifiers of `φ` under the operator of `opts` and certify that `ψ` is the
 answer, running `tick` through the elimination, the export and the native check (`checkQEM`).
-The run's free cells decide whether `ψ` is the answer. When a free cell disagrees with `ψ`, the
+Agreement with the run's answer at the free samples does not decide whether `ψ` is the answer,
+since the cells are sign-invariant only for the projection factors; the certificate decides it.
+When a free cell disagrees with `ψ`, the
 outcome is `wrong` only once a certificate of the run's own answer passes the native check and
 that answer differs from `ψ` at the cell's sample; otherwise the export failure or rejection of
 that certificate is the outcome. A McCallum or Lazard run whose certificate fails to export or

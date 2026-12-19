@@ -27,8 +27,10 @@ parameters are used, as with `nra`. A goal `G` under hypotheses `H` is proved as
 an equivalence the hypotheses are reverted into both sides: `(H → P) ↔ (H → R)` is eliminated,
 which is equivalent to `H → (P ↔ R)` pointwise (both sides are true where `H` fails), so no
 case changes what is asked. Other hypotheses are dropped, and a false verdict reached without
-them reports the goal undecided, naming each one. The answer's atoms must be
-products of projection factors; when they are not, export fails and the goal is refused.
+them reports the goal undecided, naming each one. A certificate states the answer through
+the projection factors of `P`, so the answer's atoms must be products of them; when they are
+not, `cad` tries to prove the equivalence true instead, as a goal whose two sides are both
+projected.
 
 Elimination runs as compiled code (`Hex.CAD.Cert.proveEIO` under `Hex.CAD.Cert.certOptions`),
 with `Core.checkSystem` before every projection level, factorization, principal subresultant
@@ -38,11 +40,14 @@ other than sign changes; Collins self pairs are in closed form and run none), st
 lifted cell, so `maxHeartbeats` and cancellation interrupt it; no budget bounds its size. The
 projection operator is Lazard's by default (`cad (operator := .mcCallum)` or `.collins` chooses
 another); a level that is not a certified squarefree basis, or a certificate that fails to
-export or check, falls back to Collins'. Its free cells decide whether the stated answer is
-right, so a goal that is false somewhere is reported, never proved; the report waits until the
-compiled checker accepts a certificate of the run's own answer, which differs from the stated
-one at a free sample. Export checks the system before every sample point, root-count fact, stack
-root isolation, projection member, resultant certificate (and before each step, coefficient
+export or check, falls back to Collins'. A free cell at whose sample the stated answer differs
+from the run's is a compiled diagnosis that the goal is false somewhere, which is reported,
+never proved; the report waits until the compiled checker accepts a certificate of the run's
+own answer. A stated answer that agrees with the run's at every free sample can still differ
+inside a free cell, since the cells are sign-invariant only for the projection of `P`; such an
+answer has an atom that is not a product of projection factors, so `cad` tries to prove the
+equivalence true instead. Export checks the system before every sample point,
+root-count fact, stack root isolation, projection member, resultant certificate (and before each step, coefficient
 product and exact division of its Brown sequence other than sign changes,
 `Hex.Coverings.Chain.produceM`) and cell, and its error names an export limit that was hit. The
 exported certificate is vetted by the compiled checker (`Hex.CAD.Cert.checkQEM`, which checks
@@ -129,15 +134,25 @@ structure Config where
 
 declare_config_elab elabConfig Config
 
+/-- The name of `op` in messages. -/
+def operatorName : Hex.CAD.Operator → String
+  | .collins => "Collins'"
+  | .mcCallum => "McCallum's"
+  | .lazard => "Lazard's"
+
 /-- A certificate that the prenex formula `φ` is equivalent to `ψ`, from a compiled run under
 the operator of `cfg`, checked by the compiled checker before it is quoted. With `truth` the
 answer `ψ` is `True`. A false verdict is reported only after the compiled checker accepts a
 certificate of the run's own answer (`Hex.CAD.Cert.Outcome.wrong`); when that certificate fails
 to export or check, the tactic fails as for any other failure. A false verdict is final only
-when no hypothesis was dropped (`dropped`). -/
+when no hypothesis was dropped (`dropped`). Without `truth`, an answer whose atoms are not
+products of projection factors (`Hex.CAD.Cert.answerUnfactored`) gives `none`, so that the
+caller proves the equivalence true instead. -/
 def certificate {n : Nat} (cfg : Config) (φ : Prenex n) (ψ : QF n) (truth : Bool)
-    (dropped : Array Reify.Dropped) : MetaM (Hex.CAD.Cert.Statement × Hex.CAD.Cert.QECert) := do
-  let refute (verdict : String) : MetaM Unit := do
+    (dropped : Array Reify.Dropped) :
+    MetaM (Option (Hex.CAD.Cert.Statement × Hex.CAD.Cert.QECert)) := do
+  let refute (verdict : String) :
+      MetaM (Option (Hex.CAD.Cert.Statement × Hex.CAD.Cert.QECert)) := do
     if let some msg ← Reify.undecided? "cad" m!"{verdict}" dropped then throwError msg
     throwError "cad: {verdict}"
   -- The `EIO` entry points: at `MetaM` the solver would be specialized into this module,
@@ -147,20 +162,35 @@ def certificate {n : Nat} (cfg : Config) (φ : Prenex n) (ψ : QF n) (truth : Bo
       EIO Exception _) with
     | .ok x => pure x
     | .error e => throwError "cad: failed: {e}"
+  -- `proveM` returns the run that its outcome is about; its operator differs from the requested
+  -- one exactly when the run fell back to Collins'.
+  let fellBack := run.result.operator != cfg.operator
+  if fellBack then
+    trace[cad] "fell back from {operatorName cfg.operator} operator to \
+      {operatorName run.result.operator}: {Hex.CAD.Cert.fallbackCauses}"
+  let under := if fellBack then
+      s!" (under {operatorName run.result.operator} operator, the fallback from \
+        {operatorName cfg.operator})"
+    else ""
   match r with
   | .wrong =>
     -- A false verdict: `proveM` has checked a certificate of the run's own answer.
     refute (if !truth then "the stated answer disagrees with the elimination"
       else if run.result.formula matches .ff then "the goal is false"
       else "the goal is false for some value of the parameters")
-    throwError "cad: the stated answer disagrees with the elimination"
-  | .unexported e => throwError "cad: certificate export failed: {e}"
-  | .rejected => throwError "cad: internal error: the checker rejects the exported certificate"
+  | .unexported e =>
+    if !truth && e == Hex.CAD.Cert.answerUnfactored then
+      trace[cad] "the answer's atoms are not products of projection factors; \
+        proving the equivalence true"
+      return none
+    throwError "cad: certificate export failed: {e}{under}"
+  | .rejected =>
+    throwError "cad: internal error: the checker rejects the exported certificate{under}"
   | .certified S cert =>
     trace[cad] "certified under {repr S.operator}"
     Hex.Coverings.Tactic.reportLaplace "cad" `cad.laplace fun _ =>
       Hex.CAD.Cert.LaplaceWork.qe S cert
-    return (S, cert)
+    return some (S, cert)
 
 /-- The quoted operator `op`. -/
 def quoteOperator : Hex.CAD.Operator → Expr
@@ -188,12 +218,14 @@ def soundness (n : Nat) (φ ψ : Expr) (op : Hex.CAD.Operator) (cert : Hex.CAD.C
 /-- Prove `P ↔ R` over the real parameters `params`, under the antecedents `hyps`, by
 eliminating `hyps → P` with the answer `ψE`, the quantifier-free reification of `hyps → R`
 with value `ψ` and equivalence `hψ` with `hyps → R` at the valuation of the parameters. The
-hypotheses `dropped` are unused. -/
+hypotheses `dropped` are unused. When the atoms of `R` are not products of the projection
+factors of `P`, the certificate cannot state `R`, and `whole` runs instead: it proves the
+equivalence true, projecting both sides. -/
 def proveIff (cfg : Config) (goal : MVarId) (params hyps : Array Expr) (dropped : Array Reify.Dropped)
-    (p : Expr) (ψE : Expr) (ψ : QF params.size) (hψ : Expr) : MetaM Unit := do
+    (p : Expr) (ψE : Expr) (ψ : QF params.size) (hψ : Expr) (whole : MetaM Unit) : MetaM Unit := do
   let n := params.size
   let rp ← Reify.reify! p params hyps
-  let (S, cert) ← certificate cfg (← formulaAt n rp) ψ false dropped
+  let some (S, cert) ← certificate cfg (← formulaAt n rp) ψ false dropped | whole
   let sound ← soundness n rp.formula ψE S.operator cert
   let ρ := rp.valuation
   -- `(H → P) ↔ φ ↔ ψ ↔ (H → R)` at the valuation of the parameters, then discharge `H`
@@ -213,7 +245,8 @@ def proveTrue (cfg : Config) (goal : MVarId) (params hyps : Array Expr) (dropped
   let n := params.size
   let r ← Reify.reify! target params hyps
   let ψE ← mkAppOptM ``QF.tt #[toExpr n]
-  let (S, cert) ← certificate cfg (← formulaAt n r) .tt true dropped
+  let some (S, cert) ← certificate cfg (← formulaAt n r) .tt true dropped
+    | throwError "cad: internal error: no certificate"
   let sound ← soundness n r.formula ψE S.operator cert
   let ρ := r.valuation
   let holds ← mkAppM ``Iff.mpr #[mkApp sound ρ, mkConst ``True.intro]
@@ -224,7 +257,8 @@ def proveTrue (cfg : Config) (goal : MVarId) (params hyps : Array Expr) (dropped
 
 /-- Prove a first-order goal over `ℝ`, with alternating quantifiers, by a kernel-checked
 cylindrical algebraic decomposition. A goal `P ↔ R` with `R` quantifier-free is checked as the
-quantifier elimination of `P`; any other goal, including an equivalence with a quantified
+quantifier elimination of `P`, or, when an atom of `R` is not a product of the projection
+factors of `P`, proved true as a whole; any other goal, including an equivalence with a quantified
 right-hand side, is proved true. `cad (operator := op)` chooses the projection operator tried
 first (`Config`). -/
 syntax (name := cadTac) "cad" optConfig : tactic
@@ -244,7 +278,8 @@ def run (cfg : Config := {}) : TacticM Unit := do
           | _, _, _ => none
       | none => pure none
     match qe? with
-    | some (p, ψE, ψ, hψ) => proveIff cfg goal params hyps dropped p ψE ψ hψ
+    | some (p, ψE, ψ, hψ) =>
+      proveIff cfg goal params hyps dropped p ψE ψ hψ (proveTrue cfg goal params hyps dropped target)
     | none => proveTrue cfg goal params hyps dropped target
   replaceMainGoal []
 
