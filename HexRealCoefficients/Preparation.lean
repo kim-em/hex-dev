@@ -393,7 +393,7 @@ private meta def replayWith (prepared : Environment) (totalProduction : Bool) :
     let cert ← match result with
       | .error .divisor => throwError "rcf: original prepared divisor is zero"
       | .error (.search .exhausted) =>
-          throwError "rcf: prepared finite search exhausted; increase rcf.algebraic.maxDoublings"
+          throwError "rcf: prepared finite search exhausted; increase rcf.algebraic.maxDoublings (currently {FieldLiteral.rcf.algebraic.maxDoublings.get options}) or rcf.algebraic.directDepth (currently {depth})"
       | .error (.search .invalidReplay) =>
           throwError "rcf: prepared finite production failed evidence replay"
       | .error (.replay error) =>
