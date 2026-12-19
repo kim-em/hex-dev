@@ -621,15 +621,16 @@ compiled calls (see [hex-coverings](../../HexCoverings/SPEC/hex-coverings.md#sea
 `virtual_subst` keeps `maxNodes` and `maxTerms` (a block whose every
 binder is estimated to exceed them declines with `sizeEstimate`), and `psatz`
 stops at the top of its `(k, D)` ladder or at its guards `maxColumns`,
-`centered`, `exactSize` and `splits`, or when its last search spends its
-`work` units (see
+`centered`, `exactSize` and `splits`, or when its last search spends its work
+units (`work`, or `splitWork` for the search with degeneracy splits; see
 [hex-virtual-subst](../../HexVirtualSubst/SPEC/hex-virtual-subst.md), and
 [#11905](https://github.com/kim-em/hex-dev/issues/11905) for the list).
-A work bound like this one is a strategy constant, not a size budget: it does
-not decline a goal for its size, it ends an incomplete method's attempt once
-more work is unlikely to pay, so that the next method runs. It is kept because
-the corpus shows it pays: without it, a failing `psatz` search runs to the
-heartbeat limit and proves nothing more.
+These work bounds are strategy bounds with a fixed default, not size budgets:
+they do not decline a goal for its size, they end an incomplete method's
+attempt once more work is unlikely to pay, so that the next method runs. They
+are reachable only through `Psatz.Options`, not through tactic syntax. They are
+kept because the corpus shows they pay: without them, a failing `psatz` search
+runs to the heartbeat limit and proves nothing more.
 
 On the 53 real-tactic sweep instances at the default `maxHeartbeats`
 (paired AB/BA trials, one pinned CPU each, 900 s), removing the budgets
@@ -704,7 +705,7 @@ and, run alone, a second line saying that other methods may still apply:
 | `centered` | 4 variables | `Psatz.Options.centered` | `centered-square variables exceeded: limit 4, requested N` | hex-virtual-subst |
 | `exactSize` | 60000 entries | `Psatz.Options.exactSize` | `exact retry tableau entries exceeded: limit 60000, requested N at …` | hex-virtual-subst |
 | `splits` | 8 | `Psatz.Options.splits` | `degeneracy splits exhausted: limit 8` | hex-virtual-subst |
-| `work` | 40,000,000 units | none (`Psatz.work`, a strategy constant) | `work units exceeded: limit 40000000` | hex-virtual-subst |
+| `work`, `splitWork` | 40,000,000 units each | `Psatz.Options.work`, `Psatz.Options.splitWork` | `work units exceeded: limit 40000000` | hex-virtual-subst |
 
 `virtual_subst`, whose row in the report of `rcf` keeps only why its first
 route declined; the pinned method reports the others (§ Dispatch):
@@ -735,9 +736,8 @@ Other constants are strategy choices that change which route runs, not
 whether a method can finish: `replayDetSize` (8) sends a projection to
 Collins' operator, `eliminantCap` (1024) to direct isolation over a common
 field, the bisection fuel of `Hex.Coverings.Enclose` (128) to a Tarski
-certificate, and the `psatz` work units `firstWork` to the search with
-degeneracy splits. The `psatz` work units `work` do end its last search;
-they are a strategy constant too, because the next method then runs (§ No
+certificate. The `psatz` work bounds `work` and `splitWork` do end its
+search; they are strategy bounds too, because the next method then runs (§ No
 size budgets). The `virtual_subst` rerun without context hypotheses is
 bounded by the attempt's allowance; it is strategy, because it only hands off
 to the final with-hypotheses run, which is unbounded at `maxHeartbeats 0`.
