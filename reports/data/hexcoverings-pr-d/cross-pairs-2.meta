@@ -1,0 +1,26 @@
+cpu 163 start 2026-12-18T21:35:14Z load 84.60 86.39 89.29
+trial 0 arm A load-before 84.60 86.39 89.29
+trial 0 arm A load-after 82.39 85.90 89.12
+trial 0 arm B load-before 82.39 85.90 89.12
+trial 0 arm B load-after 78.39 84.93 88.77
+trial 1 arm B load-before 78.39 84.93 88.77
+trial 1 arm B load-after 76.19 84.37 88.57
+trial 1 arm A load-before 76.19 84.37 88.57
+trial 1 arm A load-after 75.54 83.95 88.38
+trial 2 arm A load-before 75.54 83.95 88.38
+trial 2 arm A load-after 73.90 83.47 88.20
+trial 2 arm B load-before 73.90 83.47 88.20
+trial 2 arm B load-after 73.83 83.29 88.12
+trial 3 arm B load-before 73.83 83.29 88.12
+trial 3 arm B load-after 70.25 82.21 87.72
+trial 3 arm A load-before 70.25 82.21 87.72
+trial 3 arm A load-after 70.63 82.09 87.65
+trial 4 arm A load-before 70.63 82.09 87.65
+trial 4 arm A load-after 68.90 81.54 87.44
+trial 4 arm B load-before 68.90 81.54 87.44
+trial 4 arm B load-after 66.19 80.55 87.06
+trial 5 arm B load-before 66.19 80.55 87.06
+trial 5 arm B load-after 65.53 80.18 86.90
+trial 5 arm A load-before 65.53 80.18 86.90
+trial 5 arm A load-after 66.79 79.94 86.75
+end 2026-12-18T21:36:38Z

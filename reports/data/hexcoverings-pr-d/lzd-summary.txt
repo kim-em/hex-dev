@@ -1,0 +1,21 @@
+result mismatches: []
+nullz-2: A 71.34 ms  B 70.57 ms  B/A median 0.989 range 0.916-1.080 n=6
+nullz-4: A 1047.99 ms  B 1036.07 ms  B/A median 0.998 range 0.926-1.022 n=6
+null-1-1: A 883.29 ms  B 884.25 ms  B/A median 1.007 range 0.959-1.031 n=6
+circle-parabola-sentence: A 95.65 ms  B 98.09 ms  B/A median 1.019 range 0.935-1.068 n=6
+sqrt-exists: A 2.77 ms  B 2.72 ms  B/A median 0.982 range 0.903-1.029 n=6
+inverse-exists: A 1.26 ms  B 1.28 ms  B/A median 1.015 range 0.905-1.075 n=6
+lower-bound: A 1.31 ms  B 1.33 ms  B/A median 1.011 range 0.917-1.066 n=6
+bounded-above: A 40.39 ms  B 40.43 ms  B/A median 1.002 range 0.942-1.047 n=6
+disc: A 9.48 ms  B 9.83 ms  B/A median 1.026 range 0.925-1.087 n=6
+circle-parabola: A 237.28 ms  B 243.55 ms  B/A median 1.017 range 0.925-1.030 n=6
+quadratic-nonneg: A 16.65 ms  B 16.81 ms  B/A median 1.016 range 0.946-1.048 n=6
+invertible: A 2.67 ms  B 2.74 ms  B/A median 1.027 range 0.886-1.057 n=6
+negative-root: A 5.37 ms  B 5.39 ms  B/A median 0.996 range 0.901-1.040 n=6
+kahan-centre: A 953.63 ms  B 939.03 ms  B/A median 0.985 range 0.918-1.016 n=6
+product-value: A 5.82 ms  B 5.77 ms  B/A median 0.971 range 0.959-1.043 n=6
+discriminant-witness: A 9.39 ms  B 9.33 ms  B/A median 0.994 range 0.952-1.035 n=6
+quadratic-root: A 110.10 ms  B 107.71 ms  B/A median 0.988 range 0.948-1.015 n=6
+davenport-heintz: A 495.30 ms  B 477.33 ms  B/A median 0.974 range 0.947-0.999 n=6
+certify targeted total: A 2016.0 ms, B/A median 0.9980 range 0.9454-1.0281
+certify corpus total: A 1984.9 ms, B/A median 0.9883 range 0.9355-1.0123

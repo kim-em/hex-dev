@@ -120,7 +120,8 @@ structure Budget where
   /-- Whether the search tallies the formal Collins coefficient minors of its projection
   pairs (`pscWork`; the executable computes the coefficients from Brown runs) in
   `Stats.determinants` and `Stats.maxDeterminant`. Off by default, since the
-  tally walks the reducta a second time. -/
+  tally walks the reducta a second time; only the characterization report sets it, so its
+  `List.eraseDups` (`reductaDegrees`, `collinsWork`) is not on the tactics' path. -/
   countWork : Bool := false
   deriving Inhabited, Repr
 
