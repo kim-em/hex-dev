@@ -354,8 +354,8 @@ discarded. Lean's `q / 0 = 0` gives a scalar division by zero the
 value `0`, as `norm_num` does. `ℝ` and the scalar types `ℕ`, `ℤ` and `ℚ` are
 read up to reducible unfolding and the natural exponent type up to
 definitional unfolding. Hints
-are first added as hypotheses, so they are purified too, and `virtual_subst`
-then receives them together with the constraints and the antecedents
+are first added as hypotheses, so they are purified too, and `psatz` and
+`virtual_subst` then receive them together with the constraints and the antecedents
 introduced below.
 
 | Term | Constraint on `t` |
@@ -412,6 +412,7 @@ verdict there does not decide the goal. The error gains the lines
 
 ```
 After purification (ρ₁ := 1 / x, ρ₂ := √(x + 1)):
+  psatz          <the method's reason>
   virtual_subst  <the method's reason>
   nra            the formula it read from the purified goal is false, which does not decide the goal
 ```
