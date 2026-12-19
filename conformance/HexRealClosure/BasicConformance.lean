@@ -15,6 +15,10 @@ public section
 Emitter for the `real_closure_basic` oracle (`hexrealclosure_basic_conformance`): the
 introductory examples of de Moura and Passmore (CADE 2013, section 4), with selected roots,
 arithmetic, signs and a later enlargement, each replayed natively before it is printed.
+
+The oracle does not replay the emitted certificate graphs; independent replay is tracked with
+`certify` and `Replay.check` in `reports/deferrals/HexRealClosure.md`
+([#10378](https://github.com/kim-em/hex-dev/issues/10378)).
 -/
 
 open Hex Hex.RealClosure Hex.RealClosure.Tower

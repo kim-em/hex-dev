@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Exact FLINT checks for the native MetiTarski odd-degree ladder."""
+"""Exact FLINT checks for the native MetiTarski odd-degree ladder.
+
+The emitted replay flags record native certificate replay, which this oracle does not repeat.
+Independent certificate replay is tracked with `certify` and `Replay.check` in
+reports/deferrals/HexRealClosure.md (https://github.com/kim-em/hex-dev/issues/10378).
+"""
 from fractions import Fraction
 from functools import cmp_to_key
 import json

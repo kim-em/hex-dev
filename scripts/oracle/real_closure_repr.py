@@ -4,6 +4,8 @@
 The generated Lean fixture compiles the actual expressions. This oracle checks
 both quoting and the values reconstructed from their native JSON arguments;
 replay graph acceptance remains the native checked reader's responsibility.
+Independent certificate replay is tracked with `certify` and `Replay.check` in
+reports/deferrals/HexRealClosure.md (https://github.com/kim-em/hex-dev/issues/10378).
 """
 from fractions import Fraction
 import json
