@@ -293,6 +293,51 @@ run_meta do
     throwError "an exact root degree was not reduced"
   if (reduced.find? fun e => e.isConstOf ``Real.sqrt || e.isConstOf ``Real.rpow).isSome then
     throwError "an exact root degree was not cancelled: {reduced}"
+-- A comparison beyond a collection bound is kept, and `reduceLimit?` names the first
+-- bound that declined it; at the bound it is reduced with no bound named. The monomial
+-- `π · √2 ^ 2 · x ^ 61` has degree 64, the coefficient `2 ^ 4097 - 2` has `Nat.log2`
+-- 4096 and `2 ^ 4097` has 4097, and `(x + π) ^ 15 * (x + π) ^ 31` multiplies 16 by 32
+-- terms, `(x + π) ^ 18 * (x + π) ^ 26` 19 by 27.
+open Lean Meta Qq in
+run_meta do
+  let p : Q(ℝ) := q(Real.pi * Real.sqrt 2 * Real.sqrt 2)
+  let numeral (n : Nat) : MetaM Q(ℝ) := mkNumeral (mkConst ``Real) n
+  let (a, b) := (← numeral (2 ^ 4096 - 1), ← numeral (2 ^ 4097 - 2))
+  let (c, d) := (← numeral (2 ^ 4096), ← numeral (2 ^ 4097))
+  let cases : Array (Q(Prop) × Q(Prop) × String) := #[
+    (q(∀ x : ℝ, x ^ 2 + $p * x ^ 61 - 2 * Real.pi * x ^ 61 ≥ 0),
+      q(∀ x : ℝ, x ^ 2 + $p * x ^ 62 - 2 * Real.pi * x ^ 62 ≥ 0),
+      "collected exponent (Relations.maxExponent) exceeded: limit 64, requested 65"),
+    (q(∀ x : ℝ, x ^ 2 + $a * $p - $b * Real.pi ≥ 0),
+      q(∀ x : ℝ, x ^ 2 + $c * $p - $d * Real.pi ≥ 0),
+      "coefficient bits (Relations.maxBits) exceeded: limit 4096, requested 4097"),
+    (q(∀ x : ℝ, (x + Real.pi) ^ 15 * (x + Real.pi) ^ 31 + $p - 2 * Real.pi ≥ 0),
+      q(∀ x : ℝ, (x + Real.pi) ^ 18 * (x + Real.pi) ^ 26 + $p - 2 * Real.pi ≥ 0),
+      "collected terms (Relations.maxTerms) exceeded: limit 512, requested 513")]
+  for (within, beyond, expected) in cases do
+    let (result, limit) ← Relations.reduceLimit? (← Registration.candidates) within
+    if result.isNone then throwError "a comparison at a collection bound was not reduced: {within}"
+    if let some l := limit then throwError "a bound was named at the bound: {l.describe}"
+    let (result, limit) ← Relations.reduceLimit? (← Registration.candidates) beyond
+    if result.isSome then throwError "a comparison beyond a collection bound was reduced"
+    let some l := limit | throwError "no bound was named beyond it: {expected}"
+    unless l.describe == expected do throwError "another bound was named: {l.describe}"
+  -- A bound met by an optional attempt is not named when the comparison is rewritten:
+  -- the quartic's remainder `2 ^ 4097` is beyond `maxBits` for the inner square, and is
+  -- kept as a constant.
+  let target := q(∀ x : ℝ, x ^ 4 + $c * Real.sqrt 2 * Real.sqrt 2 ≥ 0)
+  let (result, limit) ← Relations.reduceLimit? #[] target (complete := true)
+  if result.isNone then throwError "the quartic with a constant remainder was not rewritten"
+  if let some l := limit then
+    throwError "a bound was named for a rewritten comparison: {l.describe}"
+-- When the handler then fails, its error names the bound on a final line.
+/--
+error: rcf: remainder-chain work 141854045760 of one pseudo-division exceeds the limit 10000000000
+the coefficient rewrite was declined: collected exponent (Relations.maxExponent) exceeded: limit 64, requested 65
+-/
+#guard_msgs in
+example : ∀ x : ℝ,
+    x ^ 2 + Real.pi * Real.sqrt 2 * Real.sqrt 2 * x ^ 62 - 2 * Real.pi * x ^ 62 ≥ 0 := by rcf
 theorem relationHalf : ∀ x : ℝ,
     x ^ 2 + Real.pi * Real.sqrt 2 * Real.sqrt 2 / 2 - Real.pi ≥ 0 := by rcf
 theorem relationVacuous : ∀ _ : ℝ,

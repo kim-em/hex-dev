@@ -717,6 +717,14 @@ purified goal: a closed scalar whose evaluation exceeds it has no value, and
 when it is purified as an opaque term, the purification line of the report
 names the guard and its variable (§ Purification).
 
+The coefficient rewrite of the registered-constant handler stops no method
+either: a comparison beyond `Relations.maxTerms` (512 terms), `maxExponent` (64)
+or `maxBits` (4096, a coefficient's numerator and denominator `Nat.log2` summed)
+is kept as it is, and when the handler then fails, its
+error ends with the line `the coefficient rewrite was declined: …`, naming the
+first bound that declined with its value and the requested size
+([hex-real-coefficients](../../HexRealCoefficients/SPEC/hex-real-coefficients.md)).
+
 Other constants are strategy choices that change which route runs, not
 whether a method can finish: `replayDetSize` (8) sends a projection to
 Collins' operator, `eliminantCap` (1024) to direct isolation over a common
@@ -733,7 +741,6 @@ named or removed:
 | --- | --- | --- |
 | precision ladder of a registered constant's enclosure | 2⁻⁶⁴ | hex-real-coefficients |
 | root bracket and gap search of a constant-coefficient polynomial | 2³¹, 64 tries | hex-real-coefficients |
-| `Relations` rewrite: `maxTerms`, `maxExponent`, `maxBits` | 512, 64, 4096 | hex-real-coefficients |
 | unfolding fuel of the polynomial-syntax parser | 16 | hex-rcf |
 | a Gauss pivot above `maxTerms`, skipped and reported as `degreeExceeded` | 1000000 | hex-virtual-subst |
 | dense coefficient slots of `coeffsIn`, unguarded | none | hex-coverings |

@@ -332,7 +332,13 @@ degree only when the bit bound models every head in it. In collection, ring
 operations, natural powers with literal exponents (of type `ℕ` up to reducible
 unfolding, under the standard real power instance) and division by nonzero
 rational literals are expanded, and whole registered subjects are matched before
-descending. Each coefficient with a rational exact
+descending. Collection declines a comparison beyond its bounds: more than
+`Relations.maxTerms` (512) terms in a collected polynomial, or more than that many
+term pairs in a product of two collected operands before it is expanded, a natural
+power or a monomial of total degree (algebraic leaves
+included) above `Relations.maxExponent` (64), or a rational coefficient whose size,
+`Nat.log2` of its numerator's absolute value plus that of its denominator, is above
+`Relations.maxBits` (4096). Each coefficient with a rational exact
 value (`AlgebraicBounds.rational?`) is replaced by it and zero terms are
 dropped; the comparison becomes the reduced collected sum compared with
 zero, whose equality to `a - b` is proved by ring normalization and the exact
@@ -351,8 +357,11 @@ propositions), so a final verdict of this handler on a reduced target (a
 replayed false verdict or a zero divisor) is final for the original and is
 reported; the exact frontend's own refutations are not. Otherwise, if every
 reduced target fails, the original failure is reported, so every goal the
-original target proves and every diagnostic other than a final verdict is
-unchanged. Only duplicate registrations are validated on the original: a
+original target proves is unchanged. When a collection bound declined a comparison,
+a final line of that failure names the first such bound with its value, as in
+`the coefficient rewrite was declined: collected terms (Relations.maxTerms)
+exceeded: limit 512, requested 529`; every other diagnostic except a final verdict
+is unchanged. Only duplicate registrations are validated on the original: a
 provider whose approximation or containment fails is not consulted again, so a
 reduced target without its subject can still prove the goal or report a false
 verdict.
@@ -411,8 +420,9 @@ chain of the radical and its derivative at the current bounds: the elements up
 to one of positive degree have leading coefficients of known nonzero sign, and
 every coefficient of the next element is exactly zero, coefficients already certified zero
 by their enclosures are accepted, and the others are shown zero by
-`Relations.zero?`: it groups each such coefficient's terms by monomials in the
-non-algebraic atoms, every group's algebraic coefficient must evaluate exactly
+`Relations.zero?`, within the collection bounds (beyond them the coefficient is
+not shown zero and the pass continues): it groups each such coefficient's terms by
+monomials in the non-algebraic atoms, every group's algebraic coefficient must evaluate exactly
 to zero, and at least one such group must occur. It builds no proof of that
 zero, though its exact evaluation may authenticate a selected-root
 representation. Zeros shown only by registered providers, such as singleton bounds, do

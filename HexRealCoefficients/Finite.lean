@@ -1397,14 +1397,17 @@ private def run (shared : Shared) : Hex.RCF.Handler := fun target => do
     match ← handleCore (← IO.mkRef false) shared reduced with
     | .proved proof => return some (← back proof)
     | _ => return none
+  -- The first collection bound that declined a comparison, named in the reported failure.
+  let declined ← IO.mkRef (none : Option Relations.Limit)
   let relations (complete : Bool) : MetaM (Option Expr) := do
     -- The rewrite could remove an original divisor and its guard.
     if ← hasDivisor target then return none
     -- The reduced target may lose a registered subject; validate the
     -- providers of the original target first, so a registration error stands.
     discard <| Registration.used (← Registration.candidates) #[target]
-    let some (reduced, back) ← Relations.reduce? (← Registration.candidates) target complete
-      | return none
+    let (result, limit) ← Relations.reduceLimit? (← Registration.candidates) target complete
+    if let some l := limit then declined.modify fun d => d.orElse fun _ => some l
+    let some (reduced, back) := result | return none
     let some proof ← solveReduced shared reduced | return none
     return some (← back proof)
   for attempt in [rational, relations false, relations true] do
@@ -1425,7 +1428,10 @@ private def run (shared : Shared) : Hex.RCF.Handler := fun target => do
     if let some proof := proof? then return .proved proof
     -- A later retry must not prove the goal before this one could.
     if ← Shared.deferred shared then throw failure
-  throw failure
+  match ← declined.get, failure with
+  | some l, .error ref msg =>
+    throw (.error ref m!"{msg}\nthe coefficient rewrite was declined: {l.describe}")
+  | _, _ => throw failure
 
 /-- Registered-constant entry point. The original target is tried first, so
 every goal it proves keeps its proof and every final verdict stands. After the
