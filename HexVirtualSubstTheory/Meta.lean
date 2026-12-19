@@ -59,14 +59,18 @@ def quoteFormulaDeep (φ : Formula) : Expr := Id.run do
       | .tt => out := out.push (mkConst ``Kernel.Body.tt)
       | .ff => out := out.push (mkConst ``Kernel.Body.ff)
       | .not p => todo := (todo.push (.inr f)).push (.inl p)
-      | .and p q | .or p q => todo := ((todo.push (.inr f)).push (.inl q)).push (.inl p)
+      | .and p q | .or p q | .iff p q =>
+        todo := ((todo.push (.inr f)).push (.inl q)).push (.inl p)
     | .inr f =>
       match f with
       | .not _ => out := out.pop.push (mkApp (mkConst ``Kernel.Body.not) out.back!)
-      | .and .. | .or .. =>
+      | .and .. | .or .. | .iff .. =>
         let b := out.back!
         let out' := out.pop
-        let k := if f matches .and .. then ``Kernel.Body.and else ``Kernel.Body.or
+        let k := match f with
+          | .and .. => ``Kernel.Body.and
+          | .or .. => ``Kernel.Body.or
+          | _ => ``Kernel.Body.iff
         out := out'.pop.push (mkApp2 (mkConst k) out'.back! b)
       | _ => pure ()
   return out.back!
@@ -83,6 +87,7 @@ where
   | d + 1, .not p => mkApp (mkConst ``Kernel.Body.not) (go d p)
   | d + 1, .and p q => mkApp2 (mkConst ``Kernel.Body.and) (go d p) (go d q)
   | d + 1, .or p q => mkApp2 (mkConst ``Kernel.Body.or) (go d p) (go d q)
+  | d + 1, .iff p q => mkApp2 (mkConst ``Kernel.Body.iff) (go d p) (go d q)
 
 private def quoteNatList (l : List Nat) : Expr := toExpr l
 
@@ -298,7 +303,7 @@ def relabel (labels : Array Nat) (φ : Formula) : Formula :=
     .atom (p.map fun t =>
       let e := t.1.toArray
       ((List.range e.size).map fun i => if i < labels.size then e.getD (labels.getD i i) 0
-        else e.getD i 0, t.2)) c) .tt .ff .not .and .or .tt [.visit φ] []
+        else e.getD i 0, t.2)) c) .tt .ff .not .and .or .iff .tt [.visit φ] []
 
 /-- The exchanges `Formula.swapTo j t` of `ps` applied in order to `φ`. When every
 exponent vector covers the coordinates moved, they are composed first and applied

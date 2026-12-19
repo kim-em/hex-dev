@@ -474,8 +474,8 @@ theorem kleene_spec {n : Nat} (ρ : Fin n → ℝ) (φ : Kernel.Body) (os rest :
     obtain ⟨a, ha, rfl⟩ := hb
     simp only [Kernel.Body.toProp, h2 a ha]
     cases a <;> simp
-  | and p q ihp ihq | or p q ihp ihq =>
-    simp only [Kernel.atomPolys_and, Kernel.atomPolys_or] at hos
+  | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq =>
+    simp only [Kernel.atomPolys_and, Kernel.atomPolys_or, Kernel.atomPolys_iff] at hos
     have hp := List.forall₂_take_append _ _ _ hos
     have hq := List.forall₂_drop_append _ _ _ hos
     have hsplit : os ++ rest = os.take (Kernel.atomPolys p).length ++

@@ -129,6 +129,13 @@ def substituteWithin (n : Nat) (t : Point) (cap : Nat) :
       | some (g, terms) => some (mkOr f g, terms)
       | none => none
     | none => none
+  | .iff p q, terms =>
+    match substituteWithin n t cap p terms with
+    | some (f, terms) =>
+      match substituteWithin n t cap q terms with
+      | some (g, terms) => some (mkIff f g, terms)
+      | none => none
+    | none => none
 
 /-- `substituteWithin` over the pending work `todo` onto the results `rs`, threading the term
 count, at constant native stack (`substituteWithinGo_visit`). -/
@@ -148,12 +155,17 @@ def substituteWithinGo (n : Nat) (t : Point) (cap : Nat) :
     substituteWithinGo n t cap (.visit φ :: .visit ψ :: .and :: todo) rs terms
   | .visit (.or φ ψ) :: todo, rs, terms =>
     substituteWithinGo n t cap (.visit φ :: .visit ψ :: .or :: todo) rs terms
+  | .visit (.iff φ ψ) :: todo, rs, terms =>
+    substituteWithinGo n t cap (.visit φ :: .visit ψ :: .iff :: todo) rs terms
   | .not :: todo, [], terms => substituteWithinGo n t cap todo [] terms
   | .not :: todo, r :: rs, terms => substituteWithinGo n t cap todo (mkNot r :: rs) terms
   | .and :: todo, [], terms | .and :: todo, [_], terms | .or :: todo, [], terms
-  | .or :: todo, [_], terms => substituteWithinGo n t cap todo [] terms
+  | .or :: todo, [_], terms | .iff :: todo, [], terms | .iff :: todo, [_], terms =>
+    substituteWithinGo n t cap todo [] terms
   | .and :: todo, r :: s :: rs, terms => substituteWithinGo n t cap todo (mkAnd s r :: rs) terms
   | .or :: todo, r :: s :: rs, terms => substituteWithinGo n t cap todo (mkOr s r :: rs) terms
+  | .iff :: todo, r :: s :: rs, terms =>
+    substituteWithinGo n t cap todo (mkIff s r :: rs) terms
 termination_by todo => (todo.map Formula.Build.cost).sum
 decreasing_by
   all_goals simp_wf
@@ -172,7 +184,7 @@ theorem substituteWithinGo_visit (n : Nat) (t : Point) (cap : Nat) :
   | .not φ, todo, rs, terms => by
     rw [substituteWithinGo, substituteWithinGo_visit n t cap φ]; simp only [substituteWithin]
     split <;> first | rfl | rw [substituteWithinGo]
-  | .and φ ψ, todo, rs, terms | .or φ ψ, todo, rs, terms => by
+  | .and φ ψ, todo, rs, terms | .or φ ψ, todo, rs, terms | .iff φ ψ, todo, rs, terms => by
     rw [substituteWithinGo, substituteWithinGo_visit n t cap φ]; simp only [substituteWithin]
     split
     · rw [substituteWithinGo_visit n t cap ψ]
@@ -208,6 +220,13 @@ def substituteWithinCut (n : Nat) (t : Point) (cap : Nat) :
       | some (g, terms) => some (mkOr f g, terms)
       | none => none
     | none => none
+  | k + 1, .iff p q, terms =>
+    match substituteWithinCut n t cap k p terms with
+    | some (f, terms) =>
+      match substituteWithinCut n t cap k q terms with
+      | some (g, terms) => some (mkIff f g, terms)
+      | none => none
+    | none => none
 
 theorem substituteWithinCut_eq (n : Nat) (t : Point) (cap : Nat) :
     ∀ (k : Nat) (φ : Formula) (terms : Nat),
@@ -219,7 +238,7 @@ theorem substituteWithinCut_eq (n : Nat) (t : Point) (cap : Nat) :
     simp only [substituteWithinCut, substituteWithin]
   | k + 1, .not φ, terms => by
     simp only [substituteWithinCut, substituteWithin, substituteWithinCut_eq n t cap k φ]
-  | k + 1, .and φ ψ, terms | k + 1, .or φ ψ, terms => by
+  | k + 1, .and φ ψ, terms | k + 1, .or φ ψ, terms | k + 1, .iff φ ψ, terms => by
     simp only [substituteWithinCut, substituteWithin, substituteWithinCut_eq n t cap k φ,
       substituteWithinCut_eq n t cap k ψ]
 
@@ -303,6 +322,13 @@ def substituteSlots (n : Nat) (t : Point) (sh : Shared) (cap : Nat) :
       | (some (g, terms), qs, ss) => (some (mkOr f g, terms), qs, ss)
       | (none, qs, ss) => (none, qs, ss)
     | (none, qs, ss) => (none, qs, ss)
+  | .iff φ ψ, terms, qs, ss =>
+    match substituteSlots n t sh cap φ terms qs ss with
+    | (some (f, terms), qs, ss) =>
+      match substituteSlots n t sh cap ψ terms qs ss with
+      | (some (g, terms), qs, ss) => (some (mkIff f g, terms), qs, ss)
+      | (none, qs, ss) => (none, qs, ss)
+    | (none, qs, ss) => (none, qs, ss)
 
 theorem substituteSlots_spec (n : Nat) (t : Point) (sh : Shared) (cap : Nat) (hc : SharedGood n t sh) :
     ∀ (φ : Slotted) (terms : Nat) (qs : Array (Option (ListPoly × ListPoly.Quadratic)))
@@ -332,7 +358,7 @@ theorem substituteSlots_spec (n : Nat) (t : Point) (sh : Shared) (cap : Nat) (hc
       rcases hr' : substituteSlots n t sh cap ψ k qs' ss' with ⟨_ | ⟨f', k'⟩, qs'', ss''⟩
       · rw [hr'] at e' g'; simp only at e' g'; simp only [← e, ← e']; exact ⟨by first | trivial | rfl, g'⟩
       · rw [hr'] at e' g'; simp only at e' g'; simp only [← e, ← e']; exact ⟨by first | trivial | rfl, g'⟩
-  | .or φ ψ, terms, qs, ss, h => by
+  | .or φ ψ, terms, qs, ss, h | .iff φ ψ, terms, qs, ss, h => by
     obtain ⟨e, g⟩ := substituteSlots_spec n t sh cap hc φ terms qs ss h
     simp only [substituteSlots, Slotted.erase, substituteWithin]
     rcases hr : substituteSlots n t sh cap φ terms qs ss with ⟨_ | ⟨f, k⟩, qs', ss'⟩
@@ -367,16 +393,21 @@ def substituteSlotsGo (n : Nat) (t : Point) (sh : Shared) (cap : Nat) :
     substituteSlotsGo n t sh cap (.visit φ :: .visit ψ :: .and :: todo) rs terms qs ss
   | .visit (.or φ ψ) :: todo, rs, terms, qs, ss =>
     substituteSlotsGo n t sh cap (.visit φ :: .visit ψ :: .or :: todo) rs terms qs ss
+  | .visit (.iff φ ψ) :: todo, rs, terms, qs, ss =>
+    substituteSlotsGo n t sh cap (.visit φ :: .visit ψ :: .iff :: todo) rs terms qs ss
   | .not :: todo, [], terms, qs, ss => substituteSlotsGo n t sh cap todo [] terms qs ss
   | .not :: todo, r :: rs, terms, qs, ss =>
     substituteSlotsGo n t sh cap todo (mkNot r :: rs) terms qs ss
   | .and :: todo, [], terms, qs, ss | .and :: todo, [_], terms, qs, ss
-  | .or :: todo, [], terms, qs, ss | .or :: todo, [_], terms, qs, ss =>
+  | .or :: todo, [], terms, qs, ss | .or :: todo, [_], terms, qs, ss
+  | .iff :: todo, [], terms, qs, ss | .iff :: todo, [_], terms, qs, ss =>
     substituteSlotsGo n t sh cap todo [] terms qs ss
   | .and :: todo, r :: s :: rs, terms, qs, ss =>
     substituteSlotsGo n t sh cap todo (mkAnd s r :: rs) terms qs ss
   | .or :: todo, r :: s :: rs, terms, qs, ss =>
     substituteSlotsGo n t sh cap todo (mkOr s r :: rs) terms qs ss
+  | .iff :: todo, r :: s :: rs, terms, qs, ss =>
+    substituteSlotsGo n t sh cap todo (mkIff s r :: rs) terms qs ss
 termination_by todo => (todo.map Slotted.Task.cost).sum
 decreasing_by
   all_goals simp_wf
@@ -397,7 +428,8 @@ theorem substituteSlotsGo_visit (n : Nat) (t : Point) (sh : Shared) (cap : Nat) 
   | .not φ, todo, rs, terms, qs, ss => by
     rw [substituteSlotsGo, substituteSlotsGo_visit n t sh cap φ]; simp only [substituteSlots]
     split <;> first | rfl | rw [substituteSlotsGo]
-  | .and φ ψ, todo, rs, terms, qs, ss | .or φ ψ, todo, rs, terms, qs, ss => by
+  | .and φ ψ, todo, rs, terms, qs, ss | .or φ ψ, todo, rs, terms, qs, ss
+  | .iff φ ψ, todo, rs, terms, qs, ss => by
     rw [substituteSlotsGo, substituteSlotsGo_visit n t sh cap φ]; simp only [substituteSlots]
     split
     · rw [substituteSlotsGo_visit n t sh cap ψ]
@@ -437,6 +469,13 @@ def substituteSlotsCut (n : Nat) (t : Point) (sh : Shared) (cap : Nat) :
       | (some (g, terms), qs, ss) => (some (mkOr f g, terms), qs, ss)
       | (none, qs, ss) => (none, qs, ss)
     | (none, qs, ss) => (none, qs, ss)
+  | k + 1, .iff φ ψ, terms, qs, ss =>
+    match substituteSlotsCut n t sh cap k φ terms qs ss with
+    | (some (f, terms), qs, ss) =>
+      match substituteSlotsCut n t sh cap k ψ terms qs ss with
+      | (some (g, terms), qs, ss) => (some (mkIff f g, terms), qs, ss)
+      | (none, qs, ss) => (none, qs, ss)
+    | (none, qs, ss) => (none, qs, ss)
 
 theorem substituteSlotsCut_eq (n : Nat) (t : Point) (sh : Shared) (cap : Nat) :
     ∀ (k : Nat) (φ : Slotted) (terms : Nat) (qs : Array (Option (ListPoly × ListPoly.Quadratic)))
@@ -449,7 +488,8 @@ theorem substituteSlotsCut_eq (n : Nat) (t : Point) (sh : Shared) (cap : Nat) :
     simp only [substituteSlotsCut, substituteSlots]
   | k + 1, .not φ, terms, qs, ss => by
     simp only [substituteSlotsCut, substituteSlots, substituteSlotsCut_eq n t sh cap k φ]
-  | k + 1, .and φ ψ, terms, qs, ss | k + 1, .or φ ψ, terms, qs, ss => by
+  | k + 1, .and φ ψ, terms, qs, ss | k + 1, .or φ ψ, terms, qs, ss
+  | k + 1, .iff φ ψ, terms, qs, ss => by
     simp only [substituteSlotsCut, substituteSlots, substituteSlotsCut_eq n t sh cap k φ,
       substituteSlotsCut_eq n t sh cap k ψ]
 
@@ -1114,6 +1154,10 @@ def evalClosed : Formula → Bool
   | .not p => !evalClosed p
   | .and p q => evalClosed p && evalClosed q
   | .or p q => evalClosed p || evalClosed q
+  | .iff p q =>
+    let a := evalClosed p
+    let b := evalClosed q
+    (!a || b) && (!b || a)
 
 /-- The sum of the coefficients of `p`, by a left fold. -/
 def coeffSum (p : ListPoly) : Int := p.foldl (fun s t => s + t.2) 0
@@ -2129,9 +2173,9 @@ theorem degree_eq_zero {n : Nat} (i : Fin n) :
   | .atom a => by simp [QF.degree]
   | .tt | .ff => by simp [QF.degree, QF.polys, QF.polys.go]
   | .not p => by simpa [QF.degree] using degree_eq_zero i p
-  | .and p q | .or p q => by
+  | .and p q | .or p q | .iff p q => by
     simp only [QF.degree, Nat.max_eq_zero_iff, degree_eq_zero i p, degree_eq_zero i q,
-      QF.polys_and, QF.polys_or, List.mem_append]
+      QF.polys_and, QF.polys_or, QF.polys_iff, List.mem_append]
     exact ⟨fun ⟨h1, h2⟩ r hr => hr.elim (h1 r) (h2 r), fun h => ⟨fun r hr => h r (.inl hr),
       fun r hr => h r (.inr hr)⟩⟩
 

@@ -126,6 +126,14 @@ theorem valid_mkOr {n : Nat} {p q : Formula} (hp : p.Valid n) (hq : q.Valid n) :
     (mkOr p q).Valid n := by
   unfold mkOr; split <;> trivial
 
+theorem valid_mkIff {n : Nat} {p q : Formula} (hp : p.Valid n) (hq : q.Valid n) :
+    (mkIff p q).Valid n := by
+  unfold mkIff; split <;> first | exact valid_mkNot ‹_› | trivial
+
+theorem valid_expandIff {n : Nat} {p q : Formula} (hp : p.Valid n) (hq : q.Valid n) :
+    (Formula.expandIff mkNot mkAnd mkOr p q).Valid n :=
+  valid_mkAnd (valid_mkOr (valid_mkNot hp) hq) (valid_mkOr (valid_mkNot hq) hp)
+
 namespace Simplify
 
 /-! # Atoms -/
@@ -297,7 +305,7 @@ theorem sem_chain (l : List ℝ) (conj : Bool) :
     unfold chain
     rw [sem_chain l conj (!pos) p]
     cases pos <;> simp [Lit, holds]
-  | pos, .atom _ _, acc | pos, .tt, acc | pos, .ff, acc => by
+  | pos, .atom _ _, acc | pos, .tt, acc | pos, .ff, acc | pos, .iff _ _, acc => by
     unfold chain; rw [sem_cons]
 
 theorem valid_chain {n : Nat} (conj : Bool) :
@@ -319,7 +327,7 @@ theorem valid_chain {n : Nat} (conj : Bool) :
     unfold chain
     rw [valid_chain conj (!pos) p]
     rfl
-  | pos, .atom _ _, acc | pos, .tt, acc | pos, .ff, acc => by
+  | pos, .atom _ _, acc | pos, .tt, acc | pos, .ff, acc | pos, .iff _ _, acc => by
     unfold chain; simp
 
 theorem sem_parts (l : List ℝ) (conj : Bool) :
@@ -342,7 +350,7 @@ theorem sem_parts (l : List ℝ) (conj : Bool) :
       rw [sem_parts l false p, sem_parts l false q]
       simp only [Op, holds, Bool.false_eq_true, ↓reduceIte]; tauto
     · rw [sem_cons]
-  | .not _, acc | .atom _ _, acc | .tt, acc | .ff, acc => by
+  | .not _, acc | .atom _ _, acc | .tt, acc | .ff, acc | .iff _ _, acc => by
     unfold parts; rw [sem_cons]
 
 theorem valid_parts {n : Nat} (conj : Bool) :
@@ -360,7 +368,7 @@ theorem valid_parts {n : Nat} (conj : Bool) :
     · rw [valid_parts conj p, valid_parts conj q]
       simp only [Kernel.Body.Valid]; tauto
     · simp
-  | .not _, acc | .atom _ _, acc | .tt, acc | .ff, acc => by
+  | .not _, acc | .atom _ _, acc | .tt, acc | .ff, acc | .iff _ _, acc => by
     unfold parts; simp
 
 /-! # Combining a chain -/
@@ -510,7 +518,8 @@ theorem sem_collect (l : List ℝ) (conj : Bool) :
     rw [sem_collect l conj (i + 1) cs, Lits.sem_add, sem_cons, holds, ← SignSet.holds_ofCmp]
     cases conj <;> simp only [Op, Bool.false_eq_true, ↓reduceIte] <;> tauto
   | i, .tt :: cs, lits, others | i, .ff :: cs, lits, others | i, .not _ :: cs, lits, others
-  | i, .and _ _ :: cs, lits, others | i, .or _ _ :: cs, lits, others => by
+  | i, .and _ _ :: cs, lits, others | i, .or _ _ :: cs, lits, others
+  | i, .iff _ _ :: cs, lits, others => by
     simp only [collect]
     rw [sem_collect l conj (i + 1) cs, sem_cons, sem_insert]
     cases conj <;> simp only [Op, Bool.false_eq_true, ↓reduceIte] <;> tauto
@@ -528,7 +537,7 @@ theorem valid_collect {n : Nat} (conj : Bool) :
       (Lits.all_add conj i (hc _ (List.mem_cons_self ..)) _ hl) ho
   | i, .tt :: cs, lits, others, hc, hl, ho | i, .ff :: cs, lits, others, hc, hl, ho
   | i, .not _ :: cs, lits, others, hc, hl, ho | i, .and _ _ :: cs, lits, others, hc, hl, ho
-  | i, .or _ _ :: cs, lits, others, hc, hl, ho => by
+  | i, .or _ _ :: cs, lits, others, hc, hl, ho | i, .iff _ _ :: cs, lits, others, hc, hl, ho => by
     simp only [collect]
     exact valid_collect conj (fun c' h => hc c' (List.mem_cons_of_mem _ h)) hl
       (valid_insert (hc _ (List.mem_cons_self ..)) ho)
@@ -611,6 +620,43 @@ theorem valid_foldr {n : Nat} (conj : Bool) (f : Bool → Formula → Formula)
     exact ⟨hf _ _ (h c (List.mem_cons_self ..)),
       valid_foldr conj f hf (fun c' h' => h c' (List.mem_cons_of_mem _ h'))⟩
 
+theorem holds_foldIff {l : List ℝ} {g : Formula → Formula}
+    (hg : ∀ φ, holds l (g φ) ↔ ¬holds l φ) (a b : Formula) :
+    holds l (foldIff g a b) ↔ (holds l a ↔ holds l b) := by
+  unfold foldIff
+  split <;> simp only [holds, hg, true_iff, false_iff, iff_true, iff_false]
+
+theorem valid_foldIff {n : Nat} {g : Formula → Formula}
+    (hg : ∀ φ : Formula, φ.Valid n → (g φ).Valid n) {a b : Formula} (ha : a.Valid n)
+    (hb : b.Valid n) : (foldIff g a b).Valid n := by
+  unfold foldIff
+  split
+  · exact hb
+  · exact hg _ hb
+  · exact ha
+  · exact hg _ ha
+  · exact ⟨ha, hb⟩
+
+theorem holds_joinIff {l : List ℝ} {f : Bool → Formula → Formula}
+    (hf : ∀ c φ, holds l (f c φ) ↔ Lit l (c, φ)) (pos : Bool) (a b : Formula) :
+    holds l (joinIff f pos a b) ↔ (holds l a ↔ holds l b) := by
+  unfold joinIff
+  split
+  · rw [hf]
+    cases pos
+    · simp only [Lit, holds, Formula.expandIff, ↓reduceIte, Bool.false_eq_true]; tauto
+    · simp only [Lit, holds, Formula.expandIff, ↓reduceIte]; tauto
+  · exact holds_foldIff (fun φ => by rw [hf]; simp only [Lit, Bool.false_eq_true, ↓reduceIte]) a b
+
+theorem valid_joinIff {n : Nat} {f : Bool → Formula → Formula}
+    (hf : ∀ (c : Bool) (φ : Formula), φ.Valid n → (f c φ).Valid n) (pos : Bool) {a b : Formula}
+    (ha : a.Valid n) (hb : b.Valid n) : (joinIff f pos a b).Valid n := by
+  unfold joinIff
+  split
+  · have hb' : (if pos then b else .not b).Valid n := by cases pos <;> exact hb
+    exact hf _ _ ⟨⟨ha, hb'⟩, ⟨hb', ha⟩⟩
+  · exact valid_foldIff (hf false) ha hb
+
 theorem holds_go (l : List ℝ) :
     ∀ (fuel : Nat) (pos : Bool) (φ : Formula), holds l (go fuel pos φ) ↔ Lit l (pos, φ)
   | 0, pos, φ => by cases pos <;> simp [go, Lit]
@@ -631,6 +677,17 @@ theorem holds_go (l : List ℝ) :
     simp only [go]
     rw [holds_combine, sem_foldr l (!pos) _ (holds_go l fuel), sem_chain]
     cases pos <;> simp [Op]
+  | fuel + 1, pos, .iff p q => by
+    rw [go]
+    split
+    · rw [holds_go l fuel pos]
+      cases pos
+      · simp only [Lit, holds, Formula.expandIff, ↓reduceIte, Bool.false_eq_true]; tauto
+      · simp only [Lit, holds, Formula.expandIff, ↓reduceIte]; tauto
+    · rw [holds_joinIff (holds_go l fuel), holds_go l fuel true p, holds_go l fuel pos q]
+      cases pos
+      · simp only [Lit, holds, ↓reduceIte, Bool.false_eq_true]; tauto
+      · simp only [Lit, holds, ↓reduceIte]
 
 theorem valid_go {n : Nat} :
     ∀ (fuel : Nat) (pos : Bool) {φ : Formula}, φ.Valid n → (go fuel pos φ).Valid n
@@ -649,6 +706,12 @@ theorem valid_go {n : Nat} :
     apply valid_combine
     apply valid_foldr (!pos) _ (fun pos φ hφ => valid_go fuel pos hφ)
     exact (valid_chain (!pos) pos (.or p q) []).mpr ⟨h, by simp⟩
+  | fuel + 1, pos, .iff p q, h => by
+    rw [go]
+    split
+    · exact valid_go fuel pos (φ := Formula.expandIff .not .and .or p q) ⟨⟨h.1, h.2⟩, ⟨h.2, h.1⟩⟩
+    · exact valid_joinIff (fun c _ hφ => valid_go fuel c hφ) pos (valid_go fuel true h.1)
+        (valid_go fuel pos h.2)
 
 end Simplify
 

@@ -45,6 +45,7 @@ def bodyE : Kernel.Body → Expr
   | .not p => mkApp (mkConst ``Kernel.Body.not) (bodyE p)
   | .and p q => mkApp2 (mkConst ``Kernel.Body.and) (bodyE p) (bodyE q)
   | .or p q => mkApp2 (mkConst ``Kernel.Body.or) (bodyE p) (bodyE q)
+  | .iff p q => mkApp2 (mkConst ``Kernel.Body.iff) (bodyE p) (bodyE q)
 
 unsafe def run (args : List String) : IO UInt32 := do
   let [trial, order, arm] := args

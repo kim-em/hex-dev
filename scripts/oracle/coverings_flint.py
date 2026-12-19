@@ -108,7 +108,7 @@ def atoms(body):
         return []
     if op == "not":
         return atoms(body["arg"])
-    if op in ("and", "or"):
+    if op in ("and", "or", "iff"):
         return atoms(body["left"]) + atoms(body["right"])
     raise OracleMismatch(f"unknown connective {op}")
 
@@ -131,6 +131,8 @@ def holds(body, signs):
             return not go(b["arg"])
         left = go(b["left"])
         right = go(b["right"])
+        if op == "iff":
+            return left == right
         return (left and right) if op == "and" else (left or right)
 
     return go(body)

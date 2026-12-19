@@ -40,6 +40,7 @@ open scoped HexMvPolyTheory
   | .not p => ¬p.toProp ρ
   | .and p q => p.toProp ρ ∧ q.toProp ρ
   | .or p q => p.toProp ρ ∨ q.toProp ρ
+  | .iff p q => (p.toProp ρ ↔ q.toProp ρ)
 
 /-- Append one real value after all existing parameters and outer binders. -/
 @[expose] def append (ρ : Fin n → ℝ) (x : ℝ) (i : Fin (n + 1)) : ℝ :=
@@ -64,6 +65,10 @@ theorem QF.nnfWith_correct (p : QF n) (neg : Bool) (ρ : Fin n → ℝ) :
   | not p ih => cases neg <;> simp [nnfWith, toProp, ih]
   | and p q ihp ihq | or p q ihp ihq =>
     cases neg <;> simp [nnfWith, toProp, ihp, ihq, imp_iff_not_or]
+  | iff p q ihp ihq =>
+    cases neg
+    · simp only [nnfWith, toProp, ihp, ihq, Bool.false_eq_true, ↓reduceIte]
+    · simp only [nnfWith, toProp, ihp, ihq, ↓reduceIte]; tauto
 
 theorem QF.nnf_correct (p : QF n) (ρ : Fin n → ℝ) :
     p.nnf.toProp ρ ↔ p.toProp ρ := by
@@ -74,8 +79,7 @@ theorem QF.imp_correct (p q : QF n) (ρ : Fin n → ℝ) :
   simp [imp, toProp, imp_iff_not_or]
 
 theorem QF.iff_correct (p q : QF n) (ρ : Fin n → ℝ) :
-    (p.iff q).toProp ρ ↔ (p.toProp ρ ↔ q.toProp ρ) := by
-  simp [iff, toProp, imp_correct, iff_def]
+    (p.iff q).toProp ρ ↔ (p.toProp ρ ↔ q.toProp ρ) := Iff.rfl
 
 theorem Poly.rename_correct (σ : Fin n → Fin m) (p : Poly n) (ρ : Fin m → ℝ) :
     Poly.eval (MvPoly.rename Mono.lex σ p) ρ = p.eval (ρ ∘ σ) := by
@@ -95,6 +99,7 @@ theorem QF.rename_correct (σ : Fin n → Fin m) (p : QF n) (ρ : Fin m → ℝ)
   | not p ih => exact not_congr ih
   | and p q ihp ihq => exact and_congr ihp ihq
   | or p q ihp ihq => exact or_congr ihp ihq
+  | iff p q ihp ihq => exact iff_congr ihp ihq
 
 theorem QF.lift_correct (p : QF n) (ρ : Fin n → ℝ) (x : ℝ) :
     p.lift.toProp (append ρ x) ↔ p.toProp ρ := by

@@ -114,6 +114,7 @@ theorem holds_swap {j k : Nat} {l : List ℝ} (hj : j < l.length) (hk : k < l.le
   | not p ih => exact not_congr (ih hφ)
   | and p q ihp ihq => exact and_congr (ihp hφ.1) (ihq hφ.2)
   | or p q ihp ihq => exact or_congr (ihp hφ.1) (ihq hφ.2)
+  | iff p q ihp ihq => exact iff_congr (ihp hφ.1) (ihq hφ.2)
 
 theorem valid_swap {j k n : Nat} {φ : Formula} (hφ : φ.Valid n) : (Formula.swap j k φ).Valid n := by
   induction φ with
@@ -126,6 +127,7 @@ theorem valid_swap {j k n : Nat} {φ : Formula} (hφ : φ.Valid n) : (Formula.sw
   | not p ih => exact ih hφ
   | and p q ihp ihq => exact ⟨ihp hφ.1, ihq hφ.2⟩
   | or p q ihp ihq => exact ⟨ihp hφ.1, ihq hφ.2⟩
+  | iff p q ihp ihq => exact ⟨ihp hφ.1, ihq hφ.2⟩
 
 theorem holds_swapTo {j k : Nat} {l : List ℝ} (hj : j < l.length) (hk : k < l.length)
     {φ : Formula} (hφ : φ.Valid l.length) :

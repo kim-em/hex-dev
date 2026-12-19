@@ -46,6 +46,7 @@ private def hashBody : Formula → UInt64
   | .not p => mixHash 13 (hashBody p)
   | .and p q => mixHash 14 (mixHash (hashBody p) (hashBody q))
   | .or p q => mixHash 15 (mixHash (hashBody p) (hashBody q))
+  | .iff p q => mixHash 18 (mixHash (hashBody p) (hashBody q))
 
 instance : Hashable Formula where hash := hashBody
 instance : Hashable (ElimResult Formula) where

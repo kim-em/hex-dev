@@ -27,6 +27,7 @@ def holds (l : List ℝ) : Formula → Prop
   | .not p => ¬ holds l p
   | .and p q => holds l p ∧ holds l q
   | .or p q => holds l p ∨ holds l q
+  | .iff p q => (holds l p ↔ holds l q)
 
 theorem toProp_iff_holds (φ : Formula) (ρ : Fin n → ℝ) :
     RealFormula.Kernel.Body.toProp φ ρ ↔ holds (List.ofFn ρ) φ := by
@@ -36,6 +37,7 @@ theorem toProp_iff_holds (φ : Formula) (ρ : Fin n → ℝ) :
   | not p ih => exact not_congr ih
   | and p q ihp ihq => exact and_congr ihp ihq
   | or p q ihp ihq => exact or_congr ihp ihq
+  | iff p q ihp ihq => exact iff_congr ihp ihq
 
 theorem evalCmp_correct (c : Cmp) (v : Int) : evalCmp c v = true ↔ c.toProp (v : ℝ) := by
   cases c <;> simp [evalCmp, Cmp.toProp]
@@ -62,6 +64,18 @@ theorem negCmp_correct (c : Cmp) (x : ℝ) : (negCmp c).toProp x ↔ c.toProp (-
 @[simp] theorem holds_mkOr (l : List ℝ) (p q : Formula) :
     holds l (mkOr p q) ↔ holds l p ∨ holds l q := by
   unfold mkOr; split <;> simp [holds]
+
+@[simp] theorem holds_expandIff (l : List ℝ) (p q : Formula) :
+    holds l (Formula.expandIff mkNot mkAnd mkOr p q) ↔ (holds l p ↔ holds l q) := by
+  simp only [Formula.expandIff, holds_mkAnd, holds_mkOr, holds_mkNot]; tauto
+
+@[simp] theorem holds_expandIff_ctor (l : List ℝ) (p q : Formula) :
+    holds l (Formula.expandIff .not .and .or p q) ↔ (holds l p ↔ holds l q) := by
+  simp only [Formula.expandIff, holds]; tauto
+
+@[simp] theorem holds_mkIff (l : List ℝ) (p q : Formula) :
+    holds l (mkIff p q) ↔ (holds l p ↔ holds l q) := by
+  unfold mkIff; split <;> simp [holds]
 
 @[simp] theorem holds_mkOrList (l : List ℝ) (ps : List Formula) :
     holds l (mkOrList ps) ↔ ∃ p ∈ ps, holds l p := by

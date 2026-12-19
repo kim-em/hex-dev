@@ -38,6 +38,7 @@ private def body : Kernel.Body → Json
   | .not p => obj [("op", toJson "not"), ("arg", body p)]
   | .and p q => obj [("op", toJson "and"), ("left", body p), ("right", body q)]
   | .or p q => obj [("op", toJson "or"), ("left", body p), ("right", body q)]
+  | .iff p q => obj [("op", toJson "iff"), ("left", body p), ("right", body q)]
 
 private def quant : Quantifier → String
   | .existsReal => "exists" | .forallReal => "forall"

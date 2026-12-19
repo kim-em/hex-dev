@@ -742,7 +742,7 @@ theorem weakGo_cons : ∀ (φ : Formula) (todo : List Formula),
     weakGo (φ :: todo) = (weak φ || weakGo todo)
   | .atom _ .ge, _ | .atom _ .le, _ => by rw [weakGo]; rfl
   | .atom _ .eq, _ | .atom _ .ne, _ | .atom _ .lt, _ | .atom _ .gt, _ | .tt, _ | .ff, _
-  | .not _, _ => by simp [weakGo, weak]
+  | .not _, _ | .iff _ _, _ => by simp [weakGo, weak]
   | .and p q, todo | .or p q, todo => by
     rw [weakGo, weakGo_cons p, weakGo_cons q, weak, Bool.or_assoc]
 

@@ -41,6 +41,7 @@ def permute (σ : List Nat) : Formula → Formula
   | .not p => .not (permute σ p)
   | .and p q => .and (permute σ p) (permute σ q)
   | .or p q => .or (permute σ p) (permute σ q)
+  | .iff p q => .iff (permute σ p) (permute σ q)
 
 /-- Negation pushed to the atoms. -/
 def flip : Cmp → Cmp
@@ -56,6 +57,8 @@ def nnf : Bool → Formula → Formula
   | true, .and p q => .or (nnf true p) (nnf true q)
   | false, .or p q => .or (nnf false p) (nnf false q)
   | true, .or p q => .and (nnf true p) (nnf true q)
+  | false, .iff p q => .and (.or (nnf true p) (nnf false q)) (.or (nnf true q) (nnf false p))
+  | true, .iff p q => .or (.and (nnf false p) (nnf true q)) (.and (nnf false q) (nnf true p))
 
 def conjuncts : Formula → List Formula
   | .and p q => conjuncts p ++ conjuncts q
@@ -66,7 +69,7 @@ def evenIn (k : Nat) : Formula → Bool
   | .atom p _ => p.all fun (e, _) => e.getD k 0 % 2 == 0
   | .tt | .ff => true
   | .not p => evenIn k p
-  | .and p q | .or p q => evenIn k p && evenIn k q
+  | .and p q | .or p q | .iff p q => evenIn k p && evenIn k q
 
 /-- Eliminate the innermost coordinate of arity `m + 1`. -/
 def step (q : Quantifier) (m : Nat) (φ : Formula) : ElimResult Formula :=

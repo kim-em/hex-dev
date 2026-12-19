@@ -61,7 +61,7 @@ universally closes the free parameters.
 - `Poly n` is `MvPoly n Int` under the lexicographic monomial order; an
   `Atom n` compares one with zero by `Cmp` (`eq`, `ne`, `lt`, `le`, `gt`,
   `ge`). `QF n` is the quantifier-free language (`atom`, `tt`, `ff`, `not`,
-  `and`, `or`), with `imp` and `iff` as derived constructors.
+  `and`, `or`, `iff`), with `imp` as a derived constructor.
 - `QF` operations: structural equality, `nodeCount`, `polys`, `support`,
   `degree`, `map`, `rename`, `lift`, `drop?`, `moveLast?`, `nnf` and exact
   `evalRat`. `degree i` is the largest exponent of coordinate `i` after

@@ -105,6 +105,8 @@ def formula(body, xs):
         return f"(not {formula(body['arg'], xs)})"
     if op in ("and", "or"):
         return f"({formula(body['left'], xs)} {op} {formula(body['right'], xs)})"
+    if op == "iff":
+        return f"({formula(body['left'], xs)} equiv {formula(body['right'], xs)})"
     raise OracleMismatch(f"unknown connective {op}")
 
 

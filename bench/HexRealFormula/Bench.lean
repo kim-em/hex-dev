@@ -27,12 +27,14 @@ private def hashBody : Kernel.Body → UInt64
   | .not p => mixHash 13 (hashBody p)
   | .and p q => mixHash 14 (mixHash (hashBody p) (hashBody q))
   | .or p q => mixHash 15 (mixHash (hashBody p) (hashBody q))
+  | .iff p q => mixHash 18 (mixHash (hashBody p) (hashBody q))
 private def hashQF : QF n → UInt64
   | .atom a => mixHash (hashPoly a.p) (hashCmp a.cmp)
   | .tt => 11 | .ff => 12
   | .not p => mixHash 13 (hashQF p)
   | .and p q => mixHash 14 (mixHash (hashQF p) (hashQF q))
   | .or p q => mixHash 15 (mixHash (hashQF p) (hashQF q))
+  | .iff p q => mixHash 18 (mixHash (hashQF p) (hashQF q))
 private def hashPrenex : Prenex n → UInt64
   | .matrix p => hashQF p
   | .quant q p => mixHash (if q == .existsReal then 16 else 17) (hashPrenex p)

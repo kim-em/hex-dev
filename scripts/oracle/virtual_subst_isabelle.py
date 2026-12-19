@@ -123,6 +123,9 @@ def fm_tokens(body, m, d):
     if op in ("and", "or"):
         return (["&" if op == "and" else "|"] + fm_tokens(body["left"], m, d) +
                 fm_tokens(body["right"], m, d))
+    if op == "iff":
+        a, b = fm_tokens(body["left"], m, d), fm_tokens(body["right"], m, d)
+        return ["&", "|", "N"] + a + b + ["|", "N"] + b + a
     raise OracleMismatch(f"unknown connective {op}")
 
 
@@ -247,6 +250,8 @@ def eval_lean(body, point):
         return eval_lean(body["left"], point) and eval_lean(body["right"], point)
     if op == "or":
         return eval_lean(body["left"], point) or eval_lean(body["right"], point)
+    if op == "iff":
+        return eval_lean(body["left"], point) == eval_lean(body["right"], point)
     raise OracleMismatch(f"unknown connective {op}")
 
 

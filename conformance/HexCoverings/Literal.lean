@@ -71,6 +71,7 @@ def body : Kernel.Body → String
   | .not p => s!"(.not {body p})"
   | .and p q => s!"(.and {body p} {body q})"
   | .or p q => s!"(.or {body p} {body q})"
+  | .iff p q => s!"(.iff {body p} {body q})"
 
 /-! # Refutation certificates -/
 

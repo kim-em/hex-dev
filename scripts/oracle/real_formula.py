@@ -44,7 +44,7 @@ def normalize(tree: dict, arity: int) -> dict:
         return {"op": op}
     if op == "not":
         return {"op": op, "arg": normalize(tree["arg"], arity)}
-    if op in {"and", "or"}:
+    if op in {"and", "or", "iff"}:
         # Always visit both sides, even if one side determines the truth value.
         return {"op": op, "left": normalize(tree["left"], arity),
                 "right": normalize(tree["right"], arity)}
@@ -67,6 +67,8 @@ def evaluate(tree: dict, point: list[Fraction]) -> bool:
     if op == "not":
         return not evaluate(tree["arg"], point)
     left, right = evaluate(tree["left"], point), evaluate(tree["right"], point)
+    if op == "iff":
+        return left == right
     return (left and right) if op == "and" else (left or right)
 
 
@@ -74,7 +76,7 @@ def node_count(tree: dict) -> int:
     op = tree["op"]
     if op == "not":
         return 1 + node_count(tree["arg"])
-    if op in {"and", "or"}:
+    if op in {"and", "or", "iff"}:
         return 1 + node_count(tree["left"]) + node_count(tree["right"])
     return 1
 
@@ -85,7 +87,7 @@ def map_atoms(tree: dict, transform) -> dict:
         return transform(tree)
     if op == "not":
         return {"op": op, "arg": map_atoms(tree["arg"], transform)}
-    if op in {"and", "or"}:
+    if op in {"and", "or", "iff"}:
         return {"op": op, "left": map_atoms(tree["left"], transform),
                 "right": map_atoms(tree["right"], transform)}
     return tree
@@ -100,6 +102,9 @@ def nnf(tree: dict, negative: bool = False) -> dict:
         return nnf(tree["arg"], not negative)
     if op in {"true", "false"}:
         return {"op": ("false" if op == "true" else "true") if negative else op}
+    if op == "iff":
+        # A negated biconditional complements its right operand only.
+        return {"op": op, "left": nnf(tree["left"]), "right": nnf(tree["right"], negative)}
     return {"op": ("or" if op == "and" else "and") if negative else op,
             "left": nnf(tree["left"], negative), "right": nnf(tree["right"], negative)}
 
@@ -202,7 +207,7 @@ def decode_dag(case: dict) -> dict:
             result = lookup(inputs, node["id"])
         elif op == "not":
             result = {"op": op, "arg": lookup(decoded, node["arg"])}
-        elif op in {"and", "or"}:
+        elif op in {"and", "or", "iff"}:
             result = {"op": op, "left": lookup(decoded, node["left"]),
                       "right": lookup(decoded, node["right"])}
         else:

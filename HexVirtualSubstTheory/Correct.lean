@@ -66,6 +66,10 @@ theorem substitute_eventually (ρ : List ℝ) (t : Point) (hv : t.Valid ρ) (φ 
   | or p q ihp ihq =>
     filter_upwards [ihp (Bounded.left (.inr hφ)), ihq (Bounded.right (.inr hφ))] with y hp hq
     simp [holds, substitute, hp, hq]
+  | iff p q ihp ihq =>
+    filter_upwards [ihp fun r hr => hφ r (by simp [hr]), ihq fun r hr => hφ r (by simp [hr])]
+      with y hp hq
+    simp [holds, substitute, hp, hq]
 
 /-! # Structure of the elimination set -/
 
@@ -306,6 +310,9 @@ theorem holds_congr (ρ : List ℝ) (φ : Formula) {x y : ℝ}
       (ihq fun r hr => h r (by simp [hr]))
   | or p q ihp ihq =>
     exact or_congr (ihp fun r hr => h r (by simp [hr]))
+      (ihq fun r hr => h r (by simp [hr]))
+  | iff p q ihp ihq =>
+    exact iff_congr (ihp fun r hr => h r (by simp [hr]))
       (ihq fun r hr => h r (by simp [hr]))
 
 /-- On an interval `[y, x]` containing no active root, truth is constant. -/

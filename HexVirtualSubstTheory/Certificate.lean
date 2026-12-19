@@ -47,6 +47,10 @@ theorem signEval_iff (l : List ℝ) (φ : Formula) :
   | not p ih => simp [signEval, holds, ← ih]
   | and p q ihp ihq => simp [signEval, holds, ← ihp, ← ihq]
   | or p q ihp ihq => simp [signEval, holds, ← ihp, ← ihq]
+  | iff p q ihp ihq =>
+    simp only [signEval, holds, ← ihp, ← ihq]
+    cases signEval (fun p => realSign (ev l p)) p <;>
+      cases signEval (fun p => realSign (ev l p)) q <;> decide
 
 theorem signEval_congr {σ τ : ListPoly → Int} (φ : Formula)
     (h : ∀ p ∈ Formula.polys φ, σ p = τ p) : signEval σ φ = signEval τ φ := by
@@ -54,8 +58,8 @@ theorem signEval_congr {σ τ : ListPoly → Int} (φ : Formula)
   | atom p c => simp only [signEval, h p (by simp)]
   | tt | ff => rfl
   | not p ih => simp only [signEval, ih (by simpa using h)]
-  | and p q ihp ihq | or p q ihp ihq =>
-    simp only [Formula.polys_and, Formula.polys_or, List.mem_append] at h
+  | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq =>
+    simp only [Formula.polys_and, Formula.polys_or, Formula.polys_iff, List.mem_append] at h
     simp only [signEval, ihp fun p hp => h p (.inl hp), ihq fun p hp => h p (.inr hp)]
 
 theorem mem_signVectors {v : List Int} (h : ∀ s ∈ v, s ∈ [-1, 0, 1]) :

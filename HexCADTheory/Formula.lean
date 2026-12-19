@@ -81,6 +81,7 @@ noncomputable def qf : QF (n + k) → BoundedFormula ℒ (Fin n) k
   | .not p => (qf p).not
   | .and p q => qf p ⊓ qf q
   | .or p q => qf p ⊔ qf q
+  | .iff p q => (qf p).iff (qf q)
 
 /-- The formula of a prenex formula below `k` binders. -/
 noncomputable def prenex : (k : ℕ) → Prenex (n + k) → BoundedFormula ℒ (Fin n) k
@@ -107,6 +108,7 @@ theorem isQF_qf : ∀ p : QF (n + k), (qf p).IsQF
   | .not p => (isQF_qf p).not
   | .and p q => (isQF_qf p).inf (isQF_qf q)
   | .or p q => (isQF_qf p).sup (isQF_qf q)
+  | .iff p q => ((isQF_qf p).imp (isQF_qf q)).inf ((isQF_qf q).imp (isQF_qf p))
 
 theorem _root_.Hex.RealFormula.QF.isQF_formula (p : QF n) : p.formula.IsQF := isQF_qf (k := 0) p
 
@@ -126,6 +128,7 @@ theorem realize_qf : ∀ (p : QF (n + k)) (v : Fin n → ℝ) (xs : Fin k → �
   | .not p, v, xs => by simp [qf, QF.toProp, realize_qf p v xs]
   | .and p q, v, xs => by simp [qf, QF.toProp, realize_qf p v xs, realize_qf q v xs]
   | .or p q, v, xs => by simp [qf, QF.toProp, realize_qf p v xs, realize_qf q v xs]
+  | .iff p q, v, xs => by simp [qf, QF.toProp, realize_qf p v xs, realize_qf q v xs]
 
 /-- Appending a value after `k` bound values is appending it after all `n + k` coordinates. -/
 theorem append_snoc (v : Fin n → ℝ) (xs : Fin k → ℝ) (x : ℝ) :

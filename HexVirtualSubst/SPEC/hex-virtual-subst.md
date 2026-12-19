@@ -283,7 +283,8 @@ same. The node count is taken after each disjunct folds. A decline is a budget
 decision, not a verdict. It performs only proved exact local reductions.
 The completed disjunction is then simplified (`Formula.simplify`): every atom is
 made primitive with positive leading coefficient, constant atoms fold,
-negations move to the atoms, the comparisons of one polynomial within a chain
+negations move to the atoms (except at a biconditional too large to expand,
+which stays one node or, against a constant operand, becomes a negation), the comparisons of one polynomial within a chain
 of conjunctions or disjunctions merge into one sign condition, and repeated
 children are removed. Its equivalence is proved (`holds_simplify`), so the
 kernel replays it, and the final node and term check applies to the simplified

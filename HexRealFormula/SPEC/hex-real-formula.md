@@ -36,6 +36,7 @@ The following signatures are design notation, not existing declarations:
 Atom n                 := { p : Poly n, cmp : Cmp }
 QF n                   := atom (Atom n) | tt | ff | not (QF n)
                           | and (QF n) (QF n) | or (QF n) (QF n)
+                          | iff (QF n) (QF n)
 Quantifier             := existsReal | forallReal
 Prenex n               := matrix (QF n)
                           | quant (Quantifier) (Prenex (n+1))
@@ -66,10 +67,13 @@ out-of-range variable at decode time, including in zero or unused terms.
 
 `not` is allowed in output formulas. `nnf` pushes it to atoms, complementing
 comparisons (`eq/ne`, `lt/ge`, `le/gt`), with a pointwise equivalence theorem.
-Implication and biconditional are frontend constructs expanded into Boolean
-connectives with proofs. The scoped tree keeps `↔` as a node, so a consumer
-can eliminate each operand once; prenex conversion expands it to
-`(¬p ∨ q) ∧ (¬q ∨ p)`. Conversion to DNF is optional and budgeted; no
+Implication is a frontend construct expanded into Boolean connectives with
+proofs. The biconditional is a constructor (`iff`) of `QF` and `Kernel.Body`,
+interpreted as `↔`; `nnf` keeps it and moves a negation into its right
+operand, since `¬(p ↔ q)` is `p ↔ ¬q`. The scoped tree keeps `↔` as a node,
+so a consumer can eliminate each operand once. Prenex conversion keeps a
+biconditional of two quantifier-free operands as a matrix `iff`, and expands
+one with a quantified operand to `(¬p ∨ q) ∧ (¬q ∨ p)`. Conversion to DNF is optional and budgeted; no
 consumer may assume a polynomial-size DNF exists. DAG sharing is an execution
 optimization with an acyclic, bounds-checked decode into these semantics.
 
@@ -158,8 +162,8 @@ already supplied by hex-reflect:
   `maxHeartbeats`.
   H0 currently treats division as opaque, so this view cannot be assumed.
 - Thread the term and coefficient-bit budgets through the consumer, and
-  guard the formula's size after biconditional expansion (`formulaNodes`,
-  below); preserve provider conditions and decline reasons. No undisclosed
+  guard the formula's size with each biconditional counted as its expansion
+  (`formulaNodes`, below); preserve provider conditions and decline reasons. No undisclosed
   assumption or native evaluation result is a proof. Proof construction has
   no budget: the reifier's loops call `Core.checkSystem` once per step, and
   kernel checking is bounded by `maxHeartbeats` and cancellation (see
@@ -187,18 +191,15 @@ output remain `Prenex n` and `QF n`; the tree is frontend bookkeeping.
 
 The collection walk calls `Core.checkSystem` at every node it visits, so
 `maxHeartbeats` bounds the tree, including copies made by instantiating a
-local definition. A biconditional is one node of the tree, but `Tree.prefix`,
-`Scoped.toPrenex` and the compiled passes over the evaluated `QF` (`QF.nnf`,
-`QF.kernelBody`, the atom lists of the search and its certificates) expand
-it, so their work is at least linear in `Tree.nodeCount`, which doubles with each
-nested biconditional while the walk grows by a constant. Those passes neither
-poll nor can be cancelled. `Config.formulaNodes` (20000) is therefore an
+local definition. A biconditional is one node of the tree and of the
+evaluated `QF`, but `Tree.prefix` and `Scoped.toPrenex` expand one with a
+quantified operand, and a consumer may expand biconditionals in its own
+passes, so that work can be linear in `Tree.nodeCount`, which counts each
+biconditional as its expansion and so doubles with each nested biconditional
+while the walk grows by a constant. Those passes neither poll nor can be
+cancelled. `Config.formulaNodes` (20000) is therefore an
 *uninterruptible-evaluation guard*: a formula whose expanded size exceeds it
-is declined by name, after the walk and before any expansion. On nested
-biconditionals `((x > 0 ↔ x > 1) ↔ …) ↔ x > k`, one pinned CPU, the
-`QF.nnf`, `QF.kernelBody` and atom-list passes take 1.1 ms at 16377 expanded
-nodes, 9.6 ms at 131065 and 53 ms at 524281, while reification takes 48 to
-95 ms and evaluating the shared `QF` 32 to 40 ms throughout.
+is declined by name, after the walk and before any expansion.
 
 ## Relation to hex-rcf
 
@@ -256,9 +257,9 @@ rational evaluation. Measure independent ladders for formula nodes, total
 monomials, arity, coefficient bit length, and literal exponents. Structural
 traversals are linear in visited syntax plus polynomial work; renaming may
 merge terms and requires normalization; rational arithmetic costs are not
-unit cost. NNF is linear in the tree input, while frontend biconditional
-expansion and prenex conversion are output-sensitive and may duplicate
-subformulas. Report expanded tree size separately from shared DAG size.
+unit cost. NNF is linear in the tree input, biconditionals
+included, while prenex conversion of a biconditional with a quantified
+operand is output-sensitive and may duplicate subformulas. Report expanded tree size separately from shared DAG size.
 Representative example files under `bench/HexRealFormulaTheory/ProofProbe`
 exercise parameterized reification and quantifier alternation. CI builds them
 through `HexRealFormulaProofProbe` on every PR. These examples and the ordinary

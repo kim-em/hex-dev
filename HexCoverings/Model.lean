@@ -52,7 +52,7 @@ where
     | .atom p _, acc => p :: acc
     | .tt, acc | .ff, acc => acc
     | .not p, acc => go p acc
-    | .and p q, acc | .or p q, acc => go p (go q acc)
+    | .and p q, acc | .or p q, acc | .iff p q, acc => go p (go q acc)
 
 theorem atomPolys.go_eq (φ : Kernel.Body) (acc : List KPoly) :
     atomPolys.go φ acc = atomPolys φ ++ acc := by
@@ -61,7 +61,7 @@ theorem atomPolys.go_eq (φ : Kernel.Body) (acc : List KPoly) :
   | atom p c => rfl
   | tt | ff => rfl
   | not p ih => exact ih acc
-  | and p q ihp ihq | or p q ihp ihq =>
+  | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq =>
     simp only [go]
     rw [ihp (go q acc), ihp (go q []), ihq acc, List.append_assoc]
 
@@ -84,6 +84,11 @@ theorem atomPolys.go_eq (φ : Kernel.Body) (acc : List KPoly) :
   show atomPolys.go p (atomPolys.go q []) = _
   rw [atomPolys.go_eq]; rfl
 
+@[simp] theorem atomPolys_iff (p q : Kernel.Body) :
+    atomPolys (.iff p q) = atomPolys p ++ atomPolys q := by
+  show atomPolys.go p (atomPolys.go q []) = _
+  rw [atomPolys.go_eq]; rfl
+
 /-- Evaluate a kernel formula from atom signs supplied in left-to-right
 order, returning the unused suffix. -/
 def evalSigns : Kernel.Body → List Int → Bool × List Int
@@ -100,6 +105,10 @@ def evalSigns : Kernel.Body → List Int → Bool × List Int
     let (a, r) := evalSigns p rest
     let (b, r) := evalSigns q r
     (a || b, r)
+  | .iff p q, rest =>
+    let (a, r) := evalSigns p rest
+    let (b, r) := evalSigns q r
+    ((!a || b) && (!b || a), r)
 
 end Kernel
 

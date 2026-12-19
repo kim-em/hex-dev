@@ -315,7 +315,7 @@ where
     | .atom a, acc => a.p :: acc
     | .tt, acc | .ff, acc => acc
     | .not p, acc => go p acc
-    | .and p q, acc | .or p q, acc => go p (go q acc)
+    | .and p q, acc | .or p q, acc | .iff p q, acc => go p (go q acc)
 
 /-- Member indices in increasing order without repeats, as the checker's walks along the
 family read them (`checkSectorWalk`); the checker accepts them in any order. -/

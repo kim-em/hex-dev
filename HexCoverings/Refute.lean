@@ -284,6 +284,12 @@ def kleene : Kernel.Body → List (Option Int) → Option Bool × List (Option I
       | some true, _ | _, some true => some true
       | some false, some false => some false
       | _, _ => none, r)
+  | .iff p q, rest =>
+    let (a, r) := kleene p rest
+    let (b, r) := kleene q r
+    (match a, b with
+      | some a, some b => some ((!a || b) && (!b || a))
+      | _, _ => none, r)
 
 /-- All exponents beyond the first `v` are zero. -/
 def levelLE (v : Nat) (f : KPoly) : Bool := f.all fun t => (t.1.drop v).all (· == 0)

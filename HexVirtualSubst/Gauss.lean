@@ -63,6 +63,7 @@ theorem equationsGo_cons :
   | false, .or p q, todo, acc => by simp [equationsGo, equationsOnto]
   | true, .or p q, todo, acc => by
     rw [equationsGo, equationsGo_cons true q, equationsGo_cons true p]; rfl
+  | b, .iff p q, todo, acc => by cases b <;> simp [equationsGo, equationsOnto]
 
 /-- `equationsOnto`, recursing natively through at most `k` pending right operands and
 running `equationsGo` below them (`equationsCut_eq`); left operands and negations are tail
@@ -92,6 +93,7 @@ theorem equationsCut_eq :
   | k + 1, false, .or p q, acc => rfl
   | k + 1, true, .or p q, acc => by
     rw [equationsCut, equationsCut_eq k true q, equationsCut_eq (k + 1) true p]; rfl
+  | k + 1, b, .iff p q, acc => by cases b <;> rfl
 
 /-- `equationsOnto` at bounded native stack (`equationsOnto_eq_equationsOntoImpl`). -/
 @[inline] def equationsOntoImpl (b : Bool) (φ : Formula) (acc : List ListPoly) :
@@ -131,6 +133,7 @@ theorem equationsOnto_eq (φ : Formula) :
         equationsOnto true p (equationsOnto true q []) ++ acc
       rw [ihp true (equationsOnto true q acc), ihq true acc,
         ihp true (equationsOnto true q []), List.append_assoc]
+  | iff p q => intro b acc; cases b <;> rfl
 
 theorem equations_not (b : Bool) (φ : Formula) : equations b (.not φ) = equations (!b) φ := by
   cases b <;> rfl
@@ -203,6 +206,8 @@ noncomputable def substFormula (n : Nat) (b : Int) (c : ListPoly) : Formula → 
   | .not p => mkNot (substFormula n b c p)
   | .and p q => mkAnd (substFormula n b c p) (substFormula n b c q)
   | .or p q => mkOr (substFormula n b c p) (substFormula n b c q)
+  | .iff p q =>
+    Formula.expandIff mkNot mkAnd mkOr (substFormula n b c p) (substFormula n b c q)
 
 /-- `substFormula`, except that an atom free of `x` keeps its exponent vectors,
 whose entry for `x` is zero, rather than dropping that entry: evaluation stops
@@ -215,6 +220,8 @@ noncomputable def substKeep (n : Nat) (b : Int) (c : ListPoly) : Formula → For
   | .not p => mkNot (substKeep n b c p)
   | .and p q => mkAnd (substKeep n b c p) (substKeep n b c q)
   | .or p q => mkOr (substKeep n b c p) (substKeep n b c q)
+  | .iff p q =>
+    Formula.expandIff mkNot mkAnd mkOr (substKeep n b c p) (substKeep n b c q)
 
 /-- Drop the exponent entries past the first `n` coordinates. -/
 def truncate (n : Nat) : Formula → Formula
@@ -224,11 +231,12 @@ def truncate (n : Nat) : Formula → Formula
   | .not p => .not (truncate n p)
   | .and p q => .and (truncate n p) (truncate n q)
   | .or p q => .or (truncate n p) (truncate n q)
+  | .iff p q => .iff (truncate n p) (truncate n q)
 
 theorem truncate_eq_rebuild (n : Nat) (φ : Formula) :
     truncate n φ =
       Formula.rebuild (fun p c => .atom (p.map fun t => (t.1.take n, t.2)) c)
-        .tt .ff .not .and .or φ := by
+        .tt .ff .not .and .or .iff φ := by
   induction φ <;> simp only [truncate, Formula.rebuild, *]
 
 /-- `truncate`, recursing natively to depth `k` and rebuilding the subformulas below it with
@@ -236,19 +244,20 @@ theorem truncate_eq_rebuild (n : Nat) (φ : Formula) :
 def truncateCut (n : Nat) : Nat → @& Formula → Formula
   | 0, φ =>
     Formula.rebuildGo (fun p c => .atom (p.map fun t => (t.1.take n, t.2)) c)
-      .tt .ff .not .and .or .tt [.visit φ] []
+      .tt .ff .not .and .or .iff .tt [.visit φ] []
   | _ + 1, .atom p c => .atom (p.map fun t => (t.1.take n, t.2)) c
   | _ + 1, .tt => .tt
   | _ + 1, .ff => .ff
   | k + 1, .not p => .not (truncateCut n k p)
   | k + 1, .and p q => .and (truncateCut n k p) (truncateCut n k q)
   | k + 1, .or p q => .or (truncateCut n k p) (truncateCut n k q)
+  | k + 1, .iff p q => .iff (truncateCut n k p) (truncateCut n k q)
 
 theorem truncateCut_eq (n : Nat) : ∀ (k : Nat) (φ : Formula), truncateCut n k φ = truncate n φ
   | 0, φ => by rw [truncateCut, Formula.rebuildGo_single, truncate_eq_rebuild]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => by simp only [truncateCut, truncate]
   | k + 1, .not p => by simp only [truncateCut, truncate, truncateCut_eq n k p]
-  | k + 1, .and p q | k + 1, .or p q => by
+  | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q => by
     simp only [truncateCut, truncate, truncateCut_eq n k p, truncateCut_eq n k q]
 
 /-- `truncate` at bounded native stack (`truncate_eq_truncateImpl`). -/
@@ -478,7 +487,7 @@ def xTerms (n : Nat) : Formula → Nat → Nat
   | .atom p _, a => p.foldl (fun a t => if lastExp n t.1 = 0 then a else a + 1) a
   | .tt, a | .ff, a => a
   | .not p, a => xTerms n p a
-  | .and p q, a | .or p q, a =>
+  | .and p q, a | .or p q, a | .iff p q, a =>
     let a := xTerms n p a
     if 2 ≤ a then a else xTerms n q a
 
@@ -491,7 +500,8 @@ def xTermsGo (n : Nat) : List Formula → Nat → Nat
     if 2 ≤ a then a else xTermsGo n todo a
   | .tt :: todo, a | .ff :: todo, a => if 2 ≤ a then a else xTermsGo n todo a
   | .not p :: todo, a => xTermsGo n (p :: todo) a
-  | .and p q :: todo, a | .or p q :: todo, a => xTermsGo n (p :: q :: todo) a
+  | .and p q :: todo, a | .or p q :: todo, a | .iff p q :: todo, a =>
+    xTermsGo n (p :: q :: todo) a
 termination_by todo => (todo.map sizeOf).sum
 decreasing_by
   all_goals simp_wf
@@ -503,7 +513,7 @@ theorem xTermsGo_cons (n : Nat) : ∀ (φ : Formula) (todo : List Formula) (a : 
       if 2 ≤ xTerms n φ a then xTerms n φ a else xTermsGo n todo (xTerms n φ a)
   | .atom _ _, _, _ | .tt, _, _ | .ff, _, _ => by rw [xTermsGo]; rfl
   | .not p, todo, a => by rw [xTermsGo, xTermsGo_cons n p]; rfl
-  | .and p q, todo, a | .or p q, todo, a => by
+  | .and p q, todo, a | .or p q, todo, a | .iff p q, todo, a => by
     rw [xTermsGo, xTermsGo_cons n p, xTermsGo_cons n q]
     simp only [xTerms]
     split <;> simp [*]
@@ -515,7 +525,7 @@ def xTermsCut (n : Nat) : Nat → @& Formula → Nat → Nat
   | _ + 1, .atom p _, a => p.foldl (fun a t => if lastExp n t.1 = 0 then a else a + 1) a
   | _ + 1, .tt, a | _ + 1, .ff, a => a
   | k + 1, .not p, a => xTermsCut n (k + 1) p a
-  | k + 1, .and p q, a | k + 1, .or p q, a =>
+  | k + 1, .and p q, a | k + 1, .or p q, a | k + 1, .iff p q, a =>
     let a := xTermsCut n k p a; if 2 ≤ a then a else xTermsCut n (k + 1) q a
 
 theorem xTermsCut_eq (n : Nat) : ∀ (k : Nat) (φ : Formula) (a : Nat),
@@ -523,7 +533,7 @@ theorem xTermsCut_eq (n : Nat) : ∀ (k : Nat) (φ : Formula) (a : Nat),
   | 0, φ, a => by rw [xTermsCut, xTermsGo_cons, xTermsGo]; split <;> rfl
   | _ + 1, .atom _ _, _ | _ + 1, .tt, _ | _ + 1, .ff, _ => by simp only [xTermsCut, xTerms]
   | k + 1, .not p, a => by rw [xTermsCut, xTermsCut_eq n (k + 1) p, xTerms]
-  | k + 1, .and p q, a | k + 1, .or p q, a => by
+  | k + 1, .and p q, a | k + 1, .or p q, a | k + 1, .iff p q, a => by
     simp only [xTermsCut, xTerms, xTermsCut_eq n k p, xTermsCut_eq n (k + 1) q]
 
 /-- `xTerms` at bounded native stack (`xTerms_eq_xTermsImpl`). -/
@@ -625,6 +635,8 @@ def substFormulaWith (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
   | .not p => mkNot (substFormulaWith n b nc T p)
   | .and p q => mkAnd (substFormulaWith n b nc T p) (substFormulaWith n b nc T q)
   | .or p q => mkOr (substFormulaWith n b nc T p) (substFormulaWith n b nc T q)
+  | .iff p q =>
+    Formula.expandIff mkNot mkAnd mkOr (substFormulaWith n b nc T p) (substFormulaWith n b nc T q)
 
 /-- `substKeep`, given `nc` evaluating to `-c` and a table of its powers. -/
 def substKeepWith (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
@@ -635,6 +647,8 @@ def substKeepWith (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
   | .not p => mkNot (substKeepWith n b nc T p)
   | .and p q => mkAnd (substKeepWith n b nc T p) (substKeepWith n b nc T q)
   | .or p q => mkOr (substKeepWith n b nc T p) (substKeepWith n b nc T q)
+  | .iff p q =>
+    Formula.expandIff mkNot mkAnd mkOr (substKeepWith n b nc T p) (substKeepWith n b nc T q)
 
 /-- The atom of `substFormulaWith`. -/
 def substAtom (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (p : ListPoly)
@@ -646,20 +660,22 @@ def substAtom (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (p : ListP
 theorem substFormulaWith_eq_rebuild (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie)
     (φ : Formula) :
     substFormulaWith n b nc T φ =
-      Formula.rebuild (substAtom n b nc T) .tt .ff mkNot mkAnd mkOr φ := by
+      Formula.rebuild (substAtom n b nc T) .tt .ff mkNot mkAnd mkOr (Formula.expandIff mkNot mkAnd mkOr) φ := by
   induction φ <;> simp only [substFormulaWith, Formula.rebuild, substAtom, *]
 
 /-- `substFormulaWith`, recursing natively to depth `k` and rebuilding the subformulas below it with
 `Formula.rebuildGo` (`substFormulaCut_eq`). -/
 def substFormulaCut (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
     Nat → @& Formula → Formula
-  | 0, φ => Formula.rebuildGo (substAtom n b nc T) .tt .ff mkNot mkAnd mkOr .tt [.visit φ] []
+  | 0, φ => Formula.rebuildGo (substAtom n b nc T) .tt .ff mkNot mkAnd mkOr (Formula.expandIff mkNot mkAnd mkOr) .tt [.visit φ] []
   | _ + 1, .atom p c => substAtom n b nc T p c
   | _ + 1, .tt => .tt
   | _ + 1, .ff => .ff
   | k + 1, .not p => mkNot (substFormulaCut n b nc T k p)
   | k + 1, .and p q => mkAnd (substFormulaCut n b nc T k p) (substFormulaCut n b nc T k q)
   | k + 1, .or p q => mkOr (substFormulaCut n b nc T k p) (substFormulaCut n b nc T k q)
+  | k + 1, .iff p q =>
+    Formula.expandIff mkNot mkAnd mkOr (substFormulaCut n b nc T k p) (substFormulaCut n b nc T k q)
 
 theorem substFormulaCut_eq (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
     ∀ (k : Nat) (φ : Formula), substFormulaCut n b nc T k φ = substFormulaWith n b nc T φ
@@ -668,7 +684,7 @@ theorem substFormulaCut_eq (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTri
     simp only [substFormulaCut, substFormulaWith, substAtom]
   | k + 1, .not p => by
     simp only [substFormulaCut, substFormulaWith, substFormulaCut_eq n b nc T k p]
-  | k + 1, .and p q | k + 1, .or p q => by
+  | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q => by
     simp only [substFormulaCut, substFormulaWith, substFormulaCut_eq n b nc T k p,
       substFormulaCut_eq n b nc T k q]
 
@@ -688,20 +704,22 @@ def keepAtom (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (p : ListPo
 
 theorem substKeepWith_eq_rebuild (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie)
     (φ : Formula) :
-    substKeepWith n b nc T φ = Formula.rebuild (keepAtom n b nc T) .tt .ff mkNot mkAnd mkOr φ := by
+    substKeepWith n b nc T φ = Formula.rebuild (keepAtom n b nc T) .tt .ff mkNot mkAnd mkOr (Formula.expandIff mkNot mkAnd mkOr) φ := by
   induction φ <;> simp only [substKeepWith, Formula.rebuild, keepAtom, *]
 
 /-- `substKeepWith`, recursing natively to depth `k` and rebuilding the subformulas below it with
 `Formula.rebuildGo` (`substKeepCut_eq`). -/
 def substKeepCut (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
     Nat → @& Formula → Formula
-  | 0, φ => Formula.rebuildGo (keepAtom n b nc T) .tt .ff mkNot mkAnd mkOr .tt [.visit φ] []
+  | 0, φ => Formula.rebuildGo (keepAtom n b nc T) .tt .ff mkNot mkAnd mkOr (Formula.expandIff mkNot mkAnd mkOr) .tt [.visit φ] []
   | _ + 1, .atom p c => keepAtom n b nc T p c
   | _ + 1, .tt => .tt
   | _ + 1, .ff => .ff
   | k + 1, .not p => mkNot (substKeepCut n b nc T k p)
   | k + 1, .and p q => mkAnd (substKeepCut n b nc T k p) (substKeepCut n b nc T k q)
   | k + 1, .or p q => mkOr (substKeepCut n b nc T k p) (substKeepCut n b nc T k q)
+  | k + 1, .iff p q =>
+    Formula.expandIff mkNot mkAnd mkOr (substKeepCut n b nc T k p) (substKeepCut n b nc T k q)
 
 theorem substKeepCut_eq (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) :
     ∀ (k : Nat) (φ : Formula), substKeepCut n b nc T k φ = substKeepWith n b nc T φ
@@ -709,7 +727,7 @@ theorem substKeepCut_eq (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) 
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => by
     simp only [substKeepCut, substKeepWith, keepAtom]
   | k + 1, .not p => by simp only [substKeepCut, substKeepWith, substKeepCut_eq n b nc T k p]
-  | k + 1, .and p q | k + 1, .or p q => by
+  | k + 1, .and p q | k + 1, .or p q | k + 1, .iff p q => by
     simp only [substKeepCut, substKeepWith, substKeepCut_eq n b nc T k p,
       substKeepCut_eq n b nc T k q]
 
@@ -732,7 +750,8 @@ theorem substFormulaWith_eq {n : Nat} {b : Int} {c : ListPoly} {T : PowTrie}
     · rw [substWithTable_eq hT]
   | tt | ff => rfl
   | not p ih => simp only [substFormulaWith, substFormula, ih]
-  | and p q ihp ihq | or p q ihp ihq => simp only [substFormulaWith, substFormula, ihp, ihq]
+  | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq =>
+    simp only [substFormulaWith, substFormula, ihp, ihq]
 
 theorem substKeepWith_eq {n : Nat} {b : Int} {c : ListPoly} {T : PowTrie}
     (hT : PowTable n (negThunk c).get T) (φ : Formula) :
@@ -745,7 +764,8 @@ theorem substKeepWith_eq {n : Nat} {b : Int} {c : ListPoly} {T : PowTrie}
     · rw [substWithTable_eq hT]
   | tt | ff => rfl
   | not p ih => simp only [substKeepWith, substKeep, ih]
-  | and p q ihp ihq | or p q ihp ihq => simp only [substKeepWith, substKeep, ihp, ihq]
+  | and p q ihp ihq | or p q ihp ihq | iff p q ihp ihq =>
+    simp only [substKeepWith, substKeep, ihp, ihq]
 
 /-- `substFormula` with `-c` computed at most once and its powers shared when at
 least two terms contain `x` (`substFormula_eq_substFormulaImpl`). -/
@@ -1364,6 +1384,7 @@ def eqGo : List (Bool × Formula) → Nat → Nat ⊕ ListPoly
   | (b, .not φ) :: l, i => eqGo ((!b, φ) :: l) i
   | (b, .and φ ψ) :: l, i => if b then eqGo l i else eqGo ((false, φ) :: (false, ψ) :: l) i
   | (b, .or φ ψ) :: l, i => if b then eqGo ((true, φ) :: (true, ψ) :: l) i else eqGo l i
+  | (_, .iff _ _) :: l, i => eqGo l i
 termination_by l => (l.map fun x => sizeOf x.2).sum
 decreasing_by all_goals (simp_wf; (try simp only [List.map_cons, List.sum_cons]); try omega)
 
@@ -1412,6 +1433,7 @@ theorem eqGo_eq : ∀ (l : List (Bool × Formula)) (i : Nat),
       simp only [↓reduceIte]
       rw [eqGo_eq]
       simp [equations_or, List.append_assoc]
+  | (b, .iff φ ψ) :: l, i => by rw [eqGo, eqGo_eq l i]; cases b <;> rfl
 termination_by l => (l.map fun x => sizeOf x.2).sum
 decreasing_by all_goals (simp_wf; (try simp only [List.map_cons, List.sum_cons]); try omega)
 
@@ -1443,6 +1465,7 @@ inductive Marked where
   | not (φ : Marked)
   | and (φ ψ : Marked)
   | or (φ ψ : Marked)
+  | iff (φ ψ : Marked)
 
 namespace Marked
 
@@ -1454,6 +1477,7 @@ def erase : Marked → Formula
   | .not φ => .not φ.erase
   | .and φ ψ => .and φ.erase ψ.erase
   | .or φ ψ => .or φ.erase ψ.erase
+  | .iff φ ψ => .iff φ.erase ψ.erase
 
 /-- `φ`, with no atom bounded. -/
 def mark : Formula → Marked
@@ -1463,6 +1487,7 @@ def mark : Formula → Marked
   | .not φ => .not (mark φ)
   | .and φ ψ => .and (mark φ) (mark ψ)
   | .or φ ψ => .or (mark φ) (mark ψ)
+  | .iff φ ψ => .iff (mark φ) (mark ψ)
 
 theorem erase_mark (φ : Formula) : (mark φ).erase = φ := by
   induction φ <;> simp_all [mark, erase]
@@ -1473,7 +1498,7 @@ def Good (k : Nat) : Marked → Prop
   | .atom _ _ none => True
   | .tt | .ff => True
   | .not φ => Good k φ
-  | .and φ ψ | .or φ ψ => Good k φ ∧ Good k ψ
+  | .and φ ψ | .or φ ψ | .iff φ ψ => Good k φ ∧ Good k ψ
 
 theorem good_mark (k : Nat) (φ : Formula) : (mark φ).Good k := by
   induction φ <;> simp_all [mark, Good]
@@ -1486,7 +1511,7 @@ theorem Good.mono {k k' : Nat} (hk : k' ≤ k) {φ : Marked} (h : φ.Good k) : �
     | some d => exact ⟨h.1, fun j hj hd => h.2 j (by omega) hd⟩
   | tt | ff => trivial
   | not φ ih => exact ih h
-  | and φ ψ ihφ ihψ | or φ ψ ihφ ihψ => exact ⟨ihφ h.1, ihψ h.2⟩
+  | and φ ψ ihφ ihψ | or φ ψ ihφ ihψ | iff φ ψ ihφ ihψ => exact ⟨ihφ h.1, ihψ h.2⟩
 
 /-- `mkAtom p c`, bounded by `top k p` when `k ≠ 0`, for a batch whose remaining
 steps eliminate coordinates below `k`. -/
@@ -1562,7 +1587,7 @@ def pending (n : Nat) : Marked → List ListPoly → List ListPoly
   | .atom p _ none, acc => p :: acc
   | .tt, acc | .ff, acc => acc
   | .not φ, acc => pending n φ acc
-  | .and φ ψ, acc | .or φ ψ, acc => pending n φ (pending n ψ acc)
+  | .and φ ψ, acc | .or φ ψ, acc | .iff φ ψ, acc => pending n φ (pending n ψ acc)
 
 /-- `atIndex (equations b φ.erase) i`, by a traversal that stops at the equation.
 Compiled code runs `eqAtCut`, which falls back to the tail-recursive `eqGo` below a fixed
@@ -1600,6 +1625,7 @@ theorem eqAt_eq (φ : Marked) :
     cases b
     · simp [eqAt, erase, equations_or_false, atIndex]
     · simp only [eqAt, erase, equations_or, atIndex_append, ihφ, ihψ]
+  | iff φ ψ => intro b i; cases b <;> rfl
 
 /-- `substKeepWith` on `φ.erase`, keeping the atoms whose bound shows them free of
 coordinate `n` without reading them, and bounding the atoms it builds below `k`. -/
@@ -1613,6 +1639,7 @@ def step (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (k : Nat) : Mar
   | .not φ => (step n b nc T k φ).negate
   | .and φ ψ => conj (step n b nc T k φ) (step n b nc T k ψ)
   | .or φ ψ => disj (step n b nc T k φ) (step n b nc T k ψ)
+  | .iff φ ψ => Formula.expandIff negate conj disj (step n b nc T k φ) (step n b nc T k ψ)
 
 theorem step_eq {n : Nat} {b : Int} {c : ListPoly} {T : PowTrie} {k : Nat} (hk : k ≤ n)
     (hT : PowTable n (negThunk c).get T) :
@@ -1654,6 +1681,12 @@ theorem step_eq {n : Nat} {b : Int} {c : ListPoly} {T : PowTrie} {k : Nat} (hk :
     obtain ⟨h1, h2⟩ := ihφ hφ.1
     obtain ⟨h3, h4⟩ := ihψ hφ.2
     exact ⟨by simp only [step, erase_disj, h1, h3, erase, Gauss.substKeep], good_disj h2 h4⟩
+  | iff φ ψ ihφ ihψ =>
+    intro hφ
+    obtain ⟨h1, h2⟩ := ihφ hφ.1
+    obtain ⟨h3, h4⟩ := ihψ hφ.2
+    exact ⟨by simp only [step, Formula.expandIff, erase_conj, erase_disj, erase_negate, h1, h3,
+      erase, Gauss.substKeep], good_conj (good_disj (good_negate h2) h4) (good_disj (good_negate h4) h2)⟩
 
 /-! ## Bounded native stack
 
@@ -1662,18 +1695,20 @@ number of native frames, through the twins below. -/
 
 theorem sizeOf_pos (φ : Marked) : 0 < sizeOf φ := by
   cases φ <;> simp only [atom.sizeOf_spec, tt.sizeOf_spec, ff.sizeOf_spec, not.sizeOf_spec,
-    and.sizeOf_spec, or.sizeOf_spec] <;> omega
+    and.sizeOf_spec, or.sizeOf_spec, iff.sizeOf_spec] <;> omega
 
 /-- `φ` folded bottom-up into `β`: atoms by `g`, `true` and `false` by `t` and `f`, and the
 connectives by `onNot`, `onAnd` and `onOr`. -/
 def rebuild {β : Type} (g : ListPoly → Cmp → Option Nat → β) (t f : β) (onNot : β → β)
-    (onAnd onOr : β → β → β) : Marked → β
+    (onAnd onOr onIff : β → β → β) : Marked → β
   | .atom p c d => g p c d
   | .tt => t
   | .ff => f
-  | .not φ => onNot (rebuild g t f onNot onAnd onOr φ)
-  | .and φ ψ => onAnd (rebuild g t f onNot onAnd onOr φ) (rebuild g t f onNot onAnd onOr ψ)
-  | .or φ ψ => onOr (rebuild g t f onNot onAnd onOr φ) (rebuild g t f onNot onAnd onOr ψ)
+  | .not φ => onNot (rebuild g t f onNot onAnd onOr onIff φ)
+  | .and φ ψ => onAnd (rebuild g t f onNot onAnd onOr onIff φ) (rebuild g t f onNot onAnd onOr onIff ψ)
+  | .or φ ψ => onOr (rebuild g t f onNot onAnd onOr onIff φ) (rebuild g t f onNot onAnd onOr onIff ψ)
+  | .iff φ ψ =>
+    onIff (rebuild g t f onNot onAnd onOr onIff φ) (rebuild g t f onNot onAnd onOr onIff ψ)
 
 /-- Pending work of `rebuildGo`: a subformula to fold, or a connective to apply to the
 folded children on top of the result list. -/
@@ -1682,6 +1717,7 @@ inductive Build where
   | not
   | and
   | or
+  | iff
 
 /-- A bound on the steps `rebuildGo` takes for one pending item. -/
 noncomputable def Build.cost : Build → Nat
@@ -1692,25 +1728,31 @@ noncomputable def Build.cost : Build → Nat
 stack (`rebuildGo_visit`). `d` is returned if the results run out, which they do not for
 work that starts as a single `.visit`. -/
 def rebuildGo {β : Type} (g : ListPoly → Cmp → Option Nat → β) (t f : β) (onNot : β → β)
-    (onAnd onOr : β → β → β) (d : β) : List Build → List β → β
+    (onAnd onOr onIff : β → β → β) (d : β) : List Build → List β → β
   | [], [] => d
   | [], r :: _ => r
-  | .visit (.atom p c e) :: todo, rs => rebuildGo g t f onNot onAnd onOr d todo (g p c e :: rs)
-  | .visit .tt :: todo, rs => rebuildGo g t f onNot onAnd onOr d todo (t :: rs)
-  | .visit .ff :: todo, rs => rebuildGo g t f onNot onAnd onOr d todo (f :: rs)
-  | .visit (.not φ) :: todo, rs => rebuildGo g t f onNot onAnd onOr d (.visit φ :: .not :: todo) rs
+  | .visit (.atom p c e) :: todo, rs => rebuildGo g t f onNot onAnd onOr onIff d todo (g p c e :: rs)
+  | .visit .tt :: todo, rs => rebuildGo g t f onNot onAnd onOr onIff d todo (t :: rs)
+  | .visit .ff :: todo, rs => rebuildGo g t f onNot onAnd onOr onIff d todo (f :: rs)
+  | .visit (.not φ) :: todo, rs => rebuildGo g t f onNot onAnd onOr onIff d (.visit φ :: .not :: todo) rs
   | .visit (.and φ ψ) :: todo, rs =>
-    rebuildGo g t f onNot onAnd onOr d (.visit φ :: .visit ψ :: .and :: todo) rs
+    rebuildGo g t f onNot onAnd onOr onIff d (.visit φ :: .visit ψ :: .and :: todo) rs
   | .visit (.or φ ψ) :: todo, rs =>
-    rebuildGo g t f onNot onAnd onOr d (.visit φ :: .visit ψ :: .or :: todo) rs
-  | .not :: todo, [] => rebuildGo g t f onNot onAnd onOr d todo []
-  | .not :: todo, r :: rs => rebuildGo g t f onNot onAnd onOr d todo (onNot r :: rs)
-  | .and :: todo, [] => rebuildGo g t f onNot onAnd onOr d todo []
-  | .and :: todo, [r] => rebuildGo g t f onNot onAnd onOr d todo [r]
-  | .and :: todo, r :: s :: rs => rebuildGo g t f onNot onAnd onOr d todo (onAnd s r :: rs)
-  | .or :: todo, [] => rebuildGo g t f onNot onAnd onOr d todo []
-  | .or :: todo, [r] => rebuildGo g t f onNot onAnd onOr d todo [r]
-  | .or :: todo, r :: s :: rs => rebuildGo g t f onNot onAnd onOr d todo (onOr s r :: rs)
+    rebuildGo g t f onNot onAnd onOr onIff d (.visit φ :: .visit ψ :: .or :: todo) rs
+  | .visit (.iff φ ψ) :: todo, rs =>
+    rebuildGo g t f onNot onAnd onOr onIff d (.visit φ :: .visit ψ :: .iff :: todo) rs
+  | .not :: todo, [] => rebuildGo g t f onNot onAnd onOr onIff d todo []
+  | .not :: todo, r :: rs => rebuildGo g t f onNot onAnd onOr onIff d todo (onNot r :: rs)
+  | .and :: todo, [] => rebuildGo g t f onNot onAnd onOr onIff d todo []
+  | .and :: todo, [r] => rebuildGo g t f onNot onAnd onOr onIff d todo [r]
+  | .and :: todo, r :: s :: rs => rebuildGo g t f onNot onAnd onOr onIff d todo (onAnd s r :: rs)
+  | .or :: todo, [] => rebuildGo g t f onNot onAnd onOr onIff d todo []
+  | .or :: todo, [r] => rebuildGo g t f onNot onAnd onOr onIff d todo [r]
+  | .or :: todo, r :: s :: rs => rebuildGo g t f onNot onAnd onOr onIff d todo (onOr s r :: rs)
+  | .iff :: todo, [] => rebuildGo g t f onNot onAnd onOr onIff d todo []
+  | .iff :: todo, [r] => rebuildGo g t f onNot onAnd onOr onIff d todo [r]
+  | .iff :: todo, r :: s :: rs =>
+    rebuildGo g t f onNot onAnd onOr onIff d todo (onIff s r :: rs)
 termination_by todo => (todo.map Build.cost).sum
 decreasing_by
   all_goals simp_wf
@@ -1718,45 +1760,50 @@ decreasing_by
   all_goals first | omega | exact sizeOf_pos _
 
 theorem rebuildGo_visit {β : Type} (g : ListPoly → Cmp → Option Nat → β) (t f : β)
-    (onNot : β → β) (onAnd onOr : β → β → β) (d : β) :
+    (onNot : β → β) (onAnd onOr onIff : β → β → β) (d : β) :
     ∀ (φ : Marked) (todo : List Build) (rs : List β),
-      rebuildGo g t f onNot onAnd onOr d (.visit φ :: todo) rs =
-        rebuildGo g t f onNot onAnd onOr d todo (rebuild g t f onNot onAnd onOr φ :: rs)
+      rebuildGo g t f onNot onAnd onOr onIff d (.visit φ :: todo) rs =
+        rebuildGo g t f onNot onAnd onOr onIff d todo (rebuild g t f onNot onAnd onOr onIff φ :: rs)
   | .atom _ _ _, _, _ | .tt, _, _ | .ff, _, _ => by rw [rebuildGo]; rfl
   | .not φ, todo, rs => by
-    rw [rebuildGo, rebuildGo_visit g t f onNot onAnd onOr d φ, rebuildGo]; rfl
+    rw [rebuildGo, rebuildGo_visit g t f onNot onAnd onOr onIff d φ, rebuildGo]; rfl
   | .and φ ψ, todo, rs => by
-    rw [rebuildGo, rebuildGo_visit g t f onNot onAnd onOr d φ,
-      rebuildGo_visit g t f onNot onAnd onOr d ψ, rebuildGo]; rfl
+    rw [rebuildGo, rebuildGo_visit g t f onNot onAnd onOr onIff d φ,
+      rebuildGo_visit g t f onNot onAnd onOr onIff d ψ, rebuildGo]; rfl
   | .or φ ψ, todo, rs => by
-    rw [rebuildGo, rebuildGo_visit g t f onNot onAnd onOr d φ,
-      rebuildGo_visit g t f onNot onAnd onOr d ψ, rebuildGo]; rfl
+    rw [rebuildGo, rebuildGo_visit g t f onNot onAnd onOr onIff d φ,
+      rebuildGo_visit g t f onNot onAnd onOr onIff d ψ, rebuildGo]; rfl
+  | .iff φ ψ, todo, rs => by
+    rw [rebuildGo, rebuildGo_visit g t f onNot onAnd onOr onIff d φ,
+      rebuildGo_visit g t f onNot onAnd onOr onIff d ψ, rebuildGo]; rfl
 
 theorem rebuildGo_single {β : Type} (g : ListPoly → Cmp → Option Nat → β) (t f : β)
-    (onNot : β → β) (onAnd onOr : β → β → β) (d : β) (φ : Marked) :
-    rebuildGo g t f onNot onAnd onOr d [.visit φ] [] = rebuild g t f onNot onAnd onOr φ := by
+    (onNot : β → β) (onAnd onOr onIff : β → β → β) (d : β) (φ : Marked) :
+    rebuildGo g t f onNot onAnd onOr onIff d [.visit φ] [] = rebuild g t f onNot onAnd onOr onIff φ := by
   rw [rebuildGo_visit, rebuildGo]
 
 theorem mark_eq_rebuild (φ : Formula) :
-    mark φ = Formula.rebuild (fun p c => .atom p c none) .tt .ff .not .and .or φ := by
+    mark φ = Formula.rebuild (fun p c => .atom p c none) .tt .ff .not .and .or .iff φ := by
   induction φ <;> simp only [mark, Formula.rebuild, *]
 
 /-- `mark`, recursing natively to depth `k` and rebuilding the subformulas below it with
 `Formula.rebuildGo` (`markCut_eq`). -/
 def markCut : Nat → @& Formula → Marked
-  | 0, φ => Formula.rebuildGo (fun p c => .atom p c none) .tt .ff .not .and .or .tt [.visit φ] []
+  | 0, φ => Formula.rebuildGo (fun p c => .atom p c none) .tt .ff .not .and .or .iff .tt [.visit φ] []
   | _ + 1, .atom p c => .atom p c none
   | _ + 1, .tt => .tt
   | _ + 1, .ff => .ff
   | k + 1, .not φ => .not (markCut k φ)
   | k + 1, .and φ ψ => .and (markCut k φ) (markCut k ψ)
   | k + 1, .or φ ψ => .or (markCut k φ) (markCut k ψ)
+  | k + 1, .iff φ ψ => .iff (markCut k φ) (markCut k ψ)
 
 theorem markCut_eq : ∀ (k : Nat) (φ : Formula), markCut k φ = mark φ
   | 0, φ => by rw [markCut, Formula.rebuildGo_single, mark_eq_rebuild]
   | _ + 1, .atom _ _ | _ + 1, .tt | _ + 1, .ff => rfl
   | k + 1, .not φ => by simp only [markCut, mark, markCut_eq k φ]
-  | k + 1, .and φ ψ | k + 1, .or φ ψ => by simp only [markCut, mark, markCut_eq k φ, markCut_eq k ψ]
+  | k + 1, .and φ ψ | k + 1, .or φ ψ | k + 1, .iff φ ψ => by
+    simp only [markCut, mark, markCut_eq k φ, markCut_eq k ψ]
 
 /-- `mark` at bounded native stack (`mark_eq_markImpl`). -/
 @[inline] def markImpl (φ : Formula) : Marked := markCut 64 φ
@@ -1765,25 +1812,26 @@ theorem markCut_eq : ∀ (k : Nat) (φ : Formula), markCut k φ = mark φ
   funext φ; exact (markCut_eq 64 φ).symm
 
 theorem erase_eq_rebuild (φ : Marked) :
-    φ.erase = rebuild (fun p c _ => .atom p c) .tt .ff .not .and .or φ := by
+    φ.erase = rebuild (fun p c _ => .atom p c) .tt .ff .not .and .or .iff φ := by
   induction φ <;> simp only [erase, rebuild, *]
 
 /-- `erase`, recursing natively to depth `k` and rebuilding the subformulas below it with
 `rebuildGo` (`eraseCut_eq`). -/
 def eraseCut : Nat → @& Marked → Formula
-  | 0, φ => rebuildGo (fun p c _ => .atom p c) .tt .ff .not .and .or .tt [.visit φ] []
+  | 0, φ => rebuildGo (fun p c _ => .atom p c) .tt .ff .not .and .or .iff .tt [.visit φ] []
   | _ + 1, .atom p c _ => .atom p c
   | _ + 1, .tt => .tt
   | _ + 1, .ff => .ff
   | k + 1, .not φ => .not (eraseCut k φ)
   | k + 1, .and φ ψ => .and (eraseCut k φ) (eraseCut k ψ)
   | k + 1, .or φ ψ => .or (eraseCut k φ) (eraseCut k ψ)
+  | k + 1, .iff φ ψ => .iff (eraseCut k φ) (eraseCut k ψ)
 
 theorem eraseCut_eq : ∀ (k : Nat) (φ : Marked), eraseCut k φ = φ.erase
   | 0, φ => by rw [eraseCut, rebuildGo_single, erase_eq_rebuild]
   | _ + 1, .atom _ _ _ | _ + 1, .tt | _ + 1, .ff => rfl
   | k + 1, .not φ => by simp only [eraseCut, erase, eraseCut_eq k φ]
-  | k + 1, .and φ ψ | k + 1, .or φ ψ => by
+  | k + 1, .and φ ψ | k + 1, .or φ ψ | k + 1, .iff φ ψ => by
     simp only [eraseCut, erase, eraseCut_eq k φ, eraseCut_eq k ψ]
 
 /-- `erase` at bounded native stack (`erase_eq_eraseImpl`). -/
@@ -1800,7 +1848,8 @@ def pendingGo (n : Nat) : List Marked → List ListPoly → List ListPoly
   | .atom p _ none :: todo, acc => pendingGo n todo (p :: acc)
   | .tt :: todo, acc | .ff :: todo, acc => pendingGo n todo acc
   | .not φ :: todo, acc => pendingGo n (φ :: todo) acc
-  | .and φ ψ :: todo, acc | .or φ ψ :: todo, acc => pendingGo n (ψ :: φ :: todo) acc
+  | .and φ ψ :: todo, acc | .or φ ψ :: todo, acc | .iff φ ψ :: todo, acc =>
+    pendingGo n (ψ :: φ :: todo) acc
 termination_by todo => (todo.map sizeOf).sum
 decreasing_by all_goals (simp_wf; try omega)
 
@@ -1810,7 +1859,7 @@ theorem pendingGo_cons (n : Nat) :
   | .atom _ _ (some _), _, _ | .atom _ _ none, _, _ | .tt, _, _ | .ff, _, _ => by
     rw [pendingGo]; rfl
   | .not φ, todo, acc => by rw [pendingGo, pendingGo_cons n φ, pending]
-  | .and φ ψ, todo, acc | .or φ ψ, todo, acc => by
+  | .and φ ψ, todo, acc | .or φ ψ, todo, acc | .iff φ ψ, todo, acc => by
     rw [pendingGo, pendingGo_cons n ψ, pendingGo_cons n φ, pending]
 
 /-- `pending n`, recursing natively to depth `k` and walking the subformulas below it with
@@ -1821,7 +1870,8 @@ def pendingCut (n : Nat) : Nat → @& Marked → List ListPoly → List ListPoly
   | _ + 1, .atom p _ none, acc => p :: acc
   | _ + 1, .tt, acc | _ + 1, .ff, acc => acc
   | k + 1, .not φ, acc => pendingCut n (k + 1) φ acc
-  | k + 1, .and φ ψ, acc | k + 1, .or φ ψ, acc => pendingCut n (k + 1) φ (pendingCut n k ψ acc)
+  | k + 1, .and φ ψ, acc | k + 1, .or φ ψ, acc | k + 1, .iff φ ψ, acc =>
+    pendingCut n (k + 1) φ (pendingCut n k ψ acc)
 
 theorem pendingCut_eq (n : Nat) :
     ∀ (k : Nat) (φ : Marked) (acc : List ListPoly), pendingCut n k φ acc = pending n φ acc
@@ -1829,7 +1879,7 @@ theorem pendingCut_eq (n : Nat) :
   | _ + 1, .atom _ _ (some _), _ | _ + 1, .atom _ _ none, _ | _ + 1, .tt, _
   | _ + 1, .ff, _ => rfl
   | k + 1, .not φ, acc => by rw [pendingCut, pendingCut_eq n (k + 1) φ, pending]
-  | k + 1, .and φ ψ, acc | k + 1, .or φ ψ, acc => by
+  | k + 1, .and φ ψ, acc | k + 1, .or φ ψ, acc | k + 1, .iff φ ψ, acc => by
     rw [pendingCut, pendingCut_eq n k ψ, pendingCut_eq n (k + 1) φ, pending]
 
 /-- `pending` at bounded native stack (`pending_eq_pendingImpl`). -/
@@ -1849,6 +1899,7 @@ def eqGo : List (Bool × Marked) → Nat → Nat ⊕ ListPoly
   | (b, .not φ) :: l, i => eqGo ((!b, φ) :: l) i
   | (b, .and φ ψ) :: l, i => if b then eqGo l i else eqGo ((false, φ) :: (false, ψ) :: l) i
   | (b, .or φ ψ) :: l, i => if b then eqGo ((true, φ) :: (true, ψ) :: l) i else eqGo l i
+  | (_, .iff _ _) :: l, i => eqGo l i
 termination_by l => (l.map fun x => sizeOf x.2).sum
 decreasing_by all_goals (simp_wf; (try simp only [List.map_cons, List.sum_cons]); try omega)
 
@@ -1888,6 +1939,7 @@ theorem eqGo_eq : ∀ (l : List (Bool × Marked)) (i : Nat),
       simp only [↓reduceIte]
       rw [eqGo_eq]
       simp [erase, equations_or, List.append_assoc]
+  | (b, .iff φ ψ) :: l, i => by rw [eqGo, eqGo_eq l i]; cases b <;> rfl
 termination_by l => (l.map fun x => sizeOf x.2).sum
 decreasing_by all_goals (simp_wf; (try simp only [List.map_cons, List.sum_cons]); try omega)
 
@@ -1929,6 +1981,10 @@ theorem eqAtCut_eq (φ : Marked) :
     intro k b i; unfold eqAtCut; split
     · simp [eqGo_eq, eqAt_eq]
     · cases b <;> simp only [eqAt, ihφ, ihψ]
+  | iff φ ψ =>
+    intro k b i; unfold eqAtCut; split
+    · simp [eqGo_eq, eqAt_eq]
+    · cases b <;> rfl
 
 /-- `eqAt` at bounded native stack (`eqAt_eq_eqAtImpl`). -/
 @[inline] def eqAtImpl (b : Bool) (φ : Marked) (i : Nat) : Nat ⊕ ListPoly := eqAtCut 64 b φ i
@@ -1946,24 +2002,26 @@ theorem eqAtCut_eq (φ : Marked) :
 
 theorem step_eq_rebuild (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (k : Nat)
     (φ : Marked) :
-    step n b nc T k φ = rebuild (stepAtom n b nc T k) .tt .ff negate conj disj φ := by
+    step n b nc T k φ = rebuild (stepAtom n b nc T k) .tt .ff negate conj disj (Formula.expandIff negate conj disj) φ := by
   induction φ with
   | atom p c d => cases d <;> rfl
   | tt | ff => rfl
   | not φ ih => simp only [step, rebuild, ih]
-  | and φ ψ ihφ ihψ | or φ ψ ihφ ihψ => simp only [step, rebuild, ihφ, ihψ]
+  | and φ ψ ihφ ihψ | or φ ψ ihφ ihψ | iff φ ψ ihφ ihψ => simp only [step, rebuild, ihφ, ihψ]
 
 /-- `step`, recursing natively to depth `j` and rebuilding the subformulas below it with
 `rebuildGo` (`stepCut_eq`). -/
 def stepCut (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (k : Nat) :
     Nat → @& Marked → Marked
-  | 0, φ => rebuildGo (stepAtom n b nc T k) .tt .ff negate conj disj .tt [.visit φ] []
+  | 0, φ => rebuildGo (stepAtom n b nc T k) .tt .ff negate conj disj (Formula.expandIff negate conj disj) .tt [.visit φ] []
   | _ + 1, .atom p c d => stepAtom n b nc T k p c d
   | _ + 1, .tt => .tt
   | _ + 1, .ff => .ff
   | j + 1, .not φ => (stepCut n b nc T k j φ).negate
   | j + 1, .and φ ψ => conj (stepCut n b nc T k j φ) (stepCut n b nc T k j ψ)
   | j + 1, .or φ ψ => disj (stepCut n b nc T k j φ) (stepCut n b nc T k j ψ)
+  | j + 1, .iff φ ψ =>
+    Formula.expandIff negate conj disj (stepCut n b nc T k j φ) (stepCut n b nc T k j ψ)
 
 theorem stepCut_eq (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (k : Nat) :
     ∀ (j : Nat) (φ : Marked), stepCut n b nc T k j φ = step n b nc T k φ
@@ -1971,7 +2029,7 @@ theorem stepCut_eq (n : Nat) (b : Int) (nc : Thunk ListPoly) (T : PowTrie) (k : 
   | _ + 1, .atom _ _ d => by cases d <;> rfl
   | _ + 1, .tt | _ + 1, .ff => rfl
   | j + 1, .not φ => by simp only [stepCut, step, stepCut_eq n b nc T k j φ]
-  | j + 1, .and φ ψ | j + 1, .or φ ψ => by
+  | j + 1, .and φ ψ | j + 1, .or φ ψ | j + 1, .iff φ ψ => by
     simp only [stepCut, step, stepCut_eq n b nc T k j φ, stepCut_eq n b nc T k j ψ]
 
 /-- `step` at bounded native stack (`step_eq_stepImpl`). -/

@@ -99,6 +99,8 @@ def formula(z3, body, xs):
     if op in ("and", "or"):
         a, b = formula(z3, body["left"], xs), formula(z3, body["right"], xs)
         return z3.And(a, b) if op == "and" else z3.Or(a, b)
+    if op == "iff":
+        return formula(z3, body["left"], xs) == formula(z3, body["right"], xs)
     raise OracleMismatch(f"unknown connective {op}")
 
 

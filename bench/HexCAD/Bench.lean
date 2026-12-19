@@ -40,6 +40,7 @@ private def hashQF {n : Nat} : QF n → UInt64
   | .not p => mixHash 13 (hashQF p)
   | .and p q => mixHash 14 (mixHash (hashQF p) (hashQF q))
   | .or p q => mixHash 15 (mixHash (hashQF p) (hashQF q))
+  | .iff p q => mixHash 18 (mixHash (hashQF p) (hashQF q))
 
 instance {n : Nat} : Hashable (RealFormula.Poly n) where
   hash p := p.termsList.foldl (fun h t => mixHash h (mixHash (hash t.1.toList) (hash t.2))) 0
@@ -195,7 +196,7 @@ private def atomCount {n : Nat} : QF n → Nat
   | .atom _ => 1
   | .tt | .ff => 0
   | .not p => atomCount p
-  | .and p q | .or p q => atomCount p + atomCount q
+  | .and p q | .or p q | .iff p q => atomCount p + atomCount q
 
 /-- For the factors `ps` of level `k`: the sum of their degrees in `x_k`, which bounds the roots
 of a stack of that level, then their largest total degree and coefficient bit length. -/
