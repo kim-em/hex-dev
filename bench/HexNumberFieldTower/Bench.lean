@@ -157,7 +157,7 @@ private def sqrtTwoRep : RefinedIsolation sqrtTwoPoly :=
 private def sqrtTwo? (_ : Unit) : Option (Extension rat) :=
   if hirred : ZPoly.isIrreducible sqrtTwoPoly = true then
     letI : ZPoly.CheckedIrreducible sqrtTwoPoly :=
-      ⟨hirred, by decide⟩
+      (.ofIsIrreducible hirred (by decide))
     if hsimple : HasOnlySimpleRoots sqrtTwoPoly then
       some (ofQAdjoin (x := SimpleRoot.mk sqrtTwoRep)
         hsimple sqrtTwoRep rfl)
@@ -404,7 +404,7 @@ private def getRecoveryInput : IO RecoveryInput := do
 def runOfQAdjoin : Unit → IO UInt64 := fun _ => do
   let input ← getPolyQuotInput
   letI : ZPoly.CheckedIrreducible sqrtTwoPoly :=
-    ⟨input.irreducible, by decide⟩
+    .ofIsIrreducible input.irreducible (by decide)
   return extensionChecksum
     (ofQAdjoin (x := SimpleRoot.mk input.rep) input.simple input.rep rfl)
 
@@ -867,7 +867,7 @@ def prepPresentationInput (n : Nat) : PresentationInput :=
   match mkLadderRoot? p m with
   | some root =>
       if hirred : ZPoly.isIrreducible root.p = true then
-        ⟨root, some ⟨⟨hirred, root.pos_degree⟩⟩⟩
+        ⟨root, some ⟨(.ofIsIrreducible hirred (root.pos_degree))⟩⟩
       else
         panic! "prepPresentationInput: irreducibility check failed"
   | none => panic! "prepPresentationInput: root fixture failed"

@@ -100,7 +100,7 @@ private def cubicGenerator? : Option AlgebraicNumber :=
   if hirred : ZPoly.isIrreducible cubicPoly = true then
     if hsimple : HasOnlySimpleRoots cubicPoly then
       AlgebraicNumber.ofNormalized? cubicPoly (by rfl) (by decide)
-        (by decide) ⟨hirred, by decide⟩ hsimple cubicRep
+        (by decide) (.ofIsIrreducible hirred (by decide)) hsimple cubicRep
     else none
   else none
 

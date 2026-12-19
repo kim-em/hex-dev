@@ -174,7 +174,7 @@ set_option maxHeartbeats 8000000 in
 theorem irreducible : SuppliedIrreducible.polynomial.Irreducible :=
   irreducibility! SuppliedIrreducible.polynomial
 private instance supplied : SuppliedIrreducible.polynomial.CheckedIrreducible :=
-  ⟨(ZPoly.isIrreducible_iff SuppliedIrreducible.polynomial).mpr irreducible, by decide +kernel⟩
+  .ofIsIrreducible ((ZPoly.isIrreducible_iff SuppliedIrreducible.polynomial).mpr irreducible) (by decide +kernel)
 
 theorem positive : ∀ x : ℝ,
     x ^ 2 + CertificationInputs.realAlgebraic.toReal + Real.sqrt 2 > 0 := by legacy_field_proof

@@ -66,7 +66,7 @@ private def sqrtTwoRoot : SimpleRoot sqrtTwoPoly :=
 private def sqrtTwo? : Option (Extension rat) :=
   if hirred : ZPoly.isIrreducible sqrtTwoPoly = true then
     letI : ZPoly.CheckedIrreducible sqrtTwoPoly :=
-      ⟨hirred, by decide⟩
+      (.ofIsIrreducible hirred (by decide))
     if hsimple : HasOnlySimpleRoots sqrtTwoPoly then
       some (ofQAdjoin (x := sqrtTwoRoot) hsimple sqrtTwoRep rfl)
     else
@@ -82,7 +82,7 @@ private def negSqrtTwoRep : RefinedIsolation negSqrtTwoPoly :=
 private def negSqrtTwo? : Option (Extension rat) :=
   if hirred : ZPoly.isIrreducible negSqrtTwoPoly = true then
     letI : ZPoly.CheckedIrreducible negSqrtTwoPoly :=
-      ⟨hirred, by decide⟩
+      (.ofIsIrreducible hirred (by decide))
     if hsimple : HasOnlySimpleRoots negSqrtTwoPoly then
       some (ofQAdjoin (x := SimpleRoot.mk negSqrtTwoRep)
         hsimple negSqrtTwoRep rfl)
@@ -100,7 +100,7 @@ private def negativeSqrtTwoRep : RefinedIsolation sqrtTwoPoly :=
 private def negativeSqrtTwo? : Option (Extension rat) :=
   if hirred : ZPoly.isIrreducible sqrtTwoPoly = true then
     letI : ZPoly.CheckedIrreducible sqrtTwoPoly :=
-      ⟨hirred, by decide⟩
+      (.ofIsIrreducible hirred (by decide))
     if hsimple : HasOnlySimpleRoots sqrtTwoPoly then
       some (ofQAdjoin (x := SimpleRoot.mk negativeSqrtTwoRep)
         hsimple negativeSqrtTwoRep rfl)
@@ -121,7 +121,7 @@ private def sqrtThreeHalvesRep : RefinedIsolation sqrtThreeHalvesPoly :=
 private def sqrtThreeHalves? : Option (Extension rat) :=
   if hirred : ZPoly.isIrreducible sqrtThreeHalvesPoly = true then
     letI : ZPoly.CheckedIrreducible sqrtThreeHalvesPoly :=
-      ⟨hirred, by decide⟩
+      (.ofIsIrreducible hirred (by decide))
     if hsimple : HasOnlySimpleRoots sqrtThreeHalvesPoly then
       some (ofQAdjoin (x := SimpleRoot.mk sqrtThreeHalvesRep)
         hsimple sqrtThreeHalvesRep rfl)
@@ -141,7 +141,7 @@ private def threeHalvesRep : RefinedIsolation threeHalvesPoly :=
 private def threeHalves? : Option (Extension rat) :=
   if hirred : ZPoly.isIrreducible threeHalvesPoly = true then
     letI : ZPoly.CheckedIrreducible threeHalvesPoly :=
-      ⟨hirred, by decide⟩
+      (.ofIsIrreducible hirred (by decide))
     if hsimple : HasOnlySimpleRoots threeHalvesPoly then
       some (ofQAdjoin (x := SimpleRoot.mk threeHalvesRep)
         hsimple threeHalvesRep rfl)

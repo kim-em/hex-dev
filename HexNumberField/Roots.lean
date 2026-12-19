@@ -648,7 +648,7 @@ private def rootsHalfLinear : DensePoly (PolyQuot rootsSqrtTwoPoly rootsSqrtTwoR
 private def rootsSqrtTwoExact? : Option AlgebraicNumber :=
   if hirred : ZPoly.isIrreducible rootsSqrtTwoPoly = true then
     letI : ZPoly.CheckedIrreducible rootsSqrtTwoPoly :=
-      ⟨hirred, by decide⟩
+      (.ofIsIrreducible hirred (by decide))
     rootsSqrtTwo.toAlgebraicNumber? rootsSqrtTwoRep rfl
   else
     none
@@ -660,7 +660,7 @@ private def rootsSqrtThreeRep : RefinedIsolation rootsSqrtThreePoly :=
 
 private def rootsSqrtThreeExact? : Option AlgebraicNumber :=
   if hirred : ZPoly.isIrreducible rootsSqrtThreePoly = true then
-    letI : ZPoly.CheckedIrreducible rootsSqrtThreePoly := ⟨hirred, by decide⟩
+    letI : ZPoly.CheckedIrreducible rootsSqrtThreePoly := (.ofIsIrreducible hirred (by decide))
     let root := SimpleRoot.mk rootsSqrtThreeRep
     let generator := PolyQuot.reduce rootsSqrtThreePoly root
       (DensePoly.ofList ([0, 1] : List Rat))
@@ -696,7 +696,7 @@ private def algebraicLinearRoots? : Option RootSet := do
 #guard
     if hirred : ZPoly.isIrreducible rootsSqrtTwoPoly = true then
       letI : ZPoly.CheckedIrreducible rootsSqrtTwoPoly :=
-        ⟨hirred, by decide⟩
+        (.ofIsIrreducible hirred (by decide))
       let factors := PolyQuot.Roots.yun (rootsLinear * rootsLinear)
       factors.size = 1 &&
         (factors[0]?).map (fun factor => factor.2) = some 2
@@ -706,7 +706,7 @@ private def algebraicLinearRoots? : Option RootSet := do
 #guard
     if hirred : ZPoly.isIrreducible rootsSqrtTwoPoly = true then
       letI : ZPoly.CheckedIrreducible rootsSqrtTwoPoly :=
-        ⟨hirred, by decide⟩
+        (.ofIsIrreducible hirred (by decide))
       match PolyQuot.roots? (rootsLinear * rootsLinear) rootsSqrtTwoRep rfl with
       | some (.finite roots) =>
           roots.size = 1 &&
@@ -719,7 +719,7 @@ private def algebraicLinearRoots? : Option RootSet := do
 #guard
     if hirred : ZPoly.isIrreducible rootsSqrtTwoPoly = true then
       letI : ZPoly.CheckedIrreducible rootsSqrtTwoPoly :=
-        ⟨hirred, by decide⟩
+        (.ofIsIrreducible hirred (by decide))
       match
           PolyQuot.roots?
             (0 : DensePoly (PolyQuot rootsSqrtTwoPoly rootsSqrtTwoRoot))

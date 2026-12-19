@@ -103,7 +103,7 @@ private meta def proveSelected (source : Reify.Source) (args : Array Expr)
           -- presentation is rejected before its payload is evaluated.
           if hi : irreducible = true then
             if hd : 0 < p.natDegree then
-              let value ← letI : p.CheckedIrreducible := ⟨hi, hd⟩
+              let value ← letI : p.CheckedIrreducible := .ofIsIrreducible hi hd
                 FieldCompile.payload (p := p) (root := SimpleRoot.ofSquare p s hw hp)
                   (← mkAppM ``RealAlgebraicNumber.toAlgebraic
                     #[← mkAppM ``Selected.real args]) leaf v
@@ -121,7 +121,7 @@ private meta def proveSelected (source : Reify.Source) (args : Array Expr)
       let instType ← mkAppM ``ZPoly.CheckedIrreducible #[pExpr]
       let proof ← if hi : irreducible = true then
           if hd : 0 < p.natDegree then
-            letI : p.CheckedIrreducible := ⟨hi, hd⟩
+            letI : p.CheckedIrreducible := .ofIsIrreducible hi hd
             withLocalDecl `inst .instImplicit instType fun inst => do
               let result ← FieldLiteral.proveRefining pExpr rootExpr valuesExpr qfExpr
                 (fun _ : Fin 1 => value) qf quantifier

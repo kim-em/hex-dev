@@ -199,7 +199,7 @@ private def emitFixedRoots : IO Unit := do
   emitPolyFixture lib (case ++ "/input") sqrtTwoPoly.toArray.toList
   if hirred : ZPoly.isIrreducible sqrtTwoPoly = true then
     letI : ZPoly.CheckedIrreducible sqrtTwoPoly :=
-      ⟨hirred, by decide⟩
+      (.ofIsIrreducible hirred (by decide))
     let root := SimpleRoot.mk sqrtTwoRep
     let constant : PolyQuot sqrtTwoPoly root :=
       PolyQuot.reduce sqrtTwoPoly root (DensePoly.C (-2))

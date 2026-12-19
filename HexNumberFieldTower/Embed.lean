@@ -37,7 +37,7 @@ private def embedSqrtTwoRoot : SimpleRoot embedSqrtTwoPoly :=
 #guard
     if hirred : ZPoly.isIrreducible embedSqrtTwoPoly = true then
       letI : ZPoly.CheckedIrreducible embedSqrtTwoPoly :=
-        ⟨hirred, by decide⟩
+        (.ofIsIrreducible hirred (by decide))
       if hsimple : HasOnlySimpleRoots embedSqrtTwoPoly then
         let extension := ofQAdjoin (x := embedSqrtTwoRoot)
           hsimple embedSqrtTwoRep rfl
@@ -65,7 +65,7 @@ private def embedNegSqrtTwoRoot : SimpleRoot embedNegSqrtTwoPoly :=
 #guard
     if hirred : ZPoly.isIrreducible embedNegSqrtTwoPoly = true then
       letI : ZPoly.CheckedIrreducible embedNegSqrtTwoPoly :=
-        ⟨hirred, by decide⟩
+        (.ofIsIrreducible hirred (by decide))
       if hsimple : HasOnlySimpleRoots embedNegSqrtTwoPoly then
         let extension := ofQAdjoin (x := embedNegSqrtTwoRoot)
           hsimple embedNegSqrtTwoRep rfl
@@ -91,7 +91,7 @@ private def embedNegRoot : SimpleRoot embedSqrtTwoPoly :=
 #guard
     if hirred : ZPoly.isIrreducible embedSqrtTwoPoly = true then
       letI : ZPoly.CheckedIrreducible embedSqrtTwoPoly :=
-        ⟨hirred, by decide⟩
+        (.ofIsIrreducible hirred (by decide))
       if hsimple : HasOnlySimpleRoots embedSqrtTwoPoly then
         let extension := ofQAdjoin (x := embedNegRoot)
           hsimple embedNegRootRep rfl
@@ -118,7 +118,7 @@ private def embedThreeHalvesRoot : SimpleRoot embedThreeHalvesPoly :=
 #guard
     if hirred : ZPoly.isIrreducible embedThreeHalvesPoly = true then
       letI : ZPoly.CheckedIrreducible embedThreeHalvesPoly :=
-        ⟨hirred, by decide⟩
+        (.ofIsIrreducible hirred (by decide))
       if hsimple : HasOnlySimpleRoots embedThreeHalvesPoly then
         let extension := ofQAdjoin (x := embedThreeHalvesRoot)
           hsimple embedThreeHalvesRep rfl
@@ -149,7 +149,7 @@ private def embedSqrtThreeHalvesRoot :
 #guard
     if hirred : ZPoly.isIrreducible embedSqrtThreeHalvesPoly = true then
       letI : ZPoly.CheckedIrreducible embedSqrtThreeHalvesPoly :=
-        ⟨hirred, by decide⟩
+        (.ofIsIrreducible hirred (by decide))
       if hsimple : HasOnlySimpleRoots embedSqrtThreeHalvesPoly then
         let extension := ofQAdjoin (x := embedSqrtThreeHalvesRoot)
           hsimple embedSqrtThreeHalvesRep rfl

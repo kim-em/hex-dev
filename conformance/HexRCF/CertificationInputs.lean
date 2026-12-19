@@ -51,7 +51,7 @@ local elab "quartic_irreducibility" : term => do
 theorem irreducible : polynomial.Irreducible := by
   exact quartic_irreducibility
 theorem checked : polynomial.CheckedIrreducible :=
-  ⟨(ZPoly.isIrreducible_iff polynomial).mpr irreducible, by decide⟩
+  .ofIsIrreducible ((ZPoly.isIrreducible_iff polynomial).mpr irreducible) (by decide)
 theorem squarefree : HasOnlySimpleRoots polynomial := by
   let : polynomial.CheckedIrreducible := checked
   exact (HexRootsTheory.hasOnlySimpleRoots_iff_separable polynomial (by decide)).mpr

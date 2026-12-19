@@ -107,17 +107,21 @@ end AlgebraicNumber
 
 namespace AlgebraicRoot
 
-/-- Try one normalized factor of a lazy root's enclosing polynomial. A proper
-factor certified root-free on the root's isolating disc is rejected before any
-isolation; otherwise candidate isolations are refined to the enclosing
-polynomial's separation precision before their discs are compared. -/
+/-- Try one normalized factor `q` of a lazy root's enclosing polynomial, certifying its
+irreducibility by `check` and `cert`: `check ()` runs only after the root-free rejection and the
+normalization checks, and `cert` turns its acceptance into the class evidence. A proper factor
+certified root-free on the root's isolating disc is rejected before any isolation; otherwise
+candidate isolations are refined to the enclosing polynomial's separation precision before their
+discs are compared. -/
 @[expose]
-def exactFactor? (a : AlgebraicRoot) (q : ZPoly) : Option AlgebraicNumber :=
+def exactFactorWith? (a : AlgebraicRoot) (q : ZPoly) (check : Unit → Bool)
+    (cert : check () = true → 0 < q.natDegree → ZPoly.Primitive q →
+      ZPoly.CheckedIrreducible q) : Option AlgebraicNumber :=
   if q != a.p && rootFree q a.rep.1.square then none else
   if hprim : ZPoly.content q = 1 then
     if hpos : 0 < q.leadingCoeff then
       if hdegree : 0 < q.natDegree then
-        if hirred : ZPoly.isIrreducible q = true then
+        if hirred : check () = true then
           if hsquarefree : HasOnlySimpleRoots q then do
             match hisolate : ZPoly.isolateComplexRoots? q hsquarefree
                 (separationDepth q : Int) with
@@ -132,7 +136,8 @@ def exactFactor? (a : AlgebraicRoot) (q : ZPoly) : Option AlgebraicNumber :=
                   decide ((mahlerPrec a.p : Int) ≤ r.1.square.prec) &&
                     r.1.square.discsMeet a.rep.1.square
                 AlgebraicNumber.ofNormalizedIn? q hprim hpos hdegree
-                  ⟨hirred, hdegree⟩ hsquarefree matching isolations refined hisolate hrefine
+                  (cert hirred hdegree hprim) hsquarefree matching isolations refined hisolate
+                  hrefine
           else
             none
         else
@@ -144,6 +149,21 @@ def exactFactor? (a : AlgebraicRoot) (q : ZPoly) : Option AlgebraicNumber :=
   else
     none
 
+/-- Try one normalized factor of a lazy root's enclosing polynomial, certifying its
+irreducibility by the factorization-backed Boolean checker. -/
+@[expose]
+def exactFactor? (a : AlgebraicRoot) (q : ZPoly) : Option AlgebraicNumber :=
+  exactFactorWith? a q (fun _ => ZPoly.isIrreducible q)
+    (fun h hdegree _ => .ofIsIrreducible h hdegree)
+
+/-- Try one entry of a retained factorization of a lazy root's enclosing polynomial. Its
+membership in the retained result is its irreducibility evidence, so it is not factored again. -/
+@[expose]
+def exactEntry? (a : AlgebraicRoot) (work : ZPoly.FactorWork a.p) (entry : ZPoly × Nat)
+    (hmem : entry ∈ work.result.factors) : Option AlgebraicNumber :=
+  exactFactorWith? a entry.1 (fun _ => true)
+    (fun _ hdegree hprim => .ofFactor work hmem hdegree hprim)
+
 -- Unfolding the do-block exposes projections of the semireducible
 -- RefinedIsolation subtype across the module boundary. Permit ordinary
 -- definitional reduction when simp checks those projections; the axiom
@@ -151,6 +171,43 @@ def exactFactor? (a : AlgebraicRoot) (q : ZPoly) : Option AlgebraicNumber :=
 set_option backward.isDefEq.respectTransparency false in
 /-- Certified isolation reuse preserves the original exactification pipeline,
 including its canonical stored representative and all checked failures. -/
+theorem exactFactorWith?_eq (a : AlgebraicRoot) (q : ZPoly) (check : Unit → Bool)
+    (cert : check () = true → 0 < q.natDegree → ZPoly.Primitive q →
+      ZPoly.CheckedIrreducible q) :
+    exactFactorWith? a q check cert =
+    if q != a.p && rootFree q a.rep.1.square then none else
+    if hprim : ZPoly.content q = 1 then
+        if hpos : 0 < q.leadingCoeff then
+          if hdegree : 0 < q.natDegree then
+            if hirred : check () = true then
+              if hsquarefree : HasOnlySimpleRoots q then do
+                let isolations ← ZPoly.isolateComplexRoots? q hsquarefree (separationDepth q : Int)
+                let refined ← isolations.mapM DyadicRootIsolation.toRefined?
+                let comparable ← refined.mapM fun r =>
+                  (r.refineTo? (mahlerPrec a.p : Int)).unattach
+                let matching ← comparable.toList.find? fun r =>
+                  decide ((mahlerPrec a.p : Int) ≤ r.1.square.prec) &&
+                    r.1.square.discsMeet a.rep.1.square
+                AlgebraicNumber.ofNormalized? q hprim hpos hdegree
+                  (cert hirred hdegree hprim) hsquarefree matching
+              else
+                none
+            else
+              none
+          else
+            none
+        else
+          none
+      else
+        none := by
+  unfold exactFactorWith?
+  split
+  · rfl
+  simp only [AlgebraicNumber.ofNormalizedIn?_eq]
+  repeat' first | rfl | split
+  all_goals simp_all
+
+/-- `exactFactor?` unfolded: the Boolean checker certifies irreducibility. -/
 theorem exactFactor?_eq (a : AlgebraicRoot) (q : ZPoly) :
     exactFactor? a q =
     if q != a.p && rootFree q a.rep.1.square then none else
@@ -167,7 +224,7 @@ theorem exactFactor?_eq (a : AlgebraicRoot) (q : ZPoly) :
                   decide ((mahlerPrec a.p : Int) ≤ r.1.square.prec) &&
                     r.1.square.discsMeet a.rep.1.square
                 AlgebraicNumber.ofNormalized? q hprim hpos hdegree
-                  ⟨hirred, hdegree⟩ hsquarefree matching
+                  (.ofIsIrreducible hirred hdegree) hsquarefree matching
               else
                 none
             else
@@ -177,26 +234,68 @@ theorem exactFactor?_eq (a : AlgebraicRoot) (q : ZPoly) :
         else
           none
       else
-        none := by
-  unfold exactFactor?
-  split
-  · rfl
-  simp only [AlgebraicNumber.ofNormalizedIn?_eq]
-  repeat' first | rfl | split
-  all_goals simp_all
+        none :=
+  exactFactorWith?_eq a q _ _
 
-/-- Factor a lazy root's enclosing polynomial and select the normalized
-irreducible factor containing its chosen root. `none` is a checked
+/-- The certificate does not change the value: two certifications of `q` whose checks agree give
+the same result. -/
+theorem exactFactorWith?_congr (a : AlgebraicRoot) (q : ZPoly) (check check' : Unit → Bool)
+    (cert : check () = true → 0 < q.natDegree → ZPoly.Primitive q →
+      ZPoly.CheckedIrreducible q)
+    (cert' : check' () = true → 0 < q.natDegree → ZPoly.Primitive q →
+      ZPoly.CheckedIrreducible q)
+    (h : check () = check' ()) :
+    exactFactorWith? a q check cert = exactFactorWith? a q check' cert' := by
+  unfold exactFactorWith?
+  have hiff : (check () = true) = (check' () = true) := by rw [h]
+  simp only [hiff]
+
+/-- An entry the Boolean checker accepts gives the same result through the retained
+factorization as through `exactFactor?`. -/
+theorem exactEntry?_eq_exactFactor? (a : AlgebraicRoot) (work : ZPoly.FactorWork a.p)
+    (entry : ZPoly × Nat) (hmem : entry ∈ work.result.factors)
+    (hirred : ZPoly.isIrreducible entry.1 = true) :
+    exactEntry? a work entry hmem = exactFactor? a entry.1 :=
+  exactFactorWith?_congr a entry.1 _ _ _ _ hirred.symm
+
+/-- Factor a lazy root's enclosing polynomial once and select the normalized
+irreducible factor containing its chosen root; each factor's membership in the retained
+factorization is its irreducibility evidence. `none` is a checked
 implementation branch whose unreachability is proved by the Mathlib
 companion. -/
 @[expose]
 def exact? (a : AlgebraicRoot) : Option AlgebraicNumber :=
-  (ZPoly.factorize a.p).factors.foldl
+  let work := ZPoly.factorWork a.p
+  work.result.factors.attach.foldl
     (fun found entry =>
       match found with
       | some b => some b
-      | none => exactFactor? a entry.1)
+      | none => exactEntry? a work entry.1 entry.2)
     none
+
+/-- Exactify the enclosing polynomial using a certified isolation run already
+computed by its producer, certifying its irreducibility by `check` and `cert`. -/
+@[expose]
+def exactParentWith? (a : AlgebraicRoot)
+    (isolations : Array (DyadicRootIsolation a.p))
+    (refined : Array (RefinedIsolation a.p))
+    (hisolate : ZPoly.isolateComplexRoots? a.p a.squarefree
+      (separationDepth a.p : Int) = some isolations)
+    (hrefine : isolations.mapM DyadicRootIsolation.toRefined? = some refined)
+    (check : Unit → Bool)
+    (cert : check () = true → 0 < a.p.natDegree → ZPoly.Primitive a.p →
+      ZPoly.CheckedIrreducible a.p) :
+    Option AlgebraicNumber :=
+  if hirred : check () = true then do
+    let comparable ← refined.mapM fun r =>
+      (r.refineTo? (mahlerPrec a.p : Int)).unattach
+    let matching ← comparable.toList.find? fun r =>
+      decide ((mahlerPrec a.p : Int) ≤ r.1.square.prec) &&
+        r.1.square.discsMeet a.rep.1.square
+    AlgebraicNumber.ofNormalizedIn? a.p a.prim a.pos_lc a.pos_degree
+      (cert hirred a.pos_degree a.prim) a.squarefree matching isolations refined hisolate
+      hrefine
+  else none
 
 /-- Exactify the enclosing polynomial using a certified isolation run already
 computed by its producer. Reducible enclosing polynomials are rejected here. -/
@@ -208,19 +307,33 @@ def exactParent? (a : AlgebraicRoot)
       (separationDepth a.p : Int) = some isolations)
     (hrefine : isolations.mapM DyadicRootIsolation.toRefined? = some refined) :
     Option AlgebraicNumber :=
-  if hirred : ZPoly.isIrreducible a.p = true then do
-    let comparable ← refined.mapM fun r =>
-      (r.refineTo? (mahlerPrec a.p : Int)).unattach
-    let matching ← comparable.toList.find? fun r =>
-      decide ((mahlerPrec a.p : Int) ≤ r.1.square.prec) &&
-        r.1.square.discsMeet a.rep.1.square
-    AlgebraicNumber.ofNormalizedIn? a.p a.prim a.pos_lc a.pos_degree
-      ⟨hirred, a.pos_degree⟩ a.squarefree matching isolations refined hisolate hrefine
-  else none
+  exactParentWith? a isolations refined hisolate hrefine (fun _ => ZPoly.isIrreducible a.p)
+    (fun h hdegree _ => .ofIsIrreducible h hdegree)
 
 -- RefinedIsolation projections need ordinary definitional reduction when
 -- simplifying the checked binds across this module boundary.
 set_option backward.isDefEq.respectTransparency false in
+/-- Reusing the parent run preserves the complete factor selector result. -/
+theorem exactParentWith?_eq (a : AlgebraicRoot)
+    (isolations : Array (DyadicRootIsolation a.p))
+    (refined : Array (RefinedIsolation a.p))
+    (hisolate : ZPoly.isolateComplexRoots? a.p a.squarefree
+      (separationDepth a.p : Int) = some isolations)
+    (hrefine : isolations.mapM DyadicRootIsolation.toRefined? = some refined)
+    (check : Unit → Bool)
+    (cert : check () = true → 0 < a.p.natDegree → ZPoly.Primitive a.p →
+      ZPoly.CheckedIrreducible a.p) :
+    exactParentWith? a isolations refined hisolate hrefine check cert =
+      exactFactorWith? a a.p check cert := by
+  have hprim : ZPoly.content a.p = 1 := a.prim
+  rw [exactFactorWith?_eq]
+  simp only [exactParentWith?, AlgebraicNumber.ofNormalizedIn?_eq,
+    hprim, a.pos_lc, a.pos_degree, a.squarefree, dite_eq_left, bne_self_eq_false,
+    Bool.false_and, Bool.false_eq_true, ite_false]
+  split
+  · simp only [hisolate, hrefine, Option.bind_eq_bind, Option.bind_some]
+  · rfl
+
 /-- Reusing the parent run preserves the complete factor selector result. -/
 theorem exactParent?_eq (a : AlgebraicRoot)
     (isolations : Array (DyadicRootIsolation a.p))
@@ -228,15 +341,31 @@ theorem exactParent?_eq (a : AlgebraicRoot)
     (hisolate : ZPoly.isolateComplexRoots? a.p a.squarefree
       (separationDepth a.p : Int) = some isolations)
     (hrefine : isolations.mapM DyadicRootIsolation.toRefined? = some refined) :
-    exactParent? a isolations refined hisolate hrefine = exactFactor? a a.p := by
-  have hprim : ZPoly.content a.p = 1 := a.prim
-  rw [exactFactor?_eq]
-  simp only [exactParent?, AlgebraicNumber.ofNormalizedIn?_eq,
-    hprim, a.pos_lc, a.pos_degree, a.squarefree, dite_eq_left, bne_self_eq_false,
-    Bool.false_and, Bool.false_eq_true, ite_false]
-  split
-  · simp only [hisolate, hrefine, Option.bind_eq_bind, Option.bind_some]
-  · rfl
+    exactParent? a isolations refined hisolate hrefine = exactFactor? a a.p :=
+  exactParentWith?_eq a isolations refined hisolate hrefine _ _
+
+/-- Exactify the enclosing polynomial, an entry of its own retained factorization, using the
+certified isolation run already computed by its producer; the membership is its irreducibility
+evidence. -/
+@[expose]
+def exactParentEntry? (a : AlgebraicRoot) (work : ZPoly.FactorWork a.p) (multiplicity : Nat)
+    (hmem : (a.p, multiplicity) ∈ work.result.factors)
+    (isolations : Array (DyadicRootIsolation a.p))
+    (refined : Array (RefinedIsolation a.p))
+    (hisolate : ZPoly.isolateComplexRoots? a.p a.squarefree
+      (separationDepth a.p : Int) = some isolations)
+    (hrefine : isolations.mapM DyadicRootIsolation.toRefined? = some refined) :
+    Option AlgebraicNumber :=
+  exactParentWith? a isolations refined hisolate hrefine (fun _ => true)
+    (fun _ hdegree hprim => .ofFactor work hmem hdegree hprim)
+
+/-- An entry of a retained factorization whose polynomial is `q` is the entry `(q, e.2)`. -/
+theorem _root_.Hex.ZPoly.FactorWork.mem_of_fst_eq {P : ZPoly} (work : ZPoly.FactorWork P)
+    {e : ZPoly × Nat} (he : e ∈ work.result.factors) {q : ZPoly} (h : e.1 = q) :
+    (q, e.2) ∈ work.result.factors := by
+  cases e
+  cases h
+  exact he
 
 /-- Exactification reusing the enclosing polynomial's certified isolation
 when a returned factor is that polynomial. Proper factors use their own runs. -/
@@ -248,13 +377,16 @@ def exactIn? (a : AlgebraicRoot)
       (separationDepth a.p : Int) = some isolations)
     (hrefine : isolations.mapM DyadicRootIsolation.toRefined? = some refined) :
     Option AlgebraicNumber :=
-  (ZPoly.factorize a.p).factors.foldl
+  let work := ZPoly.factorWork a.p
+  work.result.factors.attach.foldl
     (fun found entry =>
       match found with
       | some b => some b
       | none =>
-          if entry.1 = a.p then exactParent? a isolations refined hisolate hrefine
-          else exactFactor? a entry.1)
+          if h : entry.1.1 = a.p then
+            exactParentEntry? a work entry.1.2 (work.mem_of_fst_eq entry.2 h) isolations
+              refined hisolate hrefine
+          else exactEntry? a work entry.1 entry.2)
     none
 
 /-- Parent isolation reuse changes neither canonical representatives nor
@@ -267,7 +399,7 @@ theorem exactIn?_eq (a : AlgebraicRoot)
     (hrefine : isolations.mapM DyadicRootIsolation.toRefined? = some refined) :
     exactIn? a isolations refined hisolate hrefine = a.exact? := by
   unfold exactIn? exact?
-  congr 1
+  refine congrArg (fun f => Array.foldl f none (ZPoly.factorWork a.p).result.factors.attach) ?_
   funext found entry
   cases found with
   | some b => simp only
@@ -275,7 +407,11 @@ theorem exactIn?_eq (a : AlgebraicRoot)
       simp only
       split
       · rename_i h
-        rw [exactParent?_eq, h]
+        obtain ⟨⟨q, k⟩, hk⟩ := entry
+        simp only at h
+        subst h
+        unfold exactParentEntry? exactEntry?
+        rw [exactParentWith?_eq]
       · rfl
 
 /-- Canonicalize a lazy root: the total form of `exact?`, whose `none` branch
@@ -463,7 +599,7 @@ def toAlgebraicNumber? [ZPoly.CheckedIrreducible p]
                 let matching ← refined.toList.find? fun r =>
                   r.1.square.meetsBall valueBall
                 AlgebraicNumber.ofNormalizedIn? q hprim hpos hdegree
-                  ⟨hirred, hdegree⟩ hsquarefree matching isolations refined hisolate hrefine
+                  (.ofIsIrreducible hirred hdegree) hsquarefree matching isolations refined hisolate hrefine
           else
             none
         else
@@ -497,7 +633,7 @@ theorem toAlgebraicNumber?_eq [ZPoly.CheckedIrreducible p]
                 let matching ← refined.toList.find? fun r =>
                   r.1.square.meetsBall valueBall
                 AlgebraicNumber.ofNormalized? q hprim hpos hdegree
-                  ⟨hirred, hdegree⟩ hsquarefree matching
+                  (.ofIsIrreducible hirred hdegree) hsquarefree matching
               else
                 none
             else
@@ -571,7 +707,7 @@ private def three : PolyQuot sqrtTwoPoly sqrtTwoRoot :=
 
 #guard
     if hirred : ZPoly.isIrreducible sqrtTwoPoly = true then
-      letI : ZPoly.CheckedIrreducible sqrtTwoPoly := ⟨hirred, by decide⟩
+      letI : ZPoly.CheckedIrreducible sqrtTwoPoly := .ofIsIrreducible hirred (by decide)
       let shiftedPoly : ZPoly := DensePoly.ofList [-1, -2, 1]
       let sqrtTwoTotal := sqrtTwo.toAlgebraicNumber sqrtTwoRep rfl
       sqrtTwo.minpoly? = some sqrtTwoPoly &&
