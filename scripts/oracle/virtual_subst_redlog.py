@@ -24,6 +24,10 @@ An answer that is not a truth value is `unsupported` and a timeout is
 `exhausted`, never agreement or disagreement; both are listed by case. A
 declined `elim` record, whose input lies outside Lean's supported fragment, is
 `unsupported`. A crash, a nonzero exit or a malformed answer is a failure.
+A record of the `local` fixture (`conformance-fixtures/HexVirtualSubst/local.jsonl`,
+profile `local`), which holds the seeded eliminations pinned Z3 does not decide
+but Redlog did in the recorded campaign (#12201), must be decided: Redlog is its only checker, so there an `unsupported`
+or `exhausted` outcome is a failure too.
 
 Mode: `if_available` in CI and `required` for the local campaign. A missing
 `redcsl` is a SKIP under `--profile ci`, which `scripts/ci/run_oracles.sh` uses
@@ -408,6 +412,8 @@ def main():
                 except Exhausted:
                     result = "exhausted"
                 if result in ("unsupported", "exhausted") or "undecided" in result:
+                    require(record.get("profile") != "local",
+                            f"a local-fixture record must be decided ({result})")
                     limited.append(f"{case}:{result}")
                 counts[result] = counts.get(result, 0) + 1
             except (OracleMismatch, KeyError, TypeError, ValueError) as exc:

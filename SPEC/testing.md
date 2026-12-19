@@ -527,7 +527,10 @@ The conformance portion of the single `build` job in
   job.
 - Keep the `local` profile behind the same workflow's
   `workflow_dispatch` entry point or a documented developer command; it is not
-  part of the ordinary merge gate.
+  part of the ordinary merge gate. A committed `local`-profile fixture may still
+  have its freshness checked in CI: a `scripts/ci/run_oracles.sh` tuple whose
+  oracle is `-` regenerates the fixture and compares it byte for byte with the
+  committed file, without running the local oracle.
 
 Separately, the CI build's `lake build HexConformance` step MUST
 elaborate every `conformance/HexFoo/Conformance.lean` (and any

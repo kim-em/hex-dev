@@ -1,7 +1,8 @@
 # HexVirtualSubst oracle campaign
 
-The `local` acceptance campaign for the HexVirtualSubst conformance fixtures
-(`conformance-fixtures/HexVirtualSubst/elim.jsonl`, 99 records). Three
+The `local` acceptance campaign for the HexVirtualSubst conformance fixtures, run on
+the corpus as it was before the split by seed (`elim.jsonl`, 99 records; see
+[Fixture split](#fixture-split) for the current fixtures). Three
 independent oracles processed every record, with the inconclusive and declined
 outcomes listed under Results:
 
@@ -16,7 +17,8 @@ Under [SPEC/testing.md](../SPEC/testing.md) Redlog and the Isabelle export are
 
 ## Commands
 
-From the repository root, after `lake build hexvirtualsubst_emit_fixtures`:
+The campaign ran these commands on the 99-record corpus, from the repository
+root, after `lake build hexvirtualsubst_emit_fixtures`:
 
 ```
 bash scripts/oracle/setup_virtual_subst_redlog.sh
@@ -37,6 +39,18 @@ HEX_LIBRARY_FILTER=HexVirtualSubst HEX_REQUIRE_ORACLES=1 HEX_TOOLS_OPT=/nonexist
 
 Z3 ran, both other tuples printed `SKIP: HexVirtualSubst :: <oracle>`, the run
 listed them as skipped, and it exited 0.
+
+On the current fixtures, the `local` Redlog check of the `local` fixture is:
+
+```
+.lake/build/bin/hexvirtualsubst_emit_fixtures local > fresh-local.jsonl &&
+  cmp fresh-local.jsonl conformance-fixtures/HexVirtualSubst/local.jsonl &&
+  python3 scripts/oracle/virtual_subst_redlog.py --profile local < fresh-local.jsonl
+```
+
+In CI, `scripts/ci/run_oracles.sh` checks only that the emitter reproduces
+`local.jsonl` byte for byte. That tuple's oracle is `-`, so Redlog does not run
+in the merge gate.
 
 ## Tool versions
 
@@ -92,6 +106,36 @@ conjunct of their context, so `W` is a proper sub-conjunction of `D`, and the
 step check exercises a leaf that reads fewer conjuncts than its context. The
 retained conjuncts are already contradictory, so `W` and `D` are logically
 equivalent there.
+
+## Fixture split
+
+The campaign above ran on the 99-record corpus. That corpus is now split by seed.
+Relative to the 99-record fixture at commit `5d5ed3a9df`, every record keeps its
+line byte for byte, except the `profile` field of the moved records. Since the
+campaign, that fixture changed only in `cert-guarded-forged`'s mutation label.
+
+The split follows the hardened Z3 oracle, which runs each query in a fresh
+context under a deterministic resource limit. That oracle leaves 13 seeded
+records undecided. In the campaign's `z3.out`, which predates the hardening and
+used a 2 s timeout, the undecided set includes `random-4` and omits `random-14`.
+
+- `elim.jsonl` (the `ci` fixture, 86 records) holds every record the hardened Z3
+  settles. Z3 now fails on any `unknown`.
+- `local.jsonl` (emitted by `hexvirtualsubst_emit_fixtures local`, 9 records,
+  profile `local`) holds `random-6`, `random-7`, `random-11`, `random-12`,
+  `random-14`, `random-25`, `random-26`, `random-28` and `random-32`. Z3 does not
+  decide these within its resource limit. Redlog must decide every record of this
+  fixture. In this campaign it proved all nine equivalent, since none is among its
+  `exhausted` or `unsupported` records in `redlog.out`.
+- `random-10`, `random-23`, `random-29` and `random-31`, which no pinned oracle
+  decides, are emitted in no fixture. They are recorded in #12201, with the export's
+  `agree-sampled` result as information only.
+
+The Redlog evidence for `local.jsonl` is this campaign's `redlog.out`, not a fresh
+run of the split fixture. The pinned setup script could not build REDUCE on the
+host available for the split, which has Autoconf 2.69 and Automake 1.16.5
+installed. With those, the bundled libffi build stops at a missing `depcomp`
+(exit 127), and CSL then fails on `crlibm.h` (#12205).
 
 ## Install cost
 

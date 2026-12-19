@@ -23,11 +23,17 @@ verdict; each records the intended verdict, a named mutation for the negative
 certificates, and the truth of the claim it certifies. A refutation record also
 lists the tree's weakening steps (`steps`): each elimination's conjunction and
 output, and each leaf's context and the conjuncts its rule reads. Every record
-carries the replay budget. `scripts/oracle/virtual_subst_z3.py`,
-`virtual_subst_redlog.py` and `virtual_subst_isabelle.py` check every output for
-equivalence, every verdict by deciding the sentence, and every certificate's
-claimed semantics independently of the checker; Z3 and Redlog also check each
-weakening step of an accepted refutation.
+carries the replay budget. `scripts/oracle/virtual_subst_z3.py` and
+`virtual_subst_redlog.py` check outputs for equivalence, verdicts by deciding
+the sentence, each certificate's claimed semantics independently of the
+checker, and each weakening step of an accepted refutation;
+`virtual_subst_isabelle.py` compares open outputs with the exported Isabelle
+elimination at rational samples, which is evidence, not an equivalence proof.
+Z3, the oracle CI runs, settles every record of the `ci` fixture. With argument
+`local` the emitter writes the `local` fixture instead: the seeded `elim` records
+(`localSeeds`) Z3 does not decide within its resource limit but Redlog does, which
+Redlog must decide. The seeds no pinned oracle decides (`hardSeeds`) are emitted in
+no fixture (#12201).
 
 The corpus is the named SPEC and edge cases followed by seeded random
 formulas: one or two atoms of degree at most two in the eliminated
@@ -58,20 +64,21 @@ private def body : Formula → Json
 private def quant : Quantifier → String
   | .existsReal => "exists" | .forallReal => "forall"
 
-private def header (kind name : String) : List (String × Json) :=
+private def header (kind name : String) (profile := "ci") : List (String × Json) :=
   [("schema", toJson "hex-virtual-subst"), ("version", toJson (1 : Nat)),
-    ("library", toJson "HexVirtualSubst"), ("profile", toJson "ci"),
+    ("library", toJson "HexVirtualSubst"), ("profile", toJson profile),
     ("seed", toJson (20261211 : Nat)), ("case", toJson name), ("kind", toJson kind),
     ("budget", let b : Budget := {}
       obj [("maxSteps", toJson b.maxSteps), ("maxNodes", toJson b.maxNodes),
         ("maxTerms", toJson b.maxTerms), ("reorder", toJson b.reorder)])]
 
-private def elimRecord (name : String) (q : Quantifier) (n : Nat) (φ : Formula) : Json :=
+private def elimRecord (name : String) (q : Quantifier) (n : Nat) (φ : Formula)
+    (profile := "ci") : Json :=
   let (output, reason) := match Kernel.elimQuant q n φ with
     | .success ψ => (body ψ, Json.null)
     | .declined r => (Json.null, toJson (toString (repr r)))
-  obj (header "elim" name ++ [("arity", toJson (n + 1)), ("quantifier", toJson (quant q)),
-    ("input", body φ), ("output", output), ("reason", reason)])
+  obj (header "elim" name profile ++ [("arity", toJson (n + 1)),
+    ("quantifier", toJson (quant q)), ("input", body φ), ("output", output), ("reason", reason)])
 
 private def decideRecord (name : String) (qs : List Quantifier) (φ : Formula) : Json :=
   obj (header "decide" name ++ [("prefix", toJson (qs.map quant)), ("matrix", body φ),
@@ -166,7 +173,17 @@ private def randomFormula (n : Nat) : Nat → Nat → Formula × Nat
     | 2 => let (p, s) := randomFormula n d s; let (q, s) := randomFormula n d s; (.and p q, s)
     | _ => let (p, s) := randomFormula n d s; let (q, s) := randomFormula n d s; (.or p q, s)
 
-private def random (count : Nat) : List Json := Id.run do
+/-- Seeds whose eliminations pinned Z3 does not decide within its resource limit but
+Redlog does (#12201): they form the `local` fixture, which Redlog checks. -/
+private def localSeeds : List Nat := [6, 7, 11, 12, 14, 25, 26, 28, 32]
+
+/-- Seeds whose eliminations no pinned oracle decides (#12201): emitted in no fixture. -/
+private def hardSeeds : List Nat := [10, 23, 29, 31]
+
+/-- The seeded random `elim` records for the seed indices below `count` that satisfy `keep`.
+The generator state advances over every index, so a record does not depend on which are
+kept. -/
+private def random (count : Nat) (keep : Nat → Bool) (profile := "ci") : List Json := Id.run do
   let mut s := 20261211
   let mut out := []
   for i in [:count] do
@@ -174,7 +191,8 @@ private def random (count : Nat) : List Json := Id.run do
     let (q, s2) := pick s1 2
     let (φ, s3) := randomFormula (n + 1) 1 s2
     s := s3
-    out := elimRecord s!"random-{i}" (if q = 0 then ex else all) (n + 1) φ :: out
+    if keep i then
+      out := elimRecord s!"random-{i}" (if q = 0 then ex else all) (n + 1) φ profile :: out
   return out.reverse
 
 /-! # Certificates and refutations -/
@@ -332,7 +350,7 @@ private def certificates : List Json := [
     false "equivalent" "wrong scaling identity",
   certRecord "cert-guarded" ex 2 guardIn (out guardOut [guardStep [([0, 0], 1)]]) true "equivalent",
   certRecord "cert-guarded-forged" ex 2 guardIn (out guardOut [guardStep [([0, 0], 2)]]) false
-    "equivalent" "wrong radical identity",
+    "equivalent" "wrong guard multiplier",
   certRecord "cert-guard-not-conjunct" ex 2 guardIn
     (out guardOut [.guarded [] [] [([([0, 1], 1)], [([0, 0], 1)])] [([0, 1], 1)]]) false
     "equivalent" "unproved guard"]
@@ -409,8 +427,19 @@ private def refutations : List Json := [
   refuteRecord "refute-swap-out-of-range" "forall" 1 cubicImp cubicForged false "unsat"
     "exchange index out of range"]
 
-private def run : IO Unit := (named ++ random 40 ++ certificates ++ refutations).forM fun j => IO.println j.compress
+/-- The `ci` fixture, or with argument `local` the `local` one. -/
+private def run : List String → IO UInt32
+  | [] => do
+    let ci := fun i => !localSeeds.contains i && !hardSeeds.contains i
+    (named ++ random 40 ci ++ certificates ++ refutations).forM fun j => IO.println j.compress
+    return 0
+  | ["local"] => do
+    (random 40 localSeeds.contains "local").forM fun j => IO.println j.compress
+    return 0
+  | _ => do
+    IO.eprintln "usage: hexvirtualsubst_emit_fixtures [local]"
+    return 2
 
 end Hex.VirtualSubst.Emit
 
-public def main : IO Unit := Hex.VirtualSubst.Emit.run
+public def main (args : List String) : IO UInt32 := Hex.VirtualSubst.Emit.run args
