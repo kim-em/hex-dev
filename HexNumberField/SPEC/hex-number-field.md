@@ -374,13 +374,15 @@ substitute computes a wrong value and may do more work than it would have,
 within its own bounds (a division whose leading coefficient's inverse was
 refused does not clear that coefficient); and a shared `Thunk`, memo cache or
 once-initialized cell the evaluation forces or fills keeps the substitute for
-later readers, outside the evaluation too. In a presentation that is not a
-field, a nilpotent element's power is zero while its substitute is not. Apart
-from such caches, code outside the evaluation cannot tell, since the caller
-discards the result. `allow` is `@[never_extract]`, so its calls are neither
-hoisted out of nor shared across evaluations. A limit applies to the installing
-thread for the duration of `withLimit`; a task spawned from it is not limited,
-and a nested `withLimit` replaces the outer limit until it returns.
+later readers, outside the evaluation too, as does a cell the compiler generates
+for a closed term (a power of a constant, say) first forced during a stopped
+evaluation. In a presentation that is not a field, a nilpotent element's power
+is zero while its substitute is not. Apart from such caches, code outside the
+evaluation cannot tell, since the caller discards the result. `allow` is
+`@[never_extract]`, so its own calls are neither hoisted nor shared. A limit
+applies to the installing thread for the duration of `withLimit`; a task spawned
+from it is not limited, and a nested `withLimit` replaces the outer limit until
+it returns.
 
 ## Canonicalization and exactification
 

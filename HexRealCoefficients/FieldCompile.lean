@@ -62,16 +62,23 @@ private meta def guardedDiv {p : ZPoly} {root : SimpleRoot p}
 
 /-- `a ^ n` by the recursion of `PolyQuot.natPow`, bounding every square and
 product with `guardBits` and `guardedMul`. -/
-private meta partial def guardedPow {p : ZPoly} {root : SimpleRoot p}
+private meta partial def powSteps {p : ZPoly} {root : SimpleRoot p}
     (a : PolyQuot p root) : Nat → MetaM (PolyQuot p root)
   | 0 => pure 1
   | n + 1 => do
-    let q ← guardedPow a ((n + 1) / 2)
+    let q ← powSteps a ((n + 1) / 2)
     guardBits q
     let q2 ← guardedMul q q
     if (n + 1) % 2 = 0 then pure q2 else do
       guardBits q2
       guardedMul q2 a
+
+/-- `a ^ n` by `powSteps`, after bounding the exponent's halvings, which run before the
+first square, by `PolyQuot.exponentBits`. -/
+private meta def guardedPow {p : ZPoly} {root : SimpleRoot p}
+    (a : PolyQuot p root) (n : Nat) : MetaM (PolyQuot p root) := do
+  guardWork (PolyQuot.exponentBits n)
+  powSteps a n
 
 /-- Check a compiled term's source, and bound its coordinates with `guardBits`, so
 that every operand of a native field operation is bounded. -/

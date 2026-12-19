@@ -280,6 +280,26 @@ example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
       (CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ 2).coeffs)).toReal > 0 := by
   rcf
 
+-- A huge exponent of a base whose powers stay small still proves: the leaf's exponent
+-- halvings are within their bound. `2 ^ 288` is the largest power-of-two exponent for
+-- which this goal proves; from `2 ^ 289` its kernel `decide` fails, whatever the bound.
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (QAdjoin.ofCoeffs CubeTwo.realAlgebraic.toAlgebraic
+      ((-1 : QAdjoin CubeTwo.realAlgebraic.toAlgebraic) ^ (2 ^ 64 : ℕ)).coeffs)).toReal > 0 := by
+  rcf
+
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (QAdjoin.ofCoeffs CubeTwo.realAlgebraic.toAlgebraic
+      ((-1 : QAdjoin CubeTwo.realAlgebraic.toAlgebraic) ^ (2 ^ 288 : ℕ)).coeffs)).toReal > 0 := by
+  rcf
+
+-- The same through a payload power, whose literal exponent `2 ^ 289` (the largest
+-- power-of-two exponent for which this goal proves) bounds its halvings before they run.
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    ((-1 : QAdjoin CubeTwo.realAlgebraic.toAlgebraic) ^
+      (994646472819573284310764496293641680200912301594695434880927953786318994025066751066112 : ℕ))).toReal > 0 := by
+  rcf
+
 -- A payload under a transcendental constant is bounded before its exact value is
 -- evaluated for the enclosure: 0.62 s, where it ran past 70 s unbounded.
 /-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 349529 -/

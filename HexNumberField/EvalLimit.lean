@@ -34,10 +34,12 @@ find that proof false of the substitute, and an algorithm handed a substitute co
 wrong value and may do more work than it would have, within its own bounds: a division
 whose leading coefficient's inverse was refused does not clear that coefficient, say. A
 shared `Thunk`, memo cache or once-initialized cell that the evaluation forces or fills
-keeps the substitute for later readers, outside the evaluation too. Apart from such
-caches, code outside the evaluation sees nothing, since the caller discards the result.
-In a presentation that is not a field, a nilpotent element's power is zero while its
-substitute is not.
+keeps the substitute for later readers, outside the evaluation too; so does a cell the
+compiler generates for a closed term, such as a power of a constant, first forced during
+a stopped evaluation. `allow` itself is `@[never_extract]`, so its own calls are neither
+hoisted nor shared. Apart from such caches, code outside the evaluation sees nothing,
+since the caller discards the result. In a presentation that is not a field, a nilpotent
+element's power is zero while its substitute is not.
 
 The checks cover exponent halvings, squarings and odd-exponent products of compiled
 powers and inverses of nonzero elements, on the installing thread. A standalone product

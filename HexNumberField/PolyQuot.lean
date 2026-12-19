@@ -141,12 +141,13 @@ def constantInverseBits (p : ZPoly) (c : Rat) : Nat :=
   let (d, h) := presentation p
   (d + 1) * (coefficientBits #[c] + 2 * (h + 1))
 
-/-- A worst-case bound on the coordinate bits the extended gcd builds when it inverts `b`
-in a presentation of degree `d` and height `h`. With denominators cleared, the Hadamard
-bound on the Sylvester matrix of `p` and `b` bounds the resultant, and the coefficients
-of every remainder, quotient and Bezout coefficient are minors over it. The gcd
-multiplies a quotient by a Bezout coefficient, so the bound is twice the Hadamard bound.
-A rational constant is bounded by `constantInverseBits`. -/
+/-- An estimate of the coordinate bits the extended gcd builds when it inverts `b` in a
+presentation of degree `d` and height `h`: twice the Hadamard bound on the Sylvester
+matrix of `p` and `b`, with denominators cleared, over its `d` coordinates. The Hadamard
+bound bounds the resultant and the cofactors that make up the inverse; the factor of two
+allows for the gcd's products of a quotient and a Bezout coefficient. It is not a proven
+bound on every intermediate of the monic extended gcd, whose rescaled remainders are not
+minors over the resultant. A rational constant is bounded by `constantInverseBits`. -/
 def inverseBits (b : PolyQuot p x) : Nat :=
   let (d, h) := presentation p
   if b.coeffs.coeffs.size ≤ 1 then constantInverseBits p (b.coeffs.coeffs.getD 0 0) else
@@ -273,10 +274,10 @@ def natPow (a : PolyQuot p x) : Nat → PolyQuot p x
 termination_by n => n
 decreasing_by omega
 
-/-- A bound on the bit operations of the exponent halvings of a power `a ^ n`: about
-`b² / 2` for an exponent of `b` bits, as each halving copies the exponent. A huge exponent
-costs this much before the first squaring, and heartbeats, which count allocations rather
-than bignum work, barely see it. -/
+/-- An estimate of the bit operations of the exponent halvings of a power `a ^ n`: `b² / 2`
+for an exponent of `b` bits, as each halving copies the exponent. A huge exponent costs
+this much before the first squaring, and heartbeats, which count allocations rather than
+bignum work, barely see it. -/
 def exponentBits (n : Nat) : Nat :=
   let b := Nat.log2 n + 1
   b * b / 2
