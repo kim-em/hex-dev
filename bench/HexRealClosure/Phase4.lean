@@ -8,6 +8,15 @@ import HexRealClosure.TowerRoots
 import HexRealAlgebraic.Roots
 import Lean.Data.Json
 
+/-!
+Emitter for the `real_closure_metitarski_scaling` oracle (`hexrealclosure_phase4`): the
+degree-15 MetiTarski input of de Moura and Passmore (CADE 2013, section 4) and its odd-degree
+ladder, with native replay flags.
+The oracle does not replay the emitted certificate graphs; independent replay is tracked with
+`certify` and `Replay.check` in `reports/deferrals/HexRealClosure.md`
+([#10378](https://github.com/kim-em/hex-dev/issues/10378)).
+-/
+
 namespace Hex.RealClosure.Phase4
 
 /-- Ascending coefficients of the degree-15 MetiTarski trace in de Moura
