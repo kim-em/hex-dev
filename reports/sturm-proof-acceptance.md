@@ -38,7 +38,7 @@ individual API decisions and helper paths describe the core source at the
 recorded `acceptance_base` revision; later API changes are not covered by
 them. Current public imports, lints, kernel tests and manual examples are
 checked separately. The historical manifest and compiler capture remain unchanged.
-The [current reconciliation](bench-results/sturm-phase6-comparison/cap-complete-v3/current-source.json)
+The [reconciliation at `82d5a6e035`](bench-results/sturm-phase6-comparison/cap-complete-v3/current-source.json)
 also checks all seven companion modules (96 declarations): normalizing only
 the recorded Mathlib-to-Theory names makes the historical reviewed bytes
 identical to the files at its `acceptance_base` revision. This checks the rename without presenting
@@ -48,17 +48,23 @@ the historical reference graph as a new capture.
 
 At `8116528efb74269f6aee8ab3ba19f070fe33c1d1` the declarations below differ
 from the individual assessments, which bind the `acceptance_base` revision.
-Each is assessed in the same format. Names are relative to `Hex.Sturm`.
+Names are relative to `Hex.Sturm` for the core and to `HexSturmTheory` for
+the companion.
 
 | Declaration | Assessment |
 | --- | --- |
-| `PreparedDomain` | The public constructor `PreparedDomain.mk` takes the sign, head, endpoints and chain with three proofs: `endpoints_valid` (nonzero head and endpoint guards under the stored sign), `last_constant` (the stored chain ends in a nonzero constant) and `produced` (the stored chain equals `SignedRemainderChain.build sign (normalize sign) head 1`). These are exactly the two guards and the chain binding of `prepare`, so every value is the one preparation returns on its own inputs (`prepare_mk`). Serialized chain data cannot supply `produced` without a proof about the producer. The proof fields are propositions, so values with equal data are equal. |
+| `PreparedDomain` | The public constructor `PreparedDomain.mk` takes the sign, head, endpoints and chain with three proofs: `endpoints_valid` (nonzero head and endpoint guards under the stored sign), `last_constant` (the stored chain ends in a nonzero constant) and `produced` (the stored chain equals `SignedRemainderChain.build sign (normalize sign) head 1`). These are exactly the two guards and the chain binding of `prepare`, so every value is the one preparation returns on its own inputs (`prepare_mk`). Serialized chain data cannot supply `produced` without a proof about the producer. The proof fields are propositions, so values with equal data are equal. Field projections of `mk` reduce by `rfl` and structure eta reassembles an existing value, so the core needs no separate restoration, projection or eta lemmas; conformance callers use the constructor and its projections directly. |
 | `prepare_mk` | Given the constructor's proofs, preparation on the bound sign, head and endpoints returns exactly the constructed value. Each hypothesis is needed: `endpoints` and `last` decide the two branches of `prepare`, and `produced` identifies the stored chain with the one preparation builds. The value is assembled without executing preparation. |
-| `rootCount` | Prepares the domain and converts `countPrepared` through `Int.toNat`, so the query-one chain is built once and used in both certificate positions. Domain failure is the failure of `prepare`. A lawful answer is nonnegative only by the companion's `query_nonneg`; for an arbitrary sign dictionary the conversion clamps a negative value. |
-| `rootCount_eq_query` | Whole-`Option` equality with `(query sign p 1 a b).map Int.toNat`, with no hypotheses on the sign or operations. Failure follows from `prepare_isSome`; success from `prepare_eq_some`, `query_prepared` and `countPrepared_eq`. The companion's `rootCount_eq`, `rootCount_isSome`, `rootCount_query`, `rootCount_map` and `rootCount_sturm` keep their statements and are proved through it. |
+| `rootCount` | Prepares the domain and converts `countPrepared` through `Int.toNat`. When the endpoint guard fails no chain is built; otherwise `prepare` builds the query-one chain once and a successful count uses it in both certificate positions. Domain failure is the failure of `prepare`. Under the companion's lawful interpretation the integer answer is a root-set cardinality (`query_count`), so the conversion loses nothing; for an arbitrary sign dictionary a negative integer converts to zero. |
+| `rootCount_eq_query` | Whole-`Option` equality with `(query sign p 1 a b).map Int.toNat`, with no hypotheses on the sign or operations. Failure follows from `prepare_isSome`; success from `prepare_eq_some`, `query_prepared` and `countPrepared_eq`. It is a theorem rewrite, since `rootCount` does not unfold to the query. |
 | `PreparedDomain.changeOps` | Builds the target value with the public constructor, copying the data fields literally and rewriting the endpoint and producer proofs along the operation equalities. Validation is not rerun. |
 | `PreparedDomain.changeOps_data` | Holds by `rfl`: the projections of the constructed value are the source's data fields. |
 | `PreparedDomain.changeOps_self` | Holds by `rfl` through structure eta; identity transport returns the same value. |
+| `rootCount_eq` (companion) | Statement and hypotheses are unchanged. The proof rewrites `result` with `rootCount_eq_query` and then uses `query_count`. |
+| `rootCount_isSome` (companion) | Statement and hypotheses are unchanged. The proof rewrites with `rootCount_eq_query` before `Option.isSome_map` and `query_isSome`. |
+| `rootCount_query` (companion) | Statement and hypotheses are unchanged. The existence witness is `value.toNat`; its equation is closed through `rootCount_eq_query` and its round trip by `query_nonneg`. |
+| `rootCount_map` (companion) | Statement and hypotheses are unchanged. Both `query` cases are closed through `rootCount_eq_query` and, for success, `query_nonneg`. |
+| `rootCount_sturm` (companion) | Statement and hypotheses are unchanged. The proof rewrites `result` with `rootCount_eq_query` before `query_rat_count`. |
 
 The names `PreparedDomain.ofChecked`, its projection and eta lemmas, and
 `prepare_ofChecked` do not occur in any Lean source, SPEC, README, manual
@@ -67,7 +73,8 @@ review artifacts under `sturm-declaration-review/`, which bind the
 acceptance base. The docstrings of `PreparedDomain` and `rootCount`, the
 [SPEC](../HexSturm/SPEC/hex-sturm.md), the [README](../HexSturm/README.md)
 and the [Verso chapter](../HexManual/Chapters/HexSturm.lean) describe the
-public constructor and the single chain build. The native regression
+public constructor and its proof fields. The `rootCount` docstring and the
+SPEC state that `rootCount` builds the query-one chain once. The native regression
 comparison below binds its producer revision; it does not measure the
 current `rootCount` body.
 
@@ -84,8 +91,8 @@ a new complexity attestation or theorem timing pass.
 
 The producer is `8e5b3e40a69117c84bb6f0c19aaad93a26049ab8`, against baseline
 `75fbfa04550ae0f76df074176f44bf0f2533334a`. The
-[current reconciliation](bench-results/sturm-phase6-comparison/cap-complete-v3/current-source.json)
-covers the benchmark's complete 62-file resolved import cone. Its only two
+[reconciliation at `82d5a6e035`](bench-results/sturm-phase6-comparison/cap-complete-v3/current-source.json),
+its `acceptance_base`, covers the benchmark's complete 62-file resolved import cone. Its only two
 changes from recorded candidate files are documentation edits in
 `bench/HexSturm/Bench.lean` and `HexRealRoots/Chain.lean`. At the reconciled
 revision the computational code and registrations were unchanged. The original capture records the exact CLI pin,
