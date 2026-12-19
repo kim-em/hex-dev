@@ -11,6 +11,7 @@ public import HexCoveringsTheory.Tactic
 public import HexCADTheory.Tactic
 public import HexRealTactic.Purify
 public import HexRealTactic.Separate
+public import HexRealTactic.Transfer
 
 /-!
 # One real-arithmetic tactic
@@ -1034,12 +1035,16 @@ This syntax has higher priority than the univariate `rcf` of `HexRCF`, so it tak
 does not import it keeps the univariate tactic. -/
 syntax (name := rcf) (priority := high) "rcf" optConfig (" [" term,* "]")? : tactic
 
-@[tactic rcf] def evalRcf : Tactic := fun stx => withMainContext do
-  let cfg ← elabConfig stx[1]
-  let hints ← if stx[2].isNone then pure none else
-    some <$> stx[2][1].getSepArgs.mapM fun t => elabTerm t none
-  if cfg.method == .auto then
-    if ← splitDispatch cfg stx hints then return
-  dispatch cfg stx hints
+@[tactic rcf] def evalRcf : Tactic := fun stx => do
+  let (cfg, hints) ← withMainContext do
+    let cfg ← elabConfig stx[1]
+    let hints ← if stx[2].isNone then pure none else
+      some <$> stx[2][1].getSepArgs.mapM fun t => elabTerm t none
+    pure (cfg, hints)
+  let hints ← Rational.transfer? hints
+  withMainContext do
+    if cfg.method == .auto then
+      if ← splitDispatch cfg stx hints then return
+    dispatch cfg stx hints
 
 end Hex.RealTactic
