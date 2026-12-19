@@ -142,6 +142,8 @@ public import HexRealCoefficients.FieldBuildProgress
 public import HexRealCoefficients.FieldDecisionProgress
 public import HexRealCoefficients.FieldBuildBudget
 public import HexRealCoefficients.FieldBudgetProgress
+public import HexRealCoefficients.FieldProgram
+public import HexRealCoefficients.CommonPrepare
 public import HexRealCoefficients.FiniteSigns
 public import HexRealCoefficients.FiniteReplay
 public import HexRealCoefficients.Replay

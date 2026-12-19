@@ -205,9 +205,7 @@ example : ∀ x : ℝ, x ^ 2 + Real.pi +
 #guard_msgs (whitespace := lax) in
 example : ∀ x : ℝ, x ^ 2 + ((((Real.sqrt 2 ^ 64) ^ 64) ^ 64) ^ 64) ^ 64 > 0 := by rcf
 
--- A zero power still compiles its base, so the base is bounded too.
-/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262146 -/
-#guard_msgs (whitespace := lax) in
+-- A zero power is `1` by `pow_zero`, so its base is not evaluated.
 example : ∀ x : ℝ,
     x ^ 2 + (((((Real.sqrt 2 ^ 64) ^ 64) ^ 64) ^ 64) ^ 64) ^ 0 > 0 := by rcf
 
@@ -239,6 +237,79 @@ example : ∀ x : ℝ,
 example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
     (((((CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ 64) ^ 64) ^ 64) ^ 64) ^ 64)).toReal > 0 := by
   rcf
+
+-- A field power has no exponent cap; the bits and field-work guards bound
+-- every product of its binary powering.
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ 65)).toReal > 0 := by
+  rcf
+
+-- So does a carrier power, which lowering turns into a real power of a leaf.
+example : ∀ x : ℝ, x ^ 2 + (CubeTwo.realAlgebraic ^ 65).toReal > 0 := by rcf
+
+-- A huge field exponent stops at the bits guard of binary powering.
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 406906 -/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ 10000000000)).toReal > 0 := by
+  rcf
+
+-- A source real power is checked before its base is evaluated, since a base
+-- such as `Real.sqrt 4` evaluates rationally, so the cap applies even when the
+-- base is `1`.
+/-- error: coefficient exponent (uninterruptible-evaluation guard) exceeded: limit 64, consumed 0, requested 65 -/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ, x ^ 2 + (Real.sqrt 2 - Real.sqrt 2 + 1) ^ 65 > 0 := by rcf
+
+-- A zero power is pruned when the source is lowered, before its base is
+-- authenticated, so the oversized payload above is never evaluated.
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (((((CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ 64) ^ 64) ^ 64) ^ 64) ^ 64)).toReal ^ 0
+      > 0 := by
+  rcf
+
+-- Inside a payload, a zero power is `1` without evaluating its base.
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    ((((((CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ 64) ^ 64) ^ 64) ^ 64) ^ 64) ^ 0)).toReal
+      > 0 := by
+  rcf
+
+-- A payload power with a non-literal exponent, and a coordinate list under
+-- `QAdjoin.ofCoeffs`, are leaves evaluated natively as written.
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ (1 + 1 : ℕ))).toReal > 0 := by
+  rcf
+
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (QAdjoin.ofCoeffs CubeTwo.realAlgebraic.toAlgebraic
+      (PolyQuot.coeffs (CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ 2)))).toReal > 0 := by
+  rcf
+
+-- The same payloads under a transcendental constant, on the enclosure route.
+example : ∀ x : ℝ, x ^ 2 + Real.pi + (Coefficients.ofField CubeTwo.realAlgebraic
+    (CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ (1 + 1 : ℕ))).toReal > 0 := by
+  rcf
+
+example : ∀ x : ℝ, x ^ 2 + Real.pi + (Coefficients.ofField CubeTwo.realAlgebraic
+    (QAdjoin.ofCoeffs CubeTwo.realAlgebraic.toAlgebraic
+      (PolyQuot.coeffs (CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ 2)))).toReal > 0 := by
+  rcf
+
+-- The enclosure route evaluates its payload natively again after bounding it,
+-- so its guarded pass bounds the base of a zero power too, and declines promptly.
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 349529 -/
+#guard_msgs (whitespace := lax) in
+set_option maxHeartbeats 20000 in
+example : ∀ x : ℝ, x ^ 2 + Real.pi + (Coefficients.ofField CubeTwo.realAlgebraic
+    ((((((CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ 64) ^ 64) ^ 64) ^ 64) ^ 64) ^ 0)).toReal
+      > 0 := by
+  rcf
+
+-- The shared reifier's closed-literal guard bounds the base of a zero power as
+-- written, since its scalar recognizer runs `norm_num`, which evaluates it.
+/-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262145 -/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ, x ^ 2 + Real.sqrt (((((2 : ℝ) ^ 64) ^ 64) ^ 64) ^ 64) ^ 0 > 0 := by rcf
 
 -- `let` in a payload is evaluated through its body: 0.26 s.
 /-- error: rcf: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 349529 -/

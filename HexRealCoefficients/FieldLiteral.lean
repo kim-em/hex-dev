@@ -30,7 +30,7 @@ register_option rcf.algebraic.directDepth : Nat := {
 
 register_option rcf.algebraic.maxDoublings : Nat := {
   defValue := 10
-  descr := "maximum fixed-field enclosure attempts at precisions 1, 2, 4, ... bits"
+  descr := "initial fixed-field enclosure attempts at precisions 1, 2, 4, ... bits; doubled after each exhausted attempt"
 }
 
 -- A comparison control for literal quotation, with the same replay checker
@@ -595,11 +595,12 @@ meta def proveWithCertificate {p : ZPoly} {s : DyadicSquare}
   return ← quoteCertificate pExpr rootExpr valuesExpr formulaExpr values formula
     quantifier extraSignKeys validate data
 
-/-- Produce a fixed-field certificate within explicit frontend search budgets.
-The complete library producer is separate. False verdicts are terminal unless
-the caller explicitly requests a diagnostic certificate through `allowFalse`;
-exhaustion and invalid replay remain terminal. Search is absent from proofs.
-Cancellation is checked before and after native production. Individual native
+/-- Produce a fixed-field certificate with the bounded producer, starting at the
+`rcf.algebraic.maxDoublings` budget and doubling it after each exhausted
+attempt until production succeeds or heartbeats run out. False verdicts are
+terminal unless the caller explicitly requests a diagnostic certificate through
+`allowFalse`; invalid replay is terminal. Search is absent from proofs.
+Heartbeats and cancellation are checked between attempts. Individual native
 root computations do not check Lean cancellation or elaboration heartbeats. -/
 meta def produceRefining {p : ZPoly} {s : DyadicSquare}
     {hw : atomWitness p s} {hp : (mahlerPrec p : Int) ≤ s.prec}
@@ -615,19 +616,26 @@ meta def produceRefining {p : ZPoly} {s : DyadicSquare}
   if real : s.meetsRealAxis = true then
     let options ← getOptions
     Core.checkInterrupted
-    let result := profileit "rcf certificate production" options fun _ =>
+    let produce (doublings : Nat) := profileit "rcf certificate production" options fun _ =>
       FieldBuild.produceWithin p s hw hp real values formula ()
-        (rcf.algebraic.directDepth.get options) (rcf.algebraic.maxDoublings.get options) extraSignKeys
+        (rcf.algebraic.directDepth.get options) doublings extraSignKeys
         (rcf.algebraic.monicCore.get options)
+    -- `FieldBuild.produceWithin_eventually`: some budget succeeds, so an
+    -- exhausted attempt is retried with twice the budget. One attempt is native
+    -- code; heartbeats and cancellation are checked after every attempt, on each
+    -- of its outcomes, so a heartbeat stop is reported as such.
+    let mut doublings := rcf.algebraic.maxDoublings.get options
+    let mut result := produce doublings
+    while result matches .error .exhausted do
+      Core.checkSystem "rcf algebraic interval refinement"
+      doublings := Nat.max 1 (2 * doublings)
+      result := produce doublings
     match result with
-    | .error .exhausted =>
-        Core.checkInterrupted
-        throwError "rcf: algebraic interval refinement budget exhausted; increase rcf.algebraic.maxDoublings (currently {rcf.algebraic.maxDoublings.get options}) or rcf.algebraic.directDepth (currently {rcf.algebraic.directDepth.get options})"
-    | .error .invalidReplay =>
-        Core.checkInterrupted
+    | .error _ =>
+        Core.checkSystem "rcf algebraic interval refinement"
         throwError "rcf: algebraic certificate construction or replay failed"
     | .ok data =>
-        Core.checkInterrupted
+        Core.checkSystem "rcf algebraic interval refinement"
         let requiredKeys := required data
         let data ← if requiredKeys.all (fun key => (data.signs.lookup? key).isSome) then pure data else do
           let keys := data.signs.entries.map (·.key) ++ extraSignKeys ++ requiredKeys

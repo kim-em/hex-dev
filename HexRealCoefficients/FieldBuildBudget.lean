@@ -28,7 +28,7 @@ The direct proposal is tried first. When it is absent, or replay rejects it,
 fixed-field root search runs, as in `isolateUsing`; its accepted replay is
 built once. `exhausted` means the doubling budget ran out; `invalidReplay`
 means root search or its replay failed. -/
-def isolateWithin [RealAlgebraicNumber.Laws] {Ctx : Type u} [DecidableEq Ctx]
+def isolateWithin {Ctx : Type u} [DecidableEq Ctx]
     (rep : RefinedIsolation p) (hrep : SimpleRoot.mk rep = root)
     (sign : PolyQuot p root → Int) (context : Ctx)
     (head : DensePoly (PolyQuot p root)) (depth doublings : Nat) :
@@ -62,13 +62,13 @@ def isolateWithin [RealAlgebraicNumber.Laws] {Ctx : Type u} [DecidableEq Ctx]
     | .ok intervals => replay intervals
 
 /-- Frontend production with explicit finite search resources. The complete
-`produce` API remains separate; the tactic uses this bounded path and reports
-exhaustion without dispatching another handler. The raw default preserves the
+`produce` API remains separate; the tactic uses this bounded path and retries
+an exhausted attempt with twice the budget, without dispatching another handler. The raw default preserves the
 existing direct-call normalization; the tactic explicitly passes its `monicCore`
 option, whose default is true. Bounded and complete cell production use the same
 grouped source polynomials and complete replay operand inventory. Neither path
 enters quotation. -/
-def produceWithin [RealAlgebraicNumber.Laws] (p : ZPoly) (s : DyadicSquare)
+def produceWithin (p : ZPoly) (s : DyadicSquare)
     (hw : atomWitness p s) (hp : (mahlerPrec p : Int) ≤ s.prec)
     [ZPoly.CheckedIrreducible p] (real : s.meetsRealAxis = true)
     {Ctx : Type u} [DecidableEq Ctx]
