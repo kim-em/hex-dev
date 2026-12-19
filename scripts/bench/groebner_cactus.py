@@ -323,6 +323,9 @@ def note_capped(entry: dict, sample: dict, reps: int):
     if capped(sample):
         entry.setdefault("capped", {}).setdefault(sample["arm"], [None] * reps)[sample["block"]] = (
             sample["wall_nanos"] / 1e9)
+        if entry.get("cpu") is not None:
+            entry.setdefault("capped_cpu", {}).setdefault(sample["arm"], [None] * reps)[sample["block"]] = (
+                (sample["user_nanos"] + sample["system_nanos"]) / 1e9)
 
 
 def relax(cases: dict) -> dict:
@@ -339,8 +342,21 @@ def relax(cases: dict) -> dict:
         e = dict(e)
         for arm, times in stopped.items():
             e[arm] = [t if t is not None else c for t, c in zip(e[arm], times)]
+        if e.get("cpu") is not None:
+            e["cpu"] = dict(e["cpu"])
+            for arm, times in (e.get("capped_cpu") or {}).items():
+                e["cpu"][arm] = [t if t is not None else c for t, c in zip(e["cpu"][arm], times)]
         out[case] = e
     return out
+
+
+def cpu_view(cases: dict) -> dict | None:
+    """The cases with every arm's times replaced by its user+system CPU times,
+    or None when the frame did not record CPU time (method 1)."""
+    if any(e.get("cpu") is None for e in cases.values()):
+        return None
+    return {case: dict(e, **{arm: e["cpu"][arm] if e[arm] is not None else None for arm in "ABP"})
+            for case, e in cases.items()}
 
 
 def capped_runs(cases: dict) -> list[tuple]:
@@ -643,6 +659,15 @@ def check_analysis(data: dict, result: dict, where: str):
             raise ValueError(f"{where}: recomputed {family} solved counts differ from analysis")
 
 
+def chain(prior: dict, step: dict) -> dict:
+    """The previous frame's Hex/msolve times this frame's Hex/previous, per family."""
+    per_family = {fam: prior["per_family"][fam]["ratio"] * step["per_family"][fam]
+                  if prior["per_family"][fam]["ratio"] is not None and step["per_family"][fam] is not None else None
+                  for fam in FAMILIES}
+    present = [v for v in per_family.values() if v is not None]
+    return dict(per_family=per_family, balanced=geomean(present) if len(present) == len(FAMILIES) else None)
+
+
 def load(records_path: Path = RECORDS) -> dict:
     """Read the record index and every capsule it names into plot data."""
     records = json.loads(records_path.read_text())
@@ -675,16 +700,26 @@ def load(records_path: Path = RECORDS) -> dict:
         cases = data["cases"]
         # The figure draws every frame on the v2 inputs, which every corpus contains.
         common = {c: e for c, e in cases.items() if c in data["base"]}
+        wall = dict(result=result, v2=result if len(common) == len(cases) else ratios(common),
+                    slow=slow_ratios(cases), step=pair_ratios(cases, "A", "P") if data["method"] == 2 else None)
+        timed = cpu_view(cases)
+        if timed is not None:
+            # The measure is process CPU time; wall clock is kept as a secondary view.
+            cpu_common = {c: e for c, e in timed.items() if c in data["base"]}
+            cpu_result = ratios(timed)
+            primary = dict(result=cpu_result,
+                           v2=cpu_result if len(cpu_common) == len(timed) else ratios(cpu_common),
+                           slow=slow_ratios(timed), step=pair_ratios(timed, "A", "P") if data["method"] == 2 else None)
+        else:
+            primary = wall
         frames.append(dict(entry, hex=solved_times(common, "A"), msolve=solved_times(common, "B"),
                            corpus=data["corpus"], cases_total=len(cases),
                            solved=[sum(solved(e, arm) for e in cases.values()) for arm in "AB"],
-                           v2=result if len(common) == len(cases) else ratios(common), slow=slow_ratios(cases),
-                           result=result, fingerprint=data["fingerprint"], compute_sha256=data["compute_sha256"],
+                           **primary, wall=wall, clock="cpu" if timed is not None else "wall",
+                           fingerprint=data["fingerprint"], compute_sha256=data["compute_sha256"],
                            msolve_build=data["build"], method=data["method"], previous=data.get("previous"),
                            previous_compute_sha256=data.get("previous_compute_sha256"),
                            previous_rebuilt=data.get("previous_rebuilt", False),
-                           step=pair_ratios(cases, "A", "P") if data["method"] == 2 else None,
-                           cpu=pair_ratios(cases, "A", "B", cpu=True) if data["method"] == 2 else None,
                            unsolved=sorted(c for c, e in cases.items() if not solved(e, "A")),
                            capped=data["capped"], revised=data["revised"],
                            host=data.get("host"),
@@ -698,6 +733,7 @@ def load(records_path: Path = RECORDS) -> dict:
         raise ValueError("two frames share a first-parent position")
     for f in frames:
         f["chained"] = None
+        f["wall"]["chained"] = None
         if f["method"] < 2:
             continue
         before = [g for g in frames if g["commit"] == f["previous"] and g["order"] < f["order"]]
@@ -722,13 +758,9 @@ def load(records_path: Path = RECORDS) -> dict:
                 continue
         if before[0]["corpus"] != f["corpus"]:
             continue  # the chain does not cross a corpus change
-        prior = before[0]["result"]["per_family"]
-        per_family = {fam: prior[fam]["ratio"] * f["step"]["per_family"][fam]
-                      if prior[fam]["ratio"] is not None and f["step"]["per_family"][fam] is not None else None
-                      for fam in FAMILIES}
-        present = [v for v in per_family.values() if v is not None]
-        f["chained"] = dict(per_family=per_family,
-                            balanced=geomean(present) if len(present) == len(FAMILIES) else None)
+        f["wall"]["chained"] = chain(before[0]["wall"]["result"], f["wall"]["step"])
+        if before[0]["clock"] == f["clock"]:
+            f["chained"] = chain(before[0]["result"], f["step"])
     for f in frames:
         if "excluded" in f and not (isinstance(f["excluded"], str) and f["excluded"].strip()):
             raise ValueError(f"{f['commit'][:9]}: an excluded frame needs a reason")
@@ -815,7 +847,8 @@ def metadata(data, frames) -> str:
     value = dict(
         frames=[dict(commit=f["commit"], pr=f.get("pr"), fingerprint=f["fingerprint"],
                      compute_sha256=f["compute_sha256"], capsule=f["capsule"], campaign=f["campaign"],
-                     family_balanced=f["result"]["balanced"], solved=len(f["hex"]), method=f["method"],
+                     family_balanced=f["result"]["balanced"], clock=f["clock"], solved=len(f["hex"]),
+                     method=f["method"],
                      **({"corpus": f["corpus"], "family_balanced_v2_inputs": f["v2"]["balanced"],
                          "family_balanced_msolve_slow": f["slow"]["balanced"],
                          "solved_corpus": f["solved"][0]} if f["corpus"] != "v2" else {}),
@@ -1058,8 +1091,8 @@ def build_svg(data, frames) -> str:
             out.append(f'<text x="{ML}" y="52" opacity="{int(i == N - 1)}">{text}{discrete(*timeline(i, N))}</text>')
     out.append("</g>")
     notes = ["Whole-process times include startup: Groebner.jl's ~0.8 s floor is Julia (with sysimage).",
-             "Hex/msolve: family-balanced geometric mean of matched Hex/default-msolve whole-process "
-             "ratios on jointly solved pairs (>1: Hex slower).",
+             "Hex/msolve: family-balanced geometric mean of matched Hex/default-msolve process CPU-time "
+             "ratios on jointly solved pairs (>1: Hex slower; wall time for frames without CPU times).",
              method_note(frames)]
     if any(f["corpus"] != "v2" for f in frames):
         notes.append("Frames on corpus v3 are drawn on its 90 v2 inputs; their ticker also gives the v3 and "
@@ -1156,14 +1189,18 @@ def build_table(data) -> str:
              "![HexGroebner F4 cactus history](hexgroebner-cactus-history.svg)", "",
              "Each frame measures Hex at a `main` commit against default msolve (signature-based "
              f"F4) on the {CASES}-system primary split of `f4-fixed-corpus-v2`, one thread, {TIMEOUT} s "
-             "per process, every completed process retained. Ratios are Hex/msolve whole-process "
-             "wall time on jointly solved pairs measured in the frame's own campaign: the geometric "
+             "per process, every completed process retained. Ratios are Hex/msolve process CPU time "
+             "(user+system of the whole process) on jointly solved pairs measured in the frame's own campaign: "
+             "the geometric "
              "mean within each family across fields, then over the ten families with equal weight. "
              "Above 1 means Hex is slower. Solved counts are inputs solved in every repetition. A run "
              "stopped by the 256 MiB output-file limit while writing a basis it had computed counts as "
              "completed at its elapsed time, a lower bound (see [Output-file limit](#output-file-limit)); a "
              "jointly solved ratio does not offset a coverage loss, so a family where msolve solves "
-             "an input that Hex does not loses whatever its ratio.", "",
+             "an input that Hex does not loses whatever its ratio. Frames measured under method 1 did not "
+             "record CPU time; their ratios are wall time. The wall-time ratios of every frame are kept as "
+             "secondary columns: on the shared host a stalled run inflates its wall time but not its CPU time.",
+             "",
              f"Second headline: the same family-balanced ratio over only the inputs on which default msolve "
              f"took at least {SLOW:g} s (the median of its repetitions in the frame), balanced over the families "
              "that have such an input (their number is given when it is not all ten). It is reported beside the "
@@ -1206,9 +1243,9 @@ def build_table(data) -> str:
            "timeouts include stalls from host load." if old_limits else ""))
     lines += ["",
               "Under method 2 each frame also reports, as cross-checks of its headline, Hex/previous "
-              "(this frame's Hex over the previous frame's Hex, adjacent in the same campaign), "
-              "chained (the previous frame's Hex/msolve times Hex/previous, per family) and the "
-              "Hex/msolve ratio of user+system CPU time.", "",
+              "(this frame's Hex over the previous frame's Hex, adjacent in the same campaign) and "
+              "chained (the previous frame's Hex/msolve times Hex/previous, per family; it is given only "
+              "when both frames are on the same clock), with their wall-time values beside them.", "",
               f"## Latest frame: `{latest['commit'][:9]}`"
               + (f" (#{latest['pr']})" if latest.get("pr") else ""), "",
               f"Corpus `f4-fixed-corpus-{latest['corpus']}`, {latest['cases_total']} inputs. Headline "
@@ -1216,23 +1253,30 @@ def build_table(data) -> str:
               f"takes at least {SLOW:g} s **{fmt(latest['slow']['balanced'], 3)}**"
               + (f" ({latest['slow']['families']} families)" if latest["slow"]["families"] != len(FAMILIES) else "")
               + (f"; on the 90 v2 inputs **{fmt(latest['v2']['balanced'], 3)}**" if latest["corpus"] != "v2" else "")
-              + ".", "",
+              + f" ({'CPU' if latest['clock'] == 'cpu' else 'wall'} time"
+              + (f"; wall time {fmt(latest['wall']['result']['balanced'], 3)}, "
+                 f"{fmt(latest['wall']['slow']['balanced'], 3)}"
+                 + (f", {fmt(latest['wall']['v2']['balanced'], 3)}" if latest["corpus"] != "v2" else "")
+                 if latest["clock"] != "wall" else "")
+              + ").", "",
               "![HexGroebner F4 cactus plot, latest frame](hexgroebner-cactus.svg)", ""]
     checks = latest["method"] >= 2
     slow = latest["slow"]
     lines += ["| Family | Hex/msolve | Pairs | Solved Hex/msolve | Status |"
-              + (" Hex/previous | Chained | CPU Hex/msolve |" if checks else "")
+              + (" Hex/previous | Chained | Wall Hex/msolve | Wall Hex/previous |" if checks else "")
               + f" msolve ≥{SLOW:g} s: Hex/msolve | Inputs |",
-              "|---|---:|---:|---|---|" + ("---:|---:|---:|" if checks else "") + "---:|---:|"]
+              "|---|---:|---:|---|---|" + ("---:|---:|---:|---:|" if checks else "") + "---:|---:|"]
     for family in FAMILIES:
         r = latest["result"]["per_family"][family]
         a, b = r["solved"]
         extra = (f" {fmt(latest['step']['per_family'][family], 3)} | {fmt((latest['chained'] or {}).get('per_family', {}).get(family), 3)} | "
-                 f"{fmt(latest['cpu']['per_family'][family], 3)} |" if checks else "")
+                 f"{fmt(latest['wall']['result']['per_family'][family]['ratio'], 3)} | "
+                 f"{fmt(latest['wall']['step']['per_family'][family], 3)} |" if checks else "")
         lines.append(f"| {family} | {fmt(r['ratio'], 3)} | {r['pairs']} | {a}/{b} | {status(r)} |" + extra
                      + f" {fmt(slow['per_family'][family]['ratio'], 3)} | {slow['inputs'][family]} |")
     extra = (f" **{fmt(latest['step']['balanced'], 3)}** | **{fmt((latest['chained'] or {}).get('balanced'), 3)}** | "
-             f"**{fmt(latest['cpu']['balanced'], 3)}** |" if checks else "")
+             f"**{fmt(latest['wall']['result']['balanced'], 3)}** | **{fmt(latest['wall']['step']['balanced'], 3)}** |"
+             if checks else "")
     a, b = latest["solved"]
     lines += [f"| **family-balanced** | **{fmt(latest['result']['balanced'], 3)}** | | "
               f"**{a}/{b}** | |" + extra + f" **{fmt(slow['balanced'], 3)}** | {sum(slow['inputs'].values())} |", ""]
@@ -1247,32 +1291,42 @@ def build_table(data) -> str:
               "chained are family-balanced method-2 cross-checks. Balanced is the headline on the frame's own "
               f"corpus, msolve ≥{SLOW:g} s the second headline (with its number of families when not all ten) "
               "and v2 inputs the headline on the 90 v2 inputs, the one ratio comparable across corpora; a bold "
-              "row marks each corpus change."
+              "row marks each corpus change. Clock says whether a frame's ratios are CPU or wall time; the "
+              "Wall columns repeat the balanced ratios on wall time for every frame."
               + (" Hex/Magma and Hex/Maple are this frame's Hex against the extrapolated Magma and Maple "
                  "times (estimates; see above)." if translated else "")
               + (" Method `2r` marks a frame whose limit-stopped inputs were re-measured under the new "
                  "process limits." if revised else "")
               + (f" {old_limits} ran under the old limits, 300 s of wall clock and 256 MiB of output per "
                  "file, whose timeouts include stalls from host load." if old_limits else ""), "",
-              "| Frame | Animation | Commit | PR | Date | Fingerprint | Method | Corpus | Solved | Balanced | "
+              "| Frame | Animation | Commit | PR | Date | Fingerprint | Method | Corpus | Solved | Clock | Balanced | "
               f"msolve ≥{SLOW:g} s | v2 inputs | "
-              "Hex/previous | Chained | " + "".join(f"Hex/{SOLVERS[k][0].split(' ')[0]} (est.) | " for k in tcols)
+              "Hex/previous | Chained | Wall balanced | Wall ≥1 s | Wall v2 | Wall Hex/previous | Wall chained | "
+              + "".join(f"Hex/{SOLVERS[k][0].split(' ')[0]} (est.) | " for k in tcols)
               + " | ".join(FAMILIES) + " |",
-              "|---:|---:|---|---|---|---|---:|---|---:|---:|---:|---:|---:|---:|" + "---:|" * (len(tcols) + len(FAMILIES))]
+              "|---:|---:|---|---|---|---|---:|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"
+              + "---:|" * (len(tcols) + len(FAMILIES))]
     for i, f in enumerate(frames):
         cells = [fmt(f["result"]["per_family"][fam]["ratio"]) for fam in FAMILIES]
         pr = f"#{f['pr']}" if f.get("pr") else ""
         step = fmt(f["step"]["balanced"], 3) if f["step"] else "—"
         chained = fmt(f["chained"]["balanced"], 3) if f["chained"] else "—"
         if i and f["corpus"] != frames[i - 1]["corpus"]:
-            lines.append(f"| **corpus {f['corpus']}** | | | | | | | | | | | | | |" + " |" * (len(tcols) + len(FAMILIES)))
-        slow = fmt(f["slow"]["balanced"], 3) + (f" ({f['slow']['families']})" if f["slow"]["families"] != len(FAMILIES)
-                                                 and f["slow"]["balanced"] is not None else "")
+            lines.append(f"| **corpus {f['corpus']}** | | | | | | | | | | | | | | | | | | | |"
+                         + " |" * (len(tcols) + len(FAMILIES)))
+
+        def second(view):
+            return fmt(view["balanced"], 3) + (f" ({view['families']})" if view["families"] != len(FAMILIES)
+                                               and view["balanced"] is not None else "")
+        slow, w = second(f["slow"]), f["wall"]
+        walls = (f"{fmt(w['result']['balanced'], 3)} | {second(w['slow'])} | {fmt(w['v2']['balanced'], 3)} | "
+                 f"{fmt(w['step']['balanced'], 3) if w['step'] else '—'} | "
+                 f"{fmt(w['chained']['balanced'], 3) if w['chained'] else '—'} | ")
         lines.append(f"| {i + 1} | {shown.get(id(f), 'excluded')} | `{f['commit'][:9]}` | {pr} | {f['date']} | "
                      f"`{f['fingerprint']}` | {f['method']}{'r' if f['revised'] else ''} | {f['corpus']} | "
-                     f"{f['solved'][0]}/{f['cases_total']} | {fmt(f['result']['balanced'], 3)} | "
+                     f"{f['solved'][0]}/{f['cases_total']} | {f['clock']} | {fmt(f['result']['balanced'], 3)} | "
                      f"{slow} | {fmt(f['v2']['balanced'], 3)} | "
-                     f"{step} | {chained} | " + "".join(f"{fmt(f['translated'][k]['balanced'], 3)} | " for k in tcols)
+                     f"{step} | {chained} | {walls}" + "".join(f"{fmt(f['translated'][k]['balanced'], 3)} | " for k in tcols)
                      + " | ".join(cells) + " |")
     lines += ["", "## Output-file limit", "",
               "Every process may write at most 256 MiB per output file under the old limits, 2 GiB under the "
