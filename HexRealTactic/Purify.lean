@@ -243,6 +243,11 @@ structure Seen where
   props : Std.HashSet Sym.ExprPtr := {}
   /-- The terms found, up to structure. -/
   recorded : Std.HashSet Expr := {}
+  /-- The terms of `found` by the constant head and argument count that `head?` reads. -/
+  byHead : Std.HashMap (Name × Nat) (Array Expr) := {}
+  /-- Terms equal to an earlier term of `found` up to reducible unfolding and instances, each
+  with that term, as when two occurrences reach one term by different instance paths. -/
+  aliases : Array (Expr × Expr) := #[]
   /-- The closed scalars whose value divides by zero somewhere, which the reifier refuses as a
   divisor. -/
   zeroDiv : Std.HashSet Sym.ExprPtr := {}
@@ -585,6 +590,19 @@ def intervals : List (Name × Nat) :=
   [(``Set.Icc, 2), (``Set.Ico, 2), (``Set.Ioc, 2), (``Set.Ioo, 2), (``Set.Ici, 1), (``Set.Iic, 1),
     (``Set.Ioi, 1), (``Set.Iio, 1)]
 
+/-- The earlier term of `found` equal to `e` up to reducible unfolding and instances, if any, and
+the key under which `e` is filed. Only terms with the same constant head and argument count, as
+`head?` reads them, are compared, each in a fresh metavariable context. -/
+def same? (e : Expr) : SeenM (Option Expr × Option (Name × Nat)) := do
+  if e.hasLooseBVars then return (none, none)
+  let some (n, args) := head? e | return (none, none)
+  let key := (n, args.size)
+  for r in (← get).byHead.getD key #[] do
+    Core.checkSystem "rcf purification"
+    if ← withNewMCtxDepth <| withReducibleAndInstances <| isDefEq e r then
+      return (some r, some key)
+  return (none, some key)
+
 /-- Record the non-polynomial real terms read inside the arithmetic of the real term `e`,
 innermost first: each is recorded after its arguments. A term that mentions a bound variable is
 not recorded, but its arguments are searched, unless `bound`. -/
@@ -599,7 +617,14 @@ partial def termCollect (bound : Bool) (e : Expr) : SeenM Unit := do
   let k ← kind e
   for a in k.args do termCollect bound a
   unless (e.hasLooseBVars && !bound) || e.hasMVar || (← get).recorded.contains e do
-    modify fun s => { s with found := s.found.push e, recorded := s.recorded.insert e }
+    match ← same? e with
+    | (some r, _) =>
+        modify fun s => { s with recorded := s.recorded.insert e, aliases := s.aliases.push (e, r) }
+    | (none, key) =>
+        modify fun s => { s with found := s.found.push e, recorded := s.recorded.insert e,
+                                 byHead := match key with
+                                   | some k => s.byHead.alter k fun b => some ((b.getD #[]).push e)
+                                   | none => s.byHead }
 
 /-- Record the terms to purify in the proposition `p`, read through the connectives, the real
 quantifiers, the real comparisons and membership of an interval, as the shared reifier reads
@@ -925,17 +950,21 @@ partial def mentions (index : Std.HashMap Expr Nat) (e : Expr) :
   modify (·.insert ⟨e⟩ b)
   return b
 
-/-- Replace every term of `terms`, found in `goal`'s target and hypotheses, by a fresh real
-variable at once: the propositional hypotheses that mention one are reverted, each occurrence of
-a term in the reverted target is replaced by its variable, and the variables and hypotheses are
-introduced again. Each distinct subterm is visited once, so a goal built with sharing is
-generalized with one visit per distinct subterm; looking a subterm up among `terms` compares it
-structurally, which can walk the arguments of separately built copies. Returns the variables, the new goal and the
-map from the reverted hypotheses to their copies, or `none` when the generalized goal does not
-type-check or a term mentions a reverted hypothesis. -/
-def generalizeTerms (goal : MVarId) (terms : Array Expr) :
-    MetaM (Option (Array FVarId × MVarId × Std.HashMap FVarId FVarId)) := goal.withContext do
+/-- The index of each term of `terms` and of each first component of `aliases`, which is given
+the index of its second component, a term of `terms`. -/
+def termIndex (terms : Array Expr) (aliases : Array (Expr × Expr)) : Std.HashMap Expr Nat :=
   let index : Std.HashMap Expr Nat := terms.zipIdx.foldl (fun m (t, i) => m.insert t i) {}
+  aliases.foldl (fun m (a, r) => match index[r]? with
+    | some i => m.insert a i
+    | none => m) index
+
+/-- `generalizeTerms`, where each first component of `aliases`, definitionally equal to its
+second component, a term of `terms`, is replaced by that term's variable too, unless it mentions a
+reverted hypothesis. Also returns, for each alias, whether it was replaced. -/
+def generalizeAll (goal : MVarId) (terms : Array Expr) (aliases : Array (Expr × Expr)) :
+    MetaM (Option (Array FVarId × MVarId × Std.HashMap FVarId FVarId × Array Bool)) :=
+    goal.withContext do
+  let index := termIndex terms aliases
   let mut revert := #[]
   -- Whether a subterm mentions a term, remembered across the hypotheses.
   let mut seen := {}
@@ -944,11 +973,18 @@ def generalizeTerms (goal : MVarId) (terms : Array Expr) :
     seen := s
     if b then revert := revert.push d.fvarId
   let (reverted, g) ← goal.revert revert (preserveOrder := true)
-  let scope : Std.HashSet FVarId := reverted.foldl (·.insert ·) {}
-  -- One search over all the terms, so that a subterm they share is read once.
-  let all := mkAppN (mkConst `terms) terms
-  if (all.find? fun u => u.isFVar && scope.contains u.fvarId!).isSome then
+  let scope : Std.HashMap Expr Nat := reverted.foldl (fun m x => m.insert (.fvar x) 0) {}
+  -- One search over all the terms and aliases, so that a subterm they share is read once.
+  let (inTerms, inScope) := (mentions scope (mkAppN (mkConst `terms) terms)).run {}
+  if inTerms then
     return none
+  -- An alias that mentions a reverted local is no longer found as it was recorded, so it is
+  -- left in place, as a term distinct from its representative.
+  let replaced := (aliases.foldl (init := (#[], inScope)) fun (r, c) (a, _) =>
+    let (b, c) := (mentions scope a).run c
+    (r.push !b, c)).1
+  let index := if aliases.isEmpty then index else
+    termIndex terms ((aliases.zip replaced).filterMap fun (p, b) => if b then some p else none)
   g.withContext do
     let target ← instantiateMVars (← g.getType)
     let some motive ← withReals terms.size fun vars => do
@@ -961,7 +997,20 @@ def generalizeTerms (goal : MVarId) (terms : Array Expr) :
     let (vars, g) ← m.mvarId!.introNP terms.size
     let (hyps, g) ← g.introNP reverted.size
     let map := (reverted.zip hyps).foldl (fun m (a, b) => m.insert a b) {}
-    return some (vars, g, map)
+    return some (vars, g, map, replaced)
+
+/-- Replace every term of `terms`, found in `goal`'s target and hypotheses, by a fresh real
+variable at once: the propositional hypotheses that mention one are reverted, each occurrence of
+a term in the reverted target is replaced by its variable, and the variables and hypotheses are
+introduced again. Each distinct subterm is visited once, so a goal built with sharing is
+generalized with one visit per distinct subterm; looking a subterm up among `terms` compares it
+structurally, which can walk the arguments of separately built copies. Returns the variables, the new goal and the
+map from the reverted hypotheses to their copies, or `none` when the generalized goal does not
+type-check or a term mentions a reverted hypothesis. -/
+def generalizeTerms (goal : MVarId) (terms : Array Expr) :
+    MetaM (Option (Array FVarId × MVarId × Std.HashMap FVarId FVarId)) :=
+  return (← generalizeAll goal terms #[]).map fun (vars, g, map, _) => (vars, g, map)
+
 
 /-- Purify `goal`: replace the non-polynomial real terms of its target and hypotheses by fresh
 variables `ρᵢ`, numbered innermost first, each with its defining constraint. Each hint becomes a
@@ -990,7 +1039,7 @@ def purify (goal : MVarId) (hints : Option (Array Expr)) : TacticM (Option Resul
   if terms.isEmpty then saved.restore; return none
   -- The constraints, stated on the terms as they occur. A constraint is a fact for the guards of
   -- the terms after it.
-  let (constraints, exact) ← goal.withContext do
+  let (constraints, exact, exactAliases) ← goal.withContext do
     let mut fs ← facts
     let mut constraints := #[]
     let mut exact := #[]
@@ -1002,13 +1051,30 @@ def purify (goal : MVarId) (hints : Option (Array Expr)) : TacticM (Option Resul
         constraints := constraints.push (c, ty)
         fs ← addFact c ty fs
       exact := exact.push (k.exact && c?.isSome)
-    return (constraints, exact)
+    -- An alias keeps its own constraint, which generalization states on its representative's
+    -- variable: an alias read exactly makes that variable exact, if generalization replaces it.
+    let position := termIndex terms #[]
+    let mut exactAliases := #[]
+    for (a, r) in seen.aliases, j in [:seen.aliases.size] do
+      let k ← kind a
+      let c? ← try constraint fs a k catch _ => pure none
+      if let some c := c? then
+        let ty ← instantiateMVars (← inferType c)
+        constraints := constraints.push (c, ty)
+        fs ← addFact c ty fs
+        if k.exact then
+          if let some i := position[r]? then exactAliases := exactAliases.push (j, i)
+    return (constraints, exact, exactAliases)
   for (c, ty) in constraints do
     let (h, g) ← goal.withContext do (← goal.assert `hρ ty c).intro1P
     goal := g; tracked := tracked.push (h, false)
-  let some (vars, g, map) ← generalizeTerms goal terms | saved.restore; return none
+  let some (vars, g, map, replaced) ← generalizeAll goal terms seen.aliases
+    | saved.restore; return none
+  let exact := exactAliases.foldl (fun e (j, i) => if replaced[j]! then e.set! i true else e) exact
   tracked := tracked.map fun (h, hint) => (map.getD h h, hint)
-  let index : Std.HashMap Expr Nat := terms.zipIdx.foldl (fun m (t, i) => m.insert t i) {}
+  -- Aliases are not replaced in the display, so that no displayed term refers to its own
+  -- variable, directly or through another.
+  let index := termIndex terms #[]
   -- Each term is shown with the terms inside it replaced, by one traversal shared by all.
   let mut cache := {}
   let mut shown := #[]

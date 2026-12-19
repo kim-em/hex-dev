@@ -17,4 +17,39 @@ example : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf
 example : √2 < (1.4143 : ℝ) := by rcf
 example : (3.14 : ℝ) < Real.pi := by rcf
 
+-- One norm reached by two instance paths is one purified variable, as with one path.
+example {R : Type} [NormedRing R] (t : R) (h1 : @Norm.norm R NormedRing.toNorm t < 1)
+    (h2 : 2 < @Norm.norm R SeminormedRing.toNorm t) : False := by rcf
+example {R : Type} [NormedRing R] (t : R) (h1 : @Norm.norm R NormedRing.toNorm t < 1)
+    (h2 : 2 < @Norm.norm R NormedRing.toNorm t) : False := by rcf
+example {R : Type} [NormedRing R] (t : R) (h1 : √(@Norm.norm R NormedRing.toNorm t) < 1)
+    (h2 : 2 < √(@Norm.norm R SeminormedRing.toNorm t)) : False := by rcf
+
+/-- An opaque term that ignores its second argument. -/
+abbrev first (x _ : ℝ) : ℝ := x
+
+-- The target's term mentions a local declared after the hypothesis with the equal term.
+example (x : ℝ) (h : first x 0 < 1) (y : ℝ) : first x y < 1 := by rcf
+-- An equal term nested in the argument of another.
+example (x : ℝ) (h1 : first x (first x 0) < 1) (h2 : 2 < first x 0) : False := by rcf
+-- A representative containing its own alias is shown whole, not in terms of its own variable.
+/-- info: ρ₁ := first x (first x 0) -/
+#guard_msgs in
+set_option linter.unusedTactic false in
+example (x : ℝ) (h : first x 0 < 1) : first x (first x 0) < 1 := by
+  run_tac do
+    let saved ← Lean.saveState
+    let shown ← match ← Hex.RealTactic.Purify.purify (← Lean.Elab.Tactic.getMainGoal) none with
+      | some r => pure (r.entries.map (·.shown))
+      | none => throwError "not purified"
+    Lean.Elab.Tactic.SavedState.restore saved
+    for t in shown do Lean.logInfo t
+  rcf
+
+/-- The real number one, read as an opaque exponent. -/
+abbrev oneExp : ℝ := 1
+
+-- An alias with an exact constraint keeps it: `x ^ (1 : ℝ)` is read exactly as `x ^ 1`.
+example (x : ℝ) : x ^ oneExp = x ∨ x ^ (1 : ℝ) = x := by rcf
+
 end Hex.RealTactic.MathlibImport
