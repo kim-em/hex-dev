@@ -129,12 +129,60 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_encode_raw(lean_obj_arg out,b_lean_ob
     return r;
 }
 
+/* Decimal digits of `x < 2^32`, most significant first, written at `p`; the
+   same bytes as `raw_put`. Two digits are emitted per step from a pair table,
+   and one- and two-digit values (most exponents) take a single store. */
+static const char raw_pairs[201]=
+    "00010203040506070809101112131415161718192021222324252627282930313233343536373839"
+    "40414243444546474849505152535455565758596061626364656667686970717273747576777879"
+    "8081828384858687888990919293949596979899";
+
+static inline uint8_t *raw_put32(uint8_t *p,uint32_t x) {
+    if(x<10) {*p='0'+(uint8_t)x;return p+1;}
+    if(x<100) {memcpy(p,raw_pairs+2*x,2);return p+2;}
+    size_t n=x<1000?3:x<10000?4:x<100000?5:x<1000000?6:x<10000000?7:
+        x<100000000?8:x<1000000000?9:10;
+    uint8_t *q=p+n;
+    while(x>=100) {q-=2;memcpy(q,raw_pairs+2*(x%100),2);x/=100;}
+    if(x>=10) memcpy(q-2,raw_pairs+2*x,2); else q[-1]='0'+(uint8_t)x;
+    return p+n;
+}
+
+/* Little-endian read of a constant `width` of 1, 2 or 4 bytes. */
+static inline uint32_t raw_load(const uint8_t *data,size_t width) {
+    if(width==1) return data[0];
+    if(width==2) return (uint32_t)data[0]|(uint32_t)data[1]<<8;
+    return (uint32_t)data[0]|(uint32_t)data[1]<<8|(uint32_t)data[2]<<16|(uint32_t)data[3]<<24;
+}
+
+/* The terms of `encode_packed` at `p` for exponent width `ew` and coefficient
+   width `cw`; each call site passes constants, so every read is one load. */
+static inline __attribute__((always_inline)) uint8_t *raw_terms(uint8_t *p,size_t n,size_t arity,
+        const uint8_t *ids,const uint8_t *packed,const uint8_t *values,size_t ew,size_t cw) {
+    for(size_t i=0;i<n;++i) {
+        if(i) *p++=',';
+        *p++='[';*p++='[';
+        const uint8_t *row=packed+(size_t)raw_load(ids+4*i,4)*arity*ew;
+        for(size_t j=0;j<arity;++j) {
+            if(j) *p++=',';
+            p=raw_put32(p,raw_load(row+j*ew,ew));
+        }
+        *p++=']';*p++=',';
+        p=raw_put32(p,raw_load(values+i*cw,cw));
+        *p++=']';
+    }
+    return p;
+}
+
+#define RAW_TERMS(EW,CW) raw_terms(p,n,arity,ids,packed,values,EW,CW)
+
 /* Implements Native.Raw.encodePacked (NativeRaw.lean): `out` (owned) followed
    by the interchange encoding of the terms Native.Raw.decode reads from the
    borrowed table, support and coefficients, or `none` exactly when decode
    returns `none`. The digits are written straight from the packed buffers;
    every exponent of a Width encoding has at most 10 digits and every
-   coefficient at most 20, so one bound sizes the result. */
+   coefficient at most 20, so one bound sizes the result. The loop is
+   specialized to each pair of exponent and coefficient widths. */
 LEAN_EXPORT lean_obj_res lean_hex_groebner_encode_packed(lean_obj_arg out,uint64_t field,
         b_lean_obj_arg table,b_lean_obj_arg support,b_lean_obj_arg coefficients) {
     lean_object *arity_arg=lean_ctor_get(table,0),*exponents=lean_ctor_get(table,1);
@@ -158,17 +206,16 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_encode_packed(lean_obj_arg out,uint64
     lean_dec(out);
     uint8_t *p=lean_sarray_cptr(r)+used;
     *p++='[';
-    for(size_t i=0;i<n;++i) {
-        if(i) *p++=',';
-        *p++='[';*p++='[';
-        const uint8_t *row=packed+(size_t)raw_read(ids+4*i,4)*arity*ew;
-        for(size_t j=0;j<arity;++j) {
-            if(j) *p++=',';
-            p=raw_put(p,raw_read(row+j*ew,ew));
-        }
-        *p++=']';*p++=',';
-        p=raw_put(p,raw_read(values+i*cw,cw));
-        *p++=']';
+    switch(3*(ew==1?0:ew==2?1:2)+(cw==1?0:cw==2?1:2)) {
+    case 0: p=RAW_TERMS(1,1);break;
+    case 1: p=RAW_TERMS(1,2);break;
+    case 2: p=RAW_TERMS(1,4);break;
+    case 3: p=RAW_TERMS(2,1);break;
+    case 4: p=RAW_TERMS(2,2);break;
+    case 5: p=RAW_TERMS(2,4);break;
+    case 6: p=RAW_TERMS(4,1);break;
+    case 7: p=RAW_TERMS(4,2);break;
+    default: p=RAW_TERMS(4,4);break;
     }
     *p++=']';
     lean_to_sarray(r)->m_size=(size_t)(p-lean_sarray_cptr(r));
