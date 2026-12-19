@@ -231,6 +231,17 @@ example (K t1 t2 t3 t4 t5 x : ℝ) (hK₁ : 1 < K) (hKφ : K < t2) (hA₁ : t3 �
     (hA₂ : t5 ≤ K * t4) (hKφ' : 0 < t2 - K) (ht3 : 0 ≤ t3) (ht4 : 0 ≤ t4) (ht5 : 0 ≤ t5) :
     0 < K - t1 ∨ x ^ 4 + 1 > 0 := by rcf (method := .psatz)
 
+-- With smaller work bounds the search without splits spends `work` and hands over, and the
+-- search with splits spends `splitWork`, whose value the error names.
+/--
+error: psatz: work units exceeded: limit 2000; no Positivstellensatz certificate
+Other methods may still apply: `rcf` tries them in turn.
+-/
+#guard_msgs in
+example (K t1 t2 t3 t4 t5 x : ℝ) (hK₁ : 1 < K) (hKφ : K < t2) (hA₁ : t3 ≤ K * t4)
+    (hA₂ : t5 ≤ K * t4) (hKφ' : 0 < t2 - K) (ht3 : 0 ≤ t3) (ht4 : 0 ≤ t4) (ht5 : 0 ≤ t5) :
+    0 < K - t1 ∨ x ^ 4 + 1 > 0 := by run_tac psatzWith { work := 1000, splitWork := 2000 }
+
 -- Under a smaller `maxHeartbeats` the same search stops at the heartbeat limit before its work
 -- units run out, and the error is Lean's. (At 4000 the work units run out first; at 1000 the
 -- limit is reached before the search starts.)

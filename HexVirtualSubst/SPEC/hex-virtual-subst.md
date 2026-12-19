@@ -564,8 +564,9 @@ of `Psatz.Options`, with these defaults:
   `maxHeartbeats 0`, and at 1.2 to 3.8 s without them and 0.17 to 0.9 s with
   them under dispatch's allowance, and they lost no proof.
 
-The guard reported is that of the first branch without a certificate in the
-last search run: the guard that cut its last rung or square family short;
+The guard reported is the work bound if the last search run spent all its
+units, and otherwise that of the first branch without a certificate in it: the
+guard that cut its last rung or square family short;
 else the split count, if it had run out on a non-strict linear conjunct; else
 the ladder, by its last rung (`ladder = []` for an empty one). A family that does not apply (fewer than two or three
 variables) is not a guard. The `≠` split rule (at most three such conjuncts)
