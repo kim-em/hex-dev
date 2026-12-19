@@ -381,6 +381,56 @@ def imageCoprime {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
             else none
           else none
 
+/-- `imageCoprime` in a monad, running `tick` before the extended Euclidean
+algorithm of the two images and within it (`DensePoly.xgcdM`), and in the two
+products of the Bézout check (`DensePoly.mulM`). -/
+def imageCoprimeM {m : Type → Type} [Monad m] (tick : m Unit)
+    {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
+    [IsMonomialOrder cmp] (i : Fin (n + 1)) (f h : MvPoly (n + 1) Int cmp) :
+    m (Option Bool) :=
+  match coprimePrime with
+  | none => pure none
+  | some P =>
+      letI : ZMod64.Bounds P.m := P.bounds
+      letI : ZMod64.PrimeModulus P.m := ZMod64.primeModulusOfPrime P.prime
+      match samplePoints 8 n (Rand.ofSeed 0) with
+      | .error _ => pure none
+      | .ok (points, _) =>
+          let fImage := imageAt P (intCoeffHom P) points i Mono.lex f
+          if decide (fImage ≠ 0) &&
+              decide (fImage.degree? = (toUnivariate i Mono.lex f).degree?) then do
+            let hImage := imageAt P (intCoeffHom P) points i Mono.lex h
+            tick
+            let xg ← DensePoly.xgcdM tick fImage hImage
+            let scalar := xg.gcd.coeff 0
+            let alpha := DensePoly.scaleImpl scalar⁻¹ xg.left
+            let beta := DensePoly.scaleImpl scalar⁻¹ xg.right
+            let af ← DensePoly.mulM tick alpha fImage
+            let bh ← DensePoly.mulM tick beta hImage
+            if af + bh == 1 then pure (some true)
+            else if 1 < xg.gcd.size then pure (some false)
+            else pure none
+          else pure none
+
+/-- With the trivial tick in `Id`, `imageCoprimeM` is `imageCoprime`. -/
+theorem imageCoprimeM_id {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
+    [IsMonomialOrder cmp] (i : Fin (n + 1)) (f h : MvPoly (n + 1) Int cmp) :
+    Id.run (imageCoprimeM (pure ()) i f h) = imageCoprime i f h := by
+  unfold imageCoprimeM imageCoprime
+  split
+  · rfl
+  · rename_i P _
+    letI : ZMod64.Bounds P.m := P.bounds
+    letI : ZMod64.PrimeModulus P.m := ZMod64.primeModulusOfPrime P.prime
+    split
+    · rfl
+    · dsimp only
+      split
+      · simp only [Id.run_bind]
+        rw [← DensePoly.xgcdM_id, ← DensePoly.mulM_id, ← DensePoly.mulM_id]
+        rfl
+      · rfl
+
 /-- A primitive `f` whose image keeps its degree and is coprime to the image of
 `h` is coprime to `h`. -/
 theorem gcd_eq_one_of_imageCoprime {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
@@ -791,12 +841,12 @@ def intGcdCofCommonM {m : Type → Type v} [Monad m] (tick : m PUnit) [IsMonomia
     | some cert => pure (cert.gcd, cert.cofL, cert.cofR)
     | none => return divided (← intGcdCertM tick f h).gcd
 
-/-- Ticked twin of `sqfGcdCof`. -/
-def sqfGcdCofM {m : Type → Type v} [Monad m] (tick : m PUnit)
+/-- Ticked twin of `sqfGcdCof`, deciding coprimality by `imageCoprimeM`. -/
+def sqfGcdCofM {m : Type → Type} [Monad m] (tick : m PUnit)
     {k : Nat} {cmp : Mono (k + 1) → Mono (k + 1) → Ordering}
     [IsMonomialOrder cmp] (i : Fin (k + 1)) (f h : MvPoly (k + 1) Int cmp) :
-    m (MvPoly (k + 1) Int cmp × MvPoly (k + 1) Int cmp × MvPoly (k + 1) Int cmp) :=
-  match imageCoprime i f h with
+    m (MvPoly (k + 1) Int cmp × MvPoly (k + 1) Int cmp × MvPoly (k + 1) Int cmp) := do
+  match ← imageCoprimeM tick i f h with
   | some true => pure (1, f, h)
   | some false => intGcdCofCommonM tick f h
   | none => intGcdCofM tick f h
@@ -842,14 +892,14 @@ def intYunLoopM {m : Type → Type v} [Monad m] (tick : m PUnit) [IsMonomialOrde
         intYunLoopM tick i fuel (k + 1) nextB nextD acc
 
 /-- Ticked twin of `SqfOpsAt`. -/
-structure SqfOpsAtM (m : Type → Type v) (n : Nat) where
+structure SqfOpsAtM (m : Type → Type) (n : Nat) where
   /-- Computes the squarefree decomposition of a polynomial at this arity under any monomial
   order. -/
   decomp : (cmp : Mono n → Mono n → Ordering) →
     [IsMonomialOrder cmp] → MvPoly n Int cmp → m (SqfDecomp n Int cmp)
 
 /-- Ticked twin of `intSqfStep`. -/
-def intSqfStepM {m : Type → Type v} [Monad m] (tick : m PUnit) {k : Nat}
+def intSqfStepM {m : Type → Type} [Monad m] (tick : m PUnit) {k : Nat}
     (lower : SqfOpsAtM m k) : SqfOpsAtM m (k + 1) where
   decomp := fun cmp _ p =>
     let split := sqfPrimitiveSplit p
@@ -882,7 +932,7 @@ def intSqfStepM {m : Type → Type v} [Monad m] (tick : m PUnit) {k : Nat}
           pure ⟨scalar * coefficientDecomp.content * mainScalar, factors⟩
 
 /-- Ticked twin of `intSqfOps`. -/
-def intSqfOpsM {m : Type → Type v} [Monad m] (tick : m PUnit) : (k : Nat) → SqfOpsAtM m k
+def intSqfOpsM {m : Type → Type} [Monad m] (tick : m PUnit) : (k : Nat) → SqfOpsAtM m k
   | 0 => { decomp := fun _ _ p => pure (sqfBase.decomp _ p) }
   | k + 1 => intSqfStepM tick (intSqfOpsM tick k)
 
@@ -891,7 +941,7 @@ result squarefree or its parts pairwise coprime. Its caller, `MvFactor.factorSte
 reaches users through `checkDecomp`, which replays only the product and the canonical form;
 that suffices there because the factorization is checked again as a product. A caller that needs the `sqfDecomp_*` guarantees without such a
 replay must use the proved `intSqfDecomp`. -/
-def intSqfDecompM {m : Type → Type v} [Monad m] (tick : m PUnit) [IsMonomialOrder cmp]
+def intSqfDecompM {m : Type → Type} [Monad m] (tick : m PUnit) [IsMonomialOrder cmp]
     (p : MvPoly n Int cmp) : m (SqfDecomp n Int cmp) :=
   (intSqfOpsM tick n).decomp cmp p
 
