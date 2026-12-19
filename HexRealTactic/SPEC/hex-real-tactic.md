@@ -83,21 +83,21 @@ heartbeat limit (§ Dispatch).
 
 After the options and hints are elaborated, and before anything else, also
 when a method is pinned, a goal over `ℚ` is replaced by the same sentence
-over `ℝ`. The goal is first read with every `let` and local definition
-unfolded; the detection, the reading and the checks below all see that term.
-A goal is over `ℚ` when it has a binder of type `ℚ` or a comparison `=`, `≠`,
-`<`, `≤`, `>`, `≥` of rationals; the detection stops at the first one. Types
-are compared with `ℚ` up to reducible unfolding, without assigning
-metavariables, so an `abbrev` of `ℚ` counts, and so does `let K := ℚ`. A goal that is not over
-`ℚ` is left as it is, also when it mentions rationals in other ways, such as
-a cast `(q : ℝ)`.
+over `ℝ`. A goal is over `ℚ` when its target has a binder of type `ℚ` or a comparison `=`, `≠`,
+`<`, `≤`, `>`, `≥` of rationals; the detection visits each distinct
+subterm of the target once, unfolds nothing, and stops at the first one. Types are compared with
+`ℚ` up to reducible unfolding, without assigning metavariables, so an `abbrev` of `ℚ` counts and
+a binder whose type is a `let`-bound alias of `ℚ` does not. A goal that is not over `ℚ` is left
+as it is, also when it mentions rationals in other ways, such as a cast `(q : ℝ)`, the type of a
+`let`, or the value of a local definition. A goal over `ℚ` whose
+target contains a `let`, or whose reverted locals include a local definition, declines with
+``rcf: let-bound terms in ℚ goals are not supported; use `intro` or `simp only []` first``.
 
 Every variable of type `ℚ` of the local context is reverted into the goal,
 with every hypothesis that mentions it, so the goal becomes a sentence with
 the hypotheses as antecedents. A hypothesis about a rational variable is
 never dropped: when it is not linear, the goal declines. A hint `[h]` that
-is a proof among the reverted hypotheses is already an antecedent of the goal
-and is dropped; any other hint on a goal over `ℚ`, a rational variable `[x]`
+is a proof among the reverted hypotheses is accepted and dropped; any other hint on a goal over `ℚ`, a rational variable `[x]`
 included, declines with `rcf: hints are not used on goals over ℚ; hypotheses
 about rational variables are already part of the goal`. The hints are checked
 before the goal is read.
@@ -114,11 +114,12 @@ exact rational value: numerals, decimals such as `0.5`, and the operations
 above, with `q / 0 = 0` and `0⁻¹ = 0` as in `ℚ`; any other term of type `ℚ`
 that mentions no rational variable, such as `((3 : ℕ) : ℚ)` or `((7 / 2 : ℕ) : ℚ)`, is evaluated by
 the `norm_num` core evaluator (`Mathlib.Meta.NormNum.derive`), without simp
-lemmas, and declines when it gives no rational value: `max 1 2`, or a cast
+lemmas, after every literal exponent of `^` and of a decimal in it passes the guard below, and
+declines when it gives no rational value: `max 1 2`, or a cast
 `(n : ℚ)` of a natural number variable. A power of a constant and the
 exponent of a decimal are evaluated only when the exponent passes Lean's
 `exponentiation.threshold` (`checkExponent`, 256 by default), the guard that
-`norm_num` applies to each power; `(2 : ℚ) ^ 1000000000` declines. Nested
+`norm_num` applies to each power; `(2 : ℚ) ^ 1000000000` and `|(1e300 : ℚ)|` decline. Nested
 powers such as `((2 : ℚ) ^ 200) ^ 200` pass the guard at each level and can
 still build very large constants: a known limit, as for closed real
 coefficients (#12032). Each comparison is read as

@@ -17,10 +17,10 @@ public meta import Lean.Elab.Tactic
 
 `transfer?` reads a goal over `ℚ` as a linear `Formula`, and replaces it by the same sentence
 over `ℝ`. `Formula.transfer` proves that the two are equivalent, so the methods over `ℝ` decide
-the goal. The goal is read with its `let`s and local definitions unfolded. Rational constants are
-read exactly: a term without rational variables built from numerals by `+`, `-`, `*`, `/`, `⁻¹`
+the goal. Rational constants are read exactly: a term without rational variables built from numerals by `+`, `-`, `*`, `/`, `⁻¹`
 and `^` is its rational value, with `q / 0 = 0` and `0⁻¹ = 0` as in `ℚ` and `ℝ`, and any other
-term without rational variables is evaluated by `norm_num`. A comparison over `ℚ` is linear when
+term without rational variables is evaluated by `norm_num`, after each literal exponent of `^` and
+of a decimal in it passes `checkExponent`. A comparison over `ℚ` is linear when
 each product has a factor whose form is constant, each divisor and inverted term mentions no
 rational variable, and each power of a term with a variable has exponent `0` or `1`. A power of
 a constant is evaluated only when its exponent passes `checkExponent`.
@@ -28,7 +28,8 @@ a constant is evaluated only when its exponent passes `checkExponent`.
 Every rational variable of the local context is reverted into the goal, with the hypotheses that
 mention it, so the sentence is closed and no hypothesis about a rational is dropped. Anything
 else over `ℚ` declines: a nonlinear term, a quantifier over another type in the reverted goal,
-or a comparison over another type.
+or a comparison over another type. A goal over `ℚ` with a `let` in its target, or whose
+reverted locals include a local definition, declines.
 -/
 
 public meta section
@@ -84,12 +85,21 @@ def isRat (ty : Expr) : MetaM Bool := do
   if ty.hasLooseBVars || ty.hasMVar then return false
   withNewMCtxDepth <| withReducible <| isDefEq ty (mkConst ``Rat)
 
-/-- `e` with every `let` and every local definition unfolded. -/
-def zeta (e : Expr) : MetaM Expr := do
-  let e ← zetaReduce (← instantiateMVars e)
-  Meta.transform e (pre := fun e => return match e with
-    | .letE _ _ v b _ => .visit (b.instantiate1 v)
-    | _ => .continue)
+/-- Every literal exponent of `^` and of a decimal in `e` passes `checkExponent`. Each distinct
+subterm is visited once. -/
+partial def exponentsOk (e : Expr) : StateRefT (Std.HashSet Expr) MetaM Bool := do
+  if (← get).contains e then return true
+  modify (·.insert e)
+  let k? := if e.isAppOfArity ``HPow.hPow 6 then natLit? (e.getArg! 5)
+    else if e.isAppOfArity ``OfScientific.ofScientific 5 then natLit? (e.getArg! 4) else none
+  if let some k := k? then
+    unless ← checkExponent k (warning := false) do return false
+  match e with
+  | .app f a => return (← exponentsOk f) && (← exponentsOk a)
+  | .forallE _ t b _ | .lam _ t b _ => return (← exponentsOk t) && (← exponentsOk b)
+  | .letE _ t v b _ => return (← exponentsOk t) && (← exponentsOk v) && (← exponentsOk b)
+  | .mdata _ b | .proj _ _ b => exponentsOk b
+  | _ => return true
 
 /-- The value of a closed term of type `ℚ`, by `norm_num`. -/
 def evalRat? (e : Expr) : MetaM (Option ℚ) := do
@@ -154,6 +164,7 @@ partial def term (vars : Array Var) (e : Expr) : MetaM (Form × Expr) := do
   | some ``One.one, 2 => return (.const n 1, ← mkNumeral real 1)
   | _, _ =>
     if hasVar e then decline e
+    unless ← (exponentsOk e).run' {} do decline e
     let some q ← evalRat? e | decline e
     return (.const n q, ← ratExpr q real)
 
@@ -294,11 +305,15 @@ partial def overRat (e : Expr) : StateRefT (Std.HashSet Expr) MetaM Bool := do
     if comparison e && (← isRat (e.getArg! 0)) then return true
     if ← overRat f then return true
     overRat a
+  | .letE _ ty v b _ =>
+    if ← overRat ty then return true
+    if ← overRat v then return true
+    overRat b
   | .mdata _ b | .proj _ _ b => overRat b
   | _ => return false
 
-/-- Check the hints of a goal over `ℚ`: a hint that is a proof among `reverted` is an antecedent
-of the goal and is dropped; any other hint declines. -/
+/-- Check the hints of a goal over `ℚ`: a hint that is a proof among `reverted` is accepted and
+dropped; any other hint declines. -/
 def checkHints (hints : Option (Array Expr)) (reverted : Array Expr) : MetaM Unit := do
   let some hs := hints | return
   for h in hs do
@@ -313,17 +328,21 @@ whose hints are reverted hypotheses (`checkHints`). Declines a goal over `ℚ` o
 fragment. -/
 def transfer? (hints : Option (Array Expr)) : TacticM (Option (Array Expr)) := withMainContext do
   let g ← getMainGoal
-  let target ← zeta (← g.getType)
+  let target ← instantiateMVars (← g.getType)
   unless ← (overRat target).run' {} do return hints
   let mut vars := #[]
   for d in ← getLCtx do
     if !d.isImplementationDetail && (← isRat d.type) then
       vars := vars.push (mkFVar d.fvarId)
-  checkHints hints (← collectForwardDeps vars (preserveOrder := true))
+  let reverted ← collectForwardDeps vars (preserveOrder := true)
+  let isLet (x : Expr) : TacticM Bool := x.fvarId!.isLetVar (allowNondep := true)
+  if (target.find? (·.isLet)).isSome || (← (vars ++ reverted).anyM isLet) then
+    throwError "rcf: let-bound terms in ℚ goals are not supported; use `intro` or `simp only []` \
+      first"
+  checkHints hints reverted
   let (_, g) ← g.revert (vars.map (·.fvarId!)) (preserveOrder := true)
   g.withContext do
-    let original ← instantiateMVars (← g.getType)
-    let target ← zeta original
+    let target ← instantiateMVars (← g.getType)
     let nilQ := mkApp (mkConst ``List.nil [0]) (mkConst ``Rat)
     let nilR := mkApp (mkConst ``List.nil [0]) (mkConst ``Real)
     let r ← prop #[] nilQ nilR target
@@ -332,7 +351,7 @@ def transfer? (hints : Option (Array Expr)) : TacticM (Option (Array Expr)) := w
         let transfer ← mkAppOptM ``Formula.transfer_nil #[mkConst ``Real, none, none, none, r.φ]
         let proof ← mkAppM ``Iff.mpr #[r.q, ← mkAppM ``Iff.mpr #[transfer,
           ← mkAppM ``Iff.mp #[r.r, goal]]]
-        unless ← isDefEq (← inferType proof) original do decline target
+        unless ← isDefEq (← inferType proof) target do decline target
         pure proof
       catch ex =>
         if ex.isInterrupt || ex.isRuntime then throw ex
