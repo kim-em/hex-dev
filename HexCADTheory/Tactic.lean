@@ -160,11 +160,15 @@ def certificate {n : Nat} (cfg : Config) (φ : Prenex n) (ψ : QF n) (truth : Bo
     throwError "cad: {verdict}"
   -- Projection allocates `degIn k p + 1` dense coefficients in one step, which no heartbeat
   -- check interrupts.
-  let limit := Hex.Reflect.denseLimit (← readThe Core.Context).maxHeartbeats
+  let limit ← Hex.RealFormula.Reify.denseLimit
   let remedy := Hex.Reflect.denseRemedy
   if let some e := (Hex.Coverings.denseDecline? limit remedy φ.toView.matrix).orElse fun _ =>
       Hex.Coverings.denseDecline? limit remedy ψ then
     throwError "cad: {e}"
+  if let some left ← Hex.RealFormula.Reify.heartbeatsLeft then
+    if ((Hex.Coverings.denseDecline? left "" φ.toView.matrix).orElse fun _ =>
+        Hex.Coverings.denseDecline? left "" ψ).isSome then
+      Core.throwMaxHeartbeat `cad `maxHeartbeats (← readThe Core.Context).maxHeartbeats
   -- The `EIO` entry points: at `MetaM` the solver would be specialized into this module,
   -- which is not precompiled, and run in the interpreter.
   let tick ← Reify.tickEIO "cad"

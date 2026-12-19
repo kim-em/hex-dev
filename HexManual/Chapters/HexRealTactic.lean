@@ -581,10 +581,12 @@ tag := "hex-real-tactic-hard-goals"
 
 On a hard goal, a method usually runs until it reaches `maxHeartbeats`. Its
 line in the error reads `stopped at maxHeartbeats N, in <stage>`, and `rcf`
-goes on to the next method. In automatic dispatch each attempt gets a fresh
-budget, so a goal that defeats every method can take one budget per method
-before `rcf` reports. A single compiled operation between two checks of the
-budget, such as one root isolation, can run past the limit.
+goes on to the next method with what is left. The attempts share the
+declaration's budget, the cheaper methods first, and `rcf` keeps a fiftieth
+of it for its report; a method reached once the budget is spent reads
+`not tried: this call's maxHeartbeats was spent before it`. A single compiled
+operation between two checks of the budget, such as one root isolation, can
+run past the limit.
 
 To spend more time on a goal:
 
@@ -600,7 +602,7 @@ To spend more time on a goal:
 * * Setting
   * Effect
 * * `maxHeartbeats N`, `N > 0`
-  * every attempt gets `N`.
+  * the attempts share `N`, less a fiftieth kept for the report.
 * * `maxHeartbeats 0`
   * the last applicable method runs without a limit, and every other attempt
     gets the default 200000. When no method applies to the goal as stated,
@@ -611,9 +613,9 @@ To spend more time on a goal:
 
 Two steps keep the default 200000 under `maxHeartbeats 0`, even when pinned
 or last: the attempt to split a closed comparison at a rational, and the
-first run of virtual substitution with the hypotheses of the context. Its
-second run, without hypotheses, gets the attempt's own budget, which is
-unlimited only when it is the last attempt.
+second run of virtual substitution, without the hypotheses of the context.
+Its first run, with them, gets the attempt's own budget, which is unlimited
+only when it is the last attempt or pinned.
 
 More time does not always help. Some steps of a method cannot be interrupted,
 and the method declines them in advance (see
@@ -817,8 +819,9 @@ The automatic shape checks are:
   power.
 
 Other terms outside the language, such as `|x|` or `p / q`, reach the method
-and are refused by its reader, with a message naming the term. Each attempt
-runs with a fresh heartbeat budget. If it fails, its partial work is
+and are refused by its reader, with a message naming the term. The attempts
+share the declaration's `maxHeartbeats`, which bounds the whole `rcf` call:
+each runs with what the earlier ones left. If one fails, its partial work is
 discarded and the next method runs on the original goal. The order follows
 the measured cost of each method on goals it proves
 ([SPEC](https://github.com/kim-em/hex-dev/blob/main/HexRealTactic/SPEC/hex-real-tactic.md#dispatch-order)).

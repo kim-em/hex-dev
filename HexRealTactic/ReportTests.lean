@@ -41,21 +41,21 @@ example (p t1 t2 : ℝ) (hp : p < -1) (h : t1 < t2) : (-p) * t1 < (1 - p) * t2 :
 Which stage each method was in when it stopped depends on where it last polled, so the tests
 check the header and the advice. -/
 
-/-- error: rcf: no method proved the goal; 3 attempts ran out of heartbeats. -/
+/-- error: rcf: no method proved the goal; 1 attempt ran out of heartbeats. -/
 #guard_msgs (substring := true) in
 set_option maxHeartbeats 200 in
 example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by rcf
 
 /--
-Try: each method has its own budget of maxHeartbeats. To give one method more, write `set_option maxHeartbeats 2000 in` before the declaration and call `rcf (method := .cad)`.
+Try: the methods share the declaration's maxHeartbeats, the cheaper ones first. To give them more, write `set_option maxHeartbeats 2000 in` before the declaration; `rcf (method := .psatz)` then runs the method that stopped last alone.
 -/
 #guard_msgs (substring := true) in
 set_option maxHeartbeats 200 in
 example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by rcf
 
--- The suggested budget, for the suggested method.
+-- At the suggested budget, `rcf` proves the goal.
 set_option maxHeartbeats 2000 in
-example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by rcf (method := .cad)
+example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by rcf
 
 /-! ## A fixed limit -/
 
@@ -179,7 +179,7 @@ error: rcf: no method proved the goal; 3 attempts ran out of heartbeats.
   nra            stopped at maxHeartbeats 1
   cad            stopped at maxHeartbeats 1
   univariate     not applicable: it needs exactly one quantified real variable, and the goal has 2
-Try: each method has its own budget of maxHeartbeats. To give one method more, write `set_option maxHeartbeats 2000000 in` before the declaration and call `rcf (method := .cad)`.
+Try: the methods share the declaration's maxHeartbeats, the cheaper ones first. To give them more, write `set_option maxHeartbeats 2000000 in` before the declaration; `rcf (method := .cad)` then runs the method that stopped last alone.
 -/
 #guard_msgs in
 example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by

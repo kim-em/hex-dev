@@ -23,6 +23,22 @@ reference, as the `MetaM` tick did, without `CoreM.run`'s setup. -/
 def tickEIO (name : String) : CoreM (EIO Exception Unit) :=
   fun ctx s => pure (Core.checkSystem name ctx s)
 
+/-- `Hex.Reflect.denseLimit` of the `maxHeartbeats` option, the limit set for the declaration or
+the tactic. A front end that runs a method on part of its budget lowers the limit in
+`Core.Context` and keeps the option, so the guard and its message state the limit that was set
+(`heartbeatsLeft` covers what is left of it). -/
+def denseLimit : CoreM Nat := do
+  return Hex.Reflect.denseLimit (maxHeartbeats.get (← getOptions) * 1000)
+
+/-- What is left of the current heartbeat limit, in Core's units, or `none` when it is
+unlimited. An input within `denseLimit` that needs more dense coefficients than this would take
+the stage past its limit in the one step that allocates them, so a method stops there at the
+heartbeat limit, as a heartbeat check would. -/
+def heartbeatsLeft : CoreM (Option Nat) := do
+  let ctx ← read
+  if ctx.maxHeartbeats == 0 then return none
+  return some (ctx.maxHeartbeats - ((← IO.getNumHeartbeats) - ctx.initHeartbeats))
+
 /-- Source identities distinguish binders even when their user names coincide. -/
 structure Binder where
   id : Nat

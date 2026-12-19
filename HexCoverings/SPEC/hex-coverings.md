@@ -579,7 +579,14 @@ default's 2·10⁸, not unlimited, so the guard still declines. A goal past it
 fails with `dense coefficients (uninterruptible-evaluation guard) exceeded:
 limit L, requested R; ` followed by `Hex.Reflect.denseRemedy`, which says how
 to raise the limit (a larger `maxHeartbeats`, above the default 200000 when it
-is `0`), and the `rcf` front end goes on to its next method.
+is `0`), and the `rcf` front end goes on to its next method. The tactics read
+the limit from the `maxHeartbeats` option (`Hex.RealFormula.Reify.denseLimit`),
+the limit that was set: the `rcf` front end runs each method on what is left
+of the call's budget, which it lowers in `Core.Context` while it keeps the
+option, so the guard and its message do not shrink with that share. An input
+within the limit that needs more dense coefficients than its attempt has left
+(`Hex.RealFormula.Reify.heartbeatsLeft`) stops at the heartbeat limit before the
+allocation, as a heartbeat check there would.
 
 A fourth guard, *projection coefficients* (`projectionName`), bounds the
 same allocation for projection outputs, which the input guard cannot: a
@@ -594,7 +601,7 @@ raw projection is factored, viewed densely or lifted over,
 with the limit: in the search with `Budget.projectionSize` (in `cover`,
 returning `unknown`), in `cad` with `Options.projectionSize`
 (`Projection.buildFromM`, which throws, under every operator). The tactics
-set both to `Hex.Reflect.denseLimit` of the current `maxHeartbeats`, the
+set both to `Hex.Reflect.denseLimit` of the `maxHeartbeats` option, the
 input guard's limit; the default `projectionLimit` is its value at the
 default `maxHeartbeats`. With the input guard of the tactics in front, the
 dense arrays that the search and the decomposition size by a member of a

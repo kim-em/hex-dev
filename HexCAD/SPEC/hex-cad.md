@@ -93,7 +93,7 @@ All of this is untrusted producer code. One guard bounds a run's sizes:
 before a level's raw projection is factored, `Projection.buildFromM`
 declines it under every operator when a member's dense coefficients exceed
 `Options.projectionSize` (`projectionName`; the `cad` tactic sets it to
-`Hex.Reflect.denseLimit` of the current `maxHeartbeats`, see
+`Hex.Reflect.denseLimit` of the `maxHeartbeats` option, see
 [hex-coverings](../../HexCoverings/SPEC/hex-coverings.md#search-termination-and-fall-through)),
 and certificate export (`Cert.proveM`, `Cert.certify`) makes the same check
 with the same limit on the projection members it recomputes before it
