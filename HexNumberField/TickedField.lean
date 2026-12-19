@@ -17,10 +17,12 @@ returns its result together with a proof that it is the pure `foo`, so it holds 
 The public `fooM` forgets the proof, and `fooM_id` states that at `Id` with the trivial tick
 it is `foo`. A tactic passes `Core.checkSystem` as `tick`.
 
-The long step of canonical multiplication and addition is the square-free core of the
-eliminant, whose rational gcd ticks at every Euclidean step (`ZPoly.squareFreeCoreTicked`).
-The eliminant itself, root isolation, factorization and the fixed-field conversion
-`PolyQuot.toAlgebraicNumber?` each run as one pure step between ticks.
+Canonical multiplication and addition tick at every Euclidean step of the rational gcd in the
+square-free core of the eliminant (`ZPoly.squareFreeCoreTicked`). Each of the following runs
+as one step between ticks: the eliminant, the exact quotient that finishes the square-free
+core, root isolation with factorization, one fixed-field conversion
+`PolyQuot.toAlgebraicNumber?`, one trace-pairing solve, one composition or division in a
+fixed field, and one Horner embedding of a coordinate.
 -/
 
 namespace Hex
@@ -51,10 +53,50 @@ variable {m : Type → Type} [Monad m]
     let r ← kt a
     pure ⟨r.1, by rw [r.2]; simp [← h]⟩
 
-/-- `x` as one step after `tick`. -/
-@[expose] def stepTicked {α : Type} (tick : m Unit) (x : α) : m {r // r = x} := do
+/-- `x ()` as one step after `tick`. -/
+@[expose] def stepTicked {α : Type} (tick : m Unit) (x : Unit → α) : m {r // r = x ()} := do
   tick
-  pure ⟨x, rfl⟩
+  pure ⟨x (), rfl⟩
+
+/-- `(List.range' s n).foldlM f init` in `Option`, running `tick` before each step and each
+step `f b k` as `step b k`. -/
+@[expose] def rangeFoldTicked {β : Type} (tick : m Unit) (f : β → Nat → Option β)
+    (step : (b : β) → (k : Nat) → m {r // r = f b k}) :
+    (s n : Nat) → (init : β) → m {r // r = (List.range' s n).foldlM f init}
+  | _, 0, b => pure ⟨some b, rfl⟩
+  | s, n + 1, b => do
+      tick
+      match ← step b s with
+      | ⟨none, h⟩ => pure ⟨none, by simp [List.range'_succ, ← h]⟩
+      | ⟨some b', h⟩ =>
+        let rest ← rangeFoldTicked tick f step (s + 1) n b'
+        pure ⟨rest.1, by rw [rest.2]; simp [List.range'_succ, ← h]⟩
+
+/-- `l.all f`, running `tick` before each test and stopping at the first failure. -/
+@[expose] def allTicked {α : Type} (tick : m Unit) (f : α → Bool) :
+    (l : List α) → m {r // r = l.all f}
+  | [] => pure ⟨true, rfl⟩
+  | a :: l => do
+      tick
+      if h : f a then do
+        let r ← allTicked tick f l
+        pure ⟨r.1, by simp [h, r.2]⟩
+      else pure ⟨false, by simp [h]⟩
+
+/-- `acc ++ (l.map f).toArray`, running `tick` before each application of `f`. -/
+@[expose] def mapOntoTicked {α β : Type} (tick : m Unit) (f : α → β) :
+    (acc : Array β) → (l : List α) → m {r // r = acc ++ (l.map f).toArray}
+  | acc, [] => pure ⟨acc, by simp⟩
+  | acc, a :: l => do
+      tick
+      let r ← mapOntoTicked tick f (acc.push (f a)) l
+      pure ⟨r.1, by rw [r.2]; simp⟩
+
+/-- `as.map f`, running `tick` before each application of `f`. -/
+@[expose] def arrayMapPureTicked {α β : Type} (tick : m Unit) (f : α → β) (as : Array α) :
+    m {r // r = as.map f} := do
+  let r ← mapOntoTicked tick f #[] as.toList
+  pure ⟨r.1, by rw [r.2, Array.empty_append, ← Array.toList_map]⟩
 
 /-- `l.mapM f` in `Option`, running `tick` before each step and each step `f a` as `step a`. -/
 @[expose] def listMapTicked {α β : Type} (tick : m Unit) (f : α → Option β)
@@ -207,69 +249,85 @@ def powersTicked (tick : m Unit) (gamma : AlgebraicNumber) (last : Nat) :
     let r ← foldlTicked tick step (fun b a => pure ⟨step b a, rfl⟩) (List.range last) #[one]
     pure ⟨r.1, by rw [r.2]; simp [powers?, h]; rfl⟩
 
-/-- `coordinates?` with the products of the trace pairing supplied by `product`. -/
+/-- The coordinate recovery of `coordinates?` once the power traces and the products
+`a * gamma^k` for `k < degree gamma` are known. -/
 @[expose]
-def coordinatesWith? (gamma a : AlgebraicNumber) (powers : Array AlgebraicNumber)
-    (product : Nat → Option AlgebraicNumber) :
-    Option (PolyQuot gamma.p gamma.x) :=
-  if a.isZero then
-    some 0
-  else do
-    let d := degree gamma
-    let powerTraces ← powers.mapM (trace? d)
-    let gram : Matrix Rat d d := Matrix.ofFn fun i j =>
-      powerTraces[i.val + j.val]!
-    let indices : Vector Nat d :=
-      ⟨(List.range d).toArray, by simp⟩
-    let products ← indices.mapM product
-    let rhs ← products.mapM (trace? d)
-    let coeffs ← Matrix.spanCoeffs gram rhs
-    let coordinate := PolyQuot.reduce gamma.p gamma.x
-      (DensePoly.ofCoeffs coeffs.toArray)
-    let recovered ← @PolyQuot.toAlgebraicNumber? gamma.p gamma.x gamma.checked
-      coordinate gamma.rep gamma.rep_mk
-    if recovered == a then some coordinate else none
+def coordinatesFrom? (gamma a : AlgebraicNumber) (powerTraces : Array Rat)
+    (products : Vector AlgebraicNumber (degree gamma)) :
+    Option (PolyQuot gamma.p gamma.x) := do
+  let d := degree gamma
+  let gram : Matrix Rat d d := Matrix.ofFn fun i j =>
+    powerTraces[i.val + j.val]!
+  let rhs ← products.mapM (trace? d)
+  let coeffs ← Matrix.spanCoeffs gram rhs
+  let coordinate := PolyQuot.reduce gamma.p gamma.x
+    (DensePoly.ofCoeffs coeffs.toArray)
+  let recovered ← @PolyQuot.toAlgebraicNumber? gamma.p gamma.x gamma.checked
+    coordinate gamma.rep gamma.rep_mk
+  if recovered == a then some coordinate else none
 
-theorem coordinates?_eq_coordinatesWith? (gamma a : AlgebraicNumber)
-    (powers : Array AlgebraicNumber) :
+theorem coordinates?_eq (gamma a : AlgebraicNumber) (powers : Array AlgebraicNumber) :
     coordinates? gamma a powers =
-      coordinatesWith? gamma a powers (fun k => mul? a powers[k]!) :=
+      if a.isZero then (some 0 : Option (PolyQuot gamma.p gamma.x))
+      else (do
+        let powerTraces ← powers.mapM (trace? (degree gamma))
+        let products ← (⟨(List.range (degree gamma)).toArray, by simp⟩ :
+          Vector Nat (degree gamma)).mapM fun k => mul? a powers[k]!
+        coordinatesFrom? gamma a powerTraces products) :=
   rfl
 
-/-- The products `mul? a powers[i]!` for `i < k`, ticking through each. -/
+/-- `coordinatesFrom? gamma a powerTraces products`, running `tick` before the linear solve
+and before the conversion of the solution. -/
 @[expose]
-def productsTicked (tick : m Unit) (a : AlgebraicNumber) (powers : Array AlgebraicNumber) :
-    (k : Nat) → m {c : Array (Option AlgebraicNumber) //
-      c.size = k ∧ ∀ (i : Nat) (h : i < c.size), c[i] = mul? a powers[i]!}
-  | 0 => pure ⟨#[], by simp⟩
-  | k + 1 => do
-    let c ← productsTicked tick a powers k
-    let r ← mulTicked tick a powers[k]!
-    pure ⟨c.1.push r.1, by
-      refine ⟨by simp [c.2.1], fun i h => ?_⟩
-      rw [Array.getElem_push]
-      split
-      · exact c.2.2 i _
-      · have : i = k := by simp at h; omega
-        subst this; exact r.2⟩
+def coordinatesFromTicked (tick : m Unit) (gamma a : AlgebraicNumber) (powerTraces : Array Rat)
+    (products : Vector AlgebraicNumber (degree gamma)) :
+    m {r // r = coordinatesFrom? gamma a powerTraces products} := do
+  let d := degree gamma
+  let gram : Matrix Rat d d := Matrix.ofFn fun i j => powerTraces[i.val + j.val]!
+  let r ← bindTicked (pure ⟨products.mapM (trace? d), rfl⟩) fun rhs =>
+    bindTicked (stepTicked tick fun _ => Matrix.spanCoeffs gram rhs) fun coeffs =>
+      let coordinate := PolyQuot.reduce gamma.p gamma.x (DensePoly.ofCoeffs coeffs.toArray)
+      bindTicked
+        (stepTicked tick fun _ => @PolyQuot.toAlgebraicNumber? gamma.p gamma.x gamma.checked
+          coordinate gamma.rep gamma.rep_mk)
+        fun recovered => pure ⟨if recovered == a then some coordinate else none, rfl⟩
+  pure ⟨r.1, by rw [r.2]; rfl⟩
 
-/-- `coordinates? gamma a powers`, ticking through each product of the trace pairing. -/
+/-- `xs.mapM f` in `Option`, running `tick` before each step and each step `f a` as
+`step a`. -/
+@[expose] def vectorMapTicked {α β : Type} {n : Nat} (tick : m Unit) (f : α → Option β)
+    (step : (a : α) → m {r // r = f a}) (xs : Vector α n) : m {r // r = xs.mapM f} := do
+  let ⟨r, hr⟩ ← arrayMapTicked tick f step xs.toArray
+  have key : Vector.toArray <$> xs.mapM f = r := by rw [Vector.toArray_mapM, hr]
+  match r, key with
+  | none, key => pure ⟨none, by
+      cases hX : xs.mapM f with
+      | none => rfl
+      | some v => rw [hX] at key; cases key⟩
+  | some arr, key =>
+    have hex : ∃ v, xs.mapM f = some v ∧ v.toArray = arr := by
+      cases hX : xs.mapM f with
+      | none => rw [hX] at key; cases key
+      | some v => rw [hX] at key; exact ⟨v, rfl, Option.some.inj key⟩
+    pure ⟨some ⟨arr, by obtain ⟨v, -, rfl⟩ := hex; exact v.size_toArray⟩, by
+      obtain ⟨v, hv, rfl⟩ := hex; exact hv.symm⟩
+
+/-- `coordinates? gamma a powers`, ticking through each product of the trace pairing, the
+linear solve and the conversion of its solution, with the early exits of `coordinates?`. -/
 @[expose]
 def coordinatesTicked (tick : m Unit) (gamma a : AlgebraicNumber)
     (powers : Array AlgebraicNumber) :
-    m {r // r = coordinates? gamma a powers} := do
-  let c ← productsTicked tick a powers (degree gamma)
-  tick
-  let product (k : Nat) : Option AlgebraicNumber :=
-    if h : k < c.1.size then c.1[k] else mul? a powers[k]!
-  have hproduct : product = fun k => mul? a powers[k]! := by
-    funext k
-    simp only [product]
-    split
-    · exact c.2.2 k _
-    · rfl
-  pure ⟨coordinatesWith? gamma a powers product, by
-    rw [coordinates?_eq_coordinatesWith?, hproduct]⟩
+    m {r // r = coordinates? gamma a powers} :=
+  if ha : a.isZero then
+    pure ⟨some 0, by rw [coordinates?_eq, ite_eq_left ha]⟩
+  else do
+    let indices : Vector Nat (degree gamma) := ⟨(List.range (degree gamma)).toArray, by simp⟩
+    let r ← bindTicked (pure ⟨powers.mapM (trace? (degree gamma)), rfl⟩) fun powerTraces =>
+      bindTicked
+        (vectorMapTicked tick (fun k => mul? a powers[k]!) (fun k => mulTicked tick a powers[k]!)
+          indices)
+        fun products => coordinatesFromTicked tick gamma a powerTraces products
+    pure ⟨r.1, by rw [r.2, coordinates?_eq, ite_eq_right ha]⟩
 
 /-- `scale? c a`, ticking through the product. -/
 @[expose]
@@ -305,9 +363,9 @@ def extendShiftStepTicked (tick : m Unit) (theta alpha : AlgebraicNumber)
 def extendShiftTicked (tick : m Unit) (theta alpha : AlgebraicNumber) :
     m {r // r = extendShift? theta alpha} := do
   let count := Nat.choose (degree theta * degree alpha) 2 + 1
-  let r ← foldlTicked tick (extendShiftStep theta alpha)
-    (extendShiftStepTicked tick theta alpha) (List.range count) none
-  pure ⟨r.1.bind id, by rw [r.2]; rfl⟩
+  let r ← rangeFoldTicked tick (extendShiftStep theta alpha)
+    (extendShiftStepTicked tick theta alpha) 0 count none
+  pure ⟨r.1.bind id, by rw [r.2, ← List.range_eq_range']; rfl⟩
 
 /-- `extend? theta alpha`, running `tick` before each candidate. -/
 @[expose]
@@ -463,11 +521,11 @@ def checkPairTicked (tick : m Unit) (theta alpha gamma : AlgebraicNumber)
     (coordinates : QAdjoin gamma × QAdjoin gamma) :
     m {r // r = checkPair? theta alpha gamma coordinates} := do
   let r ← bindTicked
-    (stepTicked tick (@PolyQuot.toAlgebraicNumber? gamma.p gamma.x gamma.checked
-      coordinates.1 gamma.rep gamma.rep_mk)) fun thetaRecovered =>
+    (stepTicked tick fun _ => @PolyQuot.toAlgebraicNumber? gamma.p gamma.x gamma.checked
+      coordinates.1 gamma.rep gamma.rep_mk) fun thetaRecovered =>
     bindTicked
-      (stepTicked tick (@PolyQuot.toAlgebraicNumber? gamma.p gamma.x gamma.checked
-        coordinates.2 gamma.rep gamma.rep_mk)) fun alphaRecovered =>
+      (stepTicked tick fun _ => @PolyQuot.toAlgebraicNumber? gamma.p gamma.x gamma.checked
+        coordinates.2 gamma.rep gamma.rep_mk) fun alphaRecovered =>
       pure ⟨if thetaRecovered == theta && alphaRecovered == alpha then some coordinates
         else none, rfl⟩
   pure ⟨r.1, by rw [r.2]; rfl⟩
@@ -505,6 +563,7 @@ def recoverFromTicked (tick : m Unit) (theta alpha gamma : AlgebraicNumber) (shi
     m {r // r = recoverFrom? theta alpha gamma shift common} :=
   letI : ZPoly.CheckedIrreducible gamma.p := gamma.checked
   if hc : common.natDegree = 1 && common.leadingCoeff != 0 then do
+    tick
     let alphaCoordinate := -(common.coeff 0) / common.leadingCoeff
     let thetaCoordinate := gamma.toQAdjoin - (shift : Rat) • alphaCoordinate
     let r ← checkPairTicked tick theta alpha gamma (thetaCoordinate, alphaCoordinate)
@@ -521,14 +580,15 @@ def recoverShiftTicked (tick : m Unit) (theta alpha gamma : AlgebraicNumber) (sh
     pure ⟨none, by simp [recoverShift?, hs]⟩
   else
     letI : ZPoly.CheckedIrreducible gamma.p := gamma.checked
-    let thetaRelation := DensePoly.composeImpl
-      (DensePoly.ofCoeffs <| theta.p.toArray.map fun (c : Int) =>
-        (c : Rat) • (1 : QAdjoin gamma))
-      (DensePoly.ofList [gamma.toQAdjoin, (-(shift : Rat)) • (1 : QAdjoin gamma)])
-    let alphaRelation : DensePoly (QAdjoin gamma) :=
-      DensePoly.ofCoeffs <| alpha.p.toArray.map fun (c : Int) =>
-        (c : Rat) • (1 : QAdjoin gamma)
     do
+      tick
+      let thetaRelation := DensePoly.composeImpl
+        (DensePoly.ofCoeffs <| theta.p.toArray.map fun (c : Int) =>
+          (c : Rat) • (1 : QAdjoin gamma))
+        (DensePoly.ofList [gamma.toQAdjoin, (-(shift : Rat)) • (1 : QAdjoin gamma)])
+      let alphaRelation : DensePoly (QAdjoin gamma) :=
+        DensePoly.ofCoeffs <| alpha.p.toArray.map fun (c : Int) =>
+          (c : Rat) • (1 : QAdjoin gamma)
       tick
       let common ← DensePoly.gcdTicked tick thetaRelation alphaRelation
       let r ← recoverFromTicked tick theta alpha gamma shift common.1
@@ -559,20 +619,43 @@ def fastPairTicked (tick : m Unit) (theta alpha : AlgebraicNumber) :
     else pure ⟨none, by rw [ite_eq_right h]⟩
   pure ⟨r.1, by rw [r.2]; rfl⟩
 
-/-- `foldStep seen p b`, ticking through `fastPair?` when `b` is new. -/
+/-- `foldStep seen p b`, ticking through `fastPair?` and through the embedding of each
+earlier coordinate when `b` is new. -/
 @[expose]
 def foldStepTicked (tick : m Unit) (seen : List AlgebraicNumber) (p : Presentation)
     (b : AlgebraicNumber) : m {r // r = foldStep seen p b} :=
   match hi : seen.idxOf? b with
-  | some _ => pure ⟨foldStep seen p b, rfl⟩
+  | some i => pure ⟨some ⟨p.generator, p.entries.push (p.entries[i]?.getD 0)⟩, by
+      unfold foldStep; rw [hi]⟩
   | none =>
-    if hg : b == p.generator then pure ⟨foldStep seen p b, rfl⟩
-    else if hd : b.p.natDegree = 1 then pure ⟨foldStep seen p b, rfl⟩
+    if hg : b == p.generator then
+      pure ⟨some ⟨p.generator, p.entries.push p.generator.toQAdjoin⟩, by
+        unfold foldStep; rw [hi]; simp only [hg, ↓reduceIte]⟩
+    else if hd : b.p.natDegree = 1 then
+      pure ⟨some ⟨p.generator, p.entries.push
+          ((-(b.p.coeff 0 : Rat) / (b.p.coeff 1 : Rat)) • (1 : QAdjoin p.generator))⟩, by
+        unfold foldStep; rw [hi]; simp only [hg, hd, Bool.false_eq_true, ↓reduceIte]⟩
     else do
-      let r ← bindTicked (fastPairTicked tick p.generator b) fun q =>
-        pure ⟨some ⟨q.generator,
-          (p.entries.map (embed (q.entries[0]?.getD 0))).push (q.entries[1]?.getD 0)⟩, rfl⟩
+      let r ← bindTicked (fastPairTicked tick p.generator b)
+        (k := fun q => some ⟨q.generator,
+          (p.entries.map (embed (q.entries[0]?.getD 0))).push (q.entries[1]?.getD 0)⟩)
+        fun q => do
+        let c := q.entries[0]?.getD 0
+        let embedded ← arrayMapPureTicked tick (embed c) p.entries
+        pure ⟨some ⟨q.generator, embedded.1.push (q.entries[1]?.getD 0)⟩, by rw [embedded.2]⟩
       pure ⟨r.1, by rw [r.2]; simp [foldStep, hi, hg, hd]⟩
+
+/-- `presents bs p`, running `tick` before each conversion and stopping at the first
+mismatch. -/
+@[expose]
+def presentsTicked (tick : m Unit) (bs : Array AlgebraicNumber) (p : Presentation) :
+    m {r // r = presents bs p} :=
+  if h : (p.entries.size == bs.size) = true then do
+    let r ← allTicked tick
+      (fun i => (p.entries[i]?.getD 0).toAlgebraicNumber == bs[i]!) (List.range bs.size)
+    pure ⟨r.1 && (p.generator.isReal || !bs.all (·.isReal)), by
+      rw [r.2]; unfold presents; rw [h]; rfl⟩
+  else pure ⟨false, by unfold presents; simp only [h]; rfl⟩
 
 /-- `foldPairs? bs`, running `tick` before each `foldStep`. -/
 @[expose]
@@ -581,7 +664,10 @@ def foldPairsTicked (tick : m Unit) (bs : Array AlgebraicNumber) :
   let f := fun (acc : List AlgebraicNumber × Presentation) b => do
     let p ← foldStep acc.1 acc.2 b
     some (acc.1 ++ [b], p)
-  let r ← bindTicked (pure ⟨bs.find? fun b => 1 < b.p.natDegree, rfl⟩) fun g =>
+  let check (acc : List AlgebraicNumber × Presentation) : Option Presentation :=
+    if presents bs acc.2 then some acc.2 else none
+  let r ← bindTicked (pure ⟨bs.find? fun b => 1 < b.p.natDegree, rfl⟩)
+    (k := fun g => (bs.toList.foldlM f ([], (⟨g, #[]⟩ : Presentation))) >>= check) fun g =>
     bindTicked
       (foldlTicked tick f
         (fun acc b => do
@@ -589,7 +675,10 @@ def foldPairsTicked (tick : m Unit) (bs : Array AlgebraicNumber) :
           pure ⟨p.1.map fun p => (acc.1 ++ [b], p), by
             rw [p.2]; simp only [f]; cases foldStep acc.1 acc.2 b <;> rfl⟩)
         bs.toList ([], (⟨g, #[]⟩ : Presentation)))
-      fun acc => pure ⟨if presents bs acc.2 then some acc.2 else none, rfl⟩
+      (k := check)
+      fun acc => do
+        let ok ← presentsTicked tick bs acc.2
+        pure ⟨if ok.1 then some acc.2 else none, by rw [ok.2]⟩
   pure ⟨r.1, by rw [r.2]; rfl⟩
 
 /-- `commonFallback bs`, ticking through `presentation?`. -/
@@ -602,11 +691,12 @@ def commonFallbackTicked (tick : m Unit) (bs : Array AlgebraicNumber) :
     | none => Hex.panicWith ⟨0, #[]⟩ "QAdjoin.common: certification failed", by
     rw [r.2]; rfl⟩
 
-/-- `common bs`, ticking through each eliminant, gcd and conversion it computes. -/
+/-- `common bs`, ticking through the pair recovery of `fastPair?`, the fold of `foldPairs?` and
+the trace-pairing fallback. -/
 @[expose]
 def commonTicked (tick : m Unit) (bs : Array AlgebraicNumber) : m {r // r = common bs} :=
   if h0 : bs.all (fun b => b.isZero) then
-    pure ⟨common bs, rfl⟩
+    pure ⟨⟨0, bs.map fun _ => 0⟩, by unfold common; rw [ite_eq_left h0]⟩
   else if h2 : bs.size = 2 then do
     match ← fastPairTicked tick bs[0]! bs[1]! with
     | ⟨some p, h⟩ => pure ⟨p, by unfold common; rw [ite_eq_right h0, ite_eq_left h2, ← h]⟩
@@ -620,8 +710,7 @@ def commonTicked (tick : m Unit) (bs : Array AlgebraicNumber) : m {r // r = comm
       let r ← commonFallbackTicked tick bs
       pure ⟨r.1, by rw [r.2]; unfold common; rw [ite_eq_right h0, ite_eq_right h2, ← h]⟩
 
-/-- `common bs` in a monad, ticking through each eliminant, gcd and conversion it
-computes. -/
+/-- `common bs` in a monad, ticking as `commonTicked`. -/
 @[expose]
 def commonM (tick : m Unit) (bs : Array AlgebraicNumber) : m Presentation :=
   return (← commonTicked tick bs).1
