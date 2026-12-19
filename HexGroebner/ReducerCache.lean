@@ -21,7 +21,7 @@ private structure ReducerProduct where
 in two generations. F4 keeps one cache for the whole pair phase and its final
 interreduction, so rows formed in one round are found again in later ones.
 New products enter the young generation; when its product payload would pass
-the budget (128 MiB in `empty`), it becomes the old generation and the previous
+the budget (512 MiB in `empty`), it becomes the old generation and the previous
 old one is dropped, so each generation holds at most the budget in product
 payload or a single larger product. A hit in the old generation moves the entry back into
 the young one. The context binds field and order, and complete base payloads identify each
@@ -52,8 +52,8 @@ namespace ReducerCache
 payload. It can be associated with any monomial arena. -/
 def ofBudget (budget : Nat) : ReducerCache := ⟨none, {}, {}, 0, budget, {}⟩
 
-/-- The empty cache used by the drivers, with 128 MiB generations. -/
-def empty : ReducerCache := ofBudget 134217728
+/-- The empty cache used by the drivers, with 512 MiB generations. -/
+def empty : ReducerCache := ofBudget 536870912
 
 instance : Inhabited ReducerCache := ⟨empty⟩
 
