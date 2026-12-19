@@ -738,6 +738,188 @@ named or removed:
 | a Gauss pivot above `maxTerms`, skipped and reported as `degreeExceeded` | 1000000 | hex-virtual-subst |
 | dense coefficient slots of `coeffsIn`, unguarded | none | hex-coverings |
 
+### Known limits
+
+The tactics are sound on every input, and their main loops tick, so
+cancellation and `maxHeartbeats` stop them on realistic and moderately large
+goals. The inputs below are pathological in size or construction. On them a
+tactic runs slowly, runs a long stretch with no tick, or fails in a way the
+limits above do not name. They are documented, not guarded. Each entry gives
+the input family, the size at which the behaviour appears, what is observed,
+and the issue that records the measurements.
+
+- **Unspecialized ticked loops.** A ticked loop that runs with its monad
+  still a parameter (dictionary-passing `bind`) grows the native stack by
+  one or more frames per bind, even when it is tail-recursive. Specialized
+  at a concrete monad, the same loops run in constant stack. Compiled, a
+  generic loop with one bind per iteration overflows the stack at
+  3 × 10⁷ iterations and one with three binds, the shape of `rowsM`, at
+  3 × 10⁶; the overflow aborts the process. Interpreted code, which runs the
+  tactic modules that emit no C, fails earlier, at about 2.5 × 10⁶ binds per
+  chain, with the catchable error `deep recursion was detected at
+  'interpreter'`. `pseudoDivModM` binds about 2·d·m times per division, so a
+  remainder-chain step at degree 10⁶ is about 4 × 10⁶ binds. This applies
+  wherever a call site reaches one of these loops unspecialized:
+  - HexPoly `rowsM`, `divModLoopM`, `modLoopM` and `pseudoDivModM` (#12148);
+  - MvPoly heap multiplication (`HeapMul.loopM`, `mulHeapM`), heap division
+    (`HeapDiv.divModLoopM`, `nextLeadM`) and `DenseMul.accumulateM`
+    (#12157);
+  - HexResultant `powNatM`, `divScalarM`, `pscAtAuxM` and the
+    `subresultantAux*M` loops, and HexBerlekamp `Packed.reduceLoopM`
+    (#12158);
+  - the other ticked loops of HexMvGcd, HexMvFactor, HexBerlekamp,
+    HexBerlekampZassenhaus, HexResultant, HexMvPoly, HexMvHensel,
+    HexCoverings and HexHensel, which have no derived bound on their bind
+    count (#12159).
+- **Nested ℕ powers.** Lean's power evaluators check each exponent against
+  `exponentiation.threshold` (256) but not the size of the result, so a
+  nested power such as `(((2 ^ 256) ^ 256) ^ 256) ^ 256` (2³² bits) passes
+  every check. `Meta.evalNat`, `whnf`, `isDefEq` (also at reducible
+  transparency) and `Meta.reduce` take 0.6 to 0.7 s on it, and do not finish
+  within 60 s with one more level (2⁴⁰ bits). Repeated squaring through
+  library recursion has the same effect without a power in the term: `whnf`
+  and `isDefEq` take about 9 s on `Nat.repeat (fun x => x * x) 30 2`
+  (2³⁰ bits). Hex tactics run these evaluators on user terms, for example
+  in the `simp`/`norm_num`/`push_cast` prefix of `rcf_ring` on
+  `x + ((T : ℕ) : ℝ) = x` with `T` such a power, and every `simp` and
+  `decide` call the RCF-family tactics make on a goal is exposed in the same
+  way (#12147).
+- **Scientific literals in a registered `Real.rpow` exponent.** When the
+  exponent of a registered `@[rcf_constant]` `Real.rpow` subject contains a
+  scientific literal `OfScientific.ofScientific m false k`, `norm_num`
+  computes `10 ^ k` natively, and from `k = 2 ^ 32` the process stops with
+  `INTERNAL PANIC: Nat.pow exponent is too big`. The literal can reach
+  `norm_num` through a `let`, a beta-redex chain or a projection of a
+  constructor, for example
+  `Real.rpow 2 (let k : ℕ := 4294967296; OfScientific.ofScientific 1 false k)`,
+  so no syntactic check on the subject bounds `k`. Reaching it needs an
+  adversarially constructed subject (#12124).
+- **Heads the closed bit scan does not model.** The coefficient bit scan
+  before `norm_num` gives no bound to heads such as `Real.sqrt`, so
+  `coefficientBits` does not stop a power of `Real.sqrt 4`, and `norm_num`
+  evaluates it without a tick. `∀ x : ℝ, x ^ 2 + (((Real.sqrt (9/4) ^ 256)
+  ^ 256) ^ 256) ^ 16 > 0` is still elaborating when a 300 s wall-clock cap
+  stops it, at the default `maxHeartbeats` and at 20000 alike; under
+  `rcf (methods := [.rcf])`, `∀ x : ℝ, x + (((Real.sqrt 4 ^ 256) ^ 256) ^
+  256) ^ 32 ≥ 0` (a coefficient of about 2²⁹ bits) does not finish within
+  900 s. `norm_num`'s `deriveRat` alone takes 10.5 to 10.9 s on
+  `√((((√4 ^ 256) ^ 256) ^ 256) ^ 4)`, and on the goal
+  `∀ x : ℝ, x + Real.sqrt ((((Real.sqrt 4 ^ 256) ^ 256) ^ 256) ^ 4) ≥ 0`
+  a cancellation requested 2 s in takes effect 8.7 s later. Conversely, the
+  scan charges the base of a closed `b ^ 0` as written:
+  `∀ x : ℝ, x ^ 2 + Real.sqrt (((((2 : ℝ) ^ 64) ^ 64) ^ 64) ^ 64) ^ 0 > 0`
+  declines at `coefficientBits` (requested 262145) although the coefficient
+  is 1 (#12032).
+- **Products of admitted literal powers.** `coefficientBits` bounds single
+  literal powers; products and powers of multi-term polynomials are limited
+  only by heartbeats. Under a raised budget (`coefficientBits := 2 ^ 64`,
+  against the default 2¹⁸), a product of admitted powers can exceed the
+  kernel's numeral limit: with the default `LEAN_NAT_MAX_SIZE` the kernel
+  accepts a 2²⁹ + 1-bit numeral and refuses a 2³⁰ + 1-bit one. Eight factors
+  `2 ^ (2 ^ 27)` times an atom give a 2³⁰ + 1-bit coefficient, and after
+  27 s the reflection fails with `generated proof is ill-typed`; without
+  `checkProofs` it returns a proof that the kernel refuses (#12081).
+- **Large-degree quadratics in `nra`.** On
+  `y ^ 2 + (x ^ d + 1) * y + (2 * x ^ d + 1) < 0` with `d = 1.2 × 10⁸`,
+  `nra`'s `solveEIO` has two long gaps between ticks. `MvPoly.intContentInM`
+  builds a dense view of `d + 1` coefficient polynomials, almost all zero,
+  and walks it about five times with no tick: 2.8 s (#12070). One step of
+  the ticked `DensePoly.divModLoopM`, in the extended gcd of
+  `MvPoly.imageCoprimeM`, subtracts over the whole dense divisor of about
+  1.2 × 10⁸ coefficients: 1.9 s (#12071).
+- **Factoring `x ^ 900 + 1`.** `ZPoly.factorize (x ^ 900 + 1)` gives no
+  result within 900 s; the time is in the recombination search over the
+  many modular factors of its 9 cyclotomic factors. In `nra`,
+  `∃ y z : ℝ, (z ^ 900 + 1) * y = 0 ∧ y > 0` stops at the heartbeat limit
+  (4.4 s at the default `maxHeartbeats`). Without a heartbeat limit,
+  `solveEIO` on the same formula ticks through about 125 s of
+  direct-combination search before it reaches lattice recombination
+  (#12003).
+- **Large literal coefficients in `nra` and `cad`.** On
+  `∀ x : ℝ, x + (((2 : ℝ) ^ 64) ^ 64) ^ 64 ≥ 0` (a 262145-bit constant)
+  `nra` and `cad` stop at the default heartbeat limit, but only after 886 s
+  and 278 s: heartbeats count allocations, not the size of big-integer
+  operations, so the big-integer work of the search adds few of them
+  (#12046). The same holds for the integer arithmetic of the monadic
+  root-isolation and refinement routines of HexRoots (#12100).
+- **A degree-144 eliminant in `cad`.** In the lifting of the `kahan-axis`
+  problem under Collins' operator, specializing one coefficient over a
+  sample with two irrational coordinates computes a canonical sum whose
+  eliminant has degree 144 and 1165-bit coefficients. The whole
+  specialization (`Sample.eval`) is one span with no tick, and the rational
+  square-free core gcd inside `AlgebraicRoot.withEliminant?` alone runs for
+  more than 774 s (#12050).
+- **Exact complex-root isolation at degree 78.** When the floating-point
+  seed of `ZPoly.isolateComplexRoots?` is rejected, the exact branch
+  (`exactAtoms?`) runs with no interruption point. On a squarefree core of
+  degree 78 (coefficients up to 137 bits, root separation 0.098), taken
+  from a `kahan-axis` run under Collins' operator, it runs past 600 s:
+  subdivision rounds 2 to 19 take 16 to 36 s each, in the Graeffe
+  iterations of `rootFree`, and round 20 does not finish before a 660 s
+  cap (#12009).
+- **Many-atom univariate conjunctions in one certificate.** A conjunction
+  of `n` distinct one-variable atoms that § Universal conjunctions does not
+  split, such as one under an `∃` or under further connectives, is proved,
+  when the univariate method accepts the goal, with one joint certificate. For the atoms
+  `0 < x * x + i`, `i ≤ n`, the certificate grows about as `n²`
+  (1.6 × 10⁶ objects at `n = 300`) and the builder faster: 1.0 s, 18 s and
+  108 s at `n` = 100, 200 and 300. With the univariate method called
+  directly, so that the goal is not split,
+  `∀ x : ℝ, 0 < x * x + 1 ∧ … ∧ 0 < x * x + 300` takes about 119 s in the
+  kernel's certificate check and about 29 GB of memory (#11902).
+- **Real quantifiers separated by other binders.** On
+  `∀ x₀ : ℝ, True → ∀ x₁ : ℝ, True → … → ∀ xₙ₋₁ : ℝ, True → xₙ₋₁ > 0`,
+  reification at `maxHeartbeats 0` grows about as `n³` in time and memory:
+  16 s and 5.5 GB at
+  `n = 512`, 121 to 130 s and 26 GB at `n = 1024`, and at `n = 2048` it
+  exceeds a 32 GB memory cap. The let-expression traversals `unfoldLets`
+  and `elimLets` are quadratic in the chain length; `unfoldLets` takes
+  about 233 s on a chain of 8192, and both exceed 600 s at 16384. With
+  `maxRecDepth 1000000`, none of these traversals overflows the native stack
+  up to the sizes at which memory, the 20000-node guard or the time limit
+  stops them: each failing run ends in a clean error, the memory cap or the
+  timeout (#12005).
+- **Fixed-field payload leaves.** A payload leaf that the guarded field
+  interpreter does not decompose (an opaque constant, a power with a
+  non-literal exponent, a `QAdjoin.ofCoeffs` coordinate list) is evaluated
+  natively, and its coordinate bits are checked only afterwards, so neither
+  heartbeats nor cancellation stop the evaluation. With `g` the real cube
+  root of 2 as an algebraic number (`CubeTwo.realAlgebraic.toAlgebraic`)
+  and the leaf `QAdjoin.ofCoeffs g c`,
+  `c := ((1 + g.toQAdjoin) ^ N).coeffs`, the evaluation takes 0.39 s at
+  `N = 10⁷`, 7.2 s at `10⁸` and 121 s at `10⁹` before the coefficient-bits
+  decline, at `maxHeartbeats 20000`. At the default `maxHeartbeats`, the leaf
+  `QAdjoin.ofCoeffs g (g.toQAdjoin ^ (10 ^ 10 : ℕ)).coeffs` runs 58 s before
+  declining (#12055).
+- **Many irrational sample points in `nra` export.** On the family `Q k`,
+  `x * y = 0 ∧ 0 ≤ z ∧ z ≤ k ∧ ⋀_{i ≤ k} 4 (z − i) ^ 2 − 3 + x ^ 2 y ^ 2 > 0`
+  (unsatisfiable, with `k + 1` quadratic members whose roots `i ± √3 / 2`
+  are irrational), the export has stretches with no tick that grow with
+  `k`; the durations below are of those stretches themselves.
+  The longest gap between ticks is at most 87 ms at `Q 32` and 321 ms at
+  `Q 64`, and at most 63 ms on every goal of the `nra` corpus. At `Q 128` one
+  `factOf` call in `pointOfM`, a Horner evaluation in `BPoly.evalAt`, takes
+  1.28 s with no tick (#12161). At `Q 256` `Point.counts` checks every fact
+  of a chain point with no tick, giving gaps of 4.8 to 5.0 s (#12160), and
+  1.4 s pass between the last tick and the return of `solveEIO`, against
+  2 ms at `Q 64` (#12132, comment 7864320421).
+- **Freeing an unused `cad` certificate.** When the quantifier-free answer
+  given to `cad` is wrong (the outcome `wrong`), `proveM` drops the
+  certificate of the answer it computed itself after checking it, and
+  freeing it runs with no tick: 972 ms at `N 64`, the 64-member
+  nullified-fibre goal of #12132, against 4 ms on the `cad` corpus (#12132,
+  comment 7864320421).
+- **SignDet benchmark at parameter 128.** On the benchmark input `input s`
+  (head `x ^ 2 − 1` and `s` copies of the query `x`),
+  `Hex.SignDetBench.runMatrices` at parameter 128 takes about 1.10 ms or
+  about 0.79 ms per call depending on the build, with equal result hashes.
+  Almost all of the extra samples are in mimalloc's page and arena
+  management: mimalloc's share is 40.2 % of the samples in the slower build
+  against 14.7 % in the faster one, and no symbol of the computation gains
+  time.
+  `runProducts` at 128 shows the same signature and is 5 to 15 % slower.
+  Every other parameter is within 10 % (#12144).
+
 ## Kernel replay and `maxHeartbeats`
 
 `cad` and `nra` close a goal by asking the kernel to check `check = true`,
