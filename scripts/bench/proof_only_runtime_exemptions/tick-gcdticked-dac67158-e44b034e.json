@@ -1,0 +1,6 @@
+{
+  "path": "HexPoly/Tick.lean",
+  "baseline_blob": "dac671586143f39be6884295fb3a523da1046ca1",
+  "current_blob": "e44b034e05b9f09290560c4454b524c1dda4537d",
+  "reason": "Main's transitions of this file to 9e5fc8b83a62 are exempted separately; this branch only adds lines on top of it: `DensePoly.tickThen`, `gcdAuxTicked` and `gcdTicked`, ticked twins of the Euclidean gcd that return the gcd with a proof that it is `gcd p q`. No existing definition, instance or attribute changes, and the factor and graphiso benches call no tick twin, so the measured code is unchanged."
+}
