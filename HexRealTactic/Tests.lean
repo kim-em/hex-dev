@@ -693,6 +693,52 @@ example : True := by
     rcf (method := .rcf)
   trivial
 
+-- An unused `let` is dropped before its value is expanded: the chain it alone uses costs nothing.
+example : True := by
+  have :
+    let f₀ := fun p : Prop => p ∧ True;
+    let f₁ := fun p => f₀ (f₀ p);
+    let f₂ := fun p => f₁ (f₁ p);
+    let f₃ := fun p => f₂ (f₂ p);
+    let f₄ := fun p => f₃ (f₃ p);
+    let f₅ := fun p => f₄ (f₄ p);
+    let f₆ := fun p => f₅ (f₅ p);
+    let f₇ := fun p => f₆ (f₆ p);
+    let f₈ := fun p => f₇ (f₇ p);
+    let f₉ := fun p => f₈ (f₈ p);
+    let f₁₀ := fun p => f₉ (f₉ p);
+    let f₁₁ := fun p => f₁₀ (f₁₀ p);
+    let f₁₂ := fun p => f₁₁ (f₁₁ p);
+    let f₁₃ := fun p => f₁₂ (f₁₂ p);
+    let f₁₄ := fun p => f₁₃ (f₁₃ p);
+    let f₁₅ := fun p => f₁₄ (f₁₄ p);
+    let f₁₆ := fun p => f₁₅ (f₁₅ p);
+    let f₁₇ := fun p => f₁₆ (f₁₆ p);
+    let f₁₈ := fun p => f₁₇ (f₁₇ p);
+    let dead := f₁₈ (∀ x : ℝ, x * x ≥ 0);
+    ∀ x : ℝ, x * x ≥ 0 := by
+    rcf (method := .rcf)
+  trivial
+
+-- The reachability pass over the local definitions polls for heartbeats as unfolding does: with
+-- `3000` definitions that the goal does not reach, the pass is cancelled at its first poll.
+open Lean Meta in
+run_meta do
+  let real := mkConst ``Real
+  withLocalDeclD `x real fun x => do
+    let mut lctx ← getLCtx
+    for i in [0:3000] do
+      lctx := lctx.mkLetDecl (← mkFreshFVarId) (Name.mkSimple s!"y{i}") real x
+    let goal := .letE `z real x (mkApp3 (mkConst ``Eq [1]) real (.bvar 0) (.bvar 0)) false
+    let r ← tryCatchRuntimeEx
+      (withTheReader Core.Context ({ · with maxHeartbeats := 1 }) do
+        discard <| withLCtx lctx (← getLocalInstances) (Hex.RealFormula.Reify.unfoldLets goal)
+        pure "finished")
+      fun ex => do
+        unless ex.isMaxHeartbeat do throw ex
+        ex.toMessageData.toString
+    unless (r.splitOn "unfolding local definitions").length > 1 do throwError "not polled: {r}"
+
 /-- `rcf` on `True ∧ True ∧ ⋯` with `n` conjunctions, nested to the left or to the right, on a
 goal of its own, which no declaration states. -/
 meta def deepAnd (n : Nat) (left : Bool) : Lean.Elab.TermElabM Unit := do
