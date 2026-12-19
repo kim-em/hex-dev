@@ -51,26 +51,55 @@ variable {m : Type → Type} [Monad m] [MonadCharge m]
 def limbs (p : ZPoly) : Nat :=
   p.toArray.foldl (fun s a => s + Weigh.weigh a) 0
 
-/-- The limb products of replaying a coprimality witness: the two Bézout products of a
-constant witness. A modular witness works in machine words and is charged nothing. -/
-def coprimeWeight (f h : ZPoly) : CoprimeWitness → Nat
-  | .constant u v _ => limbs u * limbs f + limbs v * limbs h
-  | .modular _ _ _ => 0
-
 /-- The limb products of the packed replay `mulEqPacked p q target`: the limbs of the two
 packed operands, whose slots of `b` bits include the padding between coefficients. -/
 def packedWeight (p q target : ZPoly) : Nat :=
-  let width := bitLen (max (max (maxAbs p) (maxAbs q)) (maxAbs target))
-  let b := 2 * width + ceilLog2 (min p.size q.size) + 1
-  (p.size * b / 64 + 1) * (q.size * b / 64 + 1)
+  if p.isZero || q.isZero || p.size + q.size - 1 < target.size then
+    0
+  else
+    let width := bitLen (max (max (maxAbs p) (maxAbs q)) (maxAbs target))
+    let b := 2 * width + ceilLog2 (min p.size q.size) + 1
+    (p.size * b / 64 + 1) * (q.size * b / 64 + 1)
 
-/-- `checkCoprime`, with a modular witness's two image products through `DensePoly.mulM`
-and a constant witness's Bézout replay charged. -/
+/-- Factors with at most this many coefficients are multiplied by `mulEqM` through
+`DensePoly.mulM` rather than packed: packing the other factor would cost as much as the
+product, in one step. -/
+def directLimit : Nat := 8
+
+/-- `mulEqPacked p q target`, with the product through `DensePoly.mulM` when a factor has at
+most `directLimit` coefficients, and otherwise a charge and `tick` before the packed product. -/
+def mulEqM (tick : m Unit) (p q target : ZPoly) : m Bool := do
+  if p.size ≤ directLimit || q.size ≤ directLimit then
+    pure ((← DensePoly.mulM tick p q) == target)
+  else
+    MonadCharge.charge (packedWeight p q target)
+    tick
+    pure (mulEqPacked p q target)
+
+theorem mulEqM_id (p q target : ZPoly) :
+    Id.run (mulEqM (pure ()) p q target) = mulEqPacked p q target := by
+  unfold mulEqM
+  split
+  · simp only [Id.run_bind, DensePoly.mulM_id]
+    show (p * q == target) = mulEqPacked p q target
+    cases hm : mulEqPacked p q target with
+    | true => simp [mulEqPacked_sound hm]
+    | false =>
+        cases hpq : (p * q == target) with
+        | false => rfl
+        | true => exact absurd (mulEqPacked_complete (by simpa using hpq)) (by simp [hm])
+  · simp only [charge_id, pure_bind]
+    rfl
+
+/-- `checkCoprime`, with a modular witness's two image products, and a constant witness's
+two Bézout products, through `DensePoly.mulM`. -/
 @[expose] def checkCoprimeM (tick : m Unit) (f h : ZPoly) : CoprimeWitness → m Bool
   | .constant u v k => do
-      MonadCharge.charge (coprimeWeight f h (.constant u v k))
-      tick
-      pure (decide (k ≠ 0) && (u * f + v * h == DensePoly.C k))
+      if k ≠ 0 then
+        let a ← DensePoly.mulM tick u f
+        let b ← DensePoly.mulM tick v h
+        pure (a + b == DensePoly.C k)
+      else pure false
   | .modular p alpha beta =>
       letI : ZMod64.Bounds p.m := p.bounds
       letI : ZMod64.PrimeModulus p.m := ZMod64.primeModulusOfPrime p.prime
@@ -85,7 +114,11 @@ and a constant witness's Bézout replay charged. -/
 theorem checkCoprimeM_id (f h : ZPoly) (w : CoprimeWitness) :
     Id.run (checkCoprimeM (pure ()) f h w) = checkCoprime f h w := by
   cases w with
-  | constant u v k => rfl
+  | constant u v k =>
+      unfold checkCoprimeM checkCoprime
+      by_cases hk : k = 0
+      · simp [hk]
+      · simp [hk, DensePoly.mulM_id]
   | modular p alpha beta =>
       unfold checkCoprimeM checkCoprime
       dsimp only
@@ -99,15 +132,10 @@ theorem checkCoprimeM_id (f h : ZPoly) (w : CoprimeWitness) :
         rw [hs]
         rfl
 
-/-- `checkGcd`, with a charge and then `tick` before each of its two packed product replays
-(so the next poll sees the charge), and through `checkCoprimeM`. -/
+/-- `checkGcd`, with its two product replays through `mulEqM` and through `checkCoprimeM`. -/
 @[expose] def checkGcdM (tick : m Unit) (f h : ZPoly) (c : GcdCert) : m Bool := do
-  MonadCharge.charge (packedWeight c.gcd c.cofL f)
-  tick
-  if mulEqPacked c.gcd c.cofL f then
-    MonadCharge.charge (packedWeight c.gcd c.cofR h)
-    tick
-    if mulEqPacked c.gcd c.cofR h then
+  if ← mulEqM tick c.gcd c.cofL f then
+    if ← mulEqM tick c.gcd c.cofR h then
       if NormalizedGcd c.gcd && decide (Int.gcd (content c.cofL) (content c.cofR) = 1) then
         checkCoprimeM tick c.cofL c.cofR c.coprime
       else pure false
@@ -117,14 +145,20 @@ theorem checkCoprimeM_id (f h : ZPoly) (w : CoprimeWitness) :
 theorem checkGcdM_id (f h : ZPoly) (c : GcdCert) :
     Id.run (checkGcdM (pure ()) f h c) = checkGcd f h c := by
   unfold checkGcdM checkGcd
-  cases mulEqPacked c.gcd c.cofL f <;> cases mulEqPacked c.gcd c.cofR h <;>
-    cases NormalizedGcd c.gcd <;>
-    cases decide (Int.gcd (content c.cofL) (content c.cofR) = 1) <;>
-    simp [checkCoprimeM_id]
+  simp only [Id.run_bind, mulEqM_id]
+  by_cases h1 : mulEqPacked c.gcd c.cofL f <;>
+    by_cases h2 : mulEqPacked c.gcd c.cofR h <;>
+    simp only [h1, h2, Id.run_bind, mulEqM_id, ↓reduceIte, Bool.false_eq_true,
+      Bool.true_and, Bool.false_and] <;>
+    (try split) <;> simp_all [checkCoprimeM_id] <;> rfl
+
+/-! The route twins. They are not user API: they are public only so that `gcdCertM` can be
+specialized in an importing module, where a specialization cannot reach private helpers. -/
+namespace GcdRoute.Internal
 
 /-- `modularWitnessAt`, with the image gcd through `DensePoly.gcdM`, the Bézout witness
 through `DensePoly.xgcdM` and its replay through `checkCoprimeM`. -/
-private def modularWitnessAtM (tick : m Unit) (f h : ZPoly) (p : ZMod64.Prime) :
+def modularWitnessAtM (tick : m Unit) (f h : ZPoly) (p : ZMod64.Prime) :
     m (Option CoprimeWitness) :=
   letI : ZMod64.Bounds p.m := p.bounds
   letI : ZMod64.PrimeModulus p.m := ZMod64.primeModulusOfPrime p.prime
@@ -163,7 +197,7 @@ private theorem modularWitnessAtM_id (f h : ZPoly) (p : ZMod64.Prime) :
         split <;> rfl
 
 /-- `modularWitness.go`, with `tick` before each prime. -/
-private def modularWitnessGoM (tick : m Unit) (f h : ZPoly) (supply : Array ZMod64.Prime)
+def modularWitnessGoM (tick : m Unit) (f h : ZPoly) (supply : Array ZMod64.Prime)
     (index fuel : Nat) : m (Option CoprimeWitness) :=
   if fuel = 0 then
     pure none
@@ -195,13 +229,13 @@ private theorem modularWitnessGoM_id (f h : ZPoly) (supply : Array ZMod64.Prime)
       · rfl
 
 /-- `candidateWitness`, charging the constant identity's replay and ticking per prime. -/
-private def candidateWitnessM (tick : m Unit) (f h : ZPoly) : m (Option CoprimeWitness) := do
+def candidateWitnessM (tick : m Unit) (f h : ZPoly) : m (Option CoprimeWitness) := do
   let difference := f - h
   if difference.size = 1 && difference.coeff 0 != 0 then
     let witness := CoprimeWitness.constant 1 (-1) (difference.coeff 0)
     if ← checkCoprimeM tick f h witness then
       return some witness
-  modularWitnessGoM tick f h witnessSupply 0 witnessSupply.size
+  modularWitnessGoM tick f h ZPoly.witnessSupply 0 ZPoly.witnessSupply.size
 
 private theorem candidateWitnessM_id (f h : ZPoly) :
     Id.run (candidateWitnessM (pure ()) f h) = candidateWitness f h := by
@@ -214,7 +248,7 @@ private theorem candidateWitnessM_id (f h : ZPoly) :
 
 /-- `checkedCandidate?`, through `DensePoly.divModM`, `candidateWitnessM` and
 `checkGcdM`. -/
-private def checkedCandidateM (tick : m Unit) (f h candidate : ZPoly) :
+def checkedCandidateM (tick : m Unit) (f h candidate : ZPoly) :
     m (Option GcdCert) := do
   if candidate == 0 then
     return none
@@ -241,8 +275,8 @@ private theorem checkedCandidateM_id (f h candidate : ZPoly) :
         split <;> simp_all
 
 /-- `coprimeCert?`, through `modularWitnessGoM` and `checkGcdM`. -/
-private def coprimeCertM (tick : m Unit) (f h : ZPoly) : m (Option GcdCert) := do
-  match ← modularWitnessGoM tick f h coprimeSupply 0 coprimeSupply.size with
+def coprimeCertM (tick : m Unit) (f h : ZPoly) : m (Option GcdCert) := do
+  match ← modularWitnessGoM tick f h ZPoly.coprimeSupply 0 ZPoly.coprimeSupply.size with
   | none => pure none
   | some witness =>
       let candidate : GcdCert := { gcd := 1, cofL := f, cofR := h, coprime := witness }
@@ -252,14 +286,14 @@ private theorem coprimeCertM_id (f h : ZPoly) :
     Id.run (coprimeCertM (pure ()) f h) = coprimeCert? f h := by
   unfold coprimeCertM coprimeCert?
   simp only [Id.run_bind, modularWitnessGoM_id]
-  cases modularWitness.go f h coprimeSupply 0 coprimeSupply.size with
+  cases modularWitness.go f h ZPoly.coprimeSupply 0 ZPoly.coprimeSupply.size with
   | none => rfl
   | some witness =>
       simp only [Id.run_bind, checkGcdM_id]
       split <;> simp_all
 
 /-- `differenceCert?`, through `DensePoly.divModM` and `checkGcdM`. -/
-private def differenceCertM (tick : m Unit) (f h : ZPoly) : m (Option GcdCert) := do
+def differenceCertM (tick : m Unit) (f h : ZPoly) : m (Option GcdCert) := do
   tick
   let difference := f - h
   if difference == 0 then return none
@@ -287,7 +321,7 @@ private theorem differenceCertM_id (f h : ZPoly) :
       split <;> split <;> rfl
 
 /-- `brownImage?`, with the image gcd through `DensePoly.gcdM`. -/
-private def brownImageM (tick : m Unit) (f h : ZPoly) (p : ZMod64.Prime) :
+def brownImageM (tick : m Unit) (f h : ZPoly) (p : ZMod64.Prime) :
     m (Option BrownImage) :=
   letI : ZMod64.Bounds p.m := p.bounds
   letI : ZMod64.PrimeModulus p.m := ZMod64.primeModulusOfPrime p.prime
@@ -326,8 +360,9 @@ private theorem brownImageM_id (f h : ZPoly) (p : ZMod64.Prime) :
   · simp only [Id.run_bind, DensePoly.gcdM_id, ← FpPoly.gcdCached_eq]
     rfl
 
-/-- `brownOffer`, through `brownImageM`. -/
-private def brownOfferM (tick : m Unit) (f h : ZPoly) (state : Option BrownState)
+/-- `brownOffer`, through `brownImageM`, with a charge and `tick` before a CRT fold (two
+products per coordinate at the accumulated modulus's width). -/
+def brownOfferM (tick : m Unit) (f h : ZPoly) (state : Option BrownState)
     (p : ZMod64.Prime) : m BrownOffer := do
   match ← brownImageM tick f h p with
   | none => pure .bad
@@ -344,7 +379,9 @@ private def brownOfferM (tick : m Unit) (f h : ZPoly) (state : Option BrownState
             match BrownState.start image p.m with
             | some next => pure (.restarted next)
             | none => pure .bad
-          else
+          else do
+            MonadCharge.charge (2 * (old.degree + 1) * (old.crt.modulus.log2 / 64 + 1))
+            tick
             match old.push image p.m with
             | some next => pure (.accumulated next)
             | none => pure .bad
@@ -364,27 +401,27 @@ private theorem brownOfferM_id (f h : ZPoly) (state : Option BrownState) (p : ZM
           · rfl
           · split
             · cases BrownState.start image p.m <;> rfl
-            · cases old.push image p.m <;> rfl
+            · simp only [charge_id, pure_bind]
+              cases old.push image p.m <;> rfl
 
-/-- `brownLoop`, with `tick` before each prime's image and a charge for each CRT fold
-(the folded coefficients times the limbs of the accumulated modulus), and the candidate
+/-- `brownLoop`, with `tick` before each prime's image, a charge and `tick` before each
+candidate reconstruction (the CRT vector times the limbs of its modulus), and the candidate
 check through `checkedCandidateM`. -/
-private def brownLoopM (tick : m Unit) (f h : ZPoly) (supply : Array ZMod64.Prime)
+def brownLoopM (tick : m Unit) (f h : ZPoly) (supply : Array ZMod64.Prime)
     (index fuel : Nat) (state : Option BrownState) : m BrownProgress :=
   if fuel = 0 then
     pure (.pending state)
   else if hi : index < supply.size then do
     let p := supply[index]
-    -- A fold multiplies each coordinate by the old modulus and reduces it.
-    MonadCharge.charge (2 * (state.map (fun s => s.degree + 1) |>.getD 0) *
-      ((state.map (fun s => s.crt.modulus.log2) |>.getD 0) / 64 + 1))
     tick
     match ← brownOfferM tick f h state p with
     | .bad | .unlucky => brownLoopM tick f h supply (index + 1) (fuel - 1) state
     | .restarted next | .accumulated next =>
-        MonadCharge.charge (limbs (next.candidate f h))
+        -- The reconstruction takes the primitive part of the CRT vector.
+        MonadCharge.charge ((next.degree + 1) * (next.crt.modulus.log2 / 64 + 1))
         tick
-        match ← checkedCandidateM tick f h (next.candidate f h) with
+        let candidate := next.candidate f h
+        match ← checkedCandidateM tick f h candidate with
         | some cert => pure (.found cert)
         | none => brownLoopM tick f h supply (index + 1) (fuel - 1) (some next)
   else
@@ -421,13 +458,13 @@ private theorem brownLoopM_id (f h : ZPoly) (supply : Array ZMod64.Prime)
       · rfl
 
 /-- `brownBatches`, through `brownLoopM`. -/
-private def brownBatchesM (tick : m Unit) (f h : ZPoly) (remaining start : Nat)
+def brownBatchesM (tick : m Unit) (f h : ZPoly) (remaining start : Nat)
     (state : Option BrownState) : m (Option GcdCert) :=
   if hr : remaining = 0 then
     pure none
   else do
     tick
-    let count := min brownBatchSize remaining
+    let count := min ZPoly.brownBatchSize remaining
     let supply := (ZMod64.primesBelow start count).filter (fun p => 2 ^ 30 < p.m)
     match ← brownLoopM tick f h supply 0 supply.size state with
     | .found cert => pure (some cert)
@@ -436,8 +473,8 @@ private def brownBatchesM (tick : m Unit) (f h : ZPoly) (remaining start : Nat)
         brownBatchesM tick f h (remaining - count) nextStart next
 termination_by remaining
 decreasing_by
-  have hcount : 0 < min brownBatchSize remaining := by
-    simp [brownBatchSize]
+  have hcount : 0 < min ZPoly.brownBatchSize remaining := by
+    simp [ZPoly.brownBatchSize]
     omega
   omega
 
@@ -456,21 +493,21 @@ private theorem brownBatchesM_id (f h : ZPoly) (remaining start : Nat)
         · next next heq =>
           simp only [heq]
           apply ih
-          have hcount : 0 < min brownBatchSize remaining := by
-            simp [brownBatchSize]
+          have hcount : 0 < min ZPoly.brownBatchSize remaining := by
+            simp [ZPoly.brownBatchSize]
             omega
           omega
 
 /-- `brownCert?`, through `brownLoopM` and `brownBatchesM`. -/
-private def brownCertM (tick : m Unit) (f h : ZPoly) : m (Option GcdCert) := do
-  match ← brownLoopM tick f h brownBundledSupply 0 brownBundledSupply.size none with
+def brownCertM (tick : m Unit) (f h : ZPoly) : m (Option GcdCert) := do
+  match ← brownLoopM tick f h ZPoly.brownBundledSupply 0 ZPoly.brownBundledSupply.size none with
   | .found cert => pure (some cert)
   | .pending state =>
       let budget := brownPrimeBudget f h
-      if budget <= brownBundledSupply.size then
+      if budget <= ZPoly.brownBundledSupply.size then
         pure none
       else
-        brownBatchesM tick f h (budget - brownBundledSupply.size) (2 ^ 31 - 1) state
+        brownBatchesM tick f h (budget - ZPoly.brownBundledSupply.size) (2 ^ 31 - 1) state
 
 private theorem brownCertM_id (f h : ZPoly) :
     Id.run (brownCertM (pure ()) f h) = brownCert? f h := by
@@ -486,21 +523,21 @@ private theorem brownCertM_id (f h : ZPoly) :
 
 /-- `heuLoop`, with `tick` and a charge before each evaluation: the square of the projected
 evaluation's limbs, for its integer gcd and reconstruction. -/
-private def heuLoopM (tick : m Unit) (f h : ZPoly) (base remainingBits : Nat)
+def heuLoopM (tick : m Unit) (f h : ZPoly) (base remainingBits : Nat)
     (hbase : 1 < base) : m (Option GcdCert) := do
-  let cost := projectedBits f h base
+  let cost := ZPoly.projectedBits f h base
   if cost > remainingBits then
     pure none
   else do
     MonadCharge.charge ((cost / 64 + 1) * (cost / 64 + 1))
     tick
-    match ← checkedCandidateM tick f h (heuCandidateAt f h base hbase) with
+    match ← checkedCandidateM tick f h (ZPoly.heuCandidateAt f h base hbase) with
     | some cert => pure (some cert)
     | none => heuLoopM tick f h (2 * base + 1) (remainingBits - cost) (by omega)
 termination_by remainingBits
 decreasing_by
-  have hcostOne : 1 ≤ projectedBits f h base := by
-    unfold projectedBits
+  have hcostOne : 1 ≤ ZPoly.projectedBits f h base := by
+    unfold ZPoly.projectedBits
     exact Nat.le_max_left 1 _
   omega
 
@@ -510,7 +547,7 @@ private theorem heuLoopM_id (f h : ZPoly) (base remainingBits : Nat) (hbase : 1 
   induction remainingBits using Nat.strongRecOn generalizing base with
   | _ remainingBits ih =>
       unfold heuLoopM heuLoop
-      by_cases hcost : projectedBits f h base > remainingBits
+      by_cases hcost : ZPoly.projectedBits f h base > remainingBits
       · simp [hcost]
       · simp only [hcost, ↓reduceIte, Id.run_bind, checkedCandidateM_id]
         split
@@ -518,14 +555,14 @@ private theorem heuLoopM_id (f h : ZPoly) (base remainingBits : Nat) (hbase : 1 
         · next heq =>
           simp only [heq]
           apply ih
-          have hcostOne : 1 ≤ projectedBits f h base := by
-            unfold projectedBits
+          have hcostOne : 1 ≤ ZPoly.projectedBits f h base := by
+            unfold ZPoly.projectedBits
             exact Nat.le_max_left 1 _
           omega
 
 /-- `heuCert?`, through `heuLoopM`. -/
-private def heuCertM (tick : m Unit) (f h : ZPoly) : m (Option GcdCert) :=
-  let norm := max (coeffNorm f) (coeffNorm h)
+def heuCertM (tick : m Unit) (f h : ZPoly) : m (Option GcdCert) :=
+  let norm := max (ZPoly.coeffNorm f) (ZPoly.coeffNorm h)
   let base := max 3 (2 * norm + 1)
   heuLoopM tick f h base 4096 (by omega)
 
@@ -533,9 +570,152 @@ private theorem heuCertM_id (f h : ZPoly) :
     Id.run (heuCertM (pure ()) f h) = heuCert? f h :=
   heuLoopM_id _ _ _ _ _
 
-/-- `prsCert?`, with its exact divisions through `DensePoly.divModM`. The subresultant
-chains run as single steps. -/
-private def prsCertM (tick : m Unit) (f h : ZPoly) : m (Option GcdCert) :=
+/-- `SubresultantExt.numerator`, with the cofactor product through `DensePoly.mulM`. -/
+def numeratorM (tick : m Unit) (a : Int) (q prev curr : ZPoly) : m ZPoly := do
+  let qc ← DensePoly.mulM tick q curr
+  pure (DensePoly.scaleImpl a prev - qc)
+
+private theorem numeratorM_id (a : Int) (q prev curr : ZPoly) :
+    Id.run (numeratorM (pure ()) a q prev curr) =
+      DensePoly.SubresultantExt.numerator a q prev curr := by
+  simp only [numeratorM, Id.run_bind, DensePoly.mulM_id]
+  rfl
+
+/-- `subresultantAuxExt` at `Int`, with `tick` before each chain step, the pseudo-division
+through `DensePoly.pseudoDivModM`, the powers and the scalar update through `powNatM` and
+`divExpM`, the exact scalar divisions through `DensePoly.divScalarM` and the cofactor
+products through `numeratorM`. -/
+def prsAuxM (tick : m Unit) (prev curr : ZPoly) (hPrev : Int) (prevU prevV currU currV : ZPoly)
+    (chain : Array (DensePoly.SubresultantExt.Entry Int)) :
+    Nat → m (Array (DensePoly.SubresultantExt.Entry Int))
+  | 0 => pure chain
+  | fuel + 1 => do
+      tick
+      let delta := prev.size - curr.size
+      if curr.size == 1 then
+        pure chain
+      else
+        let qr ← DensePoly.pseudoDivModM tick prev curr
+        let q := qr.1
+        let p := qr.2
+        if p.isZero then
+          pure chain
+        else
+          let s ← powNatM tick hPrev delta
+          let divisor := DensePoly.negOnePow (delta + 1) * prev.leadingCoeff * s
+          let next ← DensePoly.divScalarM tick p divisor
+          if next.isZero then
+            pure chain
+          else
+            let hCurr ← divExpM tick curr.leadingCoeff hPrev delta
+            let a ← powNatM tick curr.leadingCoeff (delta + 1)
+            let nextU ← DensePoly.divScalarM tick (← numeratorM tick a q prevU currU) divisor
+            let nextV ← DensePoly.divScalarM tick (← numeratorM tick a q prevV currV) divisor
+            prsAuxM tick curr next hCurr currU currV nextU nextV
+              (chain.push (nextU, nextV, next)) fuel
+
+private theorem prsAuxM_id (prev curr : ZPoly) (hPrev : Int) (prevU prevV currU currV : ZPoly)
+    (chain : Array (DensePoly.SubresultantExt.Entry Int)) (fuel : Nat) :
+    Id.run (prsAuxM (pure ()) prev curr hPrev prevU prevV currU currV chain fuel) =
+      DensePoly.subresultantAuxExt prev curr hPrev prevU prevV currU currV chain fuel := by
+  induction fuel generalizing prev curr hPrev prevU prevV currU currV chain with
+  | zero => rfl
+  | succ fuel ih =>
+      simp only [prsAuxM, DensePoly.subresultantAuxExt, pure_bind]
+      split
+      · rfl
+      · simp only [Id.run_bind, DensePoly.pseudoDivModM_pure]
+        split
+        · rfl
+        · simp only [Id.run_bind, powNatM_pure, DensePoly.divScalarM_pure]
+          split
+          · rfl
+          · simp only [Id.run_bind, divExpM_pure, powNatM_pure, numeratorM_id,
+              DensePoly.divScalarM_pure, ih]
+
+/-- `subresultantOrderedExt` at `Int`, through `prsAuxM`. -/
+def prsOrderedM (tick : m Unit) (f g fU fV gU gV : ZPoly) :
+    m (Array (DensePoly.SubresultantExt.Entry Int)) := do
+  tick
+  let delta := f.size - g.size
+  let qr ← DensePoly.pseudoDivModM tick f g
+  let q := qr.1
+  let p := qr.2
+  let seed := #[(fU, fV, f), (gU, gV, g)]
+  if p.isZero then
+    pure seed
+  else
+    let sign := DensePoly.negOnePow (delta + 1)
+    let g₃ := DensePoly.scaleImpl sign p
+    if g₃.isZero then
+      pure seed
+    else
+      let h₂ ← powNatM tick g.leadingCoeff delta
+      let a ← powNatM tick g.leadingCoeff (delta + 1)
+      let g₃U := DensePoly.scaleImpl sign (← numeratorM tick a q fU gU)
+      let g₃V := DensePoly.scaleImpl sign (← numeratorM tick a q fV gV)
+      prsAuxM tick g g₃ h₂ gU gV g₃U g₃V (seed.push (g₃U, g₃V, g₃)) (g.size + 1)
+
+private theorem prsOrderedM_id (f g fU fV gU gV : ZPoly) :
+    Id.run (prsOrderedM (pure ()) f g fU fV gU gV) =
+      DensePoly.subresultantOrderedExt f g fU fV gU gV := by
+  simp only [prsOrderedM, DensePoly.subresultantOrderedExt, Id.run_bind, pure_bind,
+    DensePoly.pseudoDivModM_pure]
+  split
+  · rfl
+  · split
+    · rfl
+    · simp only [Id.run_bind, powNatM_pure, numeratorM_id, prsAuxM_id]
+
+/-- `subresultantChainExt` at `Int`, through `prsOrderedM`. -/
+def prsChainM (tick : m Unit) (f g : ZPoly) :
+    m (Array (DensePoly.SubresultantExt.Entry Int)) :=
+  if f.isZero then
+    pure (if g.isZero then #[] else #[(0, 1, g)])
+  else if g.isZero then
+    pure #[(1, 0, f)]
+  else if f.size < g.size then
+    prsOrderedM tick g f 0 1 1 0
+  else
+    prsOrderedM tick f g 1 0 0 1
+
+private theorem prsChainM_id (f g : ZPoly) :
+    Id.run (prsChainM (pure ()) f g) = DensePoly.subresultantChainExt f g := by
+  unfold prsChainM DensePoly.subresultantChainExt
+  split
+  · rfl
+  · split
+    · rfl
+    · split <;> exact prsOrderedM_id ..
+
+/-- `prsCandidate?`, through `prsChainM`. -/
+def prsCandidateM (tick : m Unit) (f h : ZPoly) : m (Option ZPoly) := do
+  match (← prsChainM tick (primitivePart f) (primitivePart h)).back? with
+  | none => pure none
+  | some terminal =>
+      let primitive := normalizePrimitiveSign (primitivePart terminal.2.2)
+      let commonContent : Int := Int.ofNat (Int.gcd (content f) (content h))
+      pure (some (normalizePrimitiveSign (DensePoly.scale commonContent primitive)))
+
+private theorem prsCandidateM_id (f h : ZPoly) :
+    Id.run (prsCandidateM (pure ()) f h) = prsCandidate? f h := by
+  simp only [prsCandidateM, prsCandidate?, prsTerminal?, Id.run_bind, prsChainM_id]
+  cases (DensePoly.subresultantChainExt (primitivePart f) (primitivePart h)).back? <;> rfl
+
+/-- `prsCoprimeWitness?`, through `prsChainM`. -/
+def prsCoprimeWitnessM (tick : m Unit) (f h : ZPoly) : m (Option CoprimeWitness) := do
+  match (← prsChainM tick f h).back? with
+  | none => pure none
+  | some terminal => pure (some (CoprimeWitness.constant terminal.1 terminal.2.1 (terminal.2.2.coeff 0)))
+
+private theorem prsCoprimeWitnessM_id (f h : ZPoly) :
+    Id.run (prsCoprimeWitnessM (pure ()) f h) = prsCoprimeWitness? f h := by
+  simp only [prsCoprimeWitnessM, prsCoprimeWitness?, prsTerminal?, Id.run_bind, prsChainM_id]
+  cases (DensePoly.subresultantChainExt f h).back? <;> rfl
+
+/-- `prsCert?`, with both subresultant chains through `prsChainM` and its exact divisions
+through `DensePoly.divModM`. -/
+def prsCertM (tick : m Unit) (f h : ZPoly) : m (Option GcdCert) :=
   if f.isZero && h.isZero then
     pure (some
       { gcd := 0
@@ -543,14 +723,12 @@ private def prsCertM (tick : m Unit) (f h : ZPoly) : m (Option GcdCert) :=
         cofR := 1
         coprime := .constant 1 0 1 })
   else do
-    tick
-    match prsCandidate? f h with
+    match ← prsCandidateM tick f h with
     | none => pure none
     | some candidate =>
         let cofL := (← DensePoly.divModM tick f candidate).1
         let cofR := (← DensePoly.divModM tick h candidate).1
-        tick
-        match prsCoprimeWitness? cofL cofR with
+        match ← prsCoprimeWitnessM tick cofL cofR with
         | none => pure none
         | some coprime =>
             let cert : GcdCert := { gcd := candidate, cofL, cofR, coprime }
@@ -561,11 +739,11 @@ private theorem prsCertM_id (f h : ZPoly) :
   unfold prsCertM prsCert?
   split
   · rfl
-  · simp only [Id.run_bind]
+  · simp only [Id.run_bind, prsCandidateM_id]
     cases hc : prsCandidate? f h with
     | none => simp
     | some candidate =>
-        simp only [Id.run_bind, DensePoly.divModM_id]
+        simp only [Id.run_bind, DensePoly.divModM_id, prsCoprimeWitnessM_id]
         cases hw : prsCoprimeWitness? (DensePoly.divMod f candidate).1
             (DensePoly.divMod h candidate).1 with
         | none => simp [hw]
@@ -574,7 +752,7 @@ private theorem prsCertM_id (f h : ZPoly) :
             split <;> simp_all
 
 /-- `fallbackGcdCert`: `prsCertM`, then the rational reference in one step. -/
-private def fallbackGcdCertM (tick : m Unit) (f h : ZPoly) : m GcdCert := do
+def fallbackGcdCertM (tick : m Unit) (f h : ZPoly) : m GcdCert := do
   match ← prsCertM tick f h with
   | some cert => pure cert
   | none =>
@@ -587,7 +765,7 @@ private theorem fallbackGcdCertM_id (f h : ZPoly) :
   simp only [Id.run_bind, prsCertM_id]
   cases prsCert? f h <;> rfl
 
-private def brownOrFallbackM (tick : m Unit) (f h : ZPoly) : m GcdCert := do
+def brownOrFallbackM (tick : m Unit) (f h : ZPoly) : m GcdCert := do
   match ← brownCertM tick f h with
   | some cert => pure cert
   | none => fallbackGcdCertM tick f h
@@ -600,8 +778,8 @@ private theorem brownOrFallbackM_id (f h : ZPoly) :
   | some cert => rfl
   | none => exact fallbackGcdCertM_id f h
 
-private def afterCoprimeM (tick : m Unit) (f h : ZPoly) : m GcdCert :=
-  if max f.size h.size <= heuSizeLimit then do
+def afterCoprimeM (tick : m Unit) (f h : ZPoly) : m GcdCert :=
+  if max f.size h.size <= ZPoly.heuSizeLimit then do
     match ← heuCertM tick f h with
     | some cert => pure cert
     | none => brownOrFallbackM tick f h
@@ -618,12 +796,12 @@ private theorem afterCoprimeM_id (f h : ZPoly) :
     | none => exact brownOrFallbackM_id f h
   · exact brownOrFallbackM_id f h
 
-private def reducedGcdCertM (tick : m Unit) (f h : ZPoly) : m GcdCert := do
+def reducedGcdCertM (tick : m Unit) (f h : ZPoly) : m GcdCert := do
   let coefficientBits := max (maxAbs f).log2 (maxAbs h).log2
   match ← differenceCertM tick f h with
   | some cert => pure cert
   | none =>
-      if brownBitCutoff < coefficientBits then
+      if ZPoly.brownBitCutoff < coefficientBits then
         brownOrFallbackM tick f h
       else
         match ← coprimeCertM tick f h with
@@ -645,15 +823,17 @@ private theorem reducedGcdCertM_id (f h : ZPoly) :
       | some cert => rfl
       | none => exact afterCoprimeM_id f h
 
+end GcdRoute.Internal
+
+open GcdRoute.Internal
+
 /-- `gcdCert f h`, with `tick` before the structural route and through the ticked route
 twins: the modular witness and Brown searches tick per prime, GCDHEU per evaluation, the
 exact divisions per elimination step and the checker per product replay. -/
--- Not specialized at call sites: its route twins call private helpers of the route modules,
--- which a specialization in an importing module cannot reach.
-@[nospecialize] def gcdCertM (tick : m Unit) (f h : ZPoly) : m GcdCert := do
+def gcdCertM (tick : m Unit) (f h : ZPoly) : m GcdCert := do
   MonadCharge.charge (limbs f + limbs h)
   tick
-  match structuralGcdCert? f h with
+  match ZPoly.structuralGcdCert? f h with
   | some cert => pure cert
   | none =>
       match structuralReduction? f h with
@@ -674,7 +854,7 @@ exact divisions per elimination step and the checker per product replay. -/
 theorem gcdCertM_id (f h : ZPoly) : Id.run (gcdCertM (pure ()) f h) = gcdCert f h := by
   unfold gcdCertM gcdCert dispatchGcdCert
   simp only [charge_id, pure_bind]
-  cases structuralGcdCert? f h with
+  cases ZPoly.structuralGcdCert? f h with
   | some cert => rfl
   | none =>
     dsimp only

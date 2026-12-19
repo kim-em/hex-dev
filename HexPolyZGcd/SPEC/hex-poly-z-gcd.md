@@ -371,13 +371,26 @@ def sqfCoreM (tick : m Unit) (f : ZPoly) : m ZPoly
 Each takes `[Monad m] [MonadCharge m]` and has a `fooM_id` lemma: at `Id` with
 the trivial tick it is `gcdCert`, `gcd`, `sqfDecomp` or
 `(sqfDecomp f).squareFreeCore`. The caller's `tick` runs before each modular
-image, each GCDHEU evaluation, each candidate reconstruction, each elimination
-step of the exact divisions, the image gcd and Bézout steps of a modular
-witness (through hex-poly's `gcdM`, `xgcdM` and `mulM`), and each product
-replay of the checker. The packed product replays, constant Bézout replays,
-CRT folds and GCDHEU evaluations charge their limb products through
-`MonadCharge`. The subresultant fallback runs as one step. These are the
-twins of the integer route. The older `ZPoly.squareFreeCoreM` and
+image, each GCDHEU evaluation, each candidate reconstruction, each CRT fold,
+each elimination step of the exact divisions, the image gcd and Bézout steps of
+a modular witness and of Brown's images (through hex-poly's `gcdM`, `xgcdM` and
+`mulM`), each step of both subresultant chains of the fallback (through
+hex-poly's `pseudoDivModM` and hex-resultant's `powNatM`, `divExpM` and
+`divScalarM`), and each product replay of the checker. A replay with a factor of
+at most `directLimit` coefficients, and a constant Bézout replay, runs through
+`mulM`; the other replays are one packed product each. The packed product
+replays, CRT folds, candidate reconstructions and GCDHEU evaluations charge
+their limb products through `MonadCharge`.
+
+The route twins live in `Hex.ZPoly.GcdRoute.Internal`, and the route helpers
+they call are `protected`, rather than private: the twins are stack-safe only
+once the compiler has specialized them at a concrete monad (an unspecialized
+monadic loop grows the native stack with every iteration), and a downstream
+specialization can only reach public declarations.
+`scripts/ci/audit_unspecialized_ticks.py` checks the emitted C of the tactic
+entry points for calls to unspecialized ticked twins.
+
+These are the twins of the integer route. The older `ZPoly.squareFreeCoreM` and
 `ZPoly.primitiveSquareFreeDecompositionM` in hex-poly-z tick the rational
 reference route.
 
