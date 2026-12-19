@@ -293,6 +293,30 @@ exact values for rational coordinates and six-decimal approximations,
 `≈`, for irrational ones, which nothing checks; an irrational coordinate with
 large coefficients, or of a large generator, is reported only as irrational.
 
+## Linear substitution
+
+Before `nra` or `cad` runs without hints, on the goal or on the purified
+goal, the real variables that an equation determines linearly are
+eliminated (`HexRealTactic/Gauss.lean`): the cost of coverings and
+decompositions grows quickly with the number of variables.
+
+- A hypothesis `a = b`, or a real equation among the conjuncts of a
+  hypothesis (as in the defining constraint `b ≠ 0 ∧ t * b = 1` of a purified
+  inverse), in which a real local `x` occurs linearly with a nonzero integer
+  coefficient gives `x = t` by `linear_combination`, and `x` is substituted
+  away.
+- The goal's innermost quantifier blocks are then reduced by the Gauss
+  elimination of `virtual_subst`, replayed by the kernel, and the reduced
+  goal is unfolded back into real arithmetic. Bound variables that survive
+  keep their names, so a counterexample names the original variables.
+
+Each step replaces the goal by an equivalent one, so a verdict on the reduced
+goal is a verdict on the original. The pass draws on the method attempt's
+heartbeats: a failure leaves the goal as it was, and a timeout ends the
+attempt where it happened. `psatz`, `virtual_subst` and the univariate method
+see the goal as stated. Equations inside a disjunction, such as the defining
+constraint of a purified `|e|`, are not used.
+
 ## Purification
 
 When no method proves the goal, dispatch *purifies* it
@@ -987,5 +1011,8 @@ they import `HexRealCoefficients`. The tests cover:
   the leading block, hints, and a true goal whose purified form is false;
 - closed goals under a dummy quantifier and rational separation, in the
   conformance file;
+- linear substitution (`HexRealTactic/GaussTests.lean`): hypothesis and
+  block equations, conjunctive hypotheses, sibling goals, and the names of
+  surviving binders in a counterexample;
 - the method tactics on their own;
 - the axioms of proved theorems.

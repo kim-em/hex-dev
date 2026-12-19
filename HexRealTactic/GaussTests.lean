@@ -1,0 +1,84 @@
+/-
+Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+-/
+module
+
+public import HexRealTactic
+
+/-!
+# Tests of the substitution of linear equations
+
+Each goal is proved by `rcf` at the default heartbeat limit. Without the substitution, `cad`
+alone runs out of heartbeats on the first, a three-variable linear system whose decomposition
+has 3153 cells.
+-/
+
+namespace Hex.RealTactic.GaussTests
+
+-- The goal's own quantifier block, eliminated to a closed formula.
+example : ¬∃ a b c : ℝ, a + b + c = 10 ∧ a + b - c = 8 ∧ a + b + 2 * c = 12 := by
+  rcf (methods := [.cad])
+
+example : ∃ a b c : ℝ, a + b + c = 10 ∧ a + b - c = 8 ∧ a + b + 2 * c = 11 := by
+  rcf (methods := [.cad])
+
+example : ∃ a b : ℝ, a + b = 5 := by rcf (methods := [.cad])
+
+-- Hypotheses: each determined variable is substituted away.
+example (x y : ℝ) (h : x + y = 2) (h2 : x - y = 0) : x = 1 := by rcf (methods := [.cad])
+
+example (a b c : ℝ) (h₀ : 3 * a + b + c = -3) (h₁ : a + 3 * b + c = 9)
+    (h₂ : a + b + 3 * c = 19) : a * b * c = -56 := by
+  rcf (methods := [.cad])
+
+-- A coefficient other than `±1`, and an equation that is not linear in any variable.
+example (x y : ℝ) (h : 3 * x + y = 17) (h2 : x * y = 1) : y ^ 2 - 17 * y + 3 = 0 := by
+  rcf (methods := [.cad])
+
+-- A conjunctive hypothesis, as the defining constraint of a purified inverse.
+example (x r : ℝ) (h : 2 ≠ 0 ∧ r * 2 = 1) (hx : x < r) : 2 * x < 1 := by
+  rcf (methods := [.cad])
+
+-- A hypothesis that is used is not needed afterwards: the proof still closes the original goal.
+example (x y z : ℝ) (h : z = x + y) (hx : 0 < x) (hy : 0 < y) : 0 < z := by rcf
+
+-- An equation between two variables.
+example (x y : ℝ) (h : x = y) (hx : 0 < x) : 0 < y := by rcf (methods := [.cad])
+
+-- The pass closes the first goal; the second is left for the next tactic.
+example : (∃ x : ℝ, x = 0) ∧ (1 : ℝ) < 2 := by
+  constructor
+  · rcf (methods := [.cad])
+  · norm_num
+
+example : (∃ x : ℝ, x = 0) ∧ (1 : ℝ) < 2 := by
+  constructor
+  rcf (methods := [.cad])
+  norm_num
+
+-- Bound variables that survive the elimination keep their names, as a counterexample shows.
+/--
+error: rcf: the goal is false, so no further method was tried.
+  nra  the goal is false; the search found a counterexample: y = -1
+-/
+#guard_msgs in
+example : ∀ x y : ℝ, x = 0 → y = 0 := by rcf (methods := [.nra])
+
+/--
+error: rcf: the goal is false, so no further method was tried.
+  nra  the goal is false; the search found a counterexample: u = 1/2
+-/
+#guard_msgs in
+example : ∀ u v w : ℝ, u + v = 1 → w = v → u * w ≤ 0 := by rcf (methods := [.nra])
+
+-- A binder the reduced matrix no longer mentions is dropped after the others are named.
+/--
+error: rcf: the goal is false, so no further method was tried.
+  nra  the goal is false; the search found a counterexample: y = -1
+-/
+#guard_msgs in
+example : ∀ x z y : ℝ, x = 0 → y = 0 := by rcf (methods := [.nra])
+
+end Hex.RealTactic.GaussTests
