@@ -391,7 +391,7 @@ Compiled references and their limitations are described in the [overview](README
 | Declaration | Assessment |
 | --- | --- |
 | `Descriptor.fullOrder_strict` | Different realized full words on one head force an actual strict comparison. Equal-root and diagnostic branches are excluded by semantic full-word correctness. |
-| `Descriptor.rootsFromTable_success` | The executed extraction and insertion succeed on supplied distinct count-one full rows. Public root production separately derives these finite premises. |
+| `Descriptor.rootsFromTable_success` | The executed extraction and merge sort succeed on supplied distinct count-one full rows. Public root production separately derives these finite premises. |
 | `Descriptor.buildRoots_success` | Every valid domain forces actual root-list production. Nonzero constants are handled separately; Thom singleton fibers and strict totality discharge general extraction. |
 | `Descriptor.buildRoots_isSome` | Characterizes complete list production exactly by original domain validity, pairing totality with successful-output domain soundness. |
 | `Descriptor.rootsFrom_ordered` | Every successful extraction is strictly ordered by interpreted root values, including a partial supplied row list. It composes finite sorting and descriptor order correspondence; full-table coverage is a separate premise and theorem. |

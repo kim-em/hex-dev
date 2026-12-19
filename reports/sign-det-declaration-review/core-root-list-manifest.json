@@ -1,16 +1,16 @@
 {
-  "scope": "44 named declarations in full root-list assembly and finite comparison laws; partial review, no phase or performance attestation",
+  "scope": "59 named declarations in full root-list assembly and finite comparison laws; partial review, no phase or performance attestation",
   "files": {
-    "HexSignDet/RootList.lean": "c76f9c31255546b88d6e705bf3856360072c4baa81b29a20c1e1cff38f9acf06",
+    "HexSignDet/RootList.lean": "0e43af491ce7d3e593aa80f6c1857b9f51104bcb2297e0906c49f93fc61380ce",
     "HexSignDet/ThomOrder.lean": "bca9190e31fe7f29cc606c396e6d565a92bdeaf9b748991f30b3d5ae9e187898",
-    "conformance/HexSignDet/Conformance.lean": "d34ad133244d6e90d45a8d5cc70c9509c4992b018cf70af34afdc164a9d387fc",
+    "conformance/HexSignDet/Conformance.lean": "d3b444ba6b19dea5f85187860e3f159116c154b3235b7f1b0c39ce5d0ad016e9",
     "conformance/HexSignDet/FastCheck.lean": "fe25d3e72264b3cf77818072d3cabdb2778078de3dc66dd10022c757145e5dfe",
     "conformance/HexSignDet/FieldChecks.lean": "157447991ac47fe7a9c7491636b46849667c18803a8e5711a370114a3d92c9f6",
-    "HexSignDetTheory/RootList.lean": "aead98f0d004fb1407a437c0eacec5235287a8669e56a6856bad4e3d7ec3d088",
-    "HexSignDetTheory/ThomRoots.lean": "b37b36fec150e23165101ecf05b4105ba429c52050efb3452df496cecc0a456e",
+    "HexSignDetTheory/RootList.lean": "49ea5ed8c2c4c203115563d6aa1d853ddcb35099bdc4a4975f0894e5d6f378f6",
+    "HexSignDetTheory/ThomRoots.lean": "4d220257f302185d0af7a5a6baa517748d401df7cd8eb85a6d29a3c0639c909f",
     "HexManual/Chapters/HexSignDet.lean": "ad9420960238d103b7dadebd6336718348dd1ed4f81d4a5c3928ed4bf4303071",
-    "reports/sign-det-declaration-review/check_foundation_bindings.py": "5eec130cf5f8fcd6c50e8e6ce56719762a57bd750fcbd8091bbebec1599a417a",
-    "conformance/HexSignDetTheory/Diagnostics/RootSemantics.lean": "7ffdbb198194f68b33a289f845b56b7f013b88bf9ccf64557a5505aa9eeac80e"
+    "reports/sign-det-declaration-review/check_foundation_bindings.py": "527808afcac6fbe19f3ea6738794ef696471c6f01645f859a8d9185c7dd074aa",
+    "conformance/HexSignDetTheory/Diagnostics/RootSemantics.lean": "20d0553232163df361416c00525e1f1d46c9bd25044f095bebf0bbdfefb87fcf"
   },
   "file_roles": {
     "HexSignDet/RootList.lean": "reviewed module",
@@ -26,19 +26,34 @@
   },
   "declarations": {
     "HexSignDet/RootList.lean": [
-      "Thom.insert",
-      "Thom.insert_nil",
-      "Thom.insert_success",
-      "Thom.insert_perm",
-      "Thom.insert_sorted",
+      "Thom.merge",
+      "Thom.sort",
+      "Thom.sort_nil",
+      "Thom.sort_singleton",
+      "Thom.merge_perm",
+      "Thom.merge_sorted",
+      "Thom.merge_success",
+      "Thom.sort_perm",
+      "Thom.sort_sorted",
+      "Thom.sort_success",
       "Descriptor.ofFullRow",
       "Descriptor.ofFullRow_raw",
       "Descriptor.ofReplay_ofFullRow",
+      "Descriptor.extractTable",
       "Descriptor.rootsFromTable",
+      "Descriptor.rootsFromTable_eq_sort",
       "Descriptor.rootsFromTable_nil",
-      "Descriptor.rootsFromTable_cons",
+      "Descriptor.extractTable_nil",
+      "Descriptor.extractTable_cons",
+      "Descriptor.extractTable_success",
+      "Descriptor.extract",
       "Descriptor.rootsFrom",
+      "Descriptor.extractTable_eq",
       "Descriptor.rootsFromTable_eq",
+      "Descriptor.extract_signs",
+      "Descriptor.extract_counts",
+      "Descriptor.extract_raw",
+      "Descriptor.rootsFrom_extract",
       "Descriptor.rootsFrom_perm",
       "Descriptor.rootsFrom_length",
       "Descriptor.rootsFrom_counts",
@@ -107,7 +122,7 @@
         "Classical.choice",
         "Quot.sound"
       ],
-      "Thom.insert_nil": [
+      "Thom.sort_nil": [
         "propext",
         "Classical.choice",
         "Quot.sound"
