@@ -184,6 +184,15 @@ Under `maxHeartbeats 0`, each conjunct is dispatched as an unsplit goal is.
 
 ## Dispatch
 
+When no method proves a goal that quantifies over `ℕ`, `ℤ` or `ℚ` and in
+which the constant `ℝ` occurs nowhere, whatever `method` or `methods` say,
+the failure is the one line `rcf: only quantifiers over ℝ are supported
+(found ℤ)`, naming the type of the first such quantifier, in place of the
+methods' reports: no method reads arithmetic over those types. The check is
+a syntactic scan of the goal as stated. It only replaces an ordinary
+failure, so it never stops a method from proving a goal; a runtime
+exception such as heartbeat exhaustion is reported unchanged.
+
 Dispatch tries the applicable allowed methods in the order below. Each
 attempt runs on a saved state with a fresh heartbeat budget. A failure,
 including a runtime exception such as heartbeat exhaustion, restores the
