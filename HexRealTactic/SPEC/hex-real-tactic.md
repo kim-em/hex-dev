@@ -929,6 +929,37 @@ and the issue that records the measurements.
   `runProducts` at 128 shows the same signature and is 5 to 15 % slower.
   Every other parameter is within 10 % (#12144).
 
+Some realistic goals are beyond the covering search of `nra`; on these
+`nra` stops cleanly at its heartbeat limit. No issue records these two, so
+each entry gives its measurements in full.
+
+- **`imo2000_q2`.** The goal
+  `(A - 1 + 1 / B) * (B - 1 + 1 / C) * (C - 1 + 1 / A) ≤ 1`, with `A`, `B`
+  and `C` positive and `A * B * C = 1`, is true. `nra` declines the
+  divisions, and purification adds `ρ₁ * B = 1`, `ρ₂ * C = 1` and
+  `ρ₃ * A = 1`, giving 6 variables with `A * B * C = 1`. The `nra` attempt
+  on the purified goal exhausts its allowance of 200000 heartbeats (Lean's
+  default) after 185 s. With no heartbeat limit, `solveEIO` (the covering
+  search and certificate export) on the purified goal has not returned when
+  a 900 s wall-clock cap stops it, nor has it on the goal with denominators
+  cleared by hand,
+  `(A * B - B + 1) * (B * C - C + 1) * (C * A - A + 1) ≤ A * B * C` in
+  3 variables with `A * B * C = 1`. Stack samples of the purified attempt
+  and of the search on the cleared goal put the time in the covering
+  search: in the resultants that form the eliminant over a sample prefix
+  with irrational coordinates, and in real-root isolation of eliminants.
+  Purification and reification take well under a second, and the kernel
+  check is never reached.
+- **`imo2005_q3`.** The goal
+  `(x ^ 5 - x ^ 2) / (x ^ 5 + y ^ 2 + z ^ 2) + … ≥ 0` (cyclic in `x`, `y`,
+  `z`), with `x`, `y` and `z` positive and `x * y * z ≥ 1`, is true.
+  Purification gives 6 variables, with three denominators of degree 5. The
+  `nra` attempt on the purified goal exhausts the same allowance after
+  179 s. With no heartbeat limit, `solveEIO` has not returned when a 900 s
+  wall-clock cap stops it, both on the purified goal and on the goal with
+  denominators cleared by hand, a polynomial of total degree 15
+  in 3 variables.
+
 ## Kernel replay and `maxHeartbeats`
 
 `cad` and `nra` close a goal by asking the kernel to check `check = true`,
