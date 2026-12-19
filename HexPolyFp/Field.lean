@@ -38,6 +38,14 @@ instance : DensePoly.SubZeroLaw (ZMod64 p) where
     rw [toNat_sub, toNat_zero]
     simp
 
+instance : DensePoly.SubMulZeroLaw (ZMod64 p) where
+  sub_mul_zero := by
+    intro a c
+    rw [eq_iff_toNat_eq]
+    change (ZMod64.sub a (ZMod64.mul c ZMod64.zero)).toNat = a.toNat
+    rw [toNat_sub, toNat_mul, toNat_zero]
+    simp [Nat.mod_eq_of_lt a.isLt]
+
 instance : DensePoly.ZeroSubNegLaw (ZMod64 p) where
   zero_sub_eq_neg := by
     intro a

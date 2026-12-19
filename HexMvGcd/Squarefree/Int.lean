@@ -382,7 +382,7 @@ def imageCoprime {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
           else none
 
 /-- `imageCoprime` in a monad, running `tick` before the extended Euclidean
-algorithm of the two images and within it (`DensePoly.xgcdM`), and in the two
+algorithm of the two images and within it (`DensePoly.xgcdSparseM`), and in the two
 products of the Bézout check (`DensePoly.mulM`). -/
 def imageCoprimeM {m : Type → Type} [Monad m] (tick : m Unit)
     {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
@@ -401,7 +401,7 @@ def imageCoprimeM {m : Type → Type} [Monad m] (tick : m Unit)
               decide (fImage.degree? = (toUnivariate i Mono.lex f).degree?) then do
             let hImage := imageAt P (intCoeffHom P) points i Mono.lex h
             tick
-            let xg ← DensePoly.xgcdM tick fImage hImage
+            let xg ← DensePoly.xgcdSparseM tick fImage hImage
             let scalar := xg.gcd.coeff 0
             let alpha := DensePoly.scaleImpl scalar⁻¹ xg.left
             let beta := DensePoly.scaleImpl scalar⁻¹ xg.right
@@ -427,7 +427,7 @@ theorem imageCoprimeM_id {cmp : Mono (n + 1) → Mono (n + 1) → Ordering}
     · dsimp only
       split
       · simp only [Id.run_bind]
-        rw [← DensePoly.xgcdM_id, ← DensePoly.mulM_id, ← DensePoly.mulM_id]
+        rw [← DensePoly.xgcdSparseM_id, ← DensePoly.mulM_id, ← DensePoly.mulM_id]
         rfl
       · rfl
 

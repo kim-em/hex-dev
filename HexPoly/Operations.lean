@@ -487,6 +487,18 @@ instance zeroSubNegLaw_of_ring {S : Type u} [Lean.Grind.Ring S] : ZeroSubNegLaw 
     intro a
     grind
 
+/-- Compatibility law for caller-facing `Zero`/`Sub`/`Mul` instances used by the sparse
+elimination step of `divModSparseM`, which skips the zero coefficients of the divisor. -/
+class SubMulZeroLaw (S : Type u) [Zero S] [Sub S] [Mul S] : Prop where
+  sub_mul_zero : ∀ a c : S, a - c * (Zero.zero : S) = a
+
+/-- Ring structures provide the law for the sparse elimination step. -/
+instance subMulZeroLaw_of_ring {S : Type u} [Lean.Grind.Ring S] : SubMulZeroLaw S where
+  sub_mul_zero := by
+    intro a c
+    show a - c * 0 = a
+    grind
+
 omit [Zero R] [DecidableEq R] in
 /-- One row of the schoolbook convolution: add `c` times each entry of `qs`
 into the corresponding entry of `acc`, dropping contributions past the end of
