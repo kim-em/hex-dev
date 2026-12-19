@@ -590,6 +590,56 @@ constant, including zero, returns the empty array, and the correspondence
 theorem is stated for nonzero `p`, matching `Polynomial.roots 0 = 0`. `none`
 is reserved for certificate failure, and `algebraicRoots?_isSome` retires it.
 
+`ZPoly.algebraicRootsM? tick p` (`HexNumberField/Ticked.lean`) returns
+`algebraicRoots? p` together with the equation that identifies the two, in
+any monad. It isolates through hex-roots' ticked
+`ZPoly.isolateComplexRootsM?`. It ticks around the squarefree reduction and
+the simple-roots decision, and before each root's conversion to a refined
+isolation and the final sort. Each of these steps runs with no tick inside it.
+Each root's exactification runs through `AlgebraicRoot.exactM?`.
+
+`AlgebraicRoot.exactFactorM? tick a q` (`HexNumberField/TickedExact.lean`)
+returns `a.exactFactor? q` together with the equation that identifies the two.
+It runs the root-free rejection through `rootFreeM`, the isolation through
+`ZPoly.isolateComplexRootsM?`, and each candidate's refinement to the enclosing
+polynomial's Mahler precision through `RefinedIsolation.refineToM?`. The
+following each run whole after a tick: the normalization and
+irreducibility checks (the latter factors `q`), the simple-roots check, each
+candidate's conversion to a refined isolation, and the disc comparison with
+the final packaging.
+
+`AlgebraicRoot.exactM? tick a` (`HexNumberField/TickedExact.lean`) returns
+`a.exact?` together with the equation that identifies the two. The
+factorization of the enclosing polynomial runs whole after a tick. Each factor
+is then tried through `exactFactorM?` until one succeeds.
+
+`AlgebraicRoot.exactParentM?` twins `exactParent?`. Its irreducibility check of
+the enclosing polynomial runs whole after a tick. Each candidate of the
+producer's isolation is then refined through `RefinedIsolation.refineToM?`, and
+the searches for the matching candidate and its canonical representative run
+whole after a final tick. `exactInM?` twins `exactIn?` like `exactM?`, except
+that it tries the enclosing polynomial itself through `exactParentM?`.
+`exactM` twins `exact` through `exactM?`.
+
+`HexNumberField/TickedLazy.lean` twins the eliminant pipeline:
+`isolateAtM?`, `withEliminantM?`, `ofEliminantM?`, `exactEliminantM?`,
+`exactEliminantM`, and the operation balls `addBallM?` and `mulBallM?`. Each
+returns its pure counterpart's value together with the identifying equation.
+`withEliminantM?` takes certified twins of the ball and of both consumers.
+The square-free core of the eliminant runs whole after a tick, and so does the
+content check after it. Direct certification goes through `certifyAtomM?`, and
+the direct candidate's conversion to a refined isolation runs whole after a
+tick that follows it whatever it returns. The global fallback runs through
+`ZPoly.isolateComplexRootsM?`, and operand refinement through
+`RefinedIsolation.refineToM?`. Each fallback isolation's conversion to
+a refined isolation runs whole after a tick, as does the scan for the isolation
+meeting the ball. `AlgebraicNumber.addM` runs the eliminant through
+`ZPoly.addEliminantM` and then `exactEliminantM`. `mulM` exactifies zero
+through `AlgebraicRoot.exactM` when either operand is zero. Otherwise it runs
+the eliminant through `ZPoly.mulEliminantM`, removes all powers of `X` whole
+after a tick, and then calls `exactEliminantM`. Because the eliminant twins are
+stated by `_id` lemmas, these two are as well: `addM_id` and `mulM_id`.
+
 The array is sorted by `AlgebraicNumber.rootLe`: real roots first by their
 canonical dyadic centres, then nonreal conjugate pairs with the lower member
 first. Pair keys are the canonical upper base's `(im, re, precision)`, followed

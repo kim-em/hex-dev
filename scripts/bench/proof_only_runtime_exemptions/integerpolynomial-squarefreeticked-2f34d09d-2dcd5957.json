@@ -1,0 +1,6 @@
+{
+  "path": "HexPolyZ/IntegerPolynomial.lean",
+  "baseline_blob": "2f34d09d6fd4da7332731f5b224b78d514b0d53e",
+  "current_blob": "2dcd59572388f97a0c6af2a17d6d173bcdee7ffc",
+  "reason": "Main's transition of this file to a9cd8076987f is exempted separately (`squareFreeCoreM`); this branch only adds lines on top of it: `squareFreeCoreTicked`, which runs a caller's tick in the rational gcd and returns the core with a proof that it is `squareFreeCore f`. The pure definitions are byte-identical and nothing in the factor service calls the twin, so the measured code is unchanged."
+}

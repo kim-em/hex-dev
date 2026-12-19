@@ -585,9 +585,9 @@ The search and the export run in a caller's monad and call the caller's
 before each step, coefficient product and exact division other than sign changes; see the checkpoints of the projection below), exported point, root-count fact, child, atom and required
 family (and, in a required family's resultant certificates, before each step, coefficient product
 and exact division of Brown's sequence other than sign changes, `Chain.produceM`), before the model export, through the export of an irrational sample of the model
-and of each exported point (`exportSampleM`: before the presentation's
-coordinate recovery and before its primitive-element search, which are single
-compiled calls and do not run when the coordinates are read off, and before
+and of each exported point (`exportSampleM`: through the presentation's
+coordinate recovery (`QAdjoin.ofAlgebraicsM`) and its primitive-element search
+(`QAdjoin.commonM`), neither of which runs when the coordinates are read off, and before
 each isolation refinement and each coordinate; a rational sample's export does
 not tick; with `tick = pure ()` in `Id` it is `exportSample`,
 `exportSampleM_id`), before each atom's sign witness in it (`modelCertM`), and before the model check's sample check and each of its atom
@@ -643,8 +643,8 @@ and its coefficients specialize to the specialization's (Basu, Pollack and
 Roy, Theorem 4.32). The signs `ε` are required: the classical coefficients give
 wrong counts. The coefficients come from one ticked Brown run (`pscsM`). Their
 signs at the prefix are decided by interval evaluation, ticking before each
-round, and, failing that, by `Sample.sign`, which is canonical arithmetic with
-no interruption point. `refineRootsM` then
+round, and, failing that, by exact evaluation (`Sample.signM`), ticking before
+each top-level canonical power, product, sum and sign. `refineRootsM` then
 doubles the precision of interval exclusion from 1024 bits, ticking before each
 round, until that many candidates remain. The lifting search is untrusted: no
 checked fact depends on which roots it finds.
@@ -665,15 +665,26 @@ still compares the sample with `RealAlgebraicNumber.ofRat` of each dyadic
 endpoint; HexRealAlgebraic has no comparison of a canonical number with a
 rational.
 
-Compiled search, export and real-algebraic operations take no interruption
-point inside a single `RealAlgebraicNumber` operation or root isolation. A
-monadic tick seam in `HexRealAlgebraic` and `HexRoots` is deferred: it is a
-backstop to add only when a measured goal spends a long time in one such
-operation. The measured cases so far are `∃ x : ℝ, x ^ 5 - x - 1 = 0`, whose
-sign at its own root took about 30 s in canonical arithmetic, and
-`∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y`, whose degree-12 projection factor
-without real roots took about 9 s per isolation. The `ℚ(γ)` sign route and
-`realRootsZ` remove those operations: both goals prove under
+Exact evaluation at a sample with several irrational coordinates (`Sample.evalM`
+and `Sample.signM`, used by `specializeM`, the exact fallback of `prefixSignM`,
+the search's atom signs and `holdsAtM`) runs `tick` before each top-level
+canonical power, product, sum and sign; a power is one `RealAlgebraicNumber`
+operation, computed by repeated squaring inside it. `realRootsZM` runs `tick`
+before each factor's Sturm count and before its isolation, isolates through the
+ticked `ZPoly.realAlgebraicRootsM` (`HexRealAlgebraic`), and runs `tick` before
+the final sort, and `eliminantRootsM` runs `tick` before each candidate's interval
+exclusion at 64 and 512 bits and before each candidate's field-root test. The
+`realRoots` fallback, reached when the bound on the eliminant's degree exceeds
+`eliminantCap`, a resultant vanishes identically or a field-root test is
+undecided, has a tick on each side. No interruption point lies inside a single
+`RealAlgebraicNumber` operation, the `realRoots` call (a common field of the
+specialized coefficients, then the isolation of the complex roots of each norm),
+the eliminant's resultant chain, or a sort of canonical numbers. Ticks inside
+the first two need a monadic seam in `HexRealAlgebraic` and `HexNumberField`. Two measured single operations were long:
+for `∃ x : ℝ, x ^ 5 - x - 1 = 0` the sign at its own root took 47 s in canonical
+arithmetic, and for `∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y` the isolation of a
+degree-12 projection factor without real roots took about 9 s. The `ℚ(γ)` sign
+route and `realRootsZ` remove those operations: both goals prove under
 `maxHeartbeats 10000`.
 
 A completeness claim requires a fair fallback: finite Collins projection

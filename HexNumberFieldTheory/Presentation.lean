@@ -8,6 +8,7 @@ module
 
 public import HexNumberField.Roots
 public import HexNumberFieldTheory.AlgebraicPoly
+public import HexNumberFieldTheory.IntegerRoots
 public import Mathlib.FieldTheory.PrimitiveElement
 
 public section
@@ -502,27 +503,24 @@ theorem primitive?_isSome (coefficients : Array AlgebraicNumber)
   rw [hfirst]
   exact hfold
 
+/-- One power-table step: the canonical number with coordinates `x ^ powers.size`. -/
+private abbrev powerStep (gamma : AlgebraicNumber) (powers : Array AlgebraicNumber) :
+    Option (Array AlgebraicNumber) := do
+  let next ← @PolyQuot.toAlgebraicNumber? gamma.p gamma.x gamma.checked
+    (gamma.toQAdjoin ^ powers.size) gamma.rep gamma.rep_mk
+  some (powers.push next)
+
 private theorem powersFold_isSome (gamma : AlgebraicNumber)
-    (indices : List Nat) (powers : Array AlgebraicNumber)
-    (hnonempty : powers ≠ #[]) :
-    ∃ out, indices.foldlM
-        (fun powers _ => do
-          let previous ← powers.back?
-          let next ← mul? previous gamma
-          some (powers.push next))
-        powers = some out ∧ out ≠ #[] := by
+    (indices : List Nat) (powers : Array AlgebraicNumber) :
+    ∃ out, indices.foldlM (fun powers _ => powerStep gamma powers) powers = some out := by
   induction indices generalizing powers with
-  | nil => exact ⟨powers, rfl, hnonempty⟩
+  | nil => exact ⟨powers, rfl⟩
   | cons index indices ih =>
-      cases hback : powers.back? with
-      | none =>
-          have hempty := Array.back?_eq_none_iff.mp hback
-          exact (hnonempty hempty).elim
-      | some previous =>
-          obtain ⟨next, hnext⟩ := Option.isSome_iff_exists.mp
-            (mul?_isSome previous gamma)
-          rw [List.foldlM_cons, hback]
-          simpa [hnext] using ih (powers.push next) (by simp)
+      obtain ⟨next, hnext⟩ := Option.isSome_iff_exists.mp
+        (@PolyQuot.toAlgebraicNumber?_isSome gamma.p gamma.x gamma.checked
+          (gamma.toQAdjoin ^ powers.size) gamma.rep gamma.rep_mk)
+      rw [List.foldlM_cons]
+      simpa [powerStep, hnext] using ih (powers.push next)
 
 /-- The checked power table construction is total. -/
 theorem powers?_isSome (gamma : AlgebraicNumber) (last : Nat) :
@@ -531,78 +529,53 @@ theorem powers?_isSome (gamma : AlgebraicNumber) (last : Nat) :
   obtain ⟨one, hone⟩ := Option.isSome_iff_exists.mp (rational?_isSome 1)
   rw [hone]
   change ((List.range last).foldlM
-    (fun (powers : Array AlgebraicNumber) _ => do
-      let previous ← powers.back?
-      let next ← mul? previous gamma
-      some (powers.push next)) #[one]).isSome
-  obtain ⟨out, hout, _⟩ := powersFold_isSome gamma (List.range last) #[one]
-    (by simp)
+    (fun (powers : Array AlgebraicNumber) _ => powerStep gamma powers) #[one]).isSome
+  obtain ⟨out, hout⟩ := powersFold_isSome gamma (List.range last) #[one]
   rw [hout]
   simp
 
 private theorem powersFold_sound (gamma : AlgebraicNumber)
-    (indices : List Nat) (powers out : Array AlgebraicNumber) (offset : Nat)
-    (hsize : powers.size = offset + 1)
+    (indices : List Nat) (powers out : Array AlgebraicNumber)
     (hvalues : ∀ i (hi : i < powers.size),
       powers[i].toComplex = gamma.toComplex ^ i)
-    (hrun : indices.foldlM
-      (fun powers _ => do
-        let previous ← powers.back?
-        let next ← mul? previous gamma
-        some (powers.push next))
-      powers = some out) :
-    out.size = offset + 1 + indices.length ∧
+    (hrun : indices.foldlM (fun powers _ => powerStep gamma powers) powers = some out) :
+    out.size = powers.size + indices.length ∧
       ∀ i (hi : i < out.size),
         out[i].toComplex = gamma.toComplex ^ i := by
-  induction indices generalizing powers offset with
+  induction indices generalizing powers with
   | nil =>
       have hout := Option.some.inj hrun
       subst out
-      exact ⟨by simp [hsize], hvalues⟩
+      exact ⟨by simp, hvalues⟩
   | cons index indices ih =>
       rw [List.foldlM_cons] at hrun
-      cases hback : powers.back? with
-      | none => simp [hback] at hrun
-      | some previous =>
-          cases hnext : mul? previous gamma with
-          | none => simp [hback, hnext] at hrun
-          | some next =>
-              have htail : indices.foldlM
-                  (fun powers _ => do
-                    let previous ← powers.back?
-                    let next ← mul? previous gamma
-                    some (powers.push next))
-                  (powers.push next) = some out := by
-                simpa [hback, hnext] using hrun
-              rw [Array.back?_eq_getElem?,
-                Array.getElem?_eq_some_iff] at hback
-              obtain ⟨hlast, hprevious⟩ := hback
-              have hlastIndex : powers.size - 1 = offset := by omega
-              have hpreviousValue :
-                  previous.toComplex = gamma.toComplex ^ offset := by
-                rw [← hprevious, hvalues (powers.size - 1) hlast,
-                  hlastIndex]
-              have hnextValue :
-                  next.toComplex = gamma.toComplex ^ (offset + 1) := by
-                rw [mul?_sound previous gamma hnext, hpreviousValue,
-                  pow_succ]
-              have hpushSize : (powers.push next).size = (offset + 1) + 1 := by
-                simp [hsize]
-              have hpushValues : ∀ i (hi : i < (powers.push next).size),
-                  (powers.push next)[i].toComplex = gamma.toComplex ^ i := by
-                intro i hi
-                by_cases hiold : i < powers.size
-                · rw [Array.getElem_push_lt hiold]
-                  exact hvalues i hiold
-                · have hieq : i = powers.size := by
-                    simp only [Array.size_push] at hi
-                    omega
-                  subst i
-                  rw [Array.getElem_push_eq, hsize]
-                  exact hnextValue
-              obtain ⟨houtSize, houtValues⟩ :=
-                ih (powers.push next) (offset + 1) hpushSize hpushValues htail
-              exact ⟨by simp at houtSize ⊢; omega, houtValues⟩
+      cases hnext : @PolyQuot.toAlgebraicNumber? gamma.p gamma.x gamma.checked
+          (gamma.toQAdjoin ^ powers.size) gamma.rep gamma.rep_mk with
+      | none => simp [powerStep, hnext] at hrun
+      | some next =>
+          have htail : indices.foldlM (fun powers _ => powerStep gamma powers)
+              (powers.push next) = some out := by
+            simpa [powerStep, hnext] using hrun
+          have hnextValue : next.toComplex = gamma.toComplex ^ powers.size := by
+            rw [@PolyQuot.toAlgebraicNumber?_sound gamma.p gamma.x gamma.checked
+              _ gamma.rep gamma.rep_mk next hnext]
+            change PolyQuot.toComplex (PolyQuot.natPow gamma.toQAdjoin powers.size)
+              gamma.rep gamma.rep_mk = _
+            rw [PolyQuot.map_natPow, AlgebraicNumber.toQAdjoin_toComplex]
+          have hpushValues : ∀ i (hi : i < (powers.push next).size),
+              (powers.push next)[i].toComplex = gamma.toComplex ^ i := by
+            intro i hi
+            by_cases hiold : i < powers.size
+            · rw [Array.getElem_push_lt hiold]
+              exact hvalues i hiold
+            · have hieq : i = powers.size := by
+                simp only [Array.size_push] at hi
+                omega
+              subst i
+              rw [Array.getElem_push_eq]
+              exact hnextValue
+          obtain ⟨houtSize, houtValues⟩ := ih (powers.push next) hpushValues htail
+          exact ⟨by simp at houtSize ⊢; omega, houtValues⟩
 
 /-- A successful checked power table contains exactly the requested initial
 powers of its generator. -/
@@ -622,7 +595,7 @@ theorem powers?_sound (gamma : AlgebraicNumber) (last : Nat)
     subst i
     simpa using honeValue
   obtain ⟨hsize, hvalues⟩ := powersFold_sound gamma (List.range last)
-    #[one] powers 0 (by simp) hinitial hfold
+    #[one] powers hinitial hfold
   exact ⟨by simpa [Nat.add_comm] using hsize, hvalues⟩
 
 end Hex.AlgebraicPoly.Common

@@ -17,10 +17,14 @@ public import HexNumberField.Roots
 public import HexNumberField.IntegerRoots
 public import HexNumberField.Nearest
 public import HexNumberField.CommonField
+public import HexNumberField.TickedField
 public import HexNumberField.Order
 public import HexNumberField.Radical
 
 public import HexNumberField.RealSign
+public import HexNumberField.Ticked
+public import HexNumberField.TickedExact
+public import HexNumberField.TickedLazy
 
 public section
 

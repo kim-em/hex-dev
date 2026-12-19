@@ -8,7 +8,7 @@ module
 
 public import HexCoverings.Sample
 public import HexCoverings.Search
-public import HexNumberField.CommonField
+public import HexNumberField.TickedField
 public import HexPoly.PseudoDiv
 
 @[expose] public section
@@ -237,29 +237,31 @@ def modelCert (φ : Kernel.Body) (model : Array RAN) (budget : Budget := {}) :
 
 /-! # Ticked twins -/
 
-/-- `presentation`, running `tick` before the coordinate recovery in the field of the
-largest coordinate and before the primitive-element search. Neither runs, and nothing
-ticks, when the coordinates are read off (`trivialEntries?`). -/
+/-- `presentation`, ticking through the coordinate recovery in the field of the largest
+coordinate (`QAdjoin.ofAlgebraicsM`) and the primitive-element search (`QAdjoin.commonM`).
+Neither runs, and nothing ticks, when the coordinates are read off (`trivialEntries?`). -/
 def presentationM {m : Type → Type} [Monad m] (tick : m Unit) (bs : Array AlgebraicNumber) :
     m QAdjoin.Presentation := do
   let best := largest bs
   match trivialEntries? best bs with
   | some entries => return ⟨best, entries⟩
   | none =>
-    tick
-    match (QAdjoin.ofAlgebraics? best bs).mapM id with
+    match (← QAdjoin.ofAlgebraicsM tick best bs).mapM id with
     | some entries => return ⟨best, entries⟩
-    | none =>
-      tick
-      return QAdjoin.common bs
+    | none => QAdjoin.commonM tick bs
 
 /-- At `tick = pure ()` in `Id`, `presentationM` is `presentation`. -/
 theorem presentationM_id (bs : Array AlgebraicNumber) :
     presentationM (m := Id) (pure ()) bs = pure (presentation bs) := by
-  simp only [presentationM, presentation]
+  change Id.run (presentationM (pure ()) bs) = presentation bs
+  unfold presentationM presentation
+  dsimp only
   split
   · rfl
-  · split <;> rfl
+  · rw [Id.run_bind, QAdjoin.ofAlgebraicsM_id]
+    split
+    · rfl
+    · exact QAdjoin.commonM_id bs
 
 /-- `isolate`, running `tick` before each refinement. -/
 def isolateM {m : Type → Type} [Monad m] (tick : m Unit) (p : ZPoly) (a : RAN) :
