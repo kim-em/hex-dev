@@ -57,9 +57,11 @@ the companion.
 | `prepare_mk` | Given the constructor's proofs, preparation on the bound sign, head and endpoints returns exactly the constructed value. Each hypothesis is needed: `endpoints` and `last` decide the two branches of `prepare`, and `produced` identifies the stored chain with the one preparation builds. The value is assembled without executing preparation. |
 | `rootCount` | Prepares the domain and converts `countPrepared` through `Int.toNat`. When the endpoint guard fails no chain is built; otherwise `prepare` builds the query-one chain once and a successful count uses it in both certificate positions. Domain failure is the failure of `prepare`. Under the companion's lawful interpretation the integer answer is a root-set cardinality (`query_count`), so the conversion loses nothing; for an arbitrary sign dictionary a negative integer converts to zero. |
 | `rootCount_eq_query` | Whole-`Option` equality with `(query sign p 1 a b).map Int.toNat`, with no hypotheses on the sign or operations. Failure follows from `prepare_isSome`; success from `prepare_eq_some`, `query_prepared` and `countPrepared_eq`. It is a theorem rewrite, since `rootCount` does not unfold to the query. |
+| `prepare_isSome` | Statement unchanged; the docstring states only the shared success domain of preparation and querying. |
 | `PreparedDomain.changeOps` | Builds the target value with the public constructor, copying the data fields literally and rewriting the endpoint and producer proofs along the operation equalities. Validation is not rerun. |
 | `PreparedDomain.changeOps_data` | Holds by `rfl`: the projections of the constructed value are the source's data fields. |
 | `PreparedDomain.changeOps_self` | Holds by `rfl` through structure eta; identity transport returns the same value. |
+| `prepared_domain` (companion) | Statement unchanged; the docstring covers every prepared value, including one built with the public constructor, whose proof fields supply the domain. |
 | `rootCount_eq` (companion) | Statement and hypotheses are unchanged. The proof rewrites `result` with `rootCount_eq_query` and then uses `query_count`. |
 | `rootCount_isSome` (companion) | Statement and hypotheses are unchanged. The proof rewrites with `rootCount_eq_query` before `Option.isSome_map` and `query_isSome`. |
 | `rootCount_query` (companion) | Statement and hypotheses are unchanged. The existence witness is `value.toNat`; its equation is closed through `rootCount_eq_query` and its round trip by `query_nonneg`. |
@@ -68,9 +70,9 @@ the companion.
 
 The names `PreparedDomain.ofChecked`, its projection and eta lemmas, and
 `prepare_ofChecked` do not occur in any Lean source, SPEC, README, manual
-chapter, test or conformance module. They remain only in the retained
-review artifacts under `sturm-declaration-review/`, which bind the
-acceptance base. The docstrings of `PreparedDomain` and `rootCount`, the
+chapter, test or conformance module. Outside this paragraph they occur only
+in the retained review artifacts under `sturm-declaration-review/`, which
+bind the acceptance base. The `PreparedDomain` docstring, the
 [SPEC](../HexSturm/SPEC/hex-sturm.md), the [README](../HexSturm/README.md)
 and the [Verso chapter](../HexManual/Chapters/HexSturm.lean) describe the
 public constructor and its proof fields. The `rootCount` docstring and the
