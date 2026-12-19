@@ -455,18 +455,25 @@ A `fooTicked` runs `tick` like `fooM` but returns its result together with a pro
 it is the pure `foo`, in any monad. A caller that builds a structure with proof fields
 from the result, such as a polynomial known to be square-free, can then use it. -/
 
+/-- `a`, returned after `tick`. A step that computes from the returned value depends on the
+bind after the tick, so the compiler cannot evaluate it before the tick. -/
+@[expose] def tickThen {α : Type} (tick : m Unit) (a : α) : m {x // x = a} := do
+  tick
+  pure ⟨a, rfl⟩
+
 /-- The Euclidean gcd loop `gcdAux`, running `tick` before each Euclidean step. Each step
 is one remainder-only division (`modImpl`). -/
 @[expose] def gcdAuxTicked [One R] [Add R] [Sub R] [Mul R] [Div R] (tick : m Unit) :
     (r₀ r₁ : DensePoly R) → (fuel : Nat) → m {g // g = gcdAux r₀ r₁ fuel}
   | r₀, _, 0 => pure ⟨r₀, rfl⟩
   | r₀, r₁, fuel + 1 => do
-      tick
-      if hr : r₁.isZero then
-        pure ⟨r₀, by simp [gcdAux, hr]⟩
+      let ⟨s, hs⟩ ← tickThen tick r₁
+      if hr : s.isZero then
+        pure ⟨r₀, by subst hs; simp [gcdAux, hr]⟩
       else
-        let g ← gcdAuxTicked tick r₁ (modImpl r₀ r₁) fuel
-        pure ⟨g.1, by rw [g.2, gcdAux]; simp [hr, modImpl_eq_mod, mod]⟩
+        have e : gcdAux s (modImpl r₀ s) fuel = gcdAux r₀ r₁ (fuel + 1) := by
+          subst hs; rw [gcdAux]; simp [hr, modImpl_eq_mod, mod]
+        e ▸ gcdAuxTicked tick s (modImpl r₀ s) fuel
 
 /-- `gcd p q`, running `tick` before each Euclidean step. -/
 @[expose] def gcdTicked [One R] [Add R] [Sub R] [Mul R] [Div R] (tick : m Unit)
