@@ -382,6 +382,14 @@ at most `directLimit` coefficients, and a constant Bézout replay, runs through
 replays, CRT folds, candidate reconstructions and GCDHEU evaluations charge
 their limb products through `MonadCharge`.
 
+Polling is cooperative. A candidate that leaves a nonzero remainder is rejected
+before its witness search and product replays. The pure steps that still run
+between two ticks (single passes over the inputs, the structural route's
+reductions, Brown's prime budget, the small-degree rational branch of
+`sqfDecomp` and the rational contingency) are listed in the module header; on
+pathological sizes they, and a single packed replay, can still run long, and
+these are known limits rather than polling points.
+
 The route twins live in `Hex.ZPoly.GcdRoute.Internal`, and the route helpers
 they call are `protected`, rather than private, so that a downstream caller can
 specialize the twins at its concrete monad.
