@@ -119,6 +119,7 @@ static int tb_encode(const struct tb_state *st, b_lean_obj_arg basis, const uint
     size_t n=st->n,nb=lean_array_size(basis);
     uint32_t *ranks=calloc(n,sizeof(uint32_t)),*pending=malloc(n*sizeof(uint32_t));
     struct tb_leaf *leaf=malloc((leaves?leaves:1)*sizeof(struct tb_leaf));
+    uint64_t *newest=NULL;
     int ok=0;
     if(!ranks || !pending || !leaf) goto done;
     size_t sp=1,found=0;
@@ -137,26 +138,32 @@ static int tb_encode(const struct tb_state *st, b_lean_obj_arg basis, const uint
     }
     qsort(leaf,found,sizeof(struct tb_leaf),tb_leaf_order);
     for(size_t i=0;i<found;++i) ranks[leaf[i].node]=(uint32_t)(i+1);
+    /* Lower bounds and, as `newestKeys`, the largest key below each node. */
+    newest=malloc((n?n:1)*sizeof(uint64_t));
+    if(!newest) goto done;
     for(size_t k=0;k<n;++k) {
         size_t i=n-1-k;
         const struct tb_node *x=&st->nodes[i];
-        if(x->reducer!=TB_NONE) continue;
+        if(x->reducer!=TB_NONE) {newest[i]=(uint64_t)x->reducer+1; continue;}
         uint32_t lower=0;
+        uint64_t top=0;
         for(uint32_t j=x->head;j!=TB_NONE;j=st->edges[j].next) {
             uint32_t child=st->edges[j].child;
             if(child<=i || child>=n) goto done;
             uint32_t bound=ranks[child];
             if(!bound) goto done;
             lower=(!lower || bound<lower)?bound:lower;
+            if(newest[child]>top) top=newest[child];
         }
         ranks[i]=lower;
+        newest[i]=top;
     }
     lean_object *data=lean_alloc_sarray(1,n*24,n*24),*links=lean_alloc_sarray(1,st->e*8,st->e*8);
     uint8_t *d=lean_sarray_cptr(data),*l=lean_sarray_cptr(links);
     uint64_t maximum=0,cursor=0;
     for(size_t i=0;i<n;++i) {
         const struct tb_node *x=&st->nodes[i];
-        uint64_t key=0,priority=ranks[i],leading=0;
+        uint64_t key=0,priority=ranks[i],leading=newest[i];
         if(x->reducer!=TB_NONE) {
             if(x->reducer>=nb) {lean_dec(data); lean_dec(links); goto done;}
             lean_object *support=tb_support(lean_array_get_core(basis,x->reducer));
@@ -165,6 +172,7 @@ static int tb_encode(const struct tb_state *st, b_lean_obj_arg basis, const uint
             key=(uint64_t)x->reducer+1;
             if(leading>maximum) maximum=leading;
         }
+        if(leading>UINT32_MAX) {lean_dec(data); lean_dec(links); goto done;}
         uint8_t *r=d+i*24;
         tb_write32(r,x->depth); tb_write32(r+4,cursor); tb_write32(r+8,x->count);
         tb_write32(r+12,key); tb_write32(r+16,priority); tb_write32(r+20,leading);
@@ -176,7 +184,7 @@ static int tb_encode(const struct tb_state *st, b_lean_obj_arg basis, const uint
     *data_out=data; *links_out=links; *maximum_out=maximum;
     ok=1;
 done:
-    free(ranks); free(pending); free(leaf);
+    free(ranks); free(pending); free(leaf); free(newest);
     return ok;
 }
 
