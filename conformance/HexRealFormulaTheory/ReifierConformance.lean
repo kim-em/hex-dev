@@ -213,9 +213,20 @@ run_meta do
     | throwError "the formula-node guard did not count the expanded local definition"
   let .error ⟨_, .exceeded _ 2 0 3⟩ ← Reify.reify q(True ∧ False) #[] #[] { formulaNodes := 2 }
     | throwError "the formula-node guard was ignored"
-  let .error ⟨_, .exceeded _ 20 0 25⟩ ←
-      Reify.reify q((True ↔ False) ↔ True) #[] #[] { formulaNodes := 20 }
-    | throwError "the formula-node guard did not count biconditional expansion"
+  let .error ⟨_, .exceeded _ 4 0 5⟩ ←
+      Reify.reify q((True ↔ False) ↔ True) #[] #[] { formulaNodes := 4 }
+    | throwError "the formula-node guard did not count a quantifier-free biconditional as one node"
+  let .ok _ ← Reify.reify q((True ↔ False) ↔ True) #[] #[] { formulaNodes := 5 }
+    | throwError "the formula-node guard counted a quantifier-free biconditional as its expansion"
+  let .error ⟨_, .exceeded _ 10 0 11⟩ ←
+      Reify.reify q((∀ y : ℝ, y > 0) ↔ True) #[] #[] { formulaNodes := 10 }
+    | throwError "the formula-node guard did not count a quantified biconditional's expansion"
+  let .error ⟨_, .exceeded _ 12 0 13⟩ ←
+      Reify.reify q((¬ ∀ y : ℝ, y > 0) ↔ True) #[] #[] { formulaNodes := 12 }
+    | throwError "the formula-node guard lost a binder under a negation"
+  let .error ⟨_, .exceeded _ 16 0 17⟩ ←
+      Reify.reify q(((∀ y : ℝ, y > 0) → True) ↔ True) #[] #[] { formulaNodes := 16 }
+    | throwError "the formula-node guard lost a binder under an implication"
   pure ()
 
 /-! Proof construction has no budget dimension: it is bounded by heartbeats. Under

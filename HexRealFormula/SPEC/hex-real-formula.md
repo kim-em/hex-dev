@@ -162,8 +162,8 @@ already supplied by hex-reflect:
   `maxHeartbeats`.
   H0 currently treats division as opaque, so this view cannot be assumed.
 - Thread the term and coefficient-bit budgets through the consumer, and
-  guard the formula's size with each biconditional counted as its expansion
-  (`formulaNodes`, below); preserve provider conditions and decline reasons. No undisclosed
+  guard the formula's size with each biconditional that has a quantified operand
+  counted as its expansion (`formulaNodes`, below); preserve provider conditions and decline reasons. No undisclosed
   assumption or native evaluation result is a proof. Proof construction has
   no budget: the reifier's loops call `Core.checkSystem` once per step, and
   kernel checking is bounded by `maxHeartbeats` and cancellation (see
@@ -193,11 +193,13 @@ The collection walk calls `Core.checkSystem` at every node it visits, so
 `maxHeartbeats` bounds the tree, including copies made by instantiating a
 local definition. A biconditional is one node of the tree and of the
 evaluated `QF`, but `Tree.prefix` and `Scoped.toPrenex` expand one with a
-quantified operand, and a consumer may expand biconditionals in its own
-passes, so that work can be linear in `Tree.nodeCount`, which counts each
-biconditional as its expansion and so doubles with each nested biconditional
-while the walk grows by a constant. Those passes neither poll nor can be
-cancelled. `Config.formulaNodes` (20000) is therefore an
+quantified operand, so that work can be linear in `Tree.nodeCount`, which
+counts such a biconditional as its expansion and so doubles with each nested
+one while the walk grows by a constant. Those passes neither poll nor can be
+cancelled. A biconditional of quantifier-free operands stays one node through
+prenex conversion, and counts as one: no compiled consumer copies a chain of
+them, since virtual substitution's simplifier expands a biconditional only when
+both simplified operands are biconditional-free. `Config.formulaNodes` (20000) is therefore an
 *uninterruptible-evaluation guard*: a formula whose expanded size exceeds it
 is declined by name, after the walk and before any expansion.
 

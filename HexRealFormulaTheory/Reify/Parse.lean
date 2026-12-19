@@ -35,13 +35,24 @@ def Tree.source : Tree → Expr
   | .truth true _ => mkConst ``True
   | .truth false _ => mkConst ``False
 
-/-- Expanded Boolean tree cost includes both copies introduced by biconditionals. -/
-def Tree.nodeCount : Tree → Nat
-  | .atom .. | .truth .. => 1
-  | .not _ p | .quant _ _ _ _ p => 1 + p.nodeCount
-  | .binary _ .iff p q => 5 + 2 * p.nodeCount + 2 * q.nodeCount
-  | .binary _ .imp p q => 2 + p.nodeCount + q.nodeCount
-  | .binary _ _ p q => 1 + p.nodeCount + q.nodeCount
+/-- The guarded size of the tree, and whether it has a binder, in one walk. A
+biconditional of binder-free operands is one node, as in the evaluated `QF` and the
+prenex matrix; one with a quantified operand counts as its expansion, both copies of
+each side, which `Tree.prefix` and `Scoped.toPrenex` build. -/
+def Tree.size : Tree → Nat × Bool
+  | .atom .. | .truth .. => (1, false)
+  | .not _ p => let (n, b) := p.size; (1 + n, b)
+  | .quant _ _ _ _ p => (1 + p.size.1, true)
+  | .binary _ op p q =>
+    let (m, a) := p.size
+    let (n, b) := q.size
+    match op with
+    | .iff => (if a || b then 5 + 2 * m + 2 * n else 1 + m + n, a || b)
+    | .imp => (2 + m + n, a || b)
+    | _ => (1 + m + n, a || b)
+
+/-- The size checked by the formula-node guard (`Tree.size`). -/
+def Tree.nodeCount (t : Tree) : Nat := t.size.1
 
 /-- The binder skeleton of a `Tree`: its quantifiers and the Boolean nodes
 above them, with every binder-free subtree collapsed to `none`. -/
