@@ -11,7 +11,8 @@ public import HexRealTactic
 # Tests of the report of `rcf` when no method proves the goal
 
 One goal for each kind of report: a false goal, an attempt that runs out of heartbeats, a fixed
-limit, a goal that is not a comparison of reals, a purified goal, and a decisive false verdict.
+limit, a goal that is not a comparison of reals, a purified goal, a decisive false verdict, and a
+replay that the kernel stops.
 Each suggestion that a report makes is followed by a test that it works. -/
 
 namespace Hex.RealTactic.ReportTests
@@ -157,5 +158,34 @@ The univariate method stops at the comparison of naturals, but the goal does not
 purification a polynomial method proves the goal from `0 < ρ₁`. -/
 
 example : ∀ x : ℝ, (0 : ℕ) = 1 → Real.exp x > 0 := by rcf
+
+/-! ## A replay that the kernel stops
+
+A tactic-level `set_option maxHeartbeats` sets the kernel's limit for the replays and leaves the
+elaborator's budget for the goal unchanged. `cad` replays its certificate in a task of its own and
+waits for the kernel's verdict, so a replay that the kernel stops is an error of the attempt: the
+error of `cad` alone, and a row of the report when `rcf` tries every method. -/
+
+/-- error: (kernel) deterministic timeout -/
+#guard_msgs in
+example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by
+  set_option maxHeartbeats 1 in rcf (method := .cad)
+
+/--
+error: rcf: no method proved the goal; 3 attempts ran out of heartbeats.
+  psatz          no Positivstellensatz certificate within the search budget
+  virtual_subst  stopped at maxHeartbeats 1
+  nra            stopped at maxHeartbeats 1
+  cad            stopped at maxHeartbeats 1
+  univariate     not applicable: it needs exactly one quantified real variable, and the goal has 2
+Try: each method has its own budget of maxHeartbeats. To give one method more, write `set_option maxHeartbeats 2000000 in` before the declaration and call `rcf (method := .cad)`.
+-/
+#guard_msgs in
+example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by
+  set_option maxHeartbeats 1 in rcf
+
+-- The suggested budget, for the suggested method.
+set_option maxHeartbeats 2000000 in
+example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by rcf (method := .cad)
 
 end Hex.RealTactic.ReportTests
