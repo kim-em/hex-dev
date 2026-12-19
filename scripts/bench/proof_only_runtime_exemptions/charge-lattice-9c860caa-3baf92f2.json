@@ -1,0 +1,6 @@
+{
+  "path": "HexBerlekampZassenhaus/Lattice.lean",
+  "baseline_blob": "9c860caac0a1c797e43ac25c4a38e52355b16ca5",
+  "current_blob": "3baf92f2fc595b288f253a37c76bedbfc69f3fb9",
+  "reason": "On top of the transition to c68695b6 (exempted as 9c860caa -> c68695b6), ticked twins of the BHKS lattice basis, cut and projected rows take `[MonadCharge M]` and charge estimated limb products before their ticks; adds `charge_id_eq`. No pure definition changes; hexbz_factor_service dispatches to the pure ZPoly.factorize, which reaches none of the changed definitions, so the compiled code the hex-factor sweep times is unchanged."
+}

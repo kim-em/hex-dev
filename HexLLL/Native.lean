@@ -562,22 +562,70 @@ namespace Internal
 
 variable {M : Type → Type} [Monad M]
 
-/-- `LLLState.ofBasis b`, through `GramSchmidt.Int.dataM`, which runs `tick`
-before each Gram row and each Schur entry. -/
-@[expose] def LLLState.ofBasisM (tick : M Unit) (b : Matrix Int n m) : M (LLLState n m) := do
-  let gs ← GramSchmidt.Int.dataM tick b
+/-- `LLLState.ofBasis b`, through `GramSchmidt.Int.dataM`, which runs `charge` and
+`tick` before each Gram row and each Schur entry. -/
+@[expose] def LLLState.ofBasisM (tick : M Unit) (charge : Nat → M Unit) (b : Matrix Int n m) :
+    M (LLLState n m) := do
+  let gs ← GramSchmidt.Int.dataM tick charge b
   pure { b, ν := gs.ν, d := gs.d }
 
 theorem LLLState.ofBasisM_id (b : Matrix Int n m) :
-    Id.run (LLLState.ofBasisM (pure ()) b) = LLLState.ofBasis b := by
+    Id.run (LLLState.ofBasisM (pure ()) (fun _ => pure ()) b) = LLLState.ofBasis b := by
   have h := GramSchmidt.Int.dataM_id b
   simp only [Id.run] at h
   simp only [LLLState.ofBasisM, LLLState.ofBasis, Id.run, bind_pure_comp, h]
   rfl
 
-/-- `lllLoop`, running `tick` before each size reduction and before each swap. -/
+/-- An estimate of the `limbs` of the operands of a size reduction of row `k` of `s` and
+of the Lovász test that follows: the largest `limbs` of the leading Gram determinants
+`d[0], …, d[k + 1]` and of row `k` of `ν`, and, when some entry of that row needs
+reducing, of row `k` of the basis. The earlier rows are size-reduced, so their
+coefficients are bounded by these Gram determinants. -/
+def LLLState.reduceLimbs (s : LLLState n m) (k : Nat) : Nat :=
+  let dl := (s.d.toArray.extract 0 (k + 2)).foldl
+    (fun w (x : Nat) => max w (GramSchmidt.Int.limbs x)) 1
+  if hk : k < n then
+    let entry (j : Nat) : Int := (s.ν[((k, j) : Nat × Nat)]?).getD 0
+    let νl := (List.range k).foldl (fun w j => max w (GramSchmidt.Int.limbs (entry j))) dl
+    let reduces := (List.range k).any fun j =>
+      2 * (entry j).natAbs > s.d.toArray.getD (j + 1) 0
+    if reduces then
+      (s.b.getRow ⟨k, hk⟩).toArray.foldl (fun w x => max w (GramSchmidt.Int.limbs x)) νl
+    else νl
+  else dl
+
+/-- An estimate of the `limbs` of the nearest quotients of a size reduction of row `k`
+of `s`: the largest `limbs ν[k][j] + 1 - limbs d[j + 1]` over `j < k` (at least `1`),
+plus `k / 110`. The earlier rows are size-reduced, so `|ν[l][j]| ≤ d[j + 1] / 2` and each
+quotient of the descending sweep is at most its initial value plus half the sum of the
+quotients before it: over the sweep the quotients gain at most `k · log₂ (3 / 2)` bits,
+about `k / 110` limbs. -/
+def LLLState.quotientLimbs (s : LLLState n m) (k : Nat) : Nat :=
+  (List.range k).foldl (fun w j =>
+    max w (GramSchmidt.Int.limbs ((s.ν[((k, j) : Nat × Nat)]?).getD 0) + 1 -
+      GramSchmidt.Int.limbs (s.d.toArray.getD (j + 1) 0))) 1 + k / 110
+
+/-- The largest `limbs` of the operands of a swap of rows `k - 1` and `k` of `s`: the
+leading Gram determinants `d[k - 1]`, `d[k]`, `d[k + 1]` and the entries of columns
+`k - 1` and `k` of `ν` in rows `k` and below. -/
+def LLLState.swapLimbs (s : LLLState n m) (k : Nat) : Nat :=
+  let dl := max (GramSchmidt.Int.limbs (s.d.toArray.getD (k - 1) 0))
+    (max (GramSchmidt.Int.limbs (s.d.toArray.getD k 0))
+      (GramSchmidt.Int.limbs (s.d.toArray.getD (k + 1) 0)))
+  (List.range (n - k)).foldl (fun w i =>
+    max w (max (GramSchmidt.Int.limbs ((s.ν[((k + i, k - 1) : Nat × Nat)]?).getD 0))
+      (GramSchmidt.Int.limbs ((s.ν[((k + i, k) : Nat × Nat)]?).getD 0)))) dl
+
+/-- `lllLoop`, running `tick` before each size reduction and before each swap. Before a
+size reduction at `k` it charges `2 · k · (m + k) · R · (D + R) + 4 · D²`, with `R` the
+`s.quotientLimbs k` and `D` the larger of `s.reduceLimbs k` and the `limbs` of `δ`: an
+estimate of the row operations on the basis and coefficient rows, each a product of a
+nearest quotient by an entry of at most `D + R` limbs, and of the Lovász test. Before a swap
+it charges `6 · (n - k + 1) · D²`, with `D` the `swapLimbs k` of the reduced state: an
+estimate of the four products and two exact divisions in each row of the coefficient
+update. -/
 @[expose]
-def lllLoopM (tick : M Unit) (s : LLLState n m) (k : Nat) (δ : Rat)
+def lllLoopM (tick : M Unit) (charge : Nat → M Unit) (s : LLLState n m) (k : Nat) (δ : Rat)
     (hδ : 1/4 < δ) (hδ' : δ ≤ 1) (hk : 1 ≤ k) (hkn : k ≤ n) :
     Nat → M (Matrix Int n m)
   | 0 =>
@@ -586,6 +634,10 @@ def lllLoopM (tick : M Unit) (s : LLLState n m) (k : Nat) (δ : Rat)
       if hdone : k = n then
         pure s.b
       else do
+        let D := max (s.reduceLimbs k)
+          (max (GramSchmidt.Int.limbs δ.num) (GramSchmidt.Int.limbs δ.den))
+        let R := s.quotientLimbs k
+        charge (2 * k * (m + k) * R * (D + R) + 4 * D * D)
         tick
         have hlt : k < n := Nat.lt_of_le_of_ne hkn hdone
         have hkm1lt : k - 1 < n :=
@@ -603,12 +655,14 @@ def lllLoopM (tick : M Unit) (s : LLLState n m) (k : Nat) (δ : Rat)
         let lovaszRhs : Int :=
           δ.num * (Int.ofNat dk ^ 2)
         if lovaszLhs ≥ lovaszRhs then
-          lllLoopM tick sReduced (k + 1) δ hδ hδ' (Nat.succ_pos k) (Nat.succ_le_of_lt hlt) fuel
+          lllLoopM tick charge sReduced (k + 1) δ hδ hδ' (Nat.succ_pos k) (Nat.succ_le_of_lt hlt) fuel
         else do
+          let D := sReduced.swapLimbs k
+          charge (6 * (n - k + 1) * D * D)
           tick
           let sSwapped := sReduced.swapStep k
           let k' := max (k - 1) 1
-          lllLoopM tick sSwapped k' δ hδ hδ' (Nat.le_max_right (k - 1) 1)
+          lllLoopM tick charge sSwapped k' δ hδ hδ' (Nat.le_max_right (k - 1) 1)
             (by
               exact (Nat.max_le).2
                 ⟨Nat.le_trans (Nat.sub_le k 1) hkn, Nat.le_trans hk hkn⟩)
@@ -616,7 +670,8 @@ def lllLoopM (tick : M Unit) (s : LLLState n m) (k : Nat) (δ : Rat)
 
 theorem lllLoopM_id (s : LLLState n m) (k : Nat) (δ : Rat)
     (hδ : 1/4 < δ) (hδ' : δ ≤ 1) (hk : 1 ≤ k) (hkn : k ≤ n) (fuel : Nat) :
-    Id.run (lllLoopM (pure ()) s k δ hδ hδ' hk hkn fuel) = lllLoop s k δ hδ hδ' hk hkn fuel := by
+    Id.run (lllLoopM (pure ()) (fun _ => pure ()) s k δ hδ hδ' hk hkn fuel) =
+      lllLoop s k δ hδ hδ' hk hkn fuel := by
   induction fuel generalizing s k with
   | zero => rfl
   | succ f ih =>
@@ -634,18 +689,20 @@ end Internal
 open Hex.Internal
 
 /-- `lllNative b`, through `LLLState.ofBasisM` and `lllLoopM`: `tick` runs before
-each Gram row, each Schur entry, each size reduction and each swap. -/
+each Gram row, each Schur entry, each size reduction and each swap, each preceded by
+`charge` with an estimate of the step's limb products. -/
 @[expose]
-def lllNativeM {M : Type → Type} [Monad M] (tick : M Unit) (b : Matrix Int n m)
+def lllNativeM {M : Type → Type} [Monad M] (tick : M Unit) (charge : Nat → M Unit)
+    (b : Matrix Int n m)
     (δ : Rat := 3/4)
     (hδ : 1/4 < δ := by grind) (hδ' : δ ≤ 1 := by grind) (hn : 1 ≤ n := by grind) :
     M (Matrix Int n m) := do
-  let s ← LLLState.ofBasisM tick b
-  lllLoopM tick s 1 δ hδ hδ' (Nat.le_refl 1) hn (lllFuel s)
+  let s ← LLLState.ofBasisM tick charge b
+  lllLoopM tick charge s 1 δ hδ hδ' (Nat.le_refl 1) hn (lllFuel s)
 
 theorem lllNativeM_id (b : Matrix Int n m) (δ : Rat)
     (hδ : 1/4 < δ) (hδ' : δ ≤ 1) (hn : 1 ≤ n) :
-    Id.run (lllNativeM (pure ()) b δ hδ hδ' hn) = lllNative b δ hδ hδ' hn := by
+    Id.run (lllNativeM (pure ()) (fun _ => pure ()) b δ hδ hδ' hn) = lllNative b δ hδ hδ' hn := by
   have h := LLLState.ofBasisM_id b
   simp only [Id.run] at h
   simp only [lllNativeM, lllNative, lllAux, Id.run, bind, h]

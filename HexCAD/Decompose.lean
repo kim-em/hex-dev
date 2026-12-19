@@ -121,7 +121,7 @@ def lazardEval (s : Array RAN) (p : Poly N) : Poly N := (lazardExps s p).2
 /-- Build the stack of `ps` over `s`. Under Lazard's operator a nullified
 factor contributes the roots of its Lazard evaluation; its sign is still
 zero throughout the cylinder. `tick` runs before each factor's root isolation. -/
-def stackOfM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN) (ps : Array (Poly N))
+def stackOfM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (s : Array RAN) (ps : Array (Poly N))
     (op : Operator := .collins) : m Stack := do
   let per : Array (Option (Array RAN) × Array RAN) ← ps.mapM fun p => do
     tick
@@ -351,7 +351,7 @@ def countCell {m : Type → Type} [Monad m] (k : Nat) : LiftT m Unit := do
 /-- Lift over the prefix `s` of length `k`, whose factor signs at each level
 are `rows`, running `tick` before each cell. Returns the lifted stack and the
 fold of its truth values (`true` for free levels, where it is unused). -/
-def liftStack {m : Type → Type} [Monad m] (tick : m Unit) (P : Problem N) :
+def liftStack {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (P : Problem N) :
     Nat → Array RAN → Array (Array Int) → LiftT m (Array Tree × Bool)
   | 0, _, _ => throw "lifting fuel exhausted"
   | fuel + 1, s, rows => do

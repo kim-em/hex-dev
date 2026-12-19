@@ -1,0 +1,6 @@
+{
+  "path": "HexLLL/Native.lean",
+  "baseline_blob": "f5fc3aeaa6cae532b0de3ce2881afa6f254f0a9e",
+  "current_blob": "8b00a98ef652f2094cbf8c6cc99cb04a6424bb0b",
+  "reason": "On top of the transition to e9561193 (exempted as f5fc3aea -> e9561193), the ticked LLL twins take a `charge` argument and charge estimated limb products before their ticks; adds `LLLState.reduceLimbs`, `LLLState.quotientLimbs` and `LLLState.swapLimbs`. No pure definition changes; hexbz_factor_service dispatches to the pure ZPoly.factorize, which reaches none of the changed definitions, so the compiled code the hex-factor sweep times is unchanged."
+}

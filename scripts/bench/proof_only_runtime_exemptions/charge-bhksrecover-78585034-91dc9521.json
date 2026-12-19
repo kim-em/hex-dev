@@ -1,0 +1,6 @@
+{
+  "path": "HexBerlekampZassenhaus/BhksRecover.lean",
+  "baseline_blob": "78585034031f7343c72bf3c4c566f7a11bf6f2ee",
+  "current_blob": "91dc952141cdde7d1e71b4797e366569225b910c",
+  "reason": "On top of the transition to dbbe68de (exempted as 78585034 -> dbbe68de), adds `[MonadCharge M]` to the ticked twin `bhksRecoverClassifiedWithAllOnesM`. No pure definition changes; hexbz_factor_service dispatches to the pure ZPoly.factorize, which reaches none of the changed definitions, so the compiled code the hex-factor sweep times is unchanged."
+}

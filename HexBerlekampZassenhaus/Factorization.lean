@@ -1232,7 +1232,7 @@ def runLatticePlan
 
 section Ticked
 
-variable {M : Type → Type} [Monad M]
+variable {M : Type → Type} [Monad M] [MonadCharge M]
 
 /-- `latticeCoreLoop`, running `tick` before each precision step and through
 `bhksRecoverClassifiedWithAllOnesM` inside each lattice step. As for `latticeCoreLoop`,
