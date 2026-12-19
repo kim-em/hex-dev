@@ -21,7 +21,7 @@
 set -euo pipefail
 
 # Pinned fplll-ffi commit. Bump in lockstep with the SPEC / report updates.
-default_ref="c9a56a93108f0c1181c2d4e36dbfa135b810c3fc"
+default_ref="fb683dfe0cb8b5aac8a5e9e4baaccf1f64bdf538"
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cache_root="${HEX_ORACLE_CACHE:-${repo_root}/.cache/oracles}/fplll-ffi"
