@@ -99,10 +99,14 @@
    (`neogb/la_gf2.c`): up to 64*GROUP_F2_WORDS consecutive targets, one bit
    per target in each column's cell of `words` UInt64 words. Every nonzero
    coefficient is one, so a known pivot applies to all lanes set in its head
-   cell by one XOR of that cell into each tail cell; per lane the same counts,
-   sizes, final columns and sugars are recorded, and the same lease charges
-   are reserved, as for a delayed job, plus the width of the job's column
-   range for its column sweep and clear. After the known heads the job lists its
+   cell by one XOR of that cell into each tail cell; per lane the same final
+   columns and sugars are recorded, and the same lease charges are reserved,
+   as for a delayed job, plus the width of the job's column range for its
+   column sweep and clear. The applied pivot counts and summed sizes are kept
+   only as job totals, which the job's first target charges for all its
+   lanes; a later failed target recovers the per-lane values by reducing the
+   job again (group_settle), so its restart starts from the sequential
+   frame's counters. After the known heads the job lists its
    nonzero columns, all free (without a known head), and transposes their lane
    words so a lane's remainder is read from one contiguous word array. In a
    packed frame the calling thread moves each remainder into the frame's bit
@@ -182,6 +186,11 @@
 #ifndef HEX_GROEBNER_GROUP_BARE
 #define HEX_GROEBNER_GROUP_BARE(nfree) ((void)(nfree))
 #endif
+/* Test hook: a failed F2 target that is lane `lane` of its job of `count`
+   lanes settles the job's charges ahead (group_settle). */
+#ifndef HEX_GROEBNER_GROUP_SETTLED
+#define HEX_GROEBNER_GROUP_SETTLED(lane,count) ((void)(lane),(void)(count))
+#endif
 /* Test hook: zero keeps F2 remainders in the ordinary sparse scan. */
 #ifndef HEX_GROEBNER_GROUP_DENSE
 #define HEX_GROEBNER_GROUP_DENSE 1
@@ -253,6 +262,8 @@ typedef struct {
     void *raw;
     uint8_t *touched;
     uint64_t count,taken,low,high,nnz,blocks;
+    /* F2 jobs: the reductions and update sums of all lanes together. */
+    uint64_t reductions,updates;
     int failed;
     group_lane *lanes;
     _Atomic uint64_t ready;
@@ -698,38 +709,32 @@ static void group_xor_pivot_avx512(uint64_t *bits,const delayed_pivot *pv,const 
 #endif
 
 #if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
-/* Per-lane accounting of one applied pivot, eight lanes per masked update:
-   every lane set in m counts one reduction and the pivot's size, and takes
-   the maxima of its final column and sugar. The arrays hold 64*words lanes,
-   64-byte aligned. */
+/* The per-lane maxima of one applied pivot, eight lanes per masked update:
+   every lane set in m takes the maxima of its final column and sugar with
+   the pivot's. The arrays hold 64*words lanes, 64-byte aligned. Reduction
+   counts and update sums are per job (group_reduce_binary). */
 __attribute__((target("avx512f")))
-static void group_account_avx512(uint64_t *red,uint64_t *upd,uint64_t *last,uint64_t *sug,
-        const uint64_t *m,unsigned words,const delayed_pivot *pv) {
-    const __m512i one=_mm512_set1_epi64(1),size=_mm512_set1_epi64((long long)pv->size),
-        end=_mm512_set1_epi64((long long)pv->end),sugar=_mm512_set1_epi64((long long)pv->sugar);
+static void group_maxima_avx512(uint64_t *last,uint64_t *sug,const uint64_t *m,unsigned words,
+        const delayed_pivot *pv) {
+    const __m512i end=_mm512_set1_epi64((long long)pv->end),sugar=_mm512_set1_epi64((long long)pv->sugar);
     for(unsigned w=0;w<words;++w)
         for(uint64_t x=m[w];x;) {
             unsigned g=(unsigned)__builtin_ctzll(x)>>3;
             __mmask8 k=(__mmask8)(x>>(8*g));
             x&=~(UINT64_C(0xFF)<<(8*g));
             size_t i=64*(size_t)w+8*g;
-            _mm512_store_si512(red+i,_mm512_mask_add_epi64(_mm512_load_si512(red+i),k,_mm512_load_si512(red+i),one));
-            _mm512_store_si512(upd+i,_mm512_mask_add_epi64(_mm512_load_si512(upd+i),k,_mm512_load_si512(upd+i),size));
             _mm512_store_si512(last+i,_mm512_mask_max_epu64(_mm512_load_si512(last+i),k,_mm512_load_si512(last+i),end));
             _mm512_store_si512(sug+i,_mm512_mask_max_epu64(_mm512_load_si512(sug+i),k,_mm512_load_si512(sug+i),sugar));
         }
 }
 
-/* group_account_avx512 with UInt32 counters, sixteen lanes per update, when
-   every count, sum and maximum of the job stays below 2^32. With `counts`
-   the pivot's final column and sugar are at most every lane's (see
-   group_reduce_binary), so the maxima are left unchanged without visiting
-   them. The four sixteen-lane groups of each word sit at fixed offsets. */
-__attribute__((target("avx512f"),always_inline))
-static inline void group_account32_body(uint32_t *red,uint32_t *upd,uint32_t *last,uint32_t *sug,
-        const uint64_t *m,unsigned words,const delayed_pivot *pv,int counts) {
-    const __m512i one=_mm512_set1_epi32(1),size=_mm512_set1_epi32((int)(uint32_t)pv->size),
-        end=_mm512_set1_epi32((int)(uint32_t)pv->end),sugar=_mm512_set1_epi32((int)(uint32_t)pv->sugar);
+/* group_maxima_avx512 with UInt32 maxima, sixteen lanes per update, when
+   every final column and sugar of the job is below 2^32. The four
+   sixteen-lane groups of each word sit at fixed offsets. */
+__attribute__((target("avx512f")))
+static void group_maxima32_avx512(uint32_t *last,uint32_t *sug,const uint64_t *m,unsigned words,
+        const delayed_pivot *pv) {
+    const __m512i end=_mm512_set1_epi32((int)(uint32_t)pv->end),sugar=_mm512_set1_epi32((int)(uint32_t)pv->sugar);
     for(unsigned w=0;w<words;++w) {
         uint64_t x=m[w];
         if(!x) continue;
@@ -737,23 +742,10 @@ static inline void group_account32_body(uint32_t *red,uint32_t *upd,uint32_t *la
             __mmask16 k=(__mmask16)(x>>(16*g));
             if(!k) continue;
             size_t i=64*(size_t)w+16*g;
-            __m512i a=_mm512_load_si512(red+i);_mm512_store_si512(red+i,_mm512_mask_add_epi32(a,k,a,one));
-            a=_mm512_load_si512(upd+i);_mm512_store_si512(upd+i,_mm512_mask_add_epi32(a,k,a,size));
-            if(counts) continue;
-            a=_mm512_load_si512(last+i);_mm512_store_si512(last+i,_mm512_mask_max_epu32(a,k,a,end));
+            __m512i a=_mm512_load_si512(last+i);_mm512_store_si512(last+i,_mm512_mask_max_epu32(a,k,a,end));
             a=_mm512_load_si512(sug+i);_mm512_store_si512(sug+i,_mm512_mask_max_epu32(a,k,a,sugar));
         }
     }
-}
-__attribute__((target("avx512f")))
-static void group_account32_avx512(uint32_t *red,uint32_t *upd,uint32_t *last,uint32_t *sug,
-        const uint64_t *m,unsigned words,const delayed_pivot *pv) {
-    group_account32_body(red,upd,last,sug,m,words,pv,0);
-}
-__attribute__((target("avx512f")))
-static void group_count32_avx512(uint32_t *red,uint32_t *upd,const uint64_t *m,unsigned words,
-        const delayed_pivot *pv) {
-    group_account32_body(red,upd,NULL,NULL,m,words,pv,1);
 }
 #endif
 
@@ -771,15 +763,16 @@ static void group_transpose64(uint64_t a[64]) {
 /* Reduce F2 job j (targets j*lanes..) by the known pivots and publish it.
    Lane r of a column cell is bit r%64 of word r/64. Every nonzero coefficient
    is one, so applying a pivot to all lanes with a set bit at its head is one
-   XOR of the head cell into each tail cell. The same exactness argument and
-   per-lane accounting as the delayed job apply. Afterwards the nonzero
+   XOR of the head cell into each tail cell. The same exactness argument as
+   for the delayed job applies; final columns and sugars are kept per lane,
+   reductions and updates per job. Afterwards the nonzero
    non-known columns are listed with their lane words transposed, and the
    cells are cleared for the next job. */
 static void group_reduce_binary(group_frame *f,uint64_t j) {
     group_job *g=&f->slots[j%f->ring];
     unsigned words=f->words;
     uint64_t low=UINT64_MAX,high=0,used=0,lease=group_lease(f),lanes=f->lanes;
-    g->count=0;g->taken=0;g->nnz=0;g->blocks=0;g->failed=!lease;
+    g->count=0;g->taken=0;g->nnz=0;g->blocks=0;g->failed=!lease;g->reductions=0;g->updates=0;
     for(uint64_t t=lanes*j;!g->failed && t<f->nt && t<lanes*j+lanes;++t) {
         lean_object *row=lean_array_cptr(f->targets)[t];
         lean_object *cs=lean_ctor_get(row,0);
@@ -789,7 +782,6 @@ static void group_reduce_binary(group_frame *f,uint64_t j) {
         used+=n;
         const uint8_t *ids=lean_sarray_cptr(cs);
         group_lane *l=&g->lanes[g->count];
-        l->reductions=0;l->updates=0;
         l->first=group_column(ids,0);l->last=group_column(ids,n-1);
         l->sugar=f->ns?lean_unbox(lean_array_cptr(f->sugars)[f->nr+t]):0;
         if(l->first<low) low=l->first;
@@ -812,29 +804,26 @@ static void group_reduce_binary(group_frame *f,uint64_t j) {
     int avx2=words>=4 && hex_avx2_available();
 #endif
 #if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
-    /* Lane records as separate counters for the masked accounting: UInt32
-       when the known pivot sizes, whose sum bounds every lane's update sum,
-       and every sugar fit, otherwise UInt64. Columns and head counts are below
-       2^32. */
-    int soa=delayed_avx512_available(),narrow=soa && f->sizes<=UINT32_MAX && f->sugar<=UINT32_MAX;
+    /* Lane maxima as separate arrays for the masked updates: UInt32 when
+       every sugar fits, otherwise UInt64. Columns are below 2^32. */
+    int soa=delayed_avx512_available(),narrow=soa && f->sugar<=UINT32_MAX;
     for(unsigned r=0;narrow && r<g->count;++r) narrow=g->lanes[r].sugar<=UINT32_MAX;
-    uint64_t red[64*GROUP_F2_WORDS] __attribute__((aligned(64))),upd[64*GROUP_F2_WORDS] __attribute__((aligned(64))),
-        fin[64*GROUP_F2_WORDS] __attribute__((aligned(64))),sug[64*GROUP_F2_WORDS] __attribute__((aligned(64)));
-    uint32_t *red32=(uint32_t *)red,*upd32=(uint32_t *)upd,*fin32=(uint32_t *)fin,*sug32=(uint32_t *)sug;
+    uint64_t fin[64*GROUP_F2_WORDS] __attribute__((aligned(64))),sug[64*GROUP_F2_WORDS] __attribute__((aligned(64)));
+    uint32_t *fin32=(uint32_t *)fin,*sug32=(uint32_t *)sug;
+    if(soa)
+        for(unsigned r=0;r<g->count;++r) {
+            if(narrow) {fin32[r]=(uint32_t)g->lanes[r].last;sug32[r]=(uint32_t)g->lanes[r].sugar;}
+            else {fin[r]=g->lanes[r].last;sug[r]=g->lanes[r].sugar;}
+        }
+#endif
     /* Lane final columns and sugars only grow from their input values, so a
        pivot whose final column and sugar are at most every input's leaves
        every lane maximum unchanged. */
     uint64_t floor_last=UINT64_MAX,floor_sugar=UINT64_MAX;
-    if(soa) {
-        memset(red,0,sizeof(red));memset(upd,0,sizeof(upd));memset(fin,0,sizeof(fin));memset(sug,0,sizeof(sug));
-        for(unsigned r=0;r<g->count;++r) {
-            if(narrow) {fin32[r]=(uint32_t)g->lanes[r].last;sug32[r]=(uint32_t)g->lanes[r].sugar;}
-            else {fin[r]=g->lanes[r].last;sug[r]=g->lanes[r].sugar;}
-            if(g->lanes[r].last<floor_last) floor_last=g->lanes[r].last;
-            if(g->lanes[r].sugar<floor_sugar) floor_sugar=g->lanes[r].sugar;
-        }
+    for(unsigned r=0;r<g->count;++r) {
+        if(g->lanes[r].last<floor_last) floor_last=g->lanes[r].last;
+        if(g->lanes[r].sugar<floor_sugar) floor_sugar=g->lanes[r].sugar;
     }
-#endif
     for(uint64_t h=lo;h<f->nheads && f->heads[h]<=g->high;++h) {
         if(used==lease) {g->failed=1;goto publish;}
         ++used;
@@ -849,28 +838,27 @@ static void group_reduce_binary(group_frame *f,uint64_t j) {
 #if defined(__GNUC__) || defined(__clang__)
         uint64_t cost;
         if(__builtin_mul_overflow(pv->size,active,&cost) || cost>lease-used) {g->failed=1;goto publish;}
-        used+=cost;
 #else
         if(pv->size>(lease-used)/active) {g->failed=1;goto publish;}
-        used+=active*pv->size;
+        uint64_t cost=active*pv->size;
 #endif
+        used+=cost;
+        /* Both totals stay within the lease. */
+        g->reductions+=active;g->updates+=cost;
+        for(unsigned w=0;w<words;++w) v[w]=0;
+        if(pv->end>floor_last || pv->sugar>floor_sugar) {
 #if HEX_GROEBNER_AVX2 && !defined(HEX_GROEBNER_NO_AVX512)
-        if(soa) {
-            if(narrow && pv->end<=floor_last && pv->sugar<=floor_sugar)
-                group_count32_avx512(red32,upd32,m,words,pv);
-            else if(narrow) group_account32_avx512(red32,upd32,fin32,sug32,m,words,pv);
-            else group_account_avx512(red,upd,fin,sug,m,words,pv);
-            for(unsigned w=0;w<words;++w) v[w]=0;
-        } else
+            if(soa) {
+                if(narrow) group_maxima32_avx512(fin32,sug32,m,words,pv);
+                else group_maxima_avx512(fin,sug,m,words,pv);
+            } else
 #endif
-        for(unsigned w=0;w<words;++w) {
-            for(uint64_t x=m[w];x;x&=x-1) {
-                group_lane *l=&g->lanes[64*w+(unsigned)__builtin_ctzll(x)];
-                ++l->reductions;l->updates+=pv->size;
-                if(pv->end>l->last) l->last=pv->end;
-                if(pv->sugar>l->sugar) l->sugar=pv->sugar;
-            }
-            v[w]=0;
+            for(unsigned w=0;w<words;++w)
+                for(uint64_t x=m[w];x;x&=x-1) {
+                    group_lane *l=&g->lanes[64*w+(unsigned)__builtin_ctzll(x)];
+                    if(pv->end>l->last) l->last=pv->end;
+                    if(pv->sugar>l->sugar) l->sugar=pv->sugar;
+                }
         }
         if(pv->end>g->high) g->high=pv->end;
         HEX_GROEBNER_GROUP_USED(active);
@@ -886,8 +874,8 @@ static void group_reduce_binary(group_frame *f,uint64_t j) {
     if(soa)
         for(unsigned r=0;r<g->count;++r) {
             group_lane *l=&g->lanes[r];
-            if(narrow) {l->reductions=red32[r];l->updates=upd32[r];l->last=fin32[r];l->sugar=sug32[r];}
-            else {l->reductions=red[r];l->updates=upd[r];l->last=fin[r];l->sugar=sug[r];}
+            if(narrow) {l->last=fin32[r];l->sugar=sug32[r];}
+            else {l->last=fin[r];l->sugar=sug[r];}
         }
 #endif
     for(unsigned r=0;r<g->count;++r) {
@@ -1515,6 +1503,58 @@ static void group_extend(group_frame *f,matrix_context *c) {
     }
     HEX_GROEBNER_GROUP_EXTENDED(add,f->nheads-i);
     f->nheads+=add;f->seen=total;
+}
+
+/* A grouped F2 target charges its own scan span, but the reductions and
+   update sums of its job's lanes all at once, with the job's first lane
+   (matrix_eliminate.c). Every later target of the job therefore starts with
+   its counters ahead of the sequential frame's by the totals of the lanes
+   from its own on, and every charge it makes meets a limit no later than
+   the sequential frame's would. When target t then fails, the job is
+   reduced again, with the same known pivots (they change only between
+   chunks, and the job's lanes are still being taken) and per-lane counts,
+   and its lanes' totals from t on are removed from the counters `before`
+   it, which are then the sequential frame's. The job's cells are zero once
+   it is published, and are cleared again afterwards. */
+static void group_settle(group_frame *f,uint64_t t,uint64_t before[8]) {
+    uint64_t j=t/f->lanes;
+    if(!f->binary || f->current!=j) return;
+    group_job *g=&f->slots[j%f->ring];
+    unsigned words=f->words;
+    uint64_t r=0;
+    for(uint64_t u=f->lanes*j;u<t;++u)
+        r+=lean_sarray_size(lean_ctor_get(lean_array_cptr(f->targets)[u],0))!=0;
+    if(!r || g->failed) return;
+    uint64_t red[64*GROUP_F2_WORDS]={0},upd[64*GROUP_F2_WORDS]={0},low=UINT64_MAX,high=0,count=0;
+    for(uint64_t u=f->lanes*j;u<f->nt && u<f->lanes*j+f->lanes;++u) {
+        lean_object *cs=lean_ctor_get(lean_array_cptr(f->targets)[u],0);
+        uint64_t n=lean_sarray_size(cs)/4;
+        if(!n) continue;
+        const uint8_t *ids=lean_sarray_cptr(cs);
+        if(group_column(ids,0)<low) low=group_column(ids,0);
+        if(group_column(ids,n-1)>high) high=group_column(ids,n-1);
+        uint64_t word=count>>6,bit=UINT64_C(1)<<(count&63);
+        for(uint64_t k=0;k<n;++k) g->bits[(size_t)group_column(ids,k)*words+word]|=bit;
+        ++count;
+    }
+    uint64_t lo=0,hi=f->nheads;
+    while(lo<hi) {uint64_t mid=(lo+hi)/2;if(f->heads[mid]<low) lo=mid+1;else hi=mid;}
+    for(uint64_t h=lo;h<f->nheads && f->heads[h]<=high;++h) {
+        uint64_t *v=g->bits+(size_t)f->heads[h]*words,m[GROUP_F2_WORDS],any=0;
+        for(unsigned w=0;w<words;++w) {m[w]=v[w];any|=v[w];v[w]=0;}
+        if(!any) continue;
+        const delayed_pivot *pv=&f->pivots[h];
+        for(unsigned w=0;w<words;++w)
+            for(uint64_t x=m[w];x;x&=x-1) {
+                unsigned l=64*w+(unsigned)__builtin_ctzll(x);
+                ++red[l];upd[l]+=pv->size;
+            }
+        if(pv->end>high) high=pv->end;
+        group_xor_pivot(g->bits,pv,m,words);
+    }
+    memset(g->bits+(size_t)low*words,0,(size_t)(high+1-low)*words*8);
+    HEX_GROEBNER_GROUP_SETTLED(r,count);
+    for(uint64_t l=r;l<count;++l) {before[0]-=upd[l];before[6]-=red[l];}
 }
 
 /* Move the job's next lane remainder (its nonzero non-known columns) into the

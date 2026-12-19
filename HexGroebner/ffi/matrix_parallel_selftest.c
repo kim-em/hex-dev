@@ -69,6 +69,11 @@ static _Atomic uint64_t run_blocks=0,straddles=0,headed_scans=0;
 /* Sparse F2 frames without known pivots on dense support vectors. */
 static uint64_t bare_frames=0;
 #define HEX_GROEBNER_GROUP_BARE(nfree) (++bare_frames,assert((nfree)>0))
+/* Failed F2 targets after the first lane of their job, whose restart removes
+   the job's charges ahead, and those among them before its last lane. */
+static _Atomic uint64_t settled=0,settled_inside=0;
+#define HEX_GROEBNER_GROUP_SETTLED(lane,count) \
+    (assert((lane)>0 && (lane)<(count)),atomic_fetch_add(&settled,1),atomic_fetch_add(&settled_inside,(lane)+1<(count)))
 #include "matrix_eliminate.c"
 
 static _Atomic uint64_t head_searches=0;
@@ -541,10 +546,10 @@ int main(void) {
     check_bare(140001,40,50,0);
     assert(bare_frames>=5);
     assert(started && restarts && atomic_load(&group_updates) && atomic_load(&head_searches) && atomic_load(&f2_widths)==15 &&
-        atomic_load(&packed_widths)==15 && packed_restarts);
-    printf("parallel matrix frames: %u comparisons, %u parallel starts, %u sequential restarts (%u packed), %llu grouped lane updates, %llu F2 jobs (%llu packed), %llu dense F2 targets\n",
+        atomic_load(&packed_widths)==15 && packed_restarts && atomic_load(&settled_inside));
+    printf("parallel matrix frames: %u comparisons, %u parallel starts, %u sequential restarts (%u packed), %llu grouped lane updates, %llu F2 jobs (%llu packed), %llu dense F2 targets, %llu settled F2 restarts\n",
         checked,started,restarts,packed_restarts,(unsigned long long)atomic_load(&group_updates),
         (unsigned long long)atomic_load(&f2_jobs),(unsigned long long)atomic_load(&packed_jobs),
-        (unsigned long long)atomic_load(&dense_targets));
+        (unsigned long long)atomic_load(&dense_targets),(unsigned long long)atomic_load(&settled));
     return 0;
 }

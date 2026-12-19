@@ -1064,6 +1064,7 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
 #endif
 #define TARGET_FAIL() do { if(SPECULATING) { STOP_PARALLEL(); \
         if(grouped) {if(group.started) HEX_GROEBNER_PARALLEL_RESTART(); \
+            if(i>=nr) group_settle(&group,i-nr,before); \
             group_stop(&group,&c);grouped=0;} \
         if(bare) {group_stop(&group,&c);bare=0;} \
         memcpy(c.stats,before,sizeof(before)); \
@@ -1143,9 +1144,11 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
                     else {
                         lead=group_take_dense(&group,job);
                         last=lane->last;sugar=lane->sugar;
+                        /* The job's first lane charges every lane's
+                           reductions and updates (group_settle). */
                         if(!matrix_work(&c,(lead?group.free[lead-1]:last+1)-first) ||
-                           !matrix_work(&c,lane->updates)) TARGET_FAIL();
-                        c.stats[6]+=lane->reductions;
+                           (job->taken==1 && !matrix_work(&c,job->updates))) TARGET_FAIL();
+                        if(job->taken==1) c.stats[6]+=job->reductions;
                     }
                     if(lead && !group_scan_dense(&group,&c,lead-1,&last,&leading,&sugar)) TARGET_FAIL();
                     if(leading) {
@@ -1172,9 +1175,12 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
                 }
                 uint64_t lead=group_take(&group,job,&c,lean_sarray_cptr(cs),lean_sarray_cptr(vs),n);
                 last=lane->last;sugar=lane->sugar;
-                if(!matrix_work(&c,(lead?lead-1:last+1)-first) || !matrix_work(&c,lane->updates))
+                /* F2 jobs charge as in the dense case above. */
+                uint64_t updates=group.binary?(job->taken==1?job->updates:0):lane->updates,
+                    reductions=group.binary?(job->taken==1?job->reductions:0):lane->reductions;
+                if(!matrix_work(&c,(lead?lead-1:last+1)-first) || !matrix_work(&c,updates))
                     TARGET_FAIL();
-                c.stats[6]+=lane->reductions;
+                c.stats[6]+=reductions;
                 if(lead && !matrix_scan(&c,lead-1,&last,&leading,&sugar)) TARGET_FAIL();
             } else
 #ifdef HEX_GROEBNER_PARALLEL
