@@ -72,6 +72,9 @@ class SyncReleasedTests(unittest.TestCase):
                         "_pending_release": {**pending, "candidates": candidates}}
             with self.assertRaisesRegex(ValueError, "invalid pending candidates"):
                 sync_released.release_transaction(document, "abc")
+        document = {"_version": "v0.2.0", "_pending_release": {**pending, "planned_repos": [[]]}}
+        with self.assertRaises(ValueError):
+            sync_released.release_transaction(document, "abc")
         document = {"_version": "v0.2.0",
                     "_pending_release": {**pending, "candidates": {"hex-basic": "a" * 40}}}
         self.assertEqual(sync_released.release_transaction(document, "abc"),
@@ -1874,18 +1877,21 @@ class StagedReleaseTests(unittest.TestCase):
         self.assertEqual(self.publish("--only", "hex-first"), 1)
         self.assertNotIn("hex-first", json.loads(self.baseline.read_text()))
 
-    def test_interrupted_tag_only_first_publication_resumes(self) -> None:
-        # A hand-seeded mirror whose tree already matches gets a tag-only first
-        # publication; an interruption after the tag push still resumes.
-        bare, first = self.hand_seeded_first()
+    def test_interrupted_matching_first_publication_resumes(self) -> None:
+        # A hand-seeded mirror whose tree already matches gets an empty sync
+        # commit, pushed with the tag; an interruption after that push resumes.
+        bare, seed = self.hand_seeded_first()
         self.publish_interrupted(["git", "push", "--atomic"])
-        self.assertEqual(self.git("--git-dir", str(bare), "rev-parse", "v0.2.0"), first)
+        published = self.git("--git-dir", str(bare), "rev-parse", "main")
+        self.assertEqual(self.git("--git-dir", str(bare), "rev-parse", "main^"), seed)
+        self.assertEqual(self.git("--git-dir", str(bare), "rev-parse", "v0.2.0"), published)
+        self.assertEqual(self.git("--git-dir", str(bare), "diff", seed, published), "")
         # The interrupted run saves only the candidate, not the baseline entry.
         state = json.loads(self.baseline.read_text())
-        self.assertEqual(state["_pending_release"]["candidates"], {"hex-first": first})
+        self.assertEqual(state["_pending_release"]["candidates"], {"hex-first": published})
         self.assertNotIn("hex-first", state)
         self.assertEqual(self.publish("--only", "hex-first"), 0)
-        self.assertEqual(json.loads(self.baseline.read_text())["hex-first"], first)
+        self.assertEqual(json.loads(self.baseline.read_text())["hex-first"], published)
 
     def hand_seeded_first(self) -> tuple[Path, str]:
         """An untagged hex-first whose tree already matches, with no baseline."""
@@ -1910,7 +1916,45 @@ class StagedReleaseTests(unittest.TestCase):
         with patch.object(sync_released, "run", side_effect=move_main):
             self.assertEqual(self.publish("--only", "hex-first"), 1)
         self.assertEqual(self.git("--git-dir", str(bare), "tag", "--list"), "")
+        self.assertEqual(self.git("--git-dir", str(bare), "rev-parse", "main"), moved)
         self.assertNotIn("hex-first", json.loads(self.baseline.read_text()))
+
+    def test_first_publication_refuses_a_deleted_main(self) -> None:
+        bare, first = self.hand_seeded_first()
+        self.git("--git-dir", str(bare), "update-ref", "refs/heads/keep", first)
+        ordinary_run = sync_released.run
+
+        def delete_main(command, cwd=None, capture=False):
+            if command[:3] == ["git", "push", "--atomic"]:
+                self.git("--git-dir", str(bare), "update-ref", "-d", "refs/heads/main")
+            return ordinary_run(command, cwd=cwd, capture=capture)
+
+        with patch.object(sync_released, "run", side_effect=delete_main):
+            self.assertEqual(self.publish("--only", "hex-first"), 1)
+        self.assertEqual(self.git("--git-dir", str(bare), "tag", "--list"), "")
+        self.assertEqual(self.git("--git-dir", str(bare), "for-each-ref", "--format=%(refname)",
+                                  "refs/heads/main"), "")
+
+    def test_empty_target_refuses_a_main_created_meanwhile(self) -> None:
+        bare = self.empty_first()
+        other = self.root / "other"
+        self.git("init", "--initial-branch=main", str(other))
+        (other / "x").write_text("x\n")
+        self.git("add", ".", cwd=other)
+        self.git("-c", "user.name=Test", "-c", "user.email=test@example.org",
+                 "commit", "-m", "meanwhile", cwd=other)
+        ordinary_run = sync_released.run
+
+        def create_main(command, cwd=None, capture=False):
+            if command[:3] == ["git", "push", "--atomic"]:
+                self.git("push", bare.as_uri(), "main", cwd=other)
+            return ordinary_run(command, cwd=cwd, capture=capture)
+
+        with patch.object(sync_released, "run", side_effect=create_main):
+            self.assertEqual(self.publish("--only", "hex-first"), 1)
+        self.assertEqual(self.git("--git-dir", str(bare), "tag", "--list"), "")
+        self.assertEqual(self.git("--git-dir", str(bare), "rev-parse", "main"),
+                         self.git("rev-parse", "HEAD", cwd=other))
 
     def test_stage_refuses_a_tag_its_plan_would_refuse(self) -> None:
         bare, first = self.interrupted_first_publication()

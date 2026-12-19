@@ -149,6 +149,7 @@ def release_transaction(document: dict, source_sha: str,
     planned = pending.get("planned_repos", repos)
     candidates = pending.get("candidates", {})
     if (not isinstance(candidates, dict) or not isinstance(planned, list)
+            or not all(isinstance(name, str) for name in planned)
             or set(candidates) - set(planned)
             or any(not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{40}", value) is None
                    for value in candidates.values())):
@@ -1838,23 +1839,26 @@ def sync_repo(entry: dict, source_sha: str, token: str | None, dry_run: bool,
                     return False
                 print(f"  {version} already tags {repo}@{head[:12]}")
                 return True
-            if dry_run:
+            if not expected:
+                # A hand-seeded first publication whose tree already matches
+                # still gets its own sync commit: the atomic main+tag push
+                # below then guards `main` with a lease, which a tag-only push
+                # cannot, and recovery has an exact recorded commit to adopt.
+                print("  first publication: empty sync commit")
+            elif dry_run:
                 synced[short] = head
                 print(f"  DRY-RUN: would tag current main as {version}")
                 return False
-            if not expected and record is not None:
-                record(short, head)
-            run(["git", "tag", version, head], cwd=clone)
-            # Pushing `main` at its observed head alongside the tag makes the
-            # tag conditional on `main` not having moved since it was read.
-            run(["git", "push", "--atomic", "origin", f"{head}:refs/heads/main",
-                 f"refs/tags/{version}"], cwd=clone)
-            synced[short] = head
-            print(f"  tagged {repo}@{version} ({head[:12]})")
-            return True
-        print("  changed files:")
-        for l in status.splitlines():
-            print(f"    {l}")
+            else:
+                run(["git", "tag", version, head], cwd=clone)
+                run(["git", "push", "origin", f"refs/tags/{version}"], cwd=clone)
+                synced[short] = head
+                print(f"  tagged {repo}@{version} ({head[:12]})")
+                return True
+        else:
+            print("  changed files:")
+            for l in status.splitlines():
+                print(f"    {l}")
         if tagged is not None:
             raise RuntimeError(
                 f"{repo} already has {version} at {tagged[:12]}, but this sync "
@@ -1884,13 +1888,16 @@ def sync_repo(entry: dict, source_sha: str, token: str | None, dry_run: bool,
         run(["git", "add", "-A"], cwd=clone)
         run(["git", "-c", "user.name=hex-dev sync",
              "-c", "user.email=noreply@anthropic.com",
-             "commit", "-q", "-m", f"chore: sync from hex-dev@{source_sha[:12]}"], cwd=clone)
+             "commit", "-q", "--allow-empty",
+             "-m", f"chore: sync from hex-dev@{source_sha[:12]}"], cwd=clone)
         published = run(["git", "rev-parse", "HEAD"], cwd=clone, capture=True)
         if not expected and record is not None:
             record(short, published)
         run(["git", "tag", version, published], cwd=clone)
-        run(["git", "push", "--atomic", "origin", "HEAD:main",
-             f"refs/tags/{version}"], cwd=clone)
+        # The lease makes the push fail unless `main` is still the commit the
+        # guard read (absent, for an empty target).
+        run(["git", "push", "--atomic", f"--force-with-lease=refs/heads/main:{head or ''}",
+             "origin", "HEAD:main", f"refs/tags/{version}"], cwd=clone)
         synced[short] = published
         print(f"  pushed {synced[short][:12]} to {repo}@main and tagged {version}")
         return True
