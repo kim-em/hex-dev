@@ -60,15 +60,23 @@ def polyBox (bs : Array (Rat × Rat)) (p : Poly N) : Rat × Rat :=
     (acc.1 + mb.1, acc.2 + mb.2)) (0, 0)
 
 /-- Sign of a polynomial of level at most `t.size` that does not vanish at
-`t`: interval evaluation at doubling precision, then exact evaluation. -/
-def nonzeroSign (t : Array RAN) (p : Poly N) : Int :=
+`t`: interval evaluation at doubling precision, then exact evaluation
+(`Sample.signM`), running `tick` before each step. -/
+def nonzeroSignM {m : Type → Type} [Monad m] (tick : m Unit) (t : Array RAN) (p : Poly N) :
+    m Int :=
   go 10 32
 where
-  go : Nat → Int → Int
-    | 0, _ => Sample.sign t p
-    | fuel + 1, prec =>
+  go : Nat → Int → m Int
+    | 0, _ => Sample.signM tick t p
+    | fuel + 1, prec => do
+      tick
       let (lo, hi) := polyBox (t.map (ratBounds · prec)) p
-      if decide (0 < lo) then 1 else if decide (hi < 0) then -1 else go fuel (2 * prec)
+      if decide (0 < lo) then return 1 else if decide (hi < 0) then return -1
+      else go fuel (2 * prec)
+
+/-- `nonzeroSignM` without interruption points. -/
+def nonzeroSign (t : Array RAN) (p : Poly N) : Int :=
+  Id.run (nonzeroSignM (pure ()) t p)
 
 /-- The stack of the level-`k` factors over a prefix of length `k`: the
 sorted distinct roots and, for each factor, the indices of its roots, or
@@ -99,8 +107,10 @@ identically zero, with its exponents: one per prefix coordinate. For each
 prefix coordinate `x_j` in turn, `p` is replaced by its lowest-order divided
 derivative in `x_j` that does not vanish identically at `x_0 = s₀, …,
 x_j = s_j`: dividing by `(x_j - s_j)^v` and substituting `x_j = s_j` is the
-`v`-th divided derivative at `s_j`. -/
-def lazardExps (s : Array RAN) (p : Poly N) : List Nat × Poly N := Id.run do
+`v`-th divided derivative at `s_j`. The exact evaluations run through
+`Sample.evalM tick`. -/
+def lazardExpsM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN) (p : Poly N) :
+    m (List Nat × Poly N) := do
   let mut g := p
   let mut vs : Array Nat := #[]
   for j in [0:s.size] do
@@ -109,11 +119,17 @@ def lazardExps (s : Array RAN) (p : Poly N) : List Nat × Poly N := Id.run do
     let groups := groupAfter j g
     let mut v := 0
     for _ in [0:Poly.degIn j g] do
-      if groups.all (fun q => Sample.eval t (divDerivIn j v q) == 0) then v := v + 1
+      tick
+      if ← groups.allM (fun q => return (← Sample.evalM tick t (divDerivIn j v q)) == 0) then
+        v := v + 1
       else break
     if v > 0 then g := divDerivIn j v g
     vs := vs.push v
   return (vs.toList, g)
+
+/-- `lazardExpsM` without interruption points. -/
+def lazardExps (s : Array RAN) (p : Poly N) : List Nat × Poly N :=
+  Id.run (lazardExpsM (pure ()) s p)
 
 /-- Lazard's evaluation of `p` over the prefix `s` (`lazardExps`). -/
 def lazardEval (s : Array RAN) (p : Poly N) : Poly N := (lazardExps s p).2
@@ -125,9 +141,13 @@ def stackOfM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN) (ps :
     (op : Operator := .collins) : m Stack := do
   let per : Array (Option (Array RAN) × Array RAN) ← ps.mapM fun p => do
     tick
-    let cs := specialize s p
+    let cs ← specializeM tick s p
+    tick
     if cs.all (· == 0) then
-      if op = .lazard then return (none, ← rootsOverM tick s (lazardEval s p))
+      if op = .lazard then
+        let g := (← lazardExpsM tick s p).2
+        tick
+        return (none, ← rootsOverM tick s g)
       else return (none, #[])
     else
       let rs ← rootsWithM tick s p cs
@@ -151,11 +171,16 @@ where
 def stackOf (s : Array RAN) (ps : Array (Poly N)) (op : Operator := .collins) : Stack :=
   Id.run (stackOfM (pure ()) s ps op)
 
+/-- Signs of the stack's factors at the sample `t` of cell `i`, through `nonzeroSignM tick`. -/
+def Stack.signsM {m : Type → Type} [Monad m] (tick : m Unit) (st : Stack) (ps : Array (Poly N))
+    (i : Nat) (t : Array RAN) : m (Array Int) :=
+  ps.mapIdxM fun j p => match st.zeros[j]! with
+    | none => pure 0
+    | some zs => if i % 2 = 1 && zs.contains (i / 2) then pure 0 else nonzeroSignM tick t p
+
 /-- Signs of the stack's factors at the sample `t` of cell `i`. -/
 def Stack.signs (st : Stack) (ps : Array (Poly N)) (i : Nat) (t : Array RAN) : Array Int :=
-  ps.mapIdx fun j p => match st.zeros[j]! with
-    | none => 0
-    | some zs => if i % 2 = 1 && zs.contains (i / 2) then 0 else nonzeroSign t p
+  Id.run (st.signsM (pure ()) ps i t)
 
 /-- Sorted distinct real roots of the level-`k` factors over a prefix of
 length `k`. -/
@@ -317,18 +342,29 @@ structure Problem (N : Nat) where
   projection : Projection N
   mode : Mode
 
-/-- Truth value at a full sample. -/
-def Problem.holds (P : Problem N) (rows : Array (Array Int)) (t : Array RAN) : Bool :=
+/-- Truth value at a full sample, with exact evaluation through `holdsAtM tick`. -/
+def Problem.holdsM {m : Type → Type} [Monad m] (tick : m Unit) (P : Problem N)
+    (rows : Array (Array Int)) (t : Array RAN) : m Bool :=
   match P.factored.bind (·.eval rows) with
-  | some b => b
-  | none => holdsAt t P.matrix
+  | some b => pure b
+  | none => holdsAtM tick t P.matrix
 
-/-- Truth value at a partial sample when the atoms of lower level fix it. -/
-def Problem.fixed? (P : Problem N) (rows : Array (Array Int)) (t : Array RAN) : Option Bool :=
+/-- `Problem.holdsM` without interruption points. -/
+def Problem.holds (P : Problem N) (rows : Array (Array Int)) (t : Array RAN) : Bool :=
+  Id.run (P.holdsM (pure ()) rows t)
+
+/-- Truth value at a partial sample when the atoms of lower level fix it, with exact evaluation
+through `evalKM tick`. -/
+def Problem.fixedM {m : Type → Type} [Monad m] (tick : m Unit) (P : Problem N)
+    (rows : Array (Array Int)) (t : Array RAN) : m (Option Bool) :=
   match P.factored with
-  | some m => m.eval rows
-  | none => match evalK t P.prepared.get with
+  | some m => pure (m.eval rows)
+  | none => return match ← evalKM tick t P.prepared.get with
     | .tt _ => some true | .ff _ => some false | .unknown => none
+
+/-- `Problem.fixedM` without interruption points. -/
+def Problem.fixed? (P : Problem N) (rows : Array (Array Int)) (t : Array RAN) : Option Bool :=
+  Id.run (P.fixedM (pure ()) rows t)
 
 /-- The lifting monad over `m`: errors and counters. -/
 abbrev LiftT (m : Type → Type) := ExceptT String (StateT Stats m)
@@ -370,12 +406,13 @@ def liftStack {m : Type → Type} [Monad m] (tick : m Unit) (P : Problem N) :
       countCell k
       let x := cellSample st.roots i
       let t := s.push x
-      let signs := st.signs ps i t
+      let signs ← st.signsM tick ps i t
       let rows' := rows.push signs
       let node ← if t.size = N then
-          pure (Tree.node i x signs (P.holds rows' t) #[])
+          pure (Tree.node i x signs (← P.holdsM tick rows' t) #[])
         else
-          let fixed := if P.mode = .partial && t.size ≥ P.free then P.fixed? rows' t else none
+          let fixed ← if P.mode = .partial && t.size ≥ P.free then P.fixedM tick rows' t
+            else pure none
           match fixed with
           | some b => do
             modify fun st => { st with truncated := st.truncated + 1 }
@@ -396,15 +433,25 @@ def liftStack {m : Type → Type} [Monad m] (tick : m Unit) (P : Problem N) :
     return (out, if bound then acc else true)
 
 /-- The cells of the last free coordinate, in stack order, with their full
-samples and signatures. A formula without free coordinates has the single
-empty cell. -/
-partial def freeCells (free : Nat) (root : Array Tree) (rootTruth : Bool) : Array FreeCell :=
-  if free = 0 then #[⟨#[], #[], rootTruth⟩] else go #[] #[] root
+samples and signatures, running `tick` before each cell visited. A formula without
+free coordinates has the single empty cell. -/
+def freeCellsM {m : Type → Type} [Monad m] (tick : m Unit) (free : Nat) (root : Array Tree)
+    (rootTruth : Bool) : m (Array FreeCell) :=
+  if free = 0 then pure #[⟨#[], #[], rootTruth⟩] else go free #[] #[] root
 where
-  go (s : Array RAN) (sig : Array Int) (ts : Array Tree) : Array FreeCell :=
-    ts.foldl (fun acc t =>
-      let s' := s.push t.sample
-      let sig' := sig ++ t.signs
-      if s'.size = free then acc.push ⟨s', sig', t.truth⟩ else acc ++ go s' sig' t.children) #[]
+  /-- The walk below a prefix `s` of length `free - fuel`. -/
+  go : Nat → Array RAN → Array Int → Array Tree → m (Array FreeCell)
+    | 0, _, _, _ => pure #[]
+    | fuel + 1, s, sig, ts =>
+      ts.foldlM (fun acc t => do
+        tick
+        let s' := s.push t.sample
+        let sig' := sig ++ t.signs
+        if s'.size = free then return acc.push ⟨s', sig', t.truth⟩
+        else return acc ++ (← go fuel s' sig' t.children)) #[]
+
+/-- `freeCellsM` without interruption points. -/
+def freeCells (free : Nat) (root : Array Tree) (rootTruth : Bool) : Array FreeCell :=
+  Id.run (freeCellsM (pure ()) free root rootTruth)
 
 end Hex.CAD

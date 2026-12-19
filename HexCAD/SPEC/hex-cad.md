@@ -98,7 +98,13 @@ re-evaluated free cell, step of answer synthesis (`solutionM`), and exported
 sample, root-count fact, stack root isolation, resultant certificate (and
 inside it before each Brown step, coefficient product and exact division of Brown's sequence
 other than its sign changes, `Chain.produceM`), member and cell, so `maxHeartbeats` and cancellation stop a long run. Free-cell
-collection and a single root isolation run between two ticks.
+collection ticks before each tree node. Exact evaluation at a sample with several irrational
+coordinates (specialization, Lazard evaluation, the exact fallback of a factor's sign and
+formula evaluation at a sample) ticks before each top-level canonical power, product, sum and
+sign. No tick lies inside a canonical operation, the isolation of one integer factor's roots,
+the `realRoots` fallback
+([hex-coverings](../../HexCoverings/SPEC/hex-coverings.md#search-termination-and-fall-through)),
+or the sorting and indexing of a stack's roots.
 
 ## Certificates for quantifier elimination
 
