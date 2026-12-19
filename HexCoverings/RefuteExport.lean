@@ -215,12 +215,12 @@ the kernel list `toK j p`. -/
 def Request.of (j : Nat) (p : Poly n) (roots : Array RAN) : Request n :=
   { level := j, poly := p, key := toK j p, roots }
 
-/-- A point with facts for the requests `reqs`, running `tick` before the sample and before
-each fact. -/
+/-- A point with facts for the requests `reqs`, running `tick` before the sample, through its
+export (`exportSampleM`) and before each fact. -/
 def pointOfM {m : Type → Type} [Monad m] (tick : m Unit) (vals : Array RAN)
     (reqs : List (Request n)) (budget : Budget) : ExceptT String m Point := do
   tick
-  let sample ← liftExcept (exportSample vals budget.exportDegree budget.exportFuel)
+  let sample ← exportSampleM tick vals budget.exportDegree budget.exportFuel
   let facts ← reqs.mapM fun r => do
     tick
     return (r.level, r.key,

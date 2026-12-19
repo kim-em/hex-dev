@@ -146,15 +146,34 @@ def isolate (m : ZPoly) (a : RAN) : Nat → Int → Option (Dyadic × Dyadic × 
       | none => isolate m a fuel (2 * prec)
     else isolate m a fuel (2 * prec)
 
+/-- The first coordinate of largest degree (`0` for no coordinates). -/
+def largest (bs : Array AlgebraicNumber) : AlgebraicNumber :=
+  bs.foldl (fun acc b => if acc.p.natDegree < b.p.natDegree then b else acc) (bs.getD 0 0)
+
+/-- The coordinates of `bs` in `ℚ(g)` when each is `g` itself or rational: `g` is the
+generator `x`, and a rational `q` (minimal polynomial `c₁ x + c₀`) the constant
+`q = -c₀ / c₁`. These are the coordinates `QAdjoin.ofAlgebraics? g bs` recovers, read off
+without its power table. -/
+def trivialEntries? (g : AlgebraicNumber) (bs : Array AlgebraicNumber) :
+    Option (Array (QAdjoin g)) :=
+  bs.mapM fun b =>
+    if b == g then some g.toQAdjoin
+    else if b.p.natDegree = 1 then
+      some ((-(b.p.coeff 0 : Rat) / (b.p.coeff 1 : Rat)) • (1 : QAdjoin g))
+    else none
+
 /-- A common field for the coordinates: the field of a coordinate of
 largest degree when it contains all others (a tower sample), otherwise
-`QAdjoin.common`'s primitive-element search. -/
+`QAdjoin.common`'s primitive-element search. When every coordinate is that
+coordinate itself or rational, the entries are read off (`trivialEntries?`). -/
 def presentation (bs : Array AlgebraicNumber) : QAdjoin.Presentation :=
-  let best := bs.foldl (fun acc b =>
-    if acc.p.natDegree < b.p.natDegree then b else acc) (bs.getD 0 0)
-  match (QAdjoin.ofAlgebraics? best bs).mapM id with
+  let best := largest bs
+  match trivialEntries? best bs with
   | some entries => ⟨best, entries⟩
-  | none => QAdjoin.common bs
+  | none =>
+    match (QAdjoin.ofAlgebraics? best bs).mapM id with
+    | some entries => ⟨best, entries⟩
+    | none => QAdjoin.common bs
 
 /-- Export a canonical sample to a literal sample tuple. `degree` bounds the
 product of the coordinate degrees (the worst-case field degree) and
@@ -217,6 +236,97 @@ def modelCert (φ : Kernel.Body) (model : Array RAN) (budget : Budget := {}) :
 
 /-! # Ticked twins -/
 
+/-- `presentation`, running `tick` before the coordinate recovery in the field of the
+largest coordinate and before the primitive-element search. Neither runs, and nothing
+ticks, when the coordinates are read off (`trivialEntries?`). -/
+def presentationM {m : Type → Type} [Monad m] (tick : m Unit) (bs : Array AlgebraicNumber) :
+    m QAdjoin.Presentation := do
+  let best := largest bs
+  match trivialEntries? best bs with
+  | some entries => return ⟨best, entries⟩
+  | none =>
+    tick
+    match (QAdjoin.ofAlgebraics? best bs).mapM id with
+    | some entries => return ⟨best, entries⟩
+    | none =>
+      tick
+      return QAdjoin.common bs
+
+/-- At `tick = pure ()` in `Id`, `presentationM` is `presentation`. -/
+theorem presentationM_id (bs : Array AlgebraicNumber) :
+    presentationM (m := Id) (pure ()) bs = pure (presentation bs) := by
+  simp only [presentationM, presentation]
+  split
+  · rfl
+  · split <;> rfl
+
+/-- `isolate`, running `tick` before each refinement. -/
+def isolateM {m : Type → Type} [Monad m] (tick : m Unit) (p : ZPoly) (a : RAN) :
+    Nat → Int → m (Option (Dyadic × Dyadic × IntTarskiCertificate))
+  | 0, _ => return none
+  | fuel + 1, prec => do
+    tick
+    let (lo, hi) := isolatingBox a prec
+    if h : lo < hi then
+      let I : DyadicInterval := ⟨lo, hi, h⟩
+      match IntTarskiCertificate.certify p (LiteralSample.constZ 1) I with
+      | some c => if c.value == 1 then return some (lo, hi, c) else isolateM tick p a fuel (2 * prec)
+      | none => isolateM tick p a fuel (2 * prec)
+    else isolateM tick p a fuel (2 * prec)
+
+/-- At `tick = pure ()` in `Id`, `isolateM` is `isolate`. -/
+theorem isolateM_id (p : ZPoly) (a : RAN) (fuel : Nat) (prec : Int) :
+    isolateM (m := Id) (pure ()) p a fuel prec = pure (isolate p a fuel prec) := by
+  induction fuel generalizing prec with
+  | zero => rfl
+  | succ fuel ih =>
+    simp only [isolateM, isolate, pure_bind]
+    split
+    · split
+      · split <;> simp [ih]
+      · exact ih _
+    · exact ih _
+
+/-- `exportSample`, running `tick` for an irrational sample through the presentation
+(`presentationM`), before each isolation refinement (`isolateM`) and before each
+coordinate. A rational sample is exported by `exportSample`, with no tick. -/
+def exportSampleM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN)
+    (degree : Nat := 64) (fuel : Nat := 12) : ExceptT String m LiteralSample := do
+  match s.mapM RealAlgebraicNumber.toRat? with
+  | some _ => liftExcept (exportSample s degree fuel)
+  | none =>
+    let field := s.foldl (fun acc a => acc * a.toAlgebraic.p.natDegree) 1
+    if field > degree then
+      throw s!"{exportDegreeName} exportDegree = {degree} exceeded: a sample's coordinate \
+        degrees have product {field}"
+    let pres ← (presentationM tick (s.map RealAlgebraicNumber.toAlgebraic) : m _)
+    let some γ := RealAlgebraicNumber.ofAlgebraic? pres.generator
+      | throw "internal error: a sample's primitive element has no real root"
+    let p := pres.generator.p
+    let some (lo, hi, c) ← (isolateM tick p γ fuel 8 : m _)
+      | throw s!"{exportFuelName} exportFuel = {fuel} exhausted: isolating a sample's \
+          primitive element"
+    let coords ← (pres.entries.toList.mapM fun e => do
+      tick
+      return clearRat (show PolyQuot pres.generator.p pres.generator.x from e).coeffs : m _)
+    return { m := p, lo, hi, coords, count := c }
+
+/-- At `tick = pure ()` in `Id`, `exportSampleM` is `exportSample`, errors included. -/
+theorem exportSampleM_id (s : Array RAN) (degree fuel : Nat) :
+    (exportSampleM (m := Id) (pure ()) s degree fuel).run = exportSample s degree fuel := by
+  unfold exportSampleM
+  split
+  · generalize exportSample s degree fuel = e
+    cases e <;> rfl
+  · rename_i h
+    simp only [exportSample, h]
+    split
+    · rfl
+    · simp [presentationM_id, isolateM_id, List.mapM_pure, liftM]
+      split
+      · split <;> rfl
+      · rfl
+
 /-- `checkModel`, running `tick` before the sample check and before each atom's sign
 check. -/
 def checkModelM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (φ : Kernel.Body)
@@ -232,10 +342,11 @@ def checkModelM {m : Type → Type} [Monad m] (tick : m Unit) (n : Nat) (φ : Ke
     unless s.checkSign f w do return false
   return (Kernel.evalSigns φ (cert.signs.map (·.sign))).1
 
-/-- `modelCert`, running `tick` before each atom's sign witness. -/
+/-- `modelCert`, running `tick` through the sample export (`exportSampleM`) and before each
+atom's sign witness. -/
 def modelCertM {m : Type → Type} [Monad m] (tick : m Unit) (φ : Kernel.Body)
     (model : Array RAN) (budget : Budget := {}) : m (Except String ModelCert) := do
-  match exportSample model budget.exportDegree budget.exportFuel with
+  match ← (exportSampleM tick model budget.exportDegree budget.exportFuel).run with
   | .error e => return .error e
   | .ok sample =>
     let mut signs := #[]

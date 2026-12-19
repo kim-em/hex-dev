@@ -84,7 +84,9 @@ operator `op` it reports (McCallum's when it checks, otherwise Collins'), or
   `lo < hi` with `TaQ(m, 1; lo, hi) = 1` (an `IntTarskiCertificate`), and
   coordinates `aᵢ(θ)/dᵢ` with `dᵢ > 0`. `exportSample` uses `m = t` for a
   rational tuple; otherwise the field of the largest-degree coordinate when
-  it contains the others, falling back to `QAdjoin.common`.
+  it contains the others, falling back to `QAdjoin.common`. When every
+  coordinate is that coordinate or rational, its coordinates (`t` and
+  constants) are read off without a power table.
 - `SignWitness` gives the sign of `f` at the sample. With the cleared
   substitution `F(t) = Σ_e c_e ∏ aᵢ^{eᵢ} dᵢ^{Eᵢ-eᵢ}` (`Eᵢ` the degree in
   `xᵢ`), it supplies `c > 0`, `q`, `r` with `c · F = m · q + r`, and a Tarski

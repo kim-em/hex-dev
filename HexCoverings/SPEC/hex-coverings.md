@@ -485,14 +485,20 @@ degree limit, since atom factors never had one.
 
 Two *uninterruptible-evaluation guards* remain in `Budget`, both in the
 export (`exportDegreeName`, `exportFuelName`). Finding one number field for a
-sample's coordinates (`presentation`, through `QAdjoin.common`) is a single
-compiled call; for real roots of `x ^ a - 2` and `x ^ b - 3` on one CPU it
-takes 34 ms at field degree 16, 1.2 s at 36, 49 s at 64 and 116 s at 75, so
+sample's coordinates (`presentation`) runs up to two compiled calls without a
+tick inside, the recovery in the field of the largest coordinate
+(`QAdjoin.ofAlgebraics?`) and the primitive-element search (`QAdjoin.common`).
+For real roots of `x ^ a - 2` and `x ^ b - 3` on one CPU the two take 34 ms at
+field degree 16, 1.2 s at 36, 49 s at 64 and 116 s at 75, so
 `exportDegree` (64) bounds the product of the coordinate degrees. One
 refinement of an isolating interval is also a single call, about three times
 dearer per doubling of the precision: for that degree-64 generator 0.3 s at
 4096 bits, 2.9 s at 16384 (the twelfth, the last that `exportFuel` = 12
-allows) and 20 s at 65536. A guard's decline returns `unknown`, never
+allows) and 20 s at 65536. When every coordinate is the one of largest degree
+or rational, `presentation` reads off its coordinates in that coordinate's
+field, the generator `t` and constants (`trivialEntries?`), which are the
+coordinates its power table would recover, so a sample with one irrational
+coordinate builds no power table. A guard's decline returns `unknown`, never
 `unsat`, and leaves the goal open with the reason, which names the guard and
 its value; a front end goes on to its next method.
 
@@ -532,8 +538,13 @@ The search and the export run in a caller's monad and call the caller's
 `pscsM`, resultant evaluated through `Poly.pscM` (and inside its Brown's sequence
 before each step, coefficient product and exact division other than sign changes; see the checkpoints of the projection below), exported point, root-count fact, child, atom and required
 family (and, in a required family's resultant certificates, before each step, coefficient product
-and exact division of Brown's sequence other than sign changes, `Chain.produceM`), before the model export, before each atom's sign witness in it
-(`modelCertM`), and before the model check's sample check and each of its atom
+and exact division of Brown's sequence other than sign changes, `Chain.produceM`), before the model export, through the export of an irrational sample of the model
+and of each exported point (`exportSampleM`: before the presentation's
+coordinate recovery and before its primitive-element search, which are single
+compiled calls and do not run when the coordinates are read off, and before
+each isolation refinement and each coordinate; a rational sample's export does
+not tick; with `tick = pure ()` in `Id` it is `exportSample`,
+`exportSampleM_id`), before each atom's sign witness in it (`modelCertM`), and before the model check's sample check and each of its atom
 sign checks (`checkModelM`).
 The refutation check is `Covering.checkRefutationWithM`, a copy of
 `checkRefutationWith` with a tick at every cover, node, chain point, projection
