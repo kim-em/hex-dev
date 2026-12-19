@@ -551,7 +551,9 @@ a floating-point cycle would run until a heartbeat check stops it.
 When the search finds no certificate, `produceM` returns the structural guard
 at which it stopped, with the guard's value (`Psatz.Decline`), and the error of
 `rcf (method := .psatz)` states both, for example `psatz: ladder exhausted at
-(k, D) = (4, 4); no Positivstellensatz certificate`. The guards are the fields
+(k, D) = (4, 4); no Positivstellensatz certificate`, and a second line says
+that other methods may still apply; the report of `rcf` drops that line. The
+guards are the fields
 of `Psatz.Options`, with these defaults:
 
 - `ladder`, top `(4, 4)`: every rung was tried.
