@@ -27,8 +27,8 @@ characterization has an individual contract and disposition; production
 reference counts alone do not decide usefulness. The private computational
 helper `modImpl_eq_mod` reaches the public reduced-query characterization.
 At the reviewed revision, PreparedDomain's constructor was private; the
-[current prepared-domain and root-count API](#prepared-domain-and-root-count-api)
-assesses the public constructor and the declarations that use it.
+[core API since the acceptance base](#core-api-since-the-acceptance-base)
+assesses the public constructor and the other changed core declarations.
 No declaration is accepted solely because it compiled or passed a linter.
 
 The compiler inventory is historical, preserved at
@@ -44,21 +44,37 @@ the recorded Mathlib-to-Theory names makes the historical reviewed bytes
 identical to the files at its `acceptance_base` revision. This checks the rename without presenting
 the historical reference graph as a new capture.
 
-## Prepared-domain and root-count API
+## Core API since the acceptance base
 
-At `8116528efb74269f6aee8ab3ba19f070fe33c1d1` the declarations below differ
-from the individual assessments, which bind the `acceptance_base` revision.
-Names are relative to `Hex.Sturm` for the core and to `HexSturmTheory` for
-the companion.
+At `bb4bd4d07e0314f7648ff3d78dfdfd29b1a153ee` the declarations below in
+`HexSturm/Basic.lean` and `HexSturm/DomainOperations.lean` differ from the
+individual assessments, which bind the `acceptance_base` revision. Every other
+core declaration keeps its statement and body; `HexSturm/Reduced.lean` and
+`HexSturm/Transport.lean` are unchanged. Names are relative to `Hex.Sturm`
+for the core and to `HexSturmTheory` for the companion.
 
 | Declaration | Assessment |
 | --- | --- |
+| `normalize` | For an entry of size one, when the storage satisfies `(1 : E) * 1 = 1` and `(1 : E) ≠ 0`, the normalized polynomial is the literal `C 1` or `C (-1)` chosen by the sign of the leading coefficient; otherwise it is the scaling by the inverse of the absolute leading coefficient. The factor is that absolute leading coefficient in both branches. The guard is a literal test on storage and assumes no law. The companion's `normalize_eq` keeps its statement and hypotheses: under the guard, multiplicativity and zero reflection give `f 1 = 1`, so the identity `C (f c) * normalized = p` holds in both branches. The producer only proposes chain entries; replay checks every remainder identity. |
 | `PreparedDomain` | The public constructor `PreparedDomain.mk` takes the sign, head, endpoints and chain with three proofs: `endpoints_valid` (nonzero head and endpoint guards under the stored sign), `last_constant` (the stored chain ends in a nonzero constant) and `produced` (the stored chain equals `SignedRemainderChain.build sign (normalize sign) head 1`). These are exactly the two guards and the chain binding of `prepare`, so every value is the one preparation returns on its own inputs (`prepare_mk`). Serialized chain data cannot supply `produced` without a proof about the producer. The proof fields are propositions, so values with equal data are equal. Field projections of `mk` reduce by `rfl` and structure eta reassembles an existing value, so the core needs no separate restoration, projection or eta lemmas; conformance callers use the constructor and its projections directly. |
 | `prepare_mk` | Given the constructor's proofs, preparation on the bound sign, head and endpoints returns exactly the constructed value. Each hypothesis is needed: `endpoints` and `last` decide the two branches of `prepare`, and `produced` identifies the stored chain with the one preparation builds. The value is assembled without executing preparation. |
+| `PreparedDomain.chain` | Returns the stored squarefree chain when the query polynomial is literally `1`, and otherwise builds the producer chain for it. A representation of one that is not literally `1` builds the chain; `chain_eq` makes both cases agree. |
+| `PreparedDomain.chain_eq` | For every query polynomial the chain equals the producer chain, with no hypotheses. The `1` case uses the `produced` field. |
+| `queryPrepared` | Reads the query chain through `PreparedDomain.chain`, so query one reuses the stored chain. The value is unchanged by `chain_eq`. |
+| `certifyPrepared` | Reads the query chain through `PreparedDomain.chain`, with the caller's literal context. The certificate is unchanged by `chain_eq`. |
+| `countPrepared_eq` | Statement unchanged. The proof unfolds `PreparedDomain.chain` at `1` instead of rewriting with `produced`. |
+| `certifyCountPrepared_eq` | Statement unchanged. The proof unfolds `PreparedDomain.chain` at `1` instead of rewriting with `produced`. |
 | `rootCount` | Prepares the domain and converts `countPrepared` through `Int.toNat`. When the endpoint guard fails no chain is built; otherwise `prepare` builds the query-one chain once and a successful count uses it in both certificate positions. Domain failure is the failure of `prepare`. Under the companion's lawful interpretation the integer answer is a root-set cardinality (`query_count`), so the conversion loses nothing; for an arbitrary sign dictionary a negative integer converts to zero. |
-| `rootCount_eq_query` | Whole-`Option` equality with `(query sign p 1 a b).map Int.toNat`, with no hypotheses on the sign or operations. Failure follows from `prepare_isSome`; success from `prepare_eq_some`, `query_prepared` and `countPrepared_eq`. It is a theorem rewrite, since `rootCount` does not unfold to the query. |
+| `query_prepared` | Statement unchanged. The proof rewrites the prepared chain with `chain_eq`. |
+| `certify_prepared` | Statement unchanged. The proof rewrites the prepared chain with `chain_eq`. |
 | `prepare_isSome` | Statement unchanged; the docstring states only the shared success domain of preparation and querying. |
-| `PreparedDomain.changeOps` | Builds the target value with the public constructor, copying the data fields literally and rewriting the endpoint and producer proofs along the operation equalities. Validation is not rerun. |
+| `rootCount_eq_query` | Whole-`Option` equality with `(query sign p 1 a b).map Int.toNat`, with no hypotheses on the sign or operations. Failure follows from `prepare_isSome`; success from `prepare_eq_some`, `query_prepared` and `countPrepared_eq`. It is a theorem rewrite, since `rootCount` does not unfold to the query. |
+| `queryRootSum` | The field instance of the shared root-sum query. Its only domain guard is `checkEndpoints`: a nonzero head, ordered endpoints and nonvanishing finite endpoints, with no squarefree requirement. The companion's `queryRootSum_iff` gives the complete contract over `QueryDomain`. |
+| `certifyRootSum` | Produces a root-sum certificate with the caller's literal context and the same domain failure as `queryRootSum`. Its squarefree field is `SignedRemainderChain.empty`, which `checkRootSum` does not read and `check` rejects, since `checkList` requires a nonempty chain. |
+| `checkRootSum` | Checks the literal bindings, the endpoint guards and the query evidence, and never reads the squarefree field. Producer provenance is not a precondition. The companion's `checkRootSum_sound` derives `QueryDomain` and the signed root sum from acceptance alone, with no squarefree hypothesis. |
+| `certifyRootSum_value` | Whole-`Option` agreement between the certificate value and `queryRootSum`, for any literal context. |
+| `check_eq_checkRootSum` | An exact Boolean decomposition with no hypotheses: complete replay is root-sum replay together with `checkSquarefree` on the certificate's squarefree chain. |
+| `PreparedDomain.changeOps` | Builds the target value with the public constructor, copying the data fields literally and rewriting the endpoint and producer proofs along the operation equalities. It passes the `One` instance that `normalize` takes. Validation is not rerun. |
 | `PreparedDomain.changeOps_data` | Holds by `rfl`: the projections of the constructed value are the source's data fields. |
 | `PreparedDomain.changeOps_self` | Holds by `rfl` through structure eta; identity transport returns the same value. |
 | `prepared_domain` (companion) | Statement unchanged; the docstring covers every prepared value, including one built with the public constructor. The domain conclusion needs `domain.sign = sign` and the companion's interpretation and sign laws; the stored guards alone do not supply it. |
@@ -76,14 +92,30 @@ bind the acceptance base. The `PreparedDomain` docstring, the
 [SPEC](../HexSturm/SPEC/hex-sturm.md), the [README](../HexSturm/README.md)
 and the [Verso chapter](../HexManual/Chapters/HexSturm.lean) describe the
 public constructor and its proof fields. The `rootCount` docstring and the
-SPEC state that `rootCount` builds the query-one chain once. The native regression
-comparison below binds its producer revision. The current `rootCount` body is
-measured in [#12062](https://github.com/kim-em/hex-dev/pull/12062) by
+SPEC state that `rootCount` builds the query-one chain once. The README and Verso
+chapter do not describe the root-sum frontend; its SPEC rows and conformance
+guards do. The companion declarations added with that frontend (`QueryDomain`,
+`domain_iff_query`, `Domain.query`, `checkEndpoints_iff_query`,
+`queryRootSum_isSome`, `checkRootSum_domain`, `certifyRootSum_checks`,
+`checkRootSum_sound`, `queryRootSum_sound`, `queryRootSum_iff`,
+`queryRootSum_count` and `rational_queryDomain`) are cited here for their
+contracts and are not individually assessed.
+
+The native regression comparison below binds its producer revision. The
+current `rootCount` body is measured in [#12062](https://github.com/kim-em/hex-dev/pull/12062) by
 `Hex.SturmFrontendBench.runCount`, with both arms built on base `07d3a662db`
 and run as four trial-major AB/BA blocks on one CPU. All 16 pairs are faster
 with the current body; the reported times fall from 53.6 to 38.7 ms at n=128,
 255.8 to 184.9 ms at n=256, 1032.3 to 905.9 ms at n=512 and 4341.4 to
-3360.5 ms at n=1024. The perf freshness step in `ci.yml` does not track
+3360.5 ms at n=1024. The prepared-chain reuse is measured in
+[#11694](https://github.com/kim-em/hex-dev/pull/11694) by
+`SturmFrontendBench.runPrepared` and `runPreparedCertificate` (time ratios
+0.40–0.62 and 0.46–0.64 for n = 128 to 1024, AB/BA on one CPU against
+`bd8f336a52`). The literal-unit normalization is measured in
+[#11750](https://github.com/kim-em/hex-dev/pull/11750) through the
+real-closure and sign-determination benches that call it, against
+`87570076c`; no Sturm frontend bench is reported there. The root-sum
+frontend has no bench. The perf freshness step in `ci.yml` does not track
 HexSturm.
 
 ## Native regression comparison
