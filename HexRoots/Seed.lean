@@ -238,9 +238,10 @@ private def finish (bound : Nat) (ws : Array (C × Float)) : Array Approx :=
       err := Float.scaleB err bound }
   if out.all (fun a => a.re.isFinite && a.im.isFinite && a.err.isFinite) then out else #[]
 
-/-- Whether the estimates `ws` from the textbook reciprocal are rerun with Smith's. -/
-private def rerun (bound : Nat) (ws : Array (C × Float)) : Bool :=
-  (finish bound ws).isEmpty || ws.any (fun (wi, _) => abs wi < Float.scaleB 1 (-450))
+/-- Whether the estimates `ws` from the textbook reciprocal, finished as `fast`, are rerun
+with Smith's. -/
+private def rerun (ws : Array (C × Float)) (fast : Array Approx) : Bool :=
+  fast.isEmpty || ws.any (fun (wi, _) => abs wi < Float.scaleB 1 (-450))
 
 /-- Aberth–Ehrlich estimates for the roots of `p`, or `#[]` when `p` is
 constant, when a converted coefficient is not finite, or when an output field
@@ -265,8 +266,8 @@ def approx (p : ZPoly) : Array Approx :=
   | none => #[]
   | some q =>
     let ws := aberth recip q.cs q.rs q.n q.unit q.z
-    if rerun q.bound ws then finish q.bound (aberth inv q.cs q.rs q.n q.unit q.z)
-    else finish q.bound ws
+    let fast := finish q.bound ws
+    if rerun ws fast then finish q.bound (aberth inv q.cs q.rs q.n q.unit q.z) else fast
 
 /-- `approx`, with `tick` before each Aberth sweep. -/
 def approxM {m : Type → Type} [Monad m] (tick : m Unit) (p : ZPoly) :
@@ -277,14 +278,15 @@ def approxM {m : Type → Type} [Monad m] (tick : m Unit) (p : ZPoly) :
     let ⟨z, hz⟩ ← sweepsM tick recip q.cs q.rs q.n q.unit iterations q.z
     tick
     let ws := radii q.cs q.rs q.n z
-    if hr : rerun q.bound ws = true then do
+    let fast := finish q.bound ws
+    if hr : rerun ws fast = true then do
       let ⟨z', hz'⟩ ← sweepsM tick inv q.cs q.rs q.n q.unit iterations q.z
       tick
       pure ⟨finish q.bound (radii q.cs q.rs q.n z'), by
-        subst hz hz'; simp only [ws] at hr; simp only [approx, h, aberth, hr, ↓reduceIte]⟩
+        subst hz hz'; simp only [fast, ws] at hr; simp only [approx, h, aberth, hr, ↓reduceIte]⟩
     else
-      pure ⟨finish q.bound ws, by
-        subst hz; simp only [ws] at hr ⊢; simp only [approx, h, aberth, hr, Bool.false_eq_true,
+      pure ⟨fast, by
+        subst hz; simp only [fast, ws] at hr ⊢; simp only [approx, h, aberth, hr, Bool.false_eq_true,
           ↓reduceIte]⟩
 
 /-- A dyadic as a binary64 value. -/

@@ -660,10 +660,12 @@ and before each output coefficient of a Graeffe step (`graeffeM`).
 before each count of the soft candidate search and of the exact fallback, and
 computes a recentred candidate's shift through `computeM`. Exact Pellet
 comparisons (`TaylorShift.witnessCheckM`, through `pelletAtM`) tick before each
-term of the comparison sum. Newton–Kantorovich witness checks (`TaylorShift.nkWitnessCheckM`) tick before
-every `Taylor.passRows`-th term of the Lipschitz sum. `certifyAtomM?`
-computes the Taylor shift through `taylorM`, whose synthetic-division passes
-(`Taylor.intPassM`) tick before every `Taylor.passRows`-th row. It also decides the soft Pellet witness through
+term of the comparison sum. Newton–Kantorovich witness checks
+(`TaylorShift.nkWitnessCheckM`) tick every `TaylorShift.nkTerms` coefficient
+indices of the Lipschitz sum. `certifyAtomM?` computes the Taylor shift through
+`taylorM`, whose synthetic-division passes (`Taylor.intPassM`) tick before the
+first row and after every `Taylor.passRows` rows. It also decides the soft
+Pellet witness through
 `TaylorShift.softWitnessCheckM`, which ticks before each working precision,
 each Graeffe level and each term of a Pellet comparison, and before each Taylor
 ball when the balls are built from `p` (`taylorBallsM`); balls rounded from an
@@ -680,9 +682,11 @@ Each of the following runs to completion with no tick inside it:
 - the deep-square soft and exact `T₀` tests, and the exact `T₀` test of a
   coarse square of a polynomial with fewer than `coarseSoftSize` coefficients;
 - the computation of one coefficient of one Taylor ball;
-- one Aberth sweep, and the error radii of the final estimates;
-- the regluing of a round's surviving squares (`glueCovered`) and the round's
-  pairwise disjointness guards.
+- one Aberth sweep (at most 400 per attempt), and the error radii of an
+  attempt's final estimates;
+- the regluing of a round's surviving squares, and of the seeded descent's
+  survivors (`glueCovered`), and the round's pairwise disjointness guards;
+- the acceptance check of a seeded run (`Seed.accepts`).
 
 ### Floating-point seeding
 
