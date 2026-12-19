@@ -1263,9 +1263,9 @@ LEAN_EXPORT lean_obj_res __wrap_lean_hex_groebner_lookup_trie(b_lean_obj_arg vie
 __typeof__(hex_test_trie_from) __wrap_lean_hex_groebner_lookup_trie_from;
 LEAN_EXPORT lean_obj_res __wrap_lean_hex_groebner_lookup_trie_from(b_lean_obj_arg view,uint8_t width,
  uint64_t count,uint64_t query,b_lean_obj_arg arena,b_lean_obj_arg metadata,uint64_t remaining,
- uint64_t seed,uint64_t priority) {
+ uint64_t seed,uint64_t priority,uint64_t since) {
  ++trie_calls;
- lean_object *result=hex_test_trie_from(view,width,count,query,arena,metadata,remaining,seed,priority);
+ lean_object *result=hex_test_trie_from(view,width,count,query,arena,metadata,remaining,seed,priority,since);
  if(lean_ctor_get_uint8(result,2*sizeof(void*))==3) ++trie_declines;
  return result;
 }
