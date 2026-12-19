@@ -23,9 +23,8 @@ Generalization to an ordered field with `IsRealClosed` is a later theorem extens
 fields do not suffice for quadratic root existence.
 
 `HexVirtualSubst` sets `precompileModules`: the tactic runs the eliminator and
-both producers during elaboration, and the interpreted run of a four-step
-prenex elimination that declines on degree takes about 100 s against 8 ms
-natively ([measurement](../../reports/20261211-virtual-subst-precompile.md)).
+both producers during elaboration, where interpreted execution is far slower
+than native code ([measurement](../../reports/20261211-virtual-subst-precompile.md)).
 
 Ship **exact reflection first**: a total, budgeted eliminator over the kernel
 form, with equivalence on success. Then ship a compiled certificate producer
@@ -37,10 +36,6 @@ implemented in parallel with [hex-coverings](../../HexCoverings/SPEC/hex-coverin
 
 ## Elimination sets
 
-Use `toUnivariate` in a selected main variable, with a proved coordinate
-permutation and coefficient extraction. Pass the fixed lexicographic order
-on the remaining coordinates as `toUnivariate`'s coefficient comparator
-`cmp'`, so its coefficients already have the formula library's order.
 The reference kernel eliminates the last coordinate and splits exponent lists
 there directly, so within one elimination the coordinate map is the identity.
 Choosing another binder of a block of like quantifiers is a separate exchange
@@ -77,16 +72,29 @@ deduplication. Thus the often-quoted factor `2*m+1` is not a bound for this
 unpruned symbolic list. A later relation-sensitive generator needs its own
 coverage theorem before replacing this generator.
 
-For a quantifier-free `φ : QF (n+1)`, let `E φ` be this complete list and
-`subst φ t : QF n` the Boolean extension of the atom rules below. The central
-companion theorem, `eliminate_correct`, is:
+A formula is read over a list of reals, `holds ρ φ`, with the eliminated
+coordinate last. `Bounded n φ` says that every atom polynomial of `φ` has
+degree at most two in coordinate `n`. `eliminateAt n pts φ` is the disjunction,
+over the test points `pts`, of each point's guard and the Boolean extension of
+the atom rules below. `eliminate n φ` uses the complete list above
+(`testPoints n φ`). When no Gauss pivot applies and the degree bound holds,
+the eliminator runs `Kernel.elimSet n φ`: the restricted set of the first
+qualifying top-level equation
+(see [Equational constraints](#equational-constraints)), otherwise
+`testPoints n φ`. The central companion theorems are
+(`HexVirtualSubstTheory/Correct.lean`, `HexVirtualSubstTheory/Restricted.lean`):
 
-```text
-(∀ p ∈ φ.polys, degree p last ≤ 2) →
-∀ ρ : Fin n → ℝ,
-  (∃ x : ℝ, φ.toProp (append ρ x)) ↔
-  (∨ t ∈ E φ, (guard t ∧ subst φ t).toProp ρ).
+```lean
+theorem eliminate_correct (ρ : List ℝ) (φ : Formula) (hφ : Bounded ρ.length φ) :
+    (∃ x, holds (ρ ++ [x]) φ) ↔ holds ρ (eliminate ρ.length φ)
+
+theorem elimSet_correct (ρ : List ℝ) (φ : Formula) (hφ : Bounded ρ.length φ) :
+    (∃ x, holds (ρ ++ [x]) φ) ↔
+      holds ρ (eliminateAt ρ.length (Kernel.elimSet ρ.length φ) φ)
 ```
+
+`elimSet_correct` is the step that `elimCore_sound` composes into
+`elim_sound` (`HexVirtualSubstTheory/Soundness.lean`).
 
 Both implications are required. Finite roots are evaluated literally.
 `r+ε` means truth on some interval `(r,r+η)` with `η>0`; `−∞` means truth
@@ -188,7 +196,7 @@ they are not requests for a radical datatype in the output language.
 
 Represent a root by `(u + v*√D)/w` under `D≥0 ∧ w≠0`. Quadratic roots use
 `(u,v,w)=(-b,±1,2*a)` and linear roots use `(-c,0,b)` with `D=0`. For an atom
-polynomial `q(x)=α*x²+β*x+γ`, compute and check the identity
+polynomial `q(x)=α*x²+β*x+γ`, compute `(U, V)`, which satisfy the identity
 
 ```text
 U = α*(u² + v²*D) + β*u*w + γ*w²
@@ -196,10 +204,10 @@ V = 2*α*u*v + β*v*w
 w² * q((u+v*√D)/w) = U + V*√D.
 ```
 
-Identity replay takes place polynomially modulo `s²-D` in a formal variable
-`s`; the once-proved real rule instantiates `s=√D`. The denominator `w²` is
-strictly positive even if `w<0`. A kernel identity check by itself does not
-prove the order or guard conditions.
+`Root.value` computes `(U, V)`, and `Root.value_eq` proves this identity once
+over the reals, from `√D² = D` under `D≥0` and `w≠0`; the finite-root identity
+is not checked per instance. The denominator `w²` is strictly positive even
+if `w<0`. The identity by itself does not prove the order or guard conditions.
 
 For `D≥0`, define `H=U²-V²*D` and the polynomial sign formulas:
 
@@ -398,12 +406,12 @@ usable signed premises. Missing orientation or sign evidence is rejection.
 
 The reference refutation checker first computes verified NNF, with negation
 absorbed into comparisons and biconditionals kept, a negation moved into the
-left operand. DAG nodes are immutable: a branch-local rewrite
-copies the affected occurrence and its path, preserving other incoming
-edges. This also applies to guard-local exact rewrites. A global replacement
-requires an unconditional implication valid at every occurrence and, if
-Boolean negations are retained, positive polarity along **every** path to
-the replaced node. Checking only the currently visited path or its local
+left operand. `Formula` is a tree, so a branch-local rewrite rebuilds the path
+to the affected occurrence and leaves every other occurrence unchanged. This
+also applies to guard-local exact rewrites. A global replacement requires an
+unconditional implication valid at every occurrence and, if Boolean negations
+are retained, positive polarity along **every** path to the replaced node.
+Checking only the currently visited path or its local
 assumptions is insufficient. Dropping a disjunct is not weakening.
 
 Core refutation leaves use checked constant contradictions, incompatible
@@ -659,11 +667,11 @@ uninterruptible-evaluation guard: the translation allocates one dense
 coefficient per power of every term in a single step, which no heartbeat check
 interrupts, so a residual needing more dense coefficients than the heartbeat
 limit in Core's units, `maxHeartbeats * 1000`, is declined by name
-(`dense residual coefficients (uninterruptible-evaluation guard)`, `denseGuard`;
-removing it is issue #11435). An unlimited `maxHeartbeats` of `0` counts as the
-default limit (`Hex.Reflect.effectiveMaxHeartbeats`), so the cutoff is then
-200000000. The decline fails `virtual_subst`, and the `rcf`
-front end goes on to its next method. `RCF.check_sound`
+(`dense residual coefficients (uninterruptible-evaluation guard)`,
+`denseGuard`). An unlimited `maxHeartbeats` of `0` counts as the default
+limit (`Hex.Reflect.effectiveMaxHeartbeats`), so the cutoff is then 200000000.
+The decline fails `virtual_subst`, and the `rcf` front end goes on to its next
+method. `RCF.check_sound`
 composes `qeParts_residual`, `sentence_correct` and `Hex.RCF.check_sound`, so the
 kernel checks the elimination and the certificate in one auxiliary lemma. The
 tactic takes this route when the prenex eliminator leaves such a residual,
@@ -677,8 +685,11 @@ Evaluate `QF 0` by exact rational arithmetic in the kernel. A parameterized
 
 Full CAD may consume any residual with the same equivalence contract.
 Coverings may consume an existential refutation problem in their supported
-fragment; they cannot replace arbitrary quantifier alternation. Until those
-providers exist, fall-through returns a diagnostic and leaves the goal open.
+fragment; they cannot replace arbitrary quantifier alternation. A
+`virtual_subst` decline fails the tactic with its reason. In the `rcf` front
+end, the failed attempt restores the original goal and the next enabled method
+runs on it; a residual is not handed on
+([hex-real-tactic](../../HexRealTactic/SPEC/hex-real-tactic.md)).
 No runtime dependency on Redlog or Isabelle is introduced.
 
 The companion exposes:
