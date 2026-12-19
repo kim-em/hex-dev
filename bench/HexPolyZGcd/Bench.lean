@@ -188,8 +188,26 @@ def runSwellPrs (input : PairInput) : UInt64 :=
 def runSqfFast (input : ZPoly) : UInt64 :=
   hashDecomp (sqfDecomp input)
 
+/-- The body of `primitiveSquareFreeDecomposition`, the rational reference.
+Calling the constant itself here would compile to `sqfDecomp` through its
+`@[csimp]` rule, so the rational arm spells out the reference. -/
+def sqfRational (f : ZPoly) : PrimitiveSquareFreeDecomposition :=
+  let primitive := primitivePart f
+  if primitive.isZero then
+    { primitive, squareFreeCore := 0, repeatedPart := 0 }
+  else
+    let ratPrimitive := toRatPoly primitive
+    let derivative := DensePoly.derivative ratPrimitive
+    if derivative.isZero then
+      { primitive, squareFreeCore := normalizePrimitiveSign primitive, repeatedPart := 1 }
+    else
+      let repeatedRat := DensePoly.gcd ratPrimitive derivative
+      { primitive
+        squareFreeCore := ratPolyPrimitivePart (ratPrimitive / repeatedRat)
+        repeatedPart := ratPolyPrimitivePart repeatedRat }
+
 def runSqfRational (input : ZPoly) : UInt64 :=
-  hashDecomp (primitiveSquareFreeDecomposition input)
+  hashDecomp (sqfRational input)
 
 def runRatGcd (input : RatPairInput) : UInt64 :=
   hashRatPoly (ratGcd input.left input.right)
