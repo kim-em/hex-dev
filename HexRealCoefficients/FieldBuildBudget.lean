@@ -24,8 +24,10 @@ inductive BuildError where
 variable {p : ZPoly} {root : SimpleRoot p} [ZPoly.CheckedIrreducible p]
 
 /-- Bounded interval refinement with cached selected-field root solving.
-The direct proposal and final accepted replay are each built once. A rejected
-replay is terminal; only absence of a direct proposal starts fixed-field root search. -/
+The direct proposal is tried first. When it is absent, or replay rejects it,
+fixed-field root search runs, as in `isolateUsing`; its accepted replay is
+built once. `exhausted` means the doubling budget ran out; `invalidReplay`
+means root search or its replay failed. -/
 def isolateWithin [RealAlgebraicNumber.Laws] {Ctx : Type u} [DecidableEq Ctx]
     (rep : RefinedIsolation p) (hrep : SimpleRoot.mk rep = root)
     (sign : PolyQuot p root → Int) (context : Ctx)
@@ -35,8 +37,10 @@ def isolateWithin [RealAlgebraicNumber.Laws] {Ctx : Type u} [DecidableEq Ctx]
     match IsolationReplay.build sign FieldDecision.point context head intervals with
     | some cert => Except.ok cert
     | none => Except.error BuildError.invalidReplay
-  match FieldIsolate.propose? sign FieldDecision.point head depth with
-  | some intervals => replay intervals
+  let direct := (FieldIsolate.propose? sign FieldDecision.point head depth).bind
+    fun intervals => IsolationReplay.build sign FieldDecision.point context head intervals
+  match direct with
+  | some cert => .ok cert
   | none =>
     if doublings = 0 then .error .exhausted else
     -- Reuse the existing field coordinates instead of reconstructing a common

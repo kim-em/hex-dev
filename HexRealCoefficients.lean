@@ -46,6 +46,7 @@ public import HexRealCoefficients.EvalGuard
 public import HexRealCoefficients.Field
 public import HexRealCoefficients.FieldBuild
 public import HexRealCoefficients.FieldBuildBudget
+public import HexRealCoefficients.FieldBudgetProgress
 public import HexRealCoefficients.FieldBuildProgress
 public import HexRealCoefficients.FieldCarrier
 public import HexRealCoefficients.FieldCellProgress
