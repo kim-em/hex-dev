@@ -24,7 +24,10 @@ same revision and source is skipped, so the script resumes; any other
 recorded result is rerun, and the analysis keeps the last result per goal and
 arm. An arm `m:<method>` (`m:rcf`, `m:psatz`, `m:virtual_subst`, `m:nra`,
 `m:cad`) runs one method stage by stage (`RcfUse.Steps`) and records each
-stage's outcome and time under `steps`. A signal stops the run: running attempts are killed and not recorded,
+stage's outcome and time under `steps`. With `RCFUSE_LAPLACE=1` in the environment the attempt
+also enables `trace.nra.laplace` and `trace.cad.laplace`, and its informational lines from
+them (the estimated kernel Laplace work of each `nra` or `cad` certificate) are recorded under
+`laplace`. A signal stops the run: running attempts are killed and not recorded,
 and the script exits nonzero, as it does when an attempt raises.
 """
 from __future__ import annotations
@@ -64,6 +67,8 @@ import RcfUse.Run
 set_option maxHeartbeats 0
 set_option Elab.async false
 """
+
+LAPLACE = "set_option trace.nra.laplace true\nset_option trace.cad.laplace true\n"
 
 lock = threading.Lock()
 # Process groups of running attempts, killed if the harness itself is stopped.
@@ -124,6 +129,8 @@ def source(row: dict, arm: str, tac: str) -> str:
     extra = {"rcf+pi": "import HexRealCoefficients.Pi\n"}.get(arm, "")
     if arm.startswith("m:"):
         extra = "import RcfUse.Steps\n"
+    if os.environ.get("RCFUSE_LAPLACE") == "1":
+        opens = LAPLACE + opens
     return (extra + HEADER + opens + f'#rcfuse_run "{row["id"]}" "{arm}"\n'
             f"theorem rcfuse_goal {st} := by\n  {tac}\n")
 
@@ -287,6 +294,8 @@ def run(base: dict, f: Path, cpu: int, env: dict) -> dict:
            "import_s": round(started[0] - t_spawn, 2) if started else None}
     if steps is not None:
         out["steps"] = steps
+    if os.environ.get("RCFUSE_LAPLACE") == "1":
+        out["laplace"] = [ln for ln in lines if ".laplace]" in ln or "Laplace" in ln]
     if result:
         r = result[0]
         status = "proved" if r["proved"] else "failed"

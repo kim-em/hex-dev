@@ -1,0 +1,22 @@
+diff --git a/lakefile.lean b/lakefile.lean
+index 6fd8cfd063..fcaf8906c4 100644
+--- a/lakefile.lean
++++ b/lakefile.lean
+@@ -3708,3 +3708,17 @@ lean_exe hexcad_bench where
+ lean_exe hexcoverings_bench where
+   srcDir := "bench"
+   root := `HexCoverings.Bench
++
++-- Calibration of the kernel Laplace work estimate (measurement only).
++-- ci: none
++lean_exe hexcoverings_laplace_calibrate where
++  srcDir := "reports/data/hexcoverings-laplace-work"
++  root := `LaplaceCalibrate
++  supportInterpreter := true
++
++-- Census of the kernel Laplace work of `cad` certificates (measurement only).
++-- ci: none
++lean_exe hexcad_laplace_census where
++  srcDir := "reports/data/hexcoverings-laplace-work"
++  root := `CadCensus
++  supportInterpreter := true

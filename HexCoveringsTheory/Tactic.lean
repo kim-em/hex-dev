@@ -8,6 +8,7 @@ module
 public import HexCoveringsTheory.CoveringMcCallum
 public import HexCoveringsTheory.Model
 public meta import HexCoverings.Solve
+public meta import HexCoverings.LaplaceWork
 public meta import HexRealFormulaTheory.Reify
 
 /-!
@@ -23,6 +24,10 @@ block of existential real binders, by cylindrical coverings.
   projection when the exported certificate checks with it, and Collins' otherwise
   (`Covering.refutationAuto`).
 * An existential goal `∃ x₁ … xₙ, G` is proved by a model certificate through `checkModel_sound`.
+
+Before the kernel check of a refutation, the compiled estimate of the kernel's Laplace expansion
+work (`LaplaceWork.refutation`) is traced under `trace.nra.laplace`, and reported as an
+information message when it exceeds `LaplaceWork.laplaceInfo`. It never declines a goal.
 
 For a universal goal the real variables of the local context are parameters and its
 hypotheses that reify over them are antecedents. An existential goal may not mention them.
@@ -228,6 +233,19 @@ end Quote
 
 /-! ## Running the procedure -/
 
+initialize registerTraceClass `nra.laplace
+
+/-- Trace the estimated kernel Laplace work `work ()` of a certificate under `cls`, and report
+it as information prefixed by `tac` when it exceeds `LaplaceWork.laplaceInfo`. -/
+def reportLaplace (tac : String) (cls : Name) (work : Unit → LaplaceWork.Work) : MetaM Unit := do
+  -- On a worker thread when there is one, so that its allocations do not count against the
+  -- goal's heartbeats.
+  let w ← IO.wait (Task.spawn fun _ => work ())
+  if ← isTracingEnabledFor cls then
+    addTrace cls m!"cost {w.cost}, nodes {w.nodes}, products {w.products}, determinants {w.dets}, \
+      heaviest {w.size} ({w.site}, {w.maxNodes} nodes), saturated {w.saturated}"
+  if let some msg := LaplaceWork.report? w then logInfo m!"{tac}: {msg}"
+
 /-- A kernel-checked proof of `check = true` for a closed Boolean `check`. -/
 def kernelCheck (check : Expr) : MetaM Expr := do
   let type ← mkEq check (mkConst ``Bool.true)
@@ -357,6 +375,9 @@ def proveForall (goal : MVarId) (budget : Budget := {}) : MetaM Unit := do
     let n := params.size
     match ← (solveEIO (← Reify.tickEIO "nra") (QF.not φ) budget : EIO Exception _) with
     | .unsat op cert =>
+      reportLaplace "nra" `nra.laplace fun _ => LaplaceWork.refutation op n cert
+      if op == .collins then
+        trace[nra.laplace] "Collins: {LaplaceWork.collinsTrigger 0 cert}"
       let Q ← Quote.make
       let body ← mkAppM ``QF.kernelBody #[← mkAppM ``QF.not #[qf]]
       let check := mkApp4 (mkConst ``Covering.checkRefutationWith) (Quote.op op) (toExpr n) body

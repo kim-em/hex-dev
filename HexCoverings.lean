@@ -23,6 +23,7 @@ public import HexCoverings.Refute
 public import HexCoverings.RefuteExport
 public import HexCoverings.Covering
 public import HexCoverings.CoveringExport
+public import HexCoverings.LaplaceWork
 public import HexCoverings.Solve
 
 public section

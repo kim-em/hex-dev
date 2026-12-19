@@ -8,6 +8,7 @@ module
 public import HexCADTheory.Lazard
 public import HexCoveringsTheory.Tactic
 public meta import HexCAD.Cert
+public meta import HexCAD.LaplaceWork
 public meta import HexRealFormulaTheory.Reify
 
 /-!
@@ -49,6 +50,10 @@ the system at every cover, node and resultant), quoted as a literal, the kernel 
 `Hex.CAD.Cert.checkQE` under the certificate's operator, and `HexCADTheory.checkQE_sound_prenex`
 concludes. The reifier of `nra` supplies the formulas and their equivalence with the goal; the
 certificate syntax shares `nra`'s quoting.
+
+Before the kernel check, the compiled estimate of the kernel's Laplace expansion work
+(`Hex.CAD.Cert.LaplaceWork.qe`) is traced under `trace.cad.laplace` and reported as information
+above `Hex.Coverings.LaplaceWork.laplaceInfo`; it never declines.
 -/
 
 public meta section
@@ -115,6 +120,7 @@ private def qfAt? (n : Nat) (r : Reify.Result) : Option (QF n) :=
   if h : r.parameters.size = n then (h ▸ r.scopedValue).toQF? else none
 
 initialize registerTraceClass `cad
+initialize registerTraceClass `cad.laplace
 
 /-- Options of the `cad` tactic. -/
 structure Config where
@@ -152,6 +158,8 @@ def certificate {n : Nat} (cfg : Config) (φ : Prenex n) (ψ : QF n) (truth : Bo
   | .rejected => throwError "cad: internal error: the checker rejects the exported certificate"
   | .certified S cert =>
     trace[cad] "certified under {repr S.operator}"
+    Hex.Coverings.Tactic.reportLaplace "cad" `cad.laplace fun _ =>
+      Hex.CAD.Cert.LaplaceWork.qe S cert
     return (S, cert)
 
 /-- The quoted operator `op`. -/

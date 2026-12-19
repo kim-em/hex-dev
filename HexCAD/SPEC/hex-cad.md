@@ -219,7 +219,10 @@ does not depend on a bound. The one bound left is in `primIn`, which refuses
 a coefficient of degree above 4 in a base variable (`replayDetSize = 8`)
 before expanding its determinants; a McCallum or Lazard cover with such a
 member is not accepted, so certificate runs (`certOptions`) refuse that level
-before projecting it and fall back to Collins' operator.
+before projecting it and fall back to Collins' operator. Before the kernel check, `cad` estimates
+the Laplace work of the certificate (`Hex.CAD.Cert.LaplaceWork.qe`), traces it under
+`trace.cad.laplace`, and reports it as information above `LaplaceWork.laplaceInfo`; the
+calibration and the corpus census are in SPEC `hex-coverings`.
 
 Collins' projection is not checked over `ℝ⁰`: a cover of the first
 coordinate exports no Collins projection, and `projOK` accepts it at

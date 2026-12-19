@@ -18,6 +18,10 @@ as soon as it is known:
 * `counterexample`: `nra` reported the goal false from a search model;
 * `declined`: `nra` (or the reifier) gave up, with its message as `reason`.
 
+With `HEX_SWEEP_LAPLACE=1` in the environment each goal is elaborated under
+`trace.nra.laplace`, and its informational messages (the estimated kernel Laplace work, and for
+a Collins certificate why McCallum's projection did not cover it) are recorded as `laplace`.
+
 `elab_ns` is the wall time of elaborating the theorem, including the search,
 certificate export and the kernel check of the declaration. For a proved goal,
 `kernel_ns` is the kernel time of checking every theorem the goal added
@@ -57,8 +61,10 @@ unsafe def run (args : List String) : IO UInt32 := do
   enableInitializersExecution
   let env ← importModules #[{ module := `HexCoveringsTheory }] {} (loadExts := true)
   let out ← IO.getStdout
+  let laplace := (← IO.getEnv "HEX_SWEEP_LAPLACE") == some "1"
   for prop in props do
     let src := s!"open Classical in\nset_option maxHeartbeats 0 in\n" ++
+      (if laplace then "set_option trace.nra.laplace true in\n" else "") ++
       s!"theorem sweepGoal : {prop.trimAscii} := by nra\n"
     let t0 ← IO.monoNanosNow
     let (env', log) ← Lean.Elab.process src env {} (fileName := path)
@@ -73,8 +79,10 @@ unsafe def run (args : List String) : IO UInt32 := do
       for v in added env env' do
         index := index + 1
         kernel := kernel + (← recheck env' v index)
-    let json := Json.mkObj [("outcome", outcome), ("reason", reason),
-      ("elab_ns", toJson (t1 - t0)), ("kernel_ns", toJson kernel), ("decls", toJson index)]
+    let infos ← (log.toList.filter (·.severity == .information)).mapM (·.data.toString)
+    let json := Json.mkObj ([("outcome", toJson outcome), ("reason", toJson reason),
+      ("elab_ns", toJson (t1 - t0)), ("kernel_ns", toJson kernel), ("decls", toJson index)] ++
+      (if laplace then [("laplace", toJson infos)] else []))
     out.putStrLn json.compress
     out.flush
   return 0
