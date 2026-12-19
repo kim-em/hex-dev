@@ -52,6 +52,7 @@ import tempfile
 import tomllib
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from pathlib import Path
 
 import yaml
@@ -146,6 +147,13 @@ def release_transaction(document: dict, source_sha: str,
                 any(not isinstance(value, str) for value in values.values())):
             raise ValueError(f"invalid pending {field}")
     planned = pending.get("planned_repos", repos)
+    candidates = pending.get("candidates", {})
+    if (not isinstance(candidates, dict) or not isinstance(planned, list)
+            or not all(isinstance(name, str) for name in planned)
+            or set(candidates) - set(planned)
+            or any(not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{40}", value) is None
+                   for value in candidates.values())):
+        raise ValueError("invalid pending candidates")
     if (not isinstance(planned, list) or any(not isinstance(name, str) for name in planned)
             or len(planned) != len(set(planned)) or set(repos) - set(planned)):
         raise ValueError("invalid pending repository set")
@@ -248,11 +256,68 @@ def reuse_published(entry: dict, expected: str, version: str,
         clone = Path(directory) / name
         run(["git", "clone", "--depth", "1", clone_url(entry["repo"], None), str(clone)],
             capture=True)
-        head = run(["git", "rev-parse", "HEAD"], cwd=clone, capture=True)
+        head = clone_head(clone)
         if head != expected or remote_tag_target(clone, version) != expected:
             raise RuntimeError(f"{entry['repo']}@main and {version} must both remain at {expected}")
         if stage is not None:
             shutil.copytree(clone, stage / name, ignore=shutil.ignore_patterns(".git"))
+
+
+def clone_head(clone: Path) -> str | None:
+    """Check out the remote's `main` in a fresh clone and return its commit.
+
+    `None` means the remote is empty: a repository created on GitHub without any
+    commit advertises no refs, and its first publication starts from a fresh
+    baseline. A remote that has refs but no `main` is refused, and a clone whose
+    default branch is not `main` is moved onto `main`, so the guard always
+    compares the branch the sync publishes. The fetched commit must be the
+    advertised one, so the guard and the rendering read the same `main`.
+    """
+    if not run(["git", "ls-remote", "origin"], cwd=clone, capture=True):
+        return None
+    advertised = run(["git", "ls-remote", "--heads", "origin", "refs/heads/main"],
+                     cwd=clone, capture=True)
+    if not advertised:
+        raise RuntimeError(f"{clone.name} has refs but no main branch")
+    main = advertised.split()[0]
+    current = subprocess.run(["git", "rev-parse", "--verify", "--quiet", "HEAD^{commit}"],
+                             cwd=clone, text=True, stdout=subprocess.PIPE).stdout.strip()
+    if current != main:
+        run(["git", "fetch", "--depth", "1", "origin", "refs/heads/main"], cwd=clone, capture=True)
+        fetched = run(["git", "rev-parse", "FETCH_HEAD"], cwd=clone, capture=True)
+        if fetched != main:
+            raise RuntimeError(f"{clone.name} main moved from {main[:12]} to "
+                               f"{fetched[:12]} while it was being read")
+        run(["git", "checkout", "-q", "-B", "main", main], cwd=clone, capture=True)
+    return main
+
+
+# The repository-owned skeleton files a first publication writes into an empty
+# target, copied from the released mirrors that were seeded by hand.
+EMPTY_SKELETON = REPO_ROOT / "scripts" / "release" / "skeletons" / "empty"
+
+
+def seed_empty(entry: dict, clone: Path) -> list[str]:
+    """Write the unmanaged skeleton into an empty target's clone.
+
+    A mirror normally owns its licence, ignore rules, agent notes, toolchain and
+    lockfile, and the sync only rewrites them. An empty target has none, so its
+    first publication starts them: the monorepo's licence and toolchain, the
+    common ignore rules and agent notes, and a lockfile with no packages, which
+    `rewrite_manifest` then fills with the entry's pins.
+    """
+    short = entry["repo"].split("/")[-1]
+    shutil.copyfile(REPO_ROOT / "LICENSE", clone / "LICENSE")
+    shutil.copyfile(TOOLCHAIN, clone / "lean-toolchain")
+    for name in (".gitignore", "AGENTS.md"):
+        shutil.copyfile(EMPTY_SKELETON / name, clone / name)
+    root = short if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", short) else f"«{short}»"
+    lock = {"version": "1.2.0", "packagesDir": ".lake/packages", "packages": [],
+            "name": root, "lakeDir": ".lake", "fixedToolchain": False}
+    (clone / "lake-manifest.json").write_text(json.dumps(lock, indent=2) + "\n",
+                                              encoding="utf-8")
+    return ["  seeded skeleton: LICENSE, lean-toolchain, .gitignore, AGENTS.md, "
+            "lake-manifest.json"]
 
 
 def write_baseline(path: Path, document: dict) -> None:
@@ -1660,8 +1725,15 @@ def sync_repo(entry: dict, source_sha: str, token: str | None, dry_run: bool,
               entries: list[dict] | None = None,
               checked_tree: str | None = None,
               unpublished: set[str] | None = None,
-              trees: dict[str, str] | None = None) -> bool:
+              trees: dict[str, str] | None = None,
+              record: Callable[[str, str], None] | None = None,
+              candidates: dict[str, str] | None = None) -> bool:
     """Sync and tag one repo; return whether it belongs to this release.
+
+    A real run calls `record(short, commit)` before pushing a first publication,
+    which persists the commit in the pending release; `candidates` holds those
+    records, so a retry adopts an already-tagged first publication only if it is
+    exactly the commit an earlier attempt pushed.
 
     With `stage`, the rewritten tree (without `.git`) is also copied to
     `stage/<short name>`, so `consumer_check.py` can build exactly what this
@@ -1675,12 +1747,29 @@ def sync_repo(entry: dict, source_sha: str, token: str | None, dry_run: bool,
     with tempfile.TemporaryDirectory() as td:
         clone = Path(td) / short
         run(["git", "clone", "--depth", "1", clone_url(repo, token), str(clone)], capture=True)
-        head = run(["git", "rev-parse", "HEAD"], cwd=clone, capture=True)
+        head = clone_head(clone)
         tagged = remote_tag_target(clone, version)
         # Compare-and-swap guard: refuse to overwrite a repo whose main has moved
         # off the baseline this monorepo was synced from (an uncoordinated commit).
+        # An absent baseline marks a first publication. An empty target then
+        # starts from a fresh baseline, with the first commit made on `main`;
+        # an empty target that has a baseline lost its history and is refused.
         expected = baseline.get(short)
-        if expected and head != expected:
+        if head is None and not expected:
+            print(f"  {repo} is empty: first publication on main")
+        elif head is None:
+            # `--force` cannot override this: a forced root commit would leave
+            # no parent for interrupted-push recovery to check. Republishing an
+            # emptied mirror from scratch means deleting its baseline entry.
+            msg = (f"  UNCOORDINATED: {repo} is empty, baseline expects "
+                   f"{expected[:12]}. Reconcile (re-seed from main) before syncing.")
+            if force:
+                raise RuntimeError(msg.strip() + " --force cannot republish an emptied "
+                                   "mirror; delete its baseline entry instead.")
+            print(msg + " Skipping; delete its baseline entry to republish it from scratch.")
+            synced[short] = expected
+            return False
+        elif expected and head != expected:
             # The process may have been interrupted after its atomic main+tag
             # push and before the baseline write. A recorded pending transaction
             # binds recovery to the expected parent and source commit.
@@ -1701,6 +1790,12 @@ def sync_repo(entry: dict, source_sha: str, token: str | None, dry_run: bool,
                     synced[short] = expected
                     return False
                 print(msg + " Overriding (--force).")
+        if head is None:
+            if entry.get("keep_paths"):
+                raise RuntimeError(f"{repo} is empty, but its keep_paths name mirror-local "
+                                   "files the sync cannot author; seed it by hand")
+            for line in seed_empty(entry, clone):
+                print(line)
         validate_ci_helpers(entry, clone)
         for line in apply_paths(entry, clone):
             print(line)
@@ -1723,25 +1818,47 @@ def sync_repo(entry: dict, source_sha: str, token: str | None, dry_run: bool,
         status = run(["git", "status", "--porcelain"], cwd=clone, capture=True)
         if not status:
             print("  (no changes)")
-            synced[short] = head
-            if dry_run:
-                print(f"  DRY-RUN: would tag current main as {version}")
-                return False
             if tagged is not None:
                 if tagged != head:
                     raise RuntimeError(
                         f"{repo} already has {version} at {tagged[:12]}, not "
                         f"current main {head[:12]}"
                     )
+                # Without a baseline there is no parent to check, so a tagged
+                # first publication is adopted only if an earlier attempt
+                # recorded exactly this commit before pushing it. The head is
+                # stored only once adopted: a failed run persists `synced`, and
+                # a refused commit must not become the baseline. Dry runs check
+                # this too, so a stage never accepts what its plan refuses.
+                if not expected and (candidates or {}).get(short) != head:
+                    raise RuntimeError(f"{repo}@{version} at {head[:12]} is not a "
+                                       "first publication this release pushed")
+                synced[short] = head
+                if dry_run:
+                    print(f"  DRY-RUN: {version} already tags current main")
+                    return False
                 print(f"  {version} already tags {repo}@{head[:12]}")
                 return True
-            run(["git", "tag", version, head], cwd=clone)
-            run(["git", "push", "origin", f"refs/tags/{version}"], cwd=clone)
-            print(f"  tagged {repo}@{version} ({head[:12]})")
-            return True
-        print("  changed files:")
-        for l in status.splitlines():
-            print(f"    {l}")
+            if not expected:
+                # A hand-seeded first publication whose tree already matches
+                # still gets its own sync commit: the atomic main+tag push
+                # below then guards `main` with a lease, which a tag-only push
+                # cannot, and recovery has an exact recorded commit to adopt.
+                print("  first publication: empty sync commit")
+            elif dry_run:
+                synced[short] = head
+                print(f"  DRY-RUN: would tag current main as {version}")
+                return False
+            else:
+                run(["git", "tag", version, head], cwd=clone)
+                run(["git", "push", "origin", f"refs/tags/{version}"], cwd=clone)
+                synced[short] = head
+                print(f"  tagged {repo}@{version} ({head[:12]})")
+                return True
+        else:
+            print("  changed files:")
+            for l in status.splitlines():
+                print(f"    {l}")
         if tagged is not None:
             raise RuntimeError(
                 f"{repo} already has {version} at {tagged[:12]}, but this sync "
@@ -1757,17 +1874,30 @@ def sync_repo(entry: dict, source_sha: str, token: str | None, dry_run: bool,
                 print("  managed workflow diff:")
                 for line in workflow_diff.splitlines():
                     print(f"    {line}")
+            if head is None:
+                # An empty target has no commit to stand in for downstream pin
+                # previews, so commit the rendered tree locally; it is never pushed.
+                run(["git", "add", "-A"], cwd=clone)
+                run(["git", "-c", "user.name=hex-dev sync",
+                     "-c", "user.email=noreply@anthropic.com",
+                     "commit", "-q", "-m", "dry run"], cwd=clone)
+                head = run(["git", "rev-parse", "HEAD"], cwd=clone, capture=True)
             synced[short] = head  # stand-in so downstream pin previews resolve
             print(f"  DRY-RUN: would commit, push, and tag {version}")
             return False
         run(["git", "add", "-A"], cwd=clone)
         run(["git", "-c", "user.name=hex-dev sync",
              "-c", "user.email=noreply@anthropic.com",
-             "commit", "-q", "-m", f"chore: sync from hex-dev@{source_sha[:12]}"], cwd=clone)
+             "commit", "-q", "--allow-empty",
+             "-m", f"chore: sync from hex-dev@{source_sha[:12]}"], cwd=clone)
         published = run(["git", "rev-parse", "HEAD"], cwd=clone, capture=True)
+        if not expected and record is not None:
+            record(short, published)
         run(["git", "tag", version, published], cwd=clone)
-        run(["git", "push", "--atomic", "origin", "HEAD:main",
-             f"refs/tags/{version}"], cwd=clone)
+        # The lease makes the push fail unless `main` is still the commit the
+        # guard read (absent, for an empty target).
+        run(["git", "push", "--atomic", f"--force-with-lease=refs/heads/main:{head or ''}",
+             "origin", "HEAD:main", f"refs/tags/{version}"], cwd=clone)
         synced[short] = published
         print(f"  pushed {synced[short][:12]} to {repo}@main and tagged {version}")
         return True
@@ -1956,11 +2086,16 @@ def main() -> int:
             "planned_repos": sorted(all_repos),
             "fingerprints": fingerprints,
             "sources": dict(pending.get("sources") or {}),
+            "candidates": dict(pending.get("candidates") or {}),
         }
         write_baseline(args.baseline, baseline_doc)
         print(f"release {version}: " + ("resuming" if resuming else "started"))
     else:
         print(f"release {version}: preview")
+
+    def record_candidate(short: str, commit: str) -> None:
+        baseline_doc["_pending_release"]["candidates"][short] = commit
+        write_baseline(args.baseline, baseline_doc)
 
     failed_repo: str | None = None
     current_repo = "<manifest>"
@@ -1979,7 +2114,10 @@ def main() -> int:
                                  synced, baseline, args.force, dep_owner, pins,
                                  version, resuming, args.stage, manifest["repos"],
                                  checked_trees.get(entry["repo"].split("/")[-1]),
-                                 set(new_fingerprints), trees)
+                                 set(new_fingerprints), trees,
+                                 None if args.dry_run else record_candidate,
+                                 (pending.get("candidates") or {}) if args.dry_run else
+                                 baseline_doc["_pending_release"]["candidates"])
             if not args.dry_run:
                 if not released:
                     raise RuntimeError("selected repository was not published; stopping its dependents")

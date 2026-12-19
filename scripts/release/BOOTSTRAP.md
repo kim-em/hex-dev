@@ -126,7 +126,16 @@ Do not add placeholder entries to `scripts/release/synced.json`. An absent
 baseline is how the first publish is distinguished; any truthy, incorrect SHA
 causes the uncoordinated-commit guard to skip the repository.
 
-After every repository exists with its starting files, ensure the fine-grained tokens behind
+A target may also be created empty, with no commit at all. Its first publication
+then starts from a fresh baseline: the sync writes the skeleton itself (the
+monorepo's `LICENSE` and `lean-toolchain`, the `.gitignore` and `AGENTS.md` in
+`scripts/release/skeletons/empty/`, and a lockfile it fills with the entry's
+pins) and makes the first commit on `main`. An empty target that does have a
+baseline entry is refused like any other uncoordinated one. Every first
+publication, including a hand-seeded mirror whose tree already matches, pushes
+a new sync commit and its tag atomically, leased on the `main` the guard read.
+
+After every repository exists, empty or with its starting files, ensure the fine-grained tokens behind
 `RELEASED_SYNC_PAT` and
 `RELEASED_SYNC_PAT_2` select every target repository and grant both
 `Contents: Read and write` and `Workflows: Read and write`; the latter is
@@ -194,7 +203,16 @@ For a newly allocated release, start its `repos`, `fingerprints` and `sources`
 empty. Dispatch at that exact source commit, first dry and then real. Recovery
 checks each unrecorded tag's parent against the restored baseline, its sync
 commit message against the source, and its contents against the regenerated
-tree. Do not advance the source until that recovery finishes, and never delete
+tree. A first publication has no recorded parent: a retry adopts its tagged
+commit only if `_pending_release.candidates` names that exact commit, which
+the run records before pushing. If the runner was lost before that record
+was published, add the entry by hand once the mirror's `main` and tag are a
+single sync commit from this source whose tree fingerprint (`tree_fingerprint`,
+which normalizes same-phase lockfile revisions) equals the plan's `trees`
+entry for it. A candidate must name a repository in `planned_repos`, so for a
+newly allocated release also set `planned_repos` to every repository short
+name in `released.yml` at the release source. Do not
+advance the source until that recovery finishes, and never delete
 or move the existing tags. If the artifact or original source cannot be
 recovered, reconcile the recorded and published commits before proceeding.
 
