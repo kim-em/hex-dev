@@ -39,10 +39,20 @@ structure ResCerts where
 
 /-- Every point of `rc`, the certificates of a projection of a family in `k + 1` variables, is
 `Kron.pointFor`'s (`Hex.Coverings.Chain.Witness.canonical`): the resultant arguments are read in
-`k` variables and the primitivity pairs in `k - 1`. -/
+`k` variables and the primitivity pairs in `k - 1`. It runs `tick` before each present witness,
+whose check may recompute `Kron.pointFor`; `ResCerts.canonical` is its run at `Id` with the no-op
+tick. -/
+def ResCerts.canonicalM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (rc : ResCerts) :
+    m Bool := do
+  let ok (j : Nat) : Option Hex.Coverings.Chain.Witness → m Bool
+    | none => pure true
+    | some w => do tick; pure (w.canonical j)
+  if !(← rc.args.allM (ok k)) then return false
+  rc.prim.allM (·.allM (·.allM (ok (k - 1))))
+
+/-- `ResCerts.canonicalM` at `Id` with the no-op tick. -/
 def ResCerts.canonical (k : Nat) (rc : ResCerts) : Bool :=
-  rc.args.all (·.all (Hex.Coverings.Chain.Witness.canonical k)) &&
-    rc.prim.all (·.all (·.all (·.all (Hex.Coverings.Chain.Witness.canonical (k - 1)))))
+  Id.run (rc.canonicalM (pure ()) k)
 
 /-- The name reported when a certificate is declined because a resultant witness's point is not
 `Kron.pointFor`'s (`ResCerts.canonical`). The kernel's `Kron.check` accepts other points within
