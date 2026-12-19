@@ -27,7 +27,10 @@ provider, `Correspondence.lean` for polynomial theorems, `Kernel.lean` and
 `KernelResidue.lean` for the interpretation of hex-reflect's kernel replay,
 and `Display.lean` for the display and closed-numeral normalization of side
 conditions shared by the rank and determinantal-ideal frontends. It has no
-benchmark or proof-probe target. Its conformance module
+benchmark executable. Its proof-probe root, `bench/HexReflectTheory/ProofProbe`
+(`libraries.yml: proof_probes`, built by `HexReflectTheoryProofProbe`), runs the
+proof-producing `closedNormNum` on representative closed numeral conditions and
+checks each proof in the kernel. Its conformance module
 `conformance/HexReflectTheory/Conformance.lean` covers the display operations;
 the residue provider is exercised through reflection in hex-reflect's
 conformance.

@@ -80,6 +80,7 @@ BUILD_ONLY_LIBS = {
     "HexBerlekampTheoryProofProbe",
     "HexGenericRankTests",
     "HexGenericRankTheoryProofProbe",
+    "HexReflectTheoryProofProbe",
     "HexDeterminantalIdealTheoryProofProbe",
     "HexRankTests",
     "HexRealAlgebraicTheoryTests",

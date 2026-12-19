@@ -1400,6 +1400,11 @@ lean_lib HexDeterminantalIdealTheoryProofProbe where
     `HexDeterminantalIdealTheory.ProofProbe.Low2R1].map Glob.one
 
 -- ci: lib
+lean_lib HexReflectTheoryProofProbe where
+  srcDir := "bench"
+  globs := #[`HexReflectTheory.ProofProbe.ClosedNormNum].map Glob.one
+
+-- ci: lib
 lean_lib HexGenericRankTheoryProofProbe where
   srcDir := "bench"
   globs := #[`HexGenericRankTheory.ProofProbe.VariableGeneric,
