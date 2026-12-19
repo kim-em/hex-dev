@@ -294,9 +294,14 @@ large coefficients, or of a large generator, is reported only as irrational.
 ## Purification
 
 When no method proves the goal, dispatch *purifies* it
-(`HexRealTactic/Purify.lean`) and tries `virtual_subst`, `nra` and `cad`
-again on the result, those of them that `methods` allows; with none allowed,
-it does not purify. `(purify := false)` turns this off, together with the
+(`HexRealTactic/Purify.lean`) and tries `psatz`, `virtual_subst`, `nra` and
+`cad` again on the result, in that order, those of them that `methods`
+allows; with none allowed, it does not purify. `psatz` comes first because
+a purified goal often needs only a product of two hypotheses, which its low
+rungs find quickly: on `|t1*v1 - t2| * t1 * √5 < 1 → 0 < t1 →
+|t1*v1 - t2| * (√5 * t1^2) < 1 * t1`
+([#12172](https://github.com/kim-em/hex-dev/issues/12172)), `virtual_subst`
+also proves the purified goal, but its kernel check takes about 20 s. `(purify := false)` turns this off, together with the
 closed-goal rule below. Purification runs with a fresh heartbeat budget. If
 it fails, heartbeat exhaustion included, the report of the attempts before
 it is kept and gains a row `purification` with the error.
