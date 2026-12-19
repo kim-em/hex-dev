@@ -264,6 +264,10 @@ def holdsAtM {m : Type → Type} [Monad m] (tick : m Unit) (t : Array RAN) : QF 
   | .not p => return !(← holdsAtM tick t p)
   | .and p q => do if ← holdsAtM tick t p then holdsAtM tick t q else return false
   | .or p q => do if ← holdsAtM tick t p then return true else holdsAtM tick t q
+  | .iff p q => do
+    let a ← holdsAtM tick t p
+    let b ← holdsAtM tick t q
+    return (!a || b) && (!b || a)
 
 /-- A top-level conjunct atom with its precomputed level and factors. -/
 structure Conjunct (n : Nat) where
