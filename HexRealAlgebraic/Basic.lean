@@ -116,7 +116,7 @@ instance (priority := 90) (n : Nat) : OfNat RealAlgebraicNumber (n + 2) :=
 /-- Canonical division, including division by zero, followed by its reality check. -/
 @[expose] def div (a b : RealAlgebraicNumber) : RealAlgebraicNumber :=
   Internal.pack (a.toAlgebraic / b.toAlgebraic)
-/-- Reuse the canonical repeated-squaring algorithm, checking only its result. -/
+/-- Reuse canonical natural powers, checking only the result. -/
 @[expose] def natPow (a : RealAlgebraicNumber) (n : Nat) : RealAlgebraicNumber :=
   Internal.pack (a.toAlgebraic.natPow n)
 /-- Reuse canonical integer powers, checking only the final result. -/

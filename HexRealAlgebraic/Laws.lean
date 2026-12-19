@@ -45,7 +45,7 @@ class Laws : Prop where
   mul_zero : ∀ a : RealAlgebraicNumber, a * 0 = 0
   /-- Zeroth natural powers are one. -/
   pow_zero : ∀ a : RealAlgebraicNumber, a ^ (0 : Nat) = 1
-  /-- Successor law for the repeated-squaring implementation. -/
+  /-- Successor law for natural powers. -/
   pow_succ : ∀ (a : RealAlgebraicNumber) (n : Nat), a ^ (n + 1) = a ^ n * a
   /-- Natural zero casts to zero. -/
   natCast_zero : ((0 : Nat) : RealAlgebraicNumber) = 0

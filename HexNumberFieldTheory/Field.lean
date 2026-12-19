@@ -68,13 +68,17 @@ theorem natPowSq_toComplex (a : AlgebraicNumber) (n : Nat) :
 /-- Executable natural powers preserve interpretation. -/
 theorem natPow_toComplex (a : AlgebraicNumber) (n : Nat) :
     (natPow a n).toComplex = a.toComplex ^ n := by
-  unfold natPow
-  split
-  · rename_i b hb
-    rw [@PolyQuot.toAlgebraicNumber?_sound a.p a.x a.checked _ a.rep a.rep_mk b hb]
-    change PolyQuot.toComplex (PolyQuot.natPow a.toQAdjoin n) a.rep a.rep_mk = _
-    rw [PolyQuot.map_natPow, AlgebraicNumber.toQAdjoin_toComplex]
-  · exact natPowSq_toComplex a n
+  match n with
+  | 0 => simp [natPow]
+  | 1 => simp [natPow]
+  | n + 2 =>
+    rw [natPow.eq_3]
+    split
+    · rename_i b hb
+      rw [@PolyQuot.toAlgebraicNumber?_sound a.p a.x a.checked _ a.rep a.rep_mk b hb]
+      change PolyQuot.toComplex (PolyQuot.natPow a.toQAdjoin (n + 2)) a.rep a.rep_mk = _
+      rw [PolyQuot.map_natPow, AlgebraicNumber.toQAdjoin_toComplex]
+    · exact natPowSq_toComplex a (n + 2)
 
 /-- Executable integer powers preserve interpretation. -/
 theorem intPow_toComplex (a : AlgebraicNumber) (n : Int) :

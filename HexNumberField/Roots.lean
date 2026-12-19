@@ -567,16 +567,20 @@ decreasing_by omega
 is converted to its canonical number from them, by a minimal polynomial of degree at most that
 of `a`, rather than multiplied out by eliminants of degree up to `deg(a)^2` and exactified by
 factoring their square-free cores. Repeated squaring (`natPowSq`) is the fallback when the
-conversion fails. -/
+conversion fails. The exponents `0` and `1` return `1` and `a` directly. -/
 @[expose]
-def natPow (a : AlgebraicNumber) (n : Nat) : AlgebraicNumber :=
-  match @PolyQuot.toAlgebraicNumber? a.p a.x a.checked (a.toQAdjoin ^ n) a.rep a.rep_mk with
-  | some b => b
-  | none => natPowSq a n
+def natPow (a : AlgebraicNumber) : Nat → AlgebraicNumber
+  | 0 => 1
+  | 1 => a
+  | n + 2 =>
+    match @PolyQuot.toAlgebraicNumber? a.p a.x a.checked (a.toQAdjoin ^ (n + 2)) a.rep
+        a.rep_mk with
+    | some b => b
+    | none => natPowSq a (n + 2)
 
 instance : Pow AlgebraicNumber Nat := ⟨natPow⟩
 
-/-- Integer powers assembled from executable multiplication and inversion. -/
+/-- Integer powers assembled from natural powers and inversion. -/
 @[expose]
 def intPow (a : AlgebraicNumber) : Int → AlgebraicNumber
   | .ofNat n => natPow a n
