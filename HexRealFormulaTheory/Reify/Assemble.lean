@@ -38,20 +38,6 @@ def quoteFin (n i : Nat) : MetaM Expr := do
   let iQ : Q(ℕ) := toExpr i
   mkAppM ``Fin.mk #[iQ, ← mkDecideProof q($iQ < $nQ)]
 
-/-- The valuation of the empty scope. -/
-def emptyValuation : Expr := q((Fin.elim0 : Fin 0 → ℝ))
-
-/-- The valuation `append ρ x` of a scope of `width + 1` coordinates, from the valuation `ρ` of
-its first `width`. The width is a literal, so no width is a nested `+ 1` term. -/
-def appendAt (width : Nat) (ρ x : Expr) : Expr :=
-  mkApp3 (mkConst ``append) (mkNatLit width) ρ x
-
-/-- The valuation used while closing binders follows the public append convention. -/
-def valuation (scope : Array Expr) : MetaM Expr := do
-  let mut ρ := emptyValuation
-  for h : i in [:scope.size] do ρ := appendAt i ρ scope[i]
-  return ρ
-
 /-- The coordinate of each element of `scope`, the first one for a repeated element. -/
 def indexMap (scope : Array Expr) : Std.HashMap Expr Nat := Id.run do
   let mut m : Std.HashMap Expr Nat := {}
@@ -99,28 +85,6 @@ def substitute (zeros : Std.HashMap FVarId Expr) (e : Expr) : Expr :=
       if !s.hasFVar then some s
       else if s.isFVar then some (zeros.getD s.fvarId! s)
       else none
-
-/-- The valuation of `scope`, built once per scope by extending the valuation of its longest
-prefix already built, so the valuations of a chain of scopes share their common prefix and each
-scope adds one `append`. It is syntactically `valuation scope`. Like every cache keyed by
-`scopeKey`, this relies on scopes extending by pushing fresh binders, so that a prefix's size and
-last coordinate determine it. The cache is taken out of the state while it is extended, so that
-it is updated in place. -/
-def scopeValuation (scope : Array Expr) : ReifyM Expr := do
-  let key (k : Nat) : ScopeKey := (k, if k = 0 then none else scope[k - 1]?.map (·.fvarId!))
-  if let some ρ := (← get).valuations[key scope.size]? then return ρ
-  let mut valuations ← modifyGet fun s => (s.valuations, { s with valuations := {} })
-  let mut k := scope.size
-  let mut ρ := emptyValuation
-  repeat
-    if k = 0 then break
-    k := k - 1
-    if let some base := valuations[key k]? then ρ := base; break
-  for h : i in [k:scope.size] do
-    ρ := appendAt i ρ scope[i]
-    valuations := valuations.insert (key (i + 1)) ρ
-  modify fun s => { s with valuations }
-  return ρ
 
 /-- The projection of the sealed `atoms` into `scope`, and the zero
 substitution of each atom outside `scope`, built once per scope. One
@@ -357,18 +321,30 @@ private def combine (scope : Array Expr) (op : BooleanOp) (p q : ScopedResult) :
     | .and => .and a b | .or => .or a b | .imp => .imp a b | .iff => .iff a b
   return ⟨expr, proof, qf?, qfEq?, ⟨k, value⟩, l, r⟩
 
-/-- Close `body`, assembled in `scope` extended by the binders of `run`, under
-the run's quantifiers. The body proof and its two sides are abstracted over all
-the run's binders in one pass each; every level then wraps the previous one, and
-its predicates are lambdas over the same abstracted terms, so the result is the
-body's size plus a constant per binder. -/
+/-- Close `body`, assembled in `scope` extended by the binders of `run`, under the run's
+quantifiers. The valuation local of the scope below the run's last binder, which `collect`
+opened (`withValuation`), is bound by a `let` below that binder, whose value is `append` of
+`scope`'s valuation at each of the run's bound variables. The `let` occurs in the left side and
+in the proof below the innermost binder, so atoms read their coordinates from it
+definitionally. The body's sides and proof are abstracted over the run's binders and that local
+in one pass each, and every level then wraps the previous one. The right side, the source,
+mentions no valuation local; the innermost level drops its index. -/
 private def closeRun (scope : Array Expr) (run : Array (Quantifier × Expr))
     (body : ScopedResult) : ReifyM ScopedResult := do
-  let (lhs, rhs) := (body.lhs, body.rhs)
   let xs := run.map (·.2)
-  let mut proof := body.proof.abstract xs
-  let mut l := lhs.abstract xs
-  let mut r := rhs.abstract xs
+  let some ρ := (← get).valuations[((scope.size + xs.size, xs.back?.map (·.fvarId!)) : ScopeKey)]?
+    | abort (.internal "a quantified scope has no valuation local")
+  let base ← scopeValuation scope
+  -- The run's valuation below its last binder, where the `i`-th binder is `#(run.size - 1 - i)`.
+  let mut chain := base
+  for i in [:xs.size] do chain := appendAt (scope.size + i) chain (.bvar (xs.size - 1 - i))
+  let innermost := xs.size - 1
+  let bindValuation (j : Nat) (e : Expr) : Expr :=
+    if j = innermost then .letE `ρ (valuationType (scope.size + xs.size)) chain e false else e
+  let nested := xs.push ρ
+  let mut proof := body.proof.abstract nested
+  let mut l := body.lhs.abstract nested
+  let mut r := body.rhs.abstract nested
   let mut expr := body.expr
   let mut value := body.value
   for h : k in [0:run.size] do
@@ -376,9 +352,11 @@ private def closeRun (scope : Array Expr) (run : Array (Quantifier × Expr))
     let (kind, x) := run[j]'(by have := h.upper; simp at this; omega)
     let decl ← x.fvarId!.getDecl
     let (name, ty) := (decl.userName, decl.type)
-    let p := Expr.lam name ty l .default
-    let q := Expr.lam name ty r .default
-    let h := Expr.lam name ty proof .default
+    let rB := if j = innermost then r.lowerLooseBVars 1 1 else r
+    let lB := bindValuation j l
+    let p := Expr.lam name ty lB .default
+    let q := Expr.lam name ty rB .default
+    let h := Expr.lam name ty (bindValuation j proof) .default
     let u ← getLevel ty
     if kind == .existsReal then
       proof := mkApp4 (mkConst ``exists_congr [u]) ty p q h
@@ -386,8 +364,8 @@ private def closeRun (scope : Array Expr) (run : Array (Quantifier × Expr))
       r := mkApp2 (mkConst ``Exists [u]) ty q
     else
       proof := mkApp4 (mkConst ``forall_congr' [u]) ty p q h
-      l := .forallE name ty l .default
-      r := .forallE name ty r .default
+      l := .forallE name ty lB .default
+      r := .forallE name ty rB .default
     expr := mkApp3 (mkConst ``Scoped.quant) (mkNatLit (scope.size + j)) (quoteQuantifier kind) expr
     value ← match value with
       | ⟨w + 1, s⟩ => pure ⟨w, .quant kind s⟩
