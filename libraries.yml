@@ -694,7 +694,7 @@ libraries:
   HexCoverings:
     deps: [HexRealFormula, HexMvPoly, HexMvGcd, HexMvFactor, HexResultant, HexRealRoots, HexRealAlgebraic, HexNumberField]
     mathlib: false
-    done_through: 1
+    done_through: 2
     status: active
   HexCAD:
     deps: [HexCoverings, HexRealFormula]
