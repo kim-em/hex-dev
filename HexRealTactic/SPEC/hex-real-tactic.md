@@ -437,8 +437,8 @@ large coefficients, or of a large generator, is reported only as irrational.
 
 ## Linear substitution
 
-Before `nra` or `cad` runs without hints, on the goal or on the purified
-goal, the real variables that an equation determines linearly are
+Before `virtual_subst`, `nra` or `cad` runs without hints, on the goal or on
+the purified goal, the real variables that an equation determines linearly are
 eliminated (`HexRealTactic/Gauss.lean`): the cost of coverings and
 decompositions grows quickly with the number of variables.
 
@@ -455,9 +455,28 @@ decompositions grows quickly with the number of variables.
 Each step replaces the goal by an equivalent one, so a verdict on the reduced
 goal is a verdict on the original. The pass draws on the method attempt's
 heartbeats: a failure leaves the goal as it was, and a timeout ends the
-attempt where it happened. `psatz`, `virtual_subst` and the univariate method
-see the goal as stated. Equations inside a disjunction, such as the defining
-constraint of a purified `|e|`, are not used.
+attempt where it happened. When `virtual_subst` fails on a goal the
+substitution changed, short of running out of heartbeats, it runs again on
+the goal as it was, with what is left of the attempt's heartbeats. `psatz`
+and the univariate method see the goal as stated.
+
+A hypothesis that is a disjunction whose sides both have a real equation
+among their conjuncts, such as the defining constraint
+`(0 ≤ e ∧ ρ = e) ∨ (e < 0 ∧ ρ = -e)` of a purified `|e|` (or of `max`, `min`,
+a quotient or an inverse), splits the goal first: one goal per choice of a side
+of each such hypothesis, with that side's conjuncts as hypotheses, at most four
+hypotheses (sixteen goals). Each goal is substituted and proved by the method in
+turn, on what is left of the attempt's heartbeats. The goal is proved when
+every branch is; the first branch that fails fails the attempt, and its
+report row names the branch's conditions and how many branches were proved
+before it:
+
+```text
+  nra  branch x < 0 (1 of 2 branches proved before it): the formula it read from the purified goal is false, which does not decide the goal
+```
+
+With more than four such hypotheses nothing is split, and the trace class
+`rcf.dispatch` says so.
 
 ## Purification
 
@@ -1240,8 +1259,9 @@ they import `HexRealCoefficients`. The tests cover:
 - closed goals under a dummy quantifier and rational separation, in the
   conformance file;
 - linear substitution (`HexRealTactic/GaussTests.lean`): hypothesis and
-  block equations, conjunctive hypotheses, sibling goals, and the names of
-  surviving binders in a counterexample;
+  block equations, conjunctive hypotheses, sibling goals, the names of
+  surviving binders in a counterexample, and split disjunctions with the
+  report of a failing branch;
 - the method tactics on their own;
 - the axioms of proved theorems.
 

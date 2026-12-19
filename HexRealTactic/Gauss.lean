@@ -13,9 +13,10 @@ public meta import Mathlib.Tactic.NormNum
 /-!
 # Substituting linear equations
 
-Before `nra` and `cad` run under `rcf` without hints (`HexRealTactic.run`), the real variables
-that an equation determines linearly are removed: the cost of their coverings and decompositions
-grows quickly with the number of variables. The other methods see the goal as stated.
+Before `virtual_subst`, `nra` and `cad` run under `rcf` without hints (`HexRealTactic.run`),
+the real variables that an equation determines linearly are removed: the cost of their
+eliminations, coverings and decompositions grows quickly with the number of variables. The other
+methods see the goal as stated.
 
 * A hypothesis `h : a = b` in which a real variable `x` of the local context occurs linearly
   with a constant coefficient, `a - b = β x + γ` with `β` a nonzero integer, gives
@@ -32,9 +33,12 @@ Both steps only rewrite the goal into an equivalent one, so a method's verdict o
 goal is a verdict on the original. A goal whose equations are not linear in any variable, or
 whose coefficients are not constants, is left as it is, and so is its context. The reduced goal
 can be larger than the original, as `x ^ 60000` is after `x = 1 / 16`: the method then reads
-that one. Equations inside a disjunction, as in the
-defining constraint `(0 ≤ e ∧ ρ = e) ∨ (e < 0 ∧ ρ = -e)` of a purified `|e|`, are not used:
-that would need a case split, with one goal per branch.
+that one.
+
+A hypothesis that is a disjunction of equations, as the defining constraint
+`(0 ≤ e ∧ ρ = e) ∨ (e < 0 ∧ ρ = -e)` of a purified `|e|`, is used by splitting the goal into one
+goal per side (`split`); `HexRealTactic.run` proves each in turn. At most `maxSplit` such
+hypotheses are split.
 -/
 
 public section
@@ -349,5 +353,96 @@ def substitute : TacticM Bool := do
   let gs ← getGoals
   setGoals (gs ++ rest)
   return gs.isEmpty
+
+/-! ## Splitting disjunctions -/
+
+/-- How many disjunctions `split` splits: `2 ^ maxSplit` branches at most. -/
+def maxSplit : Nat := 4
+
+/-- The hypotheses of the main goal that are disjunctions `A ∨ B` with a real equation among
+the conjuncts of each side, as the defining constraint `(0 ≤ e ∧ ρ = e) ∨ (e < 0 ∧ ρ = -e)` of
+a purified `|e|`, or that of a `max`, `min`, quotient or inverse: each distinct type once. -/
+def disjunctions : TacticM (Array FVarId) := withMainContext do
+  let mut out := #[]
+  let mut seen : Std.HashSet Expr := {}
+  for d in ← getLCtx do
+    if d.isImplementationDetail || !(← isProp d.type) then continue
+    let type ← instantiateMVars d.type
+    let some (a, b) := type.app2? ``Or | continue
+    if seen.contains type then continue
+    let (ea, _, _) ← conjunctEquations d.toExpr a #[] {} maxConjuncts
+    let (eb, _, _) ← conjunctEquations d.toExpr b #[] {} maxConjuncts
+    if ea.isEmpty || eb.isEmpty then continue
+    seen := seen.insert type
+    out := out.push d.fvarId
+  return out
+
+/-- The first `fuel` conjuncts of `e`, in order, and the fuel left. -/
+partial def conjuncts (e : Expr) (fuel : Nat := maxConjuncts) : Array Expr × Nat :=
+  if fuel == 0 then (#[], 0) else
+  match e.app2? ``And with
+  | some (a, b) =>
+      let (l, fuel) := conjuncts a (fuel - 1)
+      let (r, fuel) := conjuncts b fuel
+      (l ++ r, fuel)
+  | none => (#[e], fuel - 1)
+
+/-- The conditions that select the sides `C₁ ∧ … ∧ Cₖ ∧ t = e` of a split disjunction: the
+conjuncts of each but the last when that is a real equation, the one that defines `t`, unless
+that leaves the two sides with the same conditions. -/
+def conditions (sides : Array Expr) : MetaM (Array (Array Expr)) := do
+  let parts := sides.map fun s => conjuncts s
+  let full := parts.map (·.1)
+  -- A side read only in part has no known last conjunct.
+  let trimmed ← parts.mapM fun (cs, fuel) => do
+    let some last := cs.back? | return cs
+    if cs.size > 1 && fuel > 0 then
+      if let some (ty, _, _) := last.eq? then
+        if ← isDefEq ty (mkConst ``Real) then return cs.pop
+    return cs
+  let distinct := trimmed.size != 2 || trimmed[0]! != trimmed[1]!
+  return if distinct then trimmed else full
+
+/-- `g` with the conjunction `h` replaced by its first `maxConjuncts` conjuncts, as hypotheses,
+and the fuel left. -/
+partial def splitAnd (g : MVarId) (h : FVarId) (fuel : Nat := maxConjuncts) :
+    MetaM (MVarId × Nat) := g.withContext do
+  if fuel == 0 then return (g, 0)
+  unless (← instantiateMVars (← h.getType)).isAppOf ``And do return (g, fuel - 1)
+  let some s := (← g.cases h)[0]? | return (g, fuel)
+  let mut g := s.mvarId
+  let mut fuel := fuel - 1
+  for f in s.fields do
+    let f := s.subst.apply f
+    if f.isFVar then (g, fuel) ← splitAnd g f.fvarId! fuel
+  return (g, fuel)
+
+/-- The main goal split `k` times, each time on the first of its disjunctions
+(`disjunctions`), found afresh in each goal: one goal for each choice of a side of each, with
+the conjuncts of the chosen sides as hypotheses, and the conditions of those sides. -/
+def split (k : Nat) : TacticM (Array (MVarId × Array Expr)) := do
+  -- Each goal with its conditions and the types already split on its way, so that a second
+  -- hypothesis of the same type does not take the place of another disjunction.
+  let mut gs : Array (MVarId × Array Expr × Array Expr) := #[(← getMainGoal, #[], #[])]
+  for _ in [0:k] do
+    let mut next := #[]
+    for (g, conds, done) in gs do
+      setGoals [g]
+      let hs ← g.withContext do
+        (← disjunctions).filterM fun h => do return !done.contains (← instantiateMVars (← h.getType))
+      let some h := hs[0]? | next := next.push (g, conds, done); continue
+      let type ← g.withContext do instantiateMVars (← h.getType)
+      let subs ← g.cases h
+      let proofs ← subs.mapM fun s => do
+        let some f := s.fields[0]? | throwError "rcf: internal error: a side without a proof"
+        return s.subst.apply f
+      let sides ← (subs.zip proofs).mapM fun (s, f) =>
+        s.mvarId.withContext do instantiateMVars (← inferType f)
+      let cs ← g.withContext do conditions sides
+      for ((s, f), i) in (subs.zip proofs).zipIdx do
+        let g' ← if f.isFVar then pure (← splitAnd s.mvarId f.fvarId!).1 else pure s.mvarId
+        next := next.push (g', conds ++ cs[i]!, done.push type)
+    gs := next
+  return gs.map fun (g, conds, _) => (g, conds)
 
 end Hex.RealTactic.Gauss

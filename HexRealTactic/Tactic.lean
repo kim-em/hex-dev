@@ -502,17 +502,12 @@ def retryBounded {α : Type} (first retry : TacticM α) : TacticM α := do
       saved.restore (restoreInfo := true)
       throw e
 
-/-- Run `m` on the main goal. Without hints, `virtual_subst` receives the hypotheses that `nra`
-and `cad` use, and if it fails with them it runs again with none, since a hypothesis can raise
-the degree of a goal it does not need (`retryBounded`). The error reported is that of the first
-run. Without hints, `nra` and `cad` see the goal with its linear equations substituted
-(`Gauss.substitute`): their cost grows quickly with the number of variables. The other methods
-see it as stated: `psatz` can use an equation as a multiplier, `virtual_subst` eliminates by its
-equations itself, and the univariate method reads coefficient aliases of the goal's variables. -/
-def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
+/-- Run `m` on the main goal as it is. Without hints, `virtual_subst` receives the hypotheses that
+`nra` and `cad` use, and if it fails with them it runs again with none, since a hypothesis can
+raise the degree of a goal it does not need (`retryBounded`). The error reported is that of the
+first run. -/
+def runMethod (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
     TacticM Unit := do
-  if hints.isNone && (m == .nra || m == .cad) then
-    if ← Gauss.substitute then return
   match m with
   | .psatz =>
       let goal ← getMainGoal
@@ -578,6 +573,65 @@ def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
       replaceMainGoal []
   | .cad => Hex.CAD.Tactic.run
   | .auto => throwError "rcf: internal error: `auto` is not a method"
+
+/-- The first line of the error of a branch of a split goal, `failedRow` reads it back. -/
+def branchHeader (conds : String) (i n : Nat) : String :=
+  s!"branch {conds} ({i} of {n} {branchEnd}:"
+where branchEnd := "branches proved before it)"
+
+/-- Substitute the main goal's linear equations (`Gauss.substitute`) and run `m` on it, unless
+that closed it. When `virtual_subst` fails on a goal the substitution changed, short of running
+out of heartbeats, it runs on the goal as it was, with what is left of the attempt's heartbeats:
+a substitution can remove the equation it would pivot on, or raise the degree of a variable that
+its retry without hypotheses could eliminate. -/
+def runSubstituted (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
+    TacticM Unit := do
+  let saved ← saveState
+  let before ← getMainGoal
+  if ← Gauss.substitute then return
+  if m != .virtualSubst || (← getMainGoal) == before then
+    return ← runMethod m cfg stx hints
+  tryCatchRuntimeEx (runMethod m cfg stx hints) fun e => do
+    if e.isInterrupt || (← Gauss.isTimeout e) then throw e
+    saved.restore (restoreInfo := true)
+    tryCatchRuntimeEx (runMethod m cfg stx hints) fun e' => do
+      if e'.isInterrupt || (← Gauss.isTimeout e') then throw e'
+      saved.restore (restoreInfo := true)
+      throw e
+
+/-- Run `m` on the main goal (`runMethod`). Without hints, `virtual_subst`, `nra` and `cad` see
+the goal with its linear equations substituted (`Gauss.substitute`): their cost grows quickly
+with the number of variables. A goal with at most `Gauss.maxSplit` hypotheses that are
+disjunctions of equations, as the defining constraints of purified `|e|`, `max`, `min`,
+quotients and inverses, is first split into one goal per choice of sides (`Gauss.split`), each
+substituted and proved by `m` in turn, on the attempt's heartbeats. The first branch that fails
+fails the attempt, with an error that names its conditions. The other methods see the goal as
+stated: `psatz` can use an equation as a multiplier, and the univariate method reads
+coefficient aliases of the goal's variables. -/
+def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
+    TacticM Unit := do
+  unless hints.isNone && (m == .virtualSubst || m == .nra || m == .cad) do
+    return ← runMethod m cfg stx hints
+  let hs ← Gauss.disjunctions
+  if hs.isEmpty || hs.size > Gauss.maxSplit then
+    if hs.size > Gauss.maxSplit then
+      trace[rcf.dispatch] "{m.name}: {hs.size} disjunctions of equations, more than \
+        {Gauss.maxSplit}, are not split"
+    return ← runSubstituted m cfg stx hints
+  let rest := (← getGoals).tail
+  let bs ← Gauss.split hs.size
+  let labels ← bs.mapM fun (g, conds) => g.withContext do
+    return ", ".intercalate (← conds.toList.mapM fun c => return toString (← ppExpr c))
+  for ((g, _), i) in bs.zipIdx do
+    setGoals [g]
+    tryCatchRuntimeEx (runSubstituted m cfg stx hints) fun e => do
+      if e.isInterrupt then throw e
+      let msg := m!"{branchHeader labels[i]! i bs.size}\n" ++ e.toMessageData
+      -- A heartbeat stop keeps its tag, so that it is still recognized as one.
+      throw <| .error (← getRef) <| match e with
+        | .error _ (.tagged t _) => .tagged t msg
+        | _ => msg
+  setGoals rest
 
 /-- Run `m` with what is left of the call's heartbeat budget (`capped`), rolling back and
 returning its error and its time in milliseconds if it fails, including a runtime error such as
@@ -673,6 +727,8 @@ structure Row where
   ms : Option Float := none
   /-- The text leaves out detail that the pinned method reports. -/
   shortened : Bool := false
+  /-- The header of the branch of a split goal that failed (`branchHeader`), or empty. -/
+  branch : String := ""
   deriving Inhabited
 
 /-- The text after the first occurrence of `pre` in `s`, if any. -/
@@ -713,7 +769,7 @@ exhausted is a fixed limit, unless it ends with `Hex.Reflect.denseRemedy`: that 
 `maxHeartbeats`, and the reason says how to raise it.
 `virtual_subst` keeps only why its first route declined, and `psatz` drops its pointer to the
 other methods. -/
-def failedRow (m : Method) (e : Exception) (msg : String) (ms : Float)
+def failedRowOf (m : Method) (e : Exception) (msg : String) (ms : Float)
     (limit : Option Nat := none) : CoreM Row := do
   let row : Row := { label := m.label, text := "", ms := some ms }
   if falseVerdicts.any (msg.startsWith ·) then
@@ -757,6 +813,21 @@ def failedRow (m : Method) (e : Exception) (msg : String) (ms : Float)
     let fixed := "(fixed limit)".intercalate (text.splitOn guard)
     return { row with text := fixed, ending := .fixedLimit }
   return { row with text, shortened }
+
+/-- The row of a failed attempt (`failedRowOf`). The error of a branch of a split goal gives the
+row of its own error, after the branch's header (`branchHeader`). -/
+def failedRow (m : Method) (e : Exception) (msg : String) (ms : Float)
+    (limit : Option Nat := none) : CoreM Row := do
+  if msg.startsWith "branch " then
+    match msg.splitOn s!"{branchHeader.branchEnd}:\n" with
+    | first :: rest@(_ :: _) =>
+      let head := s!"{first}{branchHeader.branchEnd}:"
+      let row ← failedRowOf m e (s!"{branchHeader.branchEnd}:\n".intercalate rest) ms limit
+      -- A comparison that is not real is not the branch's: the summary reads it from the text.
+      if row.ending == .notReal then return row
+      return { row with text := s!"{head} {row.text}", branch := head }
+    | _ => pure ()
+  failedRowOf m e msg ms limit
 
 /-- Seconds, to one decimal. -/
 def seconds (ms : Float) : String :=
@@ -871,8 +942,8 @@ def purified (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
           let msg ← (← addMessageContext e.toMessageData).toString
           let row ← failedRow m e msg ms limit
           rows := rows.push <| (m, if row.ending == .falsified then
-            { row with text := "the formula it read from the purified goal is false, which \
-              does not decide the goal" }
+            { row with text := s!"{row.branch}{if row.branch.isEmpty then "" else " "}the \
+              formula it read from the purified goal is false, which does not decide the goal" }
           else row)
     return some (head, rows)
   if result.isSome then saved.restore (restoreInfo := true)

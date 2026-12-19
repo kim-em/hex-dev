@@ -81,4 +81,35 @@ error: rcf: the goal is false, so no further method was tried.
 #guard_msgs in
 example : ∀ x z y : ℝ, x = 0 → y = 0 := by rcf (methods := [.nra])
 
+-- The purified goal is split on the sign of each absolute value, and each branch substituted.
+example (x y : ℝ) : |x - y| ≤ |x| + |y| := by rcf (methods := [.nra])
+
+example (a b : ℝ) : a ≤ max a b ∧ min a b ≤ b := by rcf (methods := [.cad])
+
+-- The first branch that fails is named, with the number proved before it.
+/--
+error: rcf: no method proved the goal.
+  nra  unsupported polynomial expression: `abs` is not a polynomial operation
+         |x|
+  not allowed by `methods`: univariate, psatz, virtual_subst, cad
+After purification (ρ₁ := |x|):
+  nra  branch x < 0 (1 of 2 branches proved before it): the formula it read from the purified goal is false, which does not decide the goal
+Try: state what the proof needs about the purified terms as hypotheses, with `have`, and run `rcf` again without hints: the methods then use them, purified with the goal.
+-/
+#guard_msgs in
+example (x : ℝ) : |x| = x := by rcf (methods := [.nra])
+
+-- A second hypothesis of a type already split does not take the place of another disjunction:
+-- the failing branch is the one where `z < 0`, so `h₂` was split.
+/--
+error: rcf: no method proved the goal.
+  nra  branch 0 ≤ x, z < 0 (1 of 4 branches proved before it): the goal is false; the search found a counterexample: y = 1, w = 1
+  not allowed by `methods`: univariate, psatz, virtual_subst, cad
+The goal may be false: nra reports a false verdict under the hypotheses it reads. With hypotheses or hints, `rcf` does not take one method's false verdict as final.
+-/
+#guard_msgs in
+example (x y z w : ℝ) (h₁ h₁' : (0 ≤ x ∧ y = x) ∨ (x < 0 ∧ y = -x))
+    (h₂ : (0 ≤ z ∧ w = z) ∨ (z < 0 ∧ w = -z)) : w = z := by
+  rcf (methods := [.nra])
+
 end Hex.RealTactic.GaussTests
