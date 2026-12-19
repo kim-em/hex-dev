@@ -8,6 +8,7 @@ module
 
 public import HexNumberField.Convert
 public import HexRoots.Ticked
+public import HexPolyZGcd.SquareFree
 
 public section
 
@@ -31,6 +32,14 @@ namespace AlgebraicRoot
 
 variable {m : Type → Type} [Monad m]
 
+/-- `HasOnlySimpleRoots q` for nonzero `q`: true when `q` is its own square-free core
+(`ZPoly.squareFreeRat_squareFreeCore`), and otherwise decided by the default instance's
+rational gcd. -/
+@[expose] def simpleRootsDec (q : ZPoly) (hq : q ≠ 0) : Decidable (HasOnlySimpleRoots q) :=
+  if h : ZPoly.squareFreeCore q = q then
+    isTrue (by have := ZPoly.squareFreeRat_squareFreeCore q hq; rw [h] at this; exact this)
+  else inferInstance
+
 /-- `exactFactor?` through the ticked root-free test, isolation and refinement. -/
 @[expose] def exactFactorM? (tick : m Unit) (a : AlgebraicRoot) (q : ZPoly) :
     m {r : Option AlgebraicNumber // r = a.exactFactor? q} := do
@@ -49,6 +58,10 @@ variable {m : Type → Type} [Monad m]
       if hdegree : 0 < q.natDegree then
         if hirred : ZPoly.isIrreducible q = true then do
           tick
+          -- The default instance decides this by a rational gcd; `simpleRootsDec` first tries
+          -- the square-free core.
+          have : Decidable (HasOnlySimpleRoots q) :=
+            simpleRootsDec q fun h => by subst h; exact Nat.lt_irrefl 0 hdegree
           if hsquarefree : HasOnlySimpleRoots q then do
             let iso ← ZPoly.isolateComplexRootsM? tick q hsquarefree (separationDepth q : Int)
             match hi : iso.1 with
