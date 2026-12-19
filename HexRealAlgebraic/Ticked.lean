@@ -18,8 +18,9 @@ Ticked twins in real algebraic arithmetic: `ZPoly.realAlgebraicRootsM`, which ru
 after the last tick; and
 canonical addition, multiplication and natural powers of real algebraic numbers, through
 `AlgebraicNumber.addM`, `AlgebraicNumber.mulM` and `AlgebraicNumber.natPowM`, whose reality checks
-run whole after them. `AlgebraicNumber.natPowM` converts `x^n mod p` whole after a tick, with
-repeated squaring through `mulM` as the fallback.
+run whole after them. For `n ≥ 2`, `AlgebraicNumber.natPowM` converts `x^n mod p` whole after a
+tick, with repeated squaring through `mulM` as the fallback; exponents 0 and 1 return `1` and the
+base without a tick.
 -/
 
 namespace Hex
@@ -73,8 +74,8 @@ theorem natPowSqM_id (a : AlgebraicNumber) (n : Nat) :
       · rfl
       · rw [hmul]; rfl
 
-/-- `natPow`: the conversion of `x^n mod p` runs whole after a tick, and the fallback through
-`natPowSqM`. -/
+/-- `natPow`: exponents 0 and 1 return `1` and `a` without a tick; otherwise the conversion of
+`x^n mod p` runs whole after a tick, and the fallback runs through `natPowSqM`. -/
 @[expose] def natPowM (tick : m Unit) (a : AlgebraicNumber) : Nat → m AlgebraicNumber
   | 0 => pure 1
   | 1 => pure a

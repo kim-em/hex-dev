@@ -490,7 +490,8 @@ instance : Pow AlgebraicNumber Int
 
 `ofRat` is the total wrapper around the checked linear-polynomial constructor;
 its panic fallback is proved unreachable by the companion. Rational scalar
-multiplication is multiplication by `ofRat q`. A natural power `a^n` is converted from
+multiplication is multiplication by `ofRat q`. Natural powers at exponents 0 and 1 are `1` and
+the base; a natural power `a^n` with `n ≥ 2` is converted from
 the coordinates of `x^n mod p` in `ℚ(a)` by `PolyQuot.toAlgebraicNumber?`, as `powers?`
 converts, with repeated squaring through executable multiplication as the fallback when the
 conversion fails; integer powers add inversion.
