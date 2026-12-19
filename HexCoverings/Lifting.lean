@@ -171,7 +171,7 @@ theorem evalM_id (s : Array RAN) (p : Poly n) : Id.run (evalM (pure ()) s p) = e
         have ha : RealAlgebraicNumber.addM (m := Id) (pure ()) init ((c : RAN) * monoRAN s m') =
             pure (init + (c : RAN) * monoRAN s m') := RealAlgebraicNumber.addM_id _ _
         simp only [List.foldlM_cons, List.foldl_cons]
-        rw [hv, pure_bind, pure_bind, hm, pure_bind, pure_bind, ha, pure_bind]
+        simp only [hv, hm, ha, pure_bind]
         exact ih _
 
 /-- The sign of a rational, valued in minus one, zero and one. -/
