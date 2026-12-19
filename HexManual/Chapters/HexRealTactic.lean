@@ -694,6 +694,11 @@ SPECs of the individual libraries list the remaining internal limits.
 * * `nra`, `cad`
   * `exportFuel`: refinements of a sample's isolating interval
   * 12
+* * `nra`, `cad`
+  * `dense coefficients`: the dense coefficient arrays of an input polynomial,
+    checked before the search or the projection; the report of `rcf` keeps
+    its remedy, a larger `maxHeartbeats`
+  * `maxHeartbeats × 1000`, or 200000000 under `maxHeartbeats 0`
 :::
 
 Two examples of a method declining a step it could not interrupt:

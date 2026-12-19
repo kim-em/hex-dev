@@ -209,17 +209,12 @@ theorem denseCut_eq : ∀ (k : Nat) (φ : Hex.VirtualSubst.Formula), denseCut k 
 @[csimp] theorem denseCount_eq_denseCountImpl : @denseCount = @denseCountImpl := by
   funext φ; exact (denseCut_eq 64 φ).symm
 
-/-- The limit on the dense coefficient count of a residual handed to `rcf` is an
-*uninterruptible-evaluation guard*: the translation allocates the dense
-coefficients in one step, which neither heartbeats nor cancellation can stop,
-and an out-of-memory allocation would end the Lean process. The cutoff is a
-coefficient count set to the heartbeat limit in Core's units, `maxHeartbeats * 1000`;
-an unlimited `maxHeartbeats` of `0` counts as the default limit
-(`Hex.Reflect.effectiveMaxHeartbeats`), so the cutoff stays finite. A residual past
-it is declined by name: `virtual_subst` reports the decline, and the `rcf`
-front end goes on to its other methods (issue #11435). -/
+/-- The limit on the dense coefficient count of a residual handed to `rcf`, the
+uninterruptible-evaluation guard `Hex.Reflect.denseLimit` at the current `maxHeartbeats`. A
+residual past it is declined by name: `virtual_subst` reports the decline, and the `rcf` front
+end goes on to its other methods (issue #11435). -/
 def denseGuard : CoreM Nat := do
-  return Hex.Reflect.effectiveMaxHeartbeats (← read).maxHeartbeats
+  return Hex.Reflect.denseLimit (← read).maxHeartbeats
 
 /-- Prove `target` from the selected hypotheses by exact reflection. A false closed
 computation refutes the goal only when no hypothesis of the local context is left out; the
@@ -353,7 +348,7 @@ def prove (cfg : Config) (stx : Syntax) (target : Expr) (hyps : Array Expr)
       unless denseCount ψ ≤ guard do
         return decline
           m!"dense residual coefficients (uninterruptible-evaluation guard) exceeded: \
-            limit {guard}, requested {denseCount ψ}"
+            limit {guard}, requested {denseCount ψ}; {Hex.Reflect.denseRemedy}"
       let some u := RealFormula.Kernel.Body.decode 1 ψ
         | return decline m!"the residual matrix is malformed"
       let s := RCF.sentence q u

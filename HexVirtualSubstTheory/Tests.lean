@@ -87,7 +87,7 @@ example (h : (2 : ℝ) > 1) : ∃ x : ℝ, x ^ 3 - 3 * x + 1 = 0 ∧ x > 1 := by
 -- elimination, and the rcf fallback declines it at the dense-residual guard before the dense
 -- translation allocates its coefficients.
 /--
-error: virtual_subst: degreeExceeded: `x` has degree 1000000000, above the quadratic bound 2; residual prefix `∃`. The nested route also declined: degreeExceeded: the binder at depth 0 has degree 1000000000, above the quadratic bound 2. The rcf fallback declined: dense residual coefficients (uninterruptible-evaluation guard) exceeded: limit 200000000, requested 1000000002.
+error: virtual_subst: degreeExceeded: `x` has degree 1000000000, above the quadratic bound 2; residual prefix `∃`. The nested route also declined: degreeExceeded: the binder at depth 0 has degree 1000000000, above the quadratic bound 2. The rcf fallback declined: dense residual coefficients (uninterruptible-evaluation guard) exceeded: limit 200000000, requested 1000000002; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000.
 -/
 #guard_msgs in
 example : ∃ x : ℝ, x ^ 1000000000 = 2 := by virtual_subst
