@@ -11,6 +11,7 @@ public import HexCoveringsTheory.Tactic
 public import HexCADTheory.Tactic
 public import HexRealTactic.Purify
 public import HexRealTactic.Separate
+public import HexRealTactic.Gauss
 
 /-!
 # One real-arithmetic tactic
@@ -454,9 +455,14 @@ def retryBounded {α : Type} (first retry : TacticM α) : TacticM α := do
 /-- Run `m` on the main goal. Without hints, `virtual_subst` receives the hypotheses that `nra`
 and `cad` use, and if it fails with them it runs again with none, since a hypothesis can raise
 the degree of a goal it does not need (`retryBounded`). The error reported is that of the first
-run. -/
+run. Without hints, `nra` and `cad` see the goal with its linear equations substituted
+(`Gauss.substitute`): their cost grows quickly with the number of variables. The other methods
+see it as stated: `psatz` can use an equation as a multiplier, `virtual_subst` eliminates by its
+equations itself, and the univariate method reads coefficient aliases of the goal's variables. -/
 def run (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
     TacticM Unit := do
+  if hints.isNone && (m == .nra || m == .cad) then
+    if ← Gauss.substitute then return
   match m with
   | .psatz =>
       let goal ← getMainGoal
