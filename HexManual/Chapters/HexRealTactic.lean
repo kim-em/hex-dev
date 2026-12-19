@@ -370,6 +370,8 @@ purification decides nothing, since an opaque term loses information. Here
 /--
 After purification (ρ₁ := Real.exp x (opaque terms
   generalized)):
+  psatz          no Positivstellensatz certificate
+  within the search budget
   virtual_subst  the formula it read from the purified
   goal is false, which does not decide the goal
 -/
