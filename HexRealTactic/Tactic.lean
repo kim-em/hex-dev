@@ -1036,11 +1036,14 @@ does not import it keeps the univariate tactic. -/
 syntax (name := rcf) (priority := high) "rcf" optConfig (" [" term,* "]")? : tactic
 
 @[tactic rcf] def evalRcf : Tactic := fun stx => do
-  discard Rational.transfer?
+  let hints ← withMainContext do
+    if stx[2].isNone then pure none else
+      some <$> stx[2][1].getSepArgs.mapM fun t => elabTerm t none
+  let hints ← match ← Rational.transfer? with
+    | some reverted => Rational.dropHints hints reverted
+    | none => pure hints
   withMainContext do
     let cfg ← elabConfig stx[1]
-    let hints ← if stx[2].isNone then pure none else
-      some <$> stx[2][1].getSepArgs.mapM fun t => elabTerm t none
     if cfg.method == .auto then
       if ← splitDispatch cfg stx hints then return
     dispatch cfg stx hints

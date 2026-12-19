@@ -8,6 +8,8 @@ module
 public import HexRealTactic.Rational
 public import Mathlib.Basic.Real.Basic
 public meta import Mathlib.Tactic.Ring
+public meta import Mathlib.Tactic.NormNum.Core
+public meta import Qq
 public meta import Lean.Elab.Tactic
 
 /-!
@@ -32,7 +34,7 @@ public meta section
 
 namespace Hex.RealTactic.Rational
 
-open Lean Meta Elab Tactic
+open Lean Meta Elab Tactic Qq
 
 /-- The decline for a goal over `ℚ` outside the linear fragment, naming the term. -/
 def decline (e : Expr) : MetaM α :=
@@ -69,12 +71,26 @@ def natLit? (e : Expr) : Option Nat :=
   let e := e.consumeMData
   if e.isAppOfArity ``OfNat.ofNat 3 then raw (e.getArg! 1) else raw e
 
-/-- The rational `q` as a term of type `ℚ`. -/
-def ratExpr (q : ℚ) : MetaM Expr := do
-  let ty := mkConst ``Rat
+/-- The rational `q` as a numeral term of type `ty`, `ℚ` by default. -/
+def ratExpr (q : ℚ) (ty : Expr := mkConst ``Rat) : MetaM Expr := do
   let n ← mkNumeral ty q.num.natAbs
   let v ← if q.den == 1 then pure n else mkAppM ``HDiv.hDiv #[n, ← mkNumeral ty q.den]
   if q.num < 0 then mkAppM ``Neg.neg #[v] else pure v
+
+/-- The type is `ℚ`, up to reducible unfolding. -/
+def isRat (ty : Expr) : MetaM Bool := do
+  let ty := (← instantiateMVars ty).consumeMData
+  if ty.hasLooseBVars then return false
+  withReducible <| isDefEq ty (mkConst ``Rat)
+
+/-- The value of a closed term of type `ℚ`, by `norm_num`. -/
+def evalRat? (e : Expr) : MetaM (Option ℚ) := do
+  try
+    let r ← Mathlib.Meta.NormNum.derive (u := Level.zero) (α := q(ℚ)) e
+    return r.toRat
+  catch ex =>
+    if ex.isInterrupt || ex.isRuntime then throw ex
+    return none
 
 /-- Read a term of type `ℚ` as a linear form in `vars`, with the same term over `ℝ`. -/
 partial def term (vars : Array Var) (e : Expr) : MetaM (Form × Expr) := do
@@ -82,6 +98,9 @@ partial def term (vars : Array Var) (e : Expr) : MetaM (Form × Expr) := do
   let n := vars.size
   let real := mkConst ``Real
   if let some i := vars.findIdx? (·.q == e) then return (.var n i, vars[i]!.r)
+  if let .letE _ _ v b _ := e then return ← term vars (b.instantiate1 v)
+  if e.isFVar then
+    if let some v ← e.fvarId!.getValue? then return ← term vars v
   let args := e.getAppArgs
   let hasVar (t : Expr) : Bool := t.hasAnyFVar fun x => vars.any (·.q.fvarId! == x)
   let argVar (i : Nat) : Bool := (args[i]?.map hasVar).getD false
@@ -124,22 +143,25 @@ partial def term (vars : Array Var) (e : Expr) : MetaM (Form × Expr) := do
       ← mkAppOptM ``OfScientific.ofScientific #[real, none, args[2]!, args[3]!, args[4]!])
   | some ``Zero.zero, 2 => return (.const n 0, ← mkNumeral real 0)
   | some ``One.one, 2 => return (.const n 1, ← mkNumeral real 1)
-  | _, _ => decline e
+  | _, _ =>
+    if hasVar e then decline e
+    let some q ← evalRat? e | decline e
+    return (.const n q, ← ratExpr q real)
 
 /-- The form as a `Lin` over de Bruijn indices, innermost variable first. -/
 def linExpr (f : Form) : MetaM Expr := do
-  let n := f.c.size
-  let mut cs := (List.range n).map fun i => f.c[n - 1 - i]!
-  while cs.getLast? == some 0 do cs := cs.dropLast
+  let mut cs := f.c.reverse
+  while cs.back? == some 0 do cs := cs.pop
   let ty := mkConst ``Rat
-  return mkApp2 (mkConst ``Lin.mk) (← mkListLit ty (← cs.mapM ratExpr)) (← ratExpr f.d)
+  return mkApp2 (mkConst ``Lin.mk) (← mkListLit ty (← cs.toList.mapM (ratExpr ·)))
+    (← ratExpr f.d)
 
 /-- Prove `a - b = l.eval ρ` for an atom whose form was read from `a` and `b`. -/
 def proveForm (ty : Expr) : TacticM Expr := do
   let m ← mkFreshExprMVar ty
   let tac ← `(tactic| (simp only [Hex.RealTactic.Rational.Lin.eval,
     Hex.RealTactic.Rational.evalC, List.headD_cons, List.tail_cons, List.headD_nil,
-    List.tail_nil, Rat.cast_id] <;> (try push_cast) <;> ring))
+    List.tail_nil, Rat.cast_id] <;> (try push_cast) <;> first | ring1 | (norm_num <;> ring1)))
   let gs ← Tactic.run m.mvarId! (evalTactic tac)
   unless gs.isEmpty do throwError "rcf: could not read a linear form over ℚ: {ty}"
   instantiateMVars m
@@ -189,29 +211,36 @@ partial def prop (vars : Array Var) (ρq ρr e : Expr) : TacticM Read := do
     let (fa, ra) ← term vars a
     let (fb, rb) ← term vars b
     let f := if swap then fb.sub fa else fa.sub fb
-    let ctor := if neg then mkConst ``Formula.not else .lam `p (mkConst ``Formula) (.bvar 0) .default
-    atom ctor thm rel f a b ra rb ρq ρr swap
+    let ctor := if neg then mkConst ``Formula.not
+      else .lam `p (mkConst ``Formula) (.bvar 0) .default
+    try atom ctor thm rel f a b ra rb ρq ρr swap
+    catch ex =>
+      if ex.isInterrupt || ex.isRuntime then throw ex
+      decline e
   match e with
   | .forallE n ty body _ =>
-    if body.hasLooseBVars then
-      unless ty.consumeMData.isConstOf ``Rat do decline e
+    if ← isRat ty then
       binder n (body.instantiate1 ·) ``Formula.all ``Formula.all_iff fun x b =>
         mkForallFVars #[x] b
     else
-      unless ← isProp ty do decline e
+      if body.hasLooseBVars || !(← isProp ty) then decline e
       two ty body ``Formula.imp ``Formula.imp_iff fun p q => pure (mkForall `_ .default p q)
+  | .letE _ _ v b _ => prop vars ρq ρr (b.instantiate1 v)
   | _ =>
   let args := e.getAppArgs
   match e.getAppFn.constName?, args.size with
   | some ``Exists, 2 =>
-    unless args[0]!.consumeMData.isConstOf ``Rat do decline e
+    unless ← isRat args[0]! do decline e
     let pred := args[1]!
     let n := if let .lam n .. := pred then n else `x
     binder n (fun x => (mkApp pred x).headBeta) ``Formula.ex ``Formula.ex_iff fun x b => do
       mkAppM ``Exists #[← mkLambdaFVars #[x] b]
-  | some ``And, 2 => two args[0]! args[1]! ``Formula.and ``Formula.and_iff fun p q => pure (mkAnd p q)
-  | some ``Or, 2 => two args[0]! args[1]! ``Formula.or ``Formula.or_iff fun p q => pure (mkOr p q)
-  | some ``Iff, 2 => two args[0]! args[1]! ``Formula.iff ``Formula.iff_iff fun p q => pure (mkIff p q)
+  | some ``And, 2 =>
+    two args[0]! args[1]! ``Formula.and ``Formula.and_iff fun p q => pure (mkAnd p q)
+  | some ``Or, 2 =>
+    two args[0]! args[1]! ``Formula.or ``Formula.or_iff fun p q => pure (mkOr p q)
+  | some ``Iff, 2 =>
+    two args[0]! args[1]! ``Formula.iff ``Formula.iff_iff fun p q => pure (mkIff p q)
   | some ``Not, 1 =>
     let a ← prop vars ρq ρr args[0]!
     return ⟨mkApp (mkConst ``Formula.not) a.φ, mkNot a.real,
@@ -225,7 +254,7 @@ partial def prop (vars : Array Var) (ρq ρr e : Expr) : TacticM Read := do
       ← mkAppOptM ``Formula.false_iff' #[rat, none, none, ρq],
       ← mkAppOptM ``Formula.false_iff' #[real, none, none, ρr]⟩
   | some name, k =>
-    unless k ≥ 3 && args[0]!.consumeMData.isConstOf ``Rat do decline e
+    unless k ≥ 3 && (← isRat args[0]!) do decline e
     if name == ``Eq && k == 3 then cmp ``Formula.eq_iff ``Rel.eq args[1]! args[2]!
     else if name == ``Ne && k == 3 then
       cmp ``Formula.ne_iff ``Rel.eq args[1]! args[2]! (neg := true)
@@ -238,42 +267,72 @@ partial def prop (vars : Array Var) (ρq ρr e : Expr) : TacticM Read := do
     else decline e
   | none, _ => decline e
 
-/-- The goal is over `ℚ`: it quantifies over `ℚ` or compares rationals. -/
-def overRat (e : Expr) : Bool :=
-  (e.find? fun t => match t with
-    | .forallE _ ty _ _ | .lam _ ty _ _ => ty.isConstOf ``Rat
-    | .app .. =>
-      let k := if t.isAppOfArity ``Eq 3 || t.isAppOfArity ``Ne 3 then true
-        else t.isAppOfArity ``LT.lt 4 || t.isAppOfArity ``LE.le 4 ||
-          t.isAppOfArity ``GT.gt 4 || t.isAppOfArity ``GE.ge 4
-      k && (t.getArg! 0).isConstOf ``Rat
-    | _ => false).isSome
+/-- The comparison heads, with their arities. -/
+def comparison (e : Expr) : Bool :=
+  e.isAppOfArity ``Eq 3 || e.isAppOfArity ``Ne 3 || e.isAppOfArity ``LT.lt 4 ||
+    e.isAppOfArity ``LE.le 4 || e.isAppOfArity ``GT.gt 4 || e.isAppOfArity ``GE.ge 4
+
+/-- The binder types and compared types of `e`, each distinct subterm visited once. -/
+partial def types (e : Expr) : StateM (Std.HashSet Expr × Array Expr) Unit := do
+  if (← get).1.contains e then return
+  modify fun (seen, tys) => (seen.insert e, tys)
+  let push (t : Expr) : StateM (Std.HashSet Expr × Array Expr) Unit :=
+    modify fun (seen, tys) => (seen, tys.push t)
+  match e with
+  | .forallE _ ty b _ | .lam _ ty b _ => push ty; types ty; types b
+  | .letE _ ty v b _ => push ty; types v; types b
+  | .app f a =>
+    if comparison e then push (e.getArg! 0)
+    types f; types a
+  | .mdata _ b | .proj _ _ b => types b
+  | _ => pure ()
+
+/-- The goal is over `ℚ`: it binds a variable of type `ℚ` or compares rationals. -/
+def overRat (e : Expr) : MetaM Bool := do
+  let ((), _, tys) := (types e).run ({}, #[])
+  tys.anyM isRat
 
 /-- Replace a goal over `ℚ` by the same linear sentence over `ℝ`, after reverting every rational
-variable of the local context and the hypotheses that mention them. Returns `false`, changing nothing, for a goal
-that is not over `ℚ`; declines a goal over `ℚ` outside the linear fragment. -/
-def transfer? : TacticM Bool := withMainContext do
+variable of the local context and the hypotheses that mention them. Returns the reverted
+variables and hypotheses, or `none`, changing nothing, for a goal that is not over `ℚ`; declines
+a goal over `ℚ` outside the linear fragment. -/
+def transfer? : TacticM (Option (Array FVarId)) := withMainContext do
   let g ← getMainGoal
   let target ← instantiateMVars (← g.getType)
-  unless overRat target do return false
+  unless ← overRat target do return none
   let mut vars := #[]
   for d in ← getLCtx do
-    if !d.isImplementationDetail && (← instantiateMVars d.type).isConstOf ``Rat then
+    if !d.isImplementationDetail && (← isRat d.type) then
       vars := vars.push d.fvarId
-  let (_, g) ← g.revert vars (preserveOrder := true)
+  let (reverted, g) ← g.revert vars (preserveOrder := true)
   g.withContext do
     let target ← instantiateMVars (← g.getType)
     let nilQ := mkApp (mkConst ``List.nil [0]) (mkConst ``Rat)
     let nilR := mkApp (mkConst ``List.nil [0]) (mkConst ``Real)
     let r ← prop #[] nilQ nilR target
     let goal ← mkFreshExprSyntheticOpaqueMVar r.real (← g.getTag)
-    let transfer ← mkAppOptM ``Formula.transfer_nil #[mkConst ``Real, none, none, none, r.φ]
-    let proof ← mkAppM ``Iff.mpr #[r.q, ← mkAppM ``Iff.mpr #[transfer,
-      ← mkAppM ``Iff.mp #[r.r, goal]]]
-    unless ← isDefEq (← inferType proof) target do
-      throwError "rcf: the reading of the goal over ℚ does not match it"
+    let proof ← try
+        let transfer ← mkAppOptM ``Formula.transfer_nil #[mkConst ``Real, none, none, none, r.φ]
+        let proof ← mkAppM ``Iff.mpr #[r.q, ← mkAppM ``Iff.mpr #[transfer,
+          ← mkAppM ``Iff.mp #[r.r, goal]]]
+        unless ← isDefEq (← inferType proof) target do decline target
+        pure proof
+      catch ex =>
+        if ex.isInterrupt || ex.isRuntime then throw ex
+        decline target
     g.assign proof
     replaceMainGoal [goal.mvarId!]
-  return true
+  return some reverted
+
+/-- The hints after a transfer: a hint that is a reverted hypothesis is an antecedent of the goal
+and is dropped; any other hint declines. -/
+def dropHints (hints : Option (Array Expr)) (reverted : Array FVarId) :
+    MetaM (Option (Array Expr)) := do
+  let some hs := hints | return none
+  for h in hs do
+    unless h.isFVar && reverted.contains h.fvarId! do
+      throwError "rcf: hints are not used on goals over ℚ; hypotheses about rational variables \
+        are already part of the goal"
+  return none
 
 end Hex.RealTactic.Rational

@@ -68,13 +68,59 @@ example (x : ℚ) (h : x * x = 2) : x + 1 > x := by rcf
 #guard_msgs in
 example (x y : ℚ) (h : y * y = 2) : x + 1 > x := by rcf
 
+/-! Hints: a hint that is a reverted hypothesis is already an antecedent of the goal. -/
+
+example (x : ℚ) (h : 0 < x) : 0 < x + 1 := by rcf [h]
+
+example (x : ℚ) (h : 0 < x) : 0 < x + 1 := by rcf (method := .virtualSubst) [h]
+
+/--
+error: rcf: hints are not used on goals over ℚ; hypotheses about rational variables are already part of the goal
+-/
+#guard_msgs in
+example (y : ℝ) (hy : 0 < y) (x : ℚ) : x < x + 1 := by rcf [hy]
+
+/-! Recognition: vacuous binders, an alias of `ℚ`, `let`, and closed rational terms. -/
+
+example : ∀ _ : ℚ, True := by rcf
+
+example : ∀ x _ : ℚ, x = x := by rcf
+
+/-- An alias of `ℚ`. -/
+abbrev Q := ℚ
+
+example : ∃ x : Q, x + 1 = 2 := by rcf
+
+example : let a : ℚ := 3; ∃ x : ℚ, x = a + 1 := by rcf
+
+example : let a : ℚ := 3; ∃ x : ℚ, x = a + 1 := by intro a; rcf
+
+example : ∃ x : ℚ, x = ((3 : ℕ) : ℚ) + ((-3 : ℤ) : ℚ) + ((7 / 2 : ℕ) : ℚ) := by rcf
+
+/-- error: rcf: over ℚ only linear sentences are supported (found max 1 2) -/
+#guard_msgs in
+example : ∃ x : ℚ, x = max 1 2 := by rcf
+
+/-- error: rcf: over ℚ only linear sentences are supported (found ↑n) -/
+#guard_msgs in
+example (n : ℕ) : ∃ x : ℚ, x = (n : ℚ) := by rcf
+
+/-! The transfer acts on the main goal only. -/
+
+example : (∃ x : ℚ, x = 1) ∧ (1 : ℕ) = 1 := by
+  constructor
+  · rcf
+  · rfl
+
 /-! A pinned method runs on the sentence over `ℝ`. -/
 
 example : ∀ x : ℚ, ∃ y : ℚ, x < y := by rcf (method := .cad)
 
-/-! Goals over `ℝ` are unchanged. -/
+/-! Goals over `ℝ` are unchanged, also with a cast of a rational variable. -/
 
 example : ∃ x : ℝ, x ^ 2 = 2 := by rcf
+
+example (q : ℚ) : ((q : ℝ) + 1) - 1 = (q : ℝ) := by rcf
 
 /-- info: 'Hex.RealTactic.RationalTests.sum5' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
