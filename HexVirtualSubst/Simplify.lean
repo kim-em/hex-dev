@@ -804,7 +804,10 @@ theorem collect_eq_collectImpl (conj : Bool) (cs : List Formula) :
 
 `Lits` is not rebalanced, and `byPosition` is an insertion sort, so on long chains the
 kernel instead sorts the literals by polynomial, merges each run of equal polynomials in
-order, and sorts the merged entries back by position (`combineSort_eq`). -/
+order, and sorts the merged entries back by position (`combineSort_eq`). It deduplicates
+the other children the same way: sorted by formula and then position, the first of each
+run of equal formulas kept, and the kept children sorted back by position
+(`othersSort_eq`). -/
 
 /-- Literal-table entries compared by polynomial and then by position. -/
 def entryCmp : Entry → Entry → Ordering :=
@@ -837,15 +840,44 @@ def runs (conj : Bool) : List Entry → List Entry
   | [] => []
   | e :: es => runsFrom conj e es
 
+/-- The non-atom children of a chain with their positions, counted from `i`. -/
+def tagOthers : Nat → List Formula → List (Nat × Formula)
+  | _, [] => []
+  | i, .atom _ _ :: cs => tagOthers (i + 1) cs
+  | i, φ :: cs => (i, φ) :: tagOthers (i + 1) cs
+
+/-- Tagged children compared by formula and then by position. -/
+def tagCmp : Nat × Formula → Nat × Formula → Ordering :=
+  compareLex (fun a b => Formula.cmp a.2 b.2) (fun a b => compare a.1 b.1)
+
+/-- Keep the first entry of each run of equal formulas, starting from the run of `e`. -/
+def firstsFrom (e : Nat × Formula) : List (Nat × Formula) → List (Nat × Formula)
+  | [] => [e]
+  | f :: fs => if Formula.cmp e.2 f.2 = .eq then firstsFrom e fs else e :: firstsFrom f fs
+
+/-- The first entry of each run of equal formulas. -/
+def firsts : List (Nat × Formula) → List (Nat × Formula)
+  | [] => []
+  | e :: es => firstsFrom e es
+
+/-- `(othersOf cs []).reverse` by sorting (`othersSort_eq`): the other children sorted by
+formula and then position, the first of each run of equal formulas kept, and the kept
+children sorted back by position: `O(k log k)` calls of `Formula.cmp` for `k` non-atom
+children, each linear in the size of the smaller formula, counting the bit lengths of its
+exponents and coefficients. -/
+def othersSort (cs : List Formula) : List Formula :=
+  (Hex.List.sort (firsts (Hex.List.sort (tagOthers 0 cs) fun a b => (tagCmp a b).isLE))
+    fun a b => decide (a.1 ≤ b.1)).map (·.2)
+
 /-- `combineLits` by sorting (`combineSort_eq`): the atom entries sorted by polynomial and
 then position, each run of equal polynomials merged into its first entry, and the merged
-entries sorted back by position. The atom passes make `O(m log m)` comparisons for `m`
-atoms. The other children are deduplicated by `othersOf` as in `collect`, with up to
-`k (k - 1) / 2` formula equality tests for `k` distinct non-atom children. -/
+entries sorted back by position. The other children are deduplicated the same way
+(`othersSort`). The passes make `O(m log m)` polynomial comparisons for `m` atoms and
+`O(k log k)` formula comparisons for `k` other children. -/
 def combineSort (conj : Bool) (cs : List Formula) : Formula :=
   let es := runs conj (Hex.List.sort (atomsOf 0 cs) fun a b => (entryCmp a b).isLE)
   join conj ((Hex.List.sort es fun a b => decide (a.1 ≤ b.1)).map (fun e => e.2.2.atom e.2.1) ++
-    (othersOf cs []).reverse)
+    othersSort cs)
 
 /-- Combine the simplified children of one chain. This is the kernel-reduced form:
 `combineLits` on chains of at most 32 children and `combineSort` on longer ones
@@ -1050,9 +1082,285 @@ theorem foldl_eq_runs (conj : Bool) : ∀ s : List Entry,
 
 end CombineSort
 
+namespace OthersSort
+
+/-- `othersOf` on position-tagged children. -/
+def othersTag : List (Nat × Formula) → List (Nat × Formula) → List (Nat × Formula)
+  | [], acc => acc
+  | x :: xs, acc => othersTag xs (if acc.any (·.2 == x.2) then acc else x :: acc)
+
+theorem map_othersTag : ∀ (cs : List Formula) (i : Nat) (acc : List (Nat × Formula)),
+    (othersTag (tagOthers i cs) acc).map Prod.snd = othersOf cs (acc.map Prod.snd)
+  | [], _, _ => rfl
+  | .atom _ _ :: cs, i, acc => by
+    simp only [tagOthers, othersOf]; exact map_othersTag cs (i + 1) acc
+  | .tt :: cs, i, acc | .ff :: cs, i, acc | .not _ :: cs, i, acc | .and _ _ :: cs, i, acc
+  | .or _ _ :: cs, i, acc | .iff _ _ :: cs, i, acc => by
+    simp only [tagOthers, othersOf, othersTag, List.any_map, Function.comp_def]
+    rw [map_othersTag cs (i + 1)]
+    split <;> rfl
+
+theorem le_of_mem_tagOthers : ∀ (i : Nat) (cs : List Formula) (e : Nat × Formula),
+    e ∈ tagOthers i cs → i ≤ e.1
+  | _, [], _, h => nomatch h
+  | i, .atom _ _ :: cs, e, h => by
+    have := le_of_mem_tagOthers (i + 1) cs e h; omega
+  | i, .tt :: cs, e, h | i, .ff :: cs, e, h | i, .not _ :: cs, e, h | i, .and _ _ :: cs, e, h
+  | i, .or _ _ :: cs, e, h | i, .iff _ _ :: cs, e, h => by
+    rcases List.mem_cons.mp h with rfl | h
+    · exact Nat.le_refl _
+    · have := le_of_mem_tagOthers (i + 1) cs e h; omega
+
+theorem pairwise_tagOthers : ∀ (i : Nat) (cs : List Formula),
+    (tagOthers i cs).Pairwise (fun a b => a.1 < b.1)
+  | _, [] => .nil
+  | i, .atom _ _ :: cs => pairwise_tagOthers (i + 1) cs
+  | i, .tt :: cs | i, .ff :: cs | i, .not _ :: cs | i, .and _ _ :: cs | i, .or _ _ :: cs
+  | i, .iff _ _ :: cs =>
+    List.pairwise_cons.mpr
+      ⟨fun e he => le_of_mem_tagOthers (i + 1) cs e he, pairwise_tagOthers (i + 1) cs⟩
+
+/-- An entry of `T` of least position among those with its formula. -/
+def IsFirst (T : List (Nat × Formula)) (x : Nat × Formula) : Prop :=
+  x ∈ T ∧ ∀ y ∈ T, y.2 = x.2 → x.1 ≤ y.1
+
+theorem othersTag_spec : ∀ (T acc : List (Nat × Formula)), T.Pairwise (fun a b => a.1 < b.1) →
+    (∀ a ∈ acc, ∀ t ∈ T, a.1 < t.1) → acc.reverse.Pairwise (fun a b => a.1 < b.1) →
+    (othersTag T acc).reverse.Pairwise (fun a b => a.1 < b.1) ∧
+      ∀ x, x ∈ othersTag T acc ↔
+        x ∈ acc ∨ (IsFirst T x ∧ ∀ a ∈ acc, a.2 ≠ x.2)
+  | [], acc, _, _, hacc => ⟨hacc, fun x => by simp [othersTag, IsFirst]⟩
+  | x :: xs, acc, hT, hlt, hacc => by
+    obtain ⟨hx, hxs⟩ := List.pairwise_cons.mp hT
+    simp only [othersTag]
+    split
+    · rename_i hany
+      obtain ⟨a, ha, hax⟩ := List.any_eq_true.mp hany
+      have hax : a.2 = x.2 := beq_iff_eq.mp hax
+      obtain ⟨h₁, h₂⟩ := othersTag_spec xs acc hxs (fun a ha t ht => hlt a ha t (.tail _ ht)) hacc
+      refine ⟨h₁, fun z => ?_⟩
+      rw [h₂]
+      constructor
+      · rintro (h | ⟨⟨hz, hzf⟩, hzacc⟩)
+        · exact .inl h
+        · refine .inr ⟨⟨.tail _ hz, fun y hy hyz => ?_⟩, hzacc⟩
+          rcases List.mem_cons.mp hy with rfl | hy
+          · exact absurd (hax.trans hyz) (hzacc a ha)
+          · exact hzf y hy hyz
+      · rintro (h | ⟨⟨hz, hzf⟩, hzacc⟩)
+        · exact .inl h
+        · rcases List.mem_cons.mp hz with rfl | hz
+          · exact absurd hax (hzacc a ha)
+          · exact .inr ⟨⟨hz, fun y hy => hzf y (.tail _ hy)⟩, hzacc⟩
+    · rename_i hany
+      have hnot : ∀ a ∈ acc, a.2 ≠ x.2 := fun a ha e =>
+        hany (List.any_eq_true.mpr ⟨a, ha, beq_iff_eq.mpr e⟩)
+      obtain ⟨h₁, h₂⟩ := othersTag_spec xs (x :: acc) hxs
+        (fun a ha t ht => by
+          rcases List.mem_cons.mp ha with rfl | ha
+          · exact hx t ht
+          · exact hlt a ha t (.tail _ ht))
+        (by
+          rw [List.reverse_cons, List.pairwise_append]
+          refine ⟨hacc, List.pairwise_singleton _ _, fun a ha b hb => ?_⟩
+          rw [List.mem_singleton.mp hb]
+          exact hlt a (List.mem_reverse.mp ha) x (.head _))
+      refine ⟨h₁, fun z => ?_⟩
+      rw [h₂]
+      constructor
+      · rintro (h | ⟨⟨hz, hzf⟩, hzacc⟩)
+        · rcases List.mem_cons.mp h with rfl | h
+          · refine .inr ⟨⟨.head _, fun y hy _ => ?_⟩, hnot⟩
+            rcases List.mem_cons.mp hy with rfl | hy
+            · exact Nat.le_refl _
+            · exact Nat.le_of_lt (hx y hy)
+          · exact .inl h
+        · refine .inr ⟨⟨.tail _ hz, fun y hy hyz => ?_⟩,
+            fun a ha => hzacc a (.tail _ ha)⟩
+          rcases List.mem_cons.mp hy with rfl | hy
+          · exact absurd hyz (hzacc _ (.head _))
+          · exact hzf y hy hyz
+      · rintro (h | ⟨⟨hz, hzf⟩, hzacc⟩)
+        · exact .inl (.tail _ h)
+        · rcases List.mem_cons.mp hz with rfl | hz
+          · exact .inl (.head _)
+          · refine .inr ⟨⟨hz, fun y hy => hzf y (.tail _ hy)⟩, fun a ha => ?_⟩
+            have hxz := hx z hz
+            rcases List.mem_cons.mp ha with rfl | ha
+            · intro e
+              have := hzf a (.head _) e
+              omega
+            · exact hzacc a ha
+
+instance : Std.TransCmp tagCmp :=
+  letI : Std.TransCmp (fun a b : Nat × Formula => Formula.cmp a.2 b.2) :=
+    { eq_swap := fun {a b} => Std.OrientedCmp.eq_swap (cmp := Formula.cmp) (a := a.2)
+        (b := b.2)
+      isLE_trans := fun {a b c} => Std.TransCmp.isLE_trans (cmp := Formula.cmp)
+        (a := a.2) (b := b.2) (c := c.2) }
+  letI : Std.TransCmp (fun a b : Nat × Formula => compare a.1 b.1) :=
+    { eq_swap := fun {a b} => Std.OrientedCmp.eq_swap (cmp := (compare : Nat → Nat → Ordering))
+        (a := a.1) (b := b.1)
+      isLE_trans := fun {a b c} => Std.TransCmp.isLE_trans
+        (cmp := (compare : Nat → Nat → Ordering)) (a := a.1) (b := b.1) (c := c.1) }
+  inferInstanceAs (Std.TransCmp (compareLex _ _))
+
+theorem cmp_isLE {a b : Nat × Formula} (h : (tagCmp a b).isLE) : (Formula.cmp a.2 b.2).isLE :=
+  (Ordering.isLE_then_iff_and.mp h).1
+
+theorem fst_le {a b : Nat × Formula} (h : (tagCmp a b).isLE) (e : a.2 = b.2) : a.1 ≤ b.1 := by
+  have h' : (compare a.1 b.1).isLE := by
+    simp only [tagCmp, compareLex, e, Std.ReflCmp.compare_self (cmp := Formula.cmp)] at h
+    exact h
+  exact Nat.isLE_compare.mp h'
+
+theorem firstsFrom_spec : ∀ (fs : List (Nat × Formula)) (e : Nat × Formula),
+    (e :: fs).Pairwise (fun a b => (tagCmp a b).isLE) →
+    (∀ a ∈ e :: fs, ∀ b ∈ e :: fs, a.1 = b.1 → a = b) →
+    ∀ x, x ∈ firstsFrom e fs ↔ IsFirst (e :: fs) x
+  | [], e, _, _, x => by
+    simp only [firstsFrom]
+    constructor
+    · intro h
+      rw [List.mem_singleton.mp h]
+      exact ⟨.head _, fun y hy _ => by rw [List.mem_singleton.mp hy]; exact Nat.le_refl _⟩
+    · rintro ⟨h, _⟩; exact h
+  | f :: fs, e, hp, uniq, x => by
+    obtain ⟨he, hp'⟩ := List.pairwise_cons.mp hp
+    obtain ⟨hf, _⟩ := List.pairwise_cons.mp hp'
+    have hef := he f (.head _)
+    rw [firstsFrom]
+    split
+    · rename_i hc
+      have e2 : e.2 = f.2 := Std.LawfulEqCmp.eq_of_compare hc
+      have hle : e.1 ≤ f.1 := fst_le hef e2
+      have ih := firstsFrom_spec fs e
+        (List.pairwise_cons.mpr ⟨fun a ha => he a (.tail _ ha), (List.pairwise_cons.mp hp').2⟩)
+        (fun a ha b hb => uniq a (List.mem_cons.mpr ((List.mem_cons.mp ha).imp id (.tail _)))
+          b (List.mem_cons.mpr ((List.mem_cons.mp hb).imp id (.tail _)))) x
+      rw [ih]
+      constructor
+      · rintro ⟨hx, hxf⟩
+        refine ⟨List.mem_cons.mpr ((List.mem_cons.mp hx).imp id (.tail _)), fun y hy hyx => ?_⟩
+        rcases List.mem_cons.mp hy with rfl | hy
+        · exact hxf y (.head _) hyx
+        rcases List.mem_cons.mp hy with rfl | hy
+        · have := hxf e (.head _) (e2.trans hyx); omega
+        · exact hxf y (.tail _ hy) hyx
+      · rintro ⟨hx, hxf⟩
+        refine ⟨?_, fun y hy => hxf y (List.mem_cons.mpr ((List.mem_cons.mp hy).imp id (.tail _)))⟩
+        rcases List.mem_cons.mp hx with rfl | hx
+        · exact .head _
+        rcases List.mem_cons.mp hx with rfl | hx
+        · have := hxf e (.head _) e2
+          have : e = x := uniq e (.head _) x (.tail _ (.head _)) (by omega)
+          exact this ▸ .head _
+        · exact .tail _ hx
+    · rename_i hc
+      have ih := firstsFrom_spec fs f hp'
+        (fun a ha b hb => uniq a (.tail _ ha) b (.tail _ hb)) x
+      rw [List.mem_cons, ih]
+      constructor
+      · rintro (rfl | ⟨hx, hxf⟩)
+        · refine ⟨.head _, fun y hy hyx => ?_⟩
+          rcases List.mem_cons.mp hy with rfl | hy
+          · exact Nat.le_refl _
+          · exact fst_le (he y hy) hyx.symm
+        · refine ⟨.tail _ hx, fun y hy hyx => ?_⟩
+          rcases List.mem_cons.mp hy with rfl | hy
+          · -- `y = e` has the formula of `x`, so of `f`, against `hc`
+            exfalso
+            apply hc
+            have h₁ : (Formula.cmp y.2 f.2).isLE := cmp_isLE hef
+            have h₂ : (Formula.cmp f.2 x.2).isLE := by
+              rcases List.mem_cons.mp hx with rfl | hx
+              · rw [Std.ReflCmp.compare_self (cmp := Formula.cmp)]; rfl
+              · exact cmp_isLE (hf x hx)
+            rw [hyx] at h₁
+            rw [Std.OrientedCmp.eq_swap (cmp := Formula.cmp) (a := f.2)] at h₂
+            rw [hyx]
+            revert h₁ h₂
+            cases Formula.cmp x.2 f.2 <;> decide
+          · exact hxf y hy hyx
+      · rintro ⟨hx, hxf⟩
+        rcases List.mem_cons.mp hx with rfl | hx
+        · exact .inl rfl
+        · exact .inr ⟨hx, fun y hy => hxf y (.tail _ hy)⟩
+
+theorem sublist_firstsFrom : ∀ (fs : List (Nat × Formula)) (e : Nat × Formula),
+    (firstsFrom e fs).Sublist (e :: fs)
+  | [], _ => List.Sublist.refl _
+  | f :: fs, e => by
+    rw [firstsFrom]
+    split
+    · exact (sublist_firstsFrom fs e).trans ((List.sublist_cons_self f fs).cons_cons e)
+    · exact (sublist_firstsFrom fs f).cons_cons e
+
+theorem sublist_firsts : ∀ s : List (Nat × Formula), (firsts s).Sublist s
+  | [] => List.Sublist.refl _
+  | e :: es => sublist_firstsFrom es e
+
+end OthersSort
+
+open OthersSort in
+theorem othersSort_eq (cs : List Formula) : othersSort cs = (othersOf cs []).reverse := by
+  have pT := pairwise_tagOthers 0 cs
+  have uniqT : ∀ a ∈ tagOthers 0 cs, ∀ b ∈ tagOthers 0 cs, a.1 = b.1 → a = b :=
+    fun a ha b hb e => CombineSort.eq_of_pairwise_lt (f := Prod.fst) pT ha hb e
+  obtain ⟨r₁, r₂⟩ := othersTag_spec (tagOthers 0 cs) [] pT (by simp) .nil
+  have hR : (othersOf cs []).reverse = ((othersTag (tagOthers 0 cs) []).reverse).map Prod.snd := by
+    rw [List.map_reverse, map_othersTag cs 0 []]; rfl
+  rw [hR, othersSort]
+  simp only [Hex.List.sort_eq]
+  congr 1
+  have trans₁ : ∀ a b c : Nat × Formula, (tagCmp a b).isLE → (tagCmp b c).isLE →
+      (tagCmp a c).isLE := fun _ _ _ => Std.TransCmp.isLE_trans
+  have total₁ : ∀ a b : Nat × Formula, ((tagCmp a b).isLE || (tagCmp b a).isLE) := by
+    intro a b
+    rw [Std.OrientedCmp.eq_swap (cmp := tagCmp) (a := b)]
+    cases tagCmp a b <;> rfl
+  have ps := List.mergeSort_perm (tagOthers 0 cs) (fun a b => (tagCmp a b).isLE)
+  have ss := List.pairwise_mergeSort trans₁ total₁ (tagOthers 0 cs)
+  revert ps ss
+  generalize (tagOthers 0 cs).mergeSort (fun a b => (tagCmp a b).isLE) = s
+  intro ps ss
+  have uniqs : ∀ a ∈ s, ∀ b ∈ s, a.1 = b.1 → a = b := fun a ha b hb e =>
+    uniqT a (ps.mem_iff.mp ha) b (ps.mem_iff.mp hb) e
+  -- the kept entries are the first occurrences
+  have memF : ∀ x, x ∈ firsts s ↔ IsFirst (tagOthers 0 cs) x := by
+    intro x
+    have hfirst : IsFirst s x ↔ IsFirst (tagOthers 0 cs) x := by
+      exact ⟨fun ⟨h₁, h₂⟩ => ⟨ps.mem_iff.mp h₁, fun y hy => h₂ y (ps.mem_iff.mpr hy)⟩,
+        fun ⟨h₁, h₂⟩ => ⟨ps.mem_iff.mpr h₁, fun y hy => h₂ y (ps.mem_iff.mp hy)⟩⟩
+    rw [← hfirst]
+    cases s with
+    | nil => simp [firsts, IsFirst]
+    | cons e es => exact firstsFrom_spec es e ss uniqs x
+  have nT : (tagOthers 0 cs).Nodup := pT.imp fun h e => by subst e; exact Nat.lt_irrefl _ h
+  have nF : (firsts s).Nodup := (sublist_firsts s).nodup (ps.nodup_iff.mpr nT)
+  have memT : ∀ x ∈ firsts s, x ∈ tagOthers 0 cs := fun x hx => ((memF x).mp hx).1
+  have pt := List.mergeSort_perm (firsts s) (fun a b => decide (a.1 ≤ b.1))
+  have st := (List.pairwise_mergeSort
+    (fun a b c h₁ h₂ => by simp only [decide_eq_true_eq] at *; omega)
+    (fun a b => by simp only [Bool.or_eq_true, decide_eq_true_eq]; omega) (firsts s)).and
+    (pt.nodup_iff.mpr nF)
+  apply ListPoly.eq_of_pairwise (r := fun a b : Nat × Formula => a.1 < b.1)
+    (fun a b h h' => Nat.lt_asymm h h') _ r₁
+  · intro x
+    rw [pt.mem_iff, memF, List.mem_reverse, r₂]
+    simp
+  · refine st.imp_of_mem fun {a b} ha hb h => ?_
+    obtain ⟨h₁, h₂⟩ := h
+    simp only [decide_eq_true_eq] at h₁
+    have : a.1 ≠ b.1 := fun e =>
+      h₂ (uniqT a (memT a (pt.mem_iff.mp ha)) b (memT b (pt.mem_iff.mp hb)) e)
+    omega
+
+
 open CombineSort in
 theorem combineSort_eq (conj : Bool) (cs : List Formula) :
     combineSort conj cs = combineLits conj cs := by
+  unfold combineSort; rw [othersSort_eq]
   have trans₁ : ∀ a b c : Entry, (entryCmp a b).isLE → (entryCmp b c).isLE →
       (entryCmp a c).isLE := fun _ _ _ => Std.TransCmp.isLE_trans
   have total₁ : ∀ a b : Entry, ((entryCmp a b).isLE || (entryCmp b a).isLE) := by
@@ -1064,7 +1372,7 @@ theorem combineSort_eq (conj : Bool) (cs : List Formula) :
   have ps := List.mergeSort_perm (atomsOf 0 cs) (fun a b => (entryCmp a b).isLE)
   have ss := List.pairwise_mergeSort trans₁ total₁ (atomsOf 0 cs)
   obtain ⟨h₁, h₂⟩ := collect_eq conj cs 0 .leaf [] (by simp [Lits.toList])
-  unfold combineSort combineLits
+  unfold combineLits
   rcases hc : collect conj 0 cs .leaf [] with ⟨t, o⟩
   rw [hc] at h₁ h₂
   simp only [Lits.toList] at h₁ h₂ ⊢
