@@ -158,6 +158,42 @@ Hex or bench target imports the helpers. To rebuild the corpus, run
 compfiles at the revisions above, plus the `zulip` and `constants` rows of the
 current corpus.
 
+## Release metric
+
+The release metric reads the same corpus through two more scripts.
+
+- `tag_corpus.py corpus.jsonl` adds, to every goal:
+  - `key`, a name-independent hash used to find duplicates;
+  - `family`: `qe`, `positivity`, `eq` or `nra`;
+  - `tier`: `realistic`, `large` or `perf`, from its size;
+  - `heldout`.
+
+  Held-out membership is drawn from the key once, when a goal first enters the
+  corpus, and is kept after that. A later edit of a goal (a capture fix, say)
+  therefore never moves it between the metric set and the held-out set. Every
+  other field follows the current statement.
+- `report.py corpus.jsonl results.jsonl --reference ref.jsonl` reports, per arm
+  and family, the proved count, times and decline classes, over the metric
+  goals and separately over the held-out goals. It also reports the value
+  added over Mathlib's `nlinarith` and `positivity`, and the goals that ran
+  out of budget. Three bug classes come first, and any count above zero blocks
+  a release:
+  - kernel-rejected;
+  - proved a goal expected false;
+  - refuted a true goal.
+
+A goal with an expected outcome (`expect`, with the reason in `expect_why`) is
+kept out of the counts and listed row by row, in one of three classes:
+
+- false as captured: a corpus artefact, such as a hypothesis dropped or a link
+  between terms lost at capture;
+- false as stated;
+- an expected decline outside the fragment.
+
+`run_corpus.py --heartbeats default --tier realistic` gives the metric run.
+Its docstring describes the shared result cache. Use `--no-cache` for a timing
+comparison, which needs adjacent paired rounds.
+
 ## Results
 
 Medians are over each tactic's proved goals. "rcf ÷ nlinarith" is the median
