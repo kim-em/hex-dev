@@ -88,7 +88,7 @@ def lower {N : Nat} (n : Nat) (p : Poly N) : Poly n :=
 /-- Lift a problem from the empty prefix, running `tick` before each cell.
 The space `ℝ⁰` is the single point `#[]`, at which the matrix is evaluated
 directly. -/
-def runLiftM {m : Type → Type} [Monad m] (tick : m Unit) {N : Nat} (P : Problem N) :
+def runLiftM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) {N : Nat} (P : Problem N) :
     ExceptT String m (Array Tree × Bool × Stats) := do
   if N = 0 then return (#[], holdsAt #[] P.matrix, {}) else
   match ← (liftStack tick P (N + 1) #[] #[]).run.run {} with

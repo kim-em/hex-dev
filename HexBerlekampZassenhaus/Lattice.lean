@@ -1177,21 +1177,46 @@ theorem bhksProjectedRows_eq_trace
 
 section Ticked
 
-variable {M : Type → Type} [Monad M]
+variable {M : Type → Type} [Monad M] [MonadCharge M]
+
+/-- `MonadCharge.charge` in `Id` is the trivial charge. -/
+theorem charge_id_eq : (MonadCharge.charge : Nat → Id PUnit) = fun _ => pure PUnit.unit :=
+  funext charge_id
 
 /-- `bhksLatticeBasis f p a liftedFactors`, running `tick` before each cut threshold
 and before and after the logarithmic-derivative quotient of each lifted factor. The
-rows reuse the cut thresholds (`cldCoeffs_eq_cutThresholds`). -/
+rows reuse the cut thresholds (`cldCoeffs_eq_cutThresholds`).
+
+The charges are estimates of limb products, with `F` the largest `Int.weigh` of a
+coefficient of `f`, `W = a · (log₂ p + 1) / 64 + 1` an estimate of the limbs of `p ^ a`
+and `B = (n + log₂ n) / 64 + F + 2` of a coefficient bound. Each threshold is charged
+`n · F² + 2 · F² · (log₂ F + 1) + 64 · B² / (log₂ p + 1)`: the coefficient norm of `f`,
+its Newton square root and the search for the least power of `p` above the bound. For
+a lifted factor `g` of degree `d` whose coefficients have at most `G` limbs, with `b` the
+largest `log₂` of a coefficient, the integer long division by `g` makes quotient coefficients of up to
+`Q = W + n · (b + 1) / 64 + 1` limbs, and the row is charged
+`n · d · Q · G + n · Q · W + n · (d · F + 5 · W) · W`: the long division, the reductions
+modulo `p ^ a`, the product `f · g'` and the `n` cut coefficients. -/
 @[expose]
 def bhksLatticeBasisM (tick : M Unit) (f : ZPoly) (p a : Nat) (liftedFactors : Array ZPoly) :
     M BhksLatticeBasis := do
   let r := liftedFactors.size
   let n := f.natDegree
+  let F := f.toArray.foldl (fun w c => max w (Int.weigh c)) 1
+  let lp := p.log2 + 1
+  let W := a * lp / 64 + 1
+  let B := (n + n.log2) / 64 + F + 2
   let thresholds ← (List.range n).mapM fun j => do
+    MonadCharge.charge (n * F * F + 2 * F * F * (F.log2 + 1) + 64 * B * B / lp)
     tick
     pure (bhksCoeffCutThreshold p f j)
   let thresholds := thresholds.toArray
   let cldRows ← liftedFactors.mapM fun g => do
+    let d := g.natDegree
+    let gb := g.toArray.foldl (fun w c => max w c.natAbs.log2) 0
+    let G := gb / 64 + 1
+    let Q := W + n * (gb + 1) / 64 + 1
+    MonadCharge.charge (n * d * Q * G + n * Q * W + n * (d * F + 5 * W) * W)
     tick
     let quotient := cldQuotientMod f g p a
     tick
@@ -1229,7 +1254,7 @@ theorem bhksLatticeBasisM_id (f : ZPoly) (p a : Nat) (liftedFactors : Array ZPol
     intro g
     rw [← cldCoeffs_eq_cutThresholds]
     simp [bhksCutThresholds]
-  simp [bhksLatticeBasisM, bhksLatticeBasis, hT, hrow]
+  simp [bhksLatticeBasisM, bhksLatticeBasis, charge_id, hT, hrow]
 
 /-- `bhksCutPrefixCount L reduced`, with the leading Gram determinants through
 `GramSchmidt.Int.gramDetVecM`, which runs `tick` before each Gram row and each
@@ -1238,7 +1263,7 @@ Schur entry. -/
 def bhksCutPrefixCountM (tick : M Unit) (L : BhksLatticeBasis)
     (reduced : Matrix Int (L.factorCount + L.coeffWidth)
         (L.factorCount + L.coeffWidth)) : M Nat := do
-  let dets ← GramSchmidt.Int.gramDetVecM tick reduced
+  let dets ← GramSchmidt.Int.gramDetVecM tick MonadCharge.charge reduced
   pure <| (List.finRange (L.factorCount + L.coeffWidth)).foldl
     (fun acc i =>
       if bhksWithinGramSchmidtCut L dets i then i.val + 1 else acc)
@@ -1250,7 +1275,7 @@ theorem bhksCutPrefixCountM_id (L : BhksLatticeBasis)
     Id.run (bhksCutPrefixCountM (pure ()) L reduced) = bhksCutPrefixCount L reduced := by
   have h := GramSchmidt.Int.gramDetVecM_id reduced
   simp only [Id.run] at h
-  simp only [bhksCutPrefixCountM, bhksCutPrefixCount, Id.run, bind_pure_comp, h]
+  simp only [bhksCutPrefixCountM, bhksCutPrefixCount, Id.run, bind_pure_comp, charge_id_eq, h]
   rfl
 
 /-- `bhksCutProjectReducedRows L reduced`, through `bhksCutPrefixCountM`. -/
@@ -1281,7 +1306,7 @@ theorem bhksCutProjectReducedRowsM_id (L : BhksLatticeBasis)
 @[expose]
 def bhksProjectedRowsM (tick : M Unit) (L : BhksLatticeBasis)
     (hrows : 1 ≤ L.factorCount + L.coeffWidth) : M BhksProjectedRows := do
-  let reduced ← lllNativeM tick L.basis (3 / 4) lll_delta_lower lll_delta_upper hrows
+  let reduced ← lllNativeM tick MonadCharge.charge L.basis (3 / 4) lll_delta_lower lll_delta_upper hrows
   let reducedRows := reduced.rows.toArray
   let reducedBasis :=
     bhksRowsArrayToMatrix (L.factorCount + L.coeffWidth) reducedRows
@@ -1299,7 +1324,7 @@ theorem bhksProjectedRowsM_id (L : BhksLatticeBasis)
   have h₂ := bhksCutProjectReducedRowsM_id L
   simp only [Id.run] at h₁ h₂
   simp only [bhksProjectedRowsM, bhksProjectedRows, lllNative.shortVectors, Id.run, bind,
-    h₁, h₂]
+    charge_id_eq, h₁, h₂]
   rfl
 
 end Ticked

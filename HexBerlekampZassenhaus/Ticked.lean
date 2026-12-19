@@ -29,7 +29,7 @@ untrusted: callers reach users only through a checker of the final answer, such 
 namespace Hex
 
 /-- Ticked twin of `scanDirectCombinations`, running `tick` at each node of the traversal. -/
-def scanDirectCombinationsM {m : Type → Type} [Monad m] (tick : m PUnit)
+def scanDirectCombinationsM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
     (coreLc : Int) (target : ZPoly) (basis : LiftData)
     (lift : LiftSupport basis) (image : TargetImage target)
     (head : DirectLiftedIndex basis) :
@@ -60,7 +60,7 @@ def scanDirectCombinationsM {m : Type → Type} [Monad m] (tick : m PUnit)
           | .exhausted triedRight => pure (.exhausted (triedLeft + triedRight))
 
 /-- Ticked twin of `scanDirectLevel`. -/
-def scanDirectLevelM {m : Type → Type} [Monad m] (tick : m PUnit)
+def scanDirectLevelM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
     (coreLc : Int) (target : ZPoly) (basis : LiftData)
     (head : DirectLiftedIndex basis)
     (tail : List (DirectLiftedIndex basis)) (tailCard : Nat) :
@@ -72,7 +72,7 @@ def scanDirectLevelM {m : Type → Type} [Monad m] (tick : m PUnit)
     (lift.degree head) (lift.trail head % lift.modulus.int)
 
 /-- Ticked twin of `findDirectHead`. -/
-def findDirectHeadM {m : Type → Type} [Monad m] (tick : m PUnit)
+def findDirectHeadM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
     (coreLc : Int) (target : ZPoly) (basis : LiftData)
     (head : DirectLiftedIndex basis)
     (tail : List (DirectLiftedIndex basis)) :
@@ -93,7 +93,7 @@ def findDirectHeadM {m : Type → Type} [Monad m] (tick : m PUnit)
               (budget - tried) (candidates + tried) (completed.push level)
 
 /-- Ticked twin of `searchDirectAux`. -/
-def searchDirectAuxM {m : Type → Type} [Monad m] (tick : m PUnit)
+def searchDirectAuxM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
     (coreLc : Int) (basis : LiftData) :
     Nat → ZPoly → List (DirectLiftedIndex basis) → Nat →
       ClassicalStats → m DirectSearchResult
@@ -125,7 +125,7 @@ def searchDirectAuxM {m : Type → Type} [Monad m] (tick : m PUnit)
                     pure (.declined reason budget'' stats'')
 
 /-- Ticked twin of `searchDirect`. -/
-def searchDirectM {m : Type → Type} [Monad m] (tick : m PUnit)
+def searchDirectM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
     (coreLc : Int) (target : ZPoly) (basis : LiftData)
     (budget : Nat := defaultSubsetBudget) (stats : ClassicalStats := {}) :
     m DirectSearchResult :=
@@ -134,7 +134,7 @@ def searchDirectM {m : Type → Type} [Monad m] (tick : m PUnit)
 
 /-- Ticked twin of `factorDirectCoreOfPlan`, running `tick` through the Hensel lift
 (`directLiftDataM`) and the recombination search. -/
-def factorDirectCoreOfPlanM {m : Type → Type} [Monad m] (tick : m PUnit)
+def factorDirectCoreOfPlanM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
     (core : SquareFreeInput) (modular : DirectPrimePlan core)
     (budget : Nat := defaultSubsetBudget) :
     m ClassicalOutcome := do
@@ -157,7 +157,7 @@ def factorDirectCoreOfPlanM {m : Type → Type} [Monad m] (tick : m PUnit)
         .declined .invalidCandidate stats
 
 /-- Ticked twin of `runClassicalPlan`. -/
-def runClassicalPlanM {m : Type → Type} [Monad m] (tick : m PUnit)
+def runClassicalPlanM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
     (f : ZPoly)
     (modular : DirectPrimePlan
       (SquareFreeInput.ofNormalized (normalizeForFactor f))) : m (ClassicalRun f) := do
@@ -192,7 +192,7 @@ def probeDegreePatternM {m : Type → Type} [Monad m] (tick : m PUnit)
     pure none
 
 /-- Ticked twin of `scoutBetterPattern`, running `tick` before each scouted candidate. -/
-def scoutBetterPatternM {m : Type → Type} [Monad m] (tick : m PUnit)
+def scoutBetterPatternM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
     (core : SquareFreeInput) :
     Nat → List SmallPrimeCandidate → ScoutIncumbent →
       Option PrimeDegreePattern → m (Option PrimeDegreePattern)
@@ -231,7 +231,7 @@ def planOfScoutM {m : Type → Type} [Monad m] (tick : m PUnit)
             (DirectPrimeProbe.ofData core scouted.candidate data) #[first])
 
 /-- Ticked twin of `firstDirectPlan?`, running `tick` before each candidate. -/
-def firstDirectPlanM {m : Type → Type} [Monad m] (tick : m PUnit)
+def firstDirectPlanM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
     (core : SquareFreeInput) :
     List SmallPrimeCandidate → m (Option (DirectPrimePlan core))
   | [] => pure none
@@ -246,12 +246,12 @@ def firstDirectPlanM {m : Type → Type} [Monad m] (tick : m PUnit)
           some <$> planOfScoutM tick core first scouted
 
 /-- Ticked twin of `directPrimePlan?`. -/
-def directPrimePlanM {m : Type → Type} [Monad m] (tick : m PUnit)
+def directPrimePlanM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
     (core : SquareFreeInput) : m (Option (DirectPrimePlan core)) :=
   firstDirectPlanM tick core (smallPrimeCandidates ++ extendedSmallPrimeCandidates)
 
 /-- Ticked twin of the `planned` branch of `ClassicalInput.beforeProposal`. -/
-def runPlannedM {m : Type → Type} [Monad m] (tick : m PUnit) (f : ZPoly)
+def runPlannedM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit) (f : ZPoly)
     (modular : DirectPrimePlan
       (SquareFreeInput.ofNormalized (normalizeForFactor f))) : m (ClassicalRun f) :=
   if proposalEligible (normalizeForFactor f).squareFreeCore
@@ -271,7 +271,7 @@ def runPlannedM {m : Type → Type} [Monad m] (tick : m PUnit) (f : ZPoly)
 
 /-- Ticked twin of `routeClassical`: `classicalInput` followed by
 `ClassicalInput.beforeProposal`, with prime selection through `directPrimePlanM`. -/
-def routeClassicalM {m : Type → Type} [Monad m] (tick : m PUnit) (f : ZPoly) :
+def routeClassicalM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit) (f : ZPoly) :
     m (ClassicalRun f) := do
   tick
   let normalized := normalizeForFactor f
@@ -310,7 +310,7 @@ def routeClassicalM {m : Type → Type} [Monad m] (tick : m PUnit) (f : ZPoly) :
 /-- Ticked twin of `runFactor`: the classical route and the lattice recombination
 (`runLatticePlanM`) are ticked, and `tick` runs before the product check and before
 the proposal replay and trial-division fallbacks, which run unticked. -/
-def runFactorM {m : Type → Type} [Monad m] (tick : m PUnit) (f : ZPoly) : m FactorRun := do
+def runFactorM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit) (f : ZPoly) : m FactorRun := do
   let run ← routeClassicalM tick f
   tick
   match run.factors with
@@ -350,7 +350,7 @@ def runFactorM {m : Type → Type} [Monad m] (tick : m PUnit) (f : ZPoly) : m Fa
                  trace := { run.trace with method := .trial } }
 
 /-- Ticked twin of `ZPoly.factorize`. -/
-def ZPoly.factorizeM {m : Type → Type} [Monad m] (tick : m PUnit) (f : ZPoly) :
+def ZPoly.factorizeM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit) (f : ZPoly) :
     m Factorization := do
   let run ← runFactorM tick f
   pure (factorizationOfFactors f run.factors)

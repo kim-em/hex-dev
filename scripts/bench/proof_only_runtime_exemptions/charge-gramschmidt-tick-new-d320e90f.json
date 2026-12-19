@@ -1,0 +1,6 @@
+{
+  "path": "HexGramSchmidt/Int/Tick.lean",
+  "baseline_blob": null,
+  "current_blob": "d320e90fbc2d89ddafac717403957563657f76b2",
+  "reason": "On top of the transition to de4a237c (exempted as absent -> de4a237c), the ticked Gram-Schmidt twins take a `charge` argument and charge estimated limb products before their ticks; adds `limbs`, `rowLimbs` and `schurLimbs`. No pure definition changes; hexbz_factor_service dispatches to the pure ZPoly.factorize, which reaches none of the changed definitions, so the compiled code the hex-factor sweep times is unchanged."
+}

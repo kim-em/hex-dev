@@ -241,7 +241,7 @@ def realRootsZ (p : ZPoly) : Array RAN :=
 /-- Ticked twin of `realRootsZ`, factoring through `ZPoly.factorizeM` and running `tick`
 before each factor's root count, isolating through `ZPoly.realAlgebraicRootsM` and ticking
 before the sort. Its roots are untrusted. -/
-def realRootsZM {m : Type → Type} [Monad m] (tick : m PUnit) (p : ZPoly) :
+def realRootsZM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit) (p : ZPoly) :
     m (Array RAN) := do
   if p.natDegree = 0 then return #[]
   let factorization ← ZPoly.factorizeM tick p
@@ -413,7 +413,7 @@ def boxBounds (s : Array RAN) (p : Poly n) (prec : Int) : Rat × Rat :=
 /-- Sign of a polynomial of level at most `s.size` at the sample `s`: interval evaluation at
 doubling precision from 32 bits, ten times, running `tick` before each, then exact evaluation
 (`Sample.signM`), which also decides a zero and runs `tick` between its canonical operations. -/
-def prefixSignM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN) (q : Poly n) :
+def prefixSignM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (s : Array RAN) (q : Poly n) :
     m Int := do
   let mut prec : Int := 32
   for _ in [0:10] do
@@ -455,7 +455,7 @@ two leading entries are the leading coefficients of `f` and `f'`, of the sign of
 others come from one Brown run (`pscsM`, running `tick` before each of its steps), with signs
 decided at the prefix by `prefixSignM`, whose exact fallback ticks between canonical
 operations. -/
-def specializationRootCountM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN)
+def specializationRootCountM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (s : Array RAN)
     (p : Poly n) (cs : Array RAN) : m Nat := do
   let k := s.size
   let d := (List.range cs.size).foldl (fun d j => if cs[j]! == 0 then d else j) 0
@@ -550,7 +550,7 @@ def eliminantRoots (s : Array RAN) (p : Poly n) (cs : Array RAN) : Option (Array
   | _ => return Id.run (refineRootsM (pure ()) cs (specializationRootCount s p cs) candidates)
 
 /-- Ticked twin of `eliminantRoots`, through `realRootsZM`. -/
-def eliminantRootsM {m : Type → Type} [Monad m] (tick : m PUnit)
+def eliminantRootsM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
     (s : Array RAN) (p : Poly n) (cs : Array RAN) : m (Option (Array RAN)) := do
   tick
   let some r := eliminant s p | return none
@@ -591,7 +591,7 @@ where
     | none => (eliminantRoots s p cs).getD (realRoots cs)
 
 /-- Ticked twin of `rootsOver.rootsWith`, through `realRootsZM` and `eliminantRootsM`. -/
-def rootsWithM {m : Type → Type} [Monad m] (tick : m PUnit)
+def rootsWithM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
     (s : Array RAN) (p : Poly n) (cs : Array RAN) : m (Array RAN) := do
   if cs.all (· == 0) then return #[]
   match cs.mapM RealAlgebraicNumber.toRat? with
@@ -609,7 +609,7 @@ def rootsWithM {m : Type → Type} [Monad m] (tick : m PUnit)
       return rs
 
 /-- Ticked twin of `rootsOver`. -/
-def rootsOverM {m : Type → Type} [Monad m] (tick : m PUnit)
+def rootsOverM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
     (s : Array RAN) (p : Poly n) : m (Array RAN) :=
   match Sample.toRats? s with
   | some q =>

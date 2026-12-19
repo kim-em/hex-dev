@@ -1,0 +1,6 @@
+{
+  "path": "HexBerlekamp/Factor.lean",
+  "baseline_blob": "19926a80044a30de38743801cd354115de171f0c",
+  "current_blob": "631e169b9604195bb5b73cf61da6f8605c5b5466",
+  "reason": "On top of the transition to 17eb23a6 (exempted as 19926a80 -> 17eb23a6), docstrings only: the ticked split twins state that their word-sized coefficients charge nothing. No definition changes, so the compiled code the hex-factor sweep times is unchanged."
+}

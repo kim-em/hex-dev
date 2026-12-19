@@ -351,7 +351,7 @@ def probe (_cfg : Config) (i : Fin (n + 1))
 `squareFreeImageM tick`, whose modular trials tick, and the image is factored by
 `ZPoly.factorizeM tick`, whose recombination search ticks.  The probe is untrusted, as `probe`'s is: lifts built on it
 reach users only through `checkDecomp`. -/
-def probeM {m : Type → Type} [Monad m] (tick : m PUnit) (_cfg : Config) (i : Fin (n + 1))
+def probeM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit) (_cfg : Config) (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (a : Fin n → Int) (s : MvPoly (n + 1) Int cmp)
     (lc : Decomp n cmp') (r : Rand) :
@@ -697,7 +697,7 @@ every admissible shell image has two or more factors, up to `scoutWidenPoints`
 prime-coordinate points are tried for an image with fewer factors, stopping at
 an irreducible one.  The result records whether the factor degrees of the
 admissible probes rule out every proper factor. -/
-def scoutPointsM {m : Type → Type} [Monad m] (tick : m PUnit)
+def scoutPointsM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
     (cfg : Config) (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (s : MvPoly (n + 1) Int cmp) (lc : Decomp n cmp') (r : Rand) :
@@ -818,7 +818,7 @@ irreducible image and skipping the points in `seen`; none when `n = 0`,
 whose only point is the origin, or when `cfg.pointScouts = 0`.  Returns the
 probe with the fewest factors, if one beats `bound`, and the generator state
 after drawing the points. `tick` runs before each probe. -/
-def scoutPrimesM {m : Type → Type} [Monad m] (tick : m PUnit) (cfg : Config) (i : Fin (n + 1))
+def scoutPrimesM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit) (cfg : Config) (i : Fin (n + 1))
     (cmp' : Mono n → Mono n → Ordering) [IsMonomialOrder cmp']
     (s : MvPoly (n + 1) Int cmp) (lc : Decomp n cmp') (bound : Nat)
     (seen : List (Fin n → Int)) (r : Rand) : m (Option (Probe n cmp cmp') × Rand) := do

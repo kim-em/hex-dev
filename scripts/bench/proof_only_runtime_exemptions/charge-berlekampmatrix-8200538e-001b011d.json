@@ -1,0 +1,6 @@
+{
+  "path": "HexBerlekamp/BerlekampMatrix.lean",
+  "baseline_blob": "8200538edc7661182405f765b190764f486ae0e8",
+  "current_blob": "001b011d0235b412195c68115167d40533b6549e",
+  "reason": "On top of the transition to 562fedc5 (exempted as 8200538e -> 562fedc5), docstring only: `berlekampColumnPolysM` states that its word-sized coefficients charge nothing. No definition changes, so the compiled code the hex-factor sweep times is unchanged."
+}
