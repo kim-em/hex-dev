@@ -23,7 +23,8 @@ open Lean Meta Qq
 structure Config where
   ring : Reflect.Config := {}
   /-- The *uninterruptible-evaluation guard* on the size of the collected formula, each
-  biconditional counted as its expansion (`Tree.nodeCount`). See `formulaNodesName`. -/
+  biconditional with a quantified operand counted as its expansion (`Tree.nodeCount`).
+  See `formulaNodesName`. -/
   formulaNodes : Nat := 20000
   reference : Syntax := .missing
 
@@ -32,11 +33,14 @@ structure Config where
 The collection walk polls `Core.checkSystem` at every node it visits, so `maxHeartbeats`
 bounds the collected tree. A biconditional is a single node of that tree and of the
 evaluated `QF`, but `Tree.prefix` and `Scoped.toPrenex` expand one with a quantified
-operand, copying both sides, and a consumer may expand biconditionals in its own compiled
-passes, so their time can be linear in `Tree.nodeCount`, which doubles with each nested
-biconditional while the walk grows by a constant. Those passes are pure compiled code that
-neither heartbeats nor cancellation can stop, so the expanded size is guarded before any of
-them runs. -/
+operand, copying both sides, so their time can be linear in `Tree.nodeCount`, which counts
+such a biconditional as its expansion and so doubles with each nested one while the walk
+grows by a constant. Those passes are pure compiled code that neither heartbeats nor
+cancellation can stop, so the expanded size is guarded before any of them runs. A
+biconditional of quantifier-free operands stays one node through prenex conversion, and
+counts as one: no compiled consumer copies a chain of them, since virtual substitution's
+simplifier expands a biconditional only when both simplified operands are
+biconditional-free. -/
 def formulaNodesName : String := "formula nodes after biconditional expansion \
   (uninterruptible-evaluation guard)"
 
@@ -111,7 +115,7 @@ def charge (dimension : Reflect.BudgetDimension) (amount : Nat) : ReifyM Unit :=
   | .error e => abort (.budget e)
   | .ok b => modify fun s => { s with budget := b }
 
-/-- Decline a formula whose size after biconditional expansion is above
+/-- Decline a formula whose size after prenex biconditional expansion is above
 `Config.formulaNodes`: the guard named `formulaNodesName`. -/
 def checkNodes (nodes : Nat) : ReifyM Unit := do
   let limit := (← get).config.formulaNodes

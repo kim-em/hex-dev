@@ -82,7 +82,7 @@ run_elab withLocalDeclD `a (mkConst ``Real) fun a => do
   undeclared parameters and non-real binders are declined with a structured
   `Error`, never silently treated as new variables. `Config` bounds the
   coefficient and term sizes, and guards the formula's size after
-  biconditional expansion (`formulaNodes`); the walks poll `Core.checkSystem`.
+  prenex biconditional expansion (`formulaNodes`); the walks poll `Core.checkSystem`.
 
 # Verification
 

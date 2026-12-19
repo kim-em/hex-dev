@@ -591,6 +591,46 @@ run_meta do
       let used ← usedAliases (← mkAppM ``LT.lt #[sum, ← mkNumeral real 0])
       unless used == h.map (·.fvarId!) do throwError "{used.size} aliases of {n} variables"
 
+/-! ## Nested biconditionals
+
+A biconditional of quantifier-free operands is one node through prenex conversion, so the
+formula-node guard admits a chain of `h` of them above its old expanded-size limit. -/
+
+example : ∀ x : ℝ,
+    (x ^ 2 + 1 > 0 ↔ (x ^ 2 + 2 > 0 ↔ (x ^ 2 + 3 > 0 ↔ (x ^ 2 + 4 > 0 ↔ (x ^ 2 + 5 > 0 ↔
+    (x ^ 2 + 6 > 0 ↔ (x ^ 2 + 7 > 0 ↔ (x ^ 2 + 8 > 0 ↔ (x ^ 2 + 9 > 0 ↔ (x ^ 2 + 10 > 0 ↔
+    (x ^ 2 + 11 > 0 ↔ (x ^ 2 + 12 > 0 ↔ x ^ 2 + 13 > 0)))))))))))) := by
+  rcf (method := .nra)
+example : ∀ x : ℝ,
+    (x ^ 2 + 1 > 0 ↔ (x ^ 2 + 2 > 0 ↔ (x ^ 2 + 3 > 0 ↔ (x ^ 2 + 4 > 0 ↔ (x ^ 2 + 5 > 0 ↔
+    (x ^ 2 + 6 > 0 ↔ (x ^ 2 + 7 > 0 ↔ (x ^ 2 + 8 > 0 ↔ (x ^ 2 + 9 > 0 ↔ (x ^ 2 + 10 > 0 ↔
+    (x ^ 2 + 11 > 0 ↔ (x ^ 2 + 12 > 0 ↔ x ^ 2 + 13 > 0)))))))))))) := by
+  rcf (method := .cad)
+example : ∀ x : ℝ,
+    (x ^ 2 + 1 > 0 ↔ (x ^ 2 + 2 > 0 ↔ (x ^ 2 + 3 > 0 ↔ (x ^ 2 + 4 > 0 ↔ (x ^ 2 + 5 > 0 ↔
+    (x ^ 2 + 6 > 0 ↔ (x ^ 2 + 7 > 0 ↔ (x ^ 2 + 8 > 0 ↔ (x ^ 2 + 9 > 0 ↔ (x ^ 2 + 10 > 0 ↔
+    (x ^ 2 + 11 > 0 ↔ (x ^ 2 + 12 > 0 ↔ x ^ 2 + 13 > 0)))))))))))) := by
+  rcf
+
+example : ∀ x : ℝ,
+    (x ^ 2 + 1 > 0 ↔ (x ^ 2 + 2 > 0 ↔ (x ^ 2 + 3 > 0 ↔ (x ^ 2 + 4 > 0 ↔ (x ^ 2 + 5 > 0 ↔
+    (x ^ 2 + 6 > 0 ↔ (x ^ 2 + 7 > 0 ↔ (x ^ 2 + 8 > 0 ↔ (x ^ 2 + 9 > 0 ↔ (x ^ 2 + 10 > 0 ↔
+    (x ^ 2 + 11 > 0 ↔ (x ^ 2 + 12 > 0 ↔ (x ^ 2 + 13 > 0 ↔ (x ^ 2 + 14 > 0 ↔ (x ^ 2 + 15 > 0 ↔
+    (x ^ 2 + 16 > 0 ↔ x ^ 2 + 17 > 0)))))))))))))))) := by
+  rcf (method := .nra)
+example : ∀ x : ℝ,
+    (x ^ 2 + 1 > 0 ↔ (x ^ 2 + 2 > 0 ↔ (x ^ 2 + 3 > 0 ↔ (x ^ 2 + 4 > 0 ↔ (x ^ 2 + 5 > 0 ↔
+    (x ^ 2 + 6 > 0 ↔ (x ^ 2 + 7 > 0 ↔ (x ^ 2 + 8 > 0 ↔ (x ^ 2 + 9 > 0 ↔ (x ^ 2 + 10 > 0 ↔
+    (x ^ 2 + 11 > 0 ↔ (x ^ 2 + 12 > 0 ↔ (x ^ 2 + 13 > 0 ↔ (x ^ 2 + 14 > 0 ↔ (x ^ 2 + 15 > 0 ↔
+    (x ^ 2 + 16 > 0 ↔ x ^ 2 + 17 > 0)))))))))))))))) := by
+  rcf (method := .cad)
+example : ∀ x : ℝ,
+    (x ^ 2 + 1 > 0 ↔ (x ^ 2 + 2 > 0 ↔ (x ^ 2 + 3 > 0 ↔ (x ^ 2 + 4 > 0 ↔ (x ^ 2 + 5 > 0 ↔
+    (x ^ 2 + 6 > 0 ↔ (x ^ 2 + 7 > 0 ↔ (x ^ 2 + 8 > 0 ↔ (x ^ 2 + 9 > 0 ↔ (x ^ 2 + 10 > 0 ↔
+    (x ^ 2 + 11 > 0 ↔ (x ^ 2 + 12 > 0 ↔ (x ^ 2 + 13 > 0 ↔ (x ^ 2 + 14 > 0 ↔ (x ^ 2 + 15 > 0 ↔
+    (x ^ 2 + 16 > 0 ↔ x ^ 2 + 17 > 0)))))))))))))))) := by
+  rcf
+
 /-! ## Unsupported constructs in the goal -/
 
 /--

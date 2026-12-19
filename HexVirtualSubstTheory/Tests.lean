@@ -408,6 +408,16 @@ private def placementsRef (m : Nat) (ps : List (Nat × Nat)) : List (Nat × Nat)
     (2, [(0, 1), (1, 1), (0, 0)]), (3, [(7, 2)])].all fun (m, ps) =>
   Meta.placements m ps == placementsRef m ps
 
+-- A left-nested chain of quantifier-free biconditionals under one quantifier.
+example : ∃ x : ℝ,
+    ((((((((((((x > 0 ↔ x > 1) ↔ x > 2) ↔ x > 3) ↔ x > 4) ↔ x > 5) ↔ x > 6) ↔ x > 7) ↔ x > 8) ↔
+    x > 9) ↔ x > 10) ↔ x > 11) ↔ x > 12) := by
+  virtual_subst
+example : ∃ x : ℝ,
+    ((((((((((((((((x > 0 ↔ x > 1) ↔ x > 2) ↔ x > 3) ↔ x > 4) ↔ x > 5) ↔ x > 6) ↔ x > 7) ↔
+    x > 8) ↔ x > 9) ↔ x > 10) ↔ x > 11) ↔ x > 12) ↔ x > 13) ↔ x > 14) ↔ x > 15) ↔ x > 16) := by
+  virtual_subst
+
 -- Deep formulas through the compiled conversions, which hold their pending work on lists.
 private def deep : Nat := 1000000
 private def scopedNots : Hex.RealFormula.Scoped 0 :=
