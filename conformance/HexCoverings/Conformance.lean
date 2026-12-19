@@ -1026,14 +1026,18 @@ private def unitTwo : DyadicInterval :=
 private def zeroTwo : DyadicInterval :=
   ⟨Dyadic.ofIntWithPrec 0 0, Dyadic.ofIntWithPrec 2 0, by decide⟩
 
+/-- Whether the Taylor bound on all of `(1, 2)` gives the remainder with coefficients `cs` the
+value `first` (`0` when it fails), and `Enclose.sign` at the root `√2` of `t² - 2` there the
+sign `sign`. -/
+private def sqrtTwoSign (cs : List Int) (first sign : Int) : Bool :=
+  Enclose.signOn cs 1 2 0 == first &&
+    Enclose.sign (DensePoly.ofList [-2, 0, 1]) (DensePoly.ofList cs) unitTwo == sign
+
 -- At `√2`, on `(1, 2)` itself: `2 (t + 1) = 5 + Y` and `|5| > 1` settles `1`; `2 (1 - t) =
 -- -1 - Y` and `|-1| ≤ 1` does not, and bisection gives `-1` (`1 < √2`).
-#guard Enclose.signOn [1, 1] 1 2 0 == 1 &&
-  Enclose.sign (DensePoly.ofList [-2, 0, 1]) (DensePoly.ofList [1, 1]) unitTwo == 1
-#guard Enclose.signOn [1, -1] 1 2 0 == 0 &&
-  Enclose.sign (DensePoly.ofList [-2, 0, 1]) (DensePoly.ofList [1, -1]) unitTwo == -1
-#guard Enclose.signOn [-4, 3] 1 2 0 == 0 &&
-  Enclose.sign (DensePoly.ofList [-2, 0, 1]) (DensePoly.ofList [-4, 3]) unitTwo == 1
+#guard sqrtTwoSign [1, 1] 1 1
+#guard sqrtTwoSign [1, -1] 0 (-1)
+#guard sqrtTwoSign [-4, 3] 0 1
 #guard Enclose.sign (DensePoly.ofList [1, -2, 1]) (DensePoly.ofList [1, 1]) zeroTwo == 0
 
 /-! # The compiled entry point
@@ -1128,9 +1132,9 @@ private def refinements (s : Array RAN) : Option Nat := do
 fails the arity check is rejected before any tick. -/
 
 /-- `modelCertM` for `rootHalf` with `throwTick j`. -/
-private def certRun (s : Array RAN) (j : Nat) : StateT Nat (Except String) Unit := do
+private def certRun (s : Array RAN) (j : Nat) : StateT Nat (Except String) ModelCert := do
   match ← modelCertM (throwTick j) rootHalf.kernelBody s with
-  | .ok _ => pure ()
+  | .ok cert => pure cert
   | .error e => throw s!"export failed: {e}"
 /-- The result and tick count of a run of `x`, if it succeeds. -/
 private def outcome {α : Type} (x : StateT Nat (Except String) α) : Option (α × Nat) :=
@@ -1142,14 +1146,13 @@ private def checkRun (n : Nat) (cert : ModelCert) (j : Nat) : StateT Nat (Except
   checkModelM (throwTick j) n rootHalf.kernelBody cert
 
 -- `(√2, 1/2)` and the three atoms of `rootHalf`: the export's ticks and three more; the check
--- ticks four times and accepts, and at arity three rejects with no tick.
-#guard match ticksOf (exportRun #[sqrt2, half] 0), ticksOf (certRun #[sqrt2, half] 0),
-    modelCert rootHalf.kernelBody #[sqrt2, half] with
-  | some e, some n, .ok cert =>
+-- of that certificate ticks four times and accepts, and at arity three rejects with no tick.
+#guard match ticksOf (exportRun #[sqrt2, half] 0), outcome (certRun #[sqrt2, half] 0) with
+  | some e, some (cert, n) =>
     n == e + 3 && stopsEach (certRun #[sqrt2, half]) n &&
       outcome (checkRun 2 cert 0) == some (true, 4) && stopsEach (checkRun 2 cert) 4 &&
       outcome (checkRun 3 cert 0) == some (false, 0)
-  | _, _, _ => false
+  | _, _ => false
 -- A rational sample exports with no tick, so `modelCertM` ticks once per atom.
 #guard ticksOf (certRun halfMinusThree 0) == some 3
 

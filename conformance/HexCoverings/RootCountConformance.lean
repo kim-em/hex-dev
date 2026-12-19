@@ -51,25 +51,23 @@ private def cubic : RealFormula.Poly 3 :=
 
 private def prefix2 : Array RAN := #[sqrt2, sqrt3]
 
+/-- Whether `prefixSign` gives `q` the sign `sign` at `prefix2`, and `prefixSignM` the same sign
+after `ticks` ticks. -/
+private def signsAt (q : RealFormula.Poly 3) (sign : Int) (ticks : Nat) : Bool :=
+  prefixSign prefix2 q == sign &&
+    ((prefixSignM (m := StateM Nat) (modify (· + 1)) prefix2 q).run 0).run == (sign, ticks)
+
 -- The index-1 coefficient is zero at the prefix, which interval evaluation cannot decide, so
--- `prefixSign` falls back to exact evaluation.
--- Its ten interval rounds each tick, and the exact evaluation after them does not.
-#guard prefixSign prefix2
-  (Poly.pscAt (Poly.toDense 2 cubic) (Poly.toDense 2 (Poly.derivIn 2 cubic)) 1) == 0
-#guard ((prefixSignM (m := StateM Nat) (modify (· + 1)) prefix2
-  (Poly.pscAt (Poly.toDense 2 cubic) (Poly.toDense 2 (Poly.derivIn 2 cubic)) 1)).run 0).run ==
-  (0, 10)
+-- `prefixSign` falls back to exact evaluation after its ten interval rounds, each with a tick;
+-- the exact evaluation has none. The zero polynomial likewise.
+#guard signsAt (Poly.pscAt (Poly.toDense 2 cubic) (Poly.toDense 2 (Poly.derivIn 2 cubic)) 1) 0 10
+#guard signsAt 0 0 10
 
 -- Signs decided by interval evaluation in the first round, at 32 bits, where each coordinate's
 -- enclosure has radius at most `2⁻³²`: `5√2 - 7 = 1 / (5√2 + 7) > 1/15` and
 -- `4√3 - 7 = -1 / (4√3 + 7) < -1/15`, so one tick each.
-#guard prefixSign prefix2 (C 5 * X 0 - C 7) == 1 && prefixSign prefix2 (C 4 * X 1 - C 7) == -1
-#guard ((prefixSignM (m := StateM Nat) (modify (· + 1)) prefix2 (C 5 * X 0 - C 7)).run 0).run ==
-  (1, 1)
-#guard ((prefixSignM (m := StateM Nat) (modify (· + 1)) prefix2 (C 4 * X 1 - C 7)).run 0).run ==
-  (-1, 1)
--- The zero polynomial: no interval excludes zero, and exact evaluation gives `0`.
-#guard prefixSign prefix2 (0 : RealFormula.Poly 3) == 0
+#guard signsAt (C 5 * X 0 - C 7) 1 1
+#guard signsAt (C 4 * X 1 - C 7) (-1) 1
 #guard specializationRootCount prefix2 cubic (specialize prefix2 cubic) == 1
 #guard (rootsOver prefix2 cubic).size == 1
 #guard (rootsOver prefix2 cubic).all (·.sign == -1)
