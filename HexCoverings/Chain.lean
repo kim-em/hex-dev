@@ -650,7 +650,7 @@ open DensePoly in
 (`divExpM`), pseudo-remainder (`DensePoly.pseudoDivModM`), divisor (`powNatM`, and before
 each of its two products) and exact division (`DensePoly.divScalarM`). With
 `tick = pure ()` in `Id` it is `produceSteps` (`produceStepsM_pure`). -/
-def produceStepsM {m : Type → Type} [Monad m] (tick : m Unit)
+def produceStepsM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit)
     (prev curr : DensePoly (Poly k)) (hPrev : Poly k) : Nat → m (List Step)
   | 0 => pure []
   | fuel + 1 => do
@@ -685,7 +685,7 @@ open DensePoly in
 /-- `produce` in a monad, running `tick` first and through its scale (`powNatM`),
 pseudo-remainder (`DensePoly.pseudoDivModM`) and later steps (`produceStepsM`). With
 `tick = pure ()` in `Id` it is `produce` (`produceM_pure`). -/
-def produceM {m : Type → Type} [Monad m] (tick : m Unit) (f g : DensePoly (Poly k)) :
+def produceM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (f g : DensePoly (Poly k)) :
     m Cert := do
   tick
   let δ := f.size - g.size

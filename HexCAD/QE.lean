@@ -95,7 +95,7 @@ def runLift {N : Nat} (P : Problem N) : Except String (Array Tree × Bool × Sta
 coordinates are free and whose remaining coordinates are bound by `qs`,
 keeping the decomposition of the run, and running `tick` through projection
 and lifting. -/
-def qeRunM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit) {N : Nat} (n : Nat)
+def qeRunM {m : Type → Type} [Monad m] [MonadCharge m] [Coverings.Factorizer m] (tick : m Unit) {N : Nat} (n : Nat)
     (qs : Array Quantifier) (matrix : QF N) (opts : Options := {}) :
     ExceptT String m (Run n) := do
   unless n + qs.size = N do throw "the quantifier prefix does not match the matrix arity"

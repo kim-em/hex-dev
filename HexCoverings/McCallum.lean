@@ -402,7 +402,7 @@ Ticked copies of the basis checks and projections, for a tactic's native pre-che
 `tick = pure ()` in `Id` each is its pure function (`mcProjectionM_id`, `lzProjectionM_id`). -/
 
 /-- `anyNonzero` with `Hex.Coverings.Chain.resultantM`. -/
-def anyNonzeroM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) :
+def anyNonzeroM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k : Nat) :
     List (List KPoly × List KPoly) → List (Option Hex.Coverings.Chain.Witness) → m Bool
   | [], _ => pure false
   | (v, w) :: rest, cs => do
@@ -410,7 +410,7 @@ def anyNonzeroM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) :
     anyNonzeroM tick k rest cs.tail
 
 /-- `primIn` with `anyNonzeroM`. -/
-def primInM {m : Type → Type} [Monad m] (tick : m Unit) (k j : Nat) (cs : List KPoly)
+def primInM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k j : Nat) (cs : List KPoly)
     (ps : List (Option Hex.Coverings.Chain.Witness) := []) : m Bool := do
   if !(cs.all fun q => 2 * degIn j q ≤ replayDetSize) then return false
   let vs := cs.map (splitIn k j)
@@ -418,7 +418,7 @@ def primInM {m : Type → Type} [Monad m] (tick : m Unit) (k j : Nat) (cs : List
   anyNonzeroM tick (k - 1) (pairs vs) ps
 
 /-- `basisOK` with `primInM`, running `tick` before each primitivity check. -/
-def basisOKM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (cs : List (List KPoly))
+def basisOKM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k : Nat) (cs : List (List KPoly))
     (rc : ResCerts) : m Bool :=
   cs.zipIdx.allM fun (c, i) => do
     if !(1 < c.length) then return false
@@ -427,7 +427,7 @@ def basisOKM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (cs : List 
       primInM tick k j (c.filter (!·.isEmpty)) ((rc.prim.getD i []).getD j [])
 
 /-- `nonzeroRes` with `Hex.Coverings.Chain.resultantM`. -/
-def nonzeroResM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) :
+def nonzeroResM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k : Nat) :
     List (List KPoly × List KPoly) → List (Option Hex.Coverings.Chain.Witness) →
       m (Option (List KPoly))
   | [], _ => pure (some [])
@@ -437,7 +437,7 @@ def nonzeroResM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) :
     return (← nonzeroResM tick k rest cs.tail).map (r :: ·)
 
 /-- `mcProjection` with `basisOKM` and `nonzeroResM`. -/
-def mcProjectionM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (family : List KPoly)
+def mcProjectionM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k : Nat) (family : List KPoly)
     (rc : ResCerts := {}) : m (Option (List KPoly)) := do
   let cs := members k family
   if !(← basisOKM tick k cs rc) then return none
@@ -445,7 +445,7 @@ def mcProjectionM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (famil
     Coverings.eraseDupsOn id ((cs.flatten.filter (!·.isEmpty)) ++ rs)
 
 /-- `lzProjection` with `basisOKM` and `nonzeroResM`. -/
-def lzProjectionM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (family : List KPoly)
+def lzProjectionM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k : Nat) (family : List KPoly)
     (rc : ResCerts := {}) : m (Option (List KPoly)) := do
   let cs := members k family
   if !(← basisOKM tick k cs rc) then return none
@@ -507,7 +507,7 @@ theorem lzProjectionM_id (k : Nat) (family : List KPoly) (rc : ResCerts) :
 /-- Chain certificates for the pairs that `primIn k j cs` reads: none when a coefficient is above
 the replay bound or has degree zero in `x_j`, and otherwise one per pair up to the first with a
 nonzero resultant. Runs `tick` through each certificate (`Hex.Coverings.Chain.certifyM`). -/
-def primCertsM {m : Type → Type} [Monad m] (tick : m Unit) (k j : Nat) (cs : List KPoly) :
+def primCertsM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k j : Nat) (cs : List KPoly) :
     m (List (Option Hex.Coverings.Chain.Witness)) := do
   if !(cs.all fun q => 2 * degIn j q ≤ replayDetSize) then return []
   let vs := cs.map (splitIn k j)
@@ -528,7 +528,7 @@ def primCerts (k j : Nat) (cs : List KPoly) : List (Option Hex.Coverings.Chain.W
 `k + 1` variables (`ResCerts`), each checked by `check` before it is kept
 (`Hex.Coverings.Chain.certify`). The projection then checks each once more as it computes the
 resultants. Runs `tick` through each certificate (`Hex.Coverings.Chain.certifyM`). -/
-def resCertsM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (family : List KPoly) :
+def resCertsM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k : Nat) (family : List KPoly) :
     m ResCerts := do
   let cs := members k family
   let args ← (mcArgs cs).mapM fun (f, g) => do

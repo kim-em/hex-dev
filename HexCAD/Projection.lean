@@ -153,7 +153,7 @@ before each step, coefficient product and exact division other than sign changes
 `discResM` it does not check that the factors are primitive: it is the projection of a
 squarefree basis only for factors whose primitivity is established separately, as `buildM`'s
 certified levels do with `primCertM`. -/
-def resultantsM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List (Poly N)) :
+def resultantsM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k : Nat) (fam : List (Poly N)) :
     OptionT m (List (Poly N)) := do
   let views := fam.map fun f => (Poly.toDense k f, Poly.degIn k f)
   let mut out : List (Poly N) := []
@@ -179,7 +179,7 @@ running `tick` before each content and through `resultantsM`. The bounded factor
 return coarse factors: one with a repeated or shared factor of positive degree
 in `x_k` has a zero discriminant or resultant, and one with a factor of degree
 zero in `x_k` has a nonconstant content. -/
-def discResM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List (Poly N)) :
+def discResM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k : Nat) (fam : List (Poly N)) :
     OptionT m (List (Poly N)) := do
   for f in fam do
     tick
@@ -189,13 +189,13 @@ def discResM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List
 /-- The discriminants and pairwise resultants of a McCallum or Lazard level: `discResM`, or
 `resultantsM` when `certified` says that primitivity is already certified (`primCertM`), so
 that the contents are not recomputed. -/
-def basisResM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List (Poly N))
+def basisResM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k : Nat) (fam : List (Poly N))
     (certified : Bool) : OptionT m (List (Poly N)) :=
   if certified then resultantsM tick k fam else discResM tick k fam
 
 /-- McCallum's projection of the factors `fam` of level `k + 1` (1998): the
 coefficients in `x_k` of each factor and `basisResM`, before factoring. -/
-def mcCallumRawM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List (Poly N))
+def mcCallumRawM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k : Nat) (fam : List (Poly N))
     (certified : Bool := false) : OptionT m (List (Poly N)) := do
   return (← basisResM tick k fam certified) ++ fam.flatMap (fun f => (Poly.coeffsIn k f).toList)
 
@@ -214,7 +214,7 @@ def lazardEnds (k : Nat) (fam : List (Poly N)) : List (Poly N) :=
 by McCallum, Parusiński and Paunescu 2019): the leading and trailing
 (lowest nonzero) coefficients in `x_k` of each factor and `basisResM`, before
 factoring. -/
-def lazardRawM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (fam : List (Poly N))
+def lazardRawM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k : Nat) (fam : List (Poly N))
     (certified : Bool := false) : OptionT m (List (Poly N)) := do
   return (← basisResM tick k fam certified) ++ lazardEnds k fam
 
@@ -229,7 +229,7 @@ free of `x_j`, or two have a nonzero resultant in `x_j`. Certified McCallum and 
 require it. A coefficient of degree above `bound` in `x_j` is refused before any resultant is
 computed, as the checker's `primIn` refuses it. `tick` runs before each resultant and inside
 it as in `resultantsM` (`Poly.pscM`). -/
-def primCertM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (f : Poly N)
+def primCertM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (k : Nat) (f : Poly N)
     (bound : Nat) : m Bool := do
   let cs := (Poly.coeffsIn k f).toList.filter (· != 0)
   for j in List.range k do
@@ -248,7 +248,7 @@ def primCertM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (f : Poly 
 
 /-- `buildM` from the factor set `fs` of its input (`factorSetM`), so that projections of one
 input under several operators or augmentations factor it once. -/
-def buildFromM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit) (fs : List (Poly N))
+def buildFromM {m : Type → Type} [Monad m] [MonadCharge m] [Coverings.Factorizer m] (tick : m Unit) (fs : List (Poly N))
     (augment : Nat := 0) (op : Operator := .collins) (certified : Option Nat := none) :
     OptionT m (Projection N) := do
   let mut levels : Array (List (Poly N)) := file (Array.replicate N []) fs
@@ -279,7 +279,7 @@ succeeds. With `certified = some d`, a McCallum or Lazard level above the
 first is also `none` unless every member satisfies `primCertM` with coefficient
 bound `d`, checked before the level's resultants are computed. Levels below `augment`
 are closed under differentiation before they are projected. -/
-def buildM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit) (ps : List (Poly N))
+def buildM {m : Type → Type} [Monad m] [MonadCharge m] [Coverings.Factorizer m] (tick : m Unit) (ps : List (Poly N))
     (augment : Nat := 0) (op : Operator := .collins) (certified : Option Nat := none) :
     OptionT m (Projection N) := do
   buildFromM tick (← (factorSetM tick ps : m _)) augment op certified
