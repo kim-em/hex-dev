@@ -667,7 +667,7 @@ compiled calls (see [hex-coverings](../../HexCoverings/SPEC/hex-coverings.md#sea
 binder is estimated to exceed them declines with `sizeEstimate`), and `psatz`
 stops at the top of its `(k, D)` ladder or at its guards `maxColumns`,
 `centered`, `exactSize` and `splits`, or when its last search spends its work
-units (`work`, or `splitWork` for the search with degeneracy splits; see
+units or cannot pay for a step (`work`, or `splitWork` for the search with degeneracy splits; see
 [hex-virtual-subst](../../HexVirtualSubst/SPEC/hex-virtual-subst.md), and
 [#11905](https://github.com/kim-em/hex-dev/issues/11905) for the list).
 These work bounds are strategy bounds with a fixed default, not size budgets:
