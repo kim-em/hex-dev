@@ -528,7 +528,12 @@ they cannot pay for that is also above `maxTableau`, the search hands over to
 the second one. At the root of the second search the first one stands in for
 the check against ordinary programs up to the same rung, also where
 `firstWork` cut it short. The search that runs last, the second one or the first when no
-second follows, has no work bound. Without the phase bound the first search on
+second follows, runs within `Psatz.work` = 40,000,000 units, also a strategy constant: when they
+run out, `psatz` fails with `work units exceeded: limit 40000000`, and in dispatch the next
+method runs. Without it a failing search runs to the heartbeat limit; on the eight slowest goals
+of the usefulness corpus for `psatz`, paired runs against a tree with the bound put a failure at
+1.2 to 14 s instead of 0.15 to 0.9 s uncapped, and at 1.2 to 3.8 s instead of 0.17 to 0.9 s
+under dispatch's allowance, and proved no goal more. Without the phase bound the first search on
 the box goal of the `psatz` tests runs every rung before the splits are tried,
 and the goal no longer closes at the default `maxHeartbeats`.
 
@@ -541,8 +546,8 @@ refutation node, before every linear program and at every simplex and
 elimination pivot; `Psatz.produce` is it with no action. Every such check goes
 through `Psatz.charge`, with the step's work units, the one place where a
 weight for the size of a step (for instance its big-integer entries) would be
-added; today each check is a plain tick, and the units count only against
-`firstWork` (`Psatz.capped`). The tactic calls the `EIO` entry point
+added; today each check is a plain tick, and the units count against `firstWork` and
+`work` (`Psatz.capped`). The tactic calls the `EIO` entry point
 `Psatz.produceEIO` with `Core.checkSystem`, so `maxHeartbeats` and cancellation stop the search (see
 `SPEC/benchmarking.md`, "Compiled solvers called from tactics"). Neither
 simplex has a pivot bound: the exact one cannot cycle under Bland's rule, and
@@ -569,6 +574,8 @@ of `Psatz.Options`, with these defaults:
   solved again exactly.
 - `splits = 8`: a branch with a non-strict linear conjunct ran its whole ladder
   when the degeneracy splits had run out.
+- `work = 40,000,000` (`Psatz.work`, a strategy constant, not a field of
+  `Psatz.Options`): the last search spent its work units.
 
 The guard reported is that of the first branch without a certificate in the
 last search run: the guard that cut its last rung or square family short;

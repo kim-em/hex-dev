@@ -879,7 +879,7 @@ private def psItems (degs : List Nat) : Array Psatz.Item :=
 private def psCols : Array (List (Nat × Int)) :=
   #[[(0, 1), (2, -1)], [(1, 2)], [(0, 1), (3, 1)], [(2, 4), (1, -1), (3, 2)], [(4, 1)]]
 -- Also a column whose first entry for a row is zero, and a row index past `m`. The reference
--- debits its work as the search did with a work budget: per row allocated, and per row of each
+-- debits its work as the search does under its work bound: per row allocated, and per row of each
 -- pivot. The work units charged match its debits, and the capped search ends exactly when the
 -- reference runs out.
 private def psCols' : Array (List (Nat × Int)) :=
