@@ -71,7 +71,7 @@ structure Limit where
   /-- A cancellation token that stops operations once set. -/
   cancel : Option IO.CancelToken := none
   /-- Why a check declined, once one has. -/
-  stop : Option Stop := none
+  stopped : Option Stop := none
 
 /-- The installed limits, one per thread id. Usually empty, so an unlimited operation
 reads one reference and stops. -/
@@ -94,18 +94,18 @@ def check (requested : Unit → Nat) : BaseIO Bool := do
   if entries.isEmpty then return true
   let tid ← IO.getTID
   let some limit := find? entries tid | return true
-  if limit.stop.isSome then return false
-  let mut stop : Option Stop := none
+  if limit.stopped.isSome then return false
+  let mut stopped : Option Stop := none
   if let some deadline := limit.deadline then
-    if (← IO.getNumHeartbeats) > deadline then stop := some .interrupted
-  if stop.isNone then
+    if (← IO.getNumHeartbeats) > deadline then stopped := some .interrupted
+  if stopped.isNone then
     if let some token := limit.cancel then
-      if ← token.isSet then stop := some .interrupted
-  if stop.isNone then
+      if ← token.isSet then stopped := some .interrupted
+  if stopped.isNone then
     let n := requested ()
-    if n > limit.work then stop := some (.work limit.work n)
-  let some reason := stop | return true
-  limits.modify fun entries => update entries tid (some { limit with stop := some reason })
+    if n > limit.work then stopped := some (.work limit.work n)
+  let some reason := stopped | return true
+  limits.modify fun entries => update entries tid (some { limit with stopped := some reason })
   return false
 
 /-- The compiled implementation of `allow`. -/
@@ -128,13 +128,13 @@ def withLimit {m : Type → Type} {α : Type} [Monad m] [MonadFinally m] [MonadL
     (limit : Limit) (act : m α) : m (α × Option Stop) := do
   let tid ← (IO.getTID : BaseIO UInt64)
   let previous := find? (← (limits.get : BaseIO _)) tid
-  (limits.modify fun entries => update entries tid (some { limit with stop := none }) :
+  (limits.modify fun entries => update entries tid (some { limit with stopped := none }) :
     BaseIO Unit)
   tryFinally
     (do
       let a ← act
-      let stop := (find? (← (limits.get : BaseIO _)) tid).bind (·.stop)
-      pure (a, stop))
+      let stopped := (find? (← (limits.get : BaseIO _)) tid).bind (·.stopped)
+      pure (a, stopped))
     (limits.modify fun entries => update entries tid previous : BaseIO Unit)
 
 end Hex.EvalLimit

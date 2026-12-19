@@ -334,7 +334,7 @@ structure EvalLimit.Limit where
   work : Nat
   deadline : Option Nat := none        -- an `IO.getNumHeartbeats` count
   cancel : Option IO.CancelToken := none
-  stop : Option EvalLimit.Stop := none
+  stopped : Option EvalLimit.Stop := none
 def EvalLimit.withLimit [Monad m] [MonadFinally m] [MonadLiftT BaseIO m]
     (limit : EvalLimit.Limit) (act : m α) : m (α × Option EvalLimit.Stop)
 def EvalLimit.allow (requested : Unit → Nat) : Bool := true

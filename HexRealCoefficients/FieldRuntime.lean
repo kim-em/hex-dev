@@ -33,9 +33,9 @@ meta def limited (act : MetaM α) : MetaM α := do
   let ctx ← readThe Core.Context
   let deadline := if ctx.maxHeartbeats == 0 then none
     else some (ctx.initHeartbeats + ctx.maxHeartbeats)
-  let (a, stop) ← Hex.EvalLimit.withLimit
+  let (a, stopped) ← Hex.EvalLimit.withLimit
     { work := FieldCompile.fieldWorkLimit, deadline, cancel := ctx.cancelTk? } act
-  match stop with
+  match stopped with
   | none => return a
   | some .interrupted =>
     Core.checkSystem "rcf field evaluation"

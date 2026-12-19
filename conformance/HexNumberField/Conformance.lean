@@ -738,10 +738,10 @@ private def zeroPower (n : Nat) : QAdjoin cube := (0 : QAdjoin cube) ^ n
 zero, its number of coordinates, and the stop. -/
 private def run (limit : EvalLimit.Limit) (f : Nat → QAdjoin cube) (n : Nat)
     (expected : QAdjoin cube) : IO Unit := do
-  let (value, stop) ← EvalLimit.withLimit limit (do
+  let (value, stopped) ← EvalLimit.withLimit limit (do
     let k ← IO.getNumHeartbeats
     pure (f (n + k % 1)))
-  IO.println s!"{decide (value = expected)} {value.isZero} {value.coeffs.coeffs.size} {repr stop}"
+  IO.println s!"{decide (value = expected)} {value.isZero} {value.coeffs.coeffs.size} {repr stopped}"
 
 /-- A consumer that branches on nonzeroness, as code holding a proof that a power is
 nonzero may: it reads the last coordinate, which exists exactly when the value is
@@ -789,10 +789,10 @@ true
       pure (power (10 ^ 9 + k % 1))))
   IO.println s!"{repr (inner, outer)}"
   -- A nonzero-branching consumer of a refused power reads the substitute's coordinate.
-  let (last, stop) ← EvalLimit.withLimit { work := 2 ^ 23 } (do
+  let (last, stopped) ← EvalLimit.withLimit { work := 2 ^ 23 } (do
     let k ← IO.getNumHeartbeats
     pure (lastCoordinate (power (10 ^ 9 + k % 1))))
-  IO.println s!"{last} {repr stop}"
+  IO.println s!"{last} {repr stopped}"
   -- After `withLimit`, no limit remains.
   let k ← IO.getNumHeartbeats
   IO.println s!"{decide (power (64 + k % 1) = power 64)}"
@@ -831,10 +831,10 @@ false
 #eval show IO Unit from do
   let k ← IO.getNumHeartbeats
   let thunk := shared (256 + k % 1)
-  let (_, stop) ← EvalLimit.withLimit { work := 1000 } (do
+  let (_, stopped) ← EvalLimit.withLimit { work := 1000 } (do
     let k ← IO.getNumHeartbeats
     pure (if k % 1 == 0 then thunk.get else 0))
-  IO.println s!"{repr stop}"
+  IO.println s!"{repr stopped}"
   IO.println s!"{decide (thunk.get = power 256)}"
 
 end Hex.EvalLimitConformance
