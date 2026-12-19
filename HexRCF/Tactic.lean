@@ -224,15 +224,16 @@ private meta def failingCell? (sentence : Sentence) (data : CellsCert) :
       data.signs.evalCellWith? commonPolys formulaPolys sentence data.isolations cell ==
         some false
 
-/-- Render the exact sample or isolating interval attached to a cell. -/
+/-- Render the sample or isolating interval attached to a cell (`renderRat`). -/
 private meta def describeCell (data : CellsCert)
     (cell : Cell data.isolations.intervals.size) : MessageData :=
   match cell with
   | .open cut =>
-      m!"open cell at dyadic sample {data.isolations.openPoint cut |>.toRat}"
+      m!"open cell at dyadic sample {renderRat (data.isolations.openPoint cut |>.toRat)}"
   | .root i =>
       let interval := data.isolations.intervals[i]
-      m!"root cell isolated in ({interval.lower.toRat}, {interval.upper.toRat}]"
+      m!"root cell isolated in ({renderRat interval.lower.toRat}, \
+        {renderRat interval.upper.toRat}]"
 
 /-- Diagnostic for a checked false verdict. False results never enter the
 proof-producing path. -/

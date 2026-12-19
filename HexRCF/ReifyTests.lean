@@ -278,6 +278,31 @@ run_meta do
   if ← Reify.sentenceMatches reflected.sentence r.expr then
     throwError "reflected mismatch accepted"
 
+-- `renderRat` is exact up to `renderBits` bits in the numerator and the denominator, and
+-- approximate above.
+open Lean in
+run_meta do
+  let exact : List Rat := [0, -5 / 4, 2 ^ 4096 - 1, 1 / 2 ^ 4095]
+  for q in exact do
+    unless (← (renderRat q).toString) == toString q do
+      throwError "renderRat changed an exact value"
+  let approximate : List (Rat × String) := [
+    (2 ^ 4096, "≈ 1.0444e1233 (4097-bit integer)"),
+    (1 / 2 ^ 4096, "≈ 9.5750e-1234 (1-bit numerator, 4097-bit denominator)"),
+    (1 / 2 ^ 5000, "≈ 7.0798e-1506 (1-bit numerator, 5001-bit denominator)"),
+    (-7 ^ 3000 / 2 ^ 4500, "≈ -4.5618e1180 (8423-bit numerator, 4501-bit denominator)"),
+    -- Digits are rounded, so the exponent can exceed `⌊log₁₀ |q|⌋` by one.
+    (10 ^ 2000 - 1, "≈ 1.0000e2000 (6644-bit integer)"),
+    (999996 * 10 ^ 1994, "≈ 1.0000e2000 (6644-bit integer)"),
+    (1 / (10 ^ 2000 + 1), "≈ 1.0000e-2000 (1-bit numerator, 6644-bit denominator)"),
+    -- The last digit is approximate: correct rounding gives `1.0000` and `1.0001` here.
+    (100005 * 10 ^ 1995 - 1, "≈ 1.0000e2000 (6644-bit integer)"),
+    (100005 * 10 ^ 1995 + 1, "≈ 1.0000e2000 (6644-bit integer)")]
+  for (q, expected) in approximate do
+    let rendered ← (renderRat q).toString
+    unless rendered == expected do
+      throwError "renderRat: expected {expected}, got {rendered}"
+
 example : ∀ x : ℝ, x ∈ Set.Ioc (0.5 : ℝ) 1 → x > 0 := by
   rcf
 
