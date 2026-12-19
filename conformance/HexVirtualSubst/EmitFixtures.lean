@@ -23,11 +23,16 @@ verdict; each records the intended verdict, a named mutation for the negative
 certificates, and the truth of the claim it certifies. A refutation record also
 lists the tree's weakening steps (`steps`): each elimination's conjunction and
 output, and each leaf's context and the conjuncts its rule reads. Every record
-carries the replay budget. `scripts/oracle/virtual_subst_z3.py`,
-`virtual_subst_redlog.py` and `virtual_subst_isabelle.py` check every output for
-equivalence, every verdict by deciding the sentence, and every certificate's
-claimed semantics independently of the checker; Z3 and Redlog also check each
-weakening step of an accepted refutation.
+carries the replay budget. `scripts/oracle/virtual_subst_z3.py` and
+`virtual_subst_redlog.py` check outputs for equivalence, verdicts by deciding
+the sentence, each certificate's claimed semantics independently of the
+checker, and each weakening step of an accepted refutation;
+`virtual_subst_isabelle.py` compares open outputs with the exported Isabelle
+elimination at rational samples, which is evidence, not an equivalence proof.
+Z3, the oracle CI runs, does not decide the thirteen random `elim` records in its
+`UNDECIDED` set within its resource limit, so CI does not check them; Redlog
+decides nine of them locally, and the other four (random-10, random-23,
+random-29, random-31) are only sampled (#12201).
 
 The corpus is the named SPEC and edge cases followed by seeded random
 formulas: one or two atoms of degree at most two in the eliminated
@@ -332,7 +337,7 @@ private def certificates : List Json := [
     false "equivalent" "wrong scaling identity",
   certRecord "cert-guarded" ex 2 guardIn (out guardOut [guardStep [([0, 0], 1)]]) true "equivalent",
   certRecord "cert-guarded-forged" ex 2 guardIn (out guardOut [guardStep [([0, 0], 2)]]) false
-    "equivalent" "wrong radical identity",
+    "equivalent" "wrong guard multiplier",
   certRecord "cert-guard-not-conjunct" ex 2 guardIn
     (out guardOut [.guarded [] [] [([([0, 1], 1)], [([0, 0], 1)])] [([0, 1], 1)]]) false
     "equivalent" "unproved guard"]
