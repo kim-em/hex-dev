@@ -591,19 +591,32 @@ def selectProvider (cap : Capability) (ring : Arith.CommRing) :
 
 /-! # Conversion -/
 
-/-- Check a power that normalization is about to evaluate against the
-coefficient-bit guard: within the budget, and at most `kernelNumeralBits`,
-since the kernel replays it and may refuse a larger numeral whatever the
-budget. -/
+/-- Check a power that normalization is about to evaluate. A power of a numeral
+literal is charged to the coefficient-bit guard, and declined by name above
+`kernelNumeralBits` whatever the budget, since the kernel replays it and may
+refuse a larger numeral. A power of the coefficient of a base with one term is
+not charged: normalization squares it and polls between squarings, so
+heartbeats and cancellation stop it, and each product is no larger than the
+result. It is declined by name, whatever the budget, only when a lower bound on
+the bits of its result exceeds `kernelMaxBits`, past which the kernel refuses a
+numeral, so no proof of it could be checked. -/
 def guardPower (power : LiteralPower) : m Unit := do
   let s ← getThe State
-  if power.bits > kernelNumeralBits && s.budget.fits .coefficientBits power.bits then
+  if power.literal then
+    if power.bits > kernelNumeralBits && s.budget.fits .coefficientBits power.bits then
+      declineWith (.budgetExhausted {
+        dimension := .coefficientBits, limit := kernelNumeralBits,
+        consumed := s.budget.consumed.get .coefficientBits, requested := power.bits,
+        step := s!"{power.describe}: its size bound exceeds {kernelNumeralBits} bits, \
+          past which the kernel may refuse the numeral (its LEAN_NAT_MAX_SIZE limit)" })
+    charge .coefficientBits power.bits power.describe
+  else if power.minBits > kernelMaxBits then
     declineWith (.budgetExhausted {
-      dimension := .coefficientBits, limit := kernelNumeralBits,
-      consumed := s.budget.consumed.get .coefficientBits, requested := power.bits,
-      step := s!"{power.describe}: its size bound exceeds {kernelNumeralBits} bits, \
-        past which the kernel may refuse the numeral (its LEAN_NAT_MAX_SIZE limit)" })
-  charge .coefficientBits power.bits power.describe
+      dimension := .coefficientBits, limit := kernelMaxBits,
+      consumed := s.budget.consumed.get .coefficientBits,
+      requested := power.minBits,
+      step := s!"{power.describe}: its result has more than {kernelMaxBits} bits, \
+        which the kernel refuses in a numeral (its LEAN_NAT_MAX_SIZE limit)" })
 
 /-- Convert a reified ring input against a sealed environment under the
 requested order. An explicit coefficient provider is validated against the
@@ -649,7 +662,8 @@ def convert (r : ReifiedRing) (s : Sealed) (order : MonoOrder)
     failWith (.variableOutOfRange (RingExpr.varBound r.expr - 1) s.n)
   -- Normalization polls `Core.checkSystem` at every term of the first factor of
   -- every product and at every step of every power, and checks every power of
-  -- a numeral literal against the coefficient-bits guard before it runs.
+  -- a numeral literal or of a base with one term with `guardPower` before it
+  -- runs.
   let poly ← normalizeM (liftM (Core.checkSystem "hex-reflect normalization" : MetaM Unit))
     guardPower key.char? r.expr
   let some ts ← (polyTermsM s.n poly : MetaM _)

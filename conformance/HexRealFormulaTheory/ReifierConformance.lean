@@ -179,19 +179,18 @@ run_meta do
   expectBudget q((12345 : ℝ) < 0) #[] { ring := { budget := Hex.Reflect.Budget.default.set .coefficientBits 4 } } .coefficientBits
   withLocalDeclD `x q(ℝ) fun x => do
     let x : Q(ℝ) := x
-    -- Products of coefficients, and powers of a base with several terms, are
-    -- normalized by polled steps, not guarded: the coefficients of
-    -- `(x + 3) ^ 4` and `x * (3 * 3 * 3 * 3)` pass 4 bits.
-    for e in [q(($x + 3) ^ 4 = 0), q($x * (3 * 3 * 3 * 3) = 0)] do
+    -- Products of coefficients, powers of a base with several terms, and the
+    -- squaring of a base with one term are normalized by polled steps and not
+    -- charged: the coefficients of `(x + 3) ^ 4`, `x * (3 * 3 * 3 * 3)` and
+    -- `x * (3 * 1) ^ 12` pass 4 bits.
+    for e in [q(($x + 3) ^ 4 = 0), q($x * (3 * 3 * 3 * 3) = 0), q($x * (3 * 1) ^ 12 = 0)] do
       let .ok _ ← Reify.reify e #[x] #[]
           { ring := { budget := Hex.Reflect.Budget.default.set .coefficientBits 4 } }
         | throwError "a product of coefficients was declined"
-    -- A power of a literal is one native call, and a power of a base with one
-    -- term is squared, its last product one native call, so both are guarded:
-    -- over `ℝ`, normalized by `toPoly`, `3 ^ 12` and `(3 * 1) ^ 12` exceed 4 bits.
-    for e in [q($x * 3 ^ 12 = 0), q($x * (3 * 1) ^ 12 = 0)] do
-      expectBudget e #[x]
-        { ring := { budget := Hex.Reflect.Budget.default.set .coefficientBits 4 } } .coefficientBits
+    -- A power of a literal is one native call, so it is guarded: over `ℝ`,
+    -- normalized by `toPoly`, `3 ^ 12` exceeds 4 bits.
+    expectBudget q($x * 3 ^ 12 = 0) #[x]
+      { ring := { budget := Hex.Reflect.Budget.default.set .coefficientBits 4 } } .coefficientBits
   -- A literal power or scientific exponent is bounded by the coefficient size it produces.
   expectBudget q(((2 ^ 100 : ℚ) : ℝ) > 0) #[]
     { ring := { budget := Hex.Reflect.Budget.default.set .coefficientBits 64 } } .coefficientBits

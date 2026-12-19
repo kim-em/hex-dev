@@ -135,4 +135,77 @@ info: declined: coefficient bits (uninterruptible-evaluation guard) exceeded: li
 #guard_msgs in
 run_meta do logInfo (← budgetOutcome (2 ^ 64) (2 ^ 32))
 
+/-- The session's check of a literal power of a `bits`-bit literal to the exponent `k` under a
+coefficient-bit limit of `2 ^ 30`: charged, and declined by name above `kernelNumeralBits`. -/
+def literalOutcome (bits k : Nat) : MetaM MessageData := do
+  try
+    run (do guardPower ⟨bits, k, true⟩; pure m!"accepted") { budget := { coefficientBits := 2 ^ 30 } }
+  catch e => return e.toMessageData
+
+-- At the literal cap: a bound of `2 ^ 29` bits is accepted, one of `2 ^ 29 + 1` declined.
+/-- info: accepted -/
+#guard_msgs in
+run_meta do logInfo (← literalOutcome 2 (2 ^ 28))
+
+/--
+info: hex-reflect declined: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 536870912, requested 536870913 by a power of a 3-bit literal to the exponent 178956971: its size bound exceeds 536870912 bits, past which the kernel may refuse the numeral (its LEAN_NAT_MAX_SIZE limit)
+-/
+#guard_msgs in
+run_meta do logInfo (← literalOutcome 3 178956971)
+
+/-- The session's check of a power of a coefficient of `bits` bits to the exponent `k`
+from a base with one term, which charges nothing and declines only a result past
+`kernelMaxBits`. -/
+def coefficientOutcome (bits k : Nat) : MetaM MessageData := do
+  try
+    run (do guardPower ⟨bits, k, false⟩; pure m!"accepted")
+  catch e => return e.toMessageData
+
+-- At the one-term cap: `2 ^ (2 ^ 30 - 1)` has `2 ^ 30` bits; at three bits the
+-- coefficient is at least `4`, and `4 ^ (2 ^ 29)` has `2 ^ 30 + 1`.
+/-- info: accepted -/
+#guard_msgs in
+run_meta do logInfo (← coefficientOutcome 2 (2 ^ 30 - 1))
+
+/--
+info: hex-reflect declined: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 1073741824, requested 1073741825 by a power of a 2-bit coefficient to the exponent 1073741824: its result has more than 1073741824 bits, which the kernel refuses in a numeral (its LEAN_NAT_MAX_SIZE limit)
+-/
+#guard_msgs in
+run_meta do logInfo (← coefficientOutcome 2 (2 ^ 30))
+
+-- A 1025-bit coefficient to the exponent `2 ^ 20 - 1`: at least `2 ^ 30 - 1023` bits.
+/-- info: accepted -/
+#guard_msgs in
+run_meta do logInfo (← coefficientOutcome 1025 (2 ^ 20 - 1))
+
+/-- Reflect `(2 * x₀) ^ k` under a coefficient-bit limit of `bits` (the default `2 ^ 18`), with
+or without `checkProofs`. -/
+def termOutcome (k : Nat) (check : Bool) (bits : Nat := 2 ^ 18) : MetaM MessageData :=
+  withAtoms 1 fun xs => do
+  let e ← pow (← mul (← intLit 2) xs[0]!) k
+  match ← reflectRingBatch #[e] .grevlex { checkProofs := check, budget := { coefficientBits := bits } } with
+  | .success batch _ => return m!"success {(batch.entries.map (·.conversion.terms.length)).toList}"
+  | o => return o.toMessageData fun _ => m!""
+
+/-- info: success [1] -/
+#guard_msgs in
+run_meta do logInfo (← termOutcome (2 ^ 18 + 1) true)
+
+-- The squaring charges nothing: it passes under a limit of `0`.
+/-- info: success [1] -/
+#guard_msgs in
+run_meta do logInfo (← termOutcome (2 ^ 18 + 1) true 0)
+
+/--
+info: declined: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 1073741824, requested 1073741825 by a power of a 2-bit coefficient to the exponent 1073741824: its result has more than 1073741824 bits, which the kernel refuses in a numeral (its LEAN_NAT_MAX_SIZE limit)
+-/
+#guard_msgs in
+run_meta do logInfo (← termOutcome (2 ^ 30) true)
+
+/--
+info: declined: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 1073741824, requested 1073741825 by a power of a 2-bit coefficient to the exponent 1073741824: its result has more than 1073741824 bits, which the kernel refuses in a numeral (its LEAN_NAT_MAX_SIZE limit)
+-/
+#guard_msgs in
+run_meta do logInfo (← termOutcome (2 ^ 30) false)
+
 end Hex.Reflect.ProofProbe

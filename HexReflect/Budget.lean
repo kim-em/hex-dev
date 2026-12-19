@@ -21,9 +21,11 @@ nothing can stop once it starts. The one dimension of a `Budget`,
 `coefficientBits`, is a named *uninterruptible-evaluation guard* (decision
 21(d), issue #11435): it bounds the size in bits of the result of one such
 operation before it runs. In normalization that is a power of a numeral
-literal, or the last product of squaring a one-term base, bounded by the power
-of its coefficient before the squaring starts; in a consumer such as the
-real-formula reifier, a rational that it evaluates.
+literal; in a consumer such as the real-formula reifier, a rational that it
+evaluates. The squaring of a one-term base is not charged: it polls between
+squarings, and the session declines it by name only when a lower bound on the
+bits of its result exceeds `kernelMaxBits`, past which the kernel refuses a
+numeral.
 
 It is a limit on a single operation, not a running total: the session records
 the largest amount it has seen, and an operation above the limit is declined by

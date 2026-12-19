@@ -177,13 +177,17 @@ polynomial as core's `toPoly` or `toPolyC` with the same operations, and
 polls `Core.checkSystem` at every term of the first factor of every product
 and at every step of every power, so `maxHeartbeats` and cancellation stop
 it. What remains uninterruptible is a power of a numeral literal, one bignum
-operation whose result is exponentially larger than its syntax. A budget
-holds the single uninterruptible-evaluation guard on it: a conservative
-bound on the size in bits of the result, computed from the operands before
-the operation runs. Its default limit, `2 ^ 18` bits, is chosen to keep the
-tactic front end responsive under a small `maxHeartbeats`. An operation past
-the guard is a decline that reports the guard, its limit, the requested
-size, and the operation with its operand sizes.
+operation whose result is exponentially larger than its syntax, and the last
+product of squaring a base with one term. A budget holds the single
+uninterruptible-evaluation guard on the first: a conservative bound on the
+size in bits of the result, computed from the operands before the operation
+runs. Its default limit, `2 ^ 18` bits, is chosen to keep the tactic front
+end responsive under a small `maxHeartbeats`. An operation past the guard is
+a decline that reports the guard, its limit, the requested size, and the
+operation with its operand sizes. The squaring of a base with one term is
+not charged; it is declined by name, whatever the limit, only when a lower
+bound on the bits of its result exceeds `kernelMaxBits`, `2 ^ 30` bits, past
+which the kernel refuses a numeral.
 
 {docstring Hex.Reflect.normalizeM}
 

@@ -162,8 +162,8 @@ private def termPowers : List RingExpr :=
 #guard steps none (.pow (.var 0) (10 ^ 9)) == []
 -- A power of a numeral is one bignum power of the product of the sizes; modulo 7
 -- it is reduced only after it is computed.
-#guard (steps none (.pow (.num 3) 100)).map (fun st => (st, st.bits)) == [(⟨2, 100⟩, 200)]
-#guard steps (some 7) (.pow (.num 3) 100) == [⟨2, 100⟩]
+#guard (steps none (.pow (.num 3) 100)).map (fun st => (st, st.bits)) == [(⟨2, 100, true⟩, 200)]
+#guard steps (some 7) (.pow (.num 3) 100) == [⟨2, 100, true⟩]
 -- A literal of at most one bit keeps one bit at any power.
 #guard (steps none (.pow (.intCast (-1)) (10 ^ 9))).map (·.bits) == [1]
 /-- The number of polls `normalizeM` makes. -/
@@ -182,15 +182,28 @@ private def ticks (char? : Option Nat) (e : RingExpr) : Nat :=
 #guard ticks (some 7) (.pow (.mul (.var 0) (.var 1)) 1000) == 2 + 1 + 9
 #guard ticks none (.pow (.mul (.var 0) (.var 1)) (2 ^ 100)) == 2 + 1 + 100
 -- Without characteristic a power of a one-term base passes its coefficient to the
--- guard; modulo the characteristic the coefficients stay reduced.
-#guard steps none (.pow (.mul (.num 2) (.var 0)) 100) == [⟨2, 100⟩]
+-- guard, marked as not a literal; modulo the characteristic the coefficients stay
+-- reduced.
+#guard steps none (.pow (.mul (.num 2) (.var 0)) 100) == [⟨2, 100, false⟩]
+#guard steps (some 0) (.pow (.mul (.num 2) (.var 0)) 100) == [⟨2, 100, false⟩]
+-- In `((2 ^ 64) ^ 64) ^ 64` only `2 ^ 64` is a literal power; the outer two are powers of
+-- the coefficient of a constant. The last has a 4097-bit coefficient: its result has at
+-- least `4096 * 64 + 1` bits, which `2 ^ 262144` attains, below the upper bound.
+#guard steps none (.pow (.pow (.pow (.num 2) 64) 64) 64) ==
+  [⟨2, 64, true⟩, ⟨65, 64, false⟩, ⟨4097, 64, false⟩]
+#guard (LiteralPower.minBits ⟨4097, 64, false⟩, LiteralPower.bits ⟨4097, 64, false⟩) ==
+  (262145, 262208)
+#guard intBits (2 ^ 262144) == 262145
+#guard LiteralPower.minBits ⟨1, 10 ^ 12, false⟩ == 1
+#guard LiteralPower.describe ⟨4097, 64, false⟩ ==
+  "a power of a 4097-bit coefficient to the exponent 64"
 #guard steps (some 7) (.pow (.mul (.num 2) (.var 0)) 100) == []
 -- A sum of literal powers polls before each power.
 #guard ticks none (.add (.pow (.num 3) 5) (.pow (.num 2) 7)) == 2
 #guard ticks (some 7) (.pow (.num 3) 5) == 1
 -- The charge is the size bound at any exponent; the session declines a power above
 -- `kernelNumeralBits` by name, and `natPow` squares above the exponent `2 ^ 24`.
-#guard LiteralPower.bits ⟨2, 2 ^ 32⟩ == 2 ^ 33
+#guard LiteralPower.bits ⟨2, 2 ^ 32, true⟩ == 2 ^ 33
 #guard [2, 3, 7].all fun m => [0, 1, 5, 2 ^ 24, 2 ^ 24 + 1].all fun k =>
   natPow m k == m ^ k
 #guard (List.range 40).all fun k => sqPow 3 6 k == 3 ^ k
@@ -203,7 +216,7 @@ private def ticks (char? : Option Nat) (e : RingExpr) : Nat :=
 #guard normalize none (.pow (.intCast (-1)) 10000000000) == .num 1
 #guard normalize none (.pow (.natCast 1) 10000000001) == .num 1
 #guard normalize (some 7) (.pow (.num (-1)) 10000000001) == .num 6
-#guard steps none (.pow (.num (-1)) 10000000001) == [⟨1, 10000000001⟩]
+#guard steps none (.pow (.num (-1)) 10000000001) == [⟨1, 10000000001, true⟩]
 -- Products, negations and powers of sums cost time in their operands, and are
 -- interrupted between steps rather than guarded.
 #guard steps none big == []
@@ -211,7 +224,7 @@ private def ticks (char? : Option Nat) (e : RingExpr) : Nat :=
 -- The guard stops at the first power above the limit: `3 ^ 40` is bounded by
 -- 80 bits.
 #guard match stopAt 64 none (.add big (.pow (.num 3) 40)) with
-  | .error st => st == ⟨2, 40⟩ && st.bits == 80
+  | .error st => st == ⟨2, 40, true⟩ && st.bits == 80
   | .ok _ => false
 #guard match stopAt 80 none (.add big (.pow (.num 3) 40)) with
   | .ok p => p == normalize none (.add big (.pow (.num 3) 40))

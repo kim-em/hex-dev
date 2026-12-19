@@ -701,13 +701,28 @@ The common budget has one dimension, `coefficientBits`, a named
 in bits of such a result, checked on its operands before it runs:
 
 - in normalization, every literal power `n ^ k` evaluated natively, charged
-  `bits n * k` bits (one bit when `|n| ≤ 1`), and every power `k ≥ 2` of a base
-  with one term and coefficient `n`, bounded the same way, except modulo a
-  positive characteristic. Such a power is also declined by name above
-  `kernelNumeralBits = 2 ^ 29` bits, whatever the limit: the kernel replays it
-  and, at the default `LEAN_NAT_MAX_SIZE` of Lean 4.37, refuses a numeral of
-  `2 ^ 30 + 1` bits, so no proof of it could be checked. The charge bounds the
-  result from above, so a power of somewhat fewer bits can be declined;
+  `bits n * k` bits (one bit when `|n| ≤ 1`). Such a power is also declined by
+  name above `kernelNumeralBits = 2 ^ 29` bits, whatever the limit: the kernel
+  replays it and, at the default `LEAN_NAT_MAX_SIZE` of Lean 4.37, refuses a
+  numeral of `2 ^ 30 + 1` bits, so no proof of it could be checked. The charge
+  bounds the result from above, so a power of somewhat fewer bits can be
+  declined;
+- in normalization, every power `k ≥ 2` of a base with one term and
+  coefficient `n`, except modulo a positive characteristic, is not charged: it
+  is declined by name, whatever the limit, only when the lower bound
+  `(bits n - 1) * k + 1` on the bits of its result (one bit when `|n| ≤ 1`)
+  exceeds `kernelMaxBits = 2 ^ 30` bits: the kernel of Lean 4.37 refuses a
+  numeral of more bits at its default `LEAN_NAT_MAX_SIZE` (it accepts
+  `2 ^ 29 + 1` bits and refuses `2 ^ 30 + 1`). A power whose lower bound is
+  within the limit but whose result is not, such as `(3 * x) ^ (2 ^ 30 - 1)`,
+  is computed and its proof refused by the kernel.
+  The guard declines no power that core's unguarded `Poly.pow` normalizes and
+  the kernel can check: `((2 ^ 64) ^ 64) ^ 64`, a power
+  of a 4097-bit coefficient with a result of 262145 bits, reaches the methods
+  under the default limit. The squaring polls at every bit, but its last
+  product is one GMP call of the size of the result, at most `bits n * k` bits,
+  which is below `2 ^ 30 + k` when the lower bound is within the limit, and
+  runs without a poll;
 - in a consumer, a rational it evaluates (a scalar, a denominator, or a power of
   either), as the real-formula reifier charges before Lean's `Rat` arithmetic
   runs.
