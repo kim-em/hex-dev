@@ -50,8 +50,10 @@ At `bb4bd4d07e0314f7648ff3d78dfdfd29b1a153ee` the declarations below in
 `HexSturm/Basic.lean` and `HexSturm/DomainOperations.lean` differ from the
 individual assessments, which bind the `acceptance_base` revision. Every other
 surviving handwritten core declaration keeps its statement and body; `HexSturm/Reduced.lean` and
-`HexSturm/Transport.lean` are unchanged. Names are relative to `Hex.Sturm`
-for the core and to `HexSturmTheory` for the companion.
+`HexSturm/Transport.lean` are unchanged. The companion rows cover the
+declarations added with the root-sum frontend and those reproved through
+`rootCount_eq_query` or with the public constructor. Names are relative to
+`Hex.Sturm` for the core and to `HexSturmTheory` for the companion.
 
 | Declaration | Assessment |
 | --- | --- |
@@ -78,6 +80,18 @@ for the core and to `HexSturmTheory` for the companion.
 | `PreparedDomain.changeOps_data` | Holds by `rfl`: the projections of the constructed value are the source's data fields. |
 | `PreparedDomain.changeOps_self` | Holds by `rfl` through structure eta; identity transport returns the same value. |
 | `prepared_domain` (companion) | Statement unchanged; the docstring covers every prepared value, including one built with the public constructor. The domain conclusion needs `domain.sign = sign` and the companion's interpretation and sign laws; the stored guards alone do not supply it. |
+| `QueryDomain` (companion) | The root-sum domain under an interpretation `f` into an ordered field: a nonzero interpreted head, strictly ordered endpoints and no head root at a finite endpoint. Repeated roots are allowed. It is `Domain` without the squarefree conjunct. |
+| `domain_iff_query` (companion) | `Domain` is exactly `QueryDomain` together with squarefreeness of the interpreted head, with no hypotheses on `f` beyond zero reflection. |
+| `Domain.query` (companion) | Projects a squarefree domain to its root-sum domain; the forward direction of `domain_iff_query`. |
+| `checkEndpoints_iff_query` (companion) | Under zero reflection, additivity, subtraction and multiplication preservation and exact negativity and zero signs, the executable endpoint guards decide `QueryDomain` exactly. It is `checkEndpoints_iff` stated with the root-sum domain. |
+| `queryRootSum_isSome` (companion) | Under the same laws, `queryRootSum` succeeds exactly on `QueryDomain`, for every query polynomial. |
+| `checkRootSum_domain` (companion) | Under the same laws, accepted root-sum replay establishes `QueryDomain`; producer provenance is not a hypothesis. |
+| `certifyRootSum_checks` (companion) | Every produced root-sum certificate passes `checkRootSum` with its own value, under the producer laws of `certifyPrepared_checks` (zero reflection, ring-operation, `1`, negation and inversion preservation, positivity and negativity signs) and signs bounded by one in absolute value. |
+| `checkRootSum_sound` (companion) | For a real-closed target and exact three-valued sign agreement, an accepted root-sum certificate establishes `QueryDomain` and that the value is the signed sum over the distinct interval roots. Neither squarefreeness nor producer provenance is a hypothesis; `check_sound` takes its value from this theorem. |
+| `queryRootSum_sound` (companion) | A successful root-sum query, under the full interpretation laws, is the signed sum over the distinct interval roots. It goes through `certifyRootSum_checks` and `checkRootSum_sound`, not a separate semantic proof. |
+| `queryRootSum_iff` (companion) | The complete root-sum contract: under those laws, a value is returned exactly on `QueryDomain` and equals the signed root sum. Both directions are proved; neither side is vacuous. |
+| `queryRootSum_count` (companion) | A successful root-sum query of one is the cardinality of the distinct interval roots, including heads with repeated roots, under the same laws. |
+| `Tests.rational_queryDomain` (companion) | Instantiates `queryRootSum_isSome` for canonical rationals with the identity interpretation and `orderSign`; an ordinary-kernel test with an axiom guard. |
 | `rootCount_eq` (companion) | Statement and hypotheses are unchanged: a successful count equals the cardinality of the distinct interval roots. The proof rewrites `result` with `rootCount_eq_query` and then uses `query_count`. |
 | `rootCount_isSome` (companion) | Statement and hypotheses are unchanged: counting succeeds exactly on `Domain`. The proof rewrites with `rootCount_eq_query` before `Option.isSome_map` and `query_isSome`. |
 | `rootCount_query` (companion) | Statement and hypotheses are unchanged: a successful query-one answer converts exactly to the count. The existence witness is `value.toNat`; its equation is closed through `rootCount_eq_query` and its round trip by `query_nonneg`. |
@@ -96,14 +110,9 @@ bind the acceptance base. The `PreparedDomain` docstring, the
 [SPEC](../HexSturm/SPEC/hex-sturm.md), the [README](../HexSturm/README.md)
 and the [Verso chapter](../HexManual/Chapters/HexSturm.lean) describe the
 public constructor and its proof fields. The `rootCount` docstring and the
-SPEC state that `rootCount` builds the query-one chain once. The README and Verso
-chapter do not describe the root-sum frontend; its SPEC rows and conformance
-guards do. The companion declarations added with that frontend (`QueryDomain`,
-`domain_iff_query`, `Domain.query`, `checkEndpoints_iff_query`,
-`queryRootSum_isSome`, `checkRootSum_domain`, `certifyRootSum_checks`,
-`checkRootSum_sound`, `queryRootSum_sound`, `queryRootSum_iff`,
-`queryRootSum_count` and `Tests.rational_queryDomain`) have no row in this
-table.
+SPEC state that `rootCount` builds the query-one chain once. The README, the Verso
+chapter and the SPEC operations table describe the root-sum frontend, and
+conformance guards exercise it.
 
 The native regression comparison below binds its producer revision. The
 current `rootCount` body is measured in [#12062](https://github.com/kim-em/hex-dev/pull/12062) by

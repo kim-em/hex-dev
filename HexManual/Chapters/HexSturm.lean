@@ -239,6 +239,36 @@ namespace SturmQueries
 end SturmQueries
 ```
 
+# Root sums over a head with repeated roots
+
+`query` refuses a head that is not squarefree. `queryRootSum` computes the
+same signed sum over the distinct roots of any nonzero head, with the same
+endpoint guards and no squarefree requirement
+([SPEC](https://github.com/kim-em/hex-dev/blob/main/HexSturm/SPEC/hex-sturm.md#endpoints-domain-and-public-operations)).
+`certifyRootSum` produces a certificate in the shared format whose
+squarefree chain is an empty placeholder; `checkRootSum` replays it without
+reading that chain, and `check` rejects it.
+
+{docstring Hex.Sturm.queryRootSum}
+
+The double root of `(X-1)²` is counted once, where the ordinary query
+refuses the head:
+
+```lean
+namespace SturmQueries
+#guard Sturm.queryRootSum Sturm.orderSign
+  (DensePoly.natPow (x - 1) 2) 1
+  .negInf .posInf = some 1
+#guard Sturm.query Sturm.orderSign
+  (DensePoly.natPow (x - 1) 2) 1
+  .negInf .posInf = none
+end SturmQueries
+```
+
+The companion's {name}`HexSturmTheory.queryRootSum_iff` gives the complete
+contract: a value exactly on the root-sum domain, equal to the signed sum
+over the distinct interval roots.
+
 # The Mathlib correspondence
 
 Polynomial interpretation is explained in
