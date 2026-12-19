@@ -332,7 +332,7 @@
     {
       "path": "HexSignDetTheory/RootList.lean",
       "sha256": "de0b65c019f14797b46624aa12c8b2f4720d572c44ad6d04bf11654eae8531bc",
-      "reviewed_sha256": "aead98f0d004fb1407a437c0eacec5235287a8669e56a6856bad4e3d7ec3d088",
+      "reviewed_sha256": "49ea5ed8c2c4c203115563d6aa1d853ddcb35099bdc4a4975f0894e5d6f378f6",
       "handwritten_declarations": [
         "Descriptor.buildRoots_empty",
         "Descriptor.buildRoots_subsingleton",
@@ -496,7 +496,7 @@
     {
       "path": "HexSignDetTheory/ThomRoots.lean",
       "sha256": "7520fb76253d5c300e242f15601ac6d6d19cfca073d2062f6489c73e5efd126d",
-      "reviewed_sha256": "b37b36fec150e23165101ecf05b4105ba429c52050efb3452df496cecc0a456e",
+      "reviewed_sha256": "4d220257f302185d0af7a5a6baa517748d401df7cd8eb85a6d29a3c0639c909f",
       "handwritten_declarations": [
         "Descriptor.fullOrder_strict",
         "Descriptor.rootsFromTable_success",

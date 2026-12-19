@@ -14,7 +14,7 @@ clients use the foundation acceptance API; their updated bindings are also
 recorded in the foundation manifest. Generated projections and elaborator
 declarations are not separate assessment entries. The computational library's earlier inventory contains 693 handwritten
 declarations in 58 production modules. The foundation, replay, table, selected-sign, descriptor, completion, common-polynomial comparison, graph, root-list, prepared-handle, graph-codec, stored-coefficient, shared moment-data, DAG-support, dependency-envelope, serialization and parser
-assessments below cover 767 named declarations, including newly added APIs; the
+assessments below cover 782 named declarations, including newly added APIs; the
 source inventory now has an individual assessment for every inventoried named
 computational declaration. The checker enforces coverage of every production
 module under `HexSignDet/`; the import-only root umbrella is outside that set. Named declaration forms are those recorded and extracted by each group;
@@ -58,7 +58,8 @@ These reviewed modules of checkpoint groups changed after their checkpoint:
 The selected-sign group was re-assessed for #11264 (`Descriptor.buildSignsFrom`
 and `Descriptor.checkSigns_accept` replace `Descriptor.buildSignsPrepared`), the
 root-list group for the four declarations of
-[#11749](https://github.com/kim-em/hex-dev/pull/11749), and the shared
+[#11749](https://github.com/kim-em/hex-dev/pull/11749) and for the merge sort of
+[#12075](https://github.com/kim-em/hex-dev/pull/12075), and the shared
 moment-data module of #11749 has its own assessment; these three groups are
 bound to current source. The dependency-envelope group still covers
 `HexSignDet/Convert.lean`; its `Dependencies` and `DependenciesCodec` modules

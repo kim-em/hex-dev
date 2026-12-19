@@ -87,7 +87,7 @@ def main():
     groups = (
         ("core-replay", 49), ("core-tables", 42), ("core-selected", 20),
         ("core-descriptors", 46), ("core-completion", 17), ("core-comparison", 27),
-        ("core-dag", 28), ("core-root-list", 44), ("core-handles", 25),
+        ("core-dag", 28), ("core-root-list", 59), ("core-handles", 25),
         ("core-dag-support", 74), ("core-graph-codec", 30),
         ("core-codec-coefficients", 18), ("core-dependencies", 34),
         ("core-moment-cache", 26),
