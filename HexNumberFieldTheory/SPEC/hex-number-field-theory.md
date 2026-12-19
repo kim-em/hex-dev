@@ -548,8 +548,8 @@ not establish the public principal-root contract.
   They must be replaced, not applied to arbitrary new certificates.
 - [FactorSoundness.lean](../../HexBerlekampZassenhausTheory/FactorSoundness.lean)
   supplies `factorize_irreducible_of_nonUnit` and `ZPoly.isIrreducible_iff`.
-  `CheckedIrreducible.irreducibleRat` currently consumes the Boolean field;
-  it needs cases for retained-factor and cyclotomic evidence after migration.
+  `IrreducibleEvidence.irreducible` covers the Boolean and retained-factor
+  evidence, and `CheckedIrreducible.irreducibleRat` consumes it.
 - [Unity.lean](../Unity.lean) has `Unity.generator?_value`,
   `rootOfUnity_toComplex`, and `rootOfUnity_primitive`. It uses integer
   binomials and `QAdjoin` powers. It does not recognize arbitrary roots of

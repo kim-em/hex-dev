@@ -72,7 +72,7 @@ meta def certify (p : ZPoly) (pExpr : Q(ZPoly)) (degree : Expr) : MetaM Expr := 
               pExpr (.multi certificate)
             let equivalence ← mkAppM ``ZPoly.isIrreducible_iff #[pExpr]
             let checked ← mkAppM ``Iff.mpr #[equivalence, proof]
-            mkAppM ``ZPoly.CheckedIrreducible.mk #[checked, degree]
+            mkAppM ``ZPoly.CheckedIrreducible.ofIsIrreducible #[checked, degree]
   mkAuxTheorem target candidate (zetaDelta := true) (cache := false)
 
 private meta def kernelDecide (goal : Expr) : MetaM Expr := do

@@ -45,7 +45,7 @@ private def sqrtTwoRoot : SimpleRoot sqrtTwoPoly :=
 private def sqrtTwo? : Option (Extension rat) :=
   if hirred : ZPoly.isIrreducible sqrtTwoPoly = true then
     letI : ZPoly.CheckedIrreducible sqrtTwoPoly :=
-      ⟨hirred, by decide⟩
+      (.ofIsIrreducible hirred (by decide))
     if hsimple : HasOnlySimpleRoots sqrtTwoPoly then
       some (ofQAdjoin (x := sqrtTwoRoot) hsimple sqrtTwoRep rfl)
     else

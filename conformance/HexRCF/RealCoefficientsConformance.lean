@@ -30,7 +30,7 @@ private abbrev plasticSquare : Hex.DyadicSquare :=
   ⟨Dyadic.ofInt 5426 >>> (12 : Int), 0, 12⟩
 
 private theorem plasticChecked : plasticPolynomial.CheckedIrreducible :=
-  ⟨by decide +kernel, by decide⟩
+  .ofIsIrreducible (by decide +kernel) (by decide)
 
 private instance : plasticPolynomial.CheckedIrreducible := plasticChecked
 

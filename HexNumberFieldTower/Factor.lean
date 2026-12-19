@@ -69,7 +69,7 @@ private def factorSqrtTwoRoot : SimpleRoot factorSqrtTwoPoly :=
 #guard
     if hirred : ZPoly.isIrreducible factorSqrtTwoPoly = true then
       letI : ZPoly.CheckedIrreducible factorSqrtTwoPoly :=
-        ⟨hirred, by decide⟩
+        (.ofIsIrreducible hirred (by decide))
       if hsimple : HasOnlySimpleRoots factorSqrtTwoPoly then
         let extension := ofQAdjoin (x := factorSqrtTwoRoot)
           hsimple factorSqrtTwoRep rfl

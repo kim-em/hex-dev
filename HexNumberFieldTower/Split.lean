@@ -329,7 +329,7 @@ private def selectSqrtTwoRoot : SimpleRoot selectSqrtTwoPoly :=
 #guard
     if hirred : ZPoly.isIrreducible selectSqrtTwoPoly = true then
       letI : ZPoly.CheckedIrreducible selectSqrtTwoPoly :=
-        ⟨hirred, by decide⟩
+        (.ofIsIrreducible hirred (by decide))
       if hsimple : HasOnlySimpleRoots selectSqrtTwoPoly then
         let extension := ofQAdjoin (x := selectSqrtTwoRoot)
           hsimple selectSqrtTwoRep rfl
@@ -358,7 +358,7 @@ private def selectSqrtTwoRoot : SimpleRoot selectSqrtTwoPoly :=
 #guard
     if hirred : ZPoly.isIrreducible selectSqrtTwoPoly = true then
       letI : ZPoly.CheckedIrreducible selectSqrtTwoPoly :=
-        ⟨hirred, by decide⟩
+        (.ofIsIrreducible hirred (by decide))
       if hsimple : HasOnlySimpleRoots selectSqrtTwoPoly then
         let base := ofQAdjoin (x := selectSqrtTwoRoot)
           hsimple selectSqrtTwoRep rfl
@@ -398,7 +398,7 @@ private def selectFourthRootTwoRep :
 #guard
     if hirred : ZPoly.isIrreducible selectSqrtTwoPoly = true then
       letI : ZPoly.CheckedIrreducible selectSqrtTwoPoly :=
-        ⟨hirred, by decide⟩
+        (.ofIsIrreducible hirred (by decide))
       if hsimple : HasOnlySimpleRoots selectSqrtTwoPoly then
         let base := ofQAdjoin (x := selectSqrtTwoRoot)
           hsimple selectSqrtTwoRep rfl
@@ -431,7 +431,7 @@ private def selectFourthRootTwoRep :
 #guard
     if hirred : ZPoly.isIrreducible selectSqrtTwoPoly = true then
       letI : ZPoly.CheckedIrreducible selectSqrtTwoPoly :=
-        ⟨hirred, by decide⟩
+        (.ofIsIrreducible hirred (by decide))
       if hsimple : HasOnlySimpleRoots selectSqrtTwoPoly then
         let base := ofQAdjoin (x := selectSqrtTwoRoot)
           hsimple selectSqrtTwoRep rfl
@@ -469,7 +469,7 @@ private def selectFourthRootTwoRep :
 #guard
     if hirred : ZPoly.isIrreducible selectSqrtTwoPoly = true then
       letI : ZPoly.CheckedIrreducible selectSqrtTwoPoly :=
-        ⟨hirred, by decide⟩
+        (.ofIsIrreducible hirred (by decide))
       if hsimple : HasOnlySimpleRoots selectSqrtTwoPoly then
         let base := ofQAdjoin (x := selectSqrtTwoRoot)
           hsimple selectSqrtTwoRep rfl

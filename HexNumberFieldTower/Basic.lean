@@ -265,33 +265,11 @@ complex root fixed and only normalizes a possible global sign. -/
 def positiveAssociate (p : ZPoly) : ZPoly :=
   ZPoly.normalizePrimitiveSign p
 
-/-- Checked integer irreducibility forces primitive content. -/
+/-- Checked integer irreducibility carries primitive content. -/
 theorem positiveAssociate_primitive (p : ZPoly)
     (checked : ZPoly.CheckedIrreducible p) :
-    ZPoly.Primitive (positiveAssociate p) := by
-  apply ZPoly.primitive_normalizePrimitiveSign
-  have hpne : p ≠ 0 := by
-    intro hp
-    subst p
-    have hpos := checked.pos_degree
-    simp at hpos
-  have hdegree : p.natDegree ≠ 0 := Nat.ne_of_gt checked.pos_degree
-  have hirred := checked.is_true
-  rw [ZPoly.isIrreducible, ite_eq_right hpne, ite_eq_right hdegree] at hirred
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at hirred
-  have hscalar : (ZPoly.factorize p).scalar.natAbs = 1 := by
-    exact hirred.1.1
-  rw [factorize_scalar, ite_eq_right hpne] at hscalar
-  have hcontentAbs : (ZPoly.content p).natAbs = 1 := by
-    by_cases hlead : p.leadingCoeff < 0
-    · simpa [hlead] using hscalar
-    · simpa [hlead] using hscalar
-  have hcontent : 0 ≤ ZPoly.content p := by
-    show 0 ≤ DensePoly.content p
-    rw [DensePoly.content]
-    exact Int.natCast_nonneg _
-  have hcast := congrArg Int.ofNat hcontentAbs
-  simpa [ZPoly.Primitive, Int.natAbs_of_nonneg hcontent] using hcast
+    ZPoly.Primitive (positiveAssociate p) :=
+  ZPoly.primitive_normalizePrimitiveSign checked.primitive
 
 /-- A checked positive-degree polynomial's positive associate has positive
 leading coefficient. -/

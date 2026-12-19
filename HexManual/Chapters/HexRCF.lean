@@ -910,7 +910,7 @@ private abbrev plasticSquare : Hex.DyadicSquare :=
 
 private theorem plasticChecked :
     plasticPolynomial.CheckedIrreducible :=
-  ⟨by decide +kernel, by decide⟩
+  .ofIsIrreducible (by decide +kernel) (by decide)
 
 private theorem plasticSquarefree :
     Hex.HasOnlySimpleRoots plasticPolynomial := by

@@ -141,15 +141,16 @@ namespace Internal
 /-- Reuse a parent's factorization when exactifying its real entries. Factor
 checks and canonical isolation use the existing number-field selector. -/
 @[expose] def factorPicker (p : ZPoly) (factors : Factorization)
-    (_hfactor : ZPoly.factorize p = factors)
+    (hfactor : ZPoly.factorize p = factors)
     (fallback : RootCount → Option RealRootCount) (r : RootCount) :
     Option RealRootCount :=
-  if p = r.root.p then
+  if hp : p = r.root.p then
     if r.root.isReal then do
-      let exact := factors.factors.foldl
+      let work : ZPoly.FactorWork r.root.p := ⟨factors, by rw [← hp, hfactor]⟩
+      let exact := work.result.factors.attach.foldl
         (fun found entry => match found with
           | some a => some a
-          | none => r.root.exactFactor? entry.1) none
+          | none => r.root.exactEntry? work entry.1 entry.2) none
       let canonical := match exact with
         | some a => a
         | none => Hex.panicWith 0 "AlgebraicRoot.exact: certification failed"
@@ -167,7 +168,8 @@ theorem factorPicker_eq (p : ZPoly) (factors : Factorization)
   unfold factorPicker
   split
   · rename_i hp
-    rw [← hfactor, hp]
+    subst hp
+    subst hfactor
     change (if r.root.isReal then do
       let a ← RealAlgebraicNumber.ofAlgebraic? (match r.root.exact? with
         | some a => a
@@ -197,7 +199,7 @@ number-field selector's exact result and failure behavior. -/
     decide ((mahlerPrec a.p : Int) ≤ r.1.square.prec) &&
       r.1.square.discsMeet a.rep.1.square
   AlgebraicNumber.ofNormalizedIn? a.p a.prim a.pos_lc a.pos_degree
-    ⟨hirred, a.pos_degree⟩ a.squarefree matching isolations refined hisolate hrefine
+    (.ofIsIrreducible hirred (a.pos_degree)) a.squarefree matching isolations refined hisolate hrefine
 
 set_option backward.isDefEq.respectTransparency false in
 /-- Cached refinement preserves the existing complete parent selector. -/
@@ -213,7 +215,7 @@ theorem parentExact?_eq (a : AlgebraicRoot)
       (r.refineTo? (mahlerPrec a.p : Int)).unattach) = some comparable) :
     parentExact? a isolations refined hisolate hrefine hirred comparable hcomparable =
       a.exactParent? isolations refined hisolate hrefine := by
-  unfold parentExact? AlgebraicRoot.exactParent?
+  unfold parentExact? AlgebraicRoot.exactParent? AlgebraicRoot.exactParentWith?
   simp only [hirred, dite_true, hcomparable, Option.bind_eq_bind, Option.bind_some]
 
 /-- Exactify roots of `p` using cached factors and certified parent refinements. Other
@@ -225,7 +227,7 @@ The factor fold mirrors `exact?` so the equality proof follows its branches. -/
     (hisolate : ZPoly.isolateComplexRoots? p squarefree (separationDepth p : Int) =
       some isolations)
     (hrefine : isolations.mapM DyadicRootIsolation.toRefined? = some refined)
-    (factors : Factorization) (_hfactor : ZPoly.factorize p = factors)
+    (factors : Factorization) (hfactor : ZPoly.factorize p = factors)
     (hirred : ZPoly.isIrreducible p = true)
     (comparable : Array (RefinedIsolation p))
     (hcomparable : refined.mapM (fun r =>
@@ -234,15 +236,16 @@ The factor fold mirrors `exact?` so the equality proof follows its branches. -/
     Option RealRootCount :=
   if hp : p = r.root.p then
     if r.root.isReal then do
-      let exact := factors.factors.foldl (fun found entry =>
+      let work : ZPoly.FactorWork r.root.p := ⟨factors, by rw [← hp, hfactor]⟩
+      let exact := work.result.factors.attach.foldl (fun found entry =>
         match found with
         | some a => some a
         | none =>
-          if entry.1 = p then
+          if entry.1.1 = p then
             parentExact? r.root (hp ▸ isolations) (hp ▸ refined)
               (by cases hp; exact hisolate) (by cases hp; exact hrefine)
               (hp ▸ hirred) (hp ▸ comparable) (by cases hp; exact hcomparable)
-          else r.root.exactFactor? entry.1) none
+          else r.root.exactEntry? work entry.1 entry.2) none
       let canonical := match exact with
         | some a => a
         | none => Hex.panicWith 0 "AlgebraicRoot.exact: certification failed"
@@ -271,17 +274,19 @@ theorem rootPicker_eq (p : ZPoly) (squarefree : HasOnlySimpleRoots p)
   split
   · rename_i hp
     cases hp
-    have hexact : factors.factors.foldl (fun found entry =>
+    subst hfactor
+    have hexact : (ZPoly.factorWork r.root.p).result.factors.attach.foldl (fun found entry =>
         match found with
         | some a => some a
         | none =>
-          if entry.1 = r.root.p then
+          if entry.1.1 = r.root.p then
             parentExact? r.root isolations refined hisolate hrefine hirred
               comparable hcomparable
-          else r.root.exactFactor? entry.1) none = r.root.exact? := by
-      rw [← hfactor]
+          else r.root.exactEntry? (ZPoly.factorWork r.root.p) entry.1 entry.2) none =
+        r.root.exact? := by
       unfold AlgebraicRoot.exact?
-      congr 1
+      refine congrArg
+        (fun f => Array.foldl f none (ZPoly.factorWork r.root.p).result.factors.attach) ?_
       funext found entry
       cases found with
       | some a => rfl
@@ -289,8 +294,22 @@ theorem rootPicker_eq (p : ZPoly) (squarefree : HasOnlySimpleRoots p)
         dsimp only
         split
         · rename_i h
-          rw [parentExact?_eq, AlgebraicRoot.exactParent?_eq, h]
+          rw [parentExact?_eq, AlgebraicRoot.exactParent?_eq,
+            AlgebraicRoot.exactEntry?_eq_exactFactor? _ _ _ _ (by rw [h]; exact hirred), h]
         · rfl
+    change (if r.root.isReal then do
+      let a ← RealAlgebraicNumber.ofAlgebraic? (match
+        (ZPoly.factorWork r.root.p).result.factors.attach.foldl (fun found entry =>
+          match found with
+          | some a => some a
+          | none =>
+            if entry.1.1 = r.root.p then
+              parentExact? r.root isolations refined hisolate hrefine hirred
+                comparable hcomparable
+            else r.root.exactEntry? (ZPoly.factorWork r.root.p) entry.1 entry.2) none with
+        | some a => a
+        | none => Hex.panicWith 0 "AlgebraicRoot.exact: certification failed")
+      pure ⟨a, r.multiplicity, r.multiplicity_pos⟩ else none) = realRoot? r
     rw [hexact]
     unfold realRoot? RealAlgebraicNumber.ofRoot? AlgebraicRoot.exact
     split
