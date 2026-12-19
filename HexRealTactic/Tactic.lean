@@ -960,9 +960,15 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
     trace[rcf.dispatch] "{cfg.method.name}: pinned"
     return ← run cfg.method cfg stx hints
   -- The shape scan precedes every attempt. Under `maxHeartbeats 0` it runs without a limit, as
-  -- a bound here could end dispatch before the final attempt.
+  -- a bound here could end dispatch before the final attempt. A fixed limit reached by unfolding
+  -- here is reported as `rcf`'s own.
   let (s, tied) ← preamble "the scan of the goal's shape" do
-    return (← withMainContext do shape (← getMainTarget), ← constrained)
+    let s ← withMainContext do
+      tryCatch (shape (← getMainTarget)) fun e => do
+        let msg ← e.toMessageData.toString
+        unless msg.startsWith Hex.RealFormula.Reify.unfoldNodesName do throw e
+        throwError "rcf: {"(fixed limit)".intercalate (msg.splitOn "(uninterruptible-evaluation guard)")}"
+    return (s, ← constrained)
   let atom := match s.atom with | some e => m!"{e}" | none => m!"none"
   trace[rcf.dispatch] "shape: block {s.block}, nested {s.nested}, negated {s.negated}, \
     {s.binders} binder(s), \

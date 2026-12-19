@@ -213,7 +213,8 @@ hypothesis `y = c` as a coefficient alias removes the metadata around its
 sides without a memo, so hypotheses whose sides share a long metadata chain
 can cost time quadratic in its length (#11771). Local definitions
 are unfolded first,
-visiting each distinct subterm once per enclosing `let` and binder depth at
+visiting each distinct subterm once per enclosing run of directly nested
+`let`s (a chain `let x₁ := v₁; let x₂ := v₂; …` counts once) and binder depth at
 which it occurs below one, and finding each definition of the context by its
 id. The value of each definition is unfolded the same way, separately, so a
 term shared by the values of several definitions is read once for each of
@@ -221,12 +222,15 @@ them (#11769). A local definition of a function is beta-reduced
 at its applications, which instantiates its body once per application in
 memory and binder depth, in each removal of a `let` and again when the
 definitions are replaced (#11769).
-Unfolding is uninterruptible, and a chain of definitions each applying the
-previous one twice, `fᵢ₊₁ p := fᵢ (fᵢ p)`, unfolds to a term whose size and
-depth double with each definition. Every node that unfolding visits with a bound
-variable to replace, beta-reductions included, is counted against
-`unfoldNodes` (2¹⁸) for the whole goal, and unfolding declines by name as
-soon as the count runs out (§ Limits).
+Only the local definitions that the term reaches, directly or through the
+value of another, are unfolded, so an unused definition costs nothing. A
+chain of definitions each applying the previous one twice,
+`fᵢ₊₁ p := fᵢ (fᵢ p)`, unfolds to a term whose size and depth double with each
+definition. Each unfolding, of the target or of one hypothesis, starts with
+`unfoldNodes` (2¹⁸): every node it visits with a bound variable to replace,
+beta-reductions included and whether or not it builds a new term there, is
+charged against it, and the unfolding declines by name as soon as it runs out
+(§ Limits). It polls for heartbeats and cancellation every 1024 nodes.
 A goal built with sharing and without `let`s is read with one visit per
 subterm in memory.
 The univariate method itself receives the goal with only its own `let`s
@@ -899,7 +903,7 @@ closed-coefficient handlers of the univariate method):
 | --- | --- | --- | --- | --- |
 | `coefficientBits` | 2¹⁸ bits | none | `coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested N` | [hex-reflect](../../HexReflect/SPEC/hex-reflect.md) |
 | `formulaNodes` | 20000 | none | `formula nodes after biconditional expansion (uninterruptible-evaluation guard) exceeded: limit 20000, …` | [hex-real-formula](../../HexRealFormula/SPEC/hex-real-formula.md) |
-| `unfoldNodes` | 2¹⁸ nodes | none | `nodes built by unfolding local definitions (uninterruptible-evaluation guard) exceeded: limit 262144`, also from the shape pass and purification, which unfold first | hex-real-formula |
+| `unfoldNodes` | 2¹⁸ nodes visited per unfolding | none | `nodes visited by unfolding local definitions (uninterruptible-evaluation guard) exceeded: limit 262144`, also from purification, which unfolds first; from dispatch's shape scan, before any method, as `rcf: nodes visited by unfolding local definitions (fixed limit) exceeded: limit 262144` | hex-real-formula |
 
 The univariate method:
 

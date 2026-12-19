@@ -203,23 +203,27 @@ private def finish (params : Array Expr) (source : Expr) (tree : Tree) : ReifyM 
     valuation := V, localProof, localQfProof?
     usage := (← get).budget.consumed }
 
-/-- The limit on the nodes that unfolding local definitions builds (`unfoldLets`). -/
+/-- The limit on the nodes that one unfolding of local definitions visits (`unfoldLets`,
+`elimLets`). -/
 def unfoldNodes : Nat := 262144
 
-/-- The name reported when `unfoldNodes` declines. Unfolding is pure compiled code that neither
-heartbeats nor cancellation can stop, and a chain of definitions each applying the previous one
-twice unfolds to a term whose size and depth double with each definition. -/
-def unfoldNodesName : String := "nodes built by unfolding local definitions \
+/-- The name reported when `unfoldNodes` declines. A chain of definitions each applying the
+previous one twice unfolds to a term whose size and depth double with each definition. -/
+def unfoldNodesName : String := "nodes visited by unfolding local definitions \
   (uninterruptible-evaluation guard)"
 
-/-- Unfolding, with the number of nodes it may still build: `none` once `unfoldNodes` is
-exhausted. -/
-abbrev UnfoldM := StateT Nat (Except Unit)
+/-- The number of nodes visited between two polls for heartbeats and cancellation. -/
+def unfoldPoll : Nat := 1024
 
-/-- Charge one node built by unfolding. -/
+/-- Unfolding, with the number of nodes it may still visit. -/
+abbrev UnfoldM := StateT Nat CoreM
+
+/-- Charge one node visited by unfolding, declining by `unfoldNodesName` once `unfoldNodes` is
+exhausted, and polling for heartbeats and cancellation every `unfoldPoll` nodes. -/
 def UnfoldM.tick : UnfoldM Unit := do
   let n ← get
-  if n == 0 then throw ()
+  if n == 0 then throwError "{unfoldNodesName} exceeded: limit {unfoldNodes}"
+  if n % unfoldPoll == 0 then Core.checkSystem "unfolding local definitions"
   set (n - 1)
 
 /-- `e` with its loose bound variables `0, …, n - 1` replaced by `values` in reverse, as
@@ -256,17 +260,24 @@ where
 
 /-- `e` with its `let`s unfolded, each bound variable replaced by its value, and an application
 beta-reduced where its function becomes a `fun`. The unfolding of a subterm does not depend on
-where it occurs, so each subterm in memory is unfolded once; the body of each `let` is then
-instantiated, visiting each of its distinct subterms once per binder depth. -/
+where it occurs, so each subterm in memory is unfolded once; the body of a run of nested `let`s
+is then instantiated by all their values at once, visiting each of its distinct subterms once per
+binder depth. -/
 partial def elimLetsM (e : Expr) : UnfoldM Expr := (go e).run' {}
 where
   go (e : Expr) : StateT (Std.HashMap Sym.ExprPtr Expr) UnfoldM Expr := do
     if let some r := (← get)[(⟨e⟩ : Sym.ExprPtr)]? then return r
     let r ← match e with
-      | .letE _ _ v b _ => do
-        let v ← go v
-        let b ← go b
-        instantiateBeta #[v] b
+      | .letE .. => do
+        -- A run of nested `let`s is instantiated at once, each value over the ones before it, so
+        -- the body is walked once, not once per `let`.
+        let mut values := #[]
+        let mut b := e
+        repeat
+          let .letE _ _ v body _ := b | break
+          values := values.push (← instantiateBeta values (← go v))
+          b := body
+        instantiateBeta values (← go b)
       | .app f a => do pure (e.updateApp! (← go f) (← go a))
       | .lam _ d b _ => do pure (e.updateLambdaE! (← go d) (← go b))
       | .forallE _ d b _ => do pure (e.updateForallE! (← go d) (← go b))
@@ -299,10 +310,12 @@ where
     return r
 
 /-- `e` with its local definitions unfolded, those of the local context and its own `let`s, and
-an unfolded function beta-reduced at its applications. Each local definition's value is read the
-same way, separately, over the definitions before it. Each distinct subterm of the term being read
-is visited once per enclosing `let` and binder depth below it, and a beta-reduction instantiates
-the body of the `fun` once per application and binder depth, in each removal of a `let` and again
+an unfolded function beta-reduced at its applications. Only the local definitions that `e` reaches,
+directly or through the value of another, are unfolded, and each one's value is read the same way,
+separately, over the definitions before it. One call visits at most `unfoldNodes` nodes in all
+(`UnfoldM.tick`). Each distinct subterm of the term being read is visited once per enclosing run
+of directly nested `let`s and binder depth below it, and a beta-reduction instantiates the body
+of the `fun` once per application and binder depth, in each removal of a `let` and again
 when the definitions are replaced; a goal mentioning no local definition and without
 `let`s is returned after one search. Each definition is found by its id, so the number of
 definitions adds no factor per occurrence of a variable. A term shared by several values is read
@@ -312,31 +325,29 @@ def unfoldLets (e : Expr) : MetaM Expr := do
     if d.value?.isSome then acc.push d else acc
   let ids : Std.HashSet FVarId := lets.foldl (·.insert ·.fvarId) {}
   if (e.find? fun t => t.isLet || (t.isFVar && ids.contains t.fvarId!)).isNone then return e
-  let mut index : Std.HashMap FVarId Nat := {}
-  let mut values := #[]
-  let mut fuel := unfoldNodes
-  for d in lets do
+  -- The definitions that `e` reaches, directly or through the values of others. A value
+  -- mentions only definitions before it, so one pass from the last finds them all.
+  let mut reached : Std.HashSet FVarId := (collectFVars {} e).fvarIds.foldl (·.insert ·) {}
+  let mut used := #[]
+  for d in lets.reverse do
+    unless reached.contains d.fvarId do continue
     let v ← instantiateMVars d.value
-    let n := values.size
-    let (v, rest) ← unfolded (do instantiateBeta values (← elimLetsM (abstractIds index n v))) fuel
-    values := values.push v
-    fuel := rest
-    index := index.insert d.fvarId n
-  return (← unfolded (do instantiateBeta values (← elimLetsM (abstractIds index values.size e)))
-    fuel).1
-where
-  /-- Run an unfolding with `fuel`, declining by `unfoldNodesName` when it is exhausted. -/
-  unfolded (x : UnfoldM Expr) (fuel : Nat) : MetaM (Expr × Nat) :=
-    match x.run fuel with
-    | .ok r => pure r
-    | .error () => throwError "{unfoldNodesName} exceeded: limit {unfoldNodes}"
+    reached := (collectFVars {} v).fvarIds.foldl (·.insert ·) reached
+    used := used.push (d.fvarId, v)
+  let x : UnfoldM Expr := do
+    let mut index : Std.HashMap FVarId Nat := {}
+    let mut values := #[]
+    for (id, v) in used.reverse do
+      let n := values.size
+      values := values.push (← instantiateBeta values (← elimLetsM (abstractIds index n v)))
+      index := index.insert id n
+    instantiateBeta values (← elimLetsM (abstractIds index values.size e))
+  x.run' unfoldNodes
 
 /-- `e` with its own `let`s unfolded as by `unfoldLets`, keeping the local definitions of the
-context, and declining by `unfoldNodesName`. -/
+context. -/
 def elimLets (e : Expr) : MetaM Expr :=
-  match (elimLetsM e).run' unfoldNodes with
-  | .ok r => pure r
-  | .error () => throwError "{unfoldNodesName} exceeded: limit {unfoldNodes}"
+  (elimLetsM e).run' unfoldNodes
 
 /-- The proof `proof` of a proposition stated as the proposition `target`: as is when its type
 is `target`, under a type hint when its type is `target` with its `let`s unfolded by
