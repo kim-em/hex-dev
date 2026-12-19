@@ -71,8 +71,9 @@ inductive Decline where
   /-- The dense tableau of the last rung, `(k, D)`, has `size` entries, more than
   `maxTableau`. -/
   | tableau (limit size k D : Nat)
-  /-- The floating-point vertex of the last rung, `(k, D)`, did not reconstruct, and its
-  tableau of `size` entries is larger than `exactSize`, so it is not solved again exactly. -/
+  /-- The floating-point simplex of the last rung, `(k, D)`, was unsure or its vertex did not
+  reconstruct, and its tableau of `size` entries is larger than `exactSize`, so it is not solved
+  again exactly. -/
   | exactSize (limit size k D : Nat)
   /-- A branch with a non-strict linear conjunct was left when the degeneracy splits ran out. -/
   | splits (limit : Nat)
