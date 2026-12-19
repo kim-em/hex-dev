@@ -68,7 +68,8 @@ and cell predicates are certificate atoms, not user syntax.
 The `nra` tactic is the coverings backend's front end. It proves a
 quantifier-free goal under a block of universal or a block of existential
 real quantifiers, by kernel replay of a refutation of the negation or of a
-model certificate. A universal goal uses the hypotheses of the local context
+model certificate. A negated existential `¬∃ x : ℝ, P x`, also under the
+universal block, is read as `∀ x, ¬P x` by `not_exists`. A universal goal uses the hypotheses of the local context
 that reify quantifier-free; an existential goal uses none. A counterexample,
 or the absence of a model, refutes the goal only when no hypothesis was
 dropped. Otherwise `nra` reports the goal undecided and names each dropped

@@ -135,7 +135,9 @@ A method is skipped only when the goal is outside the inputs it accepts:
 - `psatz`: when a real quantifier is nested or the block has an `∃`; it
   refutes the negated matrix of a universal sentence.
 - `nra`: when a quantifier is nested, or when the block mixes `∀` and `∃`, or
-  when an existential goal mentions real variables of the local context.
+  when an existential goal mentions real variables of the local context. A
+  negated real `∃` in the block, `¬∃ x, P`, counts as the `∀` of `¬P`, which
+  `nra` proves (`not_exists`); the univariate method and `psatz` skip it.
 
 The pass never skips a method that could prove the goal, with one exception:
 `psatz` prenexes its goal, so run alone it also proves some nested goals that
