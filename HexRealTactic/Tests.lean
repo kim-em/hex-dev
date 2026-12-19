@@ -369,6 +369,7 @@ error: rcf: no method proved the goal.
   cad            a cast of a variable is unsupported: only casts of numeric literals are read
                    ↑n
 After purification (ρ₁ := ↑n (opaque terms generalized)):
+  psatz          no Positivstellensatz certificate within the search budget
   virtual_subst  the formula it read from the purified goal is false, which does not decide the goal
   nra            the formula it read from the purified goal is false, which does not decide the goal
   cad            the formula it read from the purified goal is false, which does not decide the goal
@@ -706,13 +707,14 @@ elab "dag_sqrt_goal% " d:num : term => dagGoal true d.getNat
 -- Purification of a goal built with sharing finishes within the budget: the report has the
 -- attempts before it, the purified term, and each method's attempt after it.
 /--
-error: rcf: no method proved the goal; 4 attempts ran out of heartbeats.
+error: rcf: no method proved the goal; 5 attempts ran out of heartbeats.
   univariate     stopped at maxHeartbeats 20000, in rcf
   psatz          not applicable: the goal is not polynomial: it contains √1
   virtual_subst  not applicable: the goal is not polynomial: it contains √1
   nra            not applicable: the goal is not polynomial: it contains √1
   cad            not applicable: the goal is not polynomial: it contains √1
 After purification (ρ₁ := √1):
+  psatz          stopped at maxHeartbeats 20000, in «hex-reflect reifier»
   virtual_subst  stopped at maxHeartbeats 20000, in «hex-reflect reifier»
   nra            stopped at maxHeartbeats 20000, in «hex-reflect reifier»
   cad            stopped at maxHeartbeats 20000, in «hex-reflect reifier»
@@ -723,13 +725,14 @@ set_option maxHeartbeats 20000 in
 example : dag_sqrt_goal% 20 := by rcf
 
 /--
-error: rcf: no method proved the goal; 4 attempts ran out of heartbeats.
+error: rcf: no method proved the goal; 5 attempts ran out of heartbeats.
   univariate     stopped at maxHeartbeats 20000, in rcf
   psatz          not applicable: the goal is not polynomial: it contains √1
   virtual_subst  not applicable: the goal is not polynomial: it contains √1
   nra            not applicable: the goal is not polynomial: it contains √1
   cad            not applicable: the goal is not polynomial: it contains √1
 After purification (ρ₁ := √1):
+  psatz          stopped at maxHeartbeats 20000, in «hex-reflect reifier»
   virtual_subst  stopped at maxHeartbeats 20000, in «hex-reflect reifier»
   nra            stopped at maxHeartbeats 20000, in «hex-reflect reifier»
   cad            stopped at maxHeartbeats 20000, in «hex-reflect reifier»
