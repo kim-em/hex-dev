@@ -71,6 +71,8 @@ structure Run (n : Nat) where
   problem : Problem arity
   /-- The cells of the decomposition, from the base phase up. -/
   tree : Array Tree
+  /-- The cells of the last free coordinate (`freeCells`). -/
+  cells : Array FreeCell
 
 /-- Read a polynomial of level at most `n` in the first `n` coordinates. -/
 def lower {N : Nat} (n : Nat) (p : Poly N) : Poly n :=
@@ -125,7 +127,7 @@ def qeRunM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit
         projection := proj, mode := opts.mode }
     let (root, truth, st) ← MonadExcept.ofExcept (← (runLiftM tick P).run)
     tick
-    let cells := freeCells n root truth
+    let cells ← freeCellsM tick n root truth
     let factors := (proj.below n).toArray
     let rows := cells.map fun c => (c.signature, c.truth)
     match ← (solutionM tick (factors.map (lower n)) rows : m _) with
@@ -134,14 +136,14 @@ def qeRunM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit
       -- Re-evaluate the answer at every free sample.
       for c in cells do
         tick
-        unless holdsAt c.sample ψ == c.truth do
+        unless (← holdsAtM tick c.sample ψ) == c.truth do
           throw "internal error: solution formula disagrees at a free sample"
       return some
         { result :=
             { formula := ψ, projection := proj.sizes, stats := st
               freeCells := cells.size, augmented := decide (augment > 0)
               operator := proj.operator }
-          arity := N, problem := P, tree := root }
+          arity := N, problem := P, tree := root, cells }
   -- An attempt under `op`, and the operator that ran: a refused McCallum or Lazard attempt is
   -- rerun under Collins' at the same augmentation.
   let attempt (op : Operator) (augment : Nat) :
