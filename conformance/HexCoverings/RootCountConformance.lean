@@ -23,7 +23,8 @@ Covered properties:
 - `prefixSign` decides strict signs by interval evaluation, here in its first round.
 - The level-2 stack of Collins' projection of Kahan's ellipse with free centre and free axis
   (`kahan-axis` in the HexCAD corpus) over its first irrational prefix of degrees 3 and 6:
-  at least the two roots survive interval exclusion, and refinement leaves exactly them.
+  its two roots, located in hand-derived brackets, survive interval exclusion, and refinement
+  leaves exactly them.
 Covered edge cases:
 - An exactly vanishing coefficient among the principal subresultant coefficients, and two
   vanishing coefficients between nonzero ones whose indices differ by three.
@@ -127,19 +128,34 @@ cubic changes sign there, and its critical values, at `0` and `8/3`, are positiv
 below). So `x0² ∈ (4.84, 5.29)`, `a > 0`,
 `|(x0² - 4)(x0² - 16)| < 1.29 · 11.16 < 15` and `16 x0² x1² > 16 · 4.84 · 2.56 > 198`: the
 discriminant is positive and the specialization has two distinct real roots. Its eliminant has
-degree 36. -/
+degree 36.
+
+Both roots are negative, since `b > 0` and `c > 0`, and they are separated by hand: with
+`a ∈ (3.36, 5.16)`, `b ∈ (61.9, 72)` and `c ∈ (60.2, 72.4)`, the quadratic is positive at
+`-1/2` and `-30` and negative at `-2` and `-10`, so it has one root in `(-2, -1/2)` and one in
+`(-30, -10)`. Each is a root of the eliminant, so a root of the eliminant that is alone in its
+bracket is that root of the specialization. -/
 private def kahanFactor : RealFormula.Poly 3 :=
   C 16 - C 16 * X 2 * X 2 - X 0 * X 0 + C 4 * X 0 * X 0 * X 2 * X 2
     - C 8 * X 0 * X 0 * X 1 * X 2 + C 4 * X 0 * X 0 * X 1 * X 1
 
 #guard (eliminant kahanPrefix kahanFactor).map (·.natDegree) == some 36
--- Interval exclusion never removes a root, so at least the two roots survive it; refined to
--- the root count, exactly two remain.
+/-- The rational `a` as a real algebraic number. -/
+private def q (a : Rat) : RAN := RealAlgebraicNumber.ofRat a
+
+-- The two roots, identified among the real roots of the eliminant by their brackets, survive
+-- interval exclusion, and refinement to the root count leaves exactly them.
 #guard match eliminant kahanPrefix kahanFactor with
   | some e =>
+    let rs := realRootsZ e
     let cs := specialize kahanPrefix kahanFactor
-    let left := (realRootsZ e).filter fun x => !excludesZero cs x 64 && !excludesZero cs x 512
-    2 ≤ left.size && (Id.run (refineRootsM (pure ()) cs 2 left)).size == 2
+    let left := rs.filter fun x => !excludesZero cs x 64 && !excludesZero cs x 512
+    match rs.filter (fun x => q (-30) < x && x < q (-10)),
+        rs.filter (fun x => q (-2) < x && x < q (-1 / 2)) with
+    | #[far], #[near] =>
+      left.contains far && left.contains near &&
+        Id.run (refineRootsM (pure ()) cs 2 left) == #[far, near]
+    | _, _ => false
   | none => false
 #guard specializationRootCount kahanPrefix kahanFactor (specialize kahanPrefix kahanFactor) == 2
 #guard (rootsOver kahanPrefix kahanFactor).size == 2
