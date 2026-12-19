@@ -77,8 +77,14 @@ bind the acceptance base. The `PreparedDomain` docstring, the
 and the [Verso chapter](../HexManual/Chapters/HexSturm.lean) describe the
 public constructor and its proof fields. The `rootCount` docstring and the
 SPEC state that `rootCount` builds the query-one chain once. The native regression
-comparison below binds its producer revision; it does not measure the
-current `rootCount` body.
+comparison below binds its producer revision. The current `rootCount` body is
+measured in [#12062](https://github.com/kim-em/hex-dev/pull/12062) by
+`Hex.SturmFrontendBench.runCount`, with both arms built on base `07d3a662db`
+and run as four trial-major AB/BA blocks on one CPU. All 16 pairs are faster
+with the current body; the reported times fall from 53.6 to 38.7 ms at n=128,
+255.8 to 184.9 ms at n=256, 1032.3 to 905.9 ms at n=512 and 4341.4 to
+3360.5 ms at n=1024. The perf freshness step in `ci.yml` does not track
+HexSturm.
 
 ## Native regression comparison
 
