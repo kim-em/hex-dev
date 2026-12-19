@@ -567,7 +567,7 @@ miniF2F, Mathlib and Zulip goals on which the methods reported true goals false.
 -- miniF2F `mathd_algebra_80`: division by a variable.
 /--
 error: rcf: no method proved the goal.
-  psatz          no Positivstellensatz certificate within the search budget
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   virtual_subst  could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
                  h₁ : (x - 9) / (x + 1) = 2
                    division by a non-constant expression is unsupported
@@ -588,7 +588,7 @@ example (x : ℝ) (h₀ : x ≠ -1) (h₁ : (x - 9) / (x + 1) = 2) : x = -11 := 
 -- miniF2F `mathd_algebra_263`: a square root.
 /--
 error: rcf: no method proved the goal.
-  psatz          no Positivstellensatz certificate within the search budget
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   virtual_subst  could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
                  h₁ : √(19 + 3 * y) = 7
                    unsupported polynomial expression: `Real.sqrt` is not a polynomial operation
@@ -609,7 +609,7 @@ example (y : ℝ) (h₀ : 0 ≤ 19 + 3 * y) (h₁ : Real.sqrt (19 + 3 * y) = 7) 
 -- miniF2F `amc12_2000_p5`: an absolute value.
 /--
 error: rcf: no method proved the goal.
-  psatz          no Positivstellensatz certificate within the search budget
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   virtual_subst  could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
                  h₁ : |x - 2| = p
                    unsupported polynomial expression: `abs` is not a polynomial operation
@@ -630,7 +630,7 @@ example (x p : ℝ) (h₀ : x < 2) (h₁ : |x - 2| = p) : x - p = 2 - 2 * p := b
 -- miniF2F `mathd_algebra_59`: a power with a real exponent.
 /--
 error: rcf: no method proved the goal.
-  psatz          no Positivstellensatz certificate within the search budget
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   virtual_subst  could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
                  h₀ : 4 ^ b + 2 ^ 3 = 12
                    power exponent must have type Nat: a power with a real exponent is unsupported
@@ -651,7 +651,7 @@ example (b : ℝ) (h₀ : (4 : ℝ) ^ b + 2 ^ 3 = 12) : b = 1 := by rcf (purify 
 -- Zulip: division by a variable among polynomial hypotheses.
 /--
 error: rcf: no method proved the goal.
-  psatz          no Positivstellensatz certificate within the search budget
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   virtual_subst  could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
                  h₁ : p / q < 2
                    division by a non-constant expression is unsupported
@@ -672,7 +672,7 @@ example (p q : ℝ) (h₁ : p / q < 2) (h₂ : q > 3) : p + q - q ^ 2 < 0 := by 
 -- Mathlib `BinaryEntropy`: an inverse.
 /--
 error: rcf: no method proved the goal.
-  psatz          no Positivstellensatz certificate within the search budget
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   virtual_subst  could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
                  h₁ : 0 < p ∧ p < 1 - t⁻¹
                    inverse of a non-constant expression is unsupported
@@ -695,7 +695,7 @@ example (p t : ℝ) (h₀ : 2 ≤ t) (h₁ : 0 < p ∧ p < 1 - t⁻¹) : p ≠ 0
 -- linter.
 /--
 error: rcf: no method proved the goal; 3 attempts ran out of heartbeats.
-  psatz          no Positivstellensatz certificate within the search budget
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   virtual_subst  stopped at maxHeartbeats 20000, in virtual_subst
   nra            stopped at maxHeartbeats 20000, in nra
   cad            stopped at maxHeartbeats 20000, in cad
@@ -1331,7 +1331,7 @@ example : ∀ x : ℝ, (x ^ 2 + 1) ^ 3000 > 0 := by
 -- `n` (#11435).
 /--
 error: rcf: no method proved the goal.
-  psatz  no Positivstellensatz certificate within the search budget
+  psatz  ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   not allowed by `methods`: univariate, virtual_subst, nra, cad
 -/
 #guard_msgs in
@@ -1340,7 +1340,7 @@ example : ∀ x : ℝ, x ^ 5000 + 1 > 0 := by rcf (methods := [.psatz])
 
 /--
 error: rcf: no method proved the goal.
-  psatz  no Positivstellensatz certificate within the search budget
+  psatz  ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   not allowed by `methods`: univariate, virtual_subst, nra, cad
 -/
 #guard_msgs in
@@ -1528,7 +1528,7 @@ example : ∀ x : ℝ, x ^ 2 + 1 > 0 ∧ ∃ y : ℝ, y * y < x := by rcf
 error: rcf: conjunct 3 of 3 is false, so the goal is false:
   ∀ (x y : ℝ), y ^ 2 > 0
 rcf: the goal is false, so no further method was tried.
-  psatz          no Positivstellensatz certificate within the search budget
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   virtual_subst  the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
 -/
 #guard_msgs in
@@ -1539,7 +1539,7 @@ example : ∀ x : ℝ, x ^ 2 + 1 > 0 ∧ ∀ y : ℝ, (x - y) ^ 2 ≥ 0 ∧ y ^ 
 error: rcf: conjunct 2 of 2 is not proved:
   ∀ (x : ℝ), x ^ 2 > a
 rcf: no method proved the goal.
-  psatz          no Positivstellensatz certificate within the search budget
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   virtual_subst  the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
   nra            the goal is false; the search found a counterexample: a = 1, x = 0
   cad            the goal is false for some value of the parameters

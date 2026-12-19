@@ -26,7 +26,7 @@ With hypotheses in the context, dispatch does not stop at one method's false ver
 
 /--
 error: rcf: no method proved the goal.
-  psatz          no Positivstellensatz certificate within the search budget
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   virtual_subst  the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
   nra            the goal is false; the search found a counterexample: p = -2, t1 = -1, t2 = -3/4
   cad            the goal is false for some value of the parameters
