@@ -19,6 +19,15 @@
    are reused by the next; peak RSS can rise by the free pages the process
    holds at its peak.
 
+   mimalloc reserves address space for its arenas in chunks of at least 1 GiB,
+   growing as more arenas are needed, so the reserved address space of a large
+   run exceeds its committed memory by up to a whole chunk. The corpus protocol
+   caps address space at 8 GiB (RLIMIT_AS), and kat15-15 reached that cap at
+   about 7.2 GiB of resident memory. The drivers reserve 256 MiB arenas
+   instead, unless `MIMALLOC_ARENA_RESERVE` is set; that brings its peak
+   address space to 7.78 GiB. Arenas stay large enough that
+   allocation is unaffected.
+
    The constructor runs before `main` and Lean module initialization, after
    mimalloc's own initialization has read its environment options, so it sets
    the option directly. Library code never changes process state; only the
@@ -32,6 +41,7 @@ __attribute__((constructor)) static void hex_groebner_driver_memory(void) {
     const char *mode = getenv("HEX_GROEBNER_THP");
     if (mode && mode[0] == '0' && mode[1] == 0) (void)prctl(PR_SET_THP_DISABLE, 1L, 0L, 0L, 0L);
     if (!getenv("MIMALLOC_PURGE_DELAY")) mi_option_set(mi_option_purge_delay, -1);
+    if (!getenv("MIMALLOC_ARENA_RESERVE")) mi_option_set(mi_option_arena_reserve, 256L * 1024);
 }
 #endif
 
