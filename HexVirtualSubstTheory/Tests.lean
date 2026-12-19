@@ -444,7 +444,7 @@ example : ∃ x : ℝ, (((((((((x > 0 ↔ x > 1) ↔ x > 2) ↔ x > 3) ↔ x > 4
 private def iffProduct : Formula :=
   .and (.iff (.atom [([1, 0], 1)] .gt) (.atom [([0, 1], 1)] .gt))
     (.and (.atom [([1, 0], 1)] .gt) (.atom [([1, 1], 1)] .lt))
-#guard (Psatz.produce 2 (expand [nnf true iffProduct])).map (Kernel.checkRefute 1 iffProduct)
+#guard (Psatz.produce 2 (expand [nnf true iffProduct])).toOption.map (Kernel.checkRefute 1 iffProduct)
   == some true
 
 end Hex.VirtualSubst.Tests

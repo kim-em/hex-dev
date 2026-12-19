@@ -747,11 +747,11 @@ private def amGmNeg : Formula := .atom [([2, 0], -1), ([1, 1], 2), ([0, 2], -1)]
   (.branch 0 (.leaf (.psatz [⟨[0], [], 1⟩, ⟨[1], [], 1⟩] []))
     (.leaf (.psatz [⟨[1], [], 1⟩] [(0, [([0], 1)])])))
 -- The producer finds these certificates, and none for a satisfiable conjunction.
-#guard (Psatz.produce 2 (expand [nnf true posProduct])).map (Kernel.checkRefute 1 posProduct)
+#guard (Psatz.produce 2 (expand [nnf true posProduct])).toOption.map
+  (Kernel.checkRefute 1 posProduct) == some true
+#guard (Psatz.produce 2 (expand [nnf true amGmNeg])).toOption.map (Kernel.checkRefute 1 amGmNeg)
   == some true
-#guard (Psatz.produce 2 (expand [nnf true amGmNeg])).map (Kernel.checkRefute 1 amGmNeg)
-  == some true
-#guard (Psatz.produce 2 (expand [nnf true (.atom [([1, 1], 1)] .lt)])).isNone
+#guard (Psatz.produce 2 (expand [nnf true (.atom [([1, 1], 1)] .lt)])).toOption.isNone
 -- Equality multiples are counted, not enumerated: `(n + d choose d)`, capped.
 #guard Psatz.monomialCount 3 4 1000 == (Psatz.monomials 3 4).length
 #guard Psatz.monomialCount 200 4 3000 == 3001
@@ -874,19 +874,25 @@ private def psItems (degs : List Nat) : Array Psatz.Item :=
     a.map (·.map fun (is, p, st) => (is, p, st)) == b.map (·.map fun (is, p, st) => (is, p, st))
 private def psCols : Array (List (Nat × Int)) :=
   #[[(0, 1), (2, -1)], [(1, 2)], [(0, 1), (3, 1)], [(2, 4), (1, -1), (3, 2)], [(4, 1)]]
--- Also a column whose first entry for a row is zero, a row index past `m`, and work around
--- each debit.
+-- Also a column whose first entry for a row is zero, and a row index past `m`. The reference
+-- debits its work as the search does under its work bound: per row allocated, and per row of each
+-- pivot. The work units charged match its debits, and the capped search ends exactly when the
+-- reference runs out.
 private def psCols' : Array (List (Nat × Int)) :=
   psCols ++ #[[(1, 0), (1, 3), (0, 2)], [(6, 1), (0, 1)]]
 #guard [#[0, 1, 2], #[3, 1], #[0, 1, 2, 3], #[4], #[], #[2, 0], #[5], #[5, 0], #[6], #[6, 5, 1]].all
   fun S => [#[1, 0, 0, 0, 0, 0, 0], #[0, 2, 0, -1, 0, 0, 0], #[0, 0, 0, 0, 0, 0, 0],
       #[0, 0, 0, 0, 0, 0, 1]].all fun b =>
-    (List.range 400).all fun w =>
-      Id.run (Psatz.solveExact (pure ()) 5 psCols' b S w) ==
-        Id.run (PsatzRef.solveExact (pure ()) 5 psCols' b S w)
+    let big := 1000000000
+    let (y, left) := Id.run (PsatzRef.solveExact (pure ()) 5 psCols' b S big)
+    let (y', spent) :=
+      Id.run ((Psatz.solveExact (M := StateM Nat) (fun u => modify (· + u)) 5 psCols' b S).run 0)
+    y' == y && spent == big - left && (List.range (spent + 2)).all fun w => 0 < w →
+      (Id.run ((Psatz.solveExact (Psatz.capped (pure ())) 5 psCols' b S).run w).run).toBool ==
+        decide (spent ≤ w)
 -- A row past `m` touched before a row below it.
-#guard Id.run (Psatz.solveExact (pure ()) 1 #[[(1, 1), (0, 1), (0, 1)]] #[0, 0] #[0] 256) ==
-  Id.run (PsatzRef.solveExact (pure ()) 1 #[[(1, 1), (0, 1), (0, 1)]] #[0, 0] #[0] 256)
+#guard Id.run (Psatz.solveExact (fun _ => pure ()) 1 #[[(1, 1), (0, 1), (0, 1)]] #[0, 0] #[0]) ==
+  (Id.run (PsatzRef.solveExact (pure ()) 1 #[[(1, 1), (0, 1), (0, 1)]] #[0, 0] #[0] 256)).1
 -- The minimum tree's answers, padding leaves and an empty tree included.
 #guard (Psatz.MinTree.build #[1, 2, 3]).next 3 4 == 3
 #guard (Psatz.MinTree.build #[]).next 0 1 == 0
@@ -900,6 +906,14 @@ private def psCols' : Array (List (Nat × Int)) :=
 #guard (Psatz.squareFamily 4 [0, 1, 2, 3] {} 2).map List.length == some 18
 #guard Psatz.squareFamily 4 [0, 1, 2, 3] { maxColumns := 17 } 2 == none
 #guard Psatz.squareFamily 4 [0, 1, 2, 3] { maxColumns := 18 } 2 |>.isSome
+-- A capped charge spends its units, and ends the search at a step of more units than are left
+-- or once none are.
+/-- The units left after a capped charge of `units` from `work`, or `none` if it ends the search. -/
+private def cappedLeft (units work : Nat) : Option Nat :=
+  match Id.run ((Psatz.capped (pure ()) units).run work).run with
+  | .ok (_, w) => some w
+  | .error _ => none
+#guard [cappedLeft 5 5, cappedLeft 5 4, cappedLeft 0 0, cappedLeft 0 1] == [some 0, none, none, some 1]
 -- The producer's work is shared between split cases. The last disjunction does not close both
 -- of its cases at once (its left case needs another split), so it is split after the others.
 private def splits (k : Nat) : Formula :=
@@ -1643,45 +1657,49 @@ private def splitNe (cs : List Formula) : Option Nat := Id.run do
 leaf for each remaining branch. With `splits` left, a leaf is searched with the non-strict
 linear conjuncts assumed strict; a certificate that needs an assumption `p ≥ 0` to be strict,
 and that no ordinary program up to the same one replaces, splits it into `p > 0` and `p = 0`.
-Returns the refutation, the work left and the splits left. -/
+Returns the refutation and the splits left, or the guard at which the first branch without one
+stopped. -/
 private partial def produceAux {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List Formula)
-    (opts : Psatz.Options) (work splits : Nat) (skipRecheck : Bool := false) :
-    M (Option (Refutation × Nat × Nat)) := do
-  -- every node costs one unit, so that splits are bounded by the work too
-  if work = 0 then return none
-  let work := work - 1
+    (opts : Psatz.Options) (splits : Nat) (skipRecheck : Bool := false) :
+    M (Except Psatz.Decline (Refutation × Nat)) := do
   tick
   -- refute `cs` with conjunct `i` replaced by `a`, then by `b`
-  let both (i : Nat) (a b : List Formula) (work splits : Nat) :
-      M (Option (Refutation × Nat × Nat)) := do
-    let some (l, work, splits) ← produceAux tick n a opts work splits | return none
-    let some (r, work, splits) ← produceAux tick n b opts work splits | return none
-    return some (.branch i l r, work, splits)
-  if let some r := closedLeaf cs then return some (.leaf r, work, splits)
+  let both (i : Nat) (a b : List Formula) (splits : Nat) :
+      M (Except Psatz.Decline (Refutation × Nat)) := do
+    let (l, splits) ← match ← produceAux tick n a opts splits with
+      | .ok r => pure r
+      | .error d => return .error d
+    let (r, splits) ← match ← produceAux tick n b opts splits with
+      | .ok r => pure r
+      | .error d => return .error d
+    return .ok (.branch i l r, splits)
+  if let some r := closedLeaf cs then return .ok (.leaf r, splits)
   if let some i := nextSplit cs then
     match cs[i]? with
-    | some (.or p q) => return ← both i (expand (cs.set i p)) (expand (cs.set i q)) work splits
+    | some (.or p q) => return ← both i (expand (cs.set i p)) (expand (cs.set i q)) splits
     | some (.iff p q) =>
       return ← both i (expand (cs.set i (.and (nnf false p) (nnf false q))))
-        (expand (cs.set i (.and q p))) work splits
-    | _ => return none
+        (expand (cs.set i (.and q p))) splits
+    | _ => return .error .internal
   if let some i := splitNe cs then
-    let some (.atom p .ne) := cs[i]? | return none
-    return ← both i (cs.set i (.atom p .lt)) (cs.set i (.atom p .gt)) work splits
-  match ← Psatz.leaf tick n cs opts work (assume := 0 < splits) with
-  | (some (.leaf r, _), work) => return some (.leaf r, work, splits)
-  | (some (.split i, t), work) =>
+    let some (.atom p .ne) := cs[i]? | return .error .internal
+    return ← both i (cs.set i (.atom p .lt)) (cs.set i (.atom p .gt)) splits
+  match ← Psatz.leaf (.plain tick) n cs opts (assume := 0 < splits) with
+  | .ok (.leaf r, _) => return .ok (.leaf r, splits)
+  | .ok (.split i, t) =>
     -- `skipRecheck`: the search without assumptions already failed on `cs`
-    let (g, work) ← if skipRecheck then pure (none, work) else
-      Psatz.leaf tick n cs opts work (upto := t + 1)
-    if let some (.leaf r, _) := g then return some (.leaf r, work, splits)
+    if !skipRecheck then
+      if let .ok (.leaf r, _) ← Psatz.leaf (.plain tick) n cs opts (upto := t + 1) then
+        return .ok (.leaf r, splits)
     match cs[i]? with
     | some (.atom p .ge) =>
-      both i (cs.set i (.atom p .gt)) (cs.set i (.atom p .eq)) work (splits - 1)
+      both i (cs.set i (.atom p .gt)) (cs.set i (.atom p .eq)) (splits - 1)
     | some (.atom p .le) =>
-      both i (cs.set i (.atom p .lt)) (cs.set i (.atom p .eq)) work (splits - 1)
-    | _ => return none
-  | (none, _) => return none
+      both i (cs.set i (.atom p .lt)) (cs.set i (.atom p .eq)) (splits - 1)
+    | _ => return .error .internal
+  | .error g => return .error (match g with
+    | .ladder (some _) => if splits = 0 && cs.any Psatz.weak then .splits opts.splits else g
+    | _ => g)
 
 end ProduceRef
 
@@ -1696,14 +1714,14 @@ private def prodNew (n : Nat) (cs : List Formula) (work : Nat) : Option (Refutat
   Id.run ((produceRefuteAuxM (m := StateM Nat) (modify (· + 1)) {} n cs work).run 0)
 
 /-- The result and the number of ticks of the reference Positivstellensatz producer. -/
-private def psRef (n : Nat) (cs : List Formula) (work splits : Nat) (skip : Bool) :
-    Option (Refutation × Nat × Nat) × Nat :=
-  Id.run ((ProduceRef.produceAux (M := StateM Nat) (modify (· + 1)) n cs {} work splits skip).run 0)
+private def psRef (n : Nat) (cs : List Formula) (splits : Nat) (skip : Bool) :
+    Except Psatz.Decline (Refutation × Nat) × Nat :=
+  Id.run ((ProduceRef.produceAux (M := StateM Nat) (modify (· + 1)) n cs {} splits skip).run 0)
 
 /-- The same for the Positivstellensatz producer. -/
-private def psNew (n : Nat) (cs : List Formula) (work splits : Nat) (skip : Bool) :
-    Option (Refutation × Nat × Nat) × Nat :=
-  Id.run ((Psatz.produceAux (M := StateM Nat) (modify (· + 1)) n cs {} work splits skip).run 0)
+private def psNew (n : Nat) (cs : List Formula) (splits : Nat) (skip : Bool) :
+    Except Psatz.Decline (Refutation × Nat) × Nat :=
+  Id.run ((Psatz.produceAux (M := StateM Nat) (.plain (modify (· + 1))) n cs {} splits skip).run 0)
 
 private def x1 : ListPoly := [([0, 1], 1)]
 -- Inputs for both producers: closed conjuncts of each kind and position, disjunctions of
@@ -1735,12 +1753,58 @@ private def produceCases' : List (Nat × List Formula) :=
       (2, [.atom (ListPoly.mul x0 x0) .ne, .or conj20 (.atom x1 .ne), .atom x0 .ge])]
 #guard produceCases'.all fun (n, cs) => (List.range 30).all fun w =>
   decide (prodNew n cs w = prodRef n cs w)
-#guard produceCases'.all fun (n, cs) => [0, 1, 3, 6, 40, 2000, 100000].all fun w => [0, 1, 2].all fun s =>
-  [false, true].all fun skip => decide (psNew n cs w s skip = psRef n cs w s skip)
+/-- An `Except` as a `Sum`, for its decidable equality. -/
+private def sumOf {ε α : Type} : Except ε α → Sum ε α
+  | .error e => .inl e
+  | .ok a => .inr a
+#guard produceCases'.all fun (n, cs) => [0, 1, 2].all fun s => [false, true].all fun skip =>
+  let (a, i) := psNew n cs s skip
+  let (b, j) := psRef n cs s skip
+  decide (sumOf a = sumOf b ∧ i = j)
+-- A guard that cut the search short is reported before the split count, and an empty ladder
+-- names no rung.
+#guard Psatz.produce 1 [.atom [([1], 1)] .ge] { splits := 0, maxColumns := 0 } matches
+  .error (.columns 0 4 4)
+#guard Psatz.produce 1 [.atom [([1], 1)] .ge] { splits := 0 } matches .error (.splits 0)
+#guard Psatz.produce 1 [.atom [([1], 1)] .gt] { ladder := [] } matches .error (.ladder none)
+#guard Psatz.produce 1 [.atom [([1], 1)] .ge] { ladder := [], splits := 0 } matches
+  .error (.ladder none)
+#guard Psatz.produce 2 [.atom [([1, 0], 1), ([0, 1], 1)] .gt] { ladder := [], maxColumns := 0 }
+  matches .error (.ladder none)
+/-- A capped search with `work` units on the pair `x > 0`, `-x > 0`: `none` if the work ran out,
+else whether it found a refutation. -/
+private def cappedRun (opts : Psatz.Options) (work : Nat) : Option Bool :=
+  match Id.run ((Psatz.produceAux (.capped (pure ())) 1
+      [.atom [([1], 1)] .gt, .atom [([1], -1)] .gt] opts 0).run work).run with
+  | .ok (r, _) => some r.toBool
+  | .error () => none
+-- Its tableau has 132 entries at (4, 4). A capped search that cannot pay for a tableau ends
+-- before allocating it; one that can finds the refutation.
+#guard [cappedRun { ladder := [(4, 4), (1, 2)] } 131,
+  cappedRun { ladder := [(4, 4), (1, 2)] } 100000] == [none, some true]
+/-- `cappedRun` on any conjunct list of arity one. -/
+private def cappedOn (cs : List Formula) (work : Nat) : Option Bool :=
+  match Id.run ((Psatz.produceAux (.capped (pure ())) 1 cs { ladder := [(1, 2)] } 0).run
+      work).run with
+  | .ok (r, _) => some r.toBool
+  | .error () => none
+private def pair : Formula := .and (.atom [([1], 1)] .gt) (.atom [([1], -1)] .gt)
+-- The work a capped search needs, exactly: 1493 units for the leaf of the pair, and for a
+-- disjunction of two such branches twice that and one for the disjunction's node.
+#guard [cappedOn [.atom [([1], 1)] .gt, .atom [([1], -1)] .gt] 1492,
+  cappedOn [.atom [([1], 1)] .gt, .atom [([1], -1)] .gt] 1493,
+  cappedOn [.or pair pair] 2986, cappedOn [.or pair pair] 2987] ==
+  [none, some true, none, some true]
 -- The degenerate pair takes a degeneracy split.
-#guard match psNew 2 [.atom x0 .ge, .atom x0 .le, .atom (ListPoly.mul x0 x1) .gt] 100000 2 true with
-  | (some (.branch .., _), _) => true
+#guard match psNew 2 [.atom x0 .ge, .atom x0 .le, .atom (ListPoly.mul x0 x1) .gt] 2 true with
+  | (.ok (.branch .., _), _) => true
   | _ => false
+-- Strict atoms inside biconditionals: the case `¬p ∧ ¬q` of `x₀ < 0 ↔ ⊥` and `x₀ > 0 ↔ ⊥`
+-- leaves the degenerate pair `x₀ ≥ 0`, `x₀ ≤ 0`, so `Psatz.produce` needs a degeneracy split.
+private def iffPair : List Formula :=
+  [.iff (.atom x0 .lt) .ff, .iff (.atom x0 .gt) .ff, .atom (ListPoly.mul x0 x1) .gt]
+#guard (Psatz.produce 2 iffPair).toOption.isSome
+#guard Psatz.produce 2 iffPair { splits := 0 } matches .error (.splits 0)
 -- The tags agree with the list scans, on lists long enough to be tagged.
 private def tagCases : List (List Formula) :=
   [[], [neq 1], [neq 2], [neq 1, neq 2, .tt, neq 2], [neq 2, neq 2, neq 2],
@@ -1764,18 +1828,30 @@ private def orChain (k : Nat) : List Formula :=
   List.replicate k (.atom one .gt) ++
     [(List.range k).foldr (fun _ φ => .or (.atom one .lt) φ) .ff]
 #guard (produceRefute {} 0 (orChain 100000) 1000000).isSome
-#guard (Psatz.produce 0 (orChain 100000) { work := 1000000 }).isSome
+#guard (Psatz.produce 0 (orChain 100000)).toOption.isSome
+/-- Whether the search without degeneracy splits refutes `cs` within `work` units. On the
+goals below, which have no non-strict linear atom, it is the only search `Psatz.produce` runs, so
+this bounds the nodes `Psatz.produce` visits. -/
+private def cappedRefutes (cs : List Formula) (work : Nat) : Bool :=
+  (Id.run ((Psatz.produceAux (.capped (pure ())) 0 cs {} 0).run work).run) matches .ok (.ok _, _)
 -- A contradictory biconditional before 40 disjunctions is split first, in three nodes.
 private def iffFirst : List Formula := .iff .tt .ff :: List.replicate 40 (.or .tt .tt)
 #guard (produceRefute {} 0 iffFirst 3).isSome
-#guard (Psatz.produce 0 iffFirst { work := 3 }).isSome
+#guard cappedRefutes iffFirst 3
+#guard (produceRefute {} 0 iffFirst 2).isNone
+#guard !cappedRefutes iffFirst 2
+-- Without an eligible split only the first search runs, within `work`, and the decline names
+-- it; a search that spends its last unit reports the work bound, not the ladder.
+#guard Psatz.produce 1 [.atom [([1], 1)] .gt] { work := 3, splitWork := 5 } matches .error (.work 3)
+#guard Psatz.produce 1 [.atom [([1], 1)] .ge] { ladder := [], work := 1, splits := 0 }
+  matches .error (.work 1)
 -- `(⊤ ∨ H) ↔ (⊥ ∨ ⊥)`, `H` the conjunction of 40 disjunctions `⊤ ∨ ⊤`: the case
 -- `¬p ∧ ¬q` closes on `⊥`, and the case `q ∧ p` splits `⊥ ∨ ⊥`, whose two cases close at once,
 -- before `⊤ ∨ H`.
 private def iffBuried : List Formula :=
   [.iff (.or .tt ((List.replicate 40 (Kernel.Body.or .tt .tt)).foldr .and .tt)) (.or .ff .ff)]
 #guard (produceRefute {} 0 iffBuried 6).isSome
-#guard (Psatz.produce 0 iffBuried { work := 6 }).isSome
+#guard cappedRefutes iffBuried 6
 -- `¬(P ↔ Q)`, `P` a disjunction of 15 copies of `⊥ ∧ ⊥` and `Q = (⊥ ∨ ⊥) ∨ ⊥`: the case
 -- `¬¬P ∧ ¬Q` reads `P` first and the case `Q ∧ ¬P` reads `Q` before the 15 disjunctions `⊤ ∨ ⊤`
 -- of `¬P`.
@@ -1783,7 +1859,7 @@ private def iffNeg : List Formula :=
   let P := (List.replicate 14 (Kernel.Body.and .ff .ff)).foldr .or (.and .ff .ff)
   expand [nnf true (.not (.iff P (.or (.or .ff .ff) .ff)))]
 #guard (produceRefute {} 0 iffNeg 80).isSome
-#guard (Psatz.produce 0 iffNeg { work := 80 }).isSome
+#guard cappedRefutes iffNeg 80
 -- `P ↔ Q` with `P` the conjunction of 15 disjunctions `⊤ ∨ ⊤` and `Q` a disjunction of `⊥`s
 -- (`(⊥ ∨ ⊥) ∨ ⊥`, or 31 or 30 of them), and `¬(D ↔ Q)` and `¬(Q ↔ D)` with `D` the disjunction of
 -- 15 copies of `⊥ ∧ ⊥`: the cases `¬p ∧ ¬q` and `q ∧ p` take the same linear work as the cases
@@ -1796,7 +1872,7 @@ private def iffOrder : List Formula :=
   let Qs : List Formula := [.or (.or .ff .ff) .ff, Q 31, Q 30]
   Qs.map (.iff P ·) ++ Qs.flatMap fun Q => [.not (.iff D Q), .not (.iff Q D)]
 #guard iffOrder.all fun φ => (produceRefute {} 0 (expand [nnf true φ]) 100).isSome
-#guard iffOrder.all fun φ => (Psatz.produce 0 (expand [nnf true φ]) { work := 100 }).isSome
+#guard iffOrder.all fun φ => cappedRefutes (expand [nnf true φ]) 100
 
 
 
