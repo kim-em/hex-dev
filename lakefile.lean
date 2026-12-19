@@ -2018,7 +2018,7 @@ lean_lib HexConformance where
 -- ci: lib
 lean_lib HexReleaseTests where
   globs := #[`HexArith.ExtendedGcdTests, `HexECPPTheory.Tests, `HexPoly.InterpretTests, `HexPoly.PseudoTests,
-    `HexPoly.ChargeTests, `HexPolyZGcd.ChargeTests,
+    `HexPoly.ChargeTests,
     `HexPolyTheory.InterpretTests, `HexPolyTheory.PseudoTests,
     `HexMatrixTheory.Tests,
     `HexPolyTheory.LiteralTests,
@@ -2102,7 +2102,7 @@ lean_lib HexStructuralTacticProofProbe where
 -- must exactly mirror the repositories already present in the release manifest.
 -- ci: conformance
 lean_lib HexMvFactorizationTests where
-  globs := #[`HexPolyZGcd.Kernel,
+  globs := #[`HexPolyZGcd.Kernel, `HexPolyZGcd.ChargeTests,
     `HexMvGcd.KernelTests,
     `HexMvGcd.CertTests,
     `HexMvGcd.Eval,
