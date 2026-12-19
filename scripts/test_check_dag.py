@@ -15,6 +15,8 @@ from check_dag import (
     KNOWN_EXCEPTIONS,
     check_adapter_imports,
     check_groebner_imports,
+    check_mathlib_free_closure,
+    header_imports,
     check_sealed_import_all,
     import_roots,
     import_closure_in_library,
@@ -143,6 +145,87 @@ class ExternalProofDependencyTest(unittest.TestCase):
                             self.assertEqual(main(), 1)
                         self.assertIn(f"imports {dependency} but HexCore is not a mathlib bridge",
                                       errors.getvalue())
+
+
+class MathlibFreeClosureTest(unittest.TestCase):
+    def test_batteries_is_rejected_through_another_library(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "libraries.yml").write_text(
+                "libraries:\n"
+                "  HexBase:\n    deps: []\n    mathlib: false\n"
+                "    done_through: 0\n    status: active\n"
+                "  HexTop:\n    deps: [HexBase]\n    mathlib: false\n"
+                "    done_through: 0\n    status: active\n"
+                "  HexTopTheory:\n    deps: [HexTop]\n    mathlib: true\n"
+                "    done_through: 0\n    status: active\n")
+            sources = {
+                "HexBase.lean": "public import HexBase.Util\n",
+                "HexBase/Util.lean": "import Std.Data.HashMap\n",
+                "HexTop.lean": "public import HexTop.Main\n",
+                "HexTop/Main.lean": "public import HexBase\nimport Lean.Elab\n",
+                "HexTopTheory.lean": "public import HexTop\nimport Batteries.Data.List\n",
+            }
+            for name, text in sources.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(text)
+            libraries = load_libraries(root / "libraries.yml")
+            self.assertEqual(check_mathlib_free_closure(root, libraries), [])
+            (root / "HexBase/Util.lean").write_text("public meta import Batteries.Util.Panic\n")
+            self.assertEqual(check_mathlib_free_closure(root, libraries), [
+                "Mathlib-free HexBase reaches Batteries.Util.Panic: "
+                "HexBase.Util -> Batteries.Util.Panic",
+                "Mathlib-free HexTop reaches Batteries.Util.Panic: "
+                "HexTop.Main -> HexBase -> HexBase.Util -> Batteries.Util.Panic",
+            ])
+            (root / "HexBase/Util.lean").write_text("")
+            (root / "HexTop/Main.lean").write_text("import HexTopTheory\n")
+            self.assertEqual(check_mathlib_free_closure(root, libraries), [
+                "Mathlib-free HexTop reaches HexTopTheory: "
+                "HexTop.Main -> HexTopTheory",
+            ])
+
+
+class HeaderImportsTest(unittest.TestCase):
+    def test_header_is_read_as_tokens(self) -> None:
+        text = (
+            "/- Copyright -/\nmodule\n\n"
+            "public import A.B /- reason -/ import all C import/- c -/F\n"
+            "public meta import\n  D.E -- trailing\n"
+            "/- import Fake.Block /- nested -/ import Fake.Nested -/\n"
+            "-- import Fake.Line\n"
+            "public section\nimport Not.Header\n")
+        self.assertEqual(header_imports(text), ["A.B", "C", "F", "D.E"])
+
+
+class MathlibFreeCarrierTest(unittest.TestCase):
+    def test_native_carrier_follows_its_mathlib_owner(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "libraries.yml").write_text(
+                "libraries:\n"
+                "  HexRCF:\n    deps: []\n    mathlib: true\n"
+                "    done_through: 0\n    status: active\n")
+            sources = {
+                "HexRCF/Tick.lean": "public import HexRCF.Core\n",
+                "HexRCF/Core.lean": "import Std\n",
+                "HexRCF/Native/Extra.lean": "",
+                "lakefile.lean": ("lean_lib HexRCFNative where\n  roots := #[`HexRCF.Tick]\n"
+                                  "  globs := #[.submodules -- native modules\n    `HexRCF.Native]\n"),
+            }
+            for name, text in sources.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(text)
+            libraries = load_libraries(root / "libraries.yml")
+            self.assertEqual(check_mathlib_free_closure(root, libraries), [])
+            (root / "HexRCF/Native/Extra.lean").write_text("import Batteries.Data.List\n")
+            (root / "HexRCF/Core.lean").write_text("import Std\nimport Batteries.Util.Panic\n")
+            self.assertEqual(check_mathlib_free_closure(root, libraries), [
+                "Mathlib-free HexRCFNative reaches Batteries.Data.List: "
+                "HexRCF.Native.Extra -> Batteries.Data.List",
+                "Mathlib-free HexRCFNative reaches Batteries.Util.Panic: "
+                "HexRCF.Tick -> HexRCF.Core -> Batteries.Util.Panic",
+            ])
 
 
 class MetaImportTest(unittest.TestCase):

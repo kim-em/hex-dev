@@ -7,7 +7,6 @@ Authors: Kim Morrison
 module
 
 public import HexSmith.Correct.Core
-import Batteries.Data.Vector.Lemmas
 
 public section
 
@@ -1712,7 +1711,7 @@ theorem invariantFactors_cast_eq_data (A : Matrix Int n m) :
   unfold invariantFactors snfRank snfData
   have hd := (Smith.run_same (Smith.formAccumulator n m)
     (Smith.transformAccumulator n m) A).diag
-  apply Vector.toArray_injective
+  apply Vector.toArray_inj.mp
   simp only [Smith.Result.diagVector]
   exact congrArg List.toArray hd
 

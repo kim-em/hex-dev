@@ -8,7 +8,6 @@ module
 
 public import HexMvFactor.Kronecker
 public import HexMvHensel.Complete
-public import Batteries.Data.Vector.Lemmas
 
 @[expose] public section
 set_option backward.proofsInPublic true
@@ -41,17 +40,24 @@ private theorem foldl_mul_one (l : List Nat) (c : Nat) :
       simp only [List.foldl_cons]
       rw [ih (c * b), ih (1 * b), Nat.one_mul, Nat.mul_assoc]
 
+/-- The `i`-th running product is the fold of the first `i` bases. -/
+theorem getElem_prefixProducts (bases : List Nat) (weight i : Nat)
+    (h : i < (prefixProducts bases weight).length) :
+    (prefixProducts bases weight)[i] = (bases.take i).foldl (· * ·) weight := by
+  induction bases generalizing weight i with
+  | nil => simp [prefixProducts] at h
+  | cons base bases ih =>
+      cases i with
+      | zero => simp [prefixProducts]
+      | succ i => simp [prefixProducts, ih]
+
 /-- The `i`-th mixed-radix weight is the product of the bases `d j + 1` for `j < i`. -/
 theorem radixWeights_get {n : Nat} (d : Fin n → Nat) (i : Fin n) :
     (radixWeights d)[i] =
       ((List.ofFn fun j => d j + 1).take i).foldl (· * ·) 1 := by
-  unfold radixWeights
-  simp only [Fin.getElem_fin, Vector.getElem_cast, Vector.getElem_pop]
-  rw [← Vector.getElem_toList]
-  simp only [Vector.toList_scanl, List.getElem_scanl, Hex.Vector.ofFn'_eq_ofFn,
-    Vector.toList_ofFn]
-  simp only [Vector.length_toList]
-  omega
+  simp only [radixWeights, Fin.getElem_fin, Vector.getElem_mk, List.getElem_toArray,
+    Hex.Vector.ofFn'_eq_ofFn, Vector.toList_ofFn]
+  exact getElem_prefixProducts _ _ _ _
 
 /-- The first mixed-radix weight is `1`. -/
 theorem radixWeights_zero {n : Nat} (d : Fin (n + 1) → Nat) :

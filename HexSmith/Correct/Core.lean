@@ -8,7 +8,6 @@ module
 
 public import HexSmith.Diagonal
 public import HexHermite.Lattice
-import Batteries.Data.Vector.Lemmas
 
 public section
 

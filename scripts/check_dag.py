@@ -9,6 +9,7 @@ from libgraph import (
     EXTERNAL_IMPORT_ROOTS,
     PROOF_IMPORT_ROOTS,
     KNOWN_EXCEPTIONS,
+    NATIVE_CARRIER_LIBS,
     check_lakefile_alignment,
     library_owner_for_path,
     load_lakefile_libs,
@@ -386,6 +387,163 @@ def check_sealed_import_all(root: Path, files: list[Path]) -> list[str]:
     return errors
 
 
+# Lean's own packages. A Mathlib-free library imports only these and other
+# Mathlib-free Hex modules (SPEC/design-principles.md), so in particular it
+# does not reach Batteries, even through another library's imports.
+CORE_IMPORT_ROOTS = {"Init", "Std", "Lean", "Lake"}
+LEAN_GLOB_ENTRY_RE = re.compile(r"(?:\.(one|submodules|andSubmodules)\s+)?`([A-Z][A-Za-z0-9_.]+)")
+HEADER_KEYWORDS = {"module", "prelude", "public", "private", "meta", "all"}
+
+
+def header_imports(text: str) -> list[str]:
+    """Modules imported by a Lean file's header.
+
+    Comments (nested block comments included) are removed first, then the
+    header is read token by token up to the first token that is not part of
+    a `module`/`prelude`/`import` directive, so an import split across lines
+    or sharing a line with another directive is still found.
+    """
+    stripped: list[str] = []
+    depth = 0
+    i = 0
+    while i < len(text):
+        if text.startswith("/-", i):
+            if not depth:
+                stripped.append(" ")
+            depth += 1
+            i += 2
+        elif depth and text.startswith("-/", i):
+            depth -= 1
+            i += 2
+        elif depth:
+            i += 1
+        elif text.startswith("--", i):
+            newline = text.find("\n", i)
+            i = len(text) if newline < 0 else newline
+        else:
+            stripped.append(text[i])
+            i += 1
+    tokens = "".join(stripped).split()
+    imports: list[str] = []
+    index = 0
+    while index < len(tokens):
+        token = tokens[index]
+        if token == "import" and index + 1 < len(tokens):
+            index += 1
+            if tokens[index] == "all" and index + 1 < len(tokens):
+                index += 1
+            imports.append(tokens[index])
+        elif token not in HEADER_KEYWORDS:
+            break
+        index += 1
+    return imports
+
+
+def lean_lib_modules(lakefile: Path, targets: set[str]) -> dict[str, set[str]]:
+    """Modules named in the `roots` and `globs` of the selected `lean_lib`s."""
+    modules: dict[str, set[str]] = {target: set() for target in targets}
+    lists: list[tuple[str, str]] = []
+    current: str | None = None
+    buffer: list[str] | None = None
+    for line in lakefile.read_text(encoding="utf-8").splitlines():
+        target_match = LEAN_LIB_RE.match(line)
+        if target_match:
+            current = target_match.group(1)
+            buffer = None
+        elif line and not line[0].isspace():
+            current = None
+            buffer = None
+        if current not in targets:
+            continue
+        if buffer is None and ("roots := #[" in line or "globs := #[" in line):
+            buffer = []
+        if buffer is not None:
+            line = line.split("--", 1)[0]
+            buffer.append(line)
+            if "]" in line:
+                lists.append((current, " ".join(buffer)))
+                buffer = None
+    for target, text in lists:
+        for kind, name in LEAN_GLOB_ENTRY_RE.findall(text):
+            if kind in ("", "one", "andSubmodules"):
+                modules[target].add(name)
+            if kind in ("submodules", "andSubmodules"):
+                directory = lakefile.parent / name.replace(".", "/")
+                modules[target].update(
+                    module_name_for(path.relative_to(lakefile.parent))
+                    for path in directory.rglob("*.lean")
+                )
+    return modules
+
+
+def check_mathlib_free_closure(root: Path, libraries) -> list[str]:
+    """Walk each Mathlib-free library's import closure for non-core packages.
+
+    The seeds are the modules of every `mathlib: false` library and of every
+    native carrier `lean_lib`, which is Mathlib-free by contract. Modules found
+    in this repository are followed through their own imports. A module of a
+    Mathlib library, or of a package other than Lean's own, ends the walk with
+    an error naming one import chain that reaches it. A carrier that takes
+    modules of a Mathlib library (`HexRCFNative` takes `HexRCF`'s builders)
+    has that library's modules followed instead.
+    """
+    memo: dict[tuple[str, frozenset[str]], list[str] | None] = {}
+
+    def first_bad(module: str, follow: frozenset[str]) -> list[str] | None:
+        key = (module, follow)
+        if key in memo:
+            return memo[key]
+        memo[key] = None
+        top = module.split(".", 1)[0]
+        path = root / (module.replace(".", "/") + ".lean")
+        if top in CORE_IMPORT_ROOTS:
+            chain = None
+        elif top in libraries and libraries[top].mathlib and top not in follow:
+            chain = [module]
+        elif not path.is_file():
+            chain = [module]
+        else:
+            chain = None
+            for imported in header_imports(path.read_text(encoding="utf-8")):
+                tail = first_bad(imported, follow)
+                if tail is not None:
+                    chain = [module, *tail]
+                    break
+        memo[key] = chain
+        return chain
+
+    seeds: dict[str, tuple[list[str], frozenset[str]]] = {}
+    for owner, info in libraries.items():
+        if info.mathlib or info.is_external or owner in KNOWN_EXCEPTIONS:
+            continue
+        files = sorted((root / owner).rglob("*.lean")) if (root / owner).is_dir() else []
+        if (root / f"{owner}.lean").is_file():
+            files.append(root / f"{owner}.lean")
+        seeds[owner] = ([module_name_for(path.relative_to(root)) for path in files],
+                        frozenset())
+    lakefile = root / "lakefile.lean"
+    if lakefile.is_file():
+        for carrier, modules in sorted(lean_lib_modules(lakefile, NATIVE_CARRIER_LIBS).items()):
+            follow = frozenset(
+                module.split(".", 1)[0] for module in modules
+                if module.split(".", 1)[0] in libraries
+            )
+            seeds[carrier] = (sorted(modules), follow)
+
+    errors: list[str] = []
+    for owner, (modules, follow) in seeds.items():
+        reported: set[str] = set()
+        for module in modules:
+            chain = first_bad(module, follow)
+            if chain is None or chain[-1] in reported:
+                continue
+            reported.add(chain[-1])
+            errors.append(
+                f"Mathlib-free {owner} reaches {chain[-1]}: " + " -> ".join(chain)
+            )
+    return errors
+
+
 def import_roots(line: str) -> list[str]:
     match = IMPORT_RE.match(line.split("--", 1)[0].rstrip())
     if not match:
@@ -447,6 +605,7 @@ def main() -> int:
     errors.extend(check_sealed_import_all(root, lean_files))
     errors.extend(check_groebner_imports(root))
     errors.extend(check_adapter_imports(root, lean_files, libraries))
+    errors.extend(check_mathlib_free_closure(root, libraries))
 
     for rel_path in lean_files:
         owner = library_owner_for_path(rel_path, libraries)

@@ -322,6 +322,10 @@ Phase-4 and Phase-7 checks, conformance-matrix invariant) run on both
 paths; only the Mathlib-free bench lint, which reads Lean bench sources
 alone, is skipped. The report scan still reads every report the change
 adds or modifies.
+The DAG lint (`scripts/check_dag.py`) also walks the import closure of every
+Mathlib-free library and native carrier library. It rejects any module
+outside Lean core and the Mathlib-free Hex libraries, Batteries included, as
+[design-principles.md](design-principles.md) requires.
 
 The allowlist is deliberately simple and permissive; a missed edge case
 costs one slow-to-detect breakage on the next code PR, not a release:
