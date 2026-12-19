@@ -705,6 +705,16 @@ jobs:
           # Recorded so the cost of caching the linked executables can be
           # judged: they are not cached, so every run relinks them.
           du -sh .lake/build/bin
+      # The rcf usefulness harness's Lean templates
+      # (scripts/bench/rcf_usefulness/lean) import the tactic libraries but no
+      # target builds them; compile them so a change to those libraries' API
+      # fails here instead of in the next corpus run (about 35 s on a warm
+      # tree, SPEC/CI.md § Tiers).
+      - name: Compile the rcf usefulness harness
+        if: ${{ steps.guard.outputs.skip != 'true' && (steps.classify.outputs.docs_only != 'true' && steps.classify.outputs.manual_only != 'true') }}
+        run: |
+          python3 -c 'import sys; sys.path.insert(0, "scripts/bench/rcf_usefulness"); import project; project.ensure(build=False)'
+          (cd .lake/rcf-usefulness && lake build)
       # The exact rational and algebraic selected-root oracles for the
       # HexRealClosure smoke modules (a few seconds).
       - name: Check real-closure selected-root smoke tests
