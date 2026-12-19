@@ -838,10 +838,10 @@ def squareFreeCoreTicked (tick : m Unit) (f : ZPoly) : m {p // p = squareFreeCor
           derivative, h₁]⟩
     else
       let repeated ← DensePoly.gcdTicked tick ratPrimitive derivative
-      tick
-      pure ⟨ratPolyPrimitivePart (ratPrimitive / repeated.1), by
+      let ⟨g, hg⟩ ← DensePoly.tickThen tick repeated.1
+      pure ⟨ratPolyPrimitivePart (ratPrimitive / g), by
         simp [squareFreeCore, primitiveSquareFreeDecomposition, primitive, h₀, ratPrimitive,
-          derivative, h₁, repeated.2]⟩
+          derivative, h₁, hg, repeated.2]⟩
 
 end Ticked
 

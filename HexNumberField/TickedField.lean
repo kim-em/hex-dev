@@ -36,13 +36,12 @@ variable {m : Type → Type} [Monad m]
     (l : List α) → (init : β) → m {r // r = l.foldlM f init}
   | [], b => pure ⟨some b, rfl⟩
   | a :: l, b => do
-      tick
-      let r ← step b a
-      match r with
-      | ⟨none, h⟩ => pure ⟨none, by simp [← h]⟩
+      let ⟨c, hc⟩ ← DensePoly.tickThen tick b
+      match ← step c a with
+      | ⟨none, h⟩ => pure ⟨none, by subst hc; simp [← h]⟩
       | ⟨some b', h⟩ =>
-        let rest ← foldlTicked tick f step l b'
-        pure ⟨rest.1, by rw [rest.2]; simp [← h]⟩
+        have e : l.foldlM f b' = (a :: l).foldlM f b := by subst hc; simp [← h]
+        e ▸ foldlTicked tick f step l b'
 
 /-- `x >>= k` in `Option`, from a ticked `x` and a ticked `k`. -/
 @[expose] def bindTicked {α β : Type} {x : Option α} {k : α → Option β}
@@ -53,10 +52,11 @@ variable {m : Type → Type} [Monad m]
     let r ← kt a
     pure ⟨r.1, by rw [r.2]; simp [← h]⟩
 
-/-- `x ()` as one step after `tick`. -/
-@[expose] def stepTicked {α : Type} (tick : m Unit) (x : Unit → α) : m {r // r = x ()} := do
-  tick
-  pure ⟨x (), rfl⟩
+/-- `f a` as one step after `tick`, computed from the value `tickThen` returns. -/
+@[expose] def stepTicked {α β : Type} (tick : m Unit) (f : α → β) (a : α) :
+    m {r // r = f a} := do
+  let ⟨b, hb⟩ ← DensePoly.tickThen tick a
+  pure ⟨f b, by rw [hb]⟩
 
 /-- `(List.range' s n).foldlM f init` in `Option`, running `tick` before each step and each
 step `f b k` as `step b k`. -/
@@ -65,32 +65,34 @@ step `f b k` as `step b k`. -/
     (s n : Nat) → (init : β) → m {r // r = (List.range' s n).foldlM f init}
   | _, 0, b => pure ⟨some b, rfl⟩
   | s, n + 1, b => do
-      tick
-      match ← step b s with
-      | ⟨none, h⟩ => pure ⟨none, by simp [List.range'_succ, ← h]⟩
+      let ⟨c, hc⟩ ← DensePoly.tickThen tick b
+      match ← step c s with
+      | ⟨none, h⟩ => pure ⟨none, by subst hc; simp [List.range'_succ, ← h]⟩
       | ⟨some b', h⟩ =>
-        let rest ← rangeFoldTicked tick f step (s + 1) n b'
-        pure ⟨rest.1, by rw [rest.2]; simp [List.range'_succ, ← h]⟩
+        have e : (List.range' (s + 1) n).foldlM f b' = (List.range' s (n + 1)).foldlM f b := by
+          subst hc; simp [List.range'_succ, ← h]
+        e ▸ rangeFoldTicked tick f step (s + 1) n b'
 
 /-- `l.all f`, running `tick` before each test and stopping at the first failure. -/
 @[expose] def allTicked {α : Type} (tick : m Unit) (f : α → Bool) :
     (l : List α) → m {r // r = l.all f}
   | [] => pure ⟨true, rfl⟩
   | a :: l => do
-      tick
-      if h : f a then do
-        let r ← allTicked tick f l
-        pure ⟨r.1, by simp [h, r.2]⟩
-      else pure ⟨false, by simp [h]⟩
+      let ⟨c, hc⟩ ← DensePoly.tickThen tick a
+      if h : f c then
+        have e : l.all f = (a :: l).all f := by subst hc; simp [h]
+        e ▸ allTicked tick f l
+      else pure ⟨false, by subst hc; simp [h]⟩
 
 /-- `acc ++ (l.map f).toArray`, running `tick` before each application of `f`. -/
 @[expose] def mapOntoTicked {α β : Type} (tick : m Unit) (f : α → β) :
     (acc : Array β) → (l : List α) → m {r // r = acc ++ (l.map f).toArray}
   | acc, [] => pure ⟨acc, by simp⟩
   | acc, a :: l => do
-      tick
-      let r ← mapOntoTicked tick f (acc.push (f a)) l
-      pure ⟨r.1, by rw [r.2]; simp⟩
+      let ⟨c, hc⟩ ← DensePoly.tickThen tick a
+      have e : acc.push (f c) ++ (l.map f).toArray = acc ++ ((a :: l).map f).toArray := by
+        subst hc; simp
+      e ▸ mapOntoTicked tick f (acc.push (f c)) l
 
 /-- `as.map f`, running `tick` before each application of `f`. -/
 @[expose] def arrayMapPureTicked {α β : Type} (tick : m Unit) (f : α → β) (as : Array α) :
@@ -104,12 +106,12 @@ step `f b k` as `step b k`. -/
     (l : List α) → m {r // r = l.mapM f}
   | [] => pure ⟨some [], rfl⟩
   | a :: l => do
-      tick
-      match ← step a with
-      | ⟨none, h⟩ => pure ⟨none, by simp [← h]⟩
+      let ⟨c, hc⟩ ← DensePoly.tickThen tick a
+      match ← step c with
+      | ⟨none, h⟩ => pure ⟨none, by subst hc; simp [← h]⟩
       | ⟨some b, h⟩ =>
         let rest ← listMapTicked tick f step l
-        pure ⟨rest.1.map (b :: ·), by rw [rest.2]; simp [← h]; cases l.mapM f <;> rfl⟩
+        pure ⟨rest.1.map (b :: ·), by subst hc; rw [rest.2]; simp [← h]; cases l.mapM f <;> rfl⟩
 
 /-- `as.mapM f` in `Option`, running `tick` before each step and each step `f a` as
 `step a`. -/
@@ -192,9 +194,8 @@ def withEliminantTicked {α : Type} (tick : m Unit) (raw : ZPoly)
     (localFinish : AlgebraicRoot → Option α) :
     m {r // r = withEliminant? raw ballAt finish localFinish} := do
   let core ← ZPoly.squareFreeCoreTicked tick raw
-  tick
-  match core with
-  | ⟨p, hp⟩ =>
+  match ← DensePoly.tickThen tick core with
+  | ⟨⟨p, hp⟩, _⟩ =>
     pure ⟨withCore? raw p hp ballAt finish localFinish, by
       rw [withEliminant?_eq_withCore?]; subst hp; rfl⟩
 
@@ -285,11 +286,11 @@ def coordinatesFromTicked (tick : m Unit) (gamma a : AlgebraicNumber) (powerTrac
   let d := degree gamma
   let gram : Matrix Rat d d := Matrix.ofFn fun i j => powerTraces[i.val + j.val]!
   let r ← bindTicked (pure ⟨products.mapM (trace? d), rfl⟩) fun rhs =>
-    bindTicked (stepTicked tick fun _ => Matrix.spanCoeffs gram rhs) fun coeffs =>
+    bindTicked (stepTicked tick (Matrix.spanCoeffs gram) rhs) fun coeffs =>
       let coordinate := PolyQuot.reduce gamma.p gamma.x (DensePoly.ofCoeffs coeffs.toArray)
       bindTicked
-        (stepTicked tick fun _ => @PolyQuot.toAlgebraicNumber? gamma.p gamma.x gamma.checked
-          coordinate gamma.rep gamma.rep_mk)
+        (stepTicked tick (fun c => @PolyQuot.toAlgebraicNumber? gamma.p gamma.x gamma.checked
+          c gamma.rep gamma.rep_mk) coordinate)
         fun recovered => pure ⟨if recovered == a then some coordinate else none, rfl⟩
   pure ⟨r.1, by rw [r.2]; rfl⟩
 
@@ -321,11 +322,10 @@ def coordinatesTicked (tick : m Unit) (gamma a : AlgebraicNumber)
   if ha : a.isZero then
     pure ⟨some 0, by rw [coordinates?_eq, ite_eq_left ha]⟩
   else do
-    let indices : Vector Nat (degree gamma) := ⟨(List.range (degree gamma)).toArray, by simp⟩
     let r ← bindTicked (pure ⟨powers.mapM (trace? (degree gamma)), rfl⟩) fun powerTraces =>
       bindTicked
         (vectorMapTicked tick (fun k => mul? a powers[k]!) (fun k => mulTicked tick a powers[k]!)
-          indices)
+          ⟨(List.range (degree gamma)).toArray, by simp⟩)
         fun products => coordinatesFromTicked tick gamma a powerTraces products
     pure ⟨r.1, by rw [r.2, coordinates?_eq, ite_eq_right ha]⟩
 
@@ -521,11 +521,11 @@ def checkPairTicked (tick : m Unit) (theta alpha gamma : AlgebraicNumber)
     (coordinates : QAdjoin gamma × QAdjoin gamma) :
     m {r // r = checkPair? theta alpha gamma coordinates} := do
   let r ← bindTicked
-    (stepTicked tick fun _ => @PolyQuot.toAlgebraicNumber? gamma.p gamma.x gamma.checked
-      coordinates.1 gamma.rep gamma.rep_mk) fun thetaRecovered =>
+    (stepTicked tick (fun c => @PolyQuot.toAlgebraicNumber? gamma.p gamma.x gamma.checked
+      c gamma.rep gamma.rep_mk) coordinates.1) fun thetaRecovered =>
     bindTicked
-      (stepTicked tick fun _ => @PolyQuot.toAlgebraicNumber? gamma.p gamma.x gamma.checked
-        coordinates.2 gamma.rep gamma.rep_mk) fun alphaRecovered =>
+      (stepTicked tick (fun c => @PolyQuot.toAlgebraicNumber? gamma.p gamma.x gamma.checked
+        c gamma.rep gamma.rep_mk) coordinates.2) fun alphaRecovered =>
       pure ⟨if thetaRecovered == theta && alphaRecovered == alpha then some coordinates
         else none, rfl⟩
   pure ⟨r.1, by rw [r.2]; rfl⟩
@@ -563,11 +563,11 @@ def recoverFromTicked (tick : m Unit) (theta alpha gamma : AlgebraicNumber) (shi
     m {r // r = recoverFrom? theta alpha gamma shift common} :=
   letI : ZPoly.CheckedIrreducible gamma.p := gamma.checked
   if hc : common.natDegree = 1 && common.leadingCoeff != 0 then do
-    tick
-    let alphaCoordinate := -(common.coeff 0) / common.leadingCoeff
+    let ⟨g, hg⟩ ← DensePoly.tickThen tick common
+    let alphaCoordinate := -(g.coeff 0) / g.leadingCoeff
     let thetaCoordinate := gamma.toQAdjoin - (shift : Rat) • alphaCoordinate
     let r ← checkPairTicked tick theta alpha gamma (thetaCoordinate, alphaCoordinate)
-    pure ⟨r.1, by rw [r.2]; unfold recoverFrom?; rw [ite_eq_left hc]⟩
+    pure ⟨r.1, by rw [r.2]; subst hg; unfold recoverFrom?; rw [ite_eq_left hc]⟩
   else
     pure ⟨none, by unfold recoverFrom?; rw [ite_eq_right hc]⟩
 
@@ -581,18 +581,17 @@ def recoverShiftTicked (tick : m Unit) (theta alpha gamma : AlgebraicNumber) (sh
   else
     letI : ZPoly.CheckedIrreducible gamma.p := gamma.checked
     do
-      tick
+      let ⟨thetaP, hθ⟩ ← DensePoly.tickThen tick theta.p
       let thetaRelation := DensePoly.composeImpl
-        (DensePoly.ofCoeffs <| theta.p.toArray.map fun (c : Int) =>
+        (DensePoly.ofCoeffs <| thetaP.toArray.map fun (c : Int) =>
           (c : Rat) • (1 : QAdjoin gamma))
         (DensePoly.ofList [gamma.toQAdjoin, (-(shift : Rat)) • (1 : QAdjoin gamma)])
       let alphaRelation : DensePoly (QAdjoin gamma) :=
         DensePoly.ofCoeffs <| alpha.p.toArray.map fun (c : Int) =>
           (c : Rat) • (1 : QAdjoin gamma)
-      tick
       let common ← DensePoly.gcdTicked tick thetaRelation alphaRelation
       let r ← recoverFromTicked tick theta alpha gamma shift common.1
-      pure ⟨r.1, by rw [r.2, recoverShift?_of_ne hs, common.2]⟩
+      pure ⟨r.1, by subst hθ; rw [r.2, recoverShift?_of_ne hs, common.2]⟩
 
 /-- `presentShift? theta alpha gamma shift`, ticking through the recovery. -/
 @[expose]
