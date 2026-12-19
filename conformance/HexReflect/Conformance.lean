@@ -187,8 +187,12 @@ private def ticks (char? : Option Nat) (e : RingExpr) : Nat :=
 -- A sum of literal powers polls before each power.
 #guard ticks none (.add (.pow (.num 3) 5) (.pow (.num 2) 7)) == 2
 #guard ticks (some 7) (.pow (.num 3) 5) == 1
--- An exponent of `2 ^ 32` or more is above any 64-bit limit.
-#guard (LiteralPower.bits ⟨2, 2 ^ 32⟩) ≥ 2 ^ 64
+-- The charge is the size bound at any exponent; the session declines a power above
+-- `kernelNumeralBits` by name, and `natPow` squares above the exponent `2 ^ 24`.
+#guard LiteralPower.bits ⟨2, 2 ^ 32⟩ == 2 ^ 33
+#guard [2, 3, 7].all fun m => [0, 1, 5, 2 ^ 24, 2 ^ 24 + 1].all fun k =>
+  natPow m k == m ^ k
+#guard (List.range 40).all fun k => sqPow 3 6 k == 3 ^ k
 -- A literal power is `n ^ k`; a power of `0`, `1` or `-1` is computed without `Nat.pow`, so an
 -- exponent of `2 ^ 32` or more, which the kernel's `Nat.pow` refuses, normalizes.
 #guard [0, 1, -1, 2, -3].all fun n => (List.range 6).all fun k => litPow n k == n ^ k

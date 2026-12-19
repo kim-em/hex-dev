@@ -11,7 +11,7 @@ Literal powers and a product with many monomials, whose proofs the kernel
 replays: a monomial power, powers of sums, and the product
 `(x₀ + 1) ⋯ (x₇ + 1)` of the `runConvert` family at `n = 8`, with 256 terms.
 
-The last two probes are regressions for powers whose kernel replay through
+The two `zmod2` probes are regressions for powers whose kernel replay through
 core's `Poly.pow` nests one product per unit of the exponent and stops with
 `(kernel) deep recursion detected`. At the default `maxRecDepth` of 512, core's
 `Expr.toPoly` replays `(x₀ * x₁) ^ n` and `(x₀ + 1) ^ n` over `Int` at `n = 350`
@@ -30,6 +30,14 @@ The kernel refuses `Nat.pow` once the exponent reaches `2 ^ 32`, even at base
 `1`. `normalize` computes a power of the literal `0`, `1` or `-1` without it
 (`litPow`), so `1 ^ 10000000000` replays, as do the literal, cast and
 characteristic branches in `unitLiterals`; through `Int.pow` each is refused.
+
+The kernel evaluates `Nat.pow` of a one-word base above `1` only up to the
+exponent `2 ^ 24`, and Lean's native `Nat.pow` aborts the process from the exponent
+`2 ^ 32` at a base above `1`; `natPow` squares by `Nat.mul` above `2 ^ 24`.
+Under a raised coefficient-bit limit, `2 ^ (2 ^ 24 + 1)` is proved, where
+`Nat.pow` gives a proof the kernel refuses; a power above `kernelNumeralBits` is
+declined by name, where `2 ^ (2 ^ 28 + 1)` gave a refused proof and
+`2 ^ (2 ^ 32)` aborted.
 -/
 
 namespace Hex.Reflect.ProofProbe
@@ -102,5 +110,29 @@ run_meta withAtomsOf zmod2 1 fun xs => do
   let counts ← proveBatch `Hex.Reflect.ProofProbe.residueRunPower xs
     #[← pow (← add one xs[0]!) 128]
   logInfo m!"terms {counts.toList}"
+
+/-- Reflect `2 ^ k * x₀` with `checkProofs` under a coefficient-bit limit of
+`bits`, and report the outcome. -/
+def budgetOutcome (bits k : Nat) : MetaM MessageData := withAtoms 1 fun xs => do
+  let e ← mul (← pow (← intLit 2) k) xs[0]!
+  match ← reflectRingBatch #[e] .grevlex { checkProofs := true, budget := { coefficientBits := bits } } with
+  | .success batch _ => return m!"success {(batch.entries.map (·.conversion.terms.length)).toList}"
+  | o => return o.toMessageData fun _ => m!""
+
+/-- info: success [1] -/
+#guard_msgs in
+run_meta do logInfo (← budgetOutcome (2 ^ 26) (2 ^ 24 + 1))
+
+/--
+info: declined: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 536870912, requested 536870914 by a power of a 2-bit literal to the exponent 268435457: its size bound exceeds 536870912 bits, past which the kernel may refuse the numeral (its LEAN_NAT_MAX_SIZE limit)
+-/
+#guard_msgs in
+run_meta do logInfo (← budgetOutcome (2 ^ 64) (2 ^ 28 + 1))
+
+/--
+info: declined: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 536870912, requested 8589934592 by a power of a 2-bit literal to the exponent 4294967296: its size bound exceeds 536870912 bits, past which the kernel may refuse the numeral (its LEAN_NAT_MAX_SIZE limit)
+-/
+#guard_msgs in
+run_meta do logInfo (← budgetOutcome (2 ^ 64) (2 ^ 32))
 
 end Hex.Reflect.ProofProbe

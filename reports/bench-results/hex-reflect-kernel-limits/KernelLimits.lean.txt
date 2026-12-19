@@ -1,0 +1,22 @@
+/-!
+Kernel limits on natural-number arithmetic, run with `lean KernelLimits.lean`
+(core only). Each `example` is checked by `decide +kernel`; the expected
+outcome is in its comment.
+-/
+
+-- `Nat.pow` evaluates the exponent `2 ^ 24`: accepted.
+example : (2:Nat)^(2^24) % 7 = 2 := by decide +kernel
+-- `Nat.pow` at an exponent above `2 ^ 24`: refused ("the result would exceed the maximum").
+example : (2:Nat)^(2^24+100) % 7 = 2^((2^24+100) % 3) % 7 := by decide +kernel
+-- A larger result at the exponent `2 ^ 24`: accepted; for a one-word base the limit is the exponent.
+example : (3:Nat)^(2^24) % 7 = 3^((2^24) % 6) % 7 := by decide +kernel
+-- `Nat.pow` at the exponent `2 ^ 32`, even at base `1`: refused ("does not fit in a 32-bit
+-- unsigned integer").
+example : (1:Nat)^(2^32) = 1 := by decide +kernel
+
+def sq (n : Nat) : Nat := n * n
+-- Products have no exponent limit: a numeral of `2 ^ 29 + 1` bits is accepted.
+example : sq (sq (sq (sq (sq (2^(2^24)))))) % 7 = 2^((2^29) % 3) % 7 := by decide +kernel
+-- A numeral of `2 ^ 30 + 1` bits: refused ("the kernel refused a `Nat` numeral because its size
+-- exceeds the maximum; increase the LEAN_NAT_MAX_SIZE environment variable").
+example : sq (sq (sq (sq (sq (sq (2^(2^24))))))) % 7 = 2^((2^30) % 3) % 7 := by decide +kernel

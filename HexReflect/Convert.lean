@@ -366,10 +366,25 @@ def powPoly (mul : Poly → Poly → Poly) (p : Poly) (n : Nat) : Poly :=
   else if isTerm p then powSq mul p n n
   else mulRuns mul p n (n - 1) p
 
-/-- `m ^ k` by `Nat.pow`, except that a base of `0` or `1` is its own power at
-`k ≠ 0`: the kernel refuses `Nat.pow` once the exponent reaches `2 ^ 32`, even
-at base `1` (`natPow_eq`). -/
-def natPow (m k : Nat) : Nat := bif Nat.ble m 1 then (bif k == 0 then 1 else m) else m ^ k
+/-- `m ^ k` by squaring with `Nat.mul`, for `k < 2 ^ fuel` (`sqPow_eq`). -/
+def sqPow (m : Nat) : Nat → Nat → Nat
+  | 0, _ => 1
+  | fuel + 1, k =>
+    bif k == 0 then 1 else
+      let h := sqPow m fuel (k / 2)
+      bif k % 2 == 0 then h * h else h * h * m
+
+/-- `m ^ k`. A base of `0` or `1` is its own power at `k ≠ 0`; any other base
+uses `Nat.pow` up to the exponent `2 ^ 24` and squaring by `Nat.mul` above it
+(`natPow_eq`). The kernel evaluates `Nat.pow` of a base above `1` only while
+the base's size in bytes times the exponent is at most `2 ^ 27` (the exponent
+`2 ^ 24` for a one-word base; the `kernelNumeralBits` guard keeps a larger base
+within it) and refuses it from `2 ^ 32` even at base `1`, and Lean's native
+`Nat.pow` aborts from the exponent `2 ^ 32` at a base above `1`; `Nat.mul` has
+neither limit. -/
+def natPow (m k : Nat) : Nat :=
+  bif Nat.ble m 1 then (bif k == 0 then 1 else m)
+  else bif Nat.ble k 16777216 then m ^ k else sqPow m (Nat.log2 k + 1) k
 
 /-- The power `n ^ k` of an integer literal: `Int.pow` with `natPow` for
 `Nat.pow`: at a nonzero exponent, however large, a power of `0` or `1` is the
@@ -379,11 +394,34 @@ def litPow : Int → Nat → Int
   | .negSucc m, k =>
     bif k % 2 == 0 then .ofNat (natPow (m + 1) k) else -.ofNat (natPow (m + 1) k)
 
+/-- `sqPow` is `Nat.pow`. -/
+theorem sqPow_eq (m : Nat) : ∀ fuel k, k < 2 ^ fuel → sqPow m fuel k = m ^ k
+  | 0, k, h => by simp at h; subst h; rfl
+  | fuel + 1, k, h => by
+    unfold sqPow
+    cases hk : k == 0
+    · have hk : k ≠ 0 := by simpa using hk
+      have ih := sqPow_eq m fuel (k / 2) (by rw [Nat.pow_succ] at h; omega)
+      simp only [ih, Bool.cond_false]
+      cases h2 : k % 2 == 0
+      · have : k % 2 = 1 := by simp at h2; omega
+        simp only [Bool.cond_false]
+        rw [← Nat.pow_two, ← Nat.pow_mul, ← Nat.pow_succ]
+        congr 1; omega
+      · have : k % 2 = 0 := by simpa using h2
+        simp only [Bool.cond_true]
+        rw [← Nat.pow_two, ← Nat.pow_mul]
+        congr 1; omega
+    · obtain rfl : k = 0 := by simpa using hk
+      rfl
+
 /-- `natPow` is `Nat.pow`. -/
 theorem natPow_eq (m k : Nat) : natPow m k = m ^ k := by
   unfold natPow
   cases h : Nat.ble m 1
-  · rfl
+  · cases Nat.ble k 16777216
+    · exact sqPow_eq m _ k Nat.lt_log2_self
+    · rfl
   · have hm : m ≤ 1 := Nat.le_of_ble_eq_true h
     cases hk : k == 0
     · have hk : k ≠ 0 := by simpa using hk
@@ -518,11 +556,14 @@ step by step: it runs the same `Poly` operations (`combine`, `mulConst`,
 every term of the first factor of every product, at every step of every power
 (a product by a base with several terms, or one bit of the exponent of a base
 with one term, which it squares), and before every power of a numeral literal
-or of a base with one term. Powers are computed by loops rather than by
-recursive descent, so their stack depth does not grow with the exponent. Each
+or of a base with one term. Powers of polynomials are computed by loops rather
+than by recursive descent, so their stack depth does not grow with the
+exponent; a literal power of a base other than `0`, `1` or `-1` above the
+exponent `2 ^ 24` squares recursively, one level per bit of the exponent. Each
 remaining native call costs time proportional to its operands, which earlier
 ticked steps built, except two whose coefficient can be exponentially larger
-than the syntax: a power of a numeral literal, which is one native call, and a
+than the syntax: a power of a numeral literal, which is one native power (a
+chain of squarings above the exponent `2 ^ 24`, `natPow`), and a
 squaring of a base with one term. Each such power is passed to `guard` before
 it runs. Two cases of a base with one term are exempt: modulo a positive
 characteristic its coefficients stay reduced, and with exponent `1` it computes
@@ -534,7 +575,7 @@ nothing. With `tick` and `guard` pure,
 def intBits (k : Int) : Nat := Nat.log2 k.natAbs + 1
 
 /-- A power whose coefficient can be exponentially larger than the syntax: a
-power of a numeral literal, which normalization evaluates as one native call,
+power of a numeral literal, which normalization evaluates natively (`natPow`),
 or the power of the coefficient that squaring a base with one term reaches. -/
 structure LiteralPower where
   /-- Bits of the literal or coefficient. -/
@@ -544,13 +585,20 @@ structure LiteralPower where
   deriving Repr, BEq, DecidableEq, Inhabited
 
 /-- An upper bound on the bits of the result. A literal of at most one bit
-(`0`, `1` or `-1`) keeps one bit at any power. An exponent of `2 ^ 32` or more
-counts as at least `2 ^ 64` bits whatever the limit: Lean's native `Nat.pow`
-aborts on it. -/
+(`0`, `1` or `-1`) keeps one bit at any power. -/
 def LiteralPower.bits (s : LiteralPower) : Nat :=
-  if s.base ≤ 1 then 1
-  else if s.exponent ≥ 2 ^ 32 then Nat.max (2 ^ 64) (s.base * s.exponent)
-  else s.base * s.exponent
+  if s.base ≤ 1 then 1 else s.base * s.exponent
+
+/-- The largest size bound, in bits, of one guarded power that normalization
+produces for the kernel to check: `2 ^ 29`, a conservative bound below the
+kernel's limit (it bounds each power, not the products of powers). The kernel of
+Lean 4.37 refuses a numeral above its `LEAN_NAT_MAX_SIZE` limit ("the kernel
+refused a `Nat` numeral because its size exceeds the maximum"); at the default
+setting a product of `2 ^ 29 + 1` bits is accepted and one of `2 ^ 30 + 1` bits
+refused (`reports/bench-results/hex-reflect-kernel-limits/`). The session
+declines a power whose size bound is above it by name whatever the budget, since
+its proof may be refused. -/
+def kernelNumeralBits : Nat := 2 ^ 29
 
 /-- The power and its operand sizes, for a decline. -/
 def LiteralPower.describe (s : LiteralPower) : String :=

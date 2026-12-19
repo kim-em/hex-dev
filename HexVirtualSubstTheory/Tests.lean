@@ -111,7 +111,7 @@ example : ∃ x y : ℝ, (-x) ^ 10000000000 + y < 0 := by virtual_subst
 -- A base with a coefficient above one bit is charged to `coefficientBits` before it is
 -- squared, and a product of variables to that exponent is declined by degree.
 /--
-error: real-formula: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 18446744073709551616 by a power of a 2-bit literal to the exponent 10000000000
+error: real-formula: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 20000000000 by a power of a 2-bit literal to the exponent 10000000000
 -/
 #guard_msgs in
 example : ∃ x y : ℝ, (2 * x) ^ 10000000000 + y < 0 := by virtual_subst

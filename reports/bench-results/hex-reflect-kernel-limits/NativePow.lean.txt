@@ -1,0 +1,5 @@
+/-! Lean's native `Nat.pow` at the exponent `2 ^ 32`, run with `lean --run NativePow.lean`:
+the process stops with "INTERNAL PANIC: Nat.pow exponent is too big". -/
+def main : IO Unit := do
+  let k ← pure (2 ^ 32 : Nat)
+  IO.println s!"bits {((2 : Nat) ^ k).log2}"
