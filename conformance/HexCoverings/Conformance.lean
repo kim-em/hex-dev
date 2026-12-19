@@ -633,9 +633,9 @@ private def sqrt3Half : Array RAN := ZPoly.realAlgebraicRoots (DensePoly.ofList 
 
 /-! # Search -/
 
--- The named and fallback cases have the verdicts they record (`Corpus.Case.sat`); every model
+-- The named, fallback and biconditional cases have the verdicts they record (`Corpus.Case.sat`); every model
 -- satisfies its formula exactly and every top-level covering covers the line.
-#guard (Corpus.named ++ Corpus.fallback).all fun case =>
+#guard (Corpus.named ++ Corpus.fallback ++ Corpus.biconditionals).all fun case =>
   match case.sat, search case.formula with
   | some true, .sat m => m.size == case.arity && holdsAt m case.formula
   | some false, .unsat cover => case.arity == 0 || (uncovered (cover.map (·.info.cell))).isNone

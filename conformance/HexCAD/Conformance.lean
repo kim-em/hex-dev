@@ -195,6 +195,7 @@ private def cells {N : Nat} (ps : List (RealFormula.Poly N)) : Option Nat :=
 #guard truth (truthValue inverseExists.formula) == some false
 #guard truth (truthValue lowerBound.formula) == some true
 #guard truth (truthValue boundedAbove.formula) == some false
+#guard truth (truthValue signRule.formula) == some true
 -- Constant matrix: `∃ x. 1 < 0`.
 #guard truth (truthValue (pre 0 [E] (at' (K 1) .lt))) == some false
 -- Full mode agrees with partial mode.
@@ -210,6 +211,7 @@ private def cells {N : Nat} (ps : List (RealFormula.Poly N)) : Option Nat :=
 #guard agrees1 productValue rfl (fun a => a == 0) [-1, 0, 2]
 #guard agrees1 discriminantWitness rfl (fun a => a ≥ 0) [-1, 0, 1/2]
 #guard agrees1 davenportHeintz rfl (fun d => d == 1 || d == -1) [-2, -1, 0, 1/2, 1, 3]
+#guard agrees1 rootSign rfl (fun x => x ≥ 0) [-1, 0, 1/4, 2]
 -- McCallum's operator gives the same answers. `x y - a` is nullified over
 -- `a = x = 0`, so that run falls back to Collins.
 #guard agrees1 kahanCentre rfl (fun c => -3/4 ≤ c && c ≤ 3/4) [-1, -3/4, -1/2, 0, 3/4, 4/5]

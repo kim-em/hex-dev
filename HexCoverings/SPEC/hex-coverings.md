@@ -1095,12 +1095,14 @@ timings are orientation for a different, uncertified obligation.
 runs `nra` on the smallest instances of the SMT-LIB 2026 QF_NRA families
 meti-tarski (160), hycomp (50), zankl (50) and kissing (15), on the 15
 smallest hycomp instances whose Boolean cases leave real arithmetic, and on
-the search corpus (53); data in `reports/data/hexcoverings-sweep`. Each
+every case of the search fixture `conformance-fixtures/HexCoverings/search.jsonl`;
+data in `reports/data/hexcoverings-sweep`. Each
 instance is the goal `∀ x, ¬ (assertions)`; Boolean variables, an artifact of
 the SMT-LIB encoding, are case-split by the driver and folded. Z3 is the
 oracle, and every decided instance agrees with it.
 
-With a 300 s budget per instance, 299 of the 343 are decided: 182 refuted by a
+The recorded run covers 343 instances, with 53 search-fixture rows. With a 300 s
+budget per instance, 299 of the 343 are decided: 182 refuted by a
 counterexample, 67 proved, and 50 hycomp instances false on their Boolean
 structure alone. The rest are, by frequency: the reifier's node budget or
 recursion depth (27, zankl matrix problems and hycomp with 6–18 variables),

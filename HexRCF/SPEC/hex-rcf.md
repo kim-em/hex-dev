@@ -31,8 +31,9 @@ With `pᵢ ∈ ℚ[x]` and `⊳ᵢ ∈ {<, ≤, =, ≥, >, ≠}`, the sentence f
 ∃ x ∈ Set.Ioc (a : ℝ) b, φ x
 ```
 
-where `φ` is built from atoms `pᵢ(x) ⊳ᵢ 0` with `∧`, `∨`, `¬`, `→`, `True` and
-`False`. The reifier rewrites `s ⊳ t` to `(s - t) ⊳ 0` and clears rational
+where `φ` is built from atoms `pᵢ(x) ⊳ᵢ 0` with `∧`, `∨`, `¬`, `→`, `↔`, `True`
+and `False`. Each connective, `↔` included, is reflected as one `Formula` node,
+so a nested biconditional is linear in its source size. The reifier rewrites `s ⊳ t` to `(s - t) ⊳ 0` and clears rational
 denominators by multiplying by positive constants. An empty or reversed
 interval (`b ≤ a`) makes the universal true and the existential false.
 
@@ -73,6 +74,7 @@ structure Atom where
 inductive Formula
   | atom (a : Atom) | tt | ff
   | not (φ : Formula) | and (φ ψ : Formula) | or (φ ψ : Formula) | imp (φ ψ : Formula)
+  | iff (φ ψ : Formula)
 inductive Sentence
   | forallReal (φ : Formula) | existsReal (φ : Formula)
   | forallIoc (a b : Dyadic) (φ : Formula) | existsIoc (a b : Dyadic) (φ : Formula)

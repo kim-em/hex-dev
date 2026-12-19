@@ -10,7 +10,7 @@ import HexRCF.DecisionCheck
 /-!
 JSONL fixture emission for the independent HexRCF oracle.
 
-The committed profile contains exactly thirty deterministic sentences.  Each
+The committed profile contains exactly thirty-two deterministic sentences.  Each
 fixture serialises only the reflected sentence AST; the companion FLINT oracle
 reconstructs the real-cell decomposition independently.  The Lean verdict is
 emitted separately, and a builder failure aborts emission instead of becoming
@@ -148,7 +148,7 @@ private def fixedCases : List Case := [
     sentence := .forallReal (.and .tt (truthAt 17)) }
 ]
 
-/-- The last twelve entries exercise every quantifier/verdict combination
+/-- Twelve generated entries exercise every quantifier/verdict combination
 again while the comparison and connective schedules cycle independently. -/
 private def generatedCases : List Case :=
   (List.range 12).map fun offset =>
@@ -165,7 +165,17 @@ private def generatedCases : List Case :=
       | _ => Sentence.existsIoc (-2) 2 formula
     { id := s!"ci/seed-524346/{i}", sentence }
 
-private def ciCases : List Case := fixedCases ++ generatedCases
+/-- Two biconditional sentences: a nested `↔` that holds everywhere and a
+`p ↔ ¬p` that holds nowhere. -/
+private def biconditionalCases : List Case := [
+  { id := "ci/seed-524346/iff-nested-true",
+    sentence := .forallReal
+      (.iff (atom posQuad .gt) (.iff (seededAtom 30) (.not (.not (seededAtom 30))))) },
+  { id := "ci/seed-524346/iff-negated-false",
+    sentence := .existsIoc (-2) 2 (.iff (seededAtom 31) (.not (seededAtom 31))) }
+]
+
+private def ciCases : List Case := fixedCases ++ generatedCases ++ biconditionalCases
 
 private def wireCmp : Cmp → Hex.Conformance.Emit.Rcf.Cmp
   | .lt => .lt
@@ -183,6 +193,7 @@ private def wireFormula : Formula → Hex.Conformance.Emit.Rcf.Formula
   | .and left right => .and (wireFormula left) (wireFormula right)
   | .or left right => .or (wireFormula left) (wireFormula right)
   | .imp left right => .imp (wireFormula left) (wireFormula right)
+  | .iff left right => .iff (wireFormula left) (wireFormula right)
 
 private def wireDyadic : Dyadic → Hex.Conformance.Emit.Rcf.Dyadic
   | .zero => (0, 0)
@@ -229,8 +240,8 @@ open Hex.RCF.Emit in
 def main (args : List String) : IO Unit := do
   match args with
   | [] =>
-      if ciCases.length != 30 then
-        throw <| IO.userError s!"ci tier has {ciCases.length} cases; expected exactly 30"
+      if ciCases.length != 32 then
+        throw <| IO.userError s!"ci tier has {ciCases.length} cases; expected exactly 32"
       emitAll ciCases
   | ["local"] => emitAll localCases
   | _ => throw <| IO.userError "usage: hexrcf_emit_fixtures [local]"

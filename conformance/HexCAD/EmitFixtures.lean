@@ -62,6 +62,8 @@ def run : IO Unit := do
   Corpus.all.forM (emitCase .collins)
   Corpus.all.forM (emitCase .mcCallum)
   Corpus.all.forM (emitCase .lazard)
+  for op in [Operator.collins, .mcCallum, .lazard] do
+    Corpus.biconditionals.forM (emitCase op)
 
 end Hex.CAD.Emit
 

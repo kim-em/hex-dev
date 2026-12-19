@@ -52,6 +52,7 @@ theorem ofCmp_correct (c : Hex.RCF.Cmp) (x : ℝ) :
   | .and p q => .and (ofFormula p) (ofFormula q)
   | .or p q => .or (ofFormula p) (ofFormula q)
   | .imp p q => (ofFormula p).imp (ofFormula q)
+  | .iff p q => .iff (ofFormula p) (ofFormula q)
 
 theorem ofFormula_correct (p : Formula) (ρ : Fin 1 → ℝ) :
     (ofFormula p).toProp ρ ↔ p.toProp (ρ 0) := by
@@ -63,6 +64,7 @@ theorem ofFormula_correct (p : Formula) (ρ : Fin 1 → ℝ) :
   | or p q ihp ihq => exact or_congr ihp ihq
   | imp p q ihp ihq =>
     exact (QF.imp_correct _ _ _).trans (imp_congr ihp ihq)
+  | iff p q ihp ihq => exact iff_congr ihp ihq
 
 /-- Positive-denominator polynomial for `x - q`. -/
 @[expose] def bound (q : Rat) : Poly 1 :=

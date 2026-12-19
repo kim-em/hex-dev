@@ -1,0 +1,6 @@
+{
+  "path": "Hex/Conformance/Emit.lean",
+  "baseline_blob": "40e74af6db3c1bf7993ec50e6d91346076a2dbef",
+  "current_blob": "ceecae0ba1b6d41457d66f95d0f165c8e9dd20eb",
+  "reason": "Adds the biconditional constructor to the RCF fixture schema's formula type (Hex.Conformance.Emit.Rcf.Formula.iff) and its JSON case in rcfFormulaValue. No other declaration, compiler rule or fixture shape changes. Hex.Conformance.Emit holds fixture-writing helpers for the conformance drivers and emitters; the changed declarations are reached only when writing RCF fixtures, never from the integer-factorization service call graph, so this transition is runtime-neutral for the retained factorization sweep."
+}

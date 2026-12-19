@@ -182,6 +182,7 @@ inductive Prepared (n : Nat) where
   | not (p : Prepared n)
   | and (p q : Prepared n)
   | or (p q : Prepared n)
+  | iff (p q : Prepared n)
   deriving Inhabited
 
 /-- Precompute levels and factors of every atom, running `tick` before each
@@ -192,10 +193,7 @@ def prepareM {m : Type → Type} [Monad m] (tick : m Unit) : QF n → m (Prepare
   | .not p => do return .not (← prepareM tick p)
   | .and p q => do return .and (← prepareM tick p) (← prepareM tick q)
   | .or p q => do return .or (← prepareM tick p) (← prepareM tick q)
-  | .iff p q => do
-    let a ← prepareM tick p
-    let b ← prepareM tick q
-    return .and (.or (.not a) b) (.or (.not b) a)
+  | .iff p q => do return .iff (← prepareM tick p) (← prepareM tick q)
 
 /-- Precompute levels and factors of every atom. -/
 def prepare (φ : QF n) : Prepared n := Id.run (prepareM (pure ()) φ)
@@ -228,6 +226,17 @@ def evalKM {m : Type → Type} [Monad m] (tick : m Unit) (t : Array RAN) :
     | .tt a, .tt b => .tt (better a b)
     | .tt a, _ | _, .tt a => .tt a
     | .ff a, .ff b => .ff (union a b)
+    | _, _ => .unknown
+  | .iff p q => do
+    -- Both sides decide a biconditional, so each verdict cites both explanations, in the
+    -- order the `(¬p ∨ q) ∧ (¬q ∨ p)` expansion would cite them.
+    let a ← evalKM tick t p
+    let b ← evalKM tick t q
+    return match a, b with
+    | .tt a, .tt b => .tt (union b a)
+    | .tt a, .ff b => .ff (union a b)
+    | .ff a, .tt b => .ff (union b a)
+    | .ff a, .ff b => .tt (union a b)
     | _, _ => .unknown
 
 /-- Three-valued evaluation at a sample of length `t.size`. Atoms of level
