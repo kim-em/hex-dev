@@ -59,10 +59,14 @@ private def signsAt (q : RealFormula.Poly 3) (sign : Int) (ticks : Nat) : Bool :
     ((prefixSignM (m := StateM Nat) (modify (· + 1)) prefix2 q).run 0).run == (sign, ticks)
 
 -- The index-1 coefficient is zero at the prefix, which interval evaluation cannot decide, so
--- `prefixSign` falls back to exact evaluation after its ten interval rounds, each with a tick;
--- the exact evaluation has none. The zero polynomial likewise.
-#guard signsAt (Poly.pscAt (Poly.toDense 2 cubic) (Poly.toDense 2 (Poly.derivIn 2 cubic)) 1) 0 10
-#guard signsAt 0 0 10
+-- `prefixSign` falls back to exact evaluation (`Sample.signM`) after its ten interval rounds,
+-- each with a tick. Over the two irrational coordinates the exact evaluation ticks twice per
+-- nonzero exponent of a term (its power and product), twice per term (its scaling and the sum)
+-- and once for the sign. The coefficient is a multiple of `x0² + x1² - 5`: terms `x0²`, `x1²`
+-- and a constant, so `4 + 4 + 2 + 1 = 11` ticks, `21` in all. The zero polynomial has no
+-- terms: one tick, `11` in all.
+#guard signsAt (Poly.pscAt (Poly.toDense 2 cubic) (Poly.toDense 2 (Poly.derivIn 2 cubic)) 1) 0 21
+#guard signsAt 0 0 11
 
 -- Signs decided by interval evaluation in the first round, at 32 bits, where each coordinate's
 -- enclosure has radius at most `2⁻³²`: `5√2 - 7 = 1 / (5√2 + 7) > 1/15` and
