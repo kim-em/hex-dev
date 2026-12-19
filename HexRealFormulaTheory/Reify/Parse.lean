@@ -26,14 +26,9 @@ continuation has finished reflection and closed every proof binder. -/
 inductive Tree where
   | atom (source : Expr) (scope : Array Expr) (cmp : Cmp) (view : Arithmetic) (id : Nat)
   | truth (value : Bool) (scope : Array Expr)
-  | not (source : Expr) (p : Tree)
-  | binary (source : Expr) (op : BooleanOp) (p q : Tree)
-  | quant (source : Expr) (q : Quantifier) (binder : Expr) (id : Nat) (body : Tree)
-
-def Tree.source : Tree → Expr
-  | .atom e _ _ _ _ | .not e _ | .binary e _ _ _ | .quant e _ _ _ _ => e
-  | .truth true _ => mkConst ``True
-  | .truth false _ => mkConst ``False
+  | not (p : Tree)
+  | binary (op : BooleanOp) (p q : Tree)
+  | quant (q : Quantifier) (binder : Expr) (id : Nat) (body : Tree)
 
 /-- The guarded size of the tree, and whether it has a binder, in one walk. A
 biconditional of binder-free operands is one node, as in the evaluated `QF` and the
@@ -41,9 +36,9 @@ prenex matrix; one with a quantified operand counts as its expansion, both copie
 each side, which `Tree.prefix` and `Scoped.toPrenex` build. -/
 def Tree.size : Tree → Nat × Bool
   | .atom .. | .truth .. => (1, false)
-  | .not _ p => let (n, b) := p.size; (1 + n, b)
-  | .quant _ _ _ _ p => (1 + p.size.1, true)
-  | .binary _ op p q =>
+  | .not p => let (n, b) := p.size; (1 + n, b)
+  | .quant _ _ _ p => (1 + p.size.1, true)
+  | .binary op p q =>
     let (m, a) := p.size
     let (n, b) := q.size
     match op with
@@ -67,11 +62,11 @@ inductive Binders where
 /-- The binder skeleton, in one walk of the tree. -/
 def Tree.binders : Tree → Binders
   | .atom .. | .truth .. => .none
-  | .not _ p => match p.binders with
+  | .not p => match p.binders with
     | .none => .none
     | b => .not b
-  | .quant _ q _ id p => .quant q id p.binders
-  | .binary _ op p q => match p.binders, q.binders, op with
+  | .quant q _ id p => .quant q id p.binders
+  | .binary op p q => match p.binders, q.binders, op with
     | .none, .none, _ => .none
     | a, b, .imp => .imp a b
     | a, b, .iff => .iff a b
@@ -245,7 +240,7 @@ partial def collect (source : Expr) (scope : Array Expr) (k : Tree → ReifyM α
   checkpoint "real formula nodes"
   let accept (tree : Tree) : ReifyM α := k tree
   -- A run of real quantifiers is opened with one instantiation of the body below it, so the
-  -- body is not rebuilt once per binder. Each node of the run records the run's source.
+  -- body is not rebuilt once per binder.
   let openRun (first : Quantifier × Name) (body : Expr) : ReifyM α := do
     let (rest, inner) ← liftM (realRun body)
     let run := #[first] ++ rest
@@ -260,7 +255,7 @@ partial def collect (source : Expr) (scope : Array Expr) (k : Tree → ReifyM α
       collect (inner.instantiateRev xs) (scope ++ xs) fun p => do
         let mut t := p
         for ((kind, _), x, id) in (run.zip (xs.zip ids)).reverse do
-          t := .quant source kind x id t
+          t := .quant kind x id t
         accept t
   let e := source.consumeMData
   if let some (cmp, ty, a, b) := comparison? e then
@@ -280,10 +275,10 @@ partial def collect (source : Expr) (scope : Array Expr) (k : Tree → ReifyM α
   match e.getAppFnArgs with
   | (``True, #[]) => accept (.truth true scope)
   | (``False, #[]) => accept (.truth false scope)
-  | (``Not, #[p]) => collect p scope fun p => accept (.not source p)
-  | (``And, #[p, q]) => collect p scope fun p => collect q scope fun q => accept (.binary source .and p q)
-  | (``Or, #[p, q]) => collect p scope fun p => collect q scope fun q => accept (.binary source .or p q)
-  | (``Iff, #[p, q]) => collect p scope fun p => collect q scope fun q => accept (.binary source .iff p q)
+  | (``Not, #[p]) => collect p scope fun p => accept (.not p)
+  | (``And, #[p, q]) => collect p scope fun p => collect q scope fun q => accept (.binary .and p q)
+  | (``Or, #[p, q]) => collect p scope fun p => collect q scope fun q => accept (.binary .or p q)
+  | (``Iff, #[p, q]) => collect p scope fun p => collect q scope fun q => accept (.binary .iff p q)
   | (``Membership.mem, #[_, _, _, set, x]) =>
     match ← intervalBounds? e set x with
     | some p => collect p scope k
@@ -301,7 +296,7 @@ partial def collect (source : Expr) (scope : Array Expr) (k : Tree → ReifyM α
         if body.hasLooseBVar 0 then
           abort (.unsupported source "dependent implication is unsupported")
         collect domain scope fun p => collect (body.instantiate1 (mkConst ``True.intro)) scope
-          fun q => accept (.binary source .imp p q)
+          fun q => accept (.binary .imp p q)
       else
         unless ← isDefEq domain (mkConst ``Real) do
           abort (.unsupported source "quantifier domain must be Real; dependent types are unsupported")
