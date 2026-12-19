@@ -392,7 +392,8 @@ static lean_object *remap_reserve(lean_obj_arg bytes,size_t size,int alias) {
 
 /* Native.Columns.remapPortable: borrowed little-endian u32 buffers and an
    owned output prefix. Validate and write <=4096 entries past the logical end;
-   commit the new size only on success. Invalid input never changes a borrowed
+   commit the new size only on success; with AVX-512 the entries are remapped by
+   column_remap_avx512. Invalid input never changes a borrowed
    buffer or the observable prefix. Borrowed/output aliases retain their owner. */
 LEAN_EXPORT lean_obj_res lean_hex_groebner_remap_columns(
         b_lean_obj_arg positions,b_lean_obj_arg support,
@@ -409,6 +410,11 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_remap_columns(
         if(output==positions || output==support) {alias=output;lean_inc(alias);}
         output=remap_reserve(output,old+count*4,alias!=NULL);
         target=lean_sarray_cptr(output)+old;
+#if HEX_GROEBNER_ROW_VALID_AVX512
+        if(pb/4<=(UINT64_C(1)<<31) && row_valid_available()) {
+            if(!column_remap_avx512(ps,pb/4,ss+start*4,count,target)) goto invalid;
+        } else
+#endif
         for(size_t i=0;i<count;++i) {
             uint64_t id=read_le(ss+(start+i)*4,4),value;
             if(id>=pb/4) goto invalid;
@@ -429,8 +435,9 @@ invalid:
    index, multiplier, polynomial and sugar as boxed fields 0..3; a Polynomial
    holds its support and coefficients as fields 0 and 1. Rows share their
    reducer's coefficients. The loop prefetches later reducers, polynomials and
-   supports, so their header misses overlap the current row. Any absent
-   identifier returns none and releases the partial result. */
+   supports, so their header misses overlap the current row. With AVX-512
+   each support is remapped by column_remap_avx512, sixteen identifiers per
+   gather. Any absent identifier returns none and releases the partial result. */
 LEAN_EXPORT lean_obj_res lean_hex_groebner_batch_rows(b_lean_obj_arg positions,
         b_lean_obj_arg reducers) {
     size_t n=lean_array_size(reducers),pb=lean_sarray_size(positions);
@@ -438,6 +445,9 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_batch_rows(b_lean_obj_arg positions,
     lean_object *const *src=lean_array_cptr(reducers);
     lean_object *rows=lean_alloc_array(n,n),*sugars=lean_alloc_array(n,n);
     size_t terms=0,bytes=0,entries=0,input=0,done=0;
+#if HEX_GROEBNER_ROW_VALID_AVX512
+    int gather=pb/4<=(UINT64_C(1)<<31) && row_valid_available();
+#endif
     for(size_t i=0;i<n;++i) {
         if(i+8<n) __builtin_prefetch(src[i+8]);
         if(i+4<n) __builtin_prefetch(lean_ctor_get(src[i+4],2));
@@ -449,6 +459,11 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_batch_rows(b_lean_obj_arg positions,
         lean_object *columns=lean_alloc_sarray(1,count*4,count*4);
         const uint8_t *ss=lean_sarray_cptr(support);
         uint8_t *target=lean_sarray_cptr(columns);
+#if HEX_GROEBNER_ROW_VALID_AVX512
+        if(gather) {
+            if(!column_remap_avx512(ps,pb/4,ss,count,target)) {lean_dec(columns);goto invalid;}
+        } else
+#endif
         for(size_t j=0;j<count;++j) {
             uint64_t id=read_le(ss+j*4,4),value;
             if(id>=pb/4) {lean_dec(columns);goto invalid;}
