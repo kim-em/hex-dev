@@ -15,7 +15,9 @@ Closed real coefficients are evaluated by compiled code: `RealAlgebraicNumber` v
 endpoints (`Finite`). A single `natPow`, root, product or inverse there is one uninterruptible
 step: once it starts, neither `maxHeartbeats` nor cancellation stops it, so polling between
 steps cannot bound it. These guards bound the steps named below before they run, and
-decline by name; caller-supplied definitions evaluated as written are not bounded. A
+decline by name. Inside caller-supplied definitions evaluated as written, fixed-field
+powers and inverses are bounded and poll through `Hex.EvalLimit`
+(`FieldRuntime.limited`); their other work is not bounded. A
 declined coefficient falls through to the next path, as `(2 : ℝ) ^ (1 / 1000000 : ℝ)` does:
 its root degree is declined here, and another method proves the goal without evaluating
 that root.
@@ -35,7 +37,8 @@ that root.
   `Coefficients.boundNumerator`).
 - Field operation bits (`FieldCompile.fieldWorkLimit`, 2^23): a worst-case bound on a single
   fixed-field product or inverse, from its operands and the defining polynomial, checked
-  before it runs.
+  before it runs, by `FieldCompile` and, for the squarings of compiled powers and compiled inverses during a native
+  evaluation, by `Hex.EvalLimit`.
 
 They are this adapter's own limits, not `Hex.Reflect` budget dimensions. Interruptible
 `RealAlgebraicNumber` arithmetic, which would let them go, is issue #11407.

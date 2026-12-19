@@ -219,7 +219,7 @@ example : ∀ x : ℝ,
 
 -- In a field of higher degree, the worst-case bound declines the extended gcd before it
 -- runs.
-/-- error: rcf: field operation bits (uninterruptible-evaluation guard) exceeded: limit 8388608, requested 16778240 -/
+/-- error: rcf: field operation bits (uninterruptible-evaluation guard) exceeded: limit 8388608, requested 33556480 -/
 #guard_msgs (whitespace := lax) in
 example : ∀ x : ℝ, x ^ 2 + 1 / ((2 : ℝ) ^ (1 / 8 : ℝ) -
     (((2 : ℝ) ^ (64 : ℕ)) ^ (64 : ℕ)) ^ (32 : ℕ)) > 0 := by rcf
@@ -245,6 +245,59 @@ example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
 #guard_msgs (whitespace := lax) in
 example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
     (let g := CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ 64; ((g ^ 64) ^ 64) ^ 64)).toReal > 0 := by
+  rcf
+
+-- A payload leaf is evaluated as written, with its field powers and inverses bounded
+-- and polling through `Hex.EvalLimit`: a definition computing `(1 + γ) ^ (10 ^ 9)`
+-- declines at its first oversized product. The exponent is an argument, so the power is
+-- computed when the leaf is evaluated, not when this module is initialized.
+private def bigCoordinates (n : ℕ) : DensePoly Rat :=
+  ((1 + CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin) ^ n).coeffs
+
+/-- error: rcf: field operation bits (uninterruptible-evaluation guard) exceeded: limit 8388608, requested 13784517 -/
+#guard_msgs (whitespace := lax) in
+set_option maxHeartbeats 20000 in
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (QAdjoin.ofCoeffs CubeTwo.realAlgebraic.toAlgebraic
+      (bigCoordinates (10 ^ 9)))).toReal > 0 := by
+  rcf
+
+-- The same for a literal power inside the leaf.
+/-- error: rcf: field operation bits (uninterruptible-evaluation guard) exceeded: limit 8388608, requested 9765649 -/
+#guard_msgs (whitespace := lax) in
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (QAdjoin.ofCoeffs CubeTwo.realAlgebraic.toAlgebraic
+      (CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ (10 ^ 10 : ℕ)).coeffs)).toReal > 0 := by
+  rcf
+
+-- Leaves with small powers still prove.
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ (1 + 1 : ℕ))).toReal > 0 := by
+  rcf
+
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (QAdjoin.ofCoeffs CubeTwo.realAlgebraic.toAlgebraic
+      (CubeTwo.realAlgebraic.toAlgebraic.toQAdjoin ^ 2).coeffs)).toReal > 0 := by
+  rcf
+
+-- A huge exponent of a base whose powers stay small still proves: the leaf's exponent
+-- halvings are within their bound. `2 ^ 288` is the largest power-of-two exponent for
+-- which this goal proves; from `2 ^ 289` its kernel `decide` fails, whatever the bound.
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (QAdjoin.ofCoeffs CubeTwo.realAlgebraic.toAlgebraic
+      ((-1 : QAdjoin CubeTwo.realAlgebraic.toAlgebraic) ^ (2 ^ 64 : ℕ)).coeffs)).toReal > 0 := by
+  rcf
+
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    (QAdjoin.ofCoeffs CubeTwo.realAlgebraic.toAlgebraic
+      ((-1 : QAdjoin CubeTwo.realAlgebraic.toAlgebraic) ^ (2 ^ 288 : ℕ)).coeffs)).toReal > 0 := by
+  rcf
+
+-- The same through a payload power, whose literal exponent `2 ^ 289` (the largest
+-- power-of-two exponent for which this goal proves) bounds its halvings before they run.
+example : ∀ x : ℝ, x ^ 2 + (Coefficients.ofField CubeTwo.realAlgebraic
+    ((-1 : QAdjoin CubeTwo.realAlgebraic.toAlgebraic) ^
+      (994646472819573284310764496293641680200912301594695434880927953786318994025066751066112 : ℕ))).toReal > 0 := by
   rcf
 
 -- A payload under a transcendental constant is bounded before its exact value is

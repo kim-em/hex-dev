@@ -23,37 +23,18 @@ structure Result (p : ZPoly) (root : SimpleRoot p) where
   /-- Ordinary proof that the coordinate has the original scalar value. -/
   proof : Expr
 
-/-- The bits of a coordinate vector: the numerator and denominator bits of every
-coordinate. Native field arithmetic costs grow with this size. -/
-private meta def coordinateBits {p : ZPoly} {root : SimpleRoot p}
-    (value : PolyQuot p root) : Nat :=
-  value.coeffs.coeffs.foldl
-    (fun bits q => bits + Nat.log2 q.num.natAbs + 1 + Nat.log2 q.den + 1) 0
-
-/-- A bound on the bits of every coefficient of a coordinate vector once its
-denominators are cleared: the largest numerator plus all the denominators. -/
-private meta def clearedHeight {p : ZPoly} {root : SimpleRoot p}
-    (value : PolyQuot p root) : Nat :=
-  value.coeffs.coeffs.foldl
-    (fun h q => Nat.max h (Nat.log2 q.num.natAbs + 1)) 0 +
-  value.coeffs.coeffs.foldl (fun bits q => bits + Nat.log2 q.den) 0
-
-/-- The degree and coefficient height of the defining polynomial. -/
-private meta def presentation (p : ZPoly) : Nat × Nat :=
-  (p.coeffs.size - 1, p.coeffs.foldl (fun h c => Nat.max h (Nat.log2 c.natAbs + 1)) 0)
-
 /-- The name reported when `fieldWorkLimit` declines. -/
 def fieldWorkName : String := "field operation bits (uninterruptible-evaluation guard)"
 
-/-- The largest worst-case bound on the numbers one native field operation builds. -/
+/-- The largest estimated size of the numbers one native field operation builds. -/
 def fieldWorkLimit : Nat := 2 ^ 23
 
 /-- Bound the coordinates of a value with `EvalGuard.bits`. -/
 private meta def guardBits {p : ZPoly} {root : SimpleRoot p}
     (value : PolyQuot p root) : MetaM Unit :=
-  EvalGuard.bits (coordinateBits value)
+  EvalGuard.bits (PolyQuot.coordinateBits value)
 
-/-- Decline a native field operation whose worst-case bound exceeds `fieldWorkLimit`.
+/-- Decline a native field operation whose estimated size exceeds `fieldWorkLimit`.
 The bound is checked before the operation runs, and its computed result is then
 checked by `guardBits`. -/
 private meta def guardWork (requested : Nat) : MetaM Unit := do
@@ -61,33 +42,10 @@ private meta def guardWork (requested : Nat) : MetaM Unit := do
     throwError "rcf: {fieldWorkName} exceeded: limit {fieldWorkLimit}, \
       requested {requested}"
 
-/-- A worst-case bound on the coordinate bits of `a * b` in a presentation of
-degree `d` and height `h`. Every coefficient of the unreduced product is bounded by
-the operands' cleared heights, and each reduction step, one per product degree at
-least `d`, divides by the leading coefficient and adds a multiple of the defining
-polynomial. The schoolbook product's multiply-adds are counted too, so a presentation of
-very high degree is bounded by its operation count. -/
-private meta def productBits {p : ZPoly} {root : SimpleRoot p}
-    (a b : PolyQuot p root) : Nat :=
-  let (d, h) := presentation p
-  let steps := a.coeffs.coeffs.size + b.coeffs.coeffs.size - 1 - d
-  2 * d * (clearedHeight a + clearedHeight b + Nat.log2 d + 1 + 2 * steps * (h + 1)) +
-    a.coeffs.coeffs.size * b.coeffs.coeffs.size
-
-/-- A worst-case bound on the coordinate bits of `b⁻¹` in a presentation of degree
-`d` and height `h`. With denominators cleared, the Hadamard bound on the Sylvester
-matrix of `p` and `b` bounds the resultant, and every coordinate of the inverse is a
-cofactor over it. A rational constant inverts after one pass over `p`. -/
-private meta def inverseBits {p : ZPoly} {root : SimpleRoot p}
-    (b : PolyQuot p root) : Nat :=
-  let (d, h) := presentation p
-  if b.coeffs.coeffs.size ≤ 1 then coordinateBits b + (d + 1) * (h + 1) else
-  2 * d * (d * (clearedHeight b + h + Nat.log2 (2 * d) + 1))
-
 /-- `a * b`, bounded by `productBits` before it runs. -/
 private meta def guardedMul {p : ZPoly} {root : SimpleRoot p}
     (a b : PolyQuot p root) : MetaM (PolyQuot p root) := do
-  guardWork (productBits a b)
+  guardWork (PolyQuot.productBits a b)
   pure (a * b)
 
 /-- `a / b`, which `PolyQuot.div` defines as `a * b⁻¹`. The inverse is bounded by
@@ -95,7 +53,7 @@ private meta def guardedMul {p : ZPoly} {root : SimpleRoot p}
 product uses it. -/
 private meta def guardedDiv {p : ZPoly} {root : SimpleRoot p}
     [ZPoly.CheckedIrreducible p] (a b : PolyQuot p root) : MetaM (PolyQuot p root) := do
-  guardWork (inverseBits b)
+  guardWork (PolyQuot.inverseBits b)
   let inverse := b⁻¹
   guardBits inverse
   let value ← guardedMul a inverse
@@ -104,16 +62,23 @@ private meta def guardedDiv {p : ZPoly} {root : SimpleRoot p}
 
 /-- `a ^ n` by the recursion of `PolyQuot.natPow`, bounding every square and
 product with `guardBits` and `guardedMul`. -/
-private meta partial def guardedPow {p : ZPoly} {root : SimpleRoot p}
+private meta partial def powSteps {p : ZPoly} {root : SimpleRoot p}
     (a : PolyQuot p root) : Nat → MetaM (PolyQuot p root)
   | 0 => pure 1
   | n + 1 => do
-    let q ← guardedPow a ((n + 1) / 2)
+    let q ← powSteps a ((n + 1) / 2)
     guardBits q
     let q2 ← guardedMul q q
     if (n + 1) % 2 = 0 then pure q2 else do
       guardBits q2
       guardedMul q2 a
+
+/-- `a ^ n` by `powSteps`, after bounding the exponent's halvings, which run before the
+first square, by `PolyQuot.exponentBits`. -/
+private meta def guardedPow {p : ZPoly} {root : SimpleRoot p}
+    (a : PolyQuot p root) (n : Nat) : MetaM (PolyQuot p root) := do
+  guardWork (PolyQuot.exponentBits n)
+  powSteps a n
 
 /-- Check a compiled term's source, and bound its coordinates with `guardBits`, so
 that every operand of a native field operation is bounded. -/
@@ -203,8 +168,9 @@ private meta partial def payloadGo {p : ZPoly} {root : SimpleRoot p}
 generator and `p` and `root` present its runtime value. Ring and field operations with standard instances,
 natural-literal powers, `let` and definitions unfolding to them run through
 `guardedMul`, `guardedDiv` and `guardedPow`. Any other subterm is evaluated by `leaf`
-as written, so its own cost is not bounded; its value, like every intermediate value,
-is bounded by `guardBits` before it is used. -/
+as written; the callers' leaves evaluate under `FieldRuntime.limited`, which bounds and
+polls the field powers and inverses inside it. Its value, like every intermediate
+value, is bounded by `guardBits` before it is used. -/
 meta def payload {p : ZPoly} {root : SimpleRoot p} [ZPoly.CheckedIrreducible p]
     (a : Q(AlgebraicNumber)) (leaf : Expr → MetaM (DensePoly Rat)) (source : Expr) :
     MetaM (PolyQuot p root) :=
@@ -309,7 +275,7 @@ private meta partial def compileStep {p : ZPoly} {root : SimpleRoot p}
       let quotient ← divide a b source
       guardBits quotient.value
       return quotient
-    if op == some ``HMul.hMul then guardWork (productBits a.value b.value)
+    if op == some ``HMul.hMul then guardWork (PolyQuot.productBits a.value b.value)
     let va : Q(ℝ) ← mkAppM ``Field.value #[rep, a.expression]
     let vb : Q(ℝ) ← mkAppM ``Field.value #[rep, b.expression]
     let ha : Q($va = $left) ← pure a.proof
