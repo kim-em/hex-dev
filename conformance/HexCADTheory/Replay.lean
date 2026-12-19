@@ -10,9 +10,9 @@ import HexCAD.Corpus
 projection operator. `#cad_replay c op` certifies the case `c` under `op`, requires that the
 run used `op`, quotes the certificate and has the kernel evaluate `Hex.CAD.Cert.checkQE`, whose
 soundness under every operator is `HexCADTheory.checkQE_sound`. The `cad` tactic tries Lazard's
-operator first by default and falls back to Collins', so the operator it certifies under depends on the goal;
-this fixes the operator per case and tests the checker and the exporter under each of them,
-not the tactic. -/
+operator first by default and falls back to Collins', so the operator it certifies under
+depends on the goal; this fixes the operator per case and tests the checker and the exporter
+under each of them, not the tactic. -/
 
 namespace Hex.CAD.Replay
 
@@ -32,12 +32,6 @@ def bodyE : Kernel.Body → Expr
   | .and p q => mkApp2 (mkConst ``Kernel.Body.and) (bodyE p) (bodyE q)
   | .or p q => mkApp2 (mkConst ``Kernel.Body.or) (bodyE p) (bodyE q)
   | .iff p q => mkApp2 (mkConst ``Kernel.Body.iff) (bodyE p) (bodyE q)
-
-/-- Quote an operator. -/
-def operatorE : Operator → Expr
-  | .collins => mkConst ``Operator.collins
-  | .mcCallum => mkConst ``Operator.mcCallum
-  | .lazard => mkConst ``Operator.lazard
 
 private unsafe def evalCaseUnsafe (c : Name) : MetaM Corpus.Case :=
   evalExpr Corpus.Case (mkConst ``Corpus.Case) (mkConst c)
@@ -62,7 +56,7 @@ def replay (c : Name) (op : Operator) : MetaM (Operator × Nat × Nat) := do
   let view ← mkAppOptM ``Prenex.toView #[n, φ]
   let SE ← mkAppM ``Cert.Statement.mk #[n, ← mkAppM ``Prenex.View.prefix #[view],
     ← mkAppOptM ``QF.kernelBody #[none, ← mkAppM ``Prenex.View.matrix #[view]],
-    bodyE S.ψ, operatorE S.operator]
+    bodyE S.ψ, Hex.CAD.Tactic.quoteOperator S.operator]
   let certE := Hex.CAD.Tactic.Quote.cover (← Hex.Coverings.Tactic.Quote.make) cert
   let type ← mkEq (mkApp2 (mkConst ``Cert.checkQE) SE certE) (mkConst ``Bool.true)
   let decl := Declaration.thmDecl

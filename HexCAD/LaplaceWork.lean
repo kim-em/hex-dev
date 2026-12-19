@@ -14,17 +14,19 @@ public import HexCoverings.LaplaceWork
 /-!
 Compiled estimate of the Laplace expansion work of kernel replay of a quantifier-elimination
 certificate (`Hex.Coverings.LaplaceWork`): every cover checks the projection of its family under
-the statement's operator (`projOK`), Collins' at every level including the root.
+the statement's operator (`projOK`), Collins' at every level except the root, where the
+checker does not check it.
 -/
 
 namespace Hex.CAD.Cert.LaplaceWork
 
 open Hex.Coverings.LaplaceWork
 
-/-- The work of `projOK op path k fam proj rc` on a cover the checker accepts. -/
+/-- The work of `projOK op path k fam proj rc` on a cover the checker accepts: none for Collins'
+projection over `ℝ⁰` (`k = 0`), which `projOK` short-circuits. -/
 def projOK (op : Operator) (k : Nat) (fam : List KPoly) (rc : ResCerts) : Work :=
   match op with
-  | .collins => projection k fam
+  | .collins => if k == 0 then {} else projection k fam
   | .mcCallum | .lazard => mcCallum k fam rc
 
 /-- The covers of a covering of level `k + 1`, with their levels, in the order `checkCover`

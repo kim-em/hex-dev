@@ -90,7 +90,8 @@ noncomputable def prenex : (k : ℕ) → Prenex (n + k) → BoundedFormula ℒ (
   | k, .quant .forallReal p => (prenex (k + 1) p).all
 
 /-- The formula of `ℒ` with free variables `Fin n` denoted by a prenex formula. -/
-noncomputable def _root_.Hex.RealFormula.Prenex.formula (p : Prenex n) : Formula ℒ (Fin n) := prenex 0 p
+noncomputable def _root_.Hex.RealFormula.Prenex.formula (p : Prenex n) : Formula ℒ (Fin n) :=
+  prenex 0 p
 
 /-- The quantifier-free formula of `ℒ` with free variables `Fin n` denoted by a `QF n`. -/
 noncomputable def _root_.Hex.RealFormula.QF.formula (p : QF n) : Formula ℒ (Fin n) := qf (k := 0) p
@@ -162,11 +163,13 @@ theorem append_elim0 (v : Fin n → ℝ) (xs : Fin 0 → ℝ) : Fin.append v xs 
   exact Fin.append_left v xs i
 
 /-- **Semantics bridge.** The formula of a prenex formula holds exactly when it does. -/
-theorem _root_.Hex.RealFormula.Prenex.realize_formula (p : Prenex n) (v : Fin n → ℝ) : p.formula.Realize v ↔ p.toProp v := by
+theorem _root_.Hex.RealFormula.Prenex.realize_formula (p : Prenex n) (v : Fin n → ℝ) :
+    p.formula.Realize v ↔ p.toProp v := by
   rw [Prenex.formula, Formula.Realize]
   exact (realize_prenex 0 p v _).trans (by rw [append_elim0])
 
-theorem _root_.Hex.RealFormula.QF.realize_formula (p : QF n) (v : Fin n → ℝ) : p.formula.Realize v ↔ p.toProp v := by
+theorem _root_.Hex.RealFormula.QF.realize_formula (p : QF n) (v : Fin n → ℝ) :
+    p.formula.Realize v ↔ p.toProp v := by
   rw [QF.formula, Formula.Realize]
   exact (realize_qf (k := 0) p v _).trans (by rw [append_elim0])
 
@@ -180,7 +183,7 @@ theorem checkQE_formula {φ : Prenex n} {ψ : QF n} {op : Hex.CAD.Operator} {cer
     ψ.formula.IsQF ∧ ∀ v : Fin n → ℝ, φ.formula.Realize v ↔ ψ.formula.Realize v :=
   ⟨ψ.isQF_formula, fun v ↦ by
     rw [Prenex.realize_formula, QF.realize_formula]
-    exact (toProp_iff_holds φ v).trans ((checkQE_sound h v).trans (QF.kernel_correct ψ v))⟩
+    exact checkQE_sound_prenex h v⟩
 
 open Hex.CAD.Cert in
 /-- A checked certificate is a witness of Tau Ceti's `exists_isQF_realize_iff` for the formula of
