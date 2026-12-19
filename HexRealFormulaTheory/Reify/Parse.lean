@@ -235,7 +235,8 @@ def intervalBounds? (mem set x : Expr) : MetaM (Option Expr) := do
   return some p
 
 /-- Continuation-based collection keeps sibling binders distinct and in scope
-through the single batch call. No local constant is reused across invocations. -/
+through the single batch call. No local constant is reused across invocations. Each node is
+counted (`visitNodes`) before its operands are read. -/
 partial def collect (source : Expr) (scope : Array Expr) (k : Tree → ReifyM α) : ReifyM α := do
   checkpoint "real formula nodes"
   let accept (tree : Tree) : ReifyM α := k tree
@@ -244,6 +245,7 @@ partial def collect (source : Expr) (scope : Array Expr) (k : Tree → ReifyM α
   let openRun (first : Quantifier × Name) (body : Expr) : ReifyM α := do
     let (rest, inner) ← liftM (realRun body)
     let run := #[first] ++ rest
+    visitNodes run.size
     withReals (run.map (·.2)) fun xs => do
       let mut ids := #[]
       for h : i in [:xs.size] do
@@ -259,6 +261,7 @@ partial def collect (source : Expr) (scope : Array Expr) (k : Tree → ReifyM α
         accept t
   let e := source.consumeMData
   if let some (cmp, ty, a, b) := comparison? e then
+    visitNodes 1
     unless ← isDefEq ty (mkConst ``Real) do
       abort (.unsupported source "comparisons must have real operands")
     let view ← arithmeticIn scope (realSub a b)
@@ -273,12 +276,18 @@ partial def collect (source : Expr) (scope : Array Expr) (k : Tree → ReifyM α
         pure id
     return ← accept (.atom source scope cmp view id)
   match e.getAppFnArgs with
-  | (``True, #[]) => accept (.truth true scope)
-  | (``False, #[]) => accept (.truth false scope)
-  | (``Not, #[p]) => collect p scope fun p => accept (.not p)
-  | (``And, #[p, q]) => collect p scope fun p => collect q scope fun q => accept (.binary .and p q)
-  | (``Or, #[p, q]) => collect p scope fun p => collect q scope fun q => accept (.binary .or p q)
-  | (``Iff, #[p, q]) => collect p scope fun p => collect q scope fun q => accept (.binary .iff p q)
+  | (``True, #[]) => visitNodes 1; accept (.truth true scope)
+  | (``False, #[]) => visitNodes 1; accept (.truth false scope)
+  | (``Not, #[p]) => visitNodes 1; collect p scope fun p => accept (.not p)
+  | (``And, #[p, q]) =>
+    visitNodes 1
+    collect p scope fun p => collect q scope fun q => accept (.binary .and p q)
+  | (``Or, #[p, q]) =>
+    visitNodes 1
+    collect p scope fun p => collect q scope fun q => accept (.binary .or p q)
+  | (``Iff, #[p, q]) =>
+    visitNodes 1
+    collect p scope fun p => collect q scope fun q => accept (.binary .iff p q)
   | (``Membership.mem, #[_, _, _, set, x]) =>
     match ← intervalBounds? e set x with
     | some p => collect p scope k
@@ -295,6 +304,7 @@ partial def collect (source : Expr) (scope : Array Expr) (k : Tree → ReifyM α
       if ← isProp domain then
         if body.hasLooseBVar 0 then
           abort (.unsupported source "dependent implication is unsupported")
+        visitNodes 1
         collect domain scope fun p => collect (body.instantiate1 (mkConst ``True.intro)) scope
           fun q => accept (.binary .imp p q)
       else

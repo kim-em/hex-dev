@@ -221,6 +221,12 @@ them (#11769). A local definition of a function is beta-reduced
 at its applications, which instantiates its body once per application in
 memory and binder depth, in each removal of a `let` and again when the
 definitions are replaced (#11769).
+Unfolding is uninterruptible, and a chain of definitions each applying the
+previous one twice, `fᵢ₊₁ p := fᵢ (fᵢ p)`, unfolds to a term whose size and
+depth double with each definition. Every node that unfolding visits with a bound
+variable to replace, beta-reductions included, is counted against
+`unfoldNodes` (2¹⁸) for the whole goal, and unfolding declines by name as
+soon as the count runs out (§ Limits).
 A goal built with sharing and without `let`s is read with one visit per
 subterm in memory.
 The univariate method itself receives the goal with only its own `let`s
@@ -893,6 +899,7 @@ closed-coefficient handlers of the univariate method):
 | --- | --- | --- | --- | --- |
 | `coefficientBits` | 2¹⁸ bits | none | `coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested N` | [hex-reflect](../../HexReflect/SPEC/hex-reflect.md) |
 | `formulaNodes` | 20000 | none | `formula nodes after biconditional expansion (uninterruptible-evaluation guard) exceeded: limit 20000, …` | [hex-real-formula](../../HexRealFormula/SPEC/hex-real-formula.md) |
+| `unfoldNodes` | 2¹⁸ nodes | none | `nodes built by unfolding local definitions (uninterruptible-evaluation guard) exceeded: limit 262144`, also from the shape pass and purification, which unfold first | hex-real-formula |
 
 The univariate method:
 

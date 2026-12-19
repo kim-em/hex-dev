@@ -524,7 +524,7 @@ def runMethod (m : Method) (cfg : Config) (stx : Syntax) (hints : Option (Array 
       goal.withContext do
         -- The goal's own `let`s are unfolded; local definitions of the context are kept, so that
         -- the method's coefficient aliases still see them.
-        let target := Hex.RealFormula.Reify.elimLets (← instantiateMVars (← goal.getType))
+        let target ← Hex.RealFormula.Reify.elimLets (← instantiateMVars (← goal.getType))
         -- A false verdict without the hypotheses is final only if there were none. A coefficient
         -- alias of a variable of the goal is not reported unused, since the method may read it.
         let falsity (msg : String) (e : Exception) (aliases := true) : MetaM Expr := do
