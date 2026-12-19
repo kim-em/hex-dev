@@ -65,6 +65,9 @@ fi
 "$row_probe_dir/trie"
 "$row_probe_cc" "${trie_probe_flags[@]}" HexGroebner/ffi/pair_install_selftest.c -o "$row_probe_dir/install"
 "$row_probe_dir/install"
+"$row_probe_cc" "${trie_probe_flags[@]}" -DHEX_GROEBNER_NO_AVX512 HexGroebner/ffi/pair_install_selftest.c \
+  -o "$row_probe_dir/install-scalar"
+"$row_probe_dir/install-scalar"
 # Signature elimination bands (AVX-512 where available, scalar always) and
 # masked syzygy sets, in native and bytewise byte order.
 "$row_probe_cc" "${trie_probe_flags[@]}" HexGroebner/ffi/signature_selftest.c -o "$row_probe_dir/signature"
