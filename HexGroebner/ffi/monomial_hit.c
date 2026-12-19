@@ -227,8 +227,12 @@ fallback:
    Attempt tags are accepted=0/deferred=1, InternResult is a two-field
    constructor and Except.ok has tag1.
    Object counts do not detect reordered fields or changes to the scalar area.
-   Keep the complete ABI synchronized with Monomial.lean and MonomialIndex.lean. */
-static int hit_layout(b_lean_obj_arg table) {
+   Keep the complete ABI synchronized with Monomial.lean and MonomialIndex.lean.
+   Every kernel below checks it before it reads a table field, which is what
+   lets this object drop the `lean.h` assertions (see `groebnerCompiler` in the
+   lakefile). It stays out of line: inlined into the product batch it raises
+   register pressure in the probe loop, which then spills. */
+static __attribute__((noinline)) int hit_layout(b_lean_obj_arg table) {
     if(lean_is_scalar(table) || !lean_is_ctor(table) ||
        lean_ctor_num_objs(table)!=8) return 0;
     unsigned positions[4]={1,2,4,5};
@@ -858,7 +862,7 @@ static inline int sort_keep_left(unsigned tag,unsigned width,uint64_t arity,uint
 
 HEX_GROEBNER_HIT_EXPORT lean_obj_res lean_hex_groebner_sort_ids(b_lean_obj_arg table,b_lean_obj_arg order,
         b_lean_obj_arg ids) {
-    if(!lean_is_scalar(order)) return lean_box(0);
+    if(!lean_is_scalar(order) || !hit_layout(table)) return lean_box(0);
     unsigned tag=(unsigned)lean_unbox(order);
     lean_object *arity_arg=lean_ctor_get(table,0),*count_arg=lean_ctor_get(table,3);
     if(tag>2 || !lean_is_scalar(arity_arg) || !lean_is_scalar(count_arg)) return lean_box(0);

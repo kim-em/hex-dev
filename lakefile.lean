@@ -84,13 +84,20 @@ private def hexArithOTarget (pkg : Package) (src : String) : FetchM (Job FilePat
 target hexarithWideO pkg : FilePath := hexArithOTarget pkg "wide_arith.c"
 
 /-- Override only Groebner native compilation; the default remains the host cc.
-The matrix state, elimination and scan objects define `NDEBUG`, as Lake's
-release build does for Lean-generated C. Every `lean.h` assertion they reach
-(array indices in `matrix_state.c`, the scalar-array size in `matrix_scan.c`)
-follows an explicit index, capacity or exclusivity check, so none guards a
-memory access; the selftests and the compiled matrix conformance build the
-same sources with assertions enabled. Other objects keep their assertions
-until their own call sites are audited the same way. -/
+The matrix state, elimination and scan objects and the monomial kernels
+(`monomial_hit.c`) define `NDEBUG`, as Lake's release build does for
+Lean-generated C. Every `lean.h` assertion they reach (array indices in
+`matrix_state.c`, the scalar-array size in `matrix_scan.c`; in
+`monomial_hit.c` the field indices, scalar offset and field kinds of a
+monomial table, which `hit_layout` checks before any kernel reads one, the
+fields of the constructors it allocates, the kinds of its `ByteArray` and
+`Array` arguments, which their extern signatures fix, and the size and
+exclusivity of a grown arena buffer, which `hit_extend_alias` checks or obtains
+by copying) follows an explicit index, capacity, layout or exclusivity check
+or holds by construction, so none guards a memory access; the selftests and the
+compiled matrix conformance build the same sources with assertions enabled.
+Other objects keep their assertions until their own call sites are audited the
+same way. -/
 def groebnerCompiler : FilePath :=
   FilePath.mk ((get_config? hexGroebnerCC).getD "cc")
 
@@ -121,7 +128,7 @@ target hexgroebnerMonomialO pkg : FilePath := do
   let inputs := inputs.zipWith (fun source _ => source) hash
   buildO (pkg.dir / defaultBuildDir / "HexGroebner" / "ffi" / "monomial_hit.o") inputs
     #["-I", (← getLeanIncludeDir).toString]
-    #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING"]
+    #["-O3", "-Wall", "-Wextra", "-fPIC", "-DLEAN_EXPORTING", "-DNDEBUG"]
     (compiler := groebnerCompiler)
     (extraDepTrace := do addLeanTrace; addPureTrace groebnerCompiler.toString "compiler"; pure BuildTrace.nil)
 
