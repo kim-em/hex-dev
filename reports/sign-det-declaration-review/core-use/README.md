@@ -1,7 +1,7 @@
 # SignDet core declaration-use assessment
 
 The captured computational source is main commit
-`5b4e41d98b41b5d6e3fc704810be665598c07bc7`. The scoped kernel
+`5fe674713df77e223285516f73d09f2e410d517a`. The scoped kernel
 capture matches the individually assessed source declarations, records structure
 projections separately, and traces every private helper to a handwritten public
 interface. Its owned-constant axiom union is exactly `propext`, `Classical.choice`,
@@ -13,18 +13,18 @@ inventory; this is not a proof of compiler provenance from their names.
 | Quantity | Count |
 | --- | ---: |
 | Core modules | 57 |
-| Attributed constants | 3,329 |
-| Handwritten declarations | 758 |
+| Attributed constants | 3,354 |
+| Handwritten declarations | 774 |
 | Structure fields | 90 |
-| Private helpers | 45 |
+| Private helpers | 49 |
 | Private helpers without a public path | 0 |
 | Required production import consumers | 463 |
 | Selected evidence modules | 86 |
 | Excluded executable entry points | 12 |
-| Imported environment modules | 17,007 |
-| Public declarations without an external-core production path | 139 |
-| Public declarations without direct named clients | 59 |
-| Outside-path theorems | 114 |
+| Imported environment modules | 17,015 |
+| Public declarations without an external-core production path | 143 |
+| Public declarations without direct named clients | 62 |
+| Outside-path theorems | 118 |
 | Outside-path definitions | 25 |
 | Outside-path inductive or structure declarations | 0 |
 | Open API or integration decisions | 0 |
@@ -107,7 +107,7 @@ assessment tables match. Its Python, Markdown, compressed data and `.txt`
 producer add no tracked Lean input:
 
 ```sh
-git worktree add /tmp/signdet-core-use 5b4e41d98b41b5d6e3fc704810be665598c07bc7
+git worktree add /tmp/signdet-core-use 5fe674713df77e223285516f73d09f2e410d517a
 cp -R reports/sign-det-declaration-review /tmp/signdet-core-use/reports/
 cd /tmp/signdet-core-use
 lake env lean --print-prefix

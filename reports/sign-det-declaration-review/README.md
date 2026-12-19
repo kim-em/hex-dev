@@ -42,8 +42,8 @@ in those records, while the file hashes bind the complete source bytes.
 The eight integration additions have individual assessments in the descriptor,
 DAG-support and graph-codec tables. The generic node-property transfer and
 validated-binding laws are used by exact root restoration, including partial
-predecessor readers. The [759-declaration compiler-use capture](core-use/README.md) is bound to main
-commit `5b4e41d98b41b5d6e3fc704810be665598c07bc7` and includes these additions,
+predecessor readers. The [774-declaration compiler-use capture](core-use/README.md) is bound to main
+commit `5fe674713df77e223285516f73d09f2e410d517a` and includes these additions,
 their reference counts and kernel axiom inventories.
 
 ### Changed since review

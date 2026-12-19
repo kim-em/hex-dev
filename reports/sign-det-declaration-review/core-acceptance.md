@@ -12,11 +12,11 @@ the real-closure family.
 The individual source assessments indexed in the [review README](README.md)
 cover every handwritten core declaration. The
 [core declaration-use capture](core-use/README.md), bound to source
-`SOURCE_REV`, checks them against a scoped kernel capture: 758 handwritten
-declarations, 90 structure fields and 45 private helpers in 57 core modules,
+`5fe674713df77e223285516f73d09f2e410d517a`, checks them against a scoped kernel capture: 774 handwritten
+declarations, 90 structure fields and 49 private helpers in 57 core modules,
 each private helper on a path to a handwritten public interface. It records an
-individual decision for each of the 139 public declarations outside every
-production path, and leaves no API or integration decision open. All 139 are
+individual decision for each of the 143 public declarations outside every
+production path, and leaves no API or integration decision open. All 143 are
 retained, with stated reasons in the
 [public dispositions](core-use/public-dispositions.md); none is removed.
 Hex-real-closure owns the cross-level dependency requirement and its producer

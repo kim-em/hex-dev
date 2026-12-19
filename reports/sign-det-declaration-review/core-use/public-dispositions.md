@@ -695,7 +695,7 @@ Decision: retain. Retain the compiled form of `buildRoots`: the `@[csimp]` regis
 
 The compiled form: prepares once, then runs `buildRootsWith` with an empty cache, so every node shares one domain replay and each moment chain is replayed once.
 
-Assessment: [core-root-list.md:36](../core-root-list.md). Alias-merged named clients: 1.
+Assessment: [core-root-list.md:51](../core-root-list.md). Alias-merged named clients: 1.
 
 ## `Hex.SignDet.Descriptor.buildRoots_constant`
 
@@ -703,7 +703,7 @@ Decision: retain. Retain the constant-head output specialization with an explici
 
 A successful constant-head result is empty by the positive-degree shape requirement on every possible descriptor; this alone does not claim all constant inputs prepare successfully.
 
-Assessment: [core-root-list.md:43](../core-root-list.md). Alias-merged named clients: 0.
+Assessment: [core-root-list.md:58](../core-root-list.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Descriptor.buildRoots_eq_impl`
 
@@ -711,7 +711,7 @@ Decision: retain. Retain the proved compiler-simplification registration that ma
 
 The `@[csimp]` registration replacing `buildRoots` by `buildRootsImpl` in compiled code, proved by `buildRootsWith_eq`; kernel and proof clients still see `buildRoots`.
 
-Assessment: [core-root-list.md:37](../core-root-list.md). Alias-merged named clients: 0.
+Assessment: [core-root-list.md:52](../core-root-list.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Descriptor.buildRoots_perm`
 
@@ -719,7 +719,7 @@ Decision: retain. Retain exact preservation of full produced words for clients u
 
 Successful public output preserves every full word of the actual produced table, including the constant/empty case.
 
-Assessment: [core-root-list.md:44](../core-root-list.md). Alias-merged named clients: 0.
+Assessment: [core-root-list.md:59](../core-root-list.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Descriptor.buildRoots_raw`
 
@@ -727,7 +727,7 @@ Decision: retain. Retain the raw subject/index postcondition for every returned 
 
 All returned descriptors retain the requested subject and full indices, including singleton lists.
 
-Assessment: [core-root-list.md:42](../core-root-list.md). Alias-merged named clients: 1.
+Assessment: [core-root-list.md:57](../core-root-list.md). Alias-merged named clients: 1.
 
 ## `Hex.SignDet.Descriptor.buildRoots_sorted`
 
@@ -735,7 +735,7 @@ Decision: retain. Retain the public producer's strict comparator-order postcondi
 
 Successful output is strictly pairwise ordered by the actual comparator; companion root-order interpretation remains explicit.
 
-Assessment: [core-root-list.md:45](../core-root-list.md). Alias-merged named clients: 0.
+Assessment: [core-root-list.md:60](../core-root-list.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Descriptor.build_domain`
 
@@ -769,6 +769,30 @@ Pins the diagnostic fallback to eq even if the ambient Ordering inhabitant diffe
 
 Assessment: [core-comparison.md:35](../core-comparison.md). Alias-merged named clients: 0.
 
+## `Hex.SignDet.Descriptor.extractTable_cons`
+
+Decision: retain. Retain the count-one recursive extraction equation that consumers rewrite through after `rootsFromTable_eq_sort`, as the literal root-semantics example does, instead of unfolding the dependent extraction.
+
+Exposes the actual count-one recursive branch; retains the exact table membership and constructed descriptor in front of the remaining extraction.
+
+Assessment: [core-root-list.md:30](../core-root-list.md). Alias-merged named clients: 0.
+
+## `Hex.SignDet.Descriptor.extractTable_nil`
+
+Decision: retain. Retain the unconditional empty-extraction simp case used with `extractTable_cons` by literal replay, without a comparator or arithmetic premise.
+
+Extraction of no rows succeeds with no descriptors.
+
+Assessment: [core-root-list.md:29](../core-root-list.md). Alias-merged named clients: 0.
+
+## `Hex.SignDet.Descriptor.extract_counts`
+
+Decision: retain. Retain the count-one law of successful literal extraction; `rootsFrom_counts` transfers it through sorting, and extraction clients use it without a sort.
+
+Successful literal extraction implies count one for every supplied row; the proof follows each count guard.
+
+Assessment: [core-root-list.md:37](../core-root-list.md). Alias-merged named clients: 1.
+
 ## `Hex.SignDet.Descriptor.ofChecked_evidence`
 
 Decision: retain. Retain the simp projection from a checked descriptor constructor to its original replay, so dependent packaging remains hidden from clients.
@@ -776,6 +800,14 @@ Decision: retain. Retain the simp projection from a checked descriptor construct
 Simp projection preserves literal replay, rather than reconstructing another certificate.
 
 Assessment: [core-descriptors.md:45](../core-descriptors.md). Alias-merged named clients: 3.
+
+## `Hex.SignDet.Descriptor.ofFullRow_raw`
+
+Decision: retain. Retain the exact raw-descriptor identification of a shared-table row, so callers recover the literal sign word and full slots without unfolding the dependent constructor.
+
+Identifies the complete raw descriptor as the caller's full descriptor with the row's literal sign word.
+
+Assessment: [core-root-list.md:23](../core-root-list.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Descriptor.ofReplay_evidence`
 
@@ -809,13 +841,21 @@ Characterizes handle existence by actual preparation success, in both directions
 
 Assessment: [core-handles.md:19](../core-handles.md). Alias-merged named clients: 0.
 
+## `Hex.SignDet.Descriptor.rootsFromTable_nil`
+
+Decision: retain. Retain the empty shared-table enumeration equation, which needs no comparison or arithmetic checker; callers need not unfold extraction and sorting.
+
+Empty supplied row list yields an empty result without a comparison or an arithmetic checker.
+
+Assessment: [core-root-list.md:28](../core-root-list.md). Alias-merged named clients: 0.
+
 ## `Hex.SignDet.Descriptor.rootsFromTable_perm`
 
 Decision: retain. Retain exact word preservation on the shared-table path, rather than forcing clients through the proof of its reference-path agreement.
 
 Transfers exact supplied-word preservation through the proved shared/reference-path agreement.
 
-Assessment: [core-root-list.md:30](../core-root-list.md). Alias-merged named clients: 0.
+Assessment: [core-root-list.md:45](../core-root-list.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Descriptor.rootsFromTable_sorted`
 
@@ -823,15 +863,15 @@ Decision: retain. Retain strict ordering on the shared-table path with its suppl
 
 Transfers strict finite order through that same agreement.
 
-Assessment: [core-root-list.md:31](../core-root-list.md). Alias-merged named clients: 0.
+Assessment: [core-root-list.md:46](../core-root-list.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Descriptor.rootsFrom_counts`
 
 Decision: retain. Retain count-one consequences for arbitrary successful extraction. It is the public guard postcondition, independent of how a table was produced.
 
-Arbitrary successful extraction implies count one for every supplied row. The proof follows each count guard and actual recursive result; no producer provenance is assumed.
+Arbitrary successful extraction implies count one for every supplied row, through `extract_counts`; no producer provenance is assumed.
 
-Assessment: [core-root-list.md:27](../core-root-list.md). Alias-merged named clients: 0.
+Assessment: [core-root-list.md:42](../core-root-list.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Descriptor.rootsFrom_length`
 
@@ -839,7 +879,7 @@ Decision: retain. Retain the assembly-length projection for successful extractio
 
 Derives exact output length from the existing permutation law, without unfolding recursion downstream. This is an assembly count, not a theorem about polynomial multiplicity.
 
-Assessment: [core-root-list.md:26](../core-root-list.md). Alias-merged named clients: 0.
+Assessment: [core-root-list.md:41](../core-root-list.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.Descriptor.signAt_ternary`
 
@@ -1032,14 +1072,6 @@ Decision: retain. Retain the algebraic uniqueness theorem for checked scaled inv
 A nonzero integer denominator permits cancellation after applying the supplied left inverse. Uniqueness does not imply that the candidate columns cover actual observations.
 
 Assessment: [core-foundation.md:30](../core-foundation.md). Alias-merged named clients: 2.
-
-## `Hex.SignDet.Thom.insert_nil`
-
-Decision: retain. Retain the unconditional empty-insertion simp case used by literal replay, avoiding an unnecessary comparator or arithmetic premise.
-
-Normalizes empty-list insertion to the singleton supplied descriptor, without a comparator or arithmetic premise; used by the literal replay consumer.
-
-Assessment: [core-root-list.md:13](../core-root-list.md). Alias-merged named clients: 0.
 
 ## `Hex.SignDet.ValueCodec.nat`
 
