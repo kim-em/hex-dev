@@ -344,9 +344,9 @@ error: rcf: no method proved the goal.
   nra            not applicable: the goal is not polynomial: it contains Real.pi
   cad            not applicable: the goal is not polynomial: it contains Real.pi
 After purification (ρ₁ := Real.pi, ρ₂ := 1 / (ρ₁ - ρ₁), ρ₃ := 1 / ρ₂ (opaque terms generalized)):
-  virtual_subst  the formula it read from the purified goal is false, which does not decide the goal
-  nra            the formula it read from the purified goal is false, which does not decide the goal
-  cad            the formula it read from the purified goal is false, which does not decide the goal
+  virtual_subst  branch ρ₁ - ρ₁ = 0, ρ₂ = 0 (3 of 4 branches proved before it): the formula it read from the purified goal is false, which does not decide the goal
+  nra            branch ρ₁ - ρ₁ = 0, ρ₂ = 0 (3 of 4 branches proved before it): the formula it read from the purified goal is false, which does not decide the goal
+  cad            branch ρ₁ - ρ₁ = 0, ρ₂ = 0 (3 of 4 branches proved before it): the formula it read from the purified goal is false, which does not decide the goal
 Try: state what the proof needs about the purified terms as hypotheses, with `have`, and run `rcf` again without hints: the methods then use them, purified with the goal.
 -/
 #guard_msgs in
@@ -365,9 +365,9 @@ error: rcf: no method proved the goal.
   nra            not applicable: the goal is not polynomial: it contains √2
   cad            not applicable: the goal is not polynomial: it contains √2
 After purification (ρ₁ := 0⁻¹, ρ₂ := √2):
-  virtual_subst  the formula it read from the purified goal is false, which does not decide the goal
-  nra            the formula it read from the purified goal is false, which does not decide the goal
-  cad            the formula it read from the purified goal is false, which does not decide the goal
+  virtual_subst  branch 0 = 0 (1 of 2 branches proved before it): the formula it read from the purified goal is false, which does not decide the goal
+  nra            branch 0 = 0 (1 of 2 branches proved before it): the formula it read from the purified goal is false, which does not decide the goal
+  cad            branch 0 = 0 (1 of 2 branches proved before it): the formula it read from the purified goal is false, which does not decide the goal
 Try: state what the proof needs about the purified terms as hypotheses, with `have`, and run `rcf` again without hints: the methods then use them, purified with the goal.
 -/
 #guard_msgs in
