@@ -2014,7 +2014,7 @@ lean_lib HexConformance where
 -- removing them from an umbrella cannot silently remove them from CI.
 -- ci: lib
 lean_lib HexReleaseTests where
-  globs := #[`HexArith.ExtendedGcdTests, `HexECPPTheory.Tests, `HexPoly.InterpretTests, `HexPoly.PseudoTests,
+  globs := #[`HexArith.ExtendedGcdTests, `HexPolyZGcd.Kernel, `HexECPPTheory.Tests, `HexPoly.InterpretTests, `HexPoly.PseudoTests,
     `HexPolyTheory.InterpretTests, `HexPolyTheory.PseudoTests,
     `HexMatrixTheory.Tests,
     `HexPolyTheory.LiteralTests,
@@ -2098,8 +2098,7 @@ lean_lib HexStructuralTacticProofProbe where
 -- must exactly mirror the repositories already present in the release manifest.
 -- ci: conformance
 lean_lib HexMvFactorizationTests where
-  globs := #[`HexPolyZGcd.Kernel,
-    `HexMvGcd.KernelTests,
+  globs := #[`HexMvGcd.KernelTests,
     `HexMvGcd.CertTests,
     `HexMvGcd.Eval,
     `HexMvGcd.SquarefreeTests,
