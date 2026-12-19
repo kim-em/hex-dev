@@ -191,6 +191,7 @@ theorem rootCount_sturm (p : DensePoly Rat) (I : DyadicInterval) (n : Nat)
       (.finite I.lower.toRat) (.finite I.upper.toRat) = some n) :
     (n : Int) = ZPoly.sturmCount (ZPoly.clearDenominators p).2 I := by
   classical
+  rw [Sturm.rootCount_eq_query] at result
   obtain ⟨value, hvalue, rfl⟩ := Option.map_eq_some_iff.mp result
   have count := query_rat_count p I value hvalue
   have nonneg : 0 ≤ value := by

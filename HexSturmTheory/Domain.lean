@@ -309,7 +309,7 @@ theorem prepare_sound (p : DensePoly E) (a b : Endpoint E) (domain : Sturm.Prepa
   rfl
 
 include hz ha hs hm h1 hn hi hnat hpos hneg hzero in
-/-- Every opaque prepared object carries a valid domain for its bound inputs. -/
+/-- Every prepared object carries a valid domain for its bound inputs. -/
 theorem prepared_domain (domain : Sturm.PreparedDomain E) (hsign : domain.sign = sign) :
     Domain f hz domain.head domain.lower domain.upper := by
   apply (query_isSome f hz ha hs hm sign hneg hzero h1 hn hi hnat hpos

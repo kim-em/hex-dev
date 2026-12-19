@@ -42,8 +42,8 @@ def p : DensePoly Rat := DensePoly.ofCoeffs #[-1, 0, 1]
 - `prepare`, `queryPrepared` and `countPrepared` reuse a validated squarefree
   Sturm sequence. `PreparedDomain.withEndpoints?` checks new endpoints and
   agrees with fresh preparation.
-- `PreparedDomain.ofChecked` restores a domain from its producer equation,
-  endpoint validity and constant-terminal proof. `changeOps` transports that
+- The `PreparedDomain` constructor takes its producer equation, endpoint
+  validity and constant-terminal proof as fields. `changeOps` transports that
   evidence along proved equalities of coefficient operations.
 - `certify`, `certifyPrepared` and `certifyCountPrepared` produce finite
   certificates bound to the caller's context and inputs. `check` replays a

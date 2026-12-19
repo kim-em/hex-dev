@@ -3,18 +3,21 @@
 Ordered-field Sturm–Tarski queries and root counts, using the shared signed
 pseudo-remainder and literal replay kernel in `hex-real-roots`.
 
-## Status, scope and placement
+Phase status is in [libraries.yml](../../libraries.yml); evidence is under
+[reports/](../../reports/).
 
-The computational frontend is implemented in `HexSturm/Basic.lean`, using the
+## Scope and placement
+
+The computational frontend is in `HexSturm/Basic.lean`, using the
 shared query producer and literal checker. It provides `prepare`, `query`,
 `queryPrepared`, `queryReduced`, `queryReducedPrepared`, `certify`,
 `certifyPrepared` and `check`, with explicit
-coefficient signs and finite/infinite endpoints. `PreparedDomain` has a private
-constructor and retains its sign operation, head, endpoints and validated
-squarefree chain. A domain is prepared by the shared producer, or restored
-from proofs of endpoint validity, a constant terminal entry and exact equality
-with the producer's chain. Restoration retains those data and invariants;
-serialized data alone do not establish them. `orderSign` is the canonical ordered-coefficient sign function. The frontend
+coefficient signs and finite/infinite endpoints. `PreparedDomain` retains its
+sign operation, head, endpoints and validated squarefree chain. Its
+constructor takes proofs of endpoint validity, a constant terminal entry and
+exact equality with the producer's chain, so serialized data alone do not
+build one. `prepare` produces a domain with the shared producer, and
+`rootCount` counts through it, building the query-one chain once. `orderSign` is the canonical ordered-coefficient sign function. The frontend
 uses ordinary coefficient inversion to divide each remainder by its positive
 absolute leading coefficient, preserving negative leading signs. The shared
 integer backend retains its content normalization.
@@ -26,12 +29,7 @@ intervals after positive denominator clearing. It also proves whole-`Option`
 congruence across field representations, with finite or infinite endpoints,
 and acceptance of literal certificate translations by denominator clearing
 and integer-to-rational embedding. The shared root-sum theorem supplies replay semantics, `rootCount` and
-singleton/sign bounds. Current phase counters are maintained in
-[libraries.yml](../../libraries.yml);
-the [readiness audit](../../reports/real-closure-prerequisites.md) gives the
-dependency checks, retained evidence dispositions and supported limits.
-The [proof acceptance](../../reports/sturm-proof-acceptance.md) records the
-sorry-free build and conformance. No release is claimed.
+singleton/sign bounds.
 
 `HexSturm` depends on `HexPoly` and `HexRealRoots`, with no Mathlib or
 Batteries import. Its namespace is `Hex.Sturm`. Its substantive work is
@@ -157,8 +155,9 @@ plain field gcd of `P,P'`, testing that it is a nonzero constant, or a plain
 pseudo-gcd with nonzero constant terminal remainder. Neither route computes
 Bézout accumulators when only a gcd is needed. A replay can carry
 `A*P+B*P'=1` instead; this is a query-level guard witness, not a requirement
-that ordinary arithmetic return evidence. Prepared domains are opaque;
-untrusted serialized data is revalidated before reuse.
+that ordinary arithmetic return evidence. A prepared domain carries proofs of
+its guards and producer equation; untrusted serialized data is revalidated
+before reuse.
 
 The query semantics are in any ordered real closed extension `R` with an
 order-preserving field embedding `ι : K →+* R`. Let `Roots(P;a,b)` be the

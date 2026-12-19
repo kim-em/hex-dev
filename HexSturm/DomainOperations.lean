@@ -29,7 +29,7 @@ The exact producer equation and endpoint proofs are transported, not rerun. -/
   let lower := @PreparedDomain.lower E _ _ one add sub mul natCast neg inv domain
   let upper := @PreparedDomain.upper E _ _ one add sub mul natCast neg inv domain
   let squarefree := @PreparedDomain.squarefree E _ _ one add sub mul natCast neg inv domain
-  @PreparedDomain.ofChecked E _ _ targetOne targetAdd targetSub targetMul targetNatCast
+  @PreparedDomain.mk E _ _ targetOne targetAdd targetSub targetMul targetNatCast
     targetNeg targetInv sign head lower upper squarefree
     (by
       have endpoints := @PreparedDomain.endpoints_valid E _ _ one add sub mul natCast neg inv domain
@@ -73,15 +73,12 @@ theorem changeOps_data (one : One E) (add : Add E) (sub : Sub E)
       @PreparedDomain.lower E _ _ one add sub mul natCast neg inv domain,
       @PreparedDomain.upper E _ _ one add sub mul natCast neg inv domain,
       @PreparedDomain.squarefree E _ _ one add sub mul natCast neg inv domain) := by
-  unfold changeOps
-  exact @PreparedDomain.ofChecked_data E _ _ targetOne targetAdd targetSub targetMul
-    targetNatCast targetNeg targetInv _ _ _ _ _ _ _ _
+  rfl
 
 /-- Identity transport preserves the complete prepared-domain value. -/
 theorem changeOps_self (domain : PreparedDomain E) :
     changeOps targetOne targetAdd targetSub targetMul targetNatCast targetNeg targetInv
       rfl rfl rfl rfl rfl rfl rfl domain = domain := by
-  unfold changeOps
-  exact PreparedDomain.ofChecked_eq domain
+  rfl
 
 end Hex.Sturm.PreparedDomain

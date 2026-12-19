@@ -44,12 +44,12 @@ theorem source_chain :
   decide +kernel
 
 @[expose] def sourceDomain : Sturm.PreparedDomain Rat :=
-  Sturm.PreparedDomain.ofChecked Sturm.orderSign Sturm.Fixtures.p (.finite 0) (.finite 2)
-    Sturm.Fixtures.literalChain (by decide +kernel) (by decide +kernel) source_chain.symm
+  ⟨Sturm.orderSign, Sturm.Fixtures.p, .finite 0, .finite 2,
+    Sturm.Fixtures.literalChain, by decide +kernel, by decide +kernel, source_chain.symm⟩
 
 private theorem source_prepared :
     Sturm.prepare Sturm.orderSign Sturm.Fixtures.p (.finite 0) (.finite 2) = some sourceDomain :=
-  Sturm.prepare_ofChecked _ _ _ _ _ _ _ _
+  Sturm.prepare_mk _ _ _ _ _ _ _ _
 
 @[expose] def sourceHandle : Hex.SignDet.QueryHandle source :=
   Hex.SignDet.QueryHandle.ofChecked source sourceDomain (by
@@ -63,9 +63,7 @@ set_option maxRecDepth 32768 in
 /-- The original prepared context counts the single positive root. -/
 theorem source_count : context.rootCount = some 1 := by
   simp only [context, Context.adjoin, source_cached, sourceHandle,
-    Hex.SignDet.QueryHandle.ofChecked, sourceDomain, @Sturm.PreparedDomain.ofChecked_sign,
-    @Sturm.PreparedDomain.ofChecked_head, @Sturm.PreparedDomain.ofChecked_lower,
-    @Sturm.PreparedDomain.ofChecked_upper, @Sturm.PreparedDomain.ofChecked_squarefree,
+    Hex.SignDet.QueryHandle.ofChecked, sourceDomain,
     Option.map_some, Sturm.countPrepared, Sturm.certifyCountPrepared,
     TarskiCertificate.fromChains, TarskiCertificate.signs, signVar]
   decide +kernel
@@ -98,16 +96,12 @@ theorem stored_fields :
     Hex.SignDet.Descriptor.changeOps, Hex.SignDet.Descriptor.ofChecked,
     Hex.SignDet.QueryHandle.ofChecked,
     context, Context.adjoin, source_cached, sourceHandle, source_raw,
-    Hex.SignDet.Conformance.singletonRaw, sourceDomain, @Sturm.PreparedDomain.ofChecked_sign,
-    @Sturm.PreparedDomain.ofChecked_head, @Sturm.PreparedDomain.ofChecked_lower,
-    @Sturm.PreparedDomain.ofChecked_upper, @Sturm.PreparedDomain.ofChecked_squarefree,
+    Hex.SignDet.Conformance.singletonRaw, sourceDomain,
     Option.map_some, Sturm.countPrepared, Sturm.certifyCountPrepared]
   dsimp only [context, Context.adjoin, Option.map]
   simp only [TarskiCertificate.fromChains, TarskiCertificate.signs, signVar,
     ← Array.all_toList, Hex.SignDet.QueryHandle.changeOps, Hex.SignDet.QueryHandle.ofChecked,
-    Sturm.PreparedDomain.changeOps, @Sturm.PreparedDomain.ofChecked_sign,
-    @Sturm.PreparedDomain.ofChecked_head, @Sturm.PreparedDomain.ofChecked_lower,
-    @Sturm.PreparedDomain.ofChecked_upper, @Sturm.PreparedDomain.ofChecked_squarefree]
+    Sturm.PreparedDomain.changeOps]
   decide +kernel
 
 set_option maxRecDepth 32768 in

@@ -1796,7 +1796,7 @@ The `NativeAssemblyStaged` and the `FrameDataProbe`, `FrameJoint`, `FrameOwners`
 `FrameOperand` and `FrameFrontier` fixtures at that revision inspect the validated native
 producer result through an exact `import all HexSturm.Basic` allowlist entry
 and construct no unchecked prepared domains. No module in this library has that access;
-public consumers retain the sealed constructor boundary.
+public consumers construct prepared domains only with their guard and producer-equation proofs.
 
 The [`KernelReplay.FiniteJoint.exists_joint`](../../conformance/KernelReplay/FiniteJoint.lean) fixture consumes the actual
 retained rational packing and cached-sign inventories for the nested positive
