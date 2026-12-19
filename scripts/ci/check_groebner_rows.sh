@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Check bounded monomial operations, pair-installation plans, modular reduction,
 # signature elimination bands, the interreduction lead scan, the decoded-row
-# column remap, signature exponent vectors, the signature rewriter scan, the
-# reducer-index build, canonical-row validation, the native symbolic closure
-# attempt and exact optional SIMD.
+# column remap, the packed interchange writer, signature exponent vectors, the
+# signature rewriter scan, the reducer-index build, canonical-row validation,
+# the native symbolic closure attempt and exact optional SIMD.
 # The Lean conformance module checks the wrapper's ownership and aliasing.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -141,6 +141,15 @@ for variant in native portable; do
   "$row_probe_cc" "${remap_flags[@]}" HexGroebner/ffi/decode_remap_selftest.c -o "$row_probe_dir/remap-$variant" \
     -L"$lean_prefix/lib/lean" -lleanshared -Wl,-rpath,"$lean_prefix/lib/lean"
   ASAN_OPTIONS=detect_leaks=0 "$row_probe_dir/remap-$variant"
+done
+# Packed interchange writer against an independent `snprintf` rendering, in
+# native and bytewise byte order, linked to the Lean runtime.
+for variant in native portable; do
+  encode_flags=("${certificate_flags[@]}")
+  if [ "$variant" = portable ]; then encode_flags+=(-U__BYTE_ORDER__); fi
+  "$row_probe_cc" "${encode_flags[@]}" HexGroebner/ffi/raw_encode_selftest.c -o "$row_probe_dir/encode-$variant" \
+    -L"$lean_prefix/lib/lean" -lleanshared -Wl,-rpath,"$lean_prefix/lib/lean"
+  ASAN_OPTIONS=detect_leaks=0 "$row_probe_dir/encode-$variant"
 done
 # Certified-exit kernels against transcriptions of their Lean references, with
 # and without the AVX2 dot product.
