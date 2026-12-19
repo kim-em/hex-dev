@@ -675,5 +675,13 @@ none of which depends on `HexRealCoefficients`. Isolation of the carrier roots
 over the fixed field from Sturm–Tarski query results (`FieldIsolate.fromQuery?`)
 and the assembly of the atom sign rows at those roots
 (`FieldRootSigns.Table.buildFrom`)
-belong to `HexRealCoefficients`.
+belong to `HexRealCoefficients`. `fromQuery?` brackets the roots by `±2 ^ e`
+for `e < 32`, and otherwise by the Fujiwara bound `±2 ^ (e + 1)`, where
+`|aᵢ| < 2 ^ (e (n - i)) |aₙ|` for every lower coefficient as decided by the
+supplied sign (`e` is least when that sign is exact), shrunk by bisection on the
+exponent to a `±2 ^ k` whose root count is the total (the least one when the
+sign is exact). Complex roots can
+make `e` much larger than `k`. The exponent search forms `2 ^ (g n)` for a
+`g < 2 e + 2`, and the shrinking evaluates `head` at points up to `2 ^ (e + 1)`,
+so a coefficient far above the leading one costs about `n e` bits.
 
