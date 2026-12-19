@@ -90,6 +90,12 @@
 #ifndef HEX_GROEBNER_BINARY_SPARSE_USED
 #define HEX_GROEBNER_BINARY_SPARSE_USED() ((void)0)
 #endif
+#ifndef HEX_GROEBNER_BINARY_RESERVE
+#define HEX_GROEBNER_BINARY_RESERVE(words) (words)
+#endif
+#ifndef HEX_GROEBNER_BINARY_SPAN_DECLINED
+#define HEX_GROEBNER_BINARY_SPAN_DECLINED() ((void)0)
+#endif
 #ifndef HEX_GROEBNER_BINARY_ROW_INSTALLED
 #define HEX_GROEBNER_BINARY_ROW_INSTALLED(packed) ((void)(packed))
 #endif
@@ -112,9 +118,14 @@ typedef struct {
     lean_object *delayed_meta;
     lean_object *dense,*slots,*pivots,*native_pivots,*remainders,*binary_meta,*project_meta,*project_table;
     /* Packed F2 pivot rows and projected targets: private zero-filled scratch
-       (see matrix_scratch), with their byte sizes. */
+       (see matrix_scratch), with their byte sizes. Only dense pivots have a
+       packed row, which covers the words from its head to its final column:
+       `binary_index` holds each such row's first word, `binary_used` of the
+       `binary_words` row words are taken, and the accumulator follows them. */
     uint8_t *binary_rows,*project_rows;
     size_t binary_bytes,project_bytes;
+    lean_object *binary_index;
+    uint64_t binary_words,binary_used;
     uint64_t rank;
     /* Helper work still allowed in this call, UINT64_MAX before any helper
        budget starts (see matrix_helper_room). */
@@ -218,9 +229,10 @@ static lean_object *matrix_zeros(size_t n) {
     lean_object *a=lean_alloc_sarray(1,n,n);
     memset(lean_sarray_cptr(a),0,n);return a;
 }
-/* Scratch that never escapes a frame. A packed F2 frame reserves a bit row
-   for every possible pivot, up to 2 GiB, but touches only the rows of dense
-   pivots. Buffers of at least `MATRIX_SCRATCH_MAPPED` bytes are therefore
+/* Scratch that never escapes a frame. A packed F2 frame maps the word span
+   of every dense reducer and a complete row for every target, and touches
+   only the rows of the dense pivots it installs. Buffers of at least
+   `MATRIX_SCRATCH_MAPPED` bytes are therefore
    mapped directly and unmapped when the frame ends, returning their address
    space at once: inside an allocator arena each such buffer needs a fresh
    contiguous range, and under an address-space limit the arena growth fails
@@ -279,6 +291,7 @@ static void matrix_cleanup(matrix_context *c) {
     if(c->project_meta) lean_dec(c->project_meta);
     matrix_scratch_free(c->project_rows,c->project_bytes);c->project_rows=NULL;
     if(c->binary_meta) lean_dec(c->binary_meta);
+    if(c->binary_index) lean_dec(c->binary_index);
     matrix_scratch_free(c->binary_rows,c->binary_bytes);c->binary_rows=NULL;
     if(c->dense) lean_dec(c->dense);
     if(c->slots) lean_dec(c->slots);
@@ -320,7 +333,6 @@ static int matrix_install(matrix_context *c,lean_obj_arg row,uint64_t column,
     }
     if(c->binary) {
         if(id>=c->capacity) {lean_dec(row);return 0;}
-        uint8_t *packed=c->binary_rows+(size_t)id*c->words*8;
         lean_object *ids=lean_ctor_get(row,0);
         size_t n=lean_sarray_size(ids)/4;
         if(!n || n>c->columns) {lean_dec(row);return 0;}
@@ -329,12 +341,23 @@ static int matrix_install(matrix_context *c,lean_obj_arg row,uint64_t column,
            dense pivots and table members ever read the private packed row. */
         int dense=matrix_binary_packed(n,column,last);
         if(dense) {
-            /* Tables read other pivot heads and XOR the entire row, so the
-               complete row, including words outside its support, must be zero. */
-            memset(packed,0,(size_t)c->words*8);
+            /* The frame mapped the span of every dense reducer and a complete
+               row for every target; a row beyond them declines the frame. */
+            uint64_t span=(last>>6)-(column>>6)+1;
+            if(last>=c->columns || last<column) {lean_dec(row);return 0;}
+            if(span>c->binary_words-c->binary_used) {
+                HEX_GROEBNER_BINARY_SPAN_DECLINED();lean_dec(row);return 0;
+            }
+            matrix_write(lean_sarray_cptr(c->binary_index)+id*4,4,c->binary_used);
+            uint8_t *packed=c->binary_rows+(size_t)c->binary_used*8;
+            c->binary_used+=span;
+            /* Readers XOR whole words of the span, so its bits outside the
+               support must be zero. */
+            memset(packed,0,(size_t)span*8);
+            uint64_t base=(column>>6)<<3;
             for(size_t i=0;i<n;++i) {
                 uint64_t col=matrix_read(lean_sarray_cptr(ids)+4*i,4);
-                packed[col>>3]|=(uint8_t)(1u<<(col&7));
+                packed[(col>>3)-base]|=(uint8_t)(1u<<(col&7));
             }
         }
         HEX_GROEBNER_BINARY_ROW_INSTALLED(dense);
@@ -376,7 +399,20 @@ static void matrix_remainder(matrix_context *c,lean_obj_arg row,uint64_t sugar) 
    buffer escapes the frame; logical charges retain the sparse reference model.
    memcpy word loads/stores avoid alignment and effective-type assumptions. */
 static uint8_t *matrix_binary_dense(matrix_context *c) {
-    return c->binary_rows+(size_t)c->capacity*c->words*8;
+    return c->binary_rows+(size_t)c->binary_words*8;
+}
+/* The packed span of dense pivot `id` with head `head` and final column
+   `end`: word `w` of the row, for head/64 <= w <= end/64, is word
+   `w-head/64` of the result (see matrix_install). */
+static const uint8_t *matrix_binary_row(matrix_context *c,uint64_t id,uint64_t head,uint64_t end) {
+    uint64_t first=matrix_read(lean_sarray_cptr(c->binary_index)+id*4,4);
+#ifdef HEX_GROEBNER_BINARY_POISON
+    if(end<head || first+(end>>6)-(head>>6)>=c->binary_used) abort();
+#else
+    (void)end;
+#endif
+    (void)head;
+    return c->binary_rows+(size_t)first*8;
 }
 static const uint8_t *matrix_binary_ids(matrix_context *c,uint64_t slot) {
     lean_object *pivot=lean_array_cptr(c->pivots)[slot-1];
@@ -473,9 +509,11 @@ static int matrix_project_table(matrix_context *c,uint64_t first,uint64_t nt,
     if(found!=4) return 0;
     uint8_t pattern[4]={0},selection[16]={0};
     for(unsigned k=0;k<4;++k) {
-        const uint8_t *row=c->binary_rows+(size_t)ids[k]*c->words*8;
+        const uint8_t *row=matrix_binary_row(c,ids[k],heads[k],ends[k]);
         for(unsigned j=0;j<4;++j)
-            if(row[heads[j]>>3]&(1u<<(heads[j]&7))) pattern[k]|=(uint8_t)(1u<<j);
+            if(heads[j]>=heads[k] && heads[j]<=ends[k] &&
+               (row[(heads[j]>>3)-((heads[k]>>6)<<3)]&(1u<<(heads[j]&7))))
+                pattern[k]|=(uint8_t)(1u<<j);
     }
     for(unsigned mask=0;mask<16;++mask) {
         unsigned bits=mask,selected=0;
@@ -489,12 +527,15 @@ static int matrix_project_table(matrix_context *c,uint64_t first,uint64_t nt,
     memset(table,0,(size_t)c->words*8);
     for(unsigned mask=1;mask<16;++mask) {
         unsigned k=matrix_binary_ctz(mask),prev=mask&(mask-1);
-        const uint8_t *row=c->binary_rows+(size_t)ids[k]*c->words*8;
+        const uint8_t *row=matrix_binary_row(c,ids[k],heads[k],ends[k]);
         const uint8_t *before=table+(size_t)prev*c->words*8;
         uint8_t *out=table+(size_t)mask*c->words*8;
         HEX_GROEBNER_BINARY_WORD_USED(ids[k]);
-        for(uint64_t w=0;w<c->words;++w) {
-            uint64_t a,b;memcpy(&a,before+w*8,8);memcpy(&b,row+w*8,8);
+        /* The row is zero outside its span. */
+        uint64_t low=heads[k]>>6,high=ends[k]>>6;
+        memcpy(out,before,(size_t)c->words*8);
+        for(uint64_t w=low;w<=high;++w) {
+            uint64_t a,b;memcpy(&a,out+w*8,8);memcpy(&b,row+(w-low)*8,8);
             a^=b;memcpy(out+w*8,&a,8);
         }
         cost[mask]=cost[prev]+sizes[k];count[mask]=count[prev]+1;
@@ -557,7 +598,6 @@ static int matrix_project_binary(matrix_context *c,lean_obj_arg targets,
         const uint8_t *meta=lean_sarray_cptr(c->binary_meta)+(slot-1)*16;
         uint64_t n=matrix_read(meta,4),end=matrix_read(meta+4,4);
         uint64_t sugar=matrix_binary_load(meta+8);
-        const uint8_t *packed=c->binary_rows+(size_t)(slot-1)*c->words*8;
         for(uint64_t t=0;t<nt;++t) {
             uint8_t *data=rows+(size_t)t*c->words*8;
             if(!(data[col>>3]&(1u<<(col&7)))) continue;
@@ -571,7 +611,8 @@ static int matrix_project_binary(matrix_context *c,lean_obj_arg targets,
                 }
             } else {
                 HEX_GROEBNER_BINARY_WORD_USED(slot-1);
-                matrix_binary_xor(data,packed,col>>6,end>>6);
+                matrix_binary_xor(data+(size_t)(col>>6)*8,matrix_binary_row(c,slot-1,col,end),
+                    0,(end>>6)-(col>>6));
             }
             uint64_t last=matrix_binary_load(labels+t*16);
             uint64_t label=matrix_binary_load(labels+t*16+8);
@@ -622,8 +663,8 @@ static int matrix_scan_binary(matrix_context *c,uint64_t first,uint64_t *last,
             }
         } else {
             HEX_GROEBNER_BINARY_WORD_USED(slot-1);
-            const uint8_t *packed=c->binary_rows+(size_t)(slot-1)*c->words*8;
-            matrix_binary_xor(data,packed,col>>6,end>>6);
+            matrix_binary_xor(data+(size_t)(col>>6)*8,matrix_binary_row(c,slot-1,col,end),
+                0,(end>>6)-(col>>6));
         }
         ++c->stats[6];
         ++col;
@@ -950,7 +991,25 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
     }
     if(!matrix_bytes(&c,workspace) || !matrix_work(&c,workspace)) goto defer;
     if(c.binary) {
-        size_t bytes=(size_t)(c.capacity+1)*c.words*8;
+        /* Reducers keep distinct heads and are installed unreduced, so a
+           reducer pivot is dense, with the same span, exactly when its input
+           row is. Each target installs at most one pivot of at most a
+           complete row. Admission and charges still cover a complete row for
+           every possible pivot; only these spans are allocated. */
+        uint64_t total=(uint64_t)nt*c.words;
+        for(size_t i=0;i<nr;++i) {
+            lean_object *cs=lean_ctor_get(lean_array_cptr(reducers)[i],0);
+            size_t n=lean_sarray_size(cs)/4;
+            if(!n) continue;
+            uint64_t head=matrix_read(lean_sarray_cptr(cs),4);
+            uint64_t end=matrix_read(lean_sarray_cptr(cs)+(n-1)*4,4);
+            if(matrix_binary_packed(n,head,end)) total+=(end>>6)-(head>>6)+1;
+        }
+        c.binary_words=total<(uint64_t)c.capacity*c.words?total:(uint64_t)c.capacity*c.words;
+        /* Conformance can withhold words to exercise the span decline. */
+        c.binary_words=HEX_GROEBNER_BINARY_RESERVE(c.binary_words);
+        c.binary_index=matrix_zeros((size_t)c.capacity*4);
+        size_t bytes=(size_t)(c.binary_words+c.words)*8;
         c.binary_bytes=bytes;
         c.binary_rows=matrix_scratch(c.binary_bytes,0);
         if(!c.binary_rows) goto defer;
@@ -959,7 +1018,8 @@ static lean_obj_res matrix_eliminate_frame(uint64_t p,
         memset(c.binary_rows,0xa5,bytes);
 #endif
         /* The accumulator is always readable; pivot rows initialize on demand.
-           The full virtual payload remains reserved against the parent budget. */
+           The logical payload of every possible pivot row remains reserved
+           against the parent budget. */
         memset(matrix_binary_dense(&c),0,(size_t)c.words*8);
         c.binary_meta=matrix_zeros((size_t)c.capacity*16);
         if(c.project && !wanted) {

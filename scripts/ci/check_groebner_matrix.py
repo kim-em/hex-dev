@@ -793,6 +793,9 @@ static uint64_t binary_sparse=0,binary_words=0,binary_high_words=0;
 #define HEX_GROEBNER_BINARY_WORD_USED(id) (++binary_words,(id)>=1024?++binary_high_words:0)
 #define HEX_GROEBNER_MATRIX_ACCEPTED() (++whole_accepted,independent?++whole_independent:++whole_joint)
 #define HEX_GROEBNER_MATRIX_DEFERRED() (++whole_deferred)
+static uint8_t binary_short=0;static uint64_t binary_span_declined=0;
+#define HEX_GROEBNER_BINARY_RESERVE(words) (binary_short?(words)/2:(words))
+#define HEX_GROEBNER_BINARY_SPAN_DECLINED() (++binary_span_declined)
 #define HEX_GROEBNER_BINARY_POISON 1
 #define lean_hex_groebner_eliminate_matrix hex_test_whole
 static uint64_t continuation_phases[8]={0},continuation_successes=0;
@@ -1090,6 +1093,9 @@ LEAN_EXPORT lean_obj_res hex_test_binary_groups(lean_obj_arg world) {
 }
 LEAN_EXPORT lean_obj_res hex_test_binary_tables(lean_obj_arg world) {
  (void)world;return lean_io_result_mk_ok(lean_box_uint64(binary_tables));
+}
+LEAN_EXPORT lean_obj_res hex_test_binary_short(uint8_t enabled,lean_obj_arg world) {
+ (void)world;binary_short=enabled;return lean_io_result_mk_ok(lean_box_uint64(binary_span_declined));
 }
 LEAN_EXPORT lean_obj_res hex_test_binary_projects(lean_obj_arg world) {
  (void)world;return lean_io_result_mk_ok(lean_box_uint64(binary_projects));
@@ -1583,6 +1589,7 @@ def checkMersenne : IO UInt64 := do
 @[extern "hex_test_binary_groups"] opaque binaryGroups : IO UInt64
 @[extern "hex_test_binary_tables"] opaque binaryTables : IO UInt64
 @[extern "hex_test_binary_projects"] opaque binaryProjects : IO UInt64
+@[extern "hex_test_binary_short"] opaque binaryShort (enabled : Bool) : IO UInt64
 @[extern "hex_test_group"] opaque grouping (enabled : Bool) : IO Unit
 @[extern "hex_test_group_counts"] opaque groupCounts : IO (UInt64 × UInt64)
 
@@ -1758,6 +1765,14 @@ private def checkJobs (seed : Nat) : IO Unit := do
   let before ← groupCounts
   if !Hex.Groebner.EliminationConformance.binaryRandomChecks seed then
     throw (IO.userError "seeded wide grouped/reference mismatch")
+  -- Halving the mapped span words makes some dense pivot overrun them; the
+  -- packed frame must decline and its sparse retry must still agree.
+  let declined ← binaryShort true
+  let shortOk := Hex.Groebner.EliminationConformance.binaryRandomChecks (seed+1)
+  let short ← binaryShort false
+  if !shortOk || short ≤ declined then
+    throw (IO.userError s!"short packed F2 span reservation did not decline cleanly: {short-declined}")
+  IO.println s!"short packed F2 span reservations: {short-declined} declined frames, reference agrees"
   for columns in [701,131137] do
     match Hex.Groebner.SparseBinaryConformance.jobChecks (seed+columns) false columns with
     | .error message => throw (IO.userError message)
