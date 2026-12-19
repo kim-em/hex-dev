@@ -182,8 +182,8 @@ substitution, the two methods that take hints, the list replaces the
 automatic choice of hypotheses from the context; `rcf []` makes them choose
 none. Antecedents written in the goal itself, as in `∀ x, x > 0 → …`, are
 part of the goal and always count. When `rcf` purifies the goal, the
-constraints it introduces are passed to virtual substitution in addition to
-the list, even with `rcf []`. A hypothesis the goal does not need can
+constraints it introduces are passed to both in addition to the list, even
+with `rcf []`. A hypothesis the goal does not need can
 make a method slower, so a short list can help. `nra` and `cad` always choose
 their hypotheses from the context themselves. To see the effect of a hint,
 pin the method:
@@ -814,7 +814,7 @@ the measured cost of each method on goals it proves
 ([SPEC](https://github.com/kim-em/hex-dev/blob/main/HexRealTactic/SPEC/hex-real-tactic.md#dispatch-order)).
 
 When no method proves the goal and it contains terms outside the language,
-`rcf` purifies it and runs virtual substitution, `nra` and `cad` again, as
+`rcf` purifies it and runs `psatz`, virtual substitution, `nra` and `cad` again, as
 far as `methods` allows. A goal with no quantified variable, such as
 `√2 < 1.4143`, is given to the univariate method as `∀ _x : ℝ, …`.
 
