@@ -222,7 +222,9 @@ required context stays `build` (§ Branch protection).
   - The library and bench-exe build, the conformance `#guard` modules and
     emit-fixture targets, the Conway generation checks, and the
     `HexRealClosure/verify.py` and `verify_algebraic.py` selected-root oracles
-    (a few seconds).
+    (a few seconds), and a compile of the rcf usefulness harness's Lean
+    templates (`scripts/bench/rcf_usefulness/lean`, about 35 s), which import
+    the tactic libraries and are built by no target.
   - HexManual only when `HexManual.lean`, `HexManual/**`, `lakefile.lean`,
     `lake-manifest.json` or `lean-toolchain` changes, or when the diff is
     unreadable, empty, or not against a merge commit. A library change that
