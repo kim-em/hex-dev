@@ -80,11 +80,36 @@ error: rcf: hints are not used on goals over ℚ; hypotheses about rational vari
 #guard_msgs in
 example (y : ℝ) (hy : 0 < y) (x : ℚ) : x < x + 1 := by rcf [hy]
 
+/--
+error: rcf: hints are not used on goals over ℚ; hypotheses about rational variables are already part of the goal
+-/
+#guard_msgs in
+example (x : ℚ) : x < x + 1 := by rcf [x]
+
 /-! Recognition: vacuous binders, an alias of `ℚ`, `let`, and closed rational terms. -/
 
 example : ∀ _ : ℚ, True := by rcf
 
 example : ∀ x _ : ℚ, x = x := by rcf
+
+example : let K := ℚ; ∀ _ : K, True := by rcf
+
+-- A rational `let` does not make a goal over `ℝ` a goal over `ℚ`.
+example : let _q : ℚ := 0; ∃ x : ℝ, x = 0 := by rcf
+
+example : ∀ x : ℚ, x / (let _u := x; 2) = x / 2 := by rcf
+
+/-! Big constants: each power passes `checkExponent`. -/
+
+example : ∃ x : ℚ, x = (2 : ℚ) ^ 64 + 1 := by rcf
+
+/-- error: rcf: over ℚ only linear sentences are supported (found 2 ^ 1000000000) -/
+#guard_msgs in
+example : ∃ x : ℚ, x = (2 : ℚ) ^ 1000000000 := by rcf
+
+/-- error: rcf: over ℚ only linear sentences are supported (found 2 ^ 10 ^ 9) -/
+#guard_msgs in
+example : ∃ x : ℚ, x = (2 : ℚ) ^ (10 ^ 9) := by rcf
 
 /-- An alias of `ℚ`. -/
 abbrev Q := ℚ

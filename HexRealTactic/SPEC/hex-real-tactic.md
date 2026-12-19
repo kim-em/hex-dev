@@ -81,11 +81,14 @@ heartbeat limit (§ Dispatch).
 
 ## Rational goals
 
-Before anything else, also when a method is pinned, a goal over `ℚ` is
-replaced by the same sentence over `ℝ`. A goal is over `ℚ` when it has a
-binder of type `ℚ` or a comparison `=`, `≠`, `<`, `≤`, `>`, `≥` of rationals.
-Types are compared with `ℚ` up to reducible unfolding, so an `abbrev` of `ℚ`
-counts, in the detection and in the reading alike. A goal that is not over
+After the options and hints are elaborated, and before anything else, also
+when a method is pinned, a goal over `ℚ` is replaced by the same sentence
+over `ℝ`. The goal is first read with every `let` and local definition
+unfolded; the detection, the reading and the checks below all see that term.
+A goal is over `ℚ` when it has a binder of type `ℚ` or a comparison `=`, `≠`,
+`<`, `≤`, `>`, `≥` of rationals; the detection stops at the first one. Types
+are compared with `ℚ` up to reducible unfolding, without assigning
+metavariables, so an `abbrev` of `ℚ` counts, and so does `let K := ℚ`. A goal that is not over
 `ℚ` is left as it is, also when it mentions rationals in other ways, such as
 a cast `(q : ℝ)`.
 
@@ -93,25 +96,32 @@ Every variable of type `ℚ` of the local context is reverted into the goal,
 with every hypothesis that mentions it, so the goal becomes a sentence with
 the hypotheses as antecedents. A hypothesis about a rational variable is
 never dropped: when it is not linear, the goal declines. A hint `[h]` that
-is one of the reverted hypotheses is already an antecedent of the goal and is
-dropped; any other hint on a goal over `ℚ` declines with `rcf: hints are not
-used on goals over ℚ; hypotheses about rational variables are already part
-of the goal`. Hints are elaborated before the transfer.
+is a proof among the reverted hypotheses is already an antecedent of the goal
+and is dropped; any other hint on a goal over `ℚ`, a rational variable `[x]`
+included, declines with `rcf: hints are not used on goals over ℚ; hypotheses
+about rational variables are already part of the goal`. The hints are checked
+before the goal is read.
 
 The sentence must be *linear over `ℚ`*: it is built from `∀ x : ℚ`,
 `∃ x : ℚ`, `¬`, `∧`, `∨`, `→`, `↔`, `True`, `False` and comparisons of
 rationals, whose sides are linear terms. A binder of type `ℚ` is a
-quantifier also when its variable is unused, and `let`s are unfolded. A linear term is built from the
+quantifier also when its variable is unused. A linear term is built from the
 bound variables and rational constants by `+`, `-` and negation, a product
 with a factor whose linear form is constant, a quotient or inverse of a term
-that mentions no variable, and a power with a literal natural exponent whose
+that mentions no rational variable, and a power with a literal natural exponent whose
 base is constant or whose exponent is `0` or `1`. A constant is read as its
 exact rational value: numerals, decimals such as `0.5`, and the operations
-above, with `q / 0 = 0` and `0⁻¹ = 0` as in `ℚ`; any other closed term of
-type `ℚ`, such as `((3 : ℕ) : ℚ)` or `((7 / 2 : ℕ) : ℚ)`, is evaluated by
+above, with `q / 0 = 0` and `0⁻¹ = 0` as in `ℚ`; any other term of type `ℚ`
+that mentions no rational variable, such as `((3 : ℕ) : ℚ)` or `((7 / 2 : ℕ) : ℚ)`, is evaluated by
 the `norm_num` core evaluator (`Mathlib.Meta.NormNum.derive`), without simp
 lemmas, and declines when it gives no rational value: `max 1 2`, or a cast
-`(n : ℚ)` of a natural number variable. Each comparison is read as
+`(n : ℚ)` of a natural number variable. A power of a constant and the
+exponent of a decimal are evaluated only when the exponent passes Lean's
+`exponentiation.threshold` (`checkExponent`, 256 by default), the guard that
+`norm_num` applies to each power; `(2 : ℚ) ^ 1000000000` declines. Nested
+powers such as `((2 : ℚ) ^ 200) ^ 200` pass the guard at each level and can
+still build very large constants: a known limit, as for closed real
+coefficients (#12032). Each comparison is read as
 an atom `∑ cᵢ xᵢ + d ⋈ 0` with rational coefficients, `⋈` one of `<`, `≤`,
 `=`; `≠` is the negation of `=`, and `>`, `≥` swap the sides. Every other
 goal over `ℚ` declines with
@@ -146,11 +156,13 @@ embedding. The elimination is a proof device: no proof evaluates it.
 The goal over `ℚ` and the sentence over `ℝ` are each proved equivalent to
 `denote` of the same formula, one congruence lemma per connective and
 quantifier, and one identity per comparison relating its two sides to its
-atom. Each identity is proved by `simp only` unfolding the atom, `push_cast`
-and `ring1`, with `norm_num` before `ring1` when that fails; this runs once
-over `ℚ` and once over `ℝ` for each comparison, and dominates the cost of the
-transfer. A comparison whose identity is not proved, for instance because of
-an unusual instance, declines with the message above, naming the comparison. The goal is closed by `transfer` from a proof of the sentence over
+atom. Each identity is proved by `simp only` unfolding the atom, then
+`push_cast` if it applies, then `ring1`, or `norm_num` followed by `ring1`;
+this runs once over `ℚ` and once over `ℝ` for each comparison. A comparison
+whose identity is not proved, for instance because of an unusual instance,
+declines with the message above naming the comparison; when only the final
+assembly fails, the decline names the whole goal. The goal is closed by
+`transfer` from a proof of the sentence over
 `ℝ`, which becomes the goal for the rest of the tactic: the universal
 conjunction split, the shape pass and dispatch. Errors and false verdicts are
 reported for the sentence over `ℝ`, whose truth value is the goal's.
