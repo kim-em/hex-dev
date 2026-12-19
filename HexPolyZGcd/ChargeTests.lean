@@ -91,4 +91,19 @@ run_meta discard coreDegree
 set_option maxHeartbeats 60000 in
 run_meta logInfo m!"degree {← coreDegree}"
 
+/-- A factor with `k` coefficients: `1 + x + ... + x ^ (k - 1)`. -/
+meta def ones (k : Nat) : ZPoly := DensePoly.ofCoeffs (Array.replicate k 1)
+
+/-- A wide factor that is packed unless the other factor is small. -/
+meta def wide : ZPoly := DensePoly.ofCoeffs ((Array.range 40).map fun (i : Nat) => (i : Int) * 2 ^ 100 - 7)
+
+-- The product replay at the boundary of its direct route: a factor of `directLimit = 8`
+-- coefficients goes through `mulM`, one of 9 is packed; both agree with `mulEqPacked`.
+#guard ZPoly.directLimit == 8
+#guard [8, 9].all fun k =>
+  let p := ones k
+  Id.run (ZPoly.mulEqM (pure ()) p wide (p * wide)) &&
+    !Id.run (ZPoly.mulEqM (pure ()) p wide (p * wide + 1)) &&
+    ZPoly.mulEqPacked p wide (p * wide) && !ZPoly.mulEqPacked p wide (p * wide + 1)
+
 end HexPolyZGcd.ChargeTests
