@@ -76,8 +76,8 @@ inductive Decline where
   | exactSize (limit size k D : Nat)
   /-- A branch with a non-strict linear conjunct was left when the degeneracy splits ran out. -/
   | splits (limit : Nat)
-  /-- The last search spent its work units (`Options.work`, or `Options.splitWork` for the
-  search with degeneracy splits). -/
+  /-- The last search spent its work units, or could not pay for a step it needed
+  (`Options.work`, or `Options.splitWork` for the search with degeneracy splits). -/
   | work (limit : Nat)
   /-- A malformed task list (implementation failure). -/
   | internal

@@ -549,8 +549,10 @@ of `Psatz.Options`, with these defaults:
 - `splits = 8`: a branch with a non-strict linear conjunct ran its whole ladder
   when the degeneracy splits had run out.
 - `work = 40,000,000`, and `splitWork = 40,000,000` for the search with
-  degeneracy splits: the last search spent its work units. These are strategy
-  bounds: without them a failing search runs to the heartbeat limit; on the
+  degeneracy splits: the last search spent its work units, or could not pay
+  for a step it needed. These are strategy bounds: without them a failing
+  search that does not exhaust its ladder runs until a heartbeat limit, if
+  there is one, stops it; on the
   eight slowest goals of the usefulness corpus for `psatz`, paired runs put a
   failure at 1.2 to 14 s without them and 0.15 to 0.9 s with them under
   `maxHeartbeats 0`, and at 1.2 to 3.8 s without them and 0.17 to 0.9 s with

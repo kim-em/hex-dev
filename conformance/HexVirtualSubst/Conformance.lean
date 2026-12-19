@@ -1840,6 +1840,11 @@ private def iffFirst : List Formula := .iff .tt .ff :: List.replicate 40 (.or .t
 #guard cappedRefutes iffFirst 3
 #guard (produceRefute {} 0 iffFirst 2).isNone
 #guard !cappedRefutes iffFirst 2
+-- Without an eligible split only the first search runs, within `work`, and the decline names
+-- it; a search that spends its last unit reports the work bound, not the ladder.
+#guard Psatz.produce 1 [.atom [([1], 1)] .gt] { work := 3, splitWork := 5 } matches .error (.work 3)
+#guard Psatz.produce 1 [.atom [([1], 1)] .ge] { ladder := [], work := 1, splits := 0 }
+  matches .error (.work 1)
 -- `(⊤ ∨ H) ↔ (⊥ ∨ ⊥)`, `H` the conjunction of 40 disjunctions `⊤ ∨ ⊤`: the case
 -- `¬p ∧ ¬q` closes on `⊥`, and the case `q ∧ p` splits `⊥ ∨ ⊥`, whose two cases close at once,
 -- before `⊤ ∨ H`.
