@@ -207,7 +207,11 @@ tree. A first publication has no recorded parent: a retry adopts its tagged
 commit only if `_pending_release.candidates` names that exact commit, which
 the run records before pushing. If the runner was lost before that record
 was published, add the entry by hand once the mirror's `main` and tag are a
-single sync commit from this source whose tree matches the staged one. Do not
+single sync commit from this source whose tree fingerprint (`tree_fingerprint`,
+which normalizes same-phase lockfile revisions) equals the plan's `trees`
+entry for it. A candidate must name a repository in `planned_repos`, so for a
+newly allocated release also set `planned_repos` to every repository short
+name in `released.yml` at the release source. Do not
 advance the source until that recovery finishes, and never delete
 or move the existing tags. If the artifact or original source cannot be
 recovered, reconcile the recorded and published commits before proceeding.
