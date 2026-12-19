@@ -458,10 +458,11 @@ goal and a hypothesis mentions only purified variables that the target does
 not need, `psatz` runs once more without those hypotheses and without the
 constraints and variables that then nothing needs
 (`Purify.Result.unrelated`): the target needs the variables it mentions and
-the variables inside their terms. The cleared goal has fewer hypotheses, so
-a proof of it proves the purified goal, and the variables it keeps stay bound
-as locals. The report shows the first attempt's reason, and its time
-includes the retry. The error gains the lines
+every variable that a needed variable's constraint mentions. The cleared goal
+has fewer hypotheses, a stronger statement, so a proof of it proves the
+purified goal; the variables it keeps stay bound as locals, and a local that
+a remaining local depends on is not cleared. The report shows the first
+attempt's reason, and its time includes the retry. The error gains the lines
 
 ```
 After purification (ρ₁ := 1 / x, ρ₂ := √(x + 1)):

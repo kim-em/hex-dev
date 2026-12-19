@@ -769,7 +769,6 @@ def purified (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
       {r.generalized}"
     trace[rcf.dispatch] "purified: {head}"
     let mut rows := #[]
-    let unrelated ← r.unrelated
     let last := (purifiedMethods.filter fun m =>
       cfg.methods.contains m && (notApplicable s false m).isNone).getLast?
     for m in purifiedMethods do
@@ -783,14 +782,26 @@ def purified (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
       | none => return none
       | some (e, ms) =>
           let mut ms := ms
-          if refocused.contains m && !unrelated.isEmpty then
+          if refocused.contains m then
             let before ← saveState
-            let g ← r.goal.tryClearMany unrelated
-            if g != r.goal then
+            -- The scan and the clearing run under the retry's own allowance; if they stop, the
+            -- retry is skipped and the remaining methods still run.
+            let cleared ← tryCatchRuntimeEx
+                (withCurrHeartbeats (allowance false do
+                  let u ← r.unrelated
+                  if u.isEmpty then return none
+                  let (g, cleared) ← r.goal.tryClearMany' u
+                  return if cleared.isEmpty then none else some (g, cleared)))
+              fun e => do
+                if e.isInterrupt then throw e
+                before.restore (restoreInfo := true)
+                pure none
+            if let some (g, cleared) := cleared then
               replaceMainGoal [g]
-              let hints := hints.map (·.filter fun h => !(h.isFVar && unrelated.contains h.fvarId!))
-              trace[rcf.dispatch] "{m.name} after purification: again without the hypotheses \
-                that only constrain purified variables absent from the target"
+              let hints := hints.map (·.filter fun h => !(h.isFVar && cleared.contains h.fvarId!))
+              trace[rcf.dispatch] "{m.name} after purification: again without \
+                {cleared.size} local(s) that only constrain purified variables absent from the \
+                target"
               match ← g.withContext do attempt m cfg stx hints (final := false) with
               | none => return none
               | some (_, ms') => ms := ms + ms'
