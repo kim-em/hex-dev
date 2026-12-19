@@ -74,10 +74,10 @@ from scripts.oracle.coverings_z3 import ORDERED, canonical_terms, order_mutation
 
 VERSION = "python-flint 0.9.0"
 DEFAULT = ROOT / "conformance-fixtures/HexCoverings/search.jsonl"
-# Models with algebraic samples (degree 2, 4 and 8), each with residues to check.
+# Models with algebraic samples (degree 2, 4, 8 and 12), each with residues to check.
 REQUIRED = {"circle-parabola-model", "two-circles-model", "kahan-specialization-model",
             "sphere-section", "tower4-model", "octic-model", "quartic-model",
-            "random2-2", "constant-true"}
+            "fibre-dodecic-model", "random2-2", "constant-true"}
 MUTATED = "constant-true"
 MODEL_MUTATED = "octic-model"
 MUTATIONS = 11

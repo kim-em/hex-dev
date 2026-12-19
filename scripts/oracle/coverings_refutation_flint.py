@@ -167,7 +167,7 @@ SEARCH = ROOT / "conformance-fixtures/HexCoverings/search.jsonl"
 # Refutations over two and three variables, with algebraic chain points, and the certificate
 # the mutations corrupt.
 REQUIRED = {"circle-parabola", "two-circles", "kahan-specialization", "tower8", "octic",
-            "quartic", "sphere-product", "random3-6", "sum-squares-negative"}
+            "quartic", "fibre-dodecic", "sphere-product", "random3-6", "sum-squares-negative"}
 # The mutated certificate, required above, so the mutations always run.
 MUTATED = "sum-squares-negative"
 MUTATIONS = 14
