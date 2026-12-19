@@ -254,7 +254,7 @@ of deep squares run between two ticks. -/
 
 /-- Coefficient indices of the Lipschitz sum between two ticks of
 `TaylorShift.nkWitnessCheckM`. -/
-@[expose] def TaylorShift.nkTerms : Nat := 8
+@[expose] def TaylorShift.nkTerms : Nat := 2
 
 /-- `TaylorShift.nkWitnessCheck`, with `tick` at coefficient indices `0, nkTerms, 2·nkTerms, …`
 of the fold for the Lipschitz sum (whose terms start at index `2`). -/
