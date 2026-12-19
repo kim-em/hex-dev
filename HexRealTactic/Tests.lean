@@ -218,6 +218,22 @@ Other methods may still apply: `rcf` tries them in turn.
 example (K t1 t2 t3 t4 t5 x : ℝ) (hK₁ : 1 < K) (hKφ : K < t2) (hA₁ : t3 ≤ K * t4)
     (hA₂ : t5 ≤ K * t4) (hKφ' : 0 < t2 - K) (ht3 : 0 ≤ t3) (ht4 : 0 ≤ t4) (ht5 : 0 ≤ t5) :
     0 < K - t1 ∨ x ^ 4 + 1 > 0 := by rcf (method := .psatz)
+
+-- Under a smaller `maxHeartbeats` the same search stops at the heartbeat limit before its work
+-- units run out, and the error is Lean's. (At 4000 the work units run out first; at 1000 the
+-- limit is reached before the search starts.)
+/--
+error: (deterministic) timeout at `psatz`, maximum number of heartbeats (2000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs in
+set_option maxHeartbeats 2000 in
+example (K t1 t2 t3 t4 t5 x : ℝ) (hK₁ : 1 < K) (hKφ : K < t2) (hA₁ : t3 ≤ K * t4)
+    (hA₂ : t5 ≤ K * t4) (hKφ' : 0 < t2 - K) (ht3 : 0 ≤ t3) (ht4 : 0 ≤ t4) (ht5 : 0 ≤ t5) :
+    0 < K - t1 ∨ x ^ 4 + 1 > 0 := by rcf (method := .psatz)
 /--
 trace: [rcf.limits] shape scan: limited
 [rcf.limits] psatz: limited
