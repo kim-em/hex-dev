@@ -752,13 +752,16 @@ rational.
 Exact evaluation at a sample with several irrational coordinates (`Sample.evalM`
 and `Sample.signM`, used by `specializeM`, the exact fallback of `prefixSignM`,
 the search's atom signs and `holdsAtM`) runs `tick` before each top-level
-canonical power, product, sum and sign, and inside each power, product and sum through the
-ticked canonical arithmetic `RealAlgebraicNumber.natPowM`, `mulM` and `addM`
-(`HexRealAlgebraic`). A power `a^n` with `n ≥ 2` is converted from the coordinates of
-`x^n mod p` in `ℚ(a)`, as `powers?` converts, in one intentionally coarse step after a tick:
-the power in `ℚ(a)`, the Krylov orbit and rational row reduction of size at most the degree of
-`a`, the factorization of the resulting minimal polynomial of degree at most that of `a`, its
-root isolation and the refinement of `a`'s root. Repeated squaring through `mulM` is the
+canonical power, product, sum and sign, and inside each power with exponent at least 2,
+product and sum through the ticked canonical arithmetic `RealAlgebraicNumber.natPowM`, `mulM`
+and `addM` (`HexRealAlgebraic`). A monomial skips coordinates with exponent 0; a power with
+exponent 1 gets the tick before it and returns the base with only its reality check, without an
+internal tick. For `d` the degree of `a`, a power `a^n` with `n ≥ 2` is converted from the
+coordinates of `x^n mod p` in `ℚ(a)`, as `powers?` converts, in one intentionally coarse step
+after a tick: the power in `ℚ(a)`, the Krylov orbit of `d + 1` vectors of dimension `d`, at most
+`d` row reductions, the `k`-th of a `k × d` rational matrix, the factorization of the resulting
+minimal polynomial of degree at most `d`, its root isolation and the refinement of `a`'s
+root. Repeated squaring through `mulM` is the
 fallback when the conversion fails. Each product
 with nonzero operands, and each sum, ticks through its eliminant's Brown run, operand refinement, root isolation and
 exactification; the eliminant's square-free core and the factorization of the enclosing

@@ -102,8 +102,10 @@ def eval (s : Array RAN) (p : Poly n) : RAN :=
       -- Group the rational part of each term before canonical arithmetic.
       p.termsList.foldl (fun acc (m, c) => acc + (c : RAN) * monoRAN s m) 0
 
-/-- Ticked twin of `monoRAN`, running `tick` before each canonical power and product, which
-tick inside through `RealAlgebraicNumber.natPowM` and `RealAlgebraicNumber.mulM`. -/
+/-- Ticked twin of `monoRAN`, skipping coordinates with exponent 0 and running `tick` before each
+canonical power and product, which tick inside through `RealAlgebraicNumber.natPowM` (for
+exponents at least 2; exponent 1 returns the base after its reality check) and
+`RealAlgebraicNumber.mulM`. -/
 def monoRANM {m : Type → Type} [Monad m] (tick : m PUnit) (s : Array RAN) (m' : Mono n) :
     m RAN :=
   (List.range n).foldlM (fun acc i => do
@@ -136,7 +138,8 @@ theorem monoRANM_id (s : Array RAN) (m' : Mono n) :
 
 /-- Ticked twin of `eval`. Over several irrational coordinates it runs `tick` before each
 top-level canonical power, product and sum, and each of these ticks inside through
-`RealAlgebraicNumber.natPowM`, `RealAlgebraicNumber.mulM` and `RealAlgebraicNumber.addM`.
+`RealAlgebraicNumber.natPowM` (for exponents at least 2), `RealAlgebraicNumber.mulM` and
+`RealAlgebraicNumber.addM`.
 At a rational sample it builds the canonical number of the rational value, and with a single
 irrational coordinate it evaluates in `ℚ(γ)` and converts once, after one `tick`. Its value is
 `eval`'s. -/
