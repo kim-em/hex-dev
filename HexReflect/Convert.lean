@@ -562,12 +562,15 @@ exponent; a literal power of a base other than `0`, `1` or `-1` above the
 exponent `2 ^ 24` squares recursively, one level per bit of the exponent. Each
 remaining native call costs time proportional to its operands, which earlier
 ticked steps built, except two whose coefficient can be exponentially larger
-than the syntax: a power of a numeral literal, which is one native power (a
-chain of squarings above the exponent `2 ^ 24`, `natPow`), and a
-squaring of a base with one term. Each such power is passed to `guard` before
-it runs. Two cases of a base with one term are exempt: modulo a positive
-characteristic its coefficients stay reduced, and with exponent `1` it computes
-nothing. With `tick` and `guard` pure,
+than the syntax: a power of a numeral literal, which for a base other than `0`,
+`1` or `-1` is one native power (a chain of squarings above the exponent
+`2 ^ 24`, `natPow`), and a squaring of a base with one term. Each such power is
+passed to `guard` before it runs (`NativeStep.power`). Two cases of a base with
+one term are exempt: modulo a positive characteristic its coefficients stay
+reduced, and with exponent `1` it computes nothing. The squaring of a base with
+one term at an exponent `k ≥ 2` is also passed to `guard` (`NativeStep.squaring`)
+in every mode, since the kernel replays it one level of recursion per bit of
+`k`. With `tick` and `guard` pure,
 `normalizeM` is `normalize` (`normalizeM_pure`), and the kernel replays
 `normalize` on the result in every proof. -/
 
@@ -614,10 +617,30 @@ of `2 ^ 30 + 1` bits ("the kernel refused a `Nat` numeral because its size
 exceeds the maximum"), so a numeral of more bits than this is refused. -/
 def kernelMaxBits : Nat := 2 ^ 30
 
+/-- The most bits of an exponent at which the session lets the kernel replay
+the squaring of a base with one term (`powSq`, one level of recursion per bit
+and one more per set bit) within a `maxRecDepth` of `depth`: `depth`, a
+conservative bound for every bit pattern. Measured on Lean 4.37 with `((1 ^ 1) ^ k) * x`
+under `checkProofs` at `depth` 128, 512 and 2048, the last exponent replayed has
+about `1.1 * depth` to `1.2 * depth` bits when every bit is set (each set bit
+adds a product by the base) and about `3.2 * depth` bits when only the leading
+bit is set (`reports/bench-results/hex-reflect-kernel-limits/`); past it the
+kernel stops with "deep recursion detected". -/
+def squaringBits (depth : Nat) : Nat := depth
+
 /-- The power and its operand sizes, for a decline. -/
 def LiteralPower.describe (s : LiteralPower) : String :=
   s!"a power of a {s.base}-bit {if s.literal then "literal" else "coefficient"} \
     to the exponent {s.exponent}"
+
+/-- A step of normalization that is passed to the guard before it runs. -/
+inductive NativeStep where
+  /-- A power whose coefficient can be exponentially larger than the syntax. -/
+  | power (p : LiteralPower)
+  /-- The squaring of a base with one term on the bits of `exponent`, which the
+  kernel replays one level of recursion per bit (`powSq`). -/
+  | squaring (exponent : Nat)
+  deriving Repr, BEq, DecidableEq, Inhabited
 
 /-- The `Poly` operations of one normalization mode: core's integer operations,
 or their forms modulo a characteristic. -/
@@ -643,7 +666,7 @@ def PolyOps.mod (c : Nat) : PolyOps where
 
 section NormalizeM
 
-variable {m : Type → Type} [Monad m] (tick : m Unit) (guard : LiteralPower → m Unit)
+variable {m : Type → Type} [Monad m] (tick : m Unit) (guard : NativeStep → m Unit)
 
 /-- `Poly.mul` (or `Poly.mulC`) of `p₁` and `p₂`, calling `tick` at every term
 of `p₁`. -/
@@ -693,23 +716,29 @@ where
 /-- `powPoly Poly.mul p k` for `k ≠ 0`, step by step. A base with one term is
 squared on the bits of `k`, after the power of its coefficient is passed to
 `guard` when `k ≥ 2`, since the last product of the squaring (a square, or the
-product by the base after it) is one bignum product whose result has that size;
+product by the base after it) is one bignum product whose result has that size,
+and then the squaring itself, which the kernel replays one level per bit of `k`;
 any other base is the loop `powM`. -/
 def powPolyM (p : Poly) (k : Nat) : m Poly :=
   if isTerm p then do
     tick
-    unless k == 1 do guard ⟨intBits (headCoeff p), k, false⟩
+    unless k == 1 do
+      guard (.power ⟨intBits (headCoeff p), k, false⟩)
+      guard (.squaring k)
     powSqM tick Poly.mul p k
   else powM tick .int p k
 
 /-- `powPoly` modulo `c` for `k ≠ 0`, step by step. Modulo a positive `c` the
-coefficients stay reduced, so a base with one term is squared without a guard;
-modulo `0` nothing is reduced, and the power of its coefficient is passed to
+coefficients stay reduced, so the power of the coefficient of a base with one
+term is not guarded; modulo `0` nothing is reduced, and it is passed to `guard`
+when `k ≥ 2`, as in `powPolyM`. In every mode the squaring is then passed to
 `guard` when `k ≥ 2`, as in `powPolyM`. -/
 def powPolyCM (c : Nat) (p : Poly) (k : Nat) : m Poly :=
   if isTerm p then do
     tick
-    unless c != 0 || k == 1 do guard ⟨intBits (headCoeff p), k, false⟩
+    unless k == 1 do
+      unless c != 0 do guard (.power ⟨intBits (headCoeff p), k, false⟩)
+      guard (.squaring k)
     powSqM tick (fun p q => p.mulC q c) p k
   else powM tick (.mod c) p k
 
@@ -727,9 +756,9 @@ def toPolyM : RingExpr → m Poly
     bif k == 0 then
       pure (.num 1)
     else match a with
-    | .num n => do tick; guard ⟨intBits n, k, true⟩; pure (.num (litPow n k))
-    | .intCast n => do tick; guard ⟨intBits n, k, true⟩; pure (.num (litPow n k))
-    | .natCast n => do tick; guard ⟨intBits n, k, true⟩; pure (.num (litPow n k))
+    | .num n => do tick; guard (.power ⟨intBits n, k, true⟩); pure (.num (litPow n k))
+    | .intCast n => do tick; guard (.power ⟨intBits n, k, true⟩); pure (.num (litPow n k))
+    | .natCast n => do tick; guard (.power ⟨intBits n, k, true⟩); pure (.num (litPow n k))
     | .var x => pure (Poly.ofMon (.mult {x, k} .unit))
     | a => do powPolyM tick guard (← toPolyM a) k
 
@@ -747,16 +776,18 @@ def toPolyCM (c : Nat) : RingExpr → m Poly
     bif k == 0 then
       pure (.num 1)
     else match a with
-    | .num n => do tick; guard ⟨intBits n, k, true⟩; pure (.num (litPow n k % c))
+    | .num n => do tick; guard (.power ⟨intBits n, k, true⟩); pure (.num (litPow n k % c))
     | .var x => pure (Poly.ofMon (.mult {x, k} .unit))
     | a => do powPolyCM tick guard c (← toPolyCM c a) k
 
 /-- `normalize`, step by step: `toPoly`, or `toPolyC c` when `char? = some c`,
 computed with the same `Poly` operations in the same order. `tick` runs at
 every term of the first factor of every product, at every step of every power
-and before every power of a numeral literal or of a base with one term; `guard` receives every power of a numeral literal, and
-every power above `1` of a base with one term except modulo a positive
-characteristic, before it runs. With both pure
+and before every power of a numeral literal or of a base with one term; `guard`
+receives every power of a numeral literal, every power above `1` of the
+coefficient of a base with one term except modulo a positive characteristic,
+and every squaring of a base with one term at an exponent above `1`, before it
+runs. With both pure
 it is `normalize` (`normalizeM_pure`). -/
 def normalizeM (char? : Option Nat) (e : RingExpr) : m Poly :=
   match char? with
@@ -929,7 +960,7 @@ theorem powPolyCM_mod (c : Nat) (p : Poly) (k : Nat) :
   unfold powPolyCM powPoly
   simp only [Nat.add_one_ne_zero, beq_iff_eq, ite_false]
   split
-  · split <;> exact powSqM_pure _ _ _ (Nat.add_one_ne_zero k)
+  · split <;> (try split) <;> exact powSqM_pure _ _ _ (Nat.add_one_ne_zero k)
   · rw [powM_mod, mulRuns_eq_powC c p _ (Nat.add_one_ne_zero k)]
 
 /-- With pure `tick` and `guard`, `toPolyM` is `toPoly`. -/

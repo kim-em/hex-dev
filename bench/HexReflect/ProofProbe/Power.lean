@@ -33,7 +33,8 @@ characteristic branches in `unitLiterals`; through `Int.pow` each is refused.
 
 The kernel evaluates `Nat.pow` of a one-word base above `1` only up to the
 exponent `2 ^ 24`, and Lean's native `Nat.pow` aborts the process from the exponent
-`2 ^ 32` at a base above `1`; `natPow` squares by `Nat.mul` above `2 ^ 24`.
+`2 ^ 32` at a base above `1`; `natPow` squares a base above `1` by `Nat.mul`
+above `2 ^ 24`.
 Under a raised coefficient-bit limit, `2 ^ (2 ^ 24 + 1)` is proved, where
 `Nat.pow` gives a proof the kernel refuses; a power above `kernelNumeralBits` is
 declined by name, where `2 ^ (2 ^ 28 + 1)` gave a refused proof and
@@ -207,5 +208,39 @@ info: declined: coefficient bits (uninterruptible-evaluation guard) exceeded: li
 -/
 #guard_msgs in
 run_meta do logInfo (← termOutcome (2 ^ 30) false)
+
+/-- Reflect `((1 ^ 1) ^ k) * x₀` with `checkProofs := chk` at the default limits,
+and report the outcome. -/
+def squaringOutcome (k : Nat) (chk : Bool) : MetaM MessageData := withAtoms 1 fun xs => do
+  let e ← mul (← pow (← pow (← intLit 1) 1) k) xs[0]!
+  match ← reflectRingBatch #[e] .grevlex { checkProofs := chk } with
+  | .success batch _ => return m!"success {(batch.entries.map (·.conversion.terms.length)).toList}"
+  | o => return o.toMessageData fun _ => m!""
+
+-- The squaring of a one-term base recurses in the kernel once per bit of the
+-- exponent, and once more per set bit: at the default `maxRecDepth` of 512 an
+-- exponent of `squaringBits 512` bits, all set, is proved, and one of a bit more is
+-- declined by name in both modes. A `maxRecDepth` of `0` is unlimited, and so is the
+-- guard.
+/-- info: success [1] -/
+#guard_msgs in
+run_meta do logInfo (← squaringOutcome (2 ^ 512 - 1) true)
+
+/--
+info: declined: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 512, requested 513 by the squaring of a polynomial with one term to an exponent of 513 bits: the kernel replays it one level of recursion per bit, and above 512 bits at maxRecDepth = 512 its replay may exceed that limit (raise maxRecDepth)
+-/
+#guard_msgs in
+run_meta do logInfo (← squaringOutcome (2 ^ 512) true)
+
+/--
+info: declined: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 512, requested 513 by the squaring of a polynomial with one term to an exponent of 513 bits: the kernel replays it one level of recursion per bit, and above 512 bits at maxRecDepth = 512 its replay may exceed that limit (raise maxRecDepth)
+-/
+#guard_msgs in
+run_meta do logInfo (← squaringOutcome (2 ^ 512) false)
+
+/-- info: success [1] -/
+#guard_msgs in
+set_option maxRecDepth 0 in
+run_meta do logInfo (← squaringOutcome (2 ^ 600) false)
 
 end Hex.Reflect.ProofProbe

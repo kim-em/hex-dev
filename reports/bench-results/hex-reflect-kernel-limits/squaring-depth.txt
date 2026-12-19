@@ -1,0 +1,10 @@
+$ lake lean SquaringDepth.lean   (the probe in this directory, copied to a `.lean` name inside the project)
+maxRecDepth 128:  2^400 proved; 2^404 ill-typed (kernel deep recursion); 2^145-1 proved; 2^153-1 ill-typed
+maxRecDepth 512:  2^1632 proved; 2^1640 ill-typed; 2^577-1 proved; 2^609-1 ill-typed
+maxRecDepth 2048: 2^6528 proved; 2^6592 ill-typed; 2^2305-1 proved; 2^2561-1 ill-typed
+(at 92b63cacc3, before `squaringBits`; from the commit that adds it, every case above
+`maxRecDepth` bits is declined by name, so rerun the sweep at 92b63cacc3.)
+On main 4bf7a9d227 at the default `maxRecDepth`, `((1 ^ 1) ^ k) * x` stopped in
+normalization with "(deterministic) timeout at «hex-reflect normalization», maximum number
+of heartbeats (200000)" for every exponent tried: `2 ^ b` and `2 ^ (b + 1) - 1` at
+b = 128, 256, 512, 768 and 1024, and `2 ^ 4096`.

@@ -618,6 +618,31 @@ def guardPower (power : LiteralPower) : m Unit := do
       step := s!"{power.describe}: its result has more than {kernelMaxBits} bits, \
         which the kernel refuses in a numeral (its LEAN_NAT_MAX_SIZE limit)" })
 
+/-- Check the squaring of a base with one term at `exponent` against the
+kernel's recursion limit: its replay recurses once per bit of the exponent and
+once more per set bit, so above `squaringBits` of the current `maxRecDepth` it
+is declined by name under the coefficient-bit guard, whatever the budget. A
+`maxRecDepth` of `0` is unlimited, and so is the guard. The limit is the one in
+effect at conversion: a proof checked later under a lower `maxRecDepth`, or a
+conversion cached under a higher one, is not checked again. -/
+def guardSquaring (exponent : Nat) : m Unit := do
+  let depth := maxRecDepth.get (← (getOptions : MetaM Options))
+  let limit := squaringBits depth
+  let bits := Nat.log2 exponent + 1
+  if depth != 0 && bits > limit then
+    let s ← getThe State
+    declineWith (.budgetExhausted {
+      dimension := .coefficientBits, limit,
+      consumed := s.budget.consumed.get .coefficientBits, requested := bits,
+      step := s!"the squaring of a polynomial with one term to an exponent of {bits} bits: \
+        the kernel replays it one level of recursion per bit, and above {limit} bits at \
+        maxRecDepth = {depth} its replay may exceed that limit (raise maxRecDepth)" })
+
+/-- The guard of normalization: `guardPower` and `guardSquaring`. -/
+def guardStep : NativeStep → m Unit
+  | .power p => guardPower p
+  | .squaring k => guardSquaring k
+
 /-- Convert a reified ring input against a sealed environment under the
 requested order. An explicit coefficient provider is validated against the
 classified ring and included in the conversion cache key; it does not alter
@@ -665,7 +690,7 @@ def convert (r : ReifiedRing) (s : Sealed) (order : MonoOrder)
   -- a numeral literal or of a base with one term with `guardPower` before it
   -- runs.
   let poly ← normalizeM (liftM (Core.checkSystem "hex-reflect normalization" : MetaM Unit))
-    guardPower key.char? r.expr
+    guardStep key.char? r.expr
   let some ts ← (polyTermsM s.n poly : MetaM _)
     | failWith (.internal "conversion failed after the variable bound check")
   let usage := (← consumed)
