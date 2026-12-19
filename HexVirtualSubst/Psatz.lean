@@ -868,17 +868,17 @@ splits is the only one. `tick` runs at every `charge`; a tactic passes
 `Core.checkSystem`, so heartbeat limits and cancellation stop the search. -/
 def produceM {M : Type → Type} [Monad M] (tick : M Unit) (n : Nat) (cs : List Formula)
     (opts : Options := {}) : M (Except Decline Refutation) := do
+  let first ← search 0 false opts.work
   -- without a non-strict linear atom, the second search would repeat the first
-  if opts.splits = 0 || !cs.any weak then
-    return ← search 0 false opts.work
-  if let .ok r ← search 0 false opts.work then
-    return .ok r
+  if first matches .ok _ || opts.splits = 0 || !cs.any weak then return first
   search opts.splits true opts.splitWork
 where
-  /-- A search with `splits` degeneracy splits within `work` units. -/
+  /-- A search with `splits` degeneracy splits within `work` units; a search that found nothing
+  and spent all of them reports the work bound. -/
   search (splits : Nat) (skipRecheck : Bool) (work : Nat) : M (Except Decline Refutation) := do
     match ← ((produceAux (.capped tick) n cs opts splits skipRecheck).run work).run with
-    | .ok (r, _) => return r.map (·.1)
+    | .ok (.ok (r, _), _) => return .ok r
+    | .ok (.error g, left) => return .error (if left = 0 then .work work else g)
     | .error () => return .error (.work work)
 
 /-- `produceM` without interruption. -/

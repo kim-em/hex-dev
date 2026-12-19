@@ -607,8 +607,8 @@ root isolation, factorization, determinant, stack member, cell and exported
 member, and through the compiled self-checks `Covering.checkRefutationWithM`
 and `Cert.checkQEM`, which replay the exported certificate once before the
 kernel does. On realistic and moderately large goals an attempt that runs
-long therefore ends at the heartbeat limit or on cancellation, and dispatch
-goes on to the next method. On pathological inputs a single call between two
+long therefore ends at the heartbeat limit, and dispatch goes on to the next
+method, or on cancellation, which ends `rcf`. On pathological inputs a single call between two
 polls, such as one root isolation or `cad`'s free-cell collection, can run far
 past the limit: on a 262145-bit literal `nra` takes 886 s and `cad` 278 s to
 reach it ([#12046](https://github.com/kim-em/hex-dev/issues/12046)). Such
@@ -630,7 +630,8 @@ they do not decline a goal for its size, they end an incomplete method's
 attempt once more work is unlikely to pay, so that the next method runs. They
 are reachable only through `Psatz.Options`, not through tactic syntax. They are
 kept because the corpus shows they pay: without them, a failing `psatz` search
-runs to the heartbeat limit and proves nothing more.
+that does not exhaust its ladder runs to the heartbeat limit, and on the
+measured slow goals that proves nothing more.
 
 On the 53 real-tactic sweep instances at the default `maxHeartbeats`
 (paired AB/BA trials, one pinned CPU each, 900 s), removing the budgets
