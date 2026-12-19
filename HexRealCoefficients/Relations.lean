@@ -46,10 +46,34 @@ abbrev Monomial := List (Nat × Nat)
 /-- A sparse polynomial with rational coefficients over indexed atoms. -/
 abbrev Poly := Std.HashMap Monomial Rat
 
-/-- Bounds on the collected polynomial; exceeding one declines the rewrite. -/
-private def maxTerms : Nat := 512
-private def maxExponent : Nat := 64
-private def maxBits : Nat := 4096
+/-- The most terms of a collected polynomial, and the most term pairs of a product of
+two collected operands, before it is expanded; exceeding it declines the rewrite. -/
+def maxTerms : Nat := 512
+/-- The largest exponent of a collected natural power or monomial degree; exceeding it
+declines the rewrite. -/
+def maxExponent : Nat := 64
+/-- The largest size of a collected rational coefficient, `Nat.log2` of its numerator's
+absolute value plus that of its denominator (`bits`); exceeding it declines the rewrite. -/
+def maxBits : Nat := 4096
+
+/-- A collection bound that declined a rewrite, with the requested size. -/
+inductive Limit where
+  | terms (requested : Nat)
+  | exponent (requested : Nat)
+  | bits (requested : Nat)
+
+/-- The bound's name, value and the requested size, for the reported failure. -/
+def Limit.describe : Limit → String
+  | .terms n => s!"collected terms (Relations.maxTerms) exceeded: limit {maxTerms}, requested {n}"
+  | .exponent n =>
+    s!"collected exponent (Relations.maxExponent) exceeded: limit {maxExponent}, requested {n}"
+  | .bits n => s!"coefficient bits (Relations.maxBits) exceeded: limit {maxBits}, requested {n}"
+
+/-- The first bound that declined a rewrite. -/
+private abbrev Hit := IO.Ref (Option Limit)
+
+private def Hit.note (hit : Hit) (l : Limit) : MetaM Unit :=
+  hit.modify fun h => h.orElse fun _ => some l
 
 private def Monomial.mul : Monomial → Monomial → Monomial
   | [], m => m
@@ -86,9 +110,21 @@ private def Monomial.degree (m : Monomial) : Nat := m.foldl (fun d (_, k) => d +
 
 private def bits (q : Rat) : Nat := q.num.natAbs.log2 + q.den.log2
 
-/-- Whether `p` is within the term, degree and coefficient-size bounds. -/
-private def Poly.small (p : Poly) : Bool :=
-  p.size ≤ maxTerms && p.all fun m q => m.degree ≤ maxExponent && bits q ≤ maxBits
+/-- The first term, degree or coefficient-size bound that `p` exceeds. -/
+private def Poly.excess (p : Poly) : Option Limit :=
+  if p.size > maxTerms then some (.terms p.size)
+  else p.fold (init := none) fun found m q =>
+    found.orElse fun _ =>
+      if m.degree > maxExponent then some (.exponent m.degree)
+      else if bits q > maxBits then some (.bits (bits q))
+      else none
+
+/-- Whether `p` is within the term, degree and coefficient-size bounds; otherwise the
+exceeded bound is noted in `hit`. -/
+private def Poly.small (hit : Hit) (p : Poly) : MetaM Bool := do
+  match p.excess with
+  | none => return true
+  | some l => hit.note l; return false
 
 /-- The atoms of a comparison side: the variable, opaque atoms (registered
 subjects and other non-algebraic closed terms), and closed algebraic leaves. -/
@@ -98,7 +134,7 @@ private structure Atoms where
   /-- Collected subterms by pointer, so collection follows the DAG size. -/
   collected : Std.HashMap Lean.Meta.Sym.ExprPtr Poly := {}
 
-private abbrev CollectM := StateT Atoms (OptionT MetaM)
+private abbrev CollectM := ReaderT Hit (StateT Atoms (OptionT MetaM))
 
 private def atomIndex (e : Expr) (algebraic : Bool) : CollectM Nat := do
   let atoms ← get
@@ -107,6 +143,15 @@ private def atomIndex (e : Expr) (algebraic : Bool) : CollectM Nat := do
   return atoms.exprs.size
 
 private def fail {α : Type} : CollectM α := failure
+
+/-- Decline at a collection bound, noting it. -/
+private def exceed {α : Type} (l : Limit) : CollectM α := do
+  (← read).note l
+  failure
+
+/-- Decline unless `p` is within the collection bounds. -/
+private def ensureSmall (p : Poly) : CollectM Unit := do
+  unless ← Poly.small (← read) p do failure
 
 /-- The rational value of rational syntax for the shared polynomial reifier.
 A value whose bits exceed the guard of rational recognition is an error, not a
@@ -186,32 +231,33 @@ private partial def collectStep (entries : Array (Name × Expr)) (x : Option Exp
   if let some q ← rationalValue? e then
     -- A fold of `-(1 / 7)` would erase a registered divisor below it; collect it instead.
     unless ← registeredDivisor entries e do
-      if bits q > maxBits then fail
+      if bits q > maxBits then exceed (.bits (bits q))
       return Poly.const q
   let (op, args) := e.getAppFnArgs
   if [``HAdd.hAdd, ``HSub.hSub, ``HMul.hMul].contains op && args.size == 6 then
     let a ← collect entries x args[4]!
     let b ← collect entries x args[5]!
-    if op == ``HMul.hMul && a.size * b.size > maxTerms then fail
+    if op == ``HMul.hMul && a.size * b.size > maxTerms then exceed (.terms (a.size * b.size))
     let p := if op == ``HAdd.hAdd then a.add b
       else if op == ``HSub.hSub then a.add (b.scale (-1)) else a.mul b
-    unless p.small do fail
+    ensureSmall p
     return p
   if op == ``Neg.neg && args.size == 3 then
     return (← collect entries x args[2]!).scale (-1)
   if op == ``HDiv.hDiv && args.size == 6 then
     if ← registeredDivisor entries args[5]! then fail
     let some q ← rationalValue? args[5]! | fail
-    if q == 0 || bits q > maxBits then fail
+    if q == 0 then fail
+    if bits q > maxBits then exceed (.bits (bits q))
     let p := (← collect entries x args[4]!).scale q⁻¹
-    unless p.small do fail
+    ensureSmall p
     return p
   -- A real exponent is a closed leaf, classified below.
   let natPower ← if op == ``HPow.hPow && args.size == 6 then isNatExponent args[5]!
     else pure false
   if natPower then
     let some n ← natExponent? (← instantiateMVars args[5]!) | fail
-    if n > maxExponent then fail
+    if n > maxExponent then exceed (.exponent n)
     unless ← isReal args[4]! do fail
     let a : Q(ℝ) := args[4]!
     let k : Q(ℕ) := args[5]!
@@ -220,9 +266,9 @@ private partial def collectStep (entries : Array (Name × Expr)) (x : Option Exp
     let mut p := Poly.const 1
     for _ in [:n] do
       Core.checkSystem "rcf coefficient collection"
-      if p.size * base.size > maxTerms then fail
+      if p.size * base.size > maxTerms then exceed (.terms (p.size * base.size))
       p := p.mul base
-      unless p.small do fail
+      ensureSmall p
     return p
   if x == some e then return Poly.atom (← atomIndex e false)
   if e.hasLooseBVars || e.hasFVar || e.hasMVar then fail
@@ -384,7 +430,9 @@ providers is never reported, unless `formal`, when a ring identity in the atoms 
 No proof is built. -/
 def zero? (entries : Array (Name × Expr)) (coordinates : Array Expr)
     (values : Array (List (List Nat × Rat))) (formal : Bool := false) : MetaM Bool := do
-  let some (coordinates, atoms) ← (coordinates.mapM (collect entries none) |>.run {}).run
+  let hit ← IO.mkRef none
+  let some (coordinates, atoms) ← (coordinates.mapM (collect entries none) |>.run hit
+      |>.run {}).run
     | return false
   let mut algebraic := false
   for value in values do
@@ -396,9 +444,9 @@ def zero? (entries : Array (Name × Expr)) (coordinates : Array Expr)
         for _ in [:e] do
           if term.size * x.size > maxTerms then return false
           term := term.mul x
-          unless term.small do return false
+          unless ← term.small hit do return false
       p := p.add term
-      unless p.small do return false
+      unless ← p.small hit do return false
     let mut groups : Std.HashMap Monomial Poly := {}
     for (m, q) in p.toList do
       let (leaf, rest) := m.partition fun (i, _) => atoms.algebraic[i]!
@@ -416,9 +464,9 @@ def zero? (entries : Array (Name × Expr)) (coordinates : Array Expr)
 `mᵢ` ranges over monomials in the variable and opaque atoms and `cᵢ` is a closed
 algebraic coefficient, with the rational coefficients reduced (`coefficients`).
 Returns `d = normal`, or `none` unless some coefficient was reduced. -/
-private def normalize (entries : Array (Name × Expr)) (x : Option Expr) (memo : Memo)
-    (d : Expr) : MetaM (Option (Expr × Expr)) := do
-  let some (p, atoms) ← (collect entries x d |>.run {}).run | return none
+private def normalize (hit : Hit) (entries : Array (Name × Expr)) (x : Option Expr)
+    (memo : Memo) (d : Expr) : MetaM (Option (Expr × Expr)) := do
+  let some (p, atoms) ← (collect entries x d |>.run hit |>.run {}).run | return none
   let some (collected, final, reduction) ← coefficients memo p atoms | return none
   -- `d = Σ cᵢ · mᵢ` is a ring identity in the atoms.
   let some expansion ← ringEq d collected | return none
@@ -433,10 +481,10 @@ between coefficients of different monomials, such as `(√2)² = 2` between the
 coefficient `-2√2` of `π x` and the coefficient `2` of `π²` in
 `x² - 2√2 π x + 2π²`. Returns `d = A (x + β)² + R`, or `none` unless some
 coefficient of `R` was reduced. -/
-private def square (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
+private def square (hit : Hit) (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
     (d : Expr) (require : Bool := true) (preferred : Option Expr := none) :
     MetaM (Option (Expr × Expr)) := do
-  let some (p, atoms) ← (collect entries (some x) d |>.run {}).run | return none
+  let some (p, atoms) ← (collect entries (some x) d |>.run hit |>.run {}).run | return none
   let some ix := atoms.exprs.findIdx? (· == x) | return none
   let mut leading : Rat := 0
   let mut linear : Poly := {}
@@ -450,9 +498,12 @@ private def square (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
     else return none
   if leading == 0 then return none
   let shift := linear.scale (2 * leading)⁻¹
-  unless shift.small && shift.size * shift.size ≤ maxTerms do return none
+  unless ← shift.small hit do return none
+  if shift.size * shift.size > maxTerms then
+    hit.note (.terms (shift.size * shift.size))
+    return none
   let residue := constant.add ((shift.mul shift).scale (-leading))
-  unless residue.small do return none
+  unless ← residue.small hit do return none
   let some (collected, final, reduction) ← coefficients memo residue atoms require
     | return none
   let coefficient ← literal leading
@@ -494,9 +545,9 @@ its rational coefficients reduced; `r` is then completed as a quadratic
 (`square`) or kept when constant, and a linear remainder declines. Some
 coefficient must reduce in one of the two remainders. In
 `(x² - 2√2 π x + 2π²)(x² + 1)` this gives `(x² - √2 π x)² + (x - √2 π)²`. -/
-private def quartic (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
+private def quartic (hit : Hit) (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
     (d : Expr) : MetaM (Option (Expr × Expr)) := do
-  let some (p, atoms) ← (collect entries (some x) d |>.run {}).run | return none
+  let some (p, atoms) ← (collect entries (some x) d |>.run hit |>.run {}).run | return none
   let some ix := atoms.exprs.findIdx? (· == x) | return none
   let mut leading : Rat := 0
   let mut cubic : Poly := {}
@@ -508,11 +559,14 @@ private def quartic (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
     else if k > 2 then return none
   if leading == 0 then return none
   let shift := cubic.scale (2 * leading)⁻¹
-  unless shift.small && (shift.size + 1) * (shift.size + 1) ≤ maxTerms do return none
+  unless ← shift.small hit do return none
+  if (shift.size + 1) * (shift.size + 1) > maxTerms then
+    hit.note (.terms ((shift.size + 1) * (shift.size + 1)))
+    return none
   -- `q = x² + a x` over the atoms.
   let inner : Poly := Poly.add (({} : Poly).insert [(ix, 2)] 1) (shift.mul (Poly.atom ix))
   let remainder := p.add ((inner.mul inner).scale (-leading))
-  unless remainder.small do return none
+  unless ← remainder.small hit do return none
   -- The remainder has degree at most two in `x` by construction.
   unless remainder.toList.all fun (m, _) => ((m.find? (·.1 == ix)).map (·.2) |>.getD 0) ≤ 2 do
     return none
@@ -525,7 +579,7 @@ private def quartic (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
     if error.isInterrupt || error.isRuntime then throw error
     return none
   -- Complete the reduced remainder, or keep it when it is constant in `x`.
-  let (rest, restEq) ← match ← square entries x memo reduced
+  let (rest, restEq) ← match ← square hit entries x memo reduced
       (require := !changed) (preferred := some shiftExpr) with
     | some r => pure r
     | none =>
@@ -589,6 +643,21 @@ private def body (rewrite : Expr → MetaM (Option (Expr × Expr)))
   if holes.isEmpty then return none
   congruence key marked b holes
 
+/-- Rewrite one difference `d`: its normal form, or with `complete` its completed
+square or quartic. A bound that declined an attempt is noted in `hit` only when no
+attempt rewrote `d`. -/
+private def comparison (hit : Hit) (entries : Array (Name × Expr)) (x : Expr) (memo : Memo)
+    (complete : Bool) (d : Expr) : MetaM (Option (Expr × Expr)) := do
+  unless ← fitsTree d do return none
+  let attempt : Hit ← IO.mkRef none
+  let result ← if !complete then normalize attempt entries (some x) memo d
+    else match ← square attempt entries x memo d with
+      | some r => pure (some r)
+      | none => quartic attempt entries x memo d
+  if result.isNone then
+    if let some l ← attempt.get then hit.note l
+  return result
+
 /-- The reduced target and the map from its proofs back to proofs of `target`,
 or `none` when no comparison has an algebraic coefficient with a rational value.
 With `complete`, each comparison that `square` accepts (quadratic in the
@@ -596,8 +665,8 @@ variable with a nonzero rational leading coefficient, within the collection
 bounds, and with a reduced residue coefficient) is rewritten to its completed
 square instead. The rewrite can remove a divisor, so the caller
 declines targets with original divisors other than rational literals. -/
-def reduce? (entries : Array (Name × Expr)) (target : Expr) (complete : Bool := false) :
-    MetaM (Option (Expr × (Expr → MetaM Expr))) := do
+private def reduceWith (hit : Hit) (entries : Array (Name × Expr)) (target : Expr)
+    (complete : Bool) : MetaM (Option (Expr × (Expr → MetaM Expr))) := do
   let memo ← IO.mkRef {}
   let back (equality : Expr) (proof : Expr) : MetaM Expr :=
     mkAppM ``Eq.mpr #[equality, proof]
@@ -605,11 +674,7 @@ def reduce? (entries : Array (Name × Expr)) (target : Expr) (complete : Bool :=
   | .forallE n t b bi =>
     unless (← whnfR t).isConstOf ``Real do return none
     withLocalDecl n bi t fun x => do
-      let rewrite := fun d => do
-        unless ← fitsTree d do return none
-        unless complete do return ← normalize entries (some x) memo d
-        if let some r ← square entries x memo d then return some r
-        quartic entries x memo d
+      let rewrite := comparison hit entries x memo complete
       let some (reduced, equality) ← body rewrite (b.instantiate1 x) | return none
       let pointwise ← mkLambdaFVars #[x] equality
       let functions ← mkAppM ``funext #[pointwise]
@@ -622,16 +687,27 @@ def reduce? (entries : Array (Name × Expr)) (target : Expr) (complete : Bool :=
     unless (← whnfR t).isConstOf ``Real do return none
     let .lam n _ b bi := p | return none
     withLocalDecl n bi t fun x => do
-      let rewrite := fun d => do
-        unless ← fitsTree d do return none
-        unless complete do return ← normalize entries (some x) memo d
-        if let some r ← square entries x memo d then return some r
-        quartic entries x memo d
+      let rewrite := comparison hit entries x memo complete
       let some (reduced, equality) ← body rewrite (b.instantiate1 x) | return none
       let pointwise ← mkLambdaFVars #[x] equality
       let functions ← mkAppM ``funext #[pointwise]
       let reducedFn ← mkLambdaFVars #[x] reduced
       let quantified ← mkCongrArg (mkConst ``Exists [Level.one] |>.app t) functions
       return some (mkApp2 (mkConst ``Exists [Level.one]) t reducedFn, back quantified)
+
+/-- `reduceWith` without a record of the declining bound: the reduced target and the
+map from its proofs back to proofs of `target`, or `none`. -/
+def reduce? (entries : Array (Name × Expr)) (target : Expr) (complete : Bool := false) :
+    MetaM (Option (Expr × (Expr → MetaM Expr))) := do
+  reduceWith (← IO.mkRef none) entries target complete
+
+/-- `reduce?` with the first collection bound (`maxTerms`, `maxExponent`, `maxBits`)
+that declined a comparison, so a caller reporting the original failure can name it. A
+comparison declined by a bound is kept unchanged, as in `reduce?`. -/
+def reduceLimit? (entries : Array (Name × Expr)) (target : Expr) (complete : Bool := false) :
+    MetaM (Option (Expr × (Expr → MetaM Expr)) × Option Limit) := do
+  let hit ← IO.mkRef none
+  let result ← reduceWith hit entries target complete
+  return (result, ← hit.get)
 
 end Hex.RCF.RealCoefficients.Relations
