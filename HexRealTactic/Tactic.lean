@@ -101,6 +101,8 @@ structure Shape where
   block : Array Bool := #[]
   /-- A real quantifier occurs outside the leading block. -/
   nested : Bool := false
+  /-- The leading block has a negated `∃`, which `nra` reads as the `∀` of the negated body. -/
+  negated : Bool := false
   /-- Real quantifiers in the goal. -/
   binders : Nat := 0
   /-- Real variables of the local context that occur in the goal. -/
@@ -285,7 +287,17 @@ partial def scanBlock (e : Expr) : StateT Shape ScanM Unit := do
           modify fun s =>
             { s with block := s.block.push false, binders := min maxBinders (s.binders + 1) }
           scanBlock body
-      | none => scanRest e
+      | none =>
+          match Purify.head? e with
+          | some (``Not, #[a]) =>
+              match ← realExists? a.consumeMData with
+              | some body =>
+                  modify fun s =>
+                    { s with block := s.block.push true, negated := true,
+                             binders := min maxBinders (s.binders + 1) }
+                  scanBlock (mkNot body)
+              | none => scanRest e
+          | _ => scanRest e
 
 /-- The local that the hypothesis type `ty` equates with a closed real value, if `ty` is `y = c`
 or `c = y`: a coefficient alias the univariate method may read `y` through. The metadata around
@@ -356,7 +368,7 @@ def notApplicable (s : Shape) (closed : Bool := false) : Method → Option Messa
       if closed && s.binders == 0 && (s.params == 0 || s.aliased) then none
       else if s.binders != 1 then
         some m!"it needs exactly one quantified real variable, and the goal has {s.binders}"
-      else if s.nested then some m!"the quantifier is not at the head of the goal"
+      else if s.nested || s.negated then some m!"the quantifier is not at the head of the goal"
       else if s.params != 0 && !s.aliased then
         some m!"the goal mentions {s.params} real variable(s) of the local context"
       else none
@@ -371,7 +383,7 @@ def notApplicable (s : Shape) (closed : Bool := false) : Method → Option Messa
   | .psatz =>
       if let some e := s.atom then
         some m!"the goal is not polynomial: it contains {shownAtom e}"
-      else if s.nested || s.block.any (!·) then
+      else if s.nested || s.negated || s.block.any (!·) then
         some m!"it needs one block of `∀` quantifiers"
       else none
   | .virtualSubst | .cad =>
@@ -776,7 +788,8 @@ def dispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) : Tacti
   -- `maxHeartbeats 0`, a bound here could end dispatch before the final attempt.
   let s ← withMainContext do shape (← getMainTarget)
   let atom := match s.atom with | some e => m!"{e}" | none => m!"none"
-  trace[rcf.dispatch] "shape: block {s.block}, nested {s.nested}, {s.binders} binder(s), \
+  trace[rcf.dispatch] "shape: block {s.block}, nested {s.nested}, negated {s.negated}, \
+    {s.binders} binder(s), \
     {s.params} parameter(s), non-polynomial term {atom}"
   let decisive := hints.isNone && !(← constrained)
   let times := rcf.times.get (← getOptions)
@@ -1021,6 +1034,30 @@ def splitDispatch (cfg : Config) (stx : Syntax) (hints : Option (Array Expr)) :
   setGoals rest
   return true
 
+/-- Number types other than `ℝ` whose quantifiers `rcf` declines. -/
+def numberTypes : List Name := [``Nat, ``Int, ``Rat]
+
+/-- The number type among `numberTypes` of the first quantifier of `p` over one, `∀` or `∃`, if
+the constant `Real` occurs nowhere in `p`: then no method can have read arithmetic in `p`. The
+scans are syntactic: an alias of `ℝ` or a type reached only through a local is not seen. -/
+def numberQuantifier? (p : Expr) : Option Name := do
+  guard (p.find? (·.isConstOf ``Real)).isNone
+  let number (ty : Expr) : Option Name :=
+    match ty with
+    | .const n _ => if numberTypes.contains n then some n else none
+    | _ => none
+  let binder (e : Expr) : Option Name :=
+    match e with
+    | .forallE _ d _ _ => number d
+    | .app (.app (.const ``Exists _) ty) _ => number ty
+    | _ => none
+  binder (← p.find? (binder · |>.isSome))
+
+/-- The failure of a goal that quantifies over the number type `n`, in place of the methods'
+report. -/
+def onlyRealMessage (n : Name) : MessageData :=
+  m!"rcf: only quantifiers over ℝ are supported (found {mkConst n})"
+
 /-- Prove a real-arithmetic goal with the cheapest decision procedure that applies: the
 univariate `rcf`, `psatz`, `virtual_subst`, `nra` or `cad`, falling through to the next when one
 fails. `(method := .cad)` runs one method only; `(methods := [.nra, .cad])` restricts the methods
@@ -1038,8 +1075,18 @@ syntax (name := rcf) (priority := high) "rcf" optConfig (" [" term,* "]")? : tac
   let cfg ← elabConfig stx[1]
   let hints ← if stx[2].isNone then pure none else
     some <$> stx[2][1].getSepArgs.mapM fun t => elabTerm t none
-  if cfg.method == .auto then
-    if ← splitDispatch cfg stx hints then return
-  dispatch cfg stx hints
+  let target ← (← getMainGoal).getType
+  -- A goal over `ℕ`, `ℤ` or `ℚ` that no method proved fails with one line naming the type,
+  -- rather than the methods' reports. Runtime exceptions, such as heartbeat exhaustion, and
+  -- interrupts propagate unchanged.
+  try
+    if cfg.method == .auto then
+      if ← splitDispatch cfg stx hints then return
+    dispatch cfg stx hints
+  catch e =>
+    if e.isInterrupt || e.isRuntime then throw e
+    if let some n := numberQuantifier? (← instantiateMVars target) then
+      throwError onlyRealMessage n
+    throw e
 
 end Hex.RealTactic

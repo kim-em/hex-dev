@@ -366,21 +366,40 @@ def localReals : MetaM (Array Expr) := do
       if ← isDefEq d.type q(ℝ) then xs := xs.push d.toExpr
   return xs
 
+/-- Rewrite a goal `¬∃ x : ℝ, P x` to `∀ x, ¬P x` with `not_exists`, and introduce the new
+binders, as long as the goal is such a negation. Returns the introduced locals and the goal. -/
+partial def introNotExists (goal : MVarId) (acc : Array FVarId := #[]) :
+    MetaM (Array FVarId × MVarId) := goal.withContext do
+  let some e := (← whnfR (← instantiateMVars (← goal.getType))).not? | return (acc, goal)
+  let some (ty, p) := (← whnfR e).app2? ``Exists | return (acc, goal)
+  unless ← isDefEq ty q(ℝ) do return (acc, goal)
+  let name := match p with | .lam x _ _ _ => x | _ => `x
+  let pushed ← withLocalDeclD name ty fun x ↦ do mkForallFVars #[x] (mkNot (p.beta #[x]))
+  let next ← mkFreshExprSyntheticOpaqueMVar pushed (← goal.getTag)
+  goal.assign (← mkAppM ``Iff.mpr #[← mkAppOptM ``not_exists #[ty, p], next])
+  let (fvars, next) ← next.mvarId!.intros
+  introNotExists next (acc ++ fvars)
+
 /-- Prove a universal goal, after introducing its binders, by refuting the negated body. The
-real variables of the local context are the parameters. The antecedents are the introduced
+real variables of the local context are the parameters. A negated real existential is read as
+the universal of the negated body (`not_exists`). The antecedents are the introduced
 hypotheses and the hypotheses of the local context that reify on their own over the
 parameters. The search runs within `budget`. A counterexample refutes the goal only when no
 hypothesis of the local context was dropped; otherwise the goal is reported undecided, naming
 each dropped hypothesis. -/
 def proveForall (goal : MVarId) (budget : Budget := {}) : MetaM Unit := do
   let (fvars, goal) ← goal.intros
+  let (pushed, goal) ← introNotExists goal
+  let fvars := fvars ++ pushed
   goal.withContext do
     for x in fvars do
       let ty ← inferType (.fvar x)
       -- `isProp` first: unifying a hypothesis such as `a ^ 2025 < 1` with `ℝ` unfolds it.
       if ← isProp ty then continue
       unless ← isDefEq ty q(ℝ) do
-        throwError "nra: binder {Expr.fvar x} is neither real nor a hypothesis"
+        if (← x.getDecl).isLet then
+          throwError "nra: the local definition {Expr.fvar x} is neither real nor a hypothesis"
+        throwError "nra: only quantifiers over ℝ are supported (found {ty} for {Expr.fvar x})"
     let params ← localReals
     let (used, dropped) ← Reify.contextHyps params (skip := fvars)
     let mut hyps := used
@@ -428,7 +447,7 @@ model of the body found within `budget`. No hypothesis is used, so the absence o
 refutes the goal only when the local context has no hypothesis. -/
 def proveModel (goal : MVarId) (body : Expr) (xs : Array Expr) (budget : Budget := {}) :
     MetaM Unit := do
-  if xs.isEmpty then throwError "nra: the goal is neither universal nor existential over ℝ"
+  if xs.isEmpty then throwError "nra: the goal has no existential quantifier over ℝ"
   let { qf, proof := h, value := φ, .. } ← reifyQF body xs #[]
   let n := xs.size
   match ← (solveEIO (← Reify.tickEIO "nra") φ budget : EIO Exception _) with
@@ -462,7 +481,7 @@ partial def proveExists (goal : MVarId) (t : Expr) (xs : Array Expr := #[])
       -- `Exists (LT.lt 0)`, whose body is the application to the new local.
       let name := match p with | .lam x _ _ _ => x | _ => `x
       withLocalDeclD name ty fun v ↦ proveExists goal (p.beta #[v]) (xs.push v) budget
-    else proveModel goal t xs budget
+    else throwError "nra: only quantifiers over ℝ are supported (found {ty})"
   | none => proveModel goal t xs budget
 
 /-- Close `goal`, a quantifier-free polynomial goal over `ℝ` under universal or existential real
