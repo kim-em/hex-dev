@@ -99,6 +99,8 @@ private def emitCase (case : Corpus.Case) : IO Unit := do
           obj [("scale", toJson w.scale), ("remainder", toJson w.remainder.toArray.toList),
             ("sign", toJson w.sign)]))])
     else none
+  -- `library`, `profile` and `seed` are provenance metadata, recorded so that a failure is
+  -- replayable (SPEC/testing.md); no oracle reads them.
   IO.println (obj [("schema", toJson "hex-coverings"), ("version", toJson (1 : Nat)),
     ("library", toJson "HexCoverings"), ("profile", toJson "ci"),
     ("seed", toJson (20261211 : Nat)), ("case", toJson case.name), ("kind", toJson "search"),
@@ -173,6 +175,7 @@ private def emitRefutation (case : Corpus.Case) : IO Unit := do
       (toJson (opName op), toJson (Covering.checkRefutationWith op case.arity φ.kernelBody cert),
         cover cert)
     | .error _ => (Json.null, Json.null, Json.null)
+  -- `library`, `profile` and `seed` are provenance metadata, as in `emitCase`.
   IO.println (obj [("schema", toJson "hex-coverings"), ("version", toJson (1 : Nat)),
     ("library", toJson "HexCoverings"), ("profile", toJson "ci"),
     ("seed", toJson (20261211 : Nat)), ("case", toJson case.name), ("kind", toJson "refutation"),
