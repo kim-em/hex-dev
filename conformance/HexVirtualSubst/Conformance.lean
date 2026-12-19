@@ -991,6 +991,30 @@ private def longChain : List Formula :=
   Simplify.join true ((List.range 20).reverse.map fun i => .atom (mono i) .gt)
 example : Simplify.combine true longChain =
     Simplify.join true ((List.range 20).reverse.map fun i => .atom (mono i) .gt) := by decide
+-- Hash-equal keys of deep formulas are compared at bounded native stack (`Formula.eqv`). `Iₖ`
+-- is the left-associated chain of `k` biconditionals with the atoms `x > i` (`i < k`), seeded
+-- with `x > 0`. Compiled, simplifying
+-- `Iₖ ∧ Iₖ` with the two copies built separately overflowed an 8 MB native stack at
+-- `k = 3·10⁵` (not at `k = 10⁵`) and the default executable stack at `k = 3·10⁷` (not at
+-- `2·10⁷`) while keys were compared by the derived `BEq`. The elaborator runs this guard on
+-- a larger stack, so here it checks the results at `k = 3·10⁵`.
+private def deepIff (k : Nat) (b : Int) : Formula :=
+  (List.range k).foldl (fun φ (i : Nat) => .iff φ (.atom [([1], 1), ([0], -(Int.ofNat i))] .gt))
+    (.atom [([1], 1), ([0], b)] .gt)
+#guard Formula.eqv (deepIff 300000 0) (deepIff 300000 0) &&
+  !Formula.eqv (deepIff 300000 0) (deepIff 300000 1)
+#guard Formula.nodeCount (Formula.simplify (.and (deepIff 300000 0) (deepIff 300000 0))) ==
+  599997
+-- The same for repeated deep children of a chain, on both sides of the 32-child cutoff of
+-- `combine`.
+private def deepAlt (k : Nat) : Formula :=
+  (List.range k).foldl (fun φ (i : Nat) =>
+    let a : Formula := .atom [([1], 1), ([0], -(Int.ofNat i))] .gt
+    if i % 2 = 0 then .or φ a else .and φ a) (.atom [([1], 1)] .gt)
+#guard Formula.nodeCount (Simplify.combine true [deepAlt 300000, deepAlt 300000]) == 600001
+#guard Formula.nodeCount (Simplify.combine true
+    ((List.range 33).map (fun i => .atom [([1], 1), ([0], -(Int.ofNat i) - 1000000)] .gt) ++
+      [deepAlt 300000, deepAlt 300000])) == 600067
 private def sₐ : SignSet := ⟨true, false, false⟩
 #guard Simplify.byPosition [(2, p₀, sₐ), (1, p₁, sₐ), (2, p₂, sₐ), (0, p₀, sₐ)] ==
   [(0, p₀, sₐ), (1, p₁, sₐ), (2, p₀, sₐ), (2, p₂, sₐ)]
