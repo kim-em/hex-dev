@@ -8,6 +8,7 @@ module
 
 public import HexCoverings.Basic
 public import HexRealAlgebraic.Roots
+public import HexRealAlgebraic.Ticked
 public import HexCoverings.Projection
 public import HexNumberField.Convert
 public import HexRealAlgebraic.FieldSign
@@ -101,6 +102,35 @@ def eval (s : Array RAN) (p : Poly n) : RAN :=
       -- Group the rational part of each term before canonical arithmetic.
       p.termsList.foldl (fun acc (m, c) => acc + (c : RAN) * monoRAN s m) 0
 
+/-- Ticked twin of `monoRAN`, running `tick` before each canonical power and product. -/
+def monoRANM {m : Type → Type} [Monad m] (tick : m PUnit) (s : Array RAN) (m' : Mono n) :
+    m RAN :=
+  (List.range n).foldlM (fun acc i => do
+    let e := m'.toArray.getD i 0
+    if e = 0 then return acc
+    tick
+    let v := (s.getD i 0) ^ e
+    tick
+    return acc * v) 1
+
+/-- Ticked twin of `eval`. Over several irrational coordinates it runs `tick` before each
+top-level canonical power, product and sum; a power is one canonical operation.
+At a rational sample it builds the canonical number of the rational value, and with a single
+irrational coordinate it evaluates in `ℚ(γ)` and converts once, after one `tick`. Its value is
+`eval`'s. -/
+def evalM {m : Type → Type} [Monad m] (tick : m PUnit) (s : Array RAN) (p : Poly n) : m RAN :=
+  match toRats? s with
+  | some q => pure (RealAlgebraicNumber.ofRat (evalRat q p))
+  | none =>
+    match irrational s with
+    | [i] => do tick; return ofField s[i]! (fieldValue s i p)
+    | _ => p.termsList.foldlM (fun acc (m', c) => do
+        let v ← monoRANM tick s m'
+        tick
+        let t := (c : RAN) * v
+        tick
+        return acc + t) 0
+
 /-- The sign of a rational, valued in minus one, zero and one. -/
 def ratSign (q : Rat) : Int := if 0 < q then 1 else if q < 0 then -1 else 0
 
@@ -116,12 +146,29 @@ def sign (s : Array RAN) (p : Poly n) : Int :=
     | [i] => s[i]!.signField (fieldValue s i p)
     | _ => (eval s p).sign
 
+/-- Ticked twin of `sign`, through `evalM` over several irrational coordinates. -/
+def signM {m : Type → Type} [Monad m] (tick : m PUnit) (s : Array RAN) (p : Poly n) : m Int :=
+  match toRats? s with
+  | some q => pure (ratSign (evalRat q p))
+  | none =>
+    match irrational s with
+    | [i] => do tick; return s[i]!.signField (fieldValue s i p)
+    | _ => do
+      let v ← evalM tick s p
+      tick
+      return v.sign
+
 end Sample
 
 /-- The specialization of a polynomial at a prefix, as coefficients in the
 next coordinate `x_k` (`k = s.size`), lowest degree first. -/
 def specialize (s : Array RAN) (p : Poly n) : Array RAN :=
   (Poly.coeffsIn s.size p).map (Sample.eval s)
+
+/-- Ticked twin of `specialize`, evaluating each coefficient with `Sample.evalM`. -/
+def specializeM {m : Type → Type} [Monad m] (tick : m PUnit) (s : Array RAN) (p : Poly n) :
+    m (Array RAN) :=
+  (Poly.coeffsIn s.size p).mapM (Sample.evalM tick s)
 
 /-- Whether every specialized coefficient is zero. -/
 def nullified (s : Array RAN) (p : Poly n) : Bool :=
@@ -143,16 +190,19 @@ def realRootsZ (p : ZPoly) : Array RAN :=
     else acc ++ ZPoly.realAlgebraicRoots f) #[]
   (roots.toList.mergeSort fun a b => decide (a ≤ b)).toArray
 
-/-- Ticked twin of `realRootsZ`, factoring through `ZPoly.factorizeM` and running
-`tick` before each factor's root count. Its roots are untrusted. -/
+/-- Ticked twin of `realRootsZ`, factoring through `ZPoly.factorizeM` and running `tick`
+before each factor's root count, isolating through `ZPoly.realAlgebraicRootsM` and ticking
+before the sort. Its roots are untrusted. -/
 def realRootsZM {m : Type → Type} [Monad m] (tick : m PUnit) (p : ZPoly) :
     m (Array RAN) := do
   if p.natDegree = 0 then return #[]
   let factorization ← ZPoly.factorizeM tick p
   let roots ← factorization.factors.foldlM (fun acc (f, _) => do
     tick
-    pure <| if f.natDegree = 0 || ZPoly.rootCount f = 0 then acc
-      else acc ++ ZPoly.realAlgebraicRoots f) #[]
+    if f.natDegree = 0 || ZPoly.rootCount f = 0 then return acc
+    tick
+    return acc ++ (← ZPoly.realAlgebraicRootsM tick f).1) #[]
+  tick
   pure (roots.toList.mergeSort fun a b => decide (a ≤ b)).toArray
 
 /-- Distinct real roots, increasing, of a specialized polynomial. The
@@ -314,8 +364,7 @@ def boxBounds (s : Array RAN) (p : Poly n) (prec : Int) : Rat × Rat :=
 
 /-- Sign of a polynomial of level at most `s.size` at the sample `s`: interval evaluation at
 doubling precision from 32 bits, ten times, running `tick` before each, then exact evaluation
-(`Sample.sign`), which also decides a zero. The exact evaluation is canonical arithmetic with no
-interruption point. -/
+(`Sample.signM`), which also decides a zero and runs `tick` between its canonical operations. -/
 def prefixSignM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN) (q : Poly n) :
     m Int := do
   let mut prec : Int := 32
@@ -325,7 +374,7 @@ def prefixSignM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN) (q
     if decide (0 < lo) then return 1
     if decide (hi < 0) then return -1
     prec := 2 * prec
-  return Sample.sign s q
+  Sample.signM tick s q
 
 /-- `prefixSignM` without interruption points. -/
 def prefixSign (s : Array RAN) (q : Poly n) : Int := Id.run (prefixSignM (pure ()) s q)
@@ -356,8 +405,8 @@ classical one; the classical signs alone give wrong counts. Since `lc(f)` is `cs
 `s`, the principal subresultant coefficients specialize to those of the specialization. The
 two leading entries are the leading coefficients of `f` and `f'`, of the sign of `cs[d]`; the
 others come from one Brown run (`pscsM`, running `tick` before each of its steps), with signs
-decided at the prefix by `prefixSignM`. Its exact fallback, `Sample.sign`, is canonical
-arithmetic with no interruption point. -/
+decided at the prefix by `prefixSignM`, whose exact fallback ticks between canonical
+operations. -/
 def specializationRootCountM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN)
     (p : Poly n) (cs : Array RAN) : m Nat := do
   let k := s.size
@@ -458,13 +507,21 @@ def eliminantRootsM {m : Type → Type} [Monad m] (tick : m PUnit)
   tick
   let some r := eliminant s p | return none
   if r.coeffs.all (· == 0) then return none
-  let candidates := (← realRootsZM tick r).filter fun x =>
-    !excludesZero cs x 64 && !excludesZero cs x 512
+  let candidates ← (← realRootsZM tick r).filterM fun x => do
+    tick
+    return !excludesZero cs x 64 && !excludesZero cs x 512
   tick
   match Sample.irrational s with
   | [i] =>
     let f := specializeField s i p
-    pure (candidates.filterM fun x => fieldRoot? s[i]! x f)
+    let mut kept := #[]
+    for x in candidates do
+      tick
+      match fieldRoot? s[i]! x f with
+      | some true => kept := kept.push x
+      | some false => pure ()
+      | none => return none
+    return some kept
   | _ => some <$> refineRootsM tick cs (← specializationRootCountM tick s p cs) candidates
 
 /-- Stack boundaries of polynomial `p` over the prefix `s`. -/
@@ -491,7 +548,17 @@ def rootsWithM {m : Type → Type} [Monad m] (tick : m PUnit)
   if cs.all (· == 0) then return #[]
   match cs.mapM RealAlgebraicNumber.toRat? with
   | some qs => realRootsZM tick (ratToZPoly qs)
-  | none => return (← eliminantRootsM tick s p cs).getD (realRoots cs)
+  | none =>
+    match ← eliminantRootsM tick s p cs with
+    | some rs => return rs
+    | none =>
+      -- The fallback for a capped eliminant, an identically zero resultant and an undecided
+      -- field root: one `realRoots` call (a common field of the coefficients, then the
+      -- isolation of each norm's complex roots), with no interruption point inside.
+      tick
+      let rs := realRoots cs
+      tick
+      return rs
 
 /-- Ticked twin of `rootsOver`. -/
 def rootsOverM {m : Type → Type} [Monad m] (tick : m PUnit)
@@ -500,6 +567,9 @@ def rootsOverM {m : Type → Type} [Monad m] (tick : m PUnit)
   | some q =>
     let qs := (Poly.coeffsIn q.size p).map (Sample.evalRat q)
     if qs.all (· == 0) then pure #[] else realRootsZM tick (ratToZPoly qs)
-  | none => rootsWithM tick s p (specialize s p)
+  | none => do
+    let cs ← specializeM tick s p
+    tick
+    rootsWithM tick s p cs
 
 end Hex.Coverings

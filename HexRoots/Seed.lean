@@ -8,6 +8,7 @@ module
 
 public import HexRoots.Bisection
 public import HexRoots.Cauchy
+public import HexRoots.TickedBase
 
 public section
 
@@ -46,7 +47,8 @@ deriving Inhabited
 /-- The precision below which floating-point estimates may discard squares. -/
 @[expose] def seedPrec : Int := 32
 
-private abbrev C := Float × Float
+/-- A binary64 complex number `(re, im)`. -/
+abbrev C := Float × Float
 
 @[inline] private def add (a b : C) : C := (a.1 + b.1, a.2 + b.2)
 @[inline] private def sub (a b : C) : C := (a.1 - b.1, a.2 - b.2)
@@ -144,32 +146,102 @@ over the iterates of `|w| / (2^-R + |z|)` is below `10⁻¹⁵`, where `w` is th
 Aberth correction and `z` the new iterate in the scaled coordinates. -/
 private def iterations : Nat := 400
 
+/-- One Aberth sweep from `z`: the new iterates and the largest relative step. -/
+@[specialize] private def sweep (rcp : C → C) (cs rs : Array Float) (n : Nat)
+    (unit : Float) (z : Array C) : Array C × Float := Id.run do
+  let mut step : Float := 0
+  let mut z' := z
+  for i in [0:n] do
+    let (v, d, _) := newton cs rs z[i]!
+    let ratio := div v d
+    let mut s : C := (0, 0)
+    for j in [0:n] do
+      if j != i then s := add s (rcp (sub z[i]! z[j]!))
+    let w := div ratio (sub (1, 0) (mul ratio s))
+    let zi := flush (sub z[i]! w)
+    step := max step (abs w / (unit + abs zi))
+    z' := z'.set! i zi
+  return (z', step)
+
+/-- At most `fuel` Aberth sweeps from `z`, stopping after the first sweep whose
+largest relative step is below `10⁻¹⁵`. -/
+@[specialize] private def sweeps (rcp : C → C) (cs rs : Array Float) (n : Nat)
+    (unit : Float) : Nat → Array C → Array C
+  | 0, z => z
+  | fuel + 1, z =>
+    let r := sweep rcp cs rs n unit z
+    if r.2 < 1e-15 then r.1 else sweeps rcp cs rs n unit fuel r.1
+
+/-- The estimates `z` with their error radii. -/
+private def radii (cs rs : Array Float) (n : Nat) (z : Array C) : Array (C × Float) :=
+  z.map fun wi =>
+    let (v, d, slack) := newton cs rs wi
+    (wi, Float.ofNat n * (abs v + slack) / abs d)
+
 /-- Aberth–Ehrlich estimates for the roots of the polynomial with coefficients
 `cs` (constant term first, reversed coefficients `rs`, degree `n`) from the
 start points `z`, as scaled estimates and their error radii. The sum over the
 other iterates uses the reciprocal `rcp`; the step test is relative to
 `unit + |z|`. -/
 @[specialize] private def aberth (rcp : C → C) (cs rs : Array Float) (n : Nat)
-    (unit : Float) (z : Array C) : Array (C × Float) := Id.run do
-  let mut z := z
-  for _ in [0:iterations] do
-    let mut step : Float := 0
-    let mut z' := z
-    for i in [0:n] do
-      let (v, d, _) := newton cs rs z[i]!
-      let ratio := div v d
-      let mut s : C := (0, 0)
-      for j in [0:n] do
-        if j != i then s := add s (rcp (sub z[i]! z[j]!))
-      let w := div ratio (sub (1, 0) (mul ratio s))
-      let zi := flush (sub z[i]! w)
-      step := max step (abs w / (unit + abs zi))
-      z' := z'.set! i zi
-    z := z'
-    if step < 1e-15 then break
-  return z.map fun wi =>
-    let (v, d, slack) := newton cs rs wi
-    (wi, Float.ofNat n * (abs v + slack) / abs d)
+    (unit : Float) (z : Array C) : Array (C × Float) :=
+  radii cs rs n (sweeps rcp cs rs n unit iterations z)
+
+section
+variable {m : Type → Type} [Monad m]
+
+/-- `sweeps`, with `tick` before each sweep. -/
+@[specialize] private def sweepsM (tick : m Unit) (rcp : C → C) (cs rs : Array Float) (n : Nat)
+    (unit : Float) : (fuel : Nat) → (z : Array C) → m {r : Array C // r = sweeps rcp cs rs n unit fuel z}
+  | 0, z => pure ⟨z, by rw [sweeps.eq_1]⟩
+  | fuel + 1, z => do
+    tick
+    let r := sweep rcp cs rs n unit z
+    if h : r.2 < 1e-15 then pure ⟨r.1, by rw [sweeps.eq_2]; simp only [r, h, ↓reduceIte]⟩
+    else do
+      let t ← sweepsM tick rcp cs rs n unit fuel r.1
+      pure ⟨t.1, by rw [sweeps.eq_2, t.2]; simp only [r, h, ↓reduceIte]⟩
+
+end
+
+/-- The scaled Aberth iteration for `p`: the coefficients `cs` of
+`q(w) = p(2^R w)/(lc p · 2^{nR})` with `R = bound = rootBoundExp p` (constant term
+first) and reversed `rs`, the degree `n`, the step unit `2^{-R}` and the start points
+`z`. `none` when `p` is constant or a converted coefficient is not finite. -/
+private structure Scaled where
+  cs : Array Float
+  rs : Array Float
+  n : Nat
+  bound : Nat
+  unit : Float
+  z : Array C
+
+/-- The scaled Aberth iteration for `p`, as in `Scaled`. -/
+private def scaledProblem? (p : ZPoly) : Option Scaled :=
+  let n := p.natDegree
+  if n = 0 then none else
+  let bound := rootBoundExp p
+  let shift := p.leadingCoeff.natAbs.log2
+  let lead := scaled p.leadingCoeff shift
+  let cs : Array Float := (Array.range p.size).map fun i =>
+    scaled (p.coeff i) (shift + (n - i) * bound) / lead
+  if !(cs.all Float.isFinite) then none else
+  some { cs, rs := cs.reverse, n, bound, unit := Float.scaleB 1 (-(bound : Int)),
+         z := (Array.range n).map fun i =>
+           let t := 6.283185307179586 * (Float.ofNat i + 0.25) / Float.ofNat n + 0.4
+           (0.5 * Float.cos t, 0.5 * Float.sin t) }
+
+/-- Scaled estimates `ws` back by `2^bound`, or `#[]` when an output field is not finite. -/
+private def finish (bound : Nat) (ws : Array (C × Float)) : Array Approx :=
+  let out := ws.map fun (wi, err) =>
+    { re := Float.scaleB wi.1 bound, im := Float.scaleB wi.2 bound,
+      err := Float.scaleB err bound }
+  if out.all (fun a => a.re.isFinite && a.im.isFinite && a.err.isFinite) then out else #[]
+
+/-- Whether the estimates `ws` from the textbook reciprocal, finished as `fast`, are rerun
+with Smith's. -/
+private def rerun (ws : Array (C × Float)) (fast : Array Approx) : Bool :=
+  fast.isEmpty || ws.any (fun (wi, _) => abs wi < Float.scaleB 1 (-450))
 
 /-- Aberth–Ehrlich estimates for the roots of `p`, or `#[]` when `p` is
 constant, when a converted coefficient is not finite, or when an output field
@@ -189,30 +261,33 @@ field is not finite or a scaled estimate has modulus below `2^-450`. The
 modulus test is a heuristic for iterates whose differences have squares near
 or below the bottom of the normal range; it looks only at the final
 estimates. -/
-def approx (p : ZPoly) : Array Approx := Id.run do
-  let n := p.natDegree
-  if n = 0 then return #[]
-  let bound := rootBoundExp p
-  let shift := p.leadingCoeff.natAbs.log2
-  let lead := scaled p.leadingCoeff shift
-  let cs : Array Float := (Array.range p.size).map fun i =>
-    scaled (p.coeff i) (shift + (n - i) * bound) / lead
-  if !(cs.all Float.isFinite) then return #[]
-  let rs := cs.reverse
-  let unit : Float := Float.scaleB 1 (-(bound : Int))
-  let z : Array C := (Array.range n).map fun i =>
-    let t := 6.283185307179586 * (Float.ofNat i + 0.25) / Float.ofNat n + 0.4
-    (0.5 * Float.cos t, 0.5 * Float.sin t)
-  let finish (ws : Array (C × Float)) : Array Approx :=
-    let out := ws.map fun (wi, err) =>
-      { re := Float.scaleB wi.1 bound, im := Float.scaleB wi.2 bound,
-        err := Float.scaleB err bound }
-    if out.all (fun a => a.re.isFinite && a.im.isFinite && a.err.isFinite) then out else #[]
-  let ws := aberth recip cs rs n unit z
-  let fast := finish ws
-  if fast.isEmpty || ws.any (fun (wi, _) => abs wi < Float.scaleB 1 (-450)) then
-    finish (aberth inv cs rs n unit z)
-  else fast
+def approx (p : ZPoly) : Array Approx :=
+  match scaledProblem? p with
+  | none => #[]
+  | some q =>
+    let ws := aberth recip q.cs q.rs q.n q.unit q.z
+    let fast := finish q.bound ws
+    if rerun ws fast then finish q.bound (aberth inv q.cs q.rs q.n q.unit q.z) else fast
+
+/-- `approx`, with `tick` before each Aberth sweep. -/
+def approxM {m : Type → Type} [Monad m] (tick : m Unit) (p : ZPoly) :
+    m {r : Array Approx // r = approx p} :=
+  match h : scaledProblem? p with
+  | none => pure ⟨#[], by simp only [approx, h]⟩
+  | some q => do
+    let ⟨z, hz⟩ ← sweepsM tick recip q.cs q.rs q.n q.unit iterations q.z
+    tick
+    let ws := radii q.cs q.rs q.n z
+    let fast := finish q.bound ws
+    if hr : rerun ws fast = true then do
+      let ⟨z', hz'⟩ ← sweepsM tick inv q.cs q.rs q.n q.unit iterations q.z
+      tick
+      pure ⟨finish q.bound (radii q.cs q.rs q.n z'), by
+        subst hz hz'; simp only [fast, ws] at hr; simp only [approx, h, aberth, hr, ↓reduceIte]⟩
+    else
+      pure ⟨fast, by
+        subst hz; simp only [fast, ws] at hr ⊢; simp only [approx, h, aberth, hr, Bool.false_eq_true,
+          ↓reduceIte]⟩
 
 /-- A dyadic as a binary64 value. -/
 private def toFloat : Dyadic → Float
@@ -253,6 +328,36 @@ private def descend (rs : Array Approx) (cap : Nat) :
     if sqs.all (frozen rs) then sqs else
     let next := sqs.flatMap (step rs)
     if cap < next.size then sqs else descend rs cap fuel next
+
+section
+variable {m : Type → Type} [Monad m]
+
+/-- `descend`, with `tick` before each level and before each square's frozen test and
+guided step. -/
+private def descendM (tick : m Unit) (rs : Array Approx) (cap : Nat) :
+    (fuel : Nat) → (sqs : Array DyadicSquare) →
+      m {r : Array DyadicSquare // r = descend rs cap fuel sqs}
+  | 0, sqs => pure ⟨sqs, by rw [descend.eq_1]⟩
+  | fuel + 1, sqs => do
+    tick
+    let a ← Ticked.listAll (fun s => do tick; pure ⟨frozen rs s, rfl⟩) sqs.toList
+    if ha : a.1 = true then
+      pure ⟨sqs, by
+        have hall : sqs.all (frozen rs) = true := by rw [a.2] at ha; simpa using ha
+        rw [descend.eq_2]; simp only [hall, ↓reduceIte]⟩
+    else do
+      have hall : sqs.all (frozen rs) = false := by rw [a.2] at ha; simpa using ha
+      let next ← Ticked.arrayFlatMap (fun s => do tick; pure ⟨step rs s, rfl⟩) sqs
+      if hc : cap < next.1.size then
+        pure ⟨sqs, by
+          rw [next.2] at hc; rw [descend.eq_2]; simp only [hall, Bool.false_eq_true, ↓reduceIte, hc]⟩
+      else do
+        let r ← descendM tick rs cap fuel next.1
+        pure ⟨r.1, by
+          rw [next.2] at hc; rw [r.2, next.2, descend.eq_2]
+          simp only [hall, Bool.false_eq_true, ↓reduceIte, hc]⟩
+
+end
 
 /-- Root bounds above `2^maxBoundExp` are left to the exact pipeline, so
 binary64 square centres and estimates stay far from overflow. -/
@@ -300,6 +405,23 @@ def work? (p : ZPoly) (hd : 0 < p.natDegree) (rs : Array Approx) (depth : Int) :
     if sqs.isEmpty || sqs == start then none
     else some ((glueCovered sqs).map fun ss => { squares := ss, candidateK := 1 })
   else none
+
+/-- `work?`, with the guided descent through a twin that ticks before each level and
+each square. -/
+def workM? {m : Type → Type} [Monad m] (tick : m Unit) (p : ZPoly) (hd : 0 < p.natDegree)
+    (rs : Array Approx) (depth : Int) : m {r : Option (Array Component) // r = work? p hd rs depth} :=
+  if h : rs.size = p.natDegree && rs.all usable && rootBoundExp p ≤ maxBoundExp then do
+    let start := (Component.cauchy p hd).squares
+    let fuel := (min depth (seedPrec - 1) + (rootBoundExp p : Int)).toNat
+    let ⟨sqs, hsqs⟩ ← descendM tick rs (budget p.natDegree) fuel start
+    tick
+    if hs : sqs.isEmpty || sqs == start then
+      pure ⟨none, by subst hsqs; simp only [start, fuel] at hs; simp only [work?, h, hs, ↓reduceIte]⟩
+    else
+      pure ⟨some ((glueCovered sqs).map fun ss => { squares := ss, candidateK := 1 }), by
+        subst hsqs; simp only [start, fuel] at hs ⊢
+        simp only [work?, h, hs, Bool.false_eq_true, ↓reduceIte]⟩
+  else pure ⟨none, by simp only [work?, h]; simp⟩
 
 end Seed
 

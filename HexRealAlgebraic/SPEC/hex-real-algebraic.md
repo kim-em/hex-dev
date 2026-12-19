@@ -57,5 +57,14 @@ with the complex squared norm and norm and proves nonnegativity, zero
 characterizations, conjugation invariance, multiplicativity, and the square
 identity. Computational number fields never import their real subtype.
 
+## Interruption points
+
+`ZPoly.realAlgebraicRootsM tick p` (`HexRealAlgebraic/Ticked.lean`) returns
+`ZPoly.realAlgebraicRoots p` together with the equation that identifies the two.
+It isolates through `ZPoly.algebraicRootsM?` from hex-number-field. A tick
+precedes the reality filter and the final sort, and each runs with no tick
+inside it. The compiled
+covering search isolates the real roots of each factor through it.
+
 Phase attestation is recorded in `libraries.yml`; the readiness audit gives
 the conformance/correctness evidence and remaining requirements.

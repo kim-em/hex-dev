@@ -384,7 +384,7 @@ inductive Certified (p : ZPoly) where
     `atomWitness` disjuncts with one shared Taylor shift. This builds a
     `DyadicRootIsolation` outside the drivers, e.g. after transforming an
     isolation's square (hex-number-field's `inv?` re-certification). -/
-def certifyAtom? (p : ZPoly) (s : DyadicSquare) : Option (DyadicRootIsolation p) :=
+@[expose] def certifyAtom? (p : ZPoly) (s : DyadicSquare) : Option (DyadicRootIsolation p) :=
   let shift := TaylorShift.compute p s.center
   if hnk : shift.nkWitnessCheck s = true then
     some ⟨s, .nk (by simpa only [nkWitness, TaylorShift.nkWitnessCheck_eq] using hnk)⟩
