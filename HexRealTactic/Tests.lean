@@ -208,15 +208,11 @@ trace: [rcf.limits] shape scan: limited
 set_option trace.rcf.limits true in
 example : ∀ x : ℝ, x ^ 4 + 1 > 0 := by rcf (methods := [.psatz, .cad])
 
--- Each method has its own heartbeat allowance, so a `psatz` that spends all of its own does
--- not keep a later method from running: here the search with degeneracy splits runs until the
--- heartbeat limit, and `nra` then proves the goal.
+-- A failing `psatz` hands the goal on: here the search with degeneracy splits spends its work
+-- units (`Psatz.work`), and `nra` then proves the goal.
 /--
-error: (deterministic) timeout at `psatz`, maximum number of heartbeats (200000) has been reached
-
-Note: Use `set_option maxHeartbeats <num>` to set the limit.
-
-Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+error: psatz: work units exceeded: limit 40000000; no Positivstellensatz certificate
+Other methods may still apply: `rcf` tries them in turn.
 -/
 #guard_msgs in
 example (K t1 t2 t3 t4 t5 x : ℝ) (hK₁ : 1 < K) (hKφ : K < t2) (hA₁ : t3 ≤ K * t4)
