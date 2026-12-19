@@ -582,6 +582,9 @@ structure LiteralPower where
   base : Nat
   /-- The exponent. -/
   exponent : Nat
+  /-- Whether the base is a numeral literal, rather than the coefficient of a
+  base with one term. -/
+  literal : Bool
   deriving Repr, BEq, DecidableEq, Inhabited
 
 /-- An upper bound on the bits of the result. A literal of at most one bit
@@ -589,20 +592,32 @@ structure LiteralPower where
 def LiteralPower.bits (s : LiteralPower) : Nat :=
   if s.base ≤ 1 then 1 else s.base * s.exponent
 
-/-- The largest size bound, in bits, of one guarded power that normalization
+/-- The largest size bound, in bits, of one literal power that normalization
 produces for the kernel to check: `2 ^ 29`, a conservative bound below the
 kernel's limit (it bounds each power, not the products of powers). The kernel of
 Lean 4.37 refuses a numeral above its `LEAN_NAT_MAX_SIZE` limit ("the kernel
 refused a `Nat` numeral because its size exceeds the maximum"); at the default
 setting a product of `2 ^ 29 + 1` bits is accepted and one of `2 ^ 30 + 1` bits
 refused (`reports/bench-results/hex-reflect-kernel-limits/`). The session
-declines a power whose size bound is above it by name whatever the budget, since
-its proof may be refused. -/
+declines a literal power whose size bound is above it by name whatever the
+budget, since its proof may be refused. -/
 def kernelNumeralBits : Nat := 2 ^ 29
+
+/-- A lower bound on the bits of the result: a base of `b ≥ 2` bits is at
+least `2 ^ (b - 1)`. -/
+def LiteralPower.minBits (s : LiteralPower) : Nat :=
+  if s.base ≤ 1 then 1 else (s.base - 1) * s.exponent + 1
+
+/-- The most bits of a numeral the kernel of Lean 4.37 accepts at its default
+`LEAN_NAT_MAX_SIZE`: it accepts a numeral of `2 ^ 29 + 1` bits and refuses one
+of `2 ^ 30 + 1` bits ("the kernel refused a `Nat` numeral because its size
+exceeds the maximum"), so a numeral of more bits than this is refused. -/
+def kernelMaxBits : Nat := 2 ^ 30
 
 /-- The power and its operand sizes, for a decline. -/
 def LiteralPower.describe (s : LiteralPower) : String :=
-  s!"a power of a {s.base}-bit literal to the exponent {s.exponent}"
+  s!"a power of a {s.base}-bit {if s.literal then "literal" else "coefficient"} \
+    to the exponent {s.exponent}"
 
 /-- The `Poly` operations of one normalization mode: core's integer operations,
 or their forms modulo a characteristic. -/
@@ -683,7 +698,7 @@ any other base is the loop `powM`. -/
 def powPolyM (p : Poly) (k : Nat) : m Poly :=
   if isTerm p then do
     tick
-    unless k == 1 do guard ⟨intBits (headCoeff p), k⟩
+    unless k == 1 do guard ⟨intBits (headCoeff p), k, false⟩
     powSqM tick Poly.mul p k
   else powM tick .int p k
 
@@ -694,7 +709,7 @@ modulo `0` nothing is reduced, and the power of its coefficient is passed to
 def powPolyCM (c : Nat) (p : Poly) (k : Nat) : m Poly :=
   if isTerm p then do
     tick
-    unless c != 0 || k == 1 do guard ⟨intBits (headCoeff p), k⟩
+    unless c != 0 || k == 1 do guard ⟨intBits (headCoeff p), k, false⟩
     powSqM tick (fun p q => p.mulC q c) p k
   else powM tick (.mod c) p k
 
@@ -712,9 +727,9 @@ def toPolyM : RingExpr → m Poly
     bif k == 0 then
       pure (.num 1)
     else match a with
-    | .num n => do tick; guard ⟨intBits n, k⟩; pure (.num (litPow n k))
-    | .intCast n => do tick; guard ⟨intBits n, k⟩; pure (.num (litPow n k))
-    | .natCast n => do tick; guard ⟨intBits n, k⟩; pure (.num (litPow n k))
+    | .num n => do tick; guard ⟨intBits n, k, true⟩; pure (.num (litPow n k))
+    | .intCast n => do tick; guard ⟨intBits n, k, true⟩; pure (.num (litPow n k))
+    | .natCast n => do tick; guard ⟨intBits n, k, true⟩; pure (.num (litPow n k))
     | .var x => pure (Poly.ofMon (.mult {x, k} .unit))
     | a => do powPolyM tick guard (← toPolyM a) k
 
@@ -732,7 +747,7 @@ def toPolyCM (c : Nat) : RingExpr → m Poly
     bif k == 0 then
       pure (.num 1)
     else match a with
-    | .num n => do tick; guard ⟨intBits n, k⟩; pure (.num (litPow n k % c))
+    | .num n => do tick; guard ⟨intBits n, k, true⟩; pure (.num (litPow n k % c))
     | .var x => pure (Poly.ofMon (.mult {x, k} .unit))
     | a => do powPolyCM tick guard c (← toPolyCM c a) k
 

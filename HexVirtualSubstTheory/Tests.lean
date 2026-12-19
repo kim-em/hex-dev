@@ -108,10 +108,11 @@ example : ∃ y : ℝ, (1 : ℝ) ^ 10000000000 + y < 0 := by virtual_subst
 example : ∃ y : ℝ, (-1 : ℝ) ^ 10000000001 + y < 0 := by virtual_subst
 #guard_msgs in
 example : ∃ x y : ℝ, (-x) ^ 10000000000 + y < 0 := by virtual_subst
--- A base with a coefficient above one bit is charged to `coefficientBits` before it is
--- squared, and a product of variables to that exponent is declined by degree.
+-- A base with a coefficient above one bit is declined before it is squared when its result
+-- is past the kernel's numeral limit, and a product of variables to that exponent is declined
+-- by degree.
 /--
-error: real-formula: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 20000000000 by a power of a 2-bit literal to the exponent 10000000000
+error: real-formula: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 1073741824, requested 10000000001 by a power of a 2-bit coefficient to the exponent 10000000000: its result has more than 1073741824 bits, which the kernel refuses in a numeral (its LEAN_NAT_MAX_SIZE limit)
 -/
 #guard_msgs in
 example : ∃ x y : ℝ, (2 * x) ^ 10000000000 + y < 0 := by virtual_subst

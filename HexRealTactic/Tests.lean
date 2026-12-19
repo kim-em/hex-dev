@@ -75,6 +75,25 @@ set_option maxHeartbeats 1000 in
 example : ∀ x : ℝ, @LT.lt Line etaLT (0 : ℝ) (x ^ 2 + (3 : ℝ) ^ (8202 : ℕ)) := by
   rcf (method := .virtualSubst)
 
+-- `((2 ^ 64) ^ 64) ^ 64` is `2 ^ 262144`, of 262145 bits, above the default coefficient-bit limit
+-- of `2 ^ 18`. Only `2 ^ 64` is a literal power; the outer two are powers of a constant base,
+-- which normalization squares without charging the limit, so `psatz` and virtual substitution
+-- reach the goal, and virtual substitution finds it false.
+/--
+error: virtual_subst: the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x + (((2 : ℝ) ^ 64) ^ 64) ^ 64 ≥ 0 := by rcf (method := .virtualSubst)
+/--
+error: rcf: the goal is false, so no further method was tried.
+  univariate     coefficient bits (fixed limit) exceeded: limit 262144, requested 262145
+  psatz          no Positivstellensatz certificate within the search budget
+  virtual_subst  the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x + (((2 : ℝ) ^ 64) ^ 64) ^ 64 ≥ 0 := by rcf
+example : ∀ x : ℝ, x ^ 2 + (((2 : ℝ) ^ 64) ^ 64) ^ 64 > 0 := by rcf (method := .virtualSubst)
+
 /-! ## Coverings -/
 
 public theorem two_circles :
