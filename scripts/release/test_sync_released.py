@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import json
 import subprocess
 import tempfile
@@ -1696,7 +1697,12 @@ class StagedReleaseTests(unittest.TestCase):
         self.addCleanup(sync_released._source_import_roots_cached.cache_clear)
 
     def git(self, *args, cwd=None) -> str:
-        return subprocess.run(["git", *args], cwd=cwd, check=True, text=True,
+        # Fixture commits made with plumbing such as `commit-tree` need an
+        # identity; a runner without a configured one cannot infer it from
+        # its host name.
+        env = {**os.environ, "GIT_AUTHOR_NAME": "Test", "GIT_AUTHOR_EMAIL": "test@example.org",
+               "GIT_COMMITTER_NAME": "Test", "GIT_COMMITTER_EMAIL": "test@example.org"}
+        return subprocess.run(["git", *args], cwd=cwd, check=True, text=True, env=env,
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE).stdout.strip()
 
     def publish(self, *args) -> int:
