@@ -1,0 +1,6 @@
+{
+  "path": "HexBerlekampZassenhaus/Ticked.lean",
+  "baseline_blob": "c8ab62f6b2905c7720f51f56df2346c3af52bf76",
+  "current_blob": "d9d2efd30b3f9547bde60939aa116169322da985",
+  "reason": "On top of the MonadCharge threading (exempted as c8ab62f6 -> 596d57d3), adds ticked twins of the proposal tier and calls them from runFactorM. No pure definition changes; hexbz_factor_service dispatches to the pure ZPoly.factorize, which reaches none of the changed definitions, so the compiled code the hex-factor sweep times is unchanged."
+}

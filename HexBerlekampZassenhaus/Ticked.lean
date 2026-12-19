@@ -14,10 +14,11 @@ public section
 /-! # Ticked twins of the factorization route
 
 `ZPoly.factorizeM tick` repeats `ZPoly.factorize` with a caller-supplied `tick` run
-before each leaf of the classical subset recombination, before each Frobenius power,
-column, pivot and split of the modular factorizations of prime selection, before
-each Gram row, Schur entry, size reduction and swap of the lattice recombination's
-LLL reduction, and before each stage of the route, so a caller in `CoreM` can raise
+before each leaf of the classical subset recombination and of the proposal tier's
+peel, before each Frobenius power, column, pivot and split of the modular
+factorizations of prime selection, before each Gram row, Schur entry, size reduction
+and swap of the native LLL reductions of the lattice recombination and of the
+proposal tier's selected-coordinate lattices, and before each stage of the route, so a caller in `CoreM` can raise
 the heartbeat error inside a recombination search that would otherwise run
 uninterrupted (`x ^ 1000 + 1`, whose modular factorization has many more factors
 than the integer one, is one). Each docstring names its pure twin. The lattice
@@ -176,6 +177,236 @@ def runClassicalPlanM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PU
                  classical := stats }
              modular := some modular }
 
+/-- Ticked twin of `scanDirectSubsets`, running `tick` at each leaf and inner node of the
+traversal. -/
+def scanDirectSubsetsM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (coreLc : Int) (target : ZPoly) (basis : LiftData)
+    (lift : LiftSupport basis) (image : TargetImage target) :
+    (xs : List (DirectLiftedIndex basis)) → (choose : Nat) →
+      (selectedRev rejectedRev : List (DirectLiftedIndex basis)) →
+      (selectedDegree : Nat) → (selectedTrail : Int) →
+      m (DirectSubsetLevelResult basis)
+  | xs, 0, selectedRev, rejectedRev, selectedDegree, selectedTrail => do
+      tick
+      pure (scanDirectSubsets coreLc target basis lift image xs 0 selectedRev rejectedRev
+        selectedDegree selectedTrail)
+  | [], _ + 1, _, _, _, _ => pure (.exhausted {})
+  | x :: xs, choose + 1, selectedRev, rejectedRev,
+      selectedDegree, selectedTrail => do
+      tick
+      match ← scanDirectSubsetsM tick coreLc target basis lift image xs choose
+          (x :: selectedRev) rejectedRev
+          (selectedDegree + lift.degree x)
+          (selectedTrail * lift.trail x % lift.modulus.int) with
+      | .found split stats => pure (.found split stats)
+      | .exhausted leftStats =>
+          match ← scanDirectSubsetsM tick coreLc target basis lift image xs (choose + 1)
+              selectedRev (x :: rejectedRev) selectedDegree selectedTrail with
+          | .found split rightStats => pure (.found split (leftStats.add rightStats))
+          | .exhausted rightStats => pure (.exhausted (leftStats.add rightStats))
+
+/-- Ticked twin of `findDirectSubset`, through `scanDirectSubsetsM`. -/
+def findDirectSubsetM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (coreLc : Int) (target : ZPoly) (basis : LiftData)
+    (lift : LiftSupport basis) (image : TargetImage target)
+    (support : List (DirectLiftedIndex basis)) :
+    (levels : List Nat) → (budget : Nat) →
+      (stats : DirectCandidateStats) →
+      (completed : Array Nat) → m (DirectSweepResult basis)
+  | [], budget, stats, completed =>
+      pure (.stopped .cardinalityCap budget stats completed)
+  | level :: levels, budget, stats, completed => do
+      let levelCost := Nat.choose support.length level
+      if levelCost > budget then
+        pure (.stopped .subsetBudget budget stats completed)
+      else
+        match ← scanDirectSubsetsM tick coreLc target basis lift image support level
+            [] [] 0 1 with
+        | .found split levelStats =>
+            pure (.found split (budget - levelStats.leaves) (stats.add levelStats) completed)
+        | .exhausted levelStats =>
+            findDirectSubsetM tick coreLc target basis lift image support levels
+              (budget - levelStats.leaves) (stats.add levelStats) (completed.push level)
+
+/-- Ticked twin of `peelDirectAux`, through `findDirectSubsetM`. -/
+def peelDirectAuxM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (coreLc : Int) (basis : LiftData) (lift : LiftSupport basis)
+    (repeatLevels : List Nat) :
+    Nat → ZPoly → List (DirectLiftedIndex basis) → Array ZPoly → Nat →
+      ClassicalStats → List Nat → m (DirectPartialFactorization basis)
+  | 0, target, support, factors, budget, stats, levels =>
+      pure (peelDirectAux coreLc basis lift repeatLevels 0 target support factors budget
+        stats levels)
+  | fuel + 1, target, support, factors, budget, stats, levels => do
+      tick
+      if target = 1 then
+        pure (peelDirectAux coreLc basis lift repeatLevels (fuel + 1) target support factors
+          budget stats levels)
+      else
+        match ← findDirectSubsetM tick coreLc target basis lift (targetImage target)
+            support levels budget {} #[] with
+        | .stopped reason budget' sweepStats completed =>
+            pure
+              { factors, residual := target, support, budget := budget'
+                stats :=
+                  { stats with
+                    candidatesTried :=
+                      stats.candidatesTried + sweepStats.exactDivisions
+                    unforced := stats.unforced.add sweepStats
+                    unforcedCompletedLevels :=
+                      stats.unforcedCompletedLevels ++ completed
+                    residualLiftedFactorCount := support.length
+                    remainingSubsetBudget := budget'
+                    unforcedDecline := some reason } }
+        | .found split budget' sweepStats completed =>
+            let stats' :=
+              { stats with
+                candidatesTried :=
+                  stats.candidatesTried + sweepStats.exactDivisions
+                unforced := stats.unforced.add sweepStats
+                unforcedCompletedLevels :=
+                  stats.unforcedCompletedLevels ++ completed
+                peeledFactorDegrees :=
+                  stats.peeledFactorDegrees.push
+                    (split.candidate.natDegree)
+                peeledSupportSizes :=
+                  stats.peeledSupportSizes.push split.selected.length
+                peeledComplementSizes :=
+                  stats.peeledComplementSizes.push split.remaining.length
+                residualLiftedFactorCount := split.remaining.length
+                remainingSubsetBudget := budget'
+                unforcedDecline := none }
+            peelDirectAuxM tick coreLc basis lift repeatLevels fuel split.quotient
+              split.remaining (factors.push split.candidate) budget' stats'
+              repeatLevels
+
+/-- Ticked twin of `peelDirect`, through `peelDirectAuxM`. -/
+def peelDirectM {m : Type → Type} [Monad m] (tick : m PUnit)
+    (coreLc : Int) (target : ZPoly) (basis : LiftData)
+    (maxCardinality : Nat := 3) (repeatCardinality : Nat := 2)
+    (budget : Nat := defaultSubsetBudget)
+    (stats : ClassicalStats := {}) : m (DirectPartialFactorization basis) := do
+  tick
+  let support := List.finRange basis.liftedFactors.size
+  let levels := (List.range maxCardinality).map (· + 1)
+  let repeatLevels := (List.range repeatCardinality).map (· + 1)
+  peelDirectAuxM tick coreLc basis (liftSupport basis) repeatLevels
+    (support.length + 1) target support #[] budget stats levels
+
+/-- Ticked twin of `bhksLeadingLogDerivativeData`, running `tick` before each cut
+threshold and each lifted factor's leading CLD coefficients. With `F` the largest
+`Int.weigh` of a coefficient of `f`, `n` its degree, `W = a · (log₂ p + 1) / 64 + 1`
+the limbs of `p ^ a`, and `w` the number of coordinates, a cut threshold is charged
+as in `bhksLatticeBasisM`, and a lifted factor of degree `d` with `G`-limb
+coefficients `w` thresholds plus `w · (d · F · G + w · W · G + W · W)`: its `w`
+numerator coefficients, quotient recurrences, and the reductions modulo `p ^ a` and cuts
+of its `w` entries. -/
+def bhksLeadingLogDerivativeDataM {m : Type → Type} [Monad m] [MonadCharge m]
+    (tick : m PUnit) (f : ZPoly) (p a : Nat) (liftedFactors : Array ZPoly) (width : Nat) :
+    m BhksLeadingLogDerivativeData := do
+  let degree := f.natDegree
+  let coordinates :=
+    ((List.range (min degree width)).map fun i => degree - 1 - i).toArray
+  let F := f.toArray.foldl (fun w c => max w (Int.weigh c)) 1
+  let lp := p.log2 + 1
+  let W := a * lp / 64 + 1
+  let B := (degree + degree.log2) / 64 + F + 2
+  let threshold := degree * F * F + 2 * F * F * (F.log2 + 1) + 64 * B * B / lp
+  let cutThresholds ← coordinates.mapM fun j => do
+    MonadCharge.charge threshold
+    tick
+    pure (bhksCoeffCutThreshold p f j)
+  let w := coordinates.size
+  let cldRows ← liftedFactors.mapM fun g => do
+    let G := g.toArray.foldl (fun w c => max w c.natAbs.log2) 0 / 64 + 1
+    MonadCharge.charge
+      (w * threshold + w * (g.natDegree * F * G + w * W * G + W * W))
+    tick
+    pure (cldLeadingCoeffs f p a g width)
+  pure { degree, p, precision := a, liftedFactors, coordinates, cutThresholds, cldRows }
+
+/-- Ticked twin of `coordinateProjectedRows`, through `lllM` and
+`bhksCutProjectReducedRowsM`. -/
+def coordinateProjectedRowsM {m : Type → Type} [Monad m] [MonadCharge m]
+    (tick : m PUnit) (L : BhksLatticeBasis)
+    (hrows : 1 ≤ L.factorCount + L.coeffWidth) : m BhksProjectedRows := do
+  let reduced ← lllM tick MonadCharge.charge L.basis (3 / 4) (by grind) lll_delta_upper hrows
+  let reducedRows := reduced.rows.toArray
+  let reducedBasis :=
+    bhksRowsArrayToMatrix (L.factorCount + L.coeffWidth) reducedRows
+  let projectedRows ← bhksCutProjectReducedRowsM tick L reducedBasis
+  pure { factorCount := L.factorCount
+         coeffWidth := L.coeffWidth
+         cutRadiusSq4 := bhksCutRadiusSq4 L
+         reducedRowCount := reducedRows.size
+         projectedRows }
+
+/-- Ticked twin of `coordinateLatticeProposal`, through `coordinateProjectedRowsM`. -/
+def coordinateLatticeProposalM {m : Type → Type} [Monad m] [MonadCharge m]
+    (tick : m PUnit) (f : ZPoly) (d : LiftData) (prepared : BhksLeadingLogDerivativeData)
+    (width : Nat) : m (Option (Array ZPoly) × CoordinateLatticeStats) := do
+  tick
+  let L := prepared.coordinateLattice width
+  let baseStats : CoordinateLatticeStats :=
+    { residualDegree := f.natDegree
+      liftedFactorCount := d.liftedFactors.size
+      coordinates := prepared.coordinates
+      cutThresholds := L.cutThresholds
+      dimension := L.factorCount + L.coeffWidth
+      henselPrecision := d.k
+      maxEntryBits := coordinateLatticeMaxEntryBits L }
+  if hrows : 1 ≤ L.factorCount + L.coeffWidth then
+    let projected ← coordinateProjectedRowsM tick L hrows
+    tick
+    let indicators := bhksEquivalenceClassIndicators projected
+    let stats :=
+      { baseStats with
+        reducedRows := projected.reducedRowCount
+        projectedRows := projected.projectedRows.size
+        indicatorCount := indicators.size
+        supportSizes := indicatorSupportSizes indicators }
+    if bhksDegenerateIndicatorPartition projected indicators then
+      pure (none, stats)
+    else
+      tick
+      match bhksIndicatorCandidates? f d indicators with
+      | none => pure (none, stats)
+      | some candidates =>
+          let stats :=
+            { stats with
+              candidateDegrees := candidates.map (·.natDegree) }
+          tick
+          if Array.polyProduct candidates = f then
+            pure (some candidates, { stats with accepted := true })
+          else
+            pure (none, stats)
+  else
+    pure (none, baseStats)
+
+/-- Ticked twin of `proposeCoordinatePrefixes`, through `coordinateLatticeProposalM`. -/
+def proposeCoordinatePrefixesM {m : Type → Type} [Monad m] [MonadCharge m]
+    (tick : m PUnit) (f : ZPoly) (d : LiftData) (prepared : BhksLeadingLogDerivativeData) :
+    List Nat → Array CoordinateLatticeStats →
+      m (Option (Array ZPoly) × Array CoordinateLatticeStats)
+  | [], attempts => pure (none, attempts)
+  | width :: widths, attempts => do
+      let (candidate, stats) ← coordinateLatticeProposalM tick f d prepared width
+      let attempts := attempts.push stats
+      match candidate with
+      | some factors => pure (some factors, attempts)
+      | none => proposeCoordinatePrefixesM tick f d prepared widths attempts
+
+/-- Ticked twin of `coordinateLatticeProposals`, through
+`bhksLeadingLogDerivativeDataM` and `proposeCoordinatePrefixesM`. -/
+def coordinateLatticeProposalsM {m : Type → Type} [Monad m] [MonadCharge m]
+    (tick : m PUnit) (f : ZPoly) (d : LiftData) (widths : List Nat)
+    (attempts : Array CoordinateLatticeStats) :
+    m (Option (Array ZPoly) × Array CoordinateLatticeStats) := do
+  let maxWidth := widths.foldl max 0
+  let prepared ←
+    bhksLeadingLogDerivativeDataM tick f d.p d.k d.liftedFactors maxWidth
+  proposeCoordinatePrefixesM tick f d prepared widths attempts
+
 /-- Ticked twin of `probeDegreePattern?`, through `Berlekamp.scoutDegreePatternM`. -/
 def probeDegreePatternM {m : Type → Type} [Monad m] (tick : m PUnit)
     (f : ZPoly) (c : SmallPrimeCandidate) (target : Nat) :
@@ -269,9 +500,11 @@ def runPlannedM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit) (
   else
     runClassicalPlanM tick f modular
 
-/-- Ticked twin of `routeClassical`: `classicalInput` followed by
-`ClassicalInput.beforeProposal`, with prime selection through `directPrimePlanM`. -/
-def routeClassicalM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit) (f : ZPoly) :
+/-- `classicalInput f`, with prime selection through `directPrimePlanM`, followed by `run`
+on a selected plan. -/
+def classicalWithM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit) (f : ZPoly)
+    (run : DirectPrimePlan (SquareFreeInput.ofNormalized (normalizeForFactor f)) →
+      m (ClassicalRun f)) :
     m (ClassicalRun f) := do
   tick
   let normalized := normalizeForFactor f
@@ -305,11 +538,100 @@ def routeClassicalM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUni
                              primeProbes := modular.probes.size
                              liftedFactorCount := modular.data.factorsModP.size } } }
             else
-              runPlannedM tick f modular
+              run modular
 
-/-- Ticked twin of `runFactor`: the classical route and the lattice recombination
-(`runLatticePlanM`) are ticked, and `tick` runs before the product check and before
-the proposal replay and trial-division fallbacks, which run unticked. -/
+/-- Ticked twin of `routeClassical`: `classicalInput` followed by
+`ClassicalInput.beforeProposal`, with prime selection through `directPrimePlanM`. -/
+def routeClassicalM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit) (f : ZPoly) :
+    m (ClassicalRun f) :=
+  classicalWithM tick f (runPlannedM tick f)
+
+/-- Ticked twin of `runClassical`: `classicalInput` followed by `ClassicalInput.run`,
+with prime selection through `directPrimePlanM`. -/
+def runClassicalM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit) (f : ZPoly) :
+    m (ClassicalRun f) :=
+  classicalWithM tick f (runClassicalPlanM tick f)
+
+/-- Ticked twin of `replayClassicalList`, through `runClassicalM`. -/
+def replayClassicalListM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit) :
+    List ZPoly → m (Option (Array ZPoly))
+  | [] => pure (some #[])
+  | piece :: pieces => do
+      match (← runClassicalM tick piece).factors with
+      | none => pure none
+      | some pieceFactors =>
+          match ← replayClassicalListM tick pieces with
+          | some factors => pure (some (pieceFactors ++ factors))
+          | none => pure none
+
+/-- Ticked twin of `proposeFactorization`: the Hensel lift through `directLiftDataM`,
+the peel through `peelDirectM`, the selected-coordinate lattices through
+`coordinateLatticeProposalsM` and the replay through `replayClassicalListM`. It returns
+the replayed factors, without the proof fields of `ProposedFactorization`. Within one
+lattice, the row reduction of the class indicators and the candidate reconstruction each
+run between two ticks. -/
+def proposeFactorizationM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
+    (f : ZPoly)
+    (modular : DirectPrimePlan
+      (SquareFreeInput.ofNormalized (normalizeForFactor f))) :
+    m (Option (Array ZPoly) × ProposalTrace) := do
+  let normalized := normalizeForFactor f
+  let core := SquareFreeInput.ofNormalized normalized
+  let liftPlan := directLiftPlan core modular
+  let lifted ← ZPoly.directLiftDataM tick core.poly liftPlan.coeffBound modular.data
+  let initialStats : ClassicalStats :=
+    { prime := modular.prime
+      primeProbes := modular.probes.size
+      liftedFactorCount := lifted.liftedFactors.size
+      henselLifts := 1 }
+  let peeled ← peelDirectM tick (DensePoly.leadingCoeff core.poly)
+    core.poly lifted 3 2 proposalSubsetBudget initialStats
+  let residualFactors :=
+    (peeled.support.map (directLiftedFactor lifted)).toArray
+  let residualLift : LiftData :=
+    { p := lifted.p
+      p_pos := lifted.p_pos
+      k := lifted.k
+      liftedFactors := residualFactors }
+  let (residualPieces, lattices) ←
+    if peeled.residual = 1 then
+      pure (some #[], #[])
+    else if peeled.factors.isEmpty then
+      pure (none, #[])
+    else if residualFactors.size < proposalLiftedFactorThreshold then
+      pure (none, #[])
+    else
+      coordinateLatticeProposalsM tick peeled.residual residualLift
+        coordinateLatticeWidths #[]
+  let residualPieces := match residualPieces with
+    | some pieces => some pieces
+    | none => if peeled.factors.isEmpty then none else some #[peeled.residual]
+  match residualPieces with
+  | none => pure (none, { classical := peeled.stats, lattices })
+  | some residualPieces =>
+      let pieces := peeled.factors ++ residualPieces
+      let pieceDegrees := pieces.map (·.natDegree)
+      tick
+      if Array.polyProduct pieces = core.poly then
+        match ← replayClassicalListM tick pieces.toList with
+        | none =>
+            pure (none, { classical := peeled.stats, lattices, pieceDegrees })
+        | some coreFactors =>
+            let factorDegrees := coreFactors.map (·.natDegree)
+            tick
+            if Factorization.product (factorizationOfFactors f coreFactors) = f then
+              pure (some coreFactors,
+                { classical := peeled.stats, lattices, pieceDegrees, factorDegrees })
+            else
+              pure (none,
+                { classical := peeled.stats, lattices, pieceDegrees, factorDegrees })
+      else
+        pure (none, { classical := peeled.stats, lattices, pieceDegrees })
+
+/-- Ticked twin of `runFactor`: the classical route, the proposal tier
+(`proposeFactorizationM`) and the lattice recombination (`runLatticePlanM`) are ticked,
+and `tick` runs before the product check and before the trial-division fallback, which
+runs unticked. -/
 def runFactorM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit) (f : ZPoly) : m FactorRun := do
   let run ← routeClassicalM tick f
   tick
@@ -328,15 +650,15 @@ def runFactorM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit) (f
       | some modular =>
           if proposalEligible (normalizeForFactor f).squareFreeCore
               modular.data.factorsModP.size then
-            if hcore : (normalizeForFactor f).squareFreeCore = f then
-              let proposal := proposeFactorization f hcore modular
-              match proposal.1 with
-              | some result =>
-                  pure { factors := result.factors
+            if (normalizeForFactor f).squareFreeCore = f then
+              let (factors, proposal) ← proposeFactorizationM tick f modular
+              match factors with
+              | some factors =>
+                  pure { factors
                          trace :=
                            { method := .replay
                              classicalDecline := run.trace.classicalDecline
-                             classical := proposal.2.classical } }
+                             classical := proposal.classical } }
               | none =>
                   tick
                   runLatticePlanM tick f run.trace modular

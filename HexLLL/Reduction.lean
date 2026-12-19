@@ -109,4 +109,24 @@ def lll.shortVectors (b : Matrix Int n m) (δ : Rat := 3/4)
     Array (Vector Int m) :=
   (lll b δ hδ hδ' hn).rows.toArray
 
+/-- `lll b`, with the native fallback through `lllNativeM`: the certified external
+reduction, when installed, runs as one step without `tick` or `charge`. -/
+@[expose]
+def lllM {M : Type → Type} [Monad M] (tick : M Unit) (charge : Nat → M Unit)
+    (b : Matrix Int n m) (δ : Rat := 3/4)
+    (hδ : (121 / 400 : Rat) < δ := by grind) (hδ' : δ ≤ 1 := by grind)
+    (hn : 1 ≤ n := by grind) :
+    M (Matrix Int n m) :=
+  match ExternalReducer.certifiedReduction b δ with
+  | some B' => pure B'
+  | none => lllNativeM tick charge b δ (one_quarter_lt_of_eta_eleven_twentieths hδ) hδ' hn
+
+theorem lllM_id (b : Matrix Int n m) (δ : Rat)
+    (hδ : (121 / 400 : Rat) < δ) (hδ' : δ ≤ 1) (hn : 1 ≤ n) :
+    Id.run (lllM (pure ()) (fun _ => pure ()) b δ hδ hδ' hn) = lll b δ hδ hδ' hn := by
+  unfold lllM lll
+  split
+  · rfl
+  · exact lllNativeM_id _ _ _ _ _
+
 end Hex
