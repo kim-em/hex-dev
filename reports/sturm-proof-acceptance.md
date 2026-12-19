@@ -49,7 +49,7 @@ the historical reference graph as a new capture.
 At `bb4bd4d07e0314f7648ff3d78dfdfd29b1a153ee` the declarations below in
 `HexSturm/Basic.lean` and `HexSturm/DomainOperations.lean` differ from the
 individual assessments, which bind the `acceptance_base` revision. Every other
-surviving handwritten core declaration keeps its statement and body; `HexSturm/Reduced.lean` and
+surviving handwritten core declaration keeps its source text; `HexSturm/Reduced.lean` and
 `HexSturm/Transport.lean` are unchanged. The companion rows cover the
 declarations added with the root-sum frontend and those reproved through
 `rootCount_eq_query` or with the public constructor. Names are relative to
@@ -87,10 +87,10 @@ declarations added with the root-sum frontend and those reproved through
 | `queryRootSum_isSome` (companion) | Under the same laws, `queryRootSum` succeeds exactly on `QueryDomain`, for every query polynomial. |
 | `checkRootSum_domain` (companion) | Under the same laws, accepted root-sum replay establishes `QueryDomain`; producer provenance is not a hypothesis. |
 | `certifyRootSum_checks` (companion) | Every produced root-sum certificate passes `checkRootSum` with its own value, under the producer laws of `certifyPrepared_checks` (zero reflection, ring-operation, `1`, negation and inversion preservation, positivity and negativity signs) and signs bounded by one in absolute value. |
-| `checkRootSum_sound` (companion) | For a real-closed target and exact three-valued sign agreement, an accepted root-sum certificate establishes `QueryDomain` and that the value is the signed sum over the distinct interval roots. Neither squarefreeness nor producer provenance is a hypothesis; `check_sound` takes its value from this theorem. |
-| `queryRootSum_sound` (companion) | A successful root-sum query, under the full interpretation laws, is the signed sum over the distinct interval roots. It goes through `certifyRootSum_checks` and `checkRootSum_sound`, not a separate semantic proof. |
-| `queryRootSum_iff` (companion) | The complete root-sum contract: under those laws, a value is returned exactly on `QueryDomain` and equals the signed root sum. Both directions are proved; neither side is vacuous. |
-| `queryRootSum_count` (companion) | A successful root-sum query of one is the cardinality of the distinct interval roots, including heads with repeated roots, under the same laws. |
+| `checkRootSum_sound` (companion) | For a real-closed target, an interpretation that reflects zero and preserves addition, subtraction, multiplication and natural casts, and exact three-valued sign agreement, an accepted root-sum certificate establishes `QueryDomain` and that the value is the signed sum over the distinct interval roots. Neither squarefreeness nor producer provenance is a hypothesis; `check_sound` takes its value from this theorem. |
+| `queryRootSum_sound` (companion) | Under the laws of `checkRootSum_sound` together with preservation of `1`, negation and inversion, a successful root-sum query is the signed sum over the distinct interval roots. It goes through `certifyRootSum_checks` and `checkRootSum_sound`, not a separate semantic proof. |
+| `queryRootSum_iff` (companion) | The complete root-sum contract: under the laws of `queryRootSum_sound`, a value is returned exactly on `QueryDomain` and equals the signed root sum. Both directions are proved; neither side is vacuous. |
+| `queryRootSum_count` (companion) | A successful root-sum query of one is the cardinality of the distinct interval roots, including heads with repeated roots, under the laws of `queryRootSum_sound`. |
 | `Tests.rational_queryDomain` (companion) | Instantiates `queryRootSum_isSome` for canonical rationals with the identity interpretation and `orderSign`; an ordinary-kernel test with an axiom guard. |
 | `rootCount_eq` (companion) | Statement and hypotheses are unchanged: a successful count equals the cardinality of the distinct interval roots. The proof rewrites `result` with `rootCount_eq_query` and then uses `query_count`. |
 | `rootCount_isSome` (companion) | Statement and hypotheses are unchanged: counting succeeds exactly on `Domain`. The proof rewrites with `rootCount_eq_query` before `Option.isSome_map` and `query_isSome`. |
@@ -103,9 +103,9 @@ declarations added with the root-sum frontend and those reproved through
 `ofChecked_upper`, `ofChecked_squarefree` and `ofChecked_eq` are not declared
 at this revision; the public constructor, its projections and
 structure eta take their place, and `prepare_mk` takes the place of
-`prepare_ofChecked`. These names do not occur in any Lean source, SPEC, README, manual
-chapter, test or conformance module. Outside this paragraph they occur only
-in the retained review artifacts under `sturm-declaration-review/`, which
+`prepare_ofChecked`. No Lean source, SPEC, README, manual
+chapter, test or conformance module refers to these Sturm declarations.
+Outside this paragraph they occur only in the retained review artifacts under `sturm-declaration-review/`, which
 bind the acceptance base. The `PreparedDomain` docstring, the
 [SPEC](../HexSturm/SPEC/hex-sturm.md), the [README](../HexSturm/README.md)
 and the [Verso chapter](../HexManual/Chapters/HexSturm.lean) describe the
