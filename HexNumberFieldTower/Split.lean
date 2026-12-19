@@ -8,6 +8,8 @@ module
 
 public import HexNumberFieldTower.Factor
 public meta import HexNumberFieldTower.Factor
+public import HexPolyZGcd.SquareFree
+public meta import HexPolyZGcd.SquareFree
 
 public section
 

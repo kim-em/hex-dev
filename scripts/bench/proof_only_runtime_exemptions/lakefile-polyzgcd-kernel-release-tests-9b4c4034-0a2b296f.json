@@ -1,0 +1,6 @@
+{
+  "path": "lakefile.lean",
+  "baseline_blob": "9b4c4034f4c919a993592fb69f844709ddad9e4c",
+  "current_blob": "0a2b296f1f01118f5b761dbcfa484ee919be1173",
+  "reason": "Baseline is the lakefile of the recorded factor sweep (7dabacc6). Relative to the current main lakefile (ca7c0d05), the sole change moves the test module HexPolyZGcd.Kernel from the HexMvFactorizationTests globs to the HexReleaseTests globs, because hex-poly-z-gcd joins the release manifest and its test_modules must match HexReleaseTests. HexPolyZGcd.Kernel holds ordinary-kernel canaries for the gcd certificate replay, has no public declarations, and is imported by no module, so it is not in the import closure of HexBench.FactorService or any factorization library. No package option, dependency, native archive, executable, linker input or factorization-library build setting changes."
+}

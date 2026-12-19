@@ -10,6 +10,8 @@ public import HexNumberField.Convert
 public import HexResultant
 public meta import HexNumberField.Convert
 public meta import HexResultant
+public import HexPolyZGcd.SquareFree
+public meta import HexPolyZGcd.SquareFree
 
 public section
 

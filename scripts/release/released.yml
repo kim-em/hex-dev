@@ -621,6 +621,17 @@ repos:
     pins: [hex-basic, hex-arith, hex-mv-poly, hex-poly, hex-mod-arith, hex-poly-theory, hex-mod-arith-theory, hex-mv-poly-theory, hex-matrix, hex-determinant, hex-resultant, hex-matrix-theory]
     lakefile: toml
 
+  # `Kernel.lean` holds ordinary-kernel canaries for the certificate replay
+  # and has no public declarations, so it ships as a verification-only module.
+  - repo: leanprover/hex-poly-z-gcd
+    component: Integer polynomial gcd
+    lib: HexPolyZGcd
+    test_modules: [HexPolyZGcd.Kernel]
+    umbrella: true
+    spec: hex-poly-z-gcd
+    pins: [hex-basic, hex-arith, hex-poly, hex-mod-arith, hex-poly-fp, hex-poly-z, hex-matrix, hex-determinant, hex-resultant, hex-truncated-series, hex-modular, hex-poly-fast]
+    lakefile: toml
+
   - repo: leanprover/hex-number-field
     component: Algebraic numbers
     announcements:
@@ -630,14 +641,14 @@ repos:
     lib: HexNumberField
     umbrella: true
     spec: hex-number-field
-    pins: [hex-basic, hex-arith, hex-primality, hex-poly, hex-mod-arith, hex-poly-fp, hex-poly-z, hex-gfq-ring, hex-hensel, hex-roots, hex-matrix, hex-row-reduce, hex-berlekamp, hex-determinant, hex-bareiss, hex-gram-schmidt, hex-lll, hex-berlekamp-zassenhaus, hex-resultant, hex-truncated-series, hex-modular, hex-poly-fast]
+    pins: [hex-basic, hex-arith, hex-primality, hex-poly, hex-mod-arith, hex-poly-fp, hex-poly-z, hex-gfq-ring, hex-hensel, hex-roots, hex-matrix, hex-row-reduce, hex-berlekamp, hex-determinant, hex-bareiss, hex-gram-schmidt, hex-lll, hex-berlekamp-zassenhaus, hex-resultant, hex-poly-z-gcd, hex-truncated-series, hex-modular, hex-poly-fast]
     lakefile: toml
 
   - repo: leanprover/hex-number-field-theory
     lib: HexNumberFieldTheory
     umbrella: true
     spec: hex-number-field-theory
-    pins: [hex-basic, hex-arith, hex-mv-poly, hex-primality, hex-poly, hex-mod-arith, hex-poly-theory, hex-mv-poly-theory, hex-poly-fp, hex-poly-z, hex-mod-arith-theory, hex-poly-fp-theory, hex-gfq-ring, hex-hensel, hex-poly-z-theory, hex-hensel-theory, hex-roots, hex-roots-theory, hex-matrix, hex-row-reduce, hex-berlekamp, hex-determinant, hex-bareiss, hex-matrix-theory, hex-row-reduce-theory, hex-determinant-theory, hex-bareiss-theory, hex-berlekamp-theory, hex-gram-schmidt, hex-gram-schmidt-theory, hex-lll, hex-berlekamp-zassenhaus, hex-lll-theory, hex-berlekamp-zassenhaus-theory, hex-resultant, hex-resultant-theory, hex-number-field, hex-truncated-series, hex-modular, hex-poly-fast]
+    pins: [hex-basic, hex-arith, hex-mv-poly, hex-primality, hex-poly, hex-mod-arith, hex-poly-theory, hex-mv-poly-theory, hex-poly-fp, hex-poly-z, hex-mod-arith-theory, hex-poly-fp-theory, hex-gfq-ring, hex-hensel, hex-poly-z-theory, hex-hensel-theory, hex-roots, hex-roots-theory, hex-matrix, hex-row-reduce, hex-berlekamp, hex-determinant, hex-bareiss, hex-matrix-theory, hex-row-reduce-theory, hex-determinant-theory, hex-bareiss-theory, hex-berlekamp-theory, hex-gram-schmidt, hex-gram-schmidt-theory, hex-lll, hex-berlekamp-zassenhaus, hex-lll-theory, hex-berlekamp-zassenhaus-theory, hex-resultant, hex-resultant-theory, hex-poly-z-gcd, hex-number-field, hex-truncated-series, hex-modular, hex-poly-fast]
     lakefile: toml
 
   # `Embed.lean` is a file of compiled `#guard` regressions with no public
@@ -649,14 +660,14 @@ repos:
     test_modules: [HexNumberFieldTower.Embed]
     umbrella: true
     spec: hex-number-field-tower
-    pins: [hex-basic, hex-arith, hex-primality, hex-poly, hex-mod-arith, hex-poly-fp, hex-poly-z, hex-gfq-ring, hex-hensel, hex-roots, hex-matrix, hex-row-reduce, hex-berlekamp, hex-determinant, hex-bareiss, hex-gram-schmidt, hex-lll, hex-berlekamp-zassenhaus, hex-resultant, hex-number-field, hex-truncated-series, hex-modular, hex-poly-fast]
+    pins: [hex-basic, hex-arith, hex-primality, hex-poly, hex-mod-arith, hex-poly-fp, hex-poly-z, hex-gfq-ring, hex-hensel, hex-roots, hex-matrix, hex-row-reduce, hex-berlekamp, hex-determinant, hex-bareiss, hex-gram-schmidt, hex-lll, hex-berlekamp-zassenhaus, hex-resultant, hex-poly-z-gcd, hex-number-field, hex-truncated-series, hex-modular, hex-poly-fast]
     lakefile: toml
 
   - repo: leanprover/hex-number-field-tower-theory
     lib: HexNumberFieldTowerTheory
     umbrella: true
     spec: hex-number-field-tower-theory
-    pins: [hex-basic, hex-arith, hex-mv-poly, hex-primality, hex-poly, hex-mod-arith, hex-poly-theory, hex-mv-poly-theory, hex-poly-fp, hex-poly-z, hex-mod-arith-theory, hex-poly-fp-theory, hex-gfq-ring, hex-hensel, hex-poly-z-theory, hex-hensel-theory, hex-roots, hex-roots-theory, hex-matrix, hex-row-reduce, hex-berlekamp, hex-determinant, hex-bareiss, hex-matrix-theory, hex-row-reduce-theory, hex-determinant-theory, hex-bareiss-theory, hex-berlekamp-theory, hex-gram-schmidt, hex-gram-schmidt-theory, hex-lll, hex-berlekamp-zassenhaus, hex-lll-theory, hex-berlekamp-zassenhaus-theory, hex-resultant, hex-resultant-theory, hex-number-field, hex-number-field-theory, hex-number-field-tower, hex-truncated-series, hex-modular, hex-poly-fast]
+    pins: [hex-basic, hex-arith, hex-mv-poly, hex-primality, hex-poly, hex-mod-arith, hex-poly-theory, hex-mv-poly-theory, hex-poly-fp, hex-poly-z, hex-mod-arith-theory, hex-poly-fp-theory, hex-gfq-ring, hex-hensel, hex-poly-z-theory, hex-hensel-theory, hex-roots, hex-roots-theory, hex-matrix, hex-row-reduce, hex-berlekamp, hex-determinant, hex-bareiss, hex-matrix-theory, hex-row-reduce-theory, hex-determinant-theory, hex-bareiss-theory, hex-berlekamp-theory, hex-gram-schmidt, hex-gram-schmidt-theory, hex-lll, hex-berlekamp-zassenhaus, hex-lll-theory, hex-berlekamp-zassenhaus-theory, hex-resultant, hex-resultant-theory, hex-poly-z-gcd, hex-number-field, hex-number-field-theory, hex-number-field-tower, hex-truncated-series, hex-modular, hex-poly-fast]
     lakefile: toml
 
   # `HexRCF` imports Mathlib and has no separate companion: the `rcf` tactic
@@ -682,5 +693,5 @@ repos:
   - repo: leanprover/hex
     pins_only: true
     readme_template: scripts/release/hex-README.md
-    pins: [hex-basic, hex-arith, hex-primality, hex-ecpp, hex-primality-theory, hex-ecpp-theory, hex-poly, hex-mv-poly, hex-mod-arith, hex-sparse-poly, hex-poly-theory, hex-sparse-poly-theory, hex-mv-poly-theory, hex-poly-fp, hex-poly-z, hex-mod-arith-theory, hex-poly-fp-theory, hex-gfq-ring, hex-hensel, hex-poly-z-theory, hex-hensel-theory, hex-roots, hex-real-roots, hex-roots-theory, hex-real-roots-theory, hex-matrix, hex-row-reduce, hex-berlekamp, hex-conway, hex-gfq-field, hex-gf2, hex-gf2-theory, hex-gfq, hex-gfq-theory, hex-determinant, hex-bareiss, hex-matrix-theory, hex-row-reduce-theory, hex-determinant-theory, hex-bareiss-theory, hex-berlekamp-theory, hex-gram-schmidt, hex-gram-schmidt-theory, hex-lll, hex-berlekamp-zassenhaus, hex-lll-theory, hex-berlekamp-zassenhaus-theory, hex-perm-group, hex-perm-group-theory, hex-graph-iso, hex-graph-iso-theory, hex-resultant, hex-resultant-theory, hex-number-field, hex-number-field-theory, hex-number-field-tower, hex-number-field-tower-theory, hex-rcf, hex-truncated-series, hex-truncated-series-theory, hex-modular, hex-poly-fast]
+    pins: [hex-basic, hex-arith, hex-primality, hex-ecpp, hex-primality-theory, hex-ecpp-theory, hex-poly, hex-mv-poly, hex-mod-arith, hex-sparse-poly, hex-poly-theory, hex-sparse-poly-theory, hex-mv-poly-theory, hex-poly-fp, hex-poly-z, hex-mod-arith-theory, hex-poly-fp-theory, hex-gfq-ring, hex-hensel, hex-poly-z-theory, hex-hensel-theory, hex-roots, hex-real-roots, hex-roots-theory, hex-real-roots-theory, hex-matrix, hex-row-reduce, hex-berlekamp, hex-conway, hex-gfq-field, hex-gf2, hex-gf2-theory, hex-gfq, hex-gfq-theory, hex-determinant, hex-bareiss, hex-matrix-theory, hex-row-reduce-theory, hex-determinant-theory, hex-bareiss-theory, hex-berlekamp-theory, hex-gram-schmidt, hex-gram-schmidt-theory, hex-lll, hex-berlekamp-zassenhaus, hex-lll-theory, hex-berlekamp-zassenhaus-theory, hex-perm-group, hex-perm-group-theory, hex-graph-iso, hex-graph-iso-theory, hex-resultant, hex-resultant-theory, hex-poly-z-gcd, hex-number-field, hex-number-field-theory, hex-number-field-tower, hex-number-field-tower-theory, hex-rcf, hex-truncated-series, hex-truncated-series-theory, hex-modular, hex-poly-fast]
     lakefile: toml

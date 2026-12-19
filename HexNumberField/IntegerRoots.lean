@@ -8,6 +8,7 @@ module
 
 public import HexNumberField.Convert
 public import HexNumberField.Roots
+public import HexPolyZGcd.SquareFree
 
 public section
 
