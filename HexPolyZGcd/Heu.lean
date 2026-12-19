@@ -42,7 +42,7 @@ private def heuReconstruct (value : Int) (base degreeBound : Nat)
 
 /-- One GCDHEU candidate.  Content is split before evaluation and restored
 after primitive normalization of the symmetric-adic reconstruction. -/
-private def heuCandidateAt (f h : ZPoly) (base : Nat)
+protected def heuCandidateAt (f h : ZPoly) (base : Nat)
     (hbase : 1 < base) : ZPoly :=
   let f0 := primitivePart f
   let h0 := primitivePart h
@@ -58,16 +58,16 @@ private def heuCandidateAt (f h : ZPoly) (base : Nat)
 /-- One checked GCDHEU candidate when the symmetric-digit base is valid.
 Invalid bases have no candidate rather than denoting the zero polynomial. -/
 def heuCandidateAt? (f h : ZPoly) (base : Nat) : Option ZPoly :=
-  if hbase : 1 < base then some (heuCandidateAt f h base hbase) else none
+  if hbase : 1 < base then some (ZPoly.heuCandidateAt f h base hbase) else none
 
 /-- Maximum absolute input coefficient. -/
-private def coeffNorm (f : ZPoly) : Nat :=
+protected def coeffNorm (f : ZPoly) : Nat :=
   f.toArray.foldl (fun n c => max n c.natAbs) 0
 
 /-- A positive estimate of the evaluated integer's bit size. -/
-private def projectedBits (f h : ZPoly) (base : Nat) : Nat :=
+protected def projectedBits (f h : ZPoly) (base : Nat) : Nat :=
   let degree := max f.size h.size
-  let coeffBits := Nat.log2 (max 2 (max (coeffNorm f) (coeffNorm h))) + 1
+  let coeffBits := Nat.log2 (max 2 (max (ZPoly.coeffNorm f) (ZPoly.coeffNorm h))) + 1
   let baseBits := Nat.log2 (max 2 base) + 1
   max 1 (coeffBits + degree * baseBits)
 
@@ -76,23 +76,23 @@ The budget, rather than a fixed retry count, controls work as evaluations grow.
 -/
 private def heuLoop (f h : ZPoly) (base remainingBits : Nat)
     (hbase : 1 < base) : Option GcdCert :=
-  let cost := projectedBits f h base
+  let cost := ZPoly.projectedBits f h base
   if cost > remainingBits then
     none
   else
-    match checkedCandidate? f h (heuCandidateAt f h base hbase) with
+    match checkedCandidate? f h (ZPoly.heuCandidateAt f h base hbase) with
     | some cert => some cert
     | none => heuLoop f h (2 * base + 1) (remainingBits - cost) (by omega)
 termination_by remainingBits
 decreasing_by
-  have hcostOne : 1 ≤ projectedBits f h base := by
-    unfold projectedBits
+  have hcostOne : 1 ≤ ZPoly.projectedBits f h base := by
+    unfold ZPoly.projectedBits
     exact Nat.le_max_left 1 _
   omega
 
 /-- Checked heuristic route with a 4096-bit projected evaluation budget. -/
 def heuCert? (f h : ZPoly) : Option GcdCert :=
-  let norm := max (coeffNorm f) (coeffNorm h)
+  let norm := max (ZPoly.coeffNorm f) (ZPoly.coeffNorm h)
   let base := max 3 (2 * norm + 1)
   heuLoop f h base 4096 (by omega)
 
@@ -104,23 +104,23 @@ private theorem heuLoop_checks (f h : ZPoly) (base remainingBits : Nat)
     checkGcd f h cert = true := by
   unfold heuLoop at hcert
   dsimp only at hcert
-  by_cases hcost : projectedBits f h base > remainingBits
+  by_cases hcost : ZPoly.projectedBits f h base > remainingBits
   · rw [ite_eq_left hcost] at hcert
     contradiction
   · rw [ite_eq_right hcost] at hcert
     generalize hcand : checkedCandidate? f h
-        (heuCandidateAt f h base hbase) = candidate? at hcert
+        (ZPoly.heuCandidateAt f h base hbase) = candidate? at hcert
     cases candidate? with
     | some candidate =>
         cases hcert
         exact checkedCandidate?_checks hcand
     | none =>
         exact heuLoop_checks f h (2 * base + 1)
-          (remainingBits - projectedBits f h base) (by omega) hcert
+          (remainingBits - ZPoly.projectedBits f h base) (by omega) hcert
 termination_by remainingBits
 decreasing_by
-  have hcostOne : 1 ≤ projectedBits f h base := by
-    unfold projectedBits
+  have hcostOne : 1 ≤ ZPoly.projectedBits f h base := by
+    unfold ZPoly.projectedBits
     exact Nat.le_max_left 1 _
   omega
 
