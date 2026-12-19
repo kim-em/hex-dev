@@ -330,9 +330,11 @@ run_tuple() {
     echo "FAIL: $lib :: fresh emission diverges from committed fixture"
     return 1
   fi
-  # A `-` oracle marks a `local`-profile fixture: CI checks only its freshness.
+  # A `-` oracle marks a `local`-profile fixture: CI checks only its freshness,
+  # under its own tag and summary line, never as an oracle check.
   if [ "$oracle" = "-" ]; then
-    echo "OK: $lib :: $fixture is fresh (local-profile oracle not run)"
+    echo "FRESH-ONLY: $lib :: $fixture is fresh (local-profile oracle not run; see #12201)"
+    echo "$lib :: $fixture" >"$work_dir/fresh-${index}"
     return 0
   fi
 
@@ -763,6 +765,16 @@ if [ -n "$skipped" ]; then
   echo "$skipped" | sed 's/^/  /'
   if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     { echo "Oracles skipped as not installed:"; echo "$skipped" | sed 's/^/- /'; } >>"$GITHUB_STEP_SUMMARY"
+  fi
+fi
+fresh_only=$(cat "$work_dir"/fresh-* 2>/dev/null || true)
+if [ -n "$fresh_only" ]; then
+  echo
+  echo "Conformance: local-profile fixtures checked for freshness only (no oracle run):"
+  echo "$fresh_only" | sed 's/^/  /'
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    { echo "Local-profile fixtures checked for freshness only (no oracle run):"
+      echo "$fresh_only" | sed 's/^/- /'; } >>"$GITHUB_STEP_SUMMARY"
   fi
 fi
 echo
