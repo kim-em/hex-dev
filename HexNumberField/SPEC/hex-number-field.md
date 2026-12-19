@@ -593,10 +593,11 @@ is reserved for certificate failure, and `algebraicRoots?_isSome` retires it.
 `ZPoly.algebraicRootsM? tick p` (`HexNumberField/Ticked.lean`) returns
 `algebraicRoots? p` together with the equation that identifies the two, in
 any monad. It isolates through hex-roots' ticked
-`ZPoly.isolateComplexRootsM?`. It ticks around the squarefree reduction and
-the simple-roots decision, and before each root's conversion to a refined
-isolation and the final sort. Each of these steps runs with no tick inside it.
-Each root's exactification runs through `AlgebraicRoot.exactM?`.
+`ZPoly.isolateComplexRootsM?`, after a tick. It ticks around the squarefree
+reduction, and before each root's conversion to a refined isolation and the
+final sort; each of these runs with no tick inside it. The squarefree core has
+only simple roots (`ZPoly.squareFreeRat_squareFreeCore`), so the twin does not
+decide it. Each root's exactification runs through `AlgebraicRoot.exactM?`.
 
 `AlgebraicRoot.exactFactorM? tick a q` (`HexNumberField/TickedExact.lean`)
 returns `a.exactFactor? q` together with the equation that identifies the two.
@@ -606,7 +607,9 @@ polynomial's Mahler precision through `RefinedIsolation.refineToM?`. The
 following each run whole after a tick: the normalization and
 irreducibility checks (the latter factors `q`), the simple-roots check, each
 candidate's conversion to a refined isolation, and the disc comparison with
-the final packaging.
+the final packaging. The simple-roots check (`AlgebraicRoot.simpleRootsDec`)
+first compares `q` with its squarefree core, and calls the default decision
+(a rational gcd with the derivative) only when they differ.
 
 `AlgebraicRoot.exactM? tick a` (`HexNumberField/TickedExact.lean`) returns
 `a.exact?` together with the equation that identifies the two. The
