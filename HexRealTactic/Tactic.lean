@@ -566,8 +566,10 @@ def constrained : TacticM Bool := withMainContext do
     if (← isProp d.type) || (← instantiateMVars d.type).hasFVar then return true
   return false
 
-/-- The methods tried again on a purified goal, in this order. -/
-def purifiedMethods : List Method := [.virtualSubst, .nra, .cad]
+/-- The methods tried again on a purified goal, in this order. `psatz` comes first: a purified
+goal often needs only a product of two hypotheses, as `|e| * t * √5 < 1` times `0 < t`, which
+its low rungs find faster than the other methods' certificates check. -/
+def purifiedMethods : List Method := [.psatz, .virtualSubst, .nra, .cad]
 
 /-! ## The report -/
 

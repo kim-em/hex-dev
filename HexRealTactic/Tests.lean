@@ -1609,4 +1609,11 @@ example : shared_conjunction% 40 := by rcf
 /-- So does an antecedent: the conjunction is not the body of the block. -/
 example : ∀ x : ℝ, x > 0 → x ^ 2 > 0 ∧ x + 1 > 0 := by rcf
 
+/-- A purified goal that needs only the product of its two hypotheses (#12172, from Mathlib's
+`Hurwitz.lean`): `psatz` finds it on the purified goal, where the certificate of
+`virtual_subst` takes about 20 s to check. -/
+example (v1 t1 t2 : ℝ) (hmul : |t1 * v1 - t2| * t1 * √5 < 1) (hposR : 0 < t1) :
+    |t1 * v1 - t2| * (√5 * t1 ^ 2) < 1 * t1 := by
+  rcf
+
 end Hex.RealTactic.Tests
