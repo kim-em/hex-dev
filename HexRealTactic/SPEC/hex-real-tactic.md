@@ -650,22 +650,26 @@ large goals was not measured.
 
 ## No size budgets
 
-No method declines a goal because of a cell count, a determinant size, a
-sample count or a projection degree: `nra` has no cell, sample or projection
-degree budget and no determinant bound, and `cad` has no cell budget and no
-projection degree bound. Each attempt runs under a fresh
-`maxHeartbeats` budget. The compiled search, projection, lifting and export
-loops of `nra` and `cad` call `Core.checkSystem` before each sample, root
-isolation, factorization, determinant, stack member, cell and exported
+The methods are sound on every input and are judged by what they decide on
+the goal corpus, not by a fixed input size. So `nra` has no cell, sample or
+projection degree budget and no determinant bound, and `cad` has no cell
+budget and no projection degree bound: neither declines a goal for its size.
+Instead their main loops tick. Each attempt runs under a fresh
+`maxHeartbeats` budget, and the compiled search, projection, lifting and
+export loops of `nra` and `cad` call `Core.checkSystem` before each sample,
+root isolation, factorization, determinant, stack member, cell and exported
 member, and through the compiled self-checks `Covering.checkRefutationWithM`
 and `Cert.checkQEM`, which replay the exported certificate once before the
-kernel does, so an attempt that runs long usually ends at the heartbeat limit
-and dispatch goes on to the next method. A single call between two polls can
-still run past the limit: one root isolation, or `cad`'s free-cell
-collection. § Limits lists every limit that remains.
+kernel does. On realistic and moderately large goals an attempt that runs
+long therefore ends at the heartbeat limit or on cancellation, and dispatch
+goes on to the next method. On pathological inputs a single call between two
+polls, such as one root isolation or `cad`'s free-cell collection, can run far
+past the limit: on a 262145-bit literal `nra` takes 886 s and `cad` 278 s to
+reach it ([#12046](https://github.com/kim-em/hex-dev/issues/12046)). Such
+inputs are documented as known limits rather than guarded.
 
-The limits that remain are named, with their values, in the error of an
-attempt that stops at one. The uninterruptible-evaluation guards
+The limits that remain name themselves, with their values, in the error of an
+attempt that stops at one (§ Limits). The uninterruptible-evaluation guards
 `exportDegree` and `exportFuel` of the `nra` and `cad` exporters bound single
 compiled calls (see [hex-coverings](../../HexCoverings/SPEC/hex-coverings.md#search-termination-and-fall-through)),
 `virtual_subst` keeps `maxNodes` and `maxTerms` (a block whose every
@@ -696,11 +700,14 @@ and `-25` in 18 to 244 s, where the budgets declined them or `rcf` ran to
 ## Limits
 
 Besides `maxHeartbeats`, Lean's `maxRecDepth` and
-`synthInstance.maxHeartbeats`, and cancellation, only the limits below stop a
-method. The error of an attempt that stops at one says which limit it was,
-with its value, unless the table says otherwise. An
+`synthInstance.maxHeartbeats`, and cancellation, the limits below are the ones
+a method is designed to stop at. The error of an attempt that stops at one says
+which limit it was, with its value, unless the table says otherwise. On
+pathological inputs an attempt can also end in a way no limit names, such as
+a stack overflow or a failure inside Lean; those inputs are known limits. An
 *uninterruptible-evaluation guard* bounds a single compiled call that
-neither heartbeats nor cancellation can stop; where its message says so,
+neither heartbeats nor cancellation can stop; not every such call has one, and
+the unguarded ones are known limits too. Where its message says so,
 the report of `rcf` writes *(fixed limit)* instead (§ Dispatch). The option
 column gives what raises a limit. An option set with `set_option` applies
 under `rcf` too, but `rcf` passes no configuration to a method, so a limit
@@ -795,8 +802,7 @@ degeneracy splits. The `virtual_subst` rerun without context hypotheses is
 bounded by the attempt's allowance; it is strategy, because it only hands off
 to the final with-hypotheses run, which is unbounded at `maxHeartbeats 0`.
 
-These limits do not yet name themselves in the error, and each is being
-named or removed:
+These limits do not name themselves in the error:
 
 | Limit | Value | Library |
 | --- | --- | --- |
