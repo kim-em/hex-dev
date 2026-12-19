@@ -833,9 +833,8 @@ and the issue that records the measurements.
   `∃ y z : ℝ, (z ^ 900 + 1) * y = 0 ∧ y > 0` stops at the heartbeat limit
   (4.4 s at the default `maxHeartbeats`). Without a heartbeat limit,
   `solveEIO` on the same formula ticks through about 125 s of
-  direct-combination search, and then the lattice recombination
-  (`bhksLatticeBasis` under `latticeCoreLoop`) has no tick for at least
-  63 to 72 s (#12003, #12035).
+  direct-combination search before it reaches lattice recombination
+  (#12003).
 - **Large literal coefficients in `nra` and `cad`.** On
   `∀ x : ℝ, x + (((2 : ℝ) ^ 64) ^ 64) ^ 64 ≥ 0` (a 262145-bit constant)
   `nra` and `cad` stop at the default heartbeat limit, but only after 886 s
