@@ -28,6 +28,9 @@ Covered operations:
   `Chain.resultant`, `Chain.checkFor`, `Chain.linearRes`, `Chain.subst`.
 - Lifting: `specialize`, `rootsOver`, `nullified`, `ratBetween`, `simplestBetween`.
 - Search: `search`, `holdsAt`, the covering tree and its cell data, and the tick of `searchWithStatsM`.
+- Guards: `denseSize` and `denseDecline?` on the input, `Poly.denseSize` and
+  `projectionDecline?` on projection outputs, and the search's projection-coefficients decline
+  (`Budget.projectionSize`).
 - Models: `presentation` and its read-off `trivialEntries?`, `exportSample` and the tick of
   `exportSampleM`, `signWitness` and its enclosure `Enclose.sign`, `modelCert` and the tick of
   `modelCertM`, `checkModel` and the tick of `checkModelM`, `solve`, and the compiled
@@ -64,13 +67,17 @@ Covered properties:
   `exportSample` and `modelCert` on hand-chosen rational and algebraic tuples denote their
   coordinates, and a coordinate degree above `exportDegree`, or an irrational sample at
   `exportFuel = 0`, is refused with the limit named.
+- `denseSize` and `Poly.denseSize` are the hand-counted dense array sizes, and the guards
+  decline exactly above their limits; the search declines a raw projection one coefficient past
+  `Budget.projectionSize` and decides at the limit.
 Covered edge cases:
 - Constant formulas, nullified specializations, repeated roots (`(x - y)²`),
   algebraic samples of degree four, eight and twelve, atoms of degree four, eight and twelve
   (four and twelve in a projected coordinate), equal
   pairs, a nonconstant leading coefficient, gaps in the reducta, a constant and
-  an absent coordinate under normalization and reducta, and three-variable
-  instances.
+  an absent coordinate under normalization and reducta, three-variable
+  instances, a formula of constants under the dense-coefficients guard, and a sparse term of
+  degree `10¹²` that it measures without allocating.
 
 Sizes: determinants reach size 8, the top of the `core` range. The seeded formulas of
 `Corpus.random` keep total degree 2 and coefficients in `[-3, 3]`, for the reason given
@@ -743,6 +750,57 @@ private def positive : QF 1 := .atom ⟨MvPoly.X 0, .gt⟩
 #guard
   let (r, k) := (searchWithStatsM (m := StateM Nat) count (.tt : QF 1)).run 0
   k ≥ 1 && match r.1 with | .sat _ => true | _ => false
+
+/-! # The dense-coefficients and projection-coefficients guards
+
+`denseSize` is the largest dense coefficient array `Poly.coeffsIn` allocates for an atom of the
+formula, the exponent plus one maximized over terms and coordinates, with `0` for a formula of
+constants; `denseDecline?` declines exactly when it exceeds the limit. `Poly.denseSize` and
+`projectionDecline?` measure a list of projection outputs the same way, and the search applies
+them to every raw projection before it factors it. -/
+
+/-- `x₀ ^ e + x₁ < 0`, with a sparse term of degree `e`. -/
+private def sparse (e : Nat) : QF 2 :=
+  .atom ⟨MvPoly.ofTerms [(⟨#[e, 0], rfl⟩, 1), (⟨#[0, 1], rfl⟩, 1)], .lt⟩
+
+/-- `¬ (x² y³ - 1 = 0) ∨ y - x < 0`: the term `x² y³` allocates `4` coefficients in `y`. -/
+private def mixed : QF 2 := .or (.not (.atom ⟨x * x * y * y * y - c 1, .eq⟩)) (.atom ⟨y - x, .lt⟩)
+
+#guard denseSize mixed == 4
+#guard denseSize (.atom ⟨x, .lt⟩ : QF 2) == 2
+#guard denseSize (.atom ⟨c 5, .lt⟩ : QF 2) == 0
+-- A degree of `10¹²` is measured from the sparse term, with nothing allocated.
+#guard denseSize (sparse (10 ^ 12)) == 10 ^ 12 + 1
+#guard denseDecline? 4 "r" mixed == none
+#guard denseDecline? 3 "r" mixed ==
+  some s!"{denseName} exceeded: limit 3, requested 4; r"
+#guard denseDecline? 0 "r" (.atom ⟨c 5, .lt⟩ : QF 2) == none
+#guard denseDecline? (10 ^ 12) "r" (sparse (10 ^ 12)) ==
+  some s!"{denseName} exceeded: limit {10 ^ 12}, requested {10 ^ 12 + 1}; r"
+
+#guard Poly.denseSize (c 7) == 0
+#guard Poly.denseSize (x * y * y) == 3
+#guard projectionDecline? 0 "r" ([] : List (RealFormula.Poly 2)) == none
+#guard projectionDecline? 4 "r" [x, y * y * y, c 2] == none
+#guard projectionDecline? 3 "r" [x, y * y * y, c 2] ==
+  some s!"{projectionName} exceeded: limit 3, requested 4; r"
+
+/-- `y² = 3 ∧ y = x⁴`, satisfied at `(3^(1/8), √3)`. Its inputs allocate at most `5`
+coefficients, but projecting `y` yields `Res_y(y² - 3, y - x⁴) = x⁸ - 3`, with `9`; the other
+members are the leading coefficients `1`, the constant discriminant `12` of `y² - 3` and
+coefficients of degree at most `4` in `x`. -/
+private def eighthRoot : QF 2 := .and (.atom ⟨y * y - c 3, .eq⟩) (.atom ⟨y - x * x * x * x, .eq⟩)
+
+#guard denseSize eighthRoot == 5
+-- With the projection limit at `8` the search declines on that projection; at `9` it finds the
+-- model, as under the default limit.
+#guard match search eighthRoot { projectionSize := 8 } with
+  | .unknown r => r == s!"{projectionName} exceeded: limit 8, requested 9; " ++
+      "a larger `Budget.projectionSize` raises it"
+  | _ => false
+#guard match search eighthRoot { projectionSize := 9 }, search eighthRoot with
+  | .sat _, .sat _ => true
+  | _, _ => false
 
 /-! # Model certificates -/
 
