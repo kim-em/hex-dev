@@ -26,7 +26,7 @@ structure Result (p : ZPoly) (root : SimpleRoot p) where
 /-- The name reported when `fieldWorkLimit` declines. -/
 def fieldWorkName : String := "field operation bits (uninterruptible-evaluation guard)"
 
-/-- The largest worst-case bound on the numbers one native field operation builds. -/
+/-- The largest estimated size of the numbers one native field operation builds. -/
 def fieldWorkLimit : Nat := 2 ^ 23
 
 /-- Bound the coordinates of a value with `EvalGuard.bits`. -/
@@ -34,7 +34,7 @@ private meta def guardBits {p : ZPoly} {root : SimpleRoot p}
     (value : PolyQuot p root) : MetaM Unit :=
   EvalGuard.bits (PolyQuot.coordinateBits value)
 
-/-- Decline a native field operation whose worst-case bound exceeds `fieldWorkLimit`.
+/-- Decline a native field operation whose estimated size exceeds `fieldWorkLimit`.
 The bound is checked before the operation runs, and its computed result is then
 checked by `guardBits`. -/
 private meta def guardWork (requested : Nat) : MetaM Unit := do

@@ -16,7 +16,7 @@ untrusted code natively (a tactic evaluating a user's `QAdjoin` coordinates, say
 install a `Limit` for the current thread with `withLimit`. While it is installed, every
 exponent halving, squaring and product of a compiled `PolyQuot` power, and every
 compiled inverse, calls `allow` first: the call polls the limit's heartbeat deadline and
-cancellation token, and declines an operation whose worst-case size exceeds the work
+cancellation token, and declines an operation whose estimated size exceeds the work
 limit. Once a check declines, the limit records why, and every later check on the thread
 declines too, so the operations return a substitute without doing their work:
 `PolyQuot.substitute`, the all-ones vector `1 + x + ⋯ + x^(d - 1)`, for a power of a
@@ -37,9 +37,10 @@ shared `Thunk`, memo cache or once-initialized cell that the evaluation forces o
 keeps the substitute for later readers, outside the evaluation too; so does a cell the
 compiler generates for a closed term, such as a power of a constant, first forced during
 a stopped evaluation. `allow` itself is `@[never_extract]`, so its own calls are neither
-hoisted nor shared. Apart from such caches, code outside the evaluation sees nothing,
-since the caller discards the result. In a presentation that is not a field, a nilpotent
-element's power is zero while its substitute is not.
+hoisted nor shared. Apart from such caches, code outside the evaluation sees no
+substitute, since the caller discards the evaluation's value. In a presentation that is
+not a field, a high enough power of a nilpotent element is zero while its substitute is
+not.
 
 The checks cover exponent halvings, squarings and odd-exponent products of compiled
 powers and inverses of nonzero elements, on the installing thread. A standalone product
@@ -58,7 +59,7 @@ namespace Hex.EvalLimit
 
 /-- Why a limited evaluation stopped. -/
 inductive Stop where
-  /-- An operation's worst-case size `requested` exceeded the work limit `limit`. -/
+  /-- An operation's estimated size `requested` exceeded the work limit `limit`. -/
   | work (limit requested : Nat)
   /-- The heartbeat deadline passed or the cancellation token was set. -/
   | interrupted
@@ -66,7 +67,7 @@ deriving Repr, BEq
 
 /-- A limit on the compiled fixed-field arithmetic of one thread. -/
 structure Limit where
-  /-- The largest worst-case size of one operation. -/
+  /-- The largest estimated size of one operation. -/
   work : Nat
   /-- The `IO.getNumHeartbeats` count after which operations stop, if any. -/
   deadline : Option Nat := none
@@ -89,7 +90,7 @@ private def update (entries : Array (UInt64 × Limit)) (tid : UInt64)
   | some limit => rest.push (tid, limit)
   | none => rest
 
-/-- Decide whether an operation of worst-case size `requested ()` may run under the
+/-- Decide whether an operation of estimated size `requested ()` may run under the
 current thread's limit, recording the stop when it may not. -/
 def check (requested : Unit → Nat) : BaseIO Bool := do
   let entries ← limits.get
@@ -116,7 +117,7 @@ unsafe def allowImpl (requested : Unit → Nat) : Bool :=
   match unsafeBaseIO (check requested) with
   | b => b
 
-/-- Whether a compiled operation of worst-case size `requested ()` may run. Logically
+/-- Whether a compiled operation of estimated size `requested ()` may run. Logically
 `true`; compiled code checks the current thread's `Limit`, computing `requested` only
 when one is installed. Its calls are never extracted or shared, so each runs where it is
 written. -/

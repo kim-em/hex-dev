@@ -344,7 +344,7 @@ def EvalLimit.allow (requested : Unit → Nat) : Bool := true
 `invLimited` (`implemented_by`; `natPowLimited_eq` and `invLimited_eq` state
 that they are the same functions). Before each halving of a power's exponent,
 each squaring and odd-exponent product, and an inverse of a nonzero element,
-they call `allow` with the operation's worst-case size, `PolyQuot.exponentBits`
+they call `allow` with the operation's estimated size, `PolyQuot.exponentBits`
 (about `b²/2` for a `b`-bit exponent, whose halvings heartbeats barely see),
 `PolyQuot.productBits` or `PolyQuot.inverseBits` (for a rational constant,
 `PolyQuot.constantInverseBits`, which counts the quotient of the monic `p` by
@@ -376,13 +376,13 @@ refused does not clear that coefficient); and a shared `Thunk`, memo cache or
 once-initialized cell the evaluation forces or fills keeps the substitute for
 later readers, outside the evaluation too, as does a cell the compiler generates
 for a closed term (a power of a constant, say) first forced during a stopped
-evaluation. In a presentation that is not a field, a nilpotent element's power
-is zero while its substitute is not. Apart from such caches, code outside the
-evaluation cannot tell, since the caller discards the result. `allow` is
-`@[never_extract]`, so its own calls are neither hoisted nor shared. A limit
-applies to the installing thread for the duration of `withLimit`; a task spawned
-from it is not limited, and a nested `withLimit` replaces the outer limit until
-it returns.
+evaluation. In a presentation that is not a field, a high enough power of a
+nilpotent element is zero while its substitute is not. Apart from such caches,
+code outside the evaluation sees no substitute, since the caller discards the
+evaluation's value. `allow` is `@[never_extract]`, so its own calls are neither
+hoisted nor shared. A limit applies to the installing thread for the duration of
+`withLimit`; a task spawned from it is not limited, and a nested `withLimit`
+replaces the outer limit until it returns.
 
 ## Canonicalization and exactification
 
