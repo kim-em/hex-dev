@@ -157,6 +157,30 @@ theorem forIn_inv {α β : Type} {xs : List α} {f : α → β → Computation (
       exact hs
     | yield b' => exact ih (pref ++ [x]) (by simp [h]) b' t hs hrest
 
+/-- Invariant rule for a successful `foldlM` over a list in `Computation`,
+indexed by the processed prefix. -/
+theorem foldlM_inv {α β : Type} {xs : List α} {f : β → α → Computation β}
+    (I : List α → β → Workspace → Prop)
+    (step : ∀ pref x suff, xs = pref ++ x :: suff → ∀ b s b' s', I pref b s →
+      (f b x).run.run s = (.ok b', s') → I (pref ++ [x]) b' s')
+    {init : β} {s : Workspace} (h0 : I [] init s) {b : β} {s' : Workspace}
+    (hrun : (xs.foldlM f init).run.run s = (.ok b, s')) : I xs b s' := by
+  suffices ∀ pref suff, xs = pref ++ suff → ∀ init s, I pref init s →
+      (suff.foldlM f init).run.run s = (.ok b, s') → I xs b s' from
+    this [] xs rfl init s h0 hrun
+  intro pref suff
+  induction suff generalizing pref with
+  | nil =>
+    intro h init s hI hrun
+    simp only [List.foldlM_nil, pure_ok] at hrun
+    obtain ⟨rfl, rfl⟩ := hrun
+    simpa [h] using hI
+  | cons x suff ih =>
+    intro h init s hI hrun
+    simp only [List.foldlM_cons, bind_ok] at hrun
+    obtain ⟨r, t, hr, hrest⟩ := hrun
+    exact ih (pref ++ [x]) (by simp [h]) r t (step pref x suff h init s r t hI hr) hrest
+
 theorem key_comm (i j : Nat) : key i j = key j i := by
   simp only [key, Nat.min_comm, Nat.max_comm]
 

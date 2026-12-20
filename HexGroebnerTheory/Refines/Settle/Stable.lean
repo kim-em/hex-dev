@@ -178,6 +178,28 @@ theorem forIn {xs : List α} {b : β} {g : Limits → α → β → Computation 
     | done b' => exact Stable.pure b' fun _ h => h
     | yield b' => exact ih (pre ++ [a]) b' (by rw [e]; simp)
 
+/-- **Monadic folds over lists.** The invariant is indexed by the processed
+prefix. -/
+theorem foldlM {xs : List α} {b : β} {g : Limits → β → α → Computation β}
+    (I : List α → β → Workspace → Prop)
+    (step : ∀ pre a suf, xs = pre ++ a :: suf → ∀ b, Stable f (I pre b) (fun L => g L b a)
+      (fun r s => I (pre ++ [a]) r s)) :
+    Stable f (I [] b) (fun L => xs.foldlM (g L) b) (I xs) := by
+  suffices ∀ suf pre b, xs = pre ++ suf →
+      Stable f (I pre b) (fun L => suf.foldlM (g L) b) (I xs) from this xs [] b rfl
+  intro suf
+  induction suf with
+  | nil =>
+    intro pre b e
+    rw [List.append_nil] at e
+    subst e
+    simpa only [List.foldlM_nil] using Stable.pure b fun _ h => h
+  | cons a suf ih =>
+    intro pre b e
+    refine congr (y := fun L => g L b a >>= fun r => suf.foldlM (g L) r) ?_
+      (fun L _ => List.foldlM_cons ..)
+    exact bind (step pre a suf e b) fun r => ih (pre ++ [a]) r (by rw [e]; simp)
+
 /-- **Loops over arrays.** -/
 theorem forIn_array {xs : Array α} {b : β} {g : Limits → α → β → Computation (ForInStep β)}
     (I : List α → β → Workspace → Prop) (Q : β → Workspace → Prop)

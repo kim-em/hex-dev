@@ -23,6 +23,9 @@ private def same (a b : Plan) : Bool :=
     a.row.data == b.row.data && a.products == b.products && a.duplicates == b.duplicates &&
     a.retire == b.retire && a.redundant == b.redundant && a.status == b.status
 
+private def sameTally (a b : Tally) : Bool :=
+  a.dominated == b.dominated && a.tests == b.tests && a.queued == b.queued
+
 private def next (state : Nat) : Nat := (state*6364136223846793005+1442695040888963407) % 2^64
 
 /-- Basis indices for the positions of `leads`: increasing, with gaps, so that
@@ -40,6 +43,7 @@ private def compareWith (table : MonomialTable) (metadata : ByteArray) (leads id
     let b := scanPortable order.toUInt8 table.width.bytes.toUInt8 table.arity.toUInt64 table.count.toUInt64
       new.toUInt64 table.exponents metadata leads ids
     if !same a b then return false
+    if !sameTally (tally a.groups) (tallyPortable a.groups) then return false
     let reference := planReference order.toUInt8 table.width.bytes table.arity table.count new
       table.exponents metadata leads ids
     if b.status == 1 && !same b reference then return false
@@ -106,8 +110,16 @@ def runtimeChecks (seed : Nat) : Bool := Id.run do
       | _ => return false
   return true
 
-/-- Admission and invalid-geometry statuses agree with the portable model. -/
+/-- Admission and invalid-geometry statuses agree with the portable model, and
+the group tally agrees on arbitrary words, including a trailing partial group. -/
 def boundaryChecks : Bool := Id.run do
+  let mut state := 5
+  for size in [0,1,11,12,13,24,35,36,120,1200] do
+    let mut bytes : ByteArray := {}
+    for _ in [:size] do
+      state := next state
+      bytes := bytes.push (if state / 2^40 % 3 == 0 then 255 else (state / 2^33 % 256).toUInt8)
+    if !sameTally (tally bytes) (tallyPortable bytes) then return false
   for n in [1,2,4096,4097] do
     let trial : Computation Bool := do
       let a ← intern limits (Array.replicate n 1)

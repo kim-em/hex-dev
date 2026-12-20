@@ -273,6 +273,205 @@ private def resolveRow (limits : Limits) (queue : PairQueue) (new : Nat)
   modify fun s => { s with statistics.productPairs := s.statistics.productPairs + plan.products }
   return { queue with resolved := queue.resolved.insertRow new plan.row plan.products }
 
+/-- One group of `queueGroups`. -/
+def queueStep (limits : Limits) (unit heap : Nat) (groups : ByteArray) (entry : Nat → QueuedPair)
+    (fresh : PairHeap) (g : Nat) : Computation PairHeap := do
+  let tested := (Packed.read .u32 groups (3*g+1)).toNat
+  if (Packed.read .u32 groups (3*g+2)).toNat / 2 % 2 == 1 then
+    spendEach limits (tested + 1) unit
+    modify fun s => { s with statistics.gmPairs := s.statistics.gmPairs + 1 }
+    return fresh
+  spendEach limits tested unit
+  spend limits ((heap + fresh.size).log2 + 2)
+  return fresh.meld (.node 1 1 (entry g) .empty .empty)
+
+/-- Queue the groups of a plan in order. Each group is charged its divisor
+tests at `unit` each, up to and including the first that divides; a dominated
+group counts as a GM pair, and any other queues `entry g` after an insertion
+charge logarithmic in the queue, whose heap holds `heap` pairs before these.
+Compiled as `queueGroupsFast`. -/
+def queueGroups (limits : Limits) (unit heap : Nat) (groups : ByteArray)
+    (entry : Nat → QueuedPair) : Computation PairHeap :=
+  (List.range (groups.size / 12)).foldlM (queueStep limits unit heap groups entry) .empty
+
+/-- Queue one undominated group, accumulating its insertion charge. -/
+@[inline] def queueInsert (heap : Nat) (entry : Nat → QueuedPair) (r : PairHeap × Nat) (g : Nat) :
+    PairHeap × Nat :=
+  (r.1.meld (.node 1 1 (entry g) .empty .empty), r.2 + ((heap + r.1.size).log2 + 2))
+
+/-- The workspace with the given work and GM pair counters. -/
+def withTally (s : Workspace) (work gmPairs : Nat) : Workspace :=
+  match s with
+  | ⟨table, statistics, support⟩ => ⟨table, { statistics with work, gmPairs }, support⟩
+
+/-- Compiled `queueGroups` (`queueGroups_eq_queueGroupsFast`): when every charge
+fits, one pass over the tallied undominated groups and one state update. -/
+@[inline] def queueGroupsFast (limits : Limits) (unit heap : Nat) (groups : ByteArray)
+    (entry : Nat → QueuedPair) : Computation PairHeap :=
+  ExceptT.mk fun s =>
+    let t := Native.Install.tally groups
+    let r := t.queued.foldl (queueInsert heap entry) (.empty, 0)
+    let work := s.statistics.work + (t.tests * unit + r.2)
+    if work ≤ limits.work then (.ok r.1, withTally s work (s.statistics.gmPairs + t.dominated))
+    else (queueGroups limits unit heap groups entry).run.run s
+
+namespace QueueGroups
+
+private def dom (groups : ByteArray) (g : Nat) : Bool :=
+  (Packed.read .u32 groups (3*g+2)).toNat / 2 % 2 == 1
+
+private def cost (groups : ByteArray) (g : Nat) : Nat :=
+  (Packed.read .u32 groups (3*g+1)).toNat + if dom groups g then 1 else 0
+
+private theorem tally_fold (groups : ByteArray) (L : List Nat) (t : Native.Install.Tally) :
+    (L.foldl (Native.Install.tallyStep groups) t).dominated = t.dominated + (L.filter (dom groups)).length ∧
+    (L.foldl (Native.Install.tallyStep groups) t).tests = t.tests + (L.map (cost groups)).sum ∧
+    (L.foldl (Native.Install.tallyStep groups) t).queued.toList =
+      t.queued.toList ++ L.filter fun g => !dom groups g := by
+  induction L generalizing t with
+  | nil => simp
+  | cons g L ih =>
+    obtain ⟨h1, h2, h3⟩ := ih (Native.Install.tallyStep groups t g)
+    simp only [List.foldl_cons, List.filter_cons, List.map_cons, List.sum_cons]
+    by_cases hd : dom groups g = true
+    · have e : Native.Install.tallyStep groups t g =
+          ⟨t.dominated + 1, t.tests + ((Packed.read .u32 groups (3*g+1)).toNat + 1), t.queued⟩ := by
+        simp only [Native.Install.tallyStep, show ((Packed.read .u32 groups (3*g+2)).toNat / 2 % 2 == 1) = true
+          from hd, ite_true]
+      rw [e] at h1 h2 h3 ⊢
+      simp only [hd, ite_true, Bool.not_true, Bool.false_eq_true, ite_false, List.length_cons,
+        cost] at h1 h2 h3 ⊢
+      refine ⟨by rw [h1]; omega, by rw [h2]; omega, h3⟩
+    · have e : Native.Install.tallyStep groups t g =
+          ⟨t.dominated, t.tests + (Packed.read .u32 groups (3*g+1)).toNat, t.queued.push g⟩ := by
+        simp only [Native.Install.tallyStep, show ((Packed.read .u32 groups (3*g+2)).toNat / 2 % 2 == 1) = false
+          by simpa [dom] using hd, Bool.false_eq_true, ite_false]
+      rw [e] at h1 h2 h3 ⊢
+      simp only [hd, Bool.false_eq_true, ite_false, Bool.not_false, ite_true, cost,
+        Nat.add_zero] at h1 h2 h3 ⊢
+      refine ⟨h1, by rw [h2]; omega, by rw [h3]; simp⟩
+
+private theorem insert_fold (heap : Nat) (entry : Nat → QueuedPair) (L : List Nat)
+    (f : PairHeap) (c : Nat) :
+    L.foldl (queueInsert heap entry) (f, c) =
+      ((L.foldl (queueInsert heap entry) (f, 0)).1, c + (L.foldl (queueInsert heap entry) (f, 0)).2) := by
+  induction L generalizing f c with
+  | nil => rfl
+  | cons g L ih =>
+    simp only [List.foldl_cons, queueInsert]
+    rw [ih _ (c + _), ih _ (0 + _)]
+    simp only [Nat.zero_add, Nat.add_assoc]
+
+private theorem run_bind {α β : Type} (x : Computation α) (f : α → Computation β) (s : Workspace) :
+    (x >>= f).run.run s = match x.run.run s with
+      | (.ok a, s') => (f a).run.run s'
+      | (.error e, s') => (.error e, s') := by
+  simp only [ExceptT.run_bind, StateT.run_bind]
+  rcases x.run.run s with ⟨_ | _, _⟩ <;> rfl
+
+private theorem spendEach_run (limits : Limits) (count unit : Nat) (s : Workspace)
+    (h : s.statistics.work + count * unit ≤ limits.work) :
+    (spendEach limits count unit).run.run s =
+      (.ok (), withTally s (s.statistics.work + count * unit) s.statistics.gmPairs) := by
+  rw [spendEach_run_of_le h]
+  obtain ⟨_, _, _⟩ := s
+  rfl
+
+private theorem spend_run (limits : Limits) (amount : Nat) (s : Workspace)
+    (h : s.statistics.work + amount ≤ limits.work) :
+    (spend limits amount).run.run s =
+      (.ok (), withTally s (s.statistics.work + amount) s.statistics.gmPairs) := by
+  rw [spend_run_of_le h]
+  obtain ⟨_, _, _⟩ := s
+  rfl
+
+private theorem modify_run (s : Workspace) :
+    (modify fun s => { s with statistics.gmPairs := s.statistics.gmPairs + 1 } :
+      Computation PUnit).run.run s =
+      (.ok (), withTally s s.statistics.work (s.statistics.gmPairs + 1)) := by
+  obtain ⟨_, _, _⟩ := s
+  rfl
+
+private theorem run_pure {α : Type} (x : α) (s : Workspace) :
+    (pure x : Computation α).run.run s = (.ok x, s) := rfl
+
+private theorem withTally_work (s : Workspace) (w d : Nat) :
+    (withTally s w d).statistics.work = w := by obtain ⟨_, _, _⟩ := s; rfl
+
+private theorem withTally_gmPairs (s : Workspace) (w d : Nat) :
+    (withTally s w d).statistics.gmPairs = d := by obtain ⟨_, _, _⟩ := s; rfl
+
+private theorem withTally_withTally (s : Workspace) (w d w' d' : Nat) :
+    withTally (withTally s w d) w' d' = withTally s w' d' := by obtain ⟨_, _, _⟩ := s; rfl
+
+private theorem loop (limits : Limits) (unit heap : Nat) (groups : ByteArray)
+    (entry : Nat → QueuedPair) (L : List Nat) (f : PairHeap) (s : Workspace)
+    (h : s.statistics.work + ((L.map (cost groups)).sum * unit +
+      ((L.filter fun g => !dom groups g).foldl (queueInsert heap entry) (f, 0)).2) ≤ limits.work) :
+    (L.foldlM (queueStep limits unit heap groups entry) f).run.run s =
+      (.ok ((L.filter fun g => !dom groups g).foldl (queueInsert heap entry) (f, 0)).1,
+        withTally s (s.statistics.work + ((L.map (cost groups)).sum * unit +
+          ((L.filter fun g => !dom groups g).foldl (queueInsert heap entry) (f, 0)).2))
+          (s.statistics.gmPairs + (L.filter (dom groups)).length)) := by
+  induction L generalizing f s with
+  | nil =>
+    obtain ⟨_, _, _⟩ := s
+    simp only [List.foldlM_nil, List.filter_nil, List.foldl_nil, List.map_nil, List.sum_nil,
+      Nat.zero_mul, Nat.add_zero, List.length_nil, run_pure]
+    rfl
+  | cons g L ih =>
+    simp only [List.foldlM_cons, run_bind, queueStep]
+    by_cases hd : dom groups g = true
+    · have hd' : ((Packed.read .u32 groups (3*g+2)).toNat / 2 % 2 == 1) = true := hd
+      simp only [List.filter_cons, hd, Bool.not_true, Bool.false_eq_true, ite_false, ite_true,
+        List.map_cons, List.sum_cons, cost, List.length_cons, Nat.add_mul, Nat.one_mul] at h ⊢
+      simp only [hd', ite_true, run_bind]
+      rw [spendEach_run _ _ _ _ (by simp only [Nat.add_mul, Nat.one_mul]; omega)]
+      simp only [modify_run, run_pure, withTally_withTally, withTally_work, withTally_gmPairs]
+      rw [ih f _ (by rw [withTally_work]; simp only [Nat.add_mul, Nat.one_mul]; omega)]
+      simp only [withTally_withTally, withTally_work, withTally_gmPairs, Nat.add_mul, Nat.one_mul]
+      exact congrArg _ (congr (congrArg _ (by omega)) (by omega))
+    · have hd' : ((Packed.read .u32 groups (3*g+2)).toNat / 2 % 2 == 1) = false := by
+        simpa [dom] using hd
+      simp only [List.filter_cons, hd, Bool.not_false, Bool.false_eq_true, ite_false, ite_true,
+        List.map_cons, List.sum_cons, cost, Nat.add_zero, List.foldl_cons, Nat.add_mul] at h ⊢
+      simp only [hd', Bool.false_eq_true, ite_false, run_bind]
+      rw [insert_fold] at h ⊢
+      simp only [queueInsert, Nat.zero_add] at h ⊢
+      rw [spendEach_run _ _ _ _ (by omega)]
+      simp only
+      rw [spend_run _ _ _ (by rw [withTally_work]; omega)]
+      simp only [run_pure, withTally_withTally, withTally_work, withTally_gmPairs]
+      rw [ih _ _ (by rw [withTally_work]; omega)]
+      simp only [withTally_withTally, withTally_work, withTally_gmPairs]
+      exact congrArg _ (congr (congrArg _ (by omega)) rfl)
+
+end QueueGroups
+
+open QueueGroups in
+@[csimp] theorem queueGroups_eq_queueGroupsFast : @queueGroups = @queueGroupsFast := by
+  funext limits unit heap groups entry s
+  show (queueGroups limits unit heap groups entry).run.run s =
+    (queueGroupsFast limits unit heap groups entry).run.run s
+  obtain ⟨-, h2, h3⟩ := tally_fold groups (List.range (groups.size / 12)) {}
+  have hq : (Native.Install.tally groups).queued.foldl (queueInsert heap entry) (.empty, 0) =
+      ((List.range (groups.size / 12)).filter fun g => !dom groups g).foldl
+        (queueInsert heap entry) (.empty, 0) := by
+    rw [← Array.foldl_toList]
+    exact congrArg (fun l => List.foldl _ _ l) h3
+  simp only [queueGroupsFast, ExceptT.run_mk, StateT.run]
+  split
+  · rename_i hfit
+    obtain ⟨h1, -, -⟩ := tally_fold groups (List.range (groups.size / 12)) {}
+    have ht : (Native.Install.tally groups).tests = ((List.range (groups.size / 12)).map (cost groups)).sum := by
+      rw [show Native.Install.tally groups = Native.Install.tallyPortable groups from rfl, Native.Install.tallyPortable, h2]; simp
+    have hd : (Native.Install.tally groups).dominated = ((List.range (groups.size / 12)).filter (dom groups)).length := by
+      rw [show Native.Install.tally groups = Native.Install.tallyPortable groups from rfl, Native.Install.tallyPortable, h1]; simp
+    rw [hq, ht] at hfit
+    rw [hq, ht, hd]
+    exact loop limits unit heap groups entry _ _ s hfit
+  · rfl
+
 /-- The positions whose flag byte has bit 2 clear (the new leading monomial
 does not divide theirs), with their leading monomials. -/
 def keep (flags : ByteArray) (active leads : Array Nat) : Array Nat × Array Nat :=
@@ -372,26 +571,17 @@ def install (context : Context) (limits : Limits) (queue : PairQueue)
   queue ← resolveRow limits queue new plan
   let groups := plan.groups.size / 12
   spend limits (groups * (groups.log2 + 1) * (context.variables + 1))
-  let mut fresh : PairHeap := .empty
-  for g in [:groups] do
-    let position := (Packed.read .u32 plan.groups (3*g)).toNat
-    let tested := (Packed.read .u32 plan.groups (3*g+1)).toNat
-    let dominated := (Packed.read .u32 plan.groups (3*g+2)).toNat / 2 % 2 == 1
-    -- One charge per divisor tested, up to and including the first that divides.
-    spendEach limits (if dominated then tested + 1 else tested) (context.variables + 1)
-    if dominated then
-      modify fun s => { s with statistics.gmPairs := s.statistics.gmPairs + 1 }
-      continue
-    let i := active[position]!
-    let a := leads[position]!
-    let degree := (Packed.read .u32 plan.degrees (2*g)).toNat +
-      4294967296 * (Packed.read .u32 plan.degrees (2*g+1)).toNat
-    let sugar := max (basis[i]!.sugar + degree - table.degree a) (sugarB + degree - degreeB)
-    let priority := match limits.scheduling with
-      | .degree => degree
-      | .sugar => sugar
-    spend limits ((queue.heap.size + fresh.size).log2 + 2)
-    fresh := fresh.meld (.node 1 1 ⟨i, new, sugar, priority⟩ .empty .empty)
+  let fresh ← queueGroups limits (context.variables + 1) queue.heap.size
+    plan.groups fun g =>
+      let i := active[(Packed.read .u32 plan.groups (3*g)).toNat]!
+      let a := leads[(Packed.read .u32 plan.groups (3*g)).toNat]!
+      let degree := (Packed.read .u32 plan.degrees (2*g)).toNat +
+        4294967296 * (Packed.read .u32 plan.degrees (2*g+1)).toNat
+      let sugar := max (basis[i]!.sugar + degree - table.degree a) (sugarB + degree - degreeB)
+      let priority := match limits.scheduling with
+        | .degree => degree
+        | .sugar => sugar
+      ⟨i, new, sugar, priority⟩
   queue := { queue with heap := queue.heap.meld fresh }
   -- A new element whose leading monomial an eligible one divides stays out of
   -- eligibility and retires nothing; otherwise it retires those it divides.
