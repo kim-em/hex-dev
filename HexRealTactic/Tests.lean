@@ -1636,8 +1636,21 @@ example (v1 t1 t2 : ℝ) (hmul : |t1 * v1 - t2| * t1 * √5 < 1) (hposR : 0 < t1
   rcf (methods := [.psatz])
 
 /-- No retry when every hypothesis that mentions a purified variable shares one with the
-target: `h` is needed here. -/
+target: `h` is needed here, so `Purify.Result.unrelated` is empty. -/
 example (x : ℝ) (hx : 0 < x) (h : 2 ≤ √x) : 4 ≤ √x * √x := by
+  rcf (methods := [.psatz])
+
+/-- info: unrelated: 0 -/
+#guard_msgs in
+set_option linter.unusedTactic false in
+example (x : ℝ) (hx : 0 < x) (h : 2 ≤ √x) : 4 ≤ √x * √x := by
+  run_tac do
+    let saved ← Lean.Elab.Tactic.saveState
+    let some r ← Hex.RealTactic.Purify.purify (← Lean.Elab.Tactic.getMainGoal) none
+      | throwError "nothing purified"
+    let n := (← r.unrelated).size
+    saved.restore
+    Lean.logInfo m!"unrelated: {n}"
   rcf (methods := [.psatz])
 
 end Hex.RealTactic.Tests

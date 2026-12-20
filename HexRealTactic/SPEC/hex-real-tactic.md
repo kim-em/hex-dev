@@ -455,14 +455,17 @@ certificates. A failure after purification never decides the original goal,
 since opaque terms are generalized and methods drop hypotheses. A false
 verdict there does not decide the goal. When `psatz` fails on the purified
 goal and a hypothesis mentions only purified variables that the target does
-not need, `psatz` runs once more without those hypotheses and without the
-constraints and variables that then nothing needs
-(`Purify.Result.unrelated`): the target needs the variables it mentions and
-every variable that a needed variable's constraint mentions. The cleared goal
-has fewer hypotheses, a stronger statement, so a proof of it proves the
-purified goal; the variables it keeps stay bound as locals, and a local that
-a remaining local depends on is not cleared. The report shows the first
-attempt's reason, and its time includes the retry. The error gains the lines
+not need, it is retried once (`Purify.Result.unrelated`). The target needs
+the variables it mentions and every variable that a needed variable's
+constraint mentions. The candidates for clearing are those hypotheses and
+the constraints and variables that then nothing needs; Lean clears them in
+context order and skips any that a remaining local depends on. The retry
+runs only if this preparation finishes within its own allowance and clears
+at least one local, and it omits exactly the locals cleared, with hints
+filtered the same way. The cleared goal has fewer hypotheses, a stronger
+statement, so a proof of it proves the purified goal, and the variables it
+keeps stay bound as locals. The report shows the first attempt's reason,
+and its time includes the retry. The error gains the lines
 
 ```
 After purification (ρ₁ := 1 / x, ρ₂ := √(x + 1)):

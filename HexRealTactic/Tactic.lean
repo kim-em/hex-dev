@@ -791,6 +791,7 @@ def purified (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
                   let u ← r.unrelated
                   if u.isEmpty then return none
                   let (g, cleared) ← r.goal.tryClearMany' u
+                  Core.checkSystem "rcf purification"
                   return if cleared.isEmpty then none else some (g, cleared)))
               fun e => do
                 if e.isInterrupt then throw e

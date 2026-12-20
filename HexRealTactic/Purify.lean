@@ -914,7 +914,8 @@ def Result.unrelated (r : Result) : MetaM (Array FVarId) := r.goal.withContext d
   let index : Std.HashMap FVarId Nat := vars.zipIdx.foldl (fun m (v, i) => m.insert v i) {}
   let mentioned (e : Expr) : MetaM (Array Nat) := do
     return (collectFVars {} (← instantiateMVars e)).fvarIds.filterMap index.get?
-  let constraints ← (r.hyps.zip r.owners).mapM fun (h, o) =>
+  let constraints ← (r.hyps.zip r.owners).mapM fun (h, o) => do
+    Core.checkSystem "rcf purification"
     return (h, o, ← mentioned (← h.getType))
   let close (seed : Std.HashSet Nat) : Std.HashSet Nat := Id.run do
     let mut s := seed
@@ -932,6 +933,7 @@ def Result.unrelated (r : Result) : MetaM (Array FVarId) := r.goal.withContext d
   let mut dropped := #[]
   let mut kept := target
   for d in ← getLCtx do
+    Core.checkSystem "rcf purification"
     if d.isImplementationDetail || r.hyps.contains d.fvarId || index.contains d.fvarId then
       continue
     unless ← isProp d.type do continue
