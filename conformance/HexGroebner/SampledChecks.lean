@@ -4,6 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.SampledConformance
+module
+
+public import HexGroebner.SampledConformance
+
+public section
 
 def main : IO Unit := Hex.Groebner.SampledConformance.run

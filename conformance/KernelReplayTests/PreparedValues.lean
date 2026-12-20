@@ -4,8 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import KernelReplay.FiniteTower
-import HexRealClosureTheory.NativeValues
+module
+
+public import KernelReplay.FiniteTower
+public import HexRealClosureTheory.NativeValues
+
+public section
 
 /-!
 # Opaque runtime locals in `NativeValues.prepare`

@@ -4,7 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.CertificateDivision
+module
+
+public import HexGroebner.CertificateDivision
+public meta import HexGroebner.CertificateBudget
+public meta import HexGroebner.CertificateDivision
+public meta import HexGroebner.Monomial
+
+public section
 
 namespace Hex.Groebner.Certificate.DivisionTest
 

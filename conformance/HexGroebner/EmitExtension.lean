@@ -4,8 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import Hex.Conformance.Emit
-import HexGroebner.ExtensionConformance
+module
+
+public import Hex.Conformance.Emit
+public import HexGroebner.ExtensionConformance
+
+public section
 
 /-! Oracle profile: Singular reduced bases and normal forms over explicitly
 presented extension fields, `if_available` by default and `required` with

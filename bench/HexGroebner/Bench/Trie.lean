@@ -4,9 +4,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner
-import HexGroebnerTrieNative
-import LeanBench
+module
+
+public import HexGroebner
+public import HexGroebnerTrieNative
+public import LeanBench
+public meta import HexGroebner
+public meta import HexGroebnerTrieNative
+public meta import LeanBench
+
+public section
 
 namespace Hex.Groebner.Bench
 open Computation

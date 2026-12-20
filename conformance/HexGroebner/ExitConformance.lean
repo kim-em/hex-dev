@@ -4,7 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.Exit
+module
+
+public import HexGroebner.Exit
+public meta import HexModArith.Residue
+public meta import HexGroebner.ExitKernel
+public meta import HexGroebner.Exit
+
+public section
 
 /-! The certified-exit kernels against their Lean references: `mulReduce`
 against `reduce` of the product, over prime and composite moduli with right

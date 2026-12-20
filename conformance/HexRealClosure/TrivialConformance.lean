@@ -3,9 +3,13 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import HexRealClosure.TrivialChecks
-import Hex.Conformance.Emit
-import Lean.Data.Json
+module
+
+public import HexRealClosure.TrivialChecks
+public import Hex.Conformance.Emit
+public import Lean.Data.Json
+
+public section
 
 /-!
 Emitter for the `real_closure_trivial` oracle (`hexrealclosure_trivial_conformance`): runs

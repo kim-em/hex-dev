@@ -3,8 +3,12 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import HexRCF.CellReplay.Algebraic.CompleteQuote
-import HexRealCoefficients.TowerCompile
+module
+
+public import HexRCF.CellReplay.Algebraic.CompleteQuote
+public import HexRealCoefficients.TowerCompile
+
+public section
 
 open Lean Meta Qq Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 open Hex.RCF.RealCoefficients.CellReplayTests.Algebraic

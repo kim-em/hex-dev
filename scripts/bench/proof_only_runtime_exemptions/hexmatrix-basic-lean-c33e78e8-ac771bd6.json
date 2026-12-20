@@ -1,0 +1,6 @@
+{
+  "path": "HexMatrix/Basic.lean",
+  "baseline_blob": "c33e78e8b2304c59e3be920e63fca3fd53f9b745",
+  "current_blob": "ac771bd6c2c50868f0c95a5ddb92eb7985086478",
+  "reason": "Adds `@[expose]` to `writeRow` so importing modules' kernel checks can unfold it. `expose` only publishes the body to importing proofs; `writeRow` keeps its definition and `@[inline]`, so compiled code is unchanged."
+}

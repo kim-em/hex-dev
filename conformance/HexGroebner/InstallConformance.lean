@@ -4,7 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner
+module
+
+public import HexGroebner
+
+public section
 
 /-! Native-versus-portable conformance of the Gebauer–Möller installation plan,
 of the generic plan and exponent-vector comparison used by block orders, and of

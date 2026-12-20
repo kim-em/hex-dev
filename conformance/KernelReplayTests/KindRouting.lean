@@ -4,7 +4,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import KernelReplay.FiniteTowerPackets
+module
+
+public import KernelReplay.FiniteTowerPackets
+-- `collectMany` reduces `program` through these modules' definitions.
+import all HexRealClosure.Packing
+import all HexRealClosure.Algebraic
+import all HexRealRoots.TarskiShared
+
+public section
 
 /-!
 # Scalar and packing requests in one owner
@@ -24,7 +32,7 @@ def program (facts : List (SignFact first)) (entries : List (Packing first)) : B
   (Element.pack reduction reduction_eq facts variablePoly).sign == 1 &&
     (Element.replayPack entries (DensePoly.ofCoeffs #[1, 1])).sign == 1
 
-meta section
+public meta section
 open Lean Meta Elab Command FiniteTowerPackets
 
 /-- Answer each request by its kind; with `wrong`, answer a scalar request with a packing. -/

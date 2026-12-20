@@ -3,7 +3,11 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import HexVirtualSubstTheory
+module
+
+public import HexVirtualSubstTheory
+
+public section
 namespace Hex.VirtualSubst.ProofProbe.Routes.QuadRootExpanded
 theorem goal0 : ∀ a b c : ℝ, ((∃ x : ℝ, a * x ^ 2 + b * x + c = 0) →
     ((a = 0 ∧ (b ≠ 0 ∨ c = 0)) ∨ (a ≠ 0 ∧ b ^ 2 - 4 * a * c ≥ 0))) ∧

@@ -4,7 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexMvGcd
+module
+
+public import HexMvGcd
+
+public section
 
 /-!
 A sparse 13-variable pair whose gcd is monic in its variables but whose

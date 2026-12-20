@@ -3,8 +3,12 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import HexGroebner.Elimination
-import HexGroebner.Fixtures
+module
+
+public import HexGroebner.Elimination
+public import HexGroebner.Fixtures
+
+public section
 
 /-! Multithreaded delayed prime-field and sparse F2 frames agree with the
 sequential frame and the portable provider at every thread count, including

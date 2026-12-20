@@ -4,9 +4,31 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexRowReduce
-import HexRowReduce.Witness
-import HexRowReduce.FieldFixtures
+module
+
+public import HexRowReduce
+public import HexRowReduce.Witness
+public import HexRowReduce.FieldFixtures
+public meta import HexMatrix.Basic
+public meta import HexModArith.Ring
+public meta import HexRowReduce.Api
+public meta import HexRowReduce.FieldFixtures
+public meta import HexRowReduce.Kernel
+public meta import HexRowReduce.Loop
+import all HexRowReduce.Api
+import all HexRowReduce.Inverse
+import all HexRowReduce.Kernel
+import all HexRowReduce.Loop
+import all HexRowReduce.Nullspace
+import all HexRowReduce.Pivot
+import all HexRowReduce.RowEchelon
+import all HexRowReduce.RowEchelon.Contracts
+import all HexRowReduce.RowEchelon.Elementary
+import all HexRowReduce.Solve
+import all HexRowReduce.Span
+import all HexRowReduce.Witness
+
+public section
 
 /-!
 Core conformance checks for `hex-row-reduce`.

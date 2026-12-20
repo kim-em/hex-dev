@@ -4,7 +4,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.Producer.Pipeline
+module
+
+public import HexGroebner.Producer.Pipeline
+public meta import HexGroebner.CertificateReduction
+public meta import HexGroebner.Producer.PairWitness
+public meta import HexGroebner.Runtime
+public meta import HexGroebner.Producer.Pipeline
+
+public section
 
 open Hex.Groebner
 

@@ -4,8 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner
-import HexGroebner.PairRows
+module
+
+public import HexGroebner
+public import HexGroebner.PairRows
+public meta import HexGroebner
+public meta import HexGroebner.PairRows
+
+public section
 
 namespace Hex.Groebner.PairRowsConformance
 open Computation

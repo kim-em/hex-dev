@@ -4,14 +4,18 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexRealClosure.TowerRoots
-import HexRealClosure.Trivial
-import HexRealClosure.RootPolicy
-import HexRealClosure.TowerRootPolicy
-import HexRealAlgebraic.Roots
-import HexSignDet.Codec.Coefficients
-import LeanBench
-import Lean.Data.Json
+module
+
+public import HexRealClosure.TowerRoots
+public import HexRealClosure.Trivial
+public import HexRealClosure.RootPolicy
+public import HexRealClosure.TowerRootPolicy
+public import HexRealAlgebraic.Roots
+public import HexSignDet.Codec.Coefficients
+public import LeanBench
+public import Lean.Data.Json
+
+public section
 
 /-!
 # Phase-4 tower tables
@@ -33,7 +37,7 @@ fingerprint of that computation's result.
 namespace Hex.RealClosure.Tables
 open Hex.SignDet Tower
 
-private def registry : BaseContext.Registry := fun _ => none
+def registry : BaseContext.Registry := fun _ => none
 private def base : Context registry := Context.base (BaseContext.rational registry)
 
 /-- A native context with one of its values. -/

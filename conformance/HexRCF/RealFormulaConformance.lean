@@ -4,9 +4,25 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexRealCoefficients.RealFormula
-import HexRealFormulaTheory.Reify
-import Lean.Elab.Tactic
+module
+
+public import HexRealCoefficients.RealFormula
+public import HexRealFormulaTheory.Reify
+public import Lean.Elab.Tactic
+public meta import HexRCF.Syntax
+public meta import HexRealCoefficients.RealFormula
+public meta import HexVirtualSubstTheory.Residue
+-- The `decide +kernel` checks below reduce these modules' definitions.
+import all HexRCF.DecisionCheck
+import all HexRCF.Builder
+import all HexPolyZ.IntegerPolynomial
+import all HexRCF.SturmBuilder
+import all HexRealRoots.Isolate
+import all HexRealRoots.Mobius
+import all HexRCF.SeparationCheck
+import all Init.Data.Array.Basic
+
+public section
 
 /-!
 Oracle: none. Mode: always.

@@ -3,11 +3,15 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import HexRCF.EnumeratedSource.Inputs
-import HexRealCoefficients.SourceIdentityQuote
-import HexRealCoefficients.RootHeader
-import HexRealCoefficients.RootPrepare
-import HexRealCoefficients.RationalQuote
+module
+
+public import HexRCF.EnumeratedSource.Inputs
+public import HexRealCoefficients.SourceIdentityQuote
+public import HexRealCoefficients.RootHeader
+public import HexRealCoefficients.RootPrepare
+public import HexRealCoefficients.RationalQuote
+
+public section
 
 /-! Restore enumerated source proposals from literal descriptors and graphs.
 The native producer and its selected-root value never enter these proofs. The

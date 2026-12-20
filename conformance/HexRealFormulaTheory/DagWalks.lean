@@ -4,7 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexRealFormulaTheory.Reify
+module
+
+public import HexRealFormulaTheory.Reify
+
+public section
 
 /-! Propositions whose terms share subterms. As trees, the inputs below have
 more than `2^40` nodes. The ring reifier and the proposition walk both walk them

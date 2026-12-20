@@ -4,8 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.NativeRewrite
-import HexGroebner.NativeSignature
+module
+
+public import HexGroebner.NativeRewrite
+public import HexGroebner.NativeSignature
+
+public section
 
 namespace Hex.Groebner.RewriteConformance
 open Native.Rewrite

@@ -4,7 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.Native
+module
+
+public import HexGroebner.Native
+import all Init.Data.Range.Basic
+
+public section
 
 namespace Hex.Groebner.ByteConformance
 

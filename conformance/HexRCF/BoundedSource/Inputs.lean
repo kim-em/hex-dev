@@ -3,12 +3,16 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import HexRCF.BoundedSource.Positive
-import HexRCF.BoundedSource.Negative
-import HexRCF.BoundedSource.Cubic
-import HexRCF.SourceIdentityCases
-import HexRealCoefficients.CubeTwo
-import HexRealCoefficients.ScalarPacket
+module
+
+public import HexRCF.BoundedSource.Positive
+public import HexRCF.BoundedSource.Negative
+public import HexRCF.BoundedSource.Cubic
+public import HexRCF.SourceIdentityCases
+public import HexRealCoefficients.CubeTwo
+public import HexRealCoefficients.ScalarPacket
+
+public section
 
 namespace Hex.RCF.BoundedSourceInputs
 open Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients

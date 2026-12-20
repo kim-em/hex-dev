@@ -4,7 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexVirtualSubstTheory
+module
+
+public import HexVirtualSubstTheory
+public meta import HexVirtualSubstTheory
+
+public section
 
 /-!
 # HexVirtualSubstTheory conformance
@@ -321,7 +326,7 @@ that the proof has the documented type
 `∀ ρ, Kernel.prenexToProp 1 quantifiers formula ρ ↔ body (ρ 0)` for the returned
 prefix and formula, check the proof in the kernel, and print the route, prefix,
 reason and formula. -/
-def eliminateAt (stx : Term) (trace : Bool) : TermElabM MessageData := do
+meta def eliminateAt (stx : Term) (trace : Bool) : TermElabM MessageData := do
   let f ← elabTerm stx none
   synthesizeSyntheticMVarsNoPostponing
   let f ← instantiateMVars f

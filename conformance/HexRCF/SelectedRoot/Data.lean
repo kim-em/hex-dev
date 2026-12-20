@@ -4,31 +4,49 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexRealCoefficients.SelectedFormula
-import HexRCF.SelectedRoot.Literals
-import HexRealCoefficients.NumberField
-import Std.Data.HashMap.Lemmas
-import HexSignDet.DagEncode
-import HexRealClosure.RootReplay
+module
 
-import HexRealClosure.Algebraic
-import HexRealClosure.TowerContext
-import HexRealClosure.TowerSuffix
-import HexRealClosure.FrameFormat
-import HexSignDet.Descriptor
-import HexPoly.Euclid.DivGcd
-import HexRealClosure.SignRequests
-import HexSignDet.Codec
-import HexSignDet.Codec.Json
-import HexSignDet.Codec.Basic
-import HexSignDet.Codec.Node
-import HexSignDet.Codec.Evidence
-import HexSignDet.Codec.Value
-import HexSignDet.Dag
-import HexSignDet.DagReplay
-import HexRealRoots.TarskiShared
-import HexRealClosure.BaseContext
-import HexRealClosure.BaseJson
+public import HexRealCoefficients.SelectedFormula
+public import HexRCF.SelectedRoot.Literals
+public import HexRealCoefficients.NumberField
+public import Std.Data.HashMap.Lemmas
+public import HexSignDet.DagEncode
+public import HexRealClosure.RootReplay
+
+public import HexRealClosure.Algebraic
+public import HexRealClosure.TowerContext
+public import HexRealClosure.TowerSuffix
+public import HexRealClosure.FrameFormat
+public import HexSignDet.Descriptor
+public import HexPoly.Euclid.DivGcd
+public import HexRealClosure.SignRequests
+public import HexSignDet.Codec
+public import HexSignDet.Codec.Json
+public import HexSignDet.Codec.Basic
+public import HexSignDet.Codec.Node
+public import HexSignDet.Codec.Evidence
+public import HexSignDet.Codec.Value
+public import HexSignDet.Dag
+public import HexSignDet.DagReplay
+public import HexRealRoots.TarskiShared
+public import HexRealClosure.BaseContext
+public import HexRealClosure.BaseJson
+-- The kernel checks below reduce these modules' definitions.
+import all HexRealClosure.Algebraic
+import all HexRealClosure.BaseContext
+import all HexRealClosure.BaseJson
+import all HexRealClosure.TowerContext
+import all HexRealRoots.TarskiShared
+import all HexSignDet.Codec
+import all HexSignDet.Descriptor
+import all HexSignDet.Table
+import all HexSignDet.Codec.Basic
+import all HexSignDet.Codec.Node
+import all Init.Data.Array.Basic
+import all Init.Util
+import all HexSignDet.Codec.Evidence
+
+public section
 
 open Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 namespace Hex.RCF.SelectedRootTests.Data
@@ -57,7 +75,7 @@ theorem lowerLeaf : lower.evidence = .leaf lower.evidence.node := by
   cases he : lower.evidence with
   | leaf node => rfl
   | split node left right => simp only [he, Bool.false_eq_true] at shape
-def extension := base.adjoin lower
+@[expose] def extension := base.adjoin lower
 def upperFieldsRead := Codec.tuple 6 Literals.upperSubject
 set_option maxRecDepth 32768 in
 theorem upperFieldsAccepted : upperFieldsRead.toOption.isSome = true := by decide +kernel
@@ -93,7 +111,9 @@ theorem parent_eq : extension.context = parent := by
     lower frozenFrame frameEncoded
 
 set_option maxRecDepth 32768 in
-theorem signature_eq : parent.signature = frozenSignature := by decide +kernel
+theorem signature_eq : parent.signature = frozenSignature :=
+  -- Decide with the structural instance; the default one adds a pointer shortcut.
+  @of_decide_eq_true _ (Tower.instDecidableEqSignature _ _) (by decide +kernel)
 /-- info: 'Hex.RCF.SelectedRootTests.Data.frozenRootData' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in
 #print axioms frozenRootData
@@ -178,7 +198,9 @@ theorem variableReduced : native.reduce coordinate = coordinate := by
   rw [← reduction_eq]
   decide +kernel
 
-theorem generator_eq : extension.generator = alpha := by
+-- Private: the statement needs the body of `Tower.Context.adjoin?`, which only
+-- `import all` reveals. Importers that rewrite with it use `import all` too.
+private theorem generator_eq : extension.generator = alpha := by
   change Algebraic.Element.ofPoly coordinate = alpha
   have equality := Algebraic.Element.ofPoly_restore (context := native) coordinate 1
     (show native.signPoly (native.reduce coordinate) = 1 by rw [variableReduced]; exact variableSign)

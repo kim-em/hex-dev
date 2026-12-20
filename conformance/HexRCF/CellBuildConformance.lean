@@ -3,14 +3,27 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import HexRealCoefficients.CellBuild
-import HexRealCoefficients.CompleteReplay
-import HexRealCoefficients.RootBuild
-import HexRealCoefficients.RowEncode
-import HexRCF.CellReplay.Algebraic.Schema
-import HexRCF.CellReplay.Algebraic.Literals
-import HexRealCoefficients.RadicalBuild
-import HexSignDet.Codec.Bytes
+module
+
+public import HexRealCoefficients.CellBuild
+public import HexRealCoefficients.CompleteReplay
+public import HexRealCoefficients.RootBuild
+public import HexRealCoefficients.RowEncode
+public import HexRCF.CellReplay.Algebraic.Schema
+public import HexRCF.CellReplay.Algebraic.Literals
+public import HexRealCoefficients.RadicalBuild
+public import HexSignDet.Codec.Bytes
+public meta import HexRealClosure.BaseContext
+public meta import HexSignDet.Codec.Json
+public meta import HexRealCoefficients.CellBuild
+public meta import HexSignDet.Dag
+public meta import HexRCF.CellReplay.Algebraic.Schema
+public meta import HexRCF.SelectedRoot.Data
+public meta import HexRCF.CellReplay.Algebraic.LiteralData0
+public meta import HexRCF.CellReplay.Algebraic.Literals
+public meta import HexRealCoefficients.CompleteReplay
+
+public section
 namespace Hex.RCF.RealCoefficients.CellBuildConformance
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 open Hex.RCF.RealCoefficients Hex.RCF.SelectedRootTests

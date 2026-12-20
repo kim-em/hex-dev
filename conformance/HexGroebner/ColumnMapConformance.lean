@@ -4,8 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.ColumnMap
-import HexGroebner.NativeRows
+module
+
+public import HexGroebner.ColumnMap
+public import HexGroebner.NativeRows
+public meta import HexGroebner.ColumnMap
+public meta import HexGroebner.NativeRows
+
+public section
 
 namespace Hex.Groebner.ColumnMapConformance
 

@@ -4,7 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.Fixtures
+module
+
+public import HexGroebner.Fixtures
+public meta import HexGroebner.Fixtures
+public meta import HexGroebner.Matrix
+public meta import HexGroebner.Packed
+
+public section
 
 /-!
 Oracle: independent Python modular RREF and derivation replay.

@@ -4,8 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.CertificateBasisReplay
-import HexGroebner.CertificateConformance
+module
+
+public import HexGroebner.CertificateBasisReplay
+public import HexGroebner.CertificateConformance
+
+public section
 
 namespace Hex.Groebner.DivisionFixtures
 

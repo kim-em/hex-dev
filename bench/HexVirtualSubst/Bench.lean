@@ -4,8 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexVirtualSubst
-import LeanBench
+module
+
+public import HexVirtualSubst
+public import LeanBench
+
+public section
 
 /-!
 Compiled quadratic virtual substitution. Each family varies one axis of the
@@ -41,7 +45,7 @@ open Hex.RealFormula
 
 private def hashCmp : Cmp → UInt64
   | .eq => 1 | .ne => 2 | .lt => 3 | .le => 4 | .gt => 5 | .ge => 6
-private def hashBody : Formula → UInt64
+def hashBody : Formula → UInt64
   | .atom p c => mixHash (hash p) (hashCmp c)
   | .tt => 11 | .ff => 12
   | .not p => mixHash 13 (hashBody p)
@@ -52,7 +56,7 @@ private def hashBody : Formula → UInt64
 instance : Hashable Formula where hash := hashBody
 instance : Hashable (ElimResult Formula) where
   hash | .success ψ => hashBody ψ | .declined _ => 0
-private def hashTree : Kernel.Tree → UInt64
+def hashTree : Kernel.Tree → UInt64
   | .body φ => mixHash 21 (hashBody φ)
   | .not t => mixHash 22 (hashTree t)
   | .and s t => mixHash 23 (mixHash (hashTree s) (hashTree t))
@@ -70,7 +74,7 @@ private def hashLeaf : Leaf → UInt64
   | .combine ineqs eqs squares =>
     mixHash 34 (mixHash (hash ineqs) (mixHash (hash eqs) (hash squares)))
   | .psatz terms eqs => mixHash 35 (mixHash (hash terms) (hash eqs))
-private def hashRefutation : Refutation → UInt64
+def hashRefutation : Refutation → UInt64
   | .leaf rule => mixHash 41 (hashLeaf rule)
   | .branch i l r => mixHash 42 (mixHash (hash i) (mixHash (hashRefutation l) (hashRefutation r)))
   | .elim r => mixHash 43 (hashRefutation r)

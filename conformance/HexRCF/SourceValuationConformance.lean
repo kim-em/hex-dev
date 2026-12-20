@@ -3,10 +3,14 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import HexRealCoefficients.CellQuote
-import HexRealCoefficients.TowerCompile
-import HexRealCoefficients.FieldLiteral
-import HexRCF.SelectedRoot.Data
+module
+
+public import HexRealCoefficients.CellQuote
+public import HexRealCoefficients.TowerCompile
+public import HexRealCoefficients.FieldLiteral
+public import HexRCF.SelectedRoot.Data
+
+public section
 
 open Lean Meta Qq Hex Hex.RCF.RealCoefficients
 open Hex.RCF.SelectedRootTests

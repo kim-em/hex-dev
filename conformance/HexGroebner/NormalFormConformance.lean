@@ -4,8 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.DivisionFixtures
-import HexGroebner.Membership
+module
+
+public import HexGroebner.DivisionFixtures
+public import HexGroebner.Membership
+public meta import HexGroebner.DivisionFixtures
+public meta import HexGroebner.Membership
+
+public section
 
 namespace Hex.Groebner.NormalFormTest
 

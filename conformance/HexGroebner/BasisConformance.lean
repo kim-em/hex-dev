@@ -4,9 +4,19 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.Basis
-import HexGroebner.PrimeExample
-import HexGroebner.F4Fixtures
+module
+
+public import HexGroebner.Basis
+public import HexGroebner.PrimeExample
+public import HexGroebner.F4Fixtures
+public meta import HexGroebner.Runtime
+public meta import HexGroebner.CertificateBasis
+public meta import HexGroebner.Producer.Pipeline
+public meta import HexGroebner.Basis
+public meta import HexGroebner.PrimeExample
+public meta import HexGroebner.F4Fixtures
+
+public section
 
 open Hex.Groebner
 

@@ -4,10 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexCAD
-import HexCAD.Corpus
-import LeanBench
-import Std.Data.HashSet
+module
+
+public import HexCAD
+public import HexCAD.Corpus
+public import LeanBench
+public import Std.Data.HashSet
+
+public section
 
 /-!
 Compiled quantifier elimination and full decomposition.

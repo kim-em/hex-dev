@@ -4,7 +4,20 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.ExtensionFixtures
+module
+
+public import HexGroebner.ExtensionFixtures
+public meta import HexGroebner.Adapter
+public meta import HexGroebner.CertificateBasis
+public meta import HexGroebner.CertificateReduction
+public meta import HexGroebner.CodeF4
+public meta import HexGroebner.Coefficients
+public meta import HexGroebner.ExtensionCore
+public meta import HexGroebner.ExtensionFixtures
+public meta import HexGroebner.FieldTable
+public meta import HexGroebner.Monomial
+
+public section
 
 /-!
 Oracle: none (core); `EmitExtension` supplies the Singular profile.

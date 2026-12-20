@@ -4,6 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.Driver.Sampled
+module
+
+public import HexGroebner.Driver.Sampled
+
+public section
 
 def main (args : List String) : IO UInt32 := Hex.Groebner.Driver.Sampled.run args

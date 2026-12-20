@@ -4,13 +4,18 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.NativeDense
-import HexGroebner.Packed
-import LeanBench
+module
+
+public import HexGroebner.NativeDense
+public import HexGroebner.Packed
+public import LeanBench
+public meta import HexGroebner.Native
+
+public section
 
 namespace Hex.Groebner.Bench
 
-private def denseModulus : UInt64 := 2147483647
+def denseModulus : UInt64 := 2147483647
 
 /-- One half-full pivot and an already charged pending reduction. -/
 structure DenseInput where

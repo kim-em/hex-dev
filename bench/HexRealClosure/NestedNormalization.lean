@@ -4,12 +4,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexRealClosure.Algebraic
-import HexRealClosure.BaseJson
-import HexSignDet.Codec
-import HexOrderedFn.Infinitesimal
-import Lean.Data.Json
-import LeanBench
+module
+
+public import HexRealClosure.Algebraic
+public import HexRealClosure.BaseJson
+public import HexSignDet.Codec
+public import HexOrderedFn.Infinitesimal
+public import Lean.Data.Json
+public import LeanBench
+
+public section
 
 /-!
 Emitter for the `real_closure_nested_normalization` oracle
@@ -26,15 +30,23 @@ namespace Hex.RealClosure.NestedNormalization
 
 open SignDet
 
-/-- Runtime diagnostics preserve the ordinary kernel computation. The event
-counts one executed callback; rational gcds internal to Rat are not observed. -/
-def traceOp {A : Type} (enabled : Bool) (depth : Nat) (operation : String)
+/-- Compiled implementation of `traceOp`: when enabled, emits one diagnostic
+line before running the callback. -/
+def traceOpImpl {A : Type} (enabled : Bool) (depth : Nat) (operation : String)
     (run : Unit → A) : A :=
   if enabled then dbgTrace s!"NESTED {depth} {operation}" run else run ()
 
+/-- Runtime diagnostics preserve the ordinary kernel computation. The event
+counts one executed callback; rational gcds internal to Rat are not observed.
+Logically this is the callback; compiled code traces through `traceOpImpl`. -/
+@[implemented_by traceOpImpl]
+def traceOp {A : Type} (enabled : Bool) (depth : Nat) (operation : String)
+    (run : Unit → A) : A :=
+  run ()
+
 theorem traceOp_eq {A : Type} (enabled : Bool) (depth : Nat) (operation : String)
     (run : Unit → A) : traceOp enabled depth operation run = run () := by
-  cases enabled <;> rfl
+  simp only [traceOp]
 
 /-- Ordinary coefficient operations. Raw algebraic values are deliberately
 not given a ring or field instance. Each arm changes packing at every level. -/
@@ -81,11 +93,11 @@ instance (level : Level) : Inv level.Carrier := level.inv
 instance (level : Level) : Div level.Carrier := level.div
 instance (level : Level) : NatCast level.Carrier := level.nat
 
-private def ratJson (q : Rat) : Codec.Json := .arr #[.number q.num, .number q.den]
+def ratJson (q : Rat) : Codec.Json := .arr #[.number q.num, .number q.den]
 
 /-- Rat retains its exact ordinary primitives. Trace wrappers add no arithmetic
 and never reject a completed operation or timing sample. -/
-def rational (trace : Bool) : Level where
+@[expose] def rational (trace : Bool) : Level where
   Carrier := Rat
   zero := inferInstance
   equality := fun a b =>

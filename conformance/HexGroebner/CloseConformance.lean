@@ -4,7 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner
+module
+
+public import HexGroebner
+
+public section
 open Hex.Groebner
 open Hex.Groebner.Computation
 namespace Hex.Groebner.CloseConformance

@@ -4,8 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner
-import HexGroebner.F4Fixtures
+module
+
+public import HexGroebner
+public import HexGroebner.F4Fixtures
+public meta import HexGroebner
+public meta import HexGroebner.F4Fixtures
+
+public section
 open Hex.Groebner
 open Hex.Groebner.Computation
 namespace Hex.Groebner.ReducerCacheConformance

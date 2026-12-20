@@ -4,8 +4,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.Native
-import HexGroebner.Packed
+module
+
+public import HexGroebner.Native
+public import HexGroebner.Packed
+public meta import HexGroebner.Native
+public meta import HexGroebner.Packed
+import all HexGroebner.Native
+import all Init.Data.Range.Basic
+
+public section
 
 /-!
 Oracle: none (core); native results are compared with the portable Lean body.

@@ -4,7 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexRealClosureTheory.FiniteSupport
+module
+
+public import HexRealClosureTheory.FiniteSupport
+
+public section
 
 /-!
 # Finite support over a local universe
@@ -15,7 +19,7 @@ of that closed statement and proof.
 -/
 
 namespace Hex.RealClosure.Algebraic.KernelReplay.FiniteUniverse
-meta section
+public meta section
 open Lean Meta Elab Command FiniteData
 
 private def check : MetaM Unit := do

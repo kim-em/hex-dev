@@ -4,9 +4,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexPolyDetTheory
-import HexPolyDetTheory.NoFallbackTests
-import HexPolyDetTheory.Bird.Audit
+module
+
+public import HexPolyDetTheory
+public import HexPolyDetTheory.NoFallbackTests
+public import HexPolyDetTheory.Bird.Audit
+-- The `det%` proof for a `Matrix.ofArray` literal reaches the kernel through
+-- `Matrix.ofArray`'s body, which Mathlib does not expose.
+import all Mathlib.LinearAlgebra.Matrix.Array
+
+public section
 
 open Lean
 

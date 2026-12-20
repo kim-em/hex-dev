@@ -314,6 +314,11 @@ jobs:
       # --- Structural + source lints ---
       - run: python3 scripts/check_copyright_headers.py
         if: steps.guard.outputs.skip != 'true'
+      - name: Check module headers (source only)
+        if: steps.guard.outputs.skip != 'true'
+        run: |
+          python3 -m unittest scripts/test_check_modules.py
+          python3 scripts/check_modules.py
       - name: Lint Lean file line counts (SPEC/CI.md §Source-file lints)
         if: steps.guard.outputs.skip != 'true'
         run: python3 scripts/check_file_line_counts.py

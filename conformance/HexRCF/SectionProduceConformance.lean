@@ -4,14 +4,18 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexRealCoefficients.SectionBuild
-import HexRealCoefficients.SectionQuote
-import HexRealCoefficients.ScalarPacket
-import HexRCF.SelectedRoot.RowCollect
-import HexRCF.SelectedRoot.RowTools
-import HexRealCoefficients.FieldRuntime
-import HexRCF.ProofEvidence
-import HexRCF.SectionReplayConformance
+module
+
+public import HexRealCoefficients.SectionBuild
+public import HexRealCoefficients.SectionQuote
+public import HexRealCoefficients.ScalarPacket
+public import HexRCF.SelectedRoot.RowCollect
+public import HexRCF.SelectedRoot.RowTools
+public import HexRealCoefficients.FieldRuntime
+public import HexRCF.ProofEvidence
+public import HexRCF.SectionReplayConformance
+
+public section
 
 open Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 open Hex.RCF.SelectedRootTests

@@ -4,8 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexECPPTheory.Auto
-import HexECPPTheory.Native
+module
+
+public import HexECPPTheory.Auto
+public import HexECPPTheory.Native
+
+public section
 
 /-! The automatic native ECPP fallback of ordinary `primality?`. Subjects are
 from the frozen portfolio corpus `reports/ecpp/auto/portfolio-corpus-v1.tsv`. -/

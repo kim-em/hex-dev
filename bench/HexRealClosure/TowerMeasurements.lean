@@ -4,12 +4,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexRealClosure.AlgebraicCodec
-import HexRealClosure.AlgebraicContext
-import HexRealClosure.CompleteRoots
-import HexRealClosure.BaseJson
-import LeanBench
-import Lean.Data.Json
+module
+
+public import HexRealClosure.AlgebraicCodec
+public import HexRealClosure.AlgebraicContext
+public import HexRealClosure.CompleteRoots
+public import HexRealClosure.BaseJson
+public import LeanBench
+public import Lean.Data.Json
+
+public section
 
 /-!
 # Algebraic five-stage tower over `ℚ(ε)`
@@ -46,10 +50,10 @@ namespace Hex.RealClosure.TowerMeasurements
 
 open SignDet
 
-private def registry : BaseContext.Registry := fun _ => none
-private abbrev q := BaseContext.rational registry
-private abbrev base := q.infinitesimal
-private abbrev E₀ := BaseContext.Element base
+def registry : BaseContext.Registry := fun _ => none
+abbrev q := BaseContext.rational registry
+abbrev base := q.infinitesimal
+abbrev E₀ := BaseContext.Element base
 
 private def text (j : Codec.Json) : String :=
   (String.fromUTF8? j.writeBytes).getD "<invalid>"

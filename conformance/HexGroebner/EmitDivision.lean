@@ -4,12 +4,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.Division
-import HexGroebner.DivisionFixtures
-import HexGroebner.Membership
-import Hex.Conformance.Emit
-import HexGroebner.F4Fixtures
-import Lean.Data.Json
+module
+
+public import HexGroebner.Division
+public import HexGroebner.DivisionFixtures
+public import HexGroebner.Membership
+public import Hex.Conformance.Emit
+public import HexGroebner.F4Fixtures
+public import Lean.Data.Json
+
+public section
 
 open Hex.Groebner Lean
 

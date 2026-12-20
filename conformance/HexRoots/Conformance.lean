@@ -4,7 +4,24 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexRoots
+module
+
+public import HexRoots
+public meta import HexRoots.Basic
+public meta import HexRoots.Bisection
+public meta import HexRoots.Cauchy
+public meta import HexRoots.IsolateAll
+public meta import HexRoots.Kantorovich
+public meta import HexRoots.MahlerPrec
+public meta import HexRoots.Pellet
+public meta import HexRoots.Refine
+public meta import HexRoots.SimpleRoot
+public meta import HexRoots.SoftPellet
+public meta import HexRoots.Taylor
+-- The `decide +kernel` checks below reduce these modules' definitions.
+import all Init.Data.Array.Basic
+
+public section
 
 /-!
 Core conformance checks for `HexRoots`, the certified complex-root isolator.
@@ -848,7 +865,7 @@ private def negSquare : DyadicSquare := ⟨Dyadic.ofInt (-3), 0, -260⟩
 #guard witnessCheck negThreshold negSquare 1
 
 set_option maxRecDepth 100000 in
-theorem negThreshold_neg_atom :
+private theorem negThreshold_neg_atom :
     atomWitness negThreshold.negRoots negSquare.neg := by decide +kernel
 
 /-- Quartic with roots `3 ± n·i` and `3 + β ± n·i`, `n = 40·2^{260} + 7`, where
@@ -870,7 +887,7 @@ private def conjSquare : DyadicSquare :=
 #guard witnessCheck conjThreshold conjSquare 1
 
 set_option maxRecDepth 100000 in
-theorem conjThreshold_conj_witness :
+private theorem conjThreshold_conj_witness :
     witness conjThreshold conjSquare.conj 1 := by decide +kernel
 
 

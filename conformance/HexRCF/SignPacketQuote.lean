@@ -3,13 +3,17 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import HexRCF.SelectedRoot.Data
-import HexRCF.CellReplay.Algebraic.Scalars
-import HexRealCoefficients.ScalarPacket
-import HexRealCoefficients.ScalarPacketQuote
-import HexRealCoefficients.ScalarQuote
-import HexRealCoefficients.RootQuote
-import HexRealCoefficients.RationalQuote
+module
+
+public import HexRCF.SelectedRoot.Data
+public import HexRCF.CellReplay.Algebraic.Scalars
+public import HexRealCoefficients.ScalarPacket
+public import HexRealCoefficients.ScalarPacketQuote
+public import HexRealCoefficients.ScalarQuote
+public import HexRealCoefficients.RootQuote
+public import HexRealCoefficients.RationalQuote
+
+public section
 open Lean Meta Qq Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 open Hex.RCF.SelectedRootTests
 namespace Hex.RCF.SignPacketQuote

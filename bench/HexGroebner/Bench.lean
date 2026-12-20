@@ -4,22 +4,26 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner
-import HexGroebner.Bench.Cauchy
-import HexGroebner.Bench.Bulk
-import HexGroebner.Bench.Products
-import HexGroebner.Bench.Primitives
-import HexGroebner.Bench.SparseBinary
-import HexGroebner.Bench.Continuation
-import HexGroebner.Bench.Columns
-import HexGroebner.Bench.Support
-import HexGroebner.Bench.Projection
-import HexGroebner.Bench.Mersenne
-import HexGroebner.Bench.Dense
-import HexGroebner.Bench.Sampling
-import HexGroebner.Bench.Trie
-import HexArith.Montgomery.Context
-import LeanBench
+module
+
+public import HexGroebner
+public import HexGroebner.Bench.Cauchy
+public import HexGroebner.Bench.Bulk
+public import HexGroebner.Bench.Products
+public import HexGroebner.Bench.Primitives
+public import HexGroebner.Bench.SparseBinary
+public import HexGroebner.Bench.Continuation
+public import HexGroebner.Bench.Columns
+public import HexGroebner.Bench.Support
+public import HexGroebner.Bench.Projection
+public import HexGroebner.Bench.Mersenne
+public import HexGroebner.Bench.Dense
+public import HexGroebner.Bench.Sampling
+public import HexGroebner.Bench.Trie
+public import HexArith.Montgomery.Context
+public import LeanBench
+
+public section
 
 /-! Full-rank Hilbert matrices (a Cauchy family) exercise dense pivot tails.
 Sparse rectangular matrices exercise known pivots and rank defects. Preparation

@@ -4,8 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.Packed
-import HexGroebner.Native
+module
+
+public import HexGroebner.Packed
+public import HexGroebner.Native
+import all Init.Data.Range.Basic
+import all HexGroebner.Native
+
+public section
 
 namespace Hex.Groebner.ProductConformance
 

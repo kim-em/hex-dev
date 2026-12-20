@@ -3,11 +3,15 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import HexRealCoefficients.FiniteSigns
-import HexRCF.SelectedRoot.KernelCheck
+module
+
+public import HexRealCoefficients.FiniteSigns
+public import HexRCF.SelectedRoot.KernelCheck
+
+public section
 open Hex
 namespace Hex.RCF.RealCoefficients.FiniteSignsTests
-private def atom (cmp : RealFormula.Cmp) : RealFormula.QF 1 := .atom ⟨MvPoly.X 0, cmp⟩
+def atom (cmp : RealFormula.Cmp) : RealFormula.QF 1 := .atom ⟨MvPoly.X 0, cmp⟩
 /-- All comparisons retain their strict and nonstrict boundary behavior. -/
 theorem comparisons :
     [RealFormula.Cmp.eq, .ne, .lt, .le, .gt, .ge].map (fun cmp =>

@@ -4,7 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.CertificateReplayNative
+module
+
+public import HexGroebner.CertificateReplayNative
+
+public section
 
 /-! Native-versus-portable agreement of packed derivation replay
 `Certificate.replayAttempt`: random derivations with true and false roots,

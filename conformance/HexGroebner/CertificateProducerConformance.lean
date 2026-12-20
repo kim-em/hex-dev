@@ -4,8 +4,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.Producer.Certificate
-import HexGroebner.F4Fixtures
+module
+
+public import HexGroebner.Producer.Certificate
+public import HexGroebner.F4Fixtures
+public meta import HexGroebner.Monomial
+public meta import HexGroebner.NativeRaw
+public meta import HexGroebner.Producer.Certificate
+public meta import HexGroebner.F4Fixtures
+
+public section
 
 open Hex.Groebner
 

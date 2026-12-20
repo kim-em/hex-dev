@@ -4,7 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexVirtualSubstTheory
+module
+
+public import HexVirtualSubstTheory
+public meta import HexVirtualSubstTheory
+
+public meta section
 
 /-!
 Coverage of quadratic virtual substitution over a corpus of closed sentences

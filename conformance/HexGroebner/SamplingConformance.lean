@@ -4,8 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebnerStateNative
-import HexGroebner.Fixtures
+module
+
+public import HexGroebnerStateNative
+public import HexGroebner.Fixtures
+public meta import HexGroebnerStateNative
+public meta import HexGroebner.Fixtures
+
+public section
 
 open Hex.Groebner
 

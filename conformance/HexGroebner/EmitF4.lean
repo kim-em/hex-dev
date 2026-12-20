@@ -4,8 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import Hex.Conformance.Emit
-import HexGroebner.F4Fixtures
+module
+
+public import Hex.Conformance.Emit
+public import HexGroebner.F4Fixtures
+
+public section
 
 /-! Oracle profile: Singular reduced bases, `if_available` by default and
 `required` for manual validation with `--require-oracles` or

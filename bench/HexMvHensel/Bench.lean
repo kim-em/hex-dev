@@ -4,9 +4,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexMvHensel
-import HexMvHensel.Families
-import LeanBench
+module
+
+public import HexMvHensel
+public import HexMvHensel.Families
+public import LeanBench
+
+public section
 
 /-!
 Native benchmark registrations for `hex-mv-hensel`.

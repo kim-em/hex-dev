@@ -4,8 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.NativeDense
-import HexGroebner.Packed
+module
+
+public import HexGroebner.NativeDense
+public import HexGroebner.Packed
+
+public section
 
 namespace Hex.Groebner.DenseConformance
 

@@ -4,10 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexMvFactor
-import HexMvFactor.Families
-import HexMvFactor.Flint
-import LeanBench
+module
+
+public import HexMvFactor
+public import HexMvFactor.Families
+public import HexMvFactor.Flint
+public import LeanBench
+
+public section
 
 /-!
 Native benchmark registrations for `hex-mv-factor`.

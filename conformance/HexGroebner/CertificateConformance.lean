@@ -4,7 +4,19 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.CertificateBasis
+module
+
+public import HexGroebner.CertificateBasis
+public meta import HexGroebner.Certificate
+public meta import HexGroebner.CertificateBasis
+public meta import HexGroebner.CertificateNode
+public meta import HexGroebner.CertificateOrder
+public meta import HexGroebner.CertificateReduction
+public meta import HexGroebner.Coefficients
+public meta import HexGroebner.Monomial
+public meta import HexGroebner.Packed
+
+public section
 
 /-!
 Oracle: none (core); complete polynomial identities are replayed independently.

@@ -3,8 +3,14 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import HexCADTheory.Tactic
-import HexCAD.Corpus
+module
+
+public import HexCADTheory.Tactic
+public import HexCAD.Corpus
+public meta import HexCADTheory.Tactic
+public meta import HexCAD.Corpus
+
+public meta section
 
 /-! Kernel replay of quantifier-elimination certificates for corpus cases, under a chosen
 projection operator. `#cad_replay c op` certifies the case `c` under `op`, requires that the

@@ -4,10 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.Extension
-import HexGFqField.Example
-import Lean.Data.Json.Parser
-import Lean.Data.Json.FromToJson.Basic
+module
+
+public import HexGroebner.Extension
+public import HexGFqField.Example
+public import Lean.Data.Json.Parser
+public import Lean.Data.Json.FromToJson.Basic
+
+public section
 
 /-! Timing driver for the generic extension-field route.
 
