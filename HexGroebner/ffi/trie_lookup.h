@@ -113,11 +113,10 @@ static inline __attribute__((always_inline)) struct trie_result trie_walk_with(u
             uint64_t exponent=trie_read(arena+(query*arity+depth)*w,w);
             for(uint32_t k=0;k<size;++k) {
                 const uint8_t *edge=edges+((uint64_t)start+k)*8;
-                if(trie_read(edge,4)<=exponent) {
-                    uint32_t child=(uint32_t)trie_read(edge+4,4);
-                    if(child>=n || sp>=cap) return trie_decline();
-                    pending[sp++]=child;
-                }
+                if(trie_read(edge,4)>exponent) break;
+                uint32_t child=(uint32_t)trie_read(edge+4,4);
+                if(child>=n || sp>=cap) return trie_decline();
+                pending[sp++]=child;
             }
         }
     }

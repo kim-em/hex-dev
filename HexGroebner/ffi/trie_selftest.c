@@ -214,6 +214,24 @@ static void oversized(unsigned end) {
     require(!trie_valid(1,nodes.data,nodes.size,edges.data,edges.size,0),"oversized tree rejected");
     release(nodes);release(edges);
 }
+/* `encode` sorts each node's edges by exponent, so the walk stops at the first
+   edge above the query's exponent. On an unsorted list (as the portable walk
+   does) it leaves the later smaller edge unvisited. */
+static void early_stop(void) {
+    uint8_t nodes[4*24]={0},edges[3*8]={0},arena[4]={0,2,1,1},metadata[4*24]={0};
+    for(unsigned m=0;m<4;++m) {put(metadata+24*m,8,arena[m]);put(metadata+24*m+8,8,arena[m]?1:0);}
+    put(nodes+8,4,3);
+    static const unsigned exponent[3]={0,2,1},priority[3]={3,1,2};
+    for(unsigned i=1;i<=3;++i) {
+        uint8_t *r=nodes+i*24;
+        put(r,4,1);put(r+4,4,3);put(r+12,4,i);put(r+16,4,priority[i-1]);put(r+20,4,i-1);
+        put(edges+(i-1)*8,4,exponent[i-1]);put(edges+(i-1)*8+4,4,i);
+    }
+    require(trie_valid(1,nodes,sizeof nodes,edges,sizeof edges,2),"unsorted edges validate");
+    struct trie_result result=trie_lookup(1,2,1,4,3,arena,sizeof arena,metadata,sizeof metadata,
+        nodes,sizeof nodes,edges,sizeof edges,4096);
+    require(result.status==1 && result.key==1 && result.work==5,"edge scan stops at a larger exponent");
+}
 /* Two depth-two branches: the first visited leaf has priority one. A
    checked global bound skips the other branch entirely, preserving selection. */
 static void bounded_priority(void) {
@@ -280,6 +298,7 @@ static void bounded_priority(void) {
     require(result.status==1 && result.key==2 && result.work==9,"uncached complete traversal");
 }
 int main(void) {
+    early_stop();
     bounded_priority();
     for(unsigned end=0;end<2;++end) {
         constant(end);

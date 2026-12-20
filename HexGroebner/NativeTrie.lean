@@ -149,9 +149,11 @@ def lookupFromPortable (view : @& View) (width : UInt8) (count monomial : UInt64
       if out.work+count > remaining.toNat then return { out with status := 2 }
       out := { out with work := out.work+count }
       let exponent := Native.read arena w ((query*view.arity+depth)*w)
+      -- `encode` sorts each node's edges by exponent.
       for i in [:count] do
         if word view.edges (2*(start+i)) ≤ exponent then
           pending := pending.push (word view.edges (2*(start+i)+1))
+        else break
   return out
 
 /-- Native lookup consumes only the validated tree witness and borrowed arenas.

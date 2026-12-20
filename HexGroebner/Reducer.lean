@@ -148,6 +148,19 @@ def newestKeys (nodes : Array DivisorNode) : Array Nat := Id.run do
       out := out.set! i newest
   return out
 
+/-- The `(exponent, child)` words of a packed edge buffer, in order. -/
+def edgePairs (edges : ByteArray) : List (Nat × Nat) :=
+  (List.range (edges.size / 8)).map fun k =>
+    ((Packed.read .u32 edges (2 * k)).toNat, (Packed.read .u32 edges (2 * k + 1)).toNat)
+
+/-- An edge buffer with its edges in increasing exponent order. Build gives a
+node's edges distinct exponents, so lookup can stop at the first edge above
+the query's exponent. -/
+def sortEdges (edges : ByteArray) : ByteArray :=
+  ((edgePairs edges).mergeSort fun a b => a.1 ≤ b.1).foldl
+    (fun out e => Packed.push .u32 (Packed.push .u32 out e.1.toUInt64) e.2.toUInt64)
+    (ByteArray.emptyWithCapacity edges.size)
+
 /-- Encode bounded tries once, with charged validation and packed payload. Larger
 indices and insufficient preparation allowances retain the ordinary traversal. -/
 private def encode (context : Context) (limits : Limits) (nodes : Array DivisorNode)
@@ -197,7 +210,7 @@ private def encode (context : Context) (limits : Limits) (nodes : Array DivisorN
     for value in #[node.depth,links.size/8,node.edges.size/8,key,priority,leading] do
       if value > 4294967295 then return none
       data := Packed.push .u32 data value.toUInt64
-    links := links++node.edges
+    links := links++sortEdges node.edges
   return Native.Trie.View.check context.variables data links maximum
 
 /-- Position of the first edge labelled `exponent` at or after `i`, or `count`. -/

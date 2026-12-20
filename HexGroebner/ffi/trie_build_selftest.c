@@ -5,7 +5,7 @@
    model of `ReducerIndex.build`: the insertion loop with its per-coordinate
    and per-element work and per-edge bytes, `priorities` (LIFO leaf order and a
    stable sort by size, then degree descending), `encode`'s lower bounds,
-   the largest key below each branch and node records, and its no-view conditions (more than 4096 variables, more
+   the largest key below each branch, node records and edges sorted by exponent, and its no-view conditions (more than 4096 variables, more
    than 2^20 nodes, a charge one unit or byte too large). Every width, zero and
    partial-word supports, duplicate leading monomials, cached degrees that
    disagree with the exponents, and every input outside the fast range, which
@@ -216,9 +216,14 @@ static void model_encode(struct model *m, const struct table *t, const struct it
             }
             uint64_t words[6]={x->depth,m->link_bytes/8,x->count,key,priority,leading};
             for(unsigned w=0;w<6;++w) {put_le(m->data+m->data_bytes,4,words[w]); m->data_bytes+=4;}
-            for(size_t j=0;j<x->count;++j) {
-                put_le(m->links+m->link_bytes,4,x->exponent[j]); put_le(m->links+m->link_bytes+4,4,x->child[j]);
-                m->link_bytes+=8;
+            /* Edges by increasing exponent: emit the least exponent above the last. */
+            uint64_t last=0;
+            for(size_t emitted=0;emitted<x->count;++emitted) {
+                size_t pick=x->count;
+                for(size_t j=0;j<x->count;++j)
+                    if((!emitted || x->exponent[j]>last) && (pick==x->count || x->exponent[j]<x->exponent[pick])) pick=j;
+                put_le(m->links+m->link_bytes,4,x->exponent[pick]); put_le(m->links+m->link_bytes+4,4,x->child[pick]);
+                m->link_bytes+=8; last=x->exponent[pick];
             }
         }
     }
