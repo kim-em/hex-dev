@@ -1,7 +1,8 @@
 /* Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
    Released under Apache 2.0 license as described in the file LICENSE.
    Authors: Kim Morrison */
-/* Leading-monomial divisor scan of interreduction (HexGroebner/NativeLeads.lean).
+/* Leading-monomial divisor scan of interreduction and the proper-LCM test of
+   the chain criterion (HexGroebner/NativeLeads.lean).
 
    `lean_hex_groebner_redundant` computes `Native.Leads.redundantPortable`. On
    its fast range it scans directly; everywhere else it passes all of its
@@ -29,6 +30,8 @@
 #include <stdint.h>
 #include <string.h>
 
+extern lean_object *lean_hex_groebner_proper_portable(lean_obj_arg table, lean_obj_arg variables,
+    lean_obj_arg lcm, lean_obj_arg middle, lean_obj_arg left, lean_obj_arg right);
 extern lean_object *lean_hex_groebner_redundant_portable(lean_obj_arg table,
     lean_obj_arg leads, lean_obj_arg i, lean_obj_arg charge, lean_obj_arg max_work,
     lean_obj_arg j, lean_obj_arg work);
@@ -196,4 +199,44 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_redundant(b_lean_obj_arg table, b_lea
 portable:
     lean_inc(table); lean_inc(leads);
     return lean_hex_groebner_redundant_portable(table,leads,i_arg,charge_arg,max_arg,j_arg,work_arg);
+}
+
+/* `Native.Leads.properPortable` on the fast range: the table layout above, a
+   scalar variable count and scalar identifiers whose first `variables`
+   exponents lie inside the packed exponents. Everywhere else the exported
+   portable definition decides. */
+LEAN_EXPORT lean_obj_res lean_hex_groebner_proper(b_lean_obj_arg table, lean_obj_arg n_arg,
+        lean_obj_arg lcm_arg, lean_obj_arg middle_arg, lean_obj_arg left_arg, lean_obj_arg right_arg) {
+    lean_object *ids[4]={lcm_arg,middle_arg,left_arg,right_arg};
+    if(!leads_layout(table) || !lean_is_scalar(n_arg)) goto portable;
+    for(unsigned k=0;k<4;++k) if(!lean_is_scalar(ids[k])) goto portable;
+    {
+        uint64_t arity=lean_unbox(lean_ctor_get(table,0)),n=lean_unbox(n_arg);
+        uint8_t tag=lean_ctor_get_uint8(table,8*sizeof(void*));
+        unsigned width=tag==0?1:tag==1?2:4;
+        lean_object *bytes=lean_ctor_get(table,1);
+        const uint8_t *exponents=lean_sarray_cptr(bytes);
+        size_t slots=lean_sarray_size(bytes)/width;
+        const uint8_t *row[4];
+        for(unsigned k=0;k<4;++k) {
+            size_t start,end;
+            if(__builtin_mul_overflow((size_t)lean_unbox(ids[k]),(size_t)arity,&start) ||
+               __builtin_add_overflow(start,(size_t)n,&end) || end>slots) goto portable;
+            row[k]=exponents+start*width;
+        }
+        int left=0,right=0;
+        for(uint64_t i=0;i<n;++i) {
+            uint64_t bound=leads_read(row[0]+i*width,width),value=leads_read(row[1]+i*width,width);
+            uint64_t a=leads_read(row[2]+i*width,width),b=leads_read(row[3]+i*width,width);
+            left|=(a>value?a:value)<bound;
+            right|=(b>value?b:value)<bound;
+        }
+        lean_object *out=lean_alloc_ctor(0,2,0);
+        lean_ctor_set(out,0,lean_box(left));
+        lean_ctor_set(out,1,lean_box(right));
+        return out;
+    }
+portable:
+    lean_inc(table);
+    return lean_hex_groebner_proper_portable(table,n_arg,lcm_arg,middle_arg,left_arg,right_arg);
 }

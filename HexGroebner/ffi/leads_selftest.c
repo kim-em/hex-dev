@@ -29,6 +29,16 @@ lean_object *lean_hex_groebner_redundant_portable(lean_obj_arg table, lean_obj_a
     return lean_box(7);
 }
 
+static unsigned proper_calls;
+
+lean_object *lean_hex_groebner_proper_portable(lean_obj_arg table, lean_obj_arg variables,
+        lean_obj_arg lcm, lean_obj_arg middle, lean_obj_arg left, lean_obj_arg right) {
+    ++proper_calls;
+    lean_object *args[6]={table,variables,lcm,middle,left,right};
+    for(unsigned k=0;k<6;++k) lean_dec(args[k]);
+    return lean_box(9);
+}
+
 static uint64_t state=0x9e3779b97f4a7c15ULL;
 static uint64_t next_random(void) {
     state^=state<<13; state^=state>>7; state^=state<<17;
@@ -222,6 +232,60 @@ int main(void) {
         }
         lean_dec(table); lean_dec(leads);
     }
+    /* The proper-LCM test against the flat exponent model, on identifier tuples
+       whose first `variables` exponents lie in the arena; any other tuple, a
+       non-scalar argument or a malformed table reaches the portable definition. */
+    unsigned proper_checks=0,proper_found=0;
+    for(unsigned round=0;round<4000;++round) {
+        model_table t; random_table(&t);
+        if(!t.count || !t.arity) continue;
+        lean_object *table=pack_table(&t,0,0,8,NULL,NULL);
+        for(unsigned trial=0;trial<16;++trial) {
+            uint64_t n=next_random()%(2*t.arity+2),id[4];
+            int inside=1;
+            for(unsigned k=0;k<4;++k) {
+                id[k]=next_random()%(t.count+1);
+                if(id[k]*t.arity+n>t.count*t.arity) inside=0;
+            }
+            unsigned before=proper_calls;
+            lean_object *r=lean_hex_groebner_proper(table,lean_box(n),lean_box(id[0]),lean_box(id[1]),
+                lean_box(id[2]),lean_box(id[3]));
+            if(!inside) {assert(proper_calls==before+1 && r==lean_box(9)); continue;}
+            int left=0,right=0;
+            for(uint64_t i=0;i<n;++i) {
+                uint64_t e[4];
+                for(unsigned k=0;k<4;++k) {
+                    uint64_t flat=id[k]*t.arity+i;
+                    e[k]=t.exponent[flat/t.arity][flat%t.arity];
+                }
+                if((e[2]>e[1]?e[2]:e[1])<e[0]) left=1;
+                if((e[3]>e[1]?e[3]:e[1])<e[0]) right=1;
+            }
+            assert(proper_calls==before);
+            assert(lean_unbox(lean_ctor_get(r,0))==(size_t)left && lean_unbox(lean_ctor_get(r,1))==(size_t)right);
+            lean_dec(r);
+            ++proper_checks; proper_found+=left&&right;
+        }
+        lean_object *args[5]={lean_box(1),lean_box(0),lean_box(0),lean_box(0),lean_box(0)};
+        for(unsigned k=0;k<5;++k) {
+            lean_object *a[5]; for(unsigned m=0;m<5;++m) a[m]=args[m];
+            a[k]=big();
+            unsigned before=proper_calls;
+            lean_object *r=lean_hex_groebner_proper(table,a[0],a[1],a[2],a[3],a[4]);
+            assert(proper_calls==before+1 && r==lean_box(9));
+        }
+        lean_dec(table);
+    }
+    {
+        model_table t={.width=1,.arity=2,.count=2};
+        lean_object *bad=pack_table(&t,0,0,7,NULL,NULL);
+        unsigned before=proper_calls;
+        lean_object *r=lean_hex_groebner_proper(bad,lean_box(1),lean_box(0),lean_box(0),lean_box(0),lean_box(0));
+        assert(proper_calls==before+1 && r==lean_box(9));
+        lean_dec(bad);
+    }
+    assert(proper_checks>10000 && proper_found>100);
+    printf("proper test: %u checks (%u proper)\n",proper_checks,proper_found);
     assert(found>1000 && exhausted>1000);
     printf("lead scan: %u checks (%u found, %u exhausted)\n",checks,found,exhausted);
     return 0;

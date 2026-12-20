@@ -59,7 +59,30 @@ def malformedChecks (seed : Nat) : Bool := Id.run do
           return false
   return true
 
+/-- The native proper-LCM test agrees with its portable reference on every
+identifier tuple of small tables at every width, with variable counts up to and
+past the arity and identifiers past the arena whose reads stay inside it (or
+make none), including non-scalar ones. -/
+def properChecks (seed : Nat) : Bool := Id.run do
+  for arity in [1,3,9,70] do
+    for large in ([0,300,70000] : List UInt64) do
+      let some t := table arity 7 seed large | return false
+      let ids := (List.range t.count) ++ [t.count, t.count + 5, 2^70]
+      for n in [0,1,arity,arity+1,2*arity,2^66] do
+        for lcm in ids do
+          for middle in ids do
+            for left in [0, t.count / 2, t.count + 1] do
+              for right in [1, t.count - 1, 2^70] do
+                -- Coordinates past the arena make the portable reads panic.
+                let inside := fun id => id * arity + n ≤ t.count * arity
+                if n > 0 && !(inside lcm && inside middle && inside left && inside right) then
+                  continue
+                if proper t n lcm middle left right != properPortable t n lcm middle left right then
+                  return false
+  return true
+
 #guard runtimeChecks 0
 #guard malformedChecks 0
+#guard properChecks 0
 
 end Hex.Groebner.LeadsConformance
