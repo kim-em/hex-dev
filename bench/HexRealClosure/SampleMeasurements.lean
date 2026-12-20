@@ -86,14 +86,14 @@ def Result.signs (result : Result) (input : Input) : List Int :=
   result.localSigns.getD <| input.polynomials.map fun p => result.context.sign
     ((DensePoly.ofCoeffs (p.toArray.map result.embed)).eval result.value)
 
-/-- The semantic result shared by every method: the sign of the sample value
-and the signs of the original boundary polynomials there, read through the
-method's own context and inclusion. The methods return different points, so
-this sign condition, not the point, is what they agree on. -/
-def key (input : Input) (method : Method) : Except String UInt64 :=
-  match compute input method with
-  | .ok result => .ok (hash (result.context.sign result.value, result.signs input))
-  | .error message => .error message
+/-- The sign condition shared by every method: the sign of the value and the
+signs of the original boundary polynomials, read through the method's own
+context and inclusion. The sample methods return different points, so this
+sign condition, not the point, is what they agree on. `localSigns` returns the
+right-hand signs at the lower boundary, and its value is that boundary, which
+is positive on these inputs. -/
+def condition (result : Result) (input : Input) : Int × List Int :=
+  (result.context.sign result.value, result.signs input)
 
 private def json (value : SignDet.Codec.Json) : IO Lean.Json :=
   match Lean.Json.parse (String.fromUTF8! value.writeBytes) with
@@ -106,7 +106,7 @@ structure Prepared where
   gap : Nat
   run : Method → IO UInt64
   describe : Method → IO Lean.Json
-  /-- The `key` of a method's result, for the `compare` group. -/
+  /-- The hash of a method's checked `condition`, for the `compare` group. -/
   semantic : Method → IO UInt64
 
 private def prepared (input : Input) : Prepared where
@@ -127,10 +127,12 @@ private def prepared (input : Input) : Prepared where
       ("signs", Lean.toJson (result.signs input)),
       ("value_sign", Lean.toJson (result.context.sign result.value)),
       ("dyadic_cuts", Lean.toJson result.cuts)]
-  semantic := fun method =>
-    match key input method with
-    | .ok digest => pure digest
-    | .error message => throw (IO.userError message)
+  semantic := fun method => do
+    let .ok result := compute input method | throw (IO.userError "sample construction failed")
+    let observed := condition result input
+    unless observed == (1, [1, -1]) do
+      throw (IO.userError "sample is outside the original open sector")
+    return hash observed
 
 initialize inputs : IO.Ref (Option (Array Prepared)) ← IO.mkRef none
 
@@ -206,10 +208,14 @@ end Gap12
 
 -- The midpoint and infinitesimal samples realize the same sign condition at gap 0.
 #guard match prepare 0 with
-  | .ok input => (key input .midpoint).toOption == (key input .infinitesimal).toOption
+  | .ok input =>
+    match compute input .midpoint, compute input .infinitesimal with
+    | .ok midpoint, .ok infinitesimal =>
+      condition midpoint input == condition infinitesimal input
+    | _, _ => false
   | .error _ => false
 
-/-- Each arm computes its sample and returns the shared sign-condition key. -/
+/-- Each arm computes its sample and returns the hash of its checked sign condition. -/
 def semantic (gap : Nat) (method : Method) (_ : Unit) : IO UInt64 := do
   (← getInput gap).semantic method
 

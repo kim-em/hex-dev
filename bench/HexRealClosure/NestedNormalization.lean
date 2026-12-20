@@ -513,16 +513,44 @@ private def action (level : Level) (steps : Nat) : IO (IO UInt64) := do
 initialize actions : IO.Ref (List ((Nat × Nat × Bool) × IO UInt64)) ← IO.mkRef []
 initialize monicActions : IO.Ref (List ((Nat × Nat) × IO UInt64)) ← IO.mkRef []
 
+/-- The semantic result shared by both storage arms: the representation-independent
+`normal` encoding of the computed value and its sign. Equal encodings denote equal
+values, so the clean and eager arms compute the same element exactly when their
+results are equal. -/
+def result (level : Level) (value : level.Carrier) : Codec.Json × Int :=
+  (level.normal value, level.sign value)
+
+/-- The hash returned by the `compare` arms. -/
+def key (level : Level) (value : level.Carrier) : UInt64 := hash (result level value)
+
+-- The clean and eager arms compute equal normal forms and signs at depth 1 with
+-- two multiplication steps.
+#guard match prepare 1 false false, prepare 1 true false with
+  | some clean, some eager =>
+    result clean (run clean 2 clean.alpha) == result eager (run eager 2 eager.alpha)
+  | _, _ => false
+
+private def keyAction (level : Level) (steps : Nat) : IO (IO UInt64) := do
+  let input ← IO.mkRef level.alpha
+  return do
+    let alpha ← input.get
+    return key level (run level steps alpha)
+
+initialize keyActions : IO.Ref (List ((Nat × Bool) × IO UInt64)) ← IO.mkRef []
+
 /-- All context/descriptor construction is completed before harness timing. -/
 def install : IO Unit := do
   let mut inputs := []
+  let mut keyed := []
   for depth in [1, 2] do
     for eager in [false, true] do
       let some level := prepare depth eager false | throw (IO.userError "measurement context rejected")
       for steps in [2, 4, 8, 16] do
         let compute ← action level steps
         inputs := inputs ++ [((depth, steps, eager), compute)]
+      keyed := keyed ++ [((depth, eager), ← keyAction level 4)]
   actions.set inputs
+  keyActions.set keyed
   let mut monicInputs := []
   for depth in [1, 2] do
     let some level := prepare depth false false true
@@ -770,33 +798,6 @@ setup_fixed_benchmark monic16 where {
 
 end Depth2
 
-/-- The semantic result shared by both storage arms: the representation-independent
-`normal` encoding of the computed value and its sign. Equal encodings denote equal
-values, so the clean and eager arms agree exactly when they compute the same element. -/
-def key (level : Level) (value : level.Carrier) : UInt64 :=
-  hash (level.normal value, level.sign value)
-
--- The clean and eager arms agree at depth 1 with two multiplication steps.
-#guard (prepare 1 false false).map (fun level => key level (run level 2 level.alpha)) ==
-  (prepare 1 true false).map (fun level => key level (run level 2 level.alpha))
-
-private def keyAction (level : Level) (steps : Nat) : IO (IO UInt64) := do
-  let input ← IO.mkRef level.alpha
-  return do
-    let alpha ← input.get
-    return key level (run level steps alpha)
-
-initialize keyActions : IO.Ref (List ((Nat × Bool) × IO UInt64)) ← IO.mkRef []
-
-/-- Contexts for the `compare` pairs, built before harness timing. -/
-def installKeyed : IO Unit := do
-  let mut inputs := []
-  for depth in [1, 2] do
-    for eager in [false, true] do
-      let some level := prepare depth eager false | throw (IO.userError "measurement context rejected")
-      inputs := inputs ++ [((depth, eager), ← keyAction level 4)]
-  keyActions.set inputs
-
 private def semantic (depth : Nat) (eager : Bool) : IO UInt64 := do
   let some (_, compute) := (← keyActions.get).find? (fun input => input.1 == (depth, eager)) |
     throw (IO.userError "measurement input missing")
@@ -842,7 +843,6 @@ def main (args : List String) : IO UInt32 := do
   | "run" :: _ | "compare" :: _ | "profile" :: _ | "_probe_floor" :: _ |
       "_child" :: _ | "verify" :: _ | "list" :: _ | "--help" :: _ =>
     Hex.RealClosure.NestedNormalization.Measure.install
-    Hex.RealClosure.NestedNormalization.Measure.installKeyed
     return ← LeanBench.Cli.dispatch args
   | ["monic"] =>
     for depth in [1, 2] do
