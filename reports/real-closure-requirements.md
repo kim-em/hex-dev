@@ -143,7 +143,7 @@ uses the identity reader on ℝ, derives both closed-data forms, and applies the
 finite conversions. Do not duplicate these delivered transport constructions.
 
 `Sample.realizeReplay` in
-[ReplayRealization](../HexRealClosureTheory/ReplayRealization.lean)
+[ReplayRealization](../adapters/HexRealClosureTheory/ReplayRealization.lean)
 supplies the direct theorem over an actual native context. Its inputs are
 provider history, finitely many checked descriptors and selected-sign replays,
 and packing records at every selected level of the stored suffix, with no
@@ -153,11 +153,11 @@ and their zero reflection and returns one ordinary reader with these properties:
 - it realizes every submitted root condition and recorded sign;
 - it reads every stored parameter as positive;
 - it binds each selected level's generator to a root of that level's
-  descriptor with its Thom signs ([LevelRealization](../HexRealClosureTheory/LevelRealization.lean));
+  descriptor with its Thom signs ([LevelRealization](../adapters/HexRealClosureTheory/LevelRealization.lean));
 - at that generator, each packing record's original polynomial equals its
   representative with the recorded sign.
 `Sample.realizeTower` and `Sample.realizeFrozen` are its projections.
-[`Live.Collection.realizeReplay`](../HexRealClosureTheory/LiveReplay.lean)
+[`Live.Collection.realizeReplay`](../adapters/HexRealClosureTheory/LiveReplay.lean)
 is the interleaved exporter for an actual gathered collection, and
 `Live.Enlargement.realizeReplay`/`realizeReplay_model` after any number of
 enlargements. Each follows every owner's retained inclusion into the shared
@@ -169,7 +169,7 @@ selected root's carried generator as a root of its refreshed descriptor. It
 also realizes each owner's selected-sign replays through that owner's
 inclusion, and the target's own replays and packing records. The nested
 exporter/checker in
-[SampleExport](../HexRealClosureTheory/SampleExport.lean) supplies the
+[SampleExport](../adapters/HexRealClosureTheory/SampleExport.lean) supplies the
 record of reached obligations. `Sample.check?` checks sign and selected-sign
 claims natively and returns the guards and replays it reached.
 `Live.Collection.realizeClaimsWith` submits exactly those obligations, so every
@@ -185,7 +185,7 @@ representative proved to be the native reduction (`Native.reduced`). The
 levels of each owner's own stored suffix and their packing records are bound
 through its inclusion (`Origin.Bound`, `Origin.Packed`), with each level's
 generator read as its root
-([OwnerLevels](../HexRealClosureTheory/OwnerLevels.lean)).
+([OwnerLevels](../adapters/HexRealClosureTheory/OwnerLevels.lean)).
 Reached packing records are exported as `Sample.Claim.packing` claims, in the
 final context or at an owner's descriptor through its inclusion, and
 `Live.Collection.packed` reads a final-context record at a selected root's

@@ -1770,7 +1770,7 @@ that the returned list contains every root exactly once, in strictly increasing
 mathematical order. These generic theorems include finite/infinite bounds,
 noninjective coefficient storage and non-Archimedean fields.
 
-Infinitesimal coefficients can arise inside the decision procedure. Here ε is
+Root enumeration also works over non-Archimedean ordered fields. Here ε is
 positive and smaller than every positive rational. The roots 0 and ε have no
 rational separator. Root enumeration uses their derivative signs to order them,
 and the selected-root API distinguishes their polynomial signs exactly.
