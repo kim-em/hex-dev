@@ -331,17 +331,27 @@ def seedChecks (seed : Nat) : Bool := Id.run do
             if key != 0 then seeded := seeded+1
             let (hinted, _) := (index.find context limits basis monomial hint).run state
             if !equal plain hinted then return none
+            -- With a stamp, a seeded walk may keep the seed over a newer
+            -- leaf, but any answer is still a nonzero basis divisor.
+            for since in [1, index.newest, 2^32-1, 2^32] do
+              match (index.find context limits basis monomial hint since).run state with
+              | (.ok (some r), _) =>
+                if !(r < basis.size && basis[r]!.polynomial.size != 0 &&
+                    t.divides (basis[r]!.polynomial.monomial 0) monomial) then return none
+              | (.ok none, _) => if !equal plain (.ok none) then return none
+              | _ => return none
             for allowance in [0,1,2,5,17,1000,32768,2^40] do
               let budget := { limits with work := state.statistics.work+allowance }
               let (a, s) := (index.find context budget basis monomial hint).run state
               if s.statistics.work > budget.work || s.table.count != t.count then return none
               if let .ok _ := a then if !equal a plain then return none
               for (k', p') in #[(key, priority), (1, 1), (key, 0), (2^32, 1), (5, 2^32)] do
-                let a := Native.Trie.lookupFrom view t.width.bytes.toUInt8 t.count.toUInt64
-                  monomial.toUInt64 t.exponents t.metadata (min allowance 32768).toUInt64 k' p'
-                let b := Native.Trie.lookupFromPortable view t.width.bytes.toUInt8 t.count.toUInt64
-                  monomial.toUInt64 t.exponents t.metadata (min allowance 32768).toUInt64 k' p'
-                if a.reducer != b.reducer || a.work != b.work || a.status != b.status then return none
+                for since in [0, 1, index.newest.toUInt64, 2^32-1, 2^32] do
+                  let a := Native.Trie.lookupFrom view t.width.bytes.toUInt8 t.count.toUInt64
+                    monomial.toUInt64 t.exponents t.metadata (min allowance 32768).toUInt64 k' p' since
+                  let b := Native.Trie.lookupFromPortable view t.width.bytes.toUInt8 t.count.toUInt64
+                    monomial.toUInt64 t.exponents t.metadata (min allowance 32768).toUInt64 k' p' since
+                  if a.reducer != b.reducer || a.work != b.work || a.status != b.status then return none
         return some seeded
       match trial.run { table := { arity := n }, statistics := {} } with
       | (.ok (some k),_) => seeded := seeded+k

@@ -4,8 +4,8 @@
 /* Self-test of the reducer-index build (`trie_build.c`) against an independent
    model of `ReducerIndex.build`: the insertion loop with its per-coordinate
    and per-element work and per-edge bytes, `priorities` (LIFO leaf order and a
-   stable sort by size, then degree descending), `encode`'s lower bounds and
-   node records, and its no-view conditions (more than 4096 variables, more
+   stable sort by size, then degree descending), `encode`'s lower bounds,
+   the largest key below each branch and node records, and its no-view conditions (more than 4096 variables, more
    than 2^20 nodes, a charge one unit or byte too large). Every width, zero and
    partial-word supports, duplicate leading monomials, cached degrees that
    disagree with the exponents, and every input outside the fast range, which
@@ -158,6 +158,15 @@ static void merge_sort(struct mleaf *a, struct mleaf *scratch, size_t n) {
 
 static unsigned floor_log2(uint64_t x) {unsigned k=0; while(x>1) {x/=2; ++k;} return k;}
 
+/* A branch's leading word: the largest reducer key (reducer plus one) of a leaf
+   below it, or zero. */
+static uint64_t model_newest(const struct model *m, size_t i) {
+    const struct mnode *x=&m->node[i];
+    if(x->reducer>=0) return (uint64_t)x->reducer+1;
+    uint64_t top=0;
+    for(size_t j=0;j<x->count;++j) {uint64_t k=model_newest(m,x->child[j]); if(k>top) top=k;}
+    return top;
+}
 static void model_encode(struct model *m, const struct table *t, const struct item *items, size_t nb) {
     size_t n=m->n;
     uint64_t *rank=calloc(n,8);
@@ -198,7 +207,7 @@ static void model_encode(struct model *m, const struct table *t, const struct it
         m->data_bytes=0; m->link_bytes=0; m->maximum=0;
         for(size_t i=0;i<n && !none;++i) {
             struct mnode *x=&m->node[i];
-            uint64_t key=0,priority=rank[i],leading=0;
+            uint64_t key=0,priority=rank[i],leading=model_newest(m,i);
             if(x->reducer>=0) {
                 if((size_t)x->reducer>=nb || priority==0) {none=1; break;}
                 leading=items[x->reducer].leading;

@@ -235,13 +235,31 @@ static void bounded_priority(void) {
     require(result.status==1 && result.key==2 && result.work==6,"priority global pruning");
     /* A seed at the least priority prunes the root; a worse seed is replaced. */
     result=trie_lookup_from(2,1,1,3,2,arena,sizeof arena,metadata,sizeof metadata,
-        nodes,sizeof nodes,edges,sizeof edges,4096,2,1);
+        nodes,sizeof nodes,edges,sizeof edges,4096,2,1,0);
     require(result.status==1 && result.key==2 && result.work==1,"least seed prunes root");
     result=trie_lookup_from(2,1,1,3,2,arena,sizeof arena,metadata,sizeof metadata,
-        nodes,sizeof nodes,edges,sizeof edges,4096,1,2);
+        nodes,sizeof nodes,edges,sizeof edges,4096,1,2,0);
     require(result.status==1 && result.key==2 && result.work==6,"worse seed replaced");
+    /* Largest keys below the branches: node 1 holds key 1, node 2 key 2. A
+       seeded walk omits the subtrees whose largest key is at most `since`. */
+    put(nodes+20,4,2);put(nodes+24+20,4,1);put(nodes+48+20,4,2);
+    require(trie_valid(2,nodes,sizeof nodes,edges,sizeof edges,1),"largest-key words");
     result=trie_lookup_from(2,1,1,3,2,arena,sizeof arena,metadata,sizeof metadata,
-        nodes,sizeof nodes,edges,sizeof edges,0,2,1);
+        nodes,sizeof nodes,edges,sizeof edges,4096,1,2,1);
+    require(result.status==1 && result.key==2 && result.work==6,"newer leaf replaces the seed");
+    result=trie_lookup_from(2,1,1,3,2,arena,sizeof arena,metadata,sizeof metadata,
+        nodes,sizeof nodes,edges,sizeof edges,4096,1,2,2);
+    require(result.status==1 && result.key==1 && result.work==1,"no newer leaf keeps the seed");
+    result=trie_lookup_from(2,1,1,3,2,arena,sizeof arena,metadata,sizeof metadata,
+        nodes,sizeof nodes,edges,sizeof edges,4096,0,0,2);
+    require(result.status==1 && result.key==2 && result.work==6,"since needs a choice");
+    put(nodes+20,4,0);
+    result=trie_lookup_from(2,1,1,3,2,arena,sizeof arena,metadata,sizeof metadata,
+        nodes,sizeof nodes,edges,sizeof edges,4096,1,2,2);
+    require(result.status==1 && result.key==1 && result.work==5,"unknown largest key is walked");
+    put(nodes+24+20,4,0);put(nodes+48+20,4,0);
+    result=trie_lookup_from(2,1,1,3,2,arena,sizeof arena,metadata,sizeof metadata,
+        nodes,sizeof nodes,edges,sizeof edges,0,2,1,0);
     require(result.status==2 && result.work==0,"seeded walk exhausts before the root");
     for(unsigned cap=0;cap<=9;++cap) {
         result=trie_lookup(2,1,1,3,2,arena,sizeof arena,metadata,sizeof metadata,
