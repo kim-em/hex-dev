@@ -15,9 +15,9 @@ TRIALS = 6
 # signal-floor multiplier and the exponent of the registered formula.
 # Schema 1 is the retained n^3 capture; schema 2 the descriptive
 # sign-dispatch count with the ordinary floor.
-PROTOCOLS = {1: dict(target_inner_nanos=500000000, signal_floor_multiplier=1, exponent=3,
+PROTOCOLS = {1: dict(target_inner_nanos=500000000, signal_floor_multiplier=1, exponent=3, formula='n ^ 3',
                      interpretation='Finite degree ladder over one fixed coefficient field; all six attempts retained per rung, including caps/errors. Medians use every completed point; incomplete rungs do not establish the full declared-family model. Descriptive medians/ranges and n^3-normalized medians, not an asymptotic theorem or host-independent budget.'),
-             2: dict(target_inner_nanos=2000000000, signal_floor_multiplier=10, exponent=1,
+             2: dict(target_inner_nanos=2000000000, signal_floor_multiplier=10, exponent=1, formula='n',
                      interpretation='Representative observations over one fixed coefficient field; all six attempts retained per rung, including caps/errors. The registered formula is a descriptive sign-dispatch count, not a timing model; medians, ranges and n-normalized medians establish no scaling law or host-independent budget.')}
 SOURCES = {'bench/HexRealClosure/Bench.lean','bench/HexRealClosure/Phase4.lean',
            'scripts/bench/real_closure_metitarski_scaling.py',
@@ -95,6 +95,8 @@ def summarize(folder,archive=False):
     result = document['results'][0]
     require(result['kind'] == 'parametric' and result['function'] == FUNCTION
             and not result['budget_truncated'], 'different benchmark or truncated schedule')
+    require(result.get('complexity_formula') == protocol['formula'],
+            'registered formula differs from the capture protocol')
     config = result['config']
     require(config['param_schedule'] == {'kind':'custom','params':DEGREES}
             and config['outer_trials'] == TRIALS

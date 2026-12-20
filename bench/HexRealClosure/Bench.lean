@@ -549,17 +549,16 @@ private def metiConfig : LeanBench.BenchmarkConfig := {
   }
 
 /- Representative observations, not a timing model. For `p = Yⁿ + c` with
-`c = α³ + 1` in the fixed degree-15 field `ℚ(α)`, `p - (Y/n)p′ = c`, so the
-Euclidean, Yun and signed remainder chains have the constant degree pattern
-`n, n-1, 0`; each step handles at most `n+1` coefficients of `ℚ(α)`. The
-retained counters (real-closure-metitarski-counts) show constant gcd, chain
-and BKR entries and a degree-linear count of `ℚ(α)` sign dispatches. Each
-sign of `q(α)` builds a signed remainder chain of the fixed degree-15 head
-and `q`; rational operand sizes grow by `O(n)` bits through `Yⁿ` at the root
-bound. The formula is that sign-dispatch count. It mixes constant-dispatch
-signs with degree-15 sign determinations of much larger cost, so it is not a
-wall-time model: the fitted verdict is descriptive and makes no
-timing-scaling claim. -/
+`c = α³ + 1` in the fixed degree-15 field `ℚ(α)`, `p - (Y/n)p′ = c`: the
+initial gcd and signed chain have nonzero degrees `n, n-1, 0`, Yun stops after
+one step, the first root bound 2 passes and the count-one cell needs no split.
+At these sizes the cost is dominated by a fixed number of full sign
+determinations (prepared Sturm queries) over the degree-15 head. Every other
+coefficient is rational, so the per-degree work is `O(n)` rational operations
+and zero tests on operands of `O(n)` bits, a small additive term. The formula
+is the degree-linear part of the `ℚ(α)` sign-call count. Its fitted verdict
+is descriptive and makes no timing-scaling claim. The bound and observations
+are in reports/bench-results/real-closure-metitarski-dispatch. -/
 setup_benchmark runMetiSecond n => n
   with prep := metiSecondInput where metiConfig
 

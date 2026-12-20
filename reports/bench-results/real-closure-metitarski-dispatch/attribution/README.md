@@ -25,13 +25,15 @@ Inclusive samples among those with Hex frames:
 | `Sturm.queryPrepared` | 66 | 70 |
 | `SignedRemainderChain.build` | 50 | 58 |
 | `Isolation.complete?` | 41 | 55 |
-| `SignDet.Replay.check` in `Descriptor.buildReencoding` | 27 | 33 |
+| `SignDet.Replay.check` (singleton completion: `SignDet.buildPrepared`, `RawDescriptor.check`, `Descriptor.ofReplay?`) | 27 | 33 |
 | `Algebraic.Element.mul` | 22 | 17 |
 | `Yun.decomposeRaw` | 14 | 8 |
 
 At both degrees nearly every sample lies in a sign of a `ℚ(α)` element, which
 runs a prepared Sturm query over the degree-15 head and builds its signed
 remainder chain. The shares are similar at the two degrees, consistent with
-the flat medians of the capture. These samples do not separate
-constant-dispatch from full sign determinations, and they do not measure
-operand bit sizes.
+the flat medians of the capture. The samples include setup, warm-up and
+autotuning probes. They locate sampled child activity, not the timed region
+alone, and they do not explain the 3% median difference. They do not separate
+rational from full sign determinations, and they do not measure operand bit
+sizes.

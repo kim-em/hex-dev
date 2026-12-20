@@ -9,7 +9,7 @@ from scripts.bench.analyze_real_closure_metitarski_scaling import (
 
 
 class ScalingCaptureTests(unittest.TestCase):
-    def prepare(self, folder, schema=1, target=500000000, multiplier=1):
+    def prepare(self, folder, schema=1, target=500000000, multiplier=1, formula=None):
         def put(name, value):
             path = folder/name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -25,7 +25,10 @@ class ScalingCaptureTests(unittest.TestCase):
                                    inner_repeats=2 if status=='ok' else 0,
                                    total_nanos=300000000 if status=='ok' else 0,
                                    per_call_nanos=150000000.0 if status=='ok' else 0.0))
+        if formula is None:
+            formula = {1: 'n ^ 3', 2: 'n'}.get(schema, 'n')
         result = dict(kind='parametric', function=FUNCTION, budget_truncated=False,
+                      complexity_formula=formula,
                       config=dict(param_schedule=dict(kind='custom', params=DEGREES),
                                   outer_trials=6, target_inner_nanos=target,
                                   max_seconds_per_call=120, signal_floor_multiplier=multiplier),
@@ -94,11 +97,14 @@ class ScalingCaptureTests(unittest.TestCase):
             result = summarize(folder)
             self.assertEqual(result['rows'][0]['normalized_median_ns'], 150000000/3)
             self.assertIn('sign-dispatch count', result['interpretation'])
-        for schema, target, multiplier in [(2, 500000000, 1), (1, 2000000000, 10),
-                                           (2, 2000000000, 1), (3, 2000000000, 10)]:
+        for schema, target, multiplier, formula in [
+                (2, 500000000, 1, 'n'), (1, 2000000000, 10, 'n ^ 3'),
+                (2, 2000000000, 1, 'n'), (3, 2000000000, 10, 'n'),
+                (2, 2000000000, 10, 'n ^ 3'), (1, 500000000, 1, 'n')]:
             with tempfile.TemporaryDirectory() as directory:
                 folder = Path(directory)
-                self.prepare(folder, schema=schema, target=target, multiplier=multiplier)
+                self.prepare(folder, schema=schema, target=target, multiplier=multiplier,
+                             formula=formula)
                 with self.assertRaises(ValueError): summarize(folder)
 
     def test_signal_floor_is_retained(self):

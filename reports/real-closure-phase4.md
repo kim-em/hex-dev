@@ -620,20 +620,20 @@ fixture/replay and independent oracle checks.
 
 ### Representative observations
 
-The `n³` registration is replaced by a descriptive degree-linear count of
-`ℚ(α)` sign dispatches under the representative-observation rule, with the
-ordinary signal floor and a 2-second inner target; the capture above, its
-`n³` declaration and its verdict stay as recorded. The
+The `n³` registration is replaced by a descriptive count, the degree-linear
+part of the `ℚ(α)` sign calls, under the representative-observation rule. It
+uses the ordinary signal floor and a 2-second inner target. The capture above,
+its `n³` declaration and its verdict stay as recorded. The
 [representative-observation report](bench-results/real-closure-metitarski-dispatch/README.md)
-states the source operation bound: chains of constant degree pattern
-`n, n−1, 0`, a degree-linear number of `ℚ(α)` signs over the fixed degree-15
-head, and `O(n)`-bit rational operand growth. Its fresh capture at
-`28a7b02` completed all 24 attempts above the ordinary floor. Medians are 73.0, 74.6, 74.6 and
-75.3 ms at degrees 3, 5, 7 and 9, with peak resident memory 76.0–76.9 MB.
-Stack samples at degrees 3 and 9 place nearly all child activity in
-`Algebraic.Context.signPoly` over the degree-15 head. Growth stays within the
-source bound and no finding remains; the observations establish no scaling
-law.
+states the current-source bound. At these sizes the cost is dominated by a
+fixed number of full sign determinations over the degree-15 head. The
+per-degree work is `O(n)` rational operations on `O(n)`-bit operands, a small
+additive term. Its fresh capture at `28a7b02` completed all 24 attempts above
+the ordinary floor. Medians are 73.0, 74.6, 74.6 and 75.3 ms at degrees 3, 5,
+7 and 9, with peak resident memory 76,008–76,980 KiB. Stack samples at
+degrees 3 and 9 place nearly all sampled child activity in prepared Sturm
+queries over the degree-15 head. Growth stays within the stated bound. The
+observations establish no scaling law.
 
 ## Phase-4 tower tables
 
