@@ -545,10 +545,11 @@ degree limit, since atom factors never had one.
 
 Two *uninterruptible-evaluation guards* of `Budget` bound the export of samples
 (`exportDegreeName`, `exportFuelName`). Unless it reads the coordinates off
-(below), finding one number field for a sample's coordinates (`presentation`)
-tries the recovery in the field of the largest coordinate
-(`QAdjoin.ofAlgebraics?`) and, if that fails, the primitive-element search
-(`QAdjoin.common`). On the tactic path their ticked forms
+(below), finding one number field for a sample's coordinates (`presentationWithin`)
+may try the recovery in the field of the largest coordinate
+(`QAdjoin.ofAlgebraics?`; when it is skipped is below) and, if that fails or is
+skipped and the product of the coordinate degrees is within the guard, the
+primitive-element search (`QAdjoin.common`). On the tactic path their ticked forms
 (`QAdjoin.ofAlgebraicsM`, `QAdjoin.commonM`) tick between steps, but the work
 between two ticks, such as an eliminant or a root isolation with factorization,
 does not check heartbeats or cancellation, and the pure `exportSample` does not
@@ -557,18 +558,37 @@ real roots of `x ^ a - 2` and `x ^ b - 3`, on one CPU of a shared host, it was
 32 ms at field degree 16, 2.2 s at 36, 68 s at 64 and 204 s at 75, nearly all of
 `presentationM` at degrees 36, 64 and 75. By its position among the ticks it
 falls where `QAdjoin.commonM` isolates and factors the eliminant of the
-candidate primitive element. So `exportDegree` (64) bounds the product of the
-coordinate degrees of a sample with an irrational coordinate. One refinement of
-an isolating interval is a single compiled call, about three times dearer per
-doubling of the precision: for that degree-64 generator 0.3 s at 4096 bits,
-2.9 s at 16384 (the twelfth, the last that `exportFuel` = 12 allows) and 20 s at
-65536. When every coordinate is the first coordinate of largest degree
-(`largest`) itself or rational, `presentation` reads off its coordinates in that
-coordinate's field, the generator `t` and constants (`trivialEntries?`), which
-are the coordinates its power table would recover, so a sample with one
-irrational coordinate builds no power table. A guard's decline returns
-`unknown`, never `unsat`, and leaves the goal open with the reason, which names
-the guard and its value; a front end goes on to its next method.
+candidate primitive element. So, for a sample with an irrational coordinate,
+`exportDegree` (64) bounds the degree of the field each stage evaluates in. The
+recovery works in the field of the
+coordinate of largest degree, so that degree is bounded first. The recovery is
+tried only when every coordinate's degree divides that degree
+(`degreesDivide`), which holds whenever the coordinates lie in that field; when
+the degrees do not divide, the recovery cannot succeed, and that is also its
+slowest case. The primitive-element search runs only when that field does not
+contain the other coordinates, and its field degree is at most the product of
+the coordinate degrees, which is bounded before it. A tower sample, whose
+coordinates all lie in the field of one of them, is therefore bounded by that
+coordinate's degree, not by the product, as long as that degree is at most
+`towerDegree` (below). The recovery's power table grows
+steeply with that degree (for the real root of `x ^ d - 2` on one CPU: 0.14 s at
+`d = 12`, 0.9 s at 16, 2.6 s at 20, 6.5 s at 24 and 74 s at 32), so when the
+product exceeds `exportDegree` the recovery is tried only up to `towerDegree`
+(16), and a sample that would need it above that is declined by the product.
+The cap bounds the degree of the proposed generator: the recovery multiplies
+each other coordinate by its powers, with eliminants of degree up to the
+product of the two degrees. One refinement of an isolating interval is a single
+compiled call, about three times dearer per doubling of the precision: for that
+degree-64 generator 0.3 s at 4096 bits, 2.9 s at 16384 (the twelfth, the last
+that `exportFuel` = 12 allows) and 20 s at 65536. When every coordinate is the
+first coordinate of largest degree (`largest`) itself or rational,
+`presentationWithin` reads off its coordinates in that coordinate's field, the
+generator `t` and constants (`trivialEntries?`), which are the coordinates its
+power table would recover, so a sample with one irrational coordinate builds no
+power table, and such a sample is bounded by its largest degree alone. A
+guard's decline returns `unknown`, never `unsat`, and leaves the goal open with
+the reason, which names the guard and its value; a front end goes on to its next
+method.
 
 A third guard, *dense coefficients* (`denseName`), is checked by the `nra`
 and `cad` tactics after reification and before any search or projection.

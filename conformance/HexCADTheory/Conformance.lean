@@ -52,7 +52,9 @@ Covered properties (each an elaboration outcome, so each is checked by a kernel-
   without a hypothesis, and the `trace.cad` line naming the fallback), and a wrong such answer
   is reported (`#guard_msgs` on the answer `a * (a ^ 2 + 1) * (a - 3) ≤ 0`)
 - an export limit that is hit is named (`#guard_msgs` on `certificate export failed`, for
-  `exportDegree` under the default and Collins' operator)
+  `exportDegree` under the default and Collins' operator), and a tower sample whose coordinate
+  degrees have a product above `exportDegree` but whose field degree is below it exports (the
+  `by cad` proof of `∃ x y, y ^ 9 = 2 ∧ x = y ^ 2`)
 - the final operator, as traced, is the requested one on inputs where it applies (Lazard's
   and Collins' on a nullified factor, McCallum's on a well-oriented family and on a leading
   coefficient that vanishes) and Collins' on inputs where McCallum's lifting refuses a
@@ -134,17 +136,24 @@ example (a : ℝ) (h : a ≤ 3) : (∃ y : ℝ, y * y = a) ↔ a * (a ^ 2 + 1) *
 example (a : ℝ) : (∃ y : ℝ, y * y = a) ↔ a * (a ^ 2 + 1) * (a - 3) ≤ 0 := by cad
 
 -- Export stops at its sample degree limit, which it names, with the operator it fell back to.
+-- Neither coordinate's field contains the other (the degrees 9 and 8 do not divide), so the
+-- product of the degrees bounds the field's.
 /--
-error: cad: certificate export failed: sample field degree (uninterruptible-evaluation guard) exportDegree = 64 exceeded: a sample's coordinate degrees have product 75 (under Collins' operator, the fallback from Lazard's)
+error: cad: certificate export failed: sample field degree (uninterruptible-evaluation guard) exportDegree = 64 exceeded: no sample coordinate's field contains the others, and their degrees have product 72 (under Collins' operator, the fallback from Lazard's)
 -/
 #guard_msgs in
-example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by cad
+example : ∃ x y : ℝ, x ^ 9 = 2 ∧ y ^ 8 = 3 := by cad
 
 /--
-error: cad: certificate export failed: sample field degree (uninterruptible-evaluation guard) exportDegree = 64 exceeded: a sample's coordinate degrees have product 75
+error: cad: certificate export failed: sample field degree (uninterruptible-evaluation guard) exportDegree = 64 exceeded: no sample coordinate's field contains the others, and their degrees have product 72
 -/
 #guard_msgs in
-example : ∀ x : ℝ, ∃ y : ℝ, y ^ 5 + x * y + 1 = 0 := by cad (operator := .collins)
+example : ∃ x y : ℝ, x ^ 9 = 2 ∧ y ^ 8 = 3 := by cad (operator := .collins)
+
+-- A tower sample is bounded by the degree of the field it lies in, not by the product of its
+-- coordinate degrees: `x = 2^(2/9)` lies in `ℚ(2^(1/9))`, so the field has degree 9 although
+-- the product is 81.
+example : ∃ x y : ℝ, y ^ 9 = 2 ∧ x = y ^ 2 := by cad
 
 /-- error: cad: the goal is false -/
 #guard_msgs in

@@ -585,7 +585,7 @@ private def quintic : RealFormula.Poly 2 := X 1 * X 1 * X 1 * X 1 * X 1 + X 0 * 
   | .ok _ => false
   | .error e => e == "certificate export failed: sample field degree \
       (uninterruptible-evaluation guard) exportDegree = 1 exceeded: \
-      a sample's coordinate degrees have product 5"
+      a sample coordinate has degree 5"
 
 /-! # The projection-coefficients guard in export -/
 

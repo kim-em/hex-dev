@@ -163,6 +163,12 @@ def trivialEntries? (g : AlgebraicNumber) (bs : Array AlgebraicNumber) :
       some ((-(b.p.coeff 0 : Rat) / (b.p.coeff 1 : Rat)) • (1 : QAdjoin g))
     else none
 
+/-- Whether the degree of every coordinate divides that of `g`. It does when every coordinate
+lies in `ℚ(g)`, since `ℚ(b) ⊆ ℚ(g)` makes `deg b` divide `deg g`; otherwise the recovery in
+`ℚ(g)` cannot succeed and is not tried. -/
+def degreesDivide (g : AlgebraicNumber) (bs : Array AlgebraicNumber) : Bool :=
+  bs.all fun b => g.p.natDegree % b.p.natDegree == 0
+
 /-- A common field for the coordinates: the field of a coordinate of
 largest degree when it contains all others (a tower sample), otherwise
 `QAdjoin.common`'s primitive-element search. When every coordinate is that
@@ -176,10 +182,62 @@ def presentation (bs : Array AlgebraicNumber) : QAdjoin.Presentation :=
     | some entries => ⟨best, entries⟩
     | none => QAdjoin.common bs
 
-/-- Export a canonical sample to a literal sample tuple. `degree` bounds the
-product of the coordinate degrees (the worst-case field degree) and
-`fuel` the isolation refinements. Both are uninterruptible-evaluation guards
-(`exportDegreeName`, `exportFuelName`); the error names the guard that declined. -/
+/-- The `exportDegree` decline at `degree`, saying which degree exceeded it. -/
+def degreeDecline (degree : Nat) (exceeded : String) : String :=
+  s!"{exportDegreeName} exportDegree = {degree} exceeded: {exceeded}"
+
+/-- The largest degree of a coordinate in whose field export looks for the others when the
+product of their degrees exceeds `exportDegree`. The recovery builds a power table of that
+coordinate (`QAdjoin.powerTable`), whose cost grows steeply with its degree: on one CPU, for
+the real root of `x ^ d - 2`, 0.14 s at `d = 12`, 0.9 s at 16, 2.6 s at 20, 6.5 s at 24 and
+74 s at 32. -/
+def towerDegree : Nat := 16
+
+/-- The decline of a sample whose coordinate degrees have product `field`, above `exportDegree`,
+when no field of one coordinate was found to contain the others. -/
+def productDecline (best : AlgebraicNumber) (bs : Array AlgebraicNumber) (field : Nat) :
+    String :=
+  if degreesDivide best bs && best.p.natDegree > towerDegree then
+    s!"a sample's coordinate degrees have product {field}, and the largest, \
+      {best.p.natDegree}, is above towerDegree = {towerDegree}, up to which export looks \
+      for the others in its field"
+  else
+    s!"no sample coordinate's field contains the others, and their degrees have product {field}"
+
+/-- Whether export tries to recover the coordinates `bs` in the field of `best`, given the
+product `field` of their degrees: only when the degrees divide (`degreesDivide`), and, when
+`field` exceeds `exportDegree = degree`, only up to `towerDegree`. -/
+def recovers (degree field : Nat) (best : AlgebraicNumber) (bs : Array AlgebraicNumber) : Bool :=
+  degreesDivide best bs && (field ≤ degree || best.p.natDegree ≤ towerDegree)
+
+/-- `presentation`, declining under `exportDegree = degree`. The coordinate of largest degree
+generates the field of a read-off or recovered presentation, and the export after it works in
+that field, so its degree is bounded first. The recovery of the others in that field builds the
+generator's power table and multiplies each coordinate by its powers; when the product of the
+coordinate degrees exceeds `degree`, it is tried only up to `towerDegree`. The primitive-element
+search runs only when the recovery is not tried or fails; its field degree is at most the
+product of the coordinate degrees, which is bounded before it. -/
+def presentationWithin (degree : Nat) (bs : Array AlgebraicNumber) :
+    Except String QAdjoin.Presentation := do
+  let best := largest bs
+  if best.p.natDegree > degree then
+    throw (degreeDecline degree s!"a sample coordinate has degree {best.p.natDegree}")
+  match trivialEntries? best bs with
+  | some entries => return ⟨best, entries⟩
+  | none =>
+    let field := bs.foldl (fun acc a => acc * a.p.natDegree) 1
+    match (if recovers degree field best bs then (QAdjoin.ofAlgebraics? best bs).mapM id
+        else none) with
+    | some entries => return ⟨best, entries⟩
+    | none =>
+      if field > degree then
+        throw (degreeDecline degree (productDecline best bs field))
+      return QAdjoin.common bs
+
+/-- Export a canonical sample to a literal sample tuple. `degree` bounds the degree of the
+field the export evaluates in (`presentationWithin`) and `fuel` the isolation refinements.
+Both are uninterruptible-evaluation guards (`exportDegreeName`, `exportFuelName`); the error
+names the guard that declined. -/
 def exportSample (s : Array RAN) (degree : Nat := 64) (fuel : Nat := 12) :
     Except String LiteralSample := do
   match s.mapM RealAlgebraicNumber.toRat? with
@@ -191,11 +249,7 @@ def exportSample (s : Array RAN) (degree : Nat := 64) (fuel : Nat := 12) :
     return { m, lo := I.lower, hi := I.upper, count := c,
              coords := qs.toList.map fun q => (LiteralSample.constZ q.num, q.den) }
   | none =>
-    let field := s.foldl (fun acc a => acc * a.toAlgebraic.p.natDegree) 1
-    if field > degree then
-      throw s!"{exportDegreeName} exportDegree = {degree} exceeded: a sample's coordinate \
-        degrees have product {field}"
-    let pres := presentation (s.map RealAlgebraicNumber.toAlgebraic)
+    let pres ← presentationWithin degree (s.map RealAlgebraicNumber.toAlgebraic)
     let some γ := RealAlgebraicNumber.ofAlgebraic? pres.generator
       | throw "internal error: a sample's primitive element has no real root"
     let m := pres.generator.p
@@ -263,6 +317,46 @@ theorem presentationM_id (bs : Array AlgebraicNumber) :
     · rfl
     · exact QAdjoin.commonM_id bs
 
+/-- `presentationWithin`, ticking through the coordinate recovery in the field of the
+largest coordinate (`QAdjoin.ofAlgebraicsM`) and the primitive-element search
+(`QAdjoin.commonM`). Neither runs, and nothing ticks, when the coordinates are read off
+(`trivialEntries?`) or the largest degree exceeds the guard; a recovery that fails can tick
+before the product declines. -/
+def presentationWithinM {m : Type → Type} [Monad m] (tick : m Unit) (degree : Nat)
+    (bs : Array AlgebraicNumber) : ExceptT String m QAdjoin.Presentation := do
+  let best := largest bs
+  if best.p.natDegree > degree then
+    throw (degreeDecline degree s!"a sample coordinate has degree {best.p.natDegree}")
+  match trivialEntries? best bs with
+  | some entries => return ⟨best, entries⟩
+  | none =>
+    let field := bs.foldl (fun acc a => acc * a.p.natDegree) 1
+    let entries? ← (if recovers degree field best bs then
+        (·.mapM id) <$> QAdjoin.ofAlgebraicsM tick best bs else pure none : m _)
+    match entries? with
+    | some entries => return ⟨best, entries⟩
+    | none =>
+      if field > degree then
+        throw (degreeDecline degree (productDecline best bs field))
+      (QAdjoin.commonM tick bs : m _)
+
+/-- At `tick = pure ()` in `Id`, `presentationWithinM` is `presentationWithin`, errors included. -/
+theorem presentationWithinM_id (degree : Nat) (bs : Array AlgebraicNumber) :
+    (presentationWithinM (m := Id) (pure ()) degree bs).run = presentationWithin degree bs := by
+  unfold presentationWithinM presentationWithin
+  dsimp only
+  split
+  · rfl
+  · split
+    · rfl
+    · generalize hq : QAdjoin.ofAlgebraicsM (m := Id) (pure ()) (largest bs) bs = q
+      generalize hc : QAdjoin.commonM (m := Id) (pure ()) bs = c
+      have hq' : q.run = QAdjoin.ofAlgebraics? (largest bs) bs :=
+        hq ▸ QAdjoin.ofAlgebraicsM_id (largest bs) bs
+      have hc' : c.run = QAdjoin.common bs := hc ▸ QAdjoin.commonM_id bs
+      rw [← hq', ← hc']
+      rfl
+
 /-- `isolate`, running `tick` before each refinement. -/
 def isolateM {m : Type → Type} [Monad m] (tick : m Unit) (p : ZPoly) (a : RAN) :
     Nat → Int → m (Option (Dyadic × Dyadic × IntTarskiCertificate))
@@ -291,18 +385,14 @@ theorem isolateM_id (p : ZPoly) (a : RAN) (fuel : Nat) (prec : Int) :
     · exact ih _
 
 /-- `exportSample`, running `tick` for an irrational sample through the presentation
-(`presentationM`), before each isolation refinement (`isolateM`) and before each
+(`presentationWithinM`), before each isolation refinement (`isolateM`) and before each
 coordinate. A rational sample is exported by `exportSample`, with no tick. -/
 def exportSampleM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN)
     (degree : Nat := 64) (fuel : Nat := 12) : ExceptT String m LiteralSample := do
   match s.mapM RealAlgebraicNumber.toRat? with
   | some _ => liftExcept (exportSample s degree fuel)
   | none =>
-    let field := s.foldl (fun acc a => acc * a.toAlgebraic.p.natDegree) 1
-    if field > degree then
-      throw s!"{exportDegreeName} exportDegree = {degree} exceeded: a sample's coordinate \
-        degrees have product {field}"
-    let pres ← (presentationM tick (s.map RealAlgebraicNumber.toAlgebraic) : m _)
+    let pres ← presentationWithinM tick degree (s.map RealAlgebraicNumber.toAlgebraic)
     let some γ := RealAlgebraicNumber.ofAlgebraic? pres.generator
       | throw "internal error: a sample's primitive element has no real root"
     let p := pres.generator.p
@@ -323,12 +413,12 @@ theorem exportSampleM_id (s : Array RAN) (degree fuel : Nat) :
     cases e <;> rfl
   · rename_i h
     simp only [exportSample, h]
-    split
-    · rfl
-    · simp [presentationM_id, isolateM_id, List.mapM_pure, liftM]
-      split
-      · split <;> rfl
-      · rfl
+    rw [ExceptT.run_bind, presentationWithinM_id]
+    cases presentationWithin degree (s.map RealAlgebraicNumber.toAlgebraic) with
+    | error => rfl
+    | ok pres =>
+      simp [isolateM_id, List.mapM_pure, liftM]
+      rfl
 
 /-- `checkModel`, running `tick` before the sample check and before each atom's sign
 check. -/

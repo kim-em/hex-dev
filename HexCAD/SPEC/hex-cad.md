@@ -121,9 +121,18 @@ canonical-point check on resultant certificates, `nonCanonical`, is a
 separate named decline):
 
 - **`exportDegree`** (`Coverings.Budget.exportDegree`, default 64,
-  `exportDegreeName`). Export declines a sample whose coordinate degrees have
-  a product above it, because the compiled search for one number field
-  containing them is uninterruptible. The error names the guard and its value.
+  `exportDegreeName`). For a sample with an irrational coordinate, export
+  bounds the degree of the field it evaluates in. It declines a sample with
+  a coordinate of degree above the guard. When the field of the coordinate
+  of largest degree does not contain the others, it also declines a sample
+  whose coordinate degrees have a product above the guard, before the search
+  for one number field containing them. When the product exceeds the guard,
+  it looks for the others in that field only when its degree is at most
+  `Coverings.towerDegree` (16), since the recovery's cost grows steeply with
+  that degree, and above that it declines the sample by the product even
+  when that field contains the others, unless every coordinate is that
+  coordinate itself or rational, when export reads the coordinates off. The
+  error names the guard, its value and the degree that exceeded it.
 - **`exportFuel`** (`Coverings.Budget.exportFuel`, default 12,
   `exportFuelName`). Export refines a sample's isolating interval, and
   brackets a sample coordinate among the other roots, at most this many times,

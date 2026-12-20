@@ -95,7 +95,7 @@ example (h : (1 : ℝ) < 0) : ∃ x : ℝ, x * x < 0 := by nra
 -- An export that stops at one of its uninterruptible-evaluation guards names the guard and its
 -- value. Front ends set the guards through the entry point.
 /--
-error: nra: failed: model export failed: sample field degree (uninterruptible-evaluation guard) exportDegree = 1 exceeded: a sample's coordinate degrees have product 2
+error: nra: failed: model export failed: sample field degree (uninterruptible-evaluation guard) exportDegree = 1 exceeded: a sample coordinate has degree 2
 -/
 #guard_msgs in
 example : ∃ x : ℝ, x * x = 2 := by

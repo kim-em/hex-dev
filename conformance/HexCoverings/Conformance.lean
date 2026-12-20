@@ -930,6 +930,31 @@ private def cubicRoots : Array RAN := ZPoly.realAlgebraicRoots (DensePoly.ofList
 private def cbrt2 : RAN := (ZPoly.realAlgebraicRoots (DensePoly.ofList [-2, 0, 0, 1]))[0]!
 /-- `√3`. -/
 private def sqrt3 : RAN := (ZPoly.realAlgebraicRoots (DensePoly.ofList [-3, 0, 1]))[1]!
+-- `exportDegree` bounds the field export works in. `(√2, 1 + √2)` has degree product 4 but lies
+-- in `ℚ(√2)`, so it exports at `exportDegree = 3`; `(√2, √3)` lies in no field of one coordinate
+-- and is declined there by the product. `(2^(1/17), 2^(2/17))` has product 289: its largest
+-- degree, 17, is above `towerDegree`, so the recovery is not tried and the product declines it at
+-- the default 64. `(2^(1/17), 2^(1/17))` is read off, so only its degree, 17, is bounded.
+/-- `1 + √2`. -/
+private def onePlusSqrt2 : RAN := (ZPoly.realAlgebraicRoots (DensePoly.ofList [-1, -2, 1]))[1]!
+/-- The real roots `2^(1/17)` and `2^(2/17)`. -/
+private def root17 : RAN := (ZPoly.realAlgebraicRoots
+  (DensePoly.ofList ((-2) :: List.replicate 16 0 ++ [1])))[0]!
+private def root17sq : RAN := (ZPoly.realAlgebraicRoots
+  (DensePoly.ofList ((-4) :: List.replicate 16 0 ++ [1])))[0]!
+#guard match exportSample #[sqrt2, onePlusSqrt2] (degree := 3) with
+  | .ok s => s.m.natDegree == 2
+  | .error _ => false
+#guard match exportSample #[sqrt2, sqrt3] (degree := 3) with
+  | .error e => e == degreeDecline 3
+      "no sample coordinate's field contains the others, and their degrees have product 4"
+  | .ok _ => false
+#guard match exportSample #[root17, root17sq] with
+  | .error e => (e.splitOn s!"towerDegree = {towerDegree}").length > 1
+  | .ok _ => false
+#guard match exportSample #[root17, root17] with
+  | .ok s => s.m.natDegree == 17
+  | .error _ => false
 /-- `trivialEntries?` at the largest coordinate agrees with `QAdjoin.ofAlgebraics?` there. -/
 private def trivialAgrees (bs : Array AlgebraicNumber) : Bool :=
   match trivialEntries? (largest bs) bs with
@@ -1182,7 +1207,8 @@ private def refinements (s : Array RAN) : Option Nat := do
   | _, _ => false
 -- `(√2, √3)`: `√3 ∉ ℚ(√2)`, so the presentation ticks through the recovery in `ℚ(√2)` and the
 -- primitive-element search, then the export ticks once per refinement and per coordinate.
-#guard match ticksOf (presentationM (throwTick 0) #[sqrt2.toAlgebraic, sqrt3.toAlgebraic]),
+#guard match
+    ticksOf (presentationWithinM (throwTick 0) 64 #[sqrt2.toAlgebraic, sqrt3.toAlgebraic]).run,
     refinements #[sqrt2, sqrt3], ticksOf (exportRun #[sqrt2, sqrt3] 0) with
   | some p, some k, some n =>
     2 < p && 0 < k && n == p + k + 2 && stopsEach (exportRun #[sqrt2, sqrt3]) n
