@@ -17,18 +17,23 @@ import all HexGroebner.Native
 import all HexGroebner.NativeSignature
 import all HexGroebner.Signature.Symbolic
 import Batteries.Data.Array.QSort
+import HexGroebnerTheory.Refines.Ordered.Pack
+import HexGroebnerTheory.Refines.MatrixBytes
 
 @[expose] public section
 
 /-! Reducer lookup of signature F4.
 
 `Reducers.build` keeps, for each leading monomial, the element least in `key`
-order (rank, then number of terms, then index) and lists the kept elements in
-that order (`build_spec`). `reducersCore` is the body of `reducersPortable`, the
-Lean body of the native lookup `Native.Signature.reducers`; it returns for each
-query the first listed leading monomial that divides it (`reducersCore_spec`):
-divisor masks are complete (`divmask_sub`), so the mask filter never skips a
-divisor. Together, `Reducers.findAll` and `Reducers.find` return a divisor of
+order (rank, then number of terms, then index), lists the kept elements in that
+order (`build_spec`), and converts their leading monomials once into a lead
+table of their exponent vectors and divisor masks (`leadTableCore_spec`).
+`reducersOnCore` is the body of `reducersOnPortable`, the Lean body of the native
+lookup `Native.Signature.reducersOn`; it returns for each query the first listed
+leading monomial that divides it (`reducersOnCore_spec`): divisor masks are
+complete (`divmask_sub`), so the mask filter never skips a divisor. The table is
+read through later, larger monomial tables of the round, which keep every
+exponent of the leads (`dividesIn_iff_mono`). Together, `Reducers.findAll` and `Reducers.find` return a divisor of
 least rank among all elements whose leading monomial divides the query
 (`findAll_least`, `findAll_wave`, `find_least`), the property the 1-singular
 test and symbolic preprocessing of `prepare` read. -/
@@ -301,66 +306,81 @@ theorem vector_read {w arity : Nat} (hw : w ≤ 4) (arena : ByteArray) (id : Nat
   exact Nat.lt_of_lt_of_le (read_lt _ _ _)
     (Nat.pow_le_pow_right (by omega) hw |>.trans (by norm_num))
 
-/-- The packed leads and their divisor masks after the first `p` leads. -/
-def Packed (arity w : Nat) (arena leads : ByteArray) (p : Nat) (vectors : ByteArray)
-    (masks : Array UInt64) : Prop :=
-  vectors.size = 4 * arity * p ∧ masks.size = p ∧ ∀ k < p,
-    masks[k]! = divmask arity 4 (arenaVector w arity arena (Native.read leads 4 (4 * k))) 0 ∧
+/-- The packed leads and their divisor masks after the first `p` leads, the
+masks as little-endian u64 words. -/
+def Packed (arity w : Nat) (arena leads : ByteArray) (p : Nat) (vectors masks : ByteArray) : Prop :=
+  vectors.size = 4 * arity * p ∧ masks.size = 8 * p ∧ ∀ k < p,
+    (Native.read masks 8 (8 * k)).toUInt64 =
+      divmask arity 4 (arenaVector w arity arena (Native.read leads 4 (4 * k))) 0 ∧
     ∀ i < arity, Native.read vectors 4 (4 * arity * k + 4 * i) =
       Native.read (arenaVector w arity arena (Native.read leads 4 (4 * k))) 4 (4 * i)
 
-theorem Packed.push {arity w : Nat} {arena leads : ByteArray} {p : Nat} {vectors : ByteArray}
-    {masks : Array UInt64} (h : Packed arity w arena leads p vectors masks) :
+theorem Packed.push {arity w : Nat} {arena leads : ByteArray} {p : Nat} {vectors masks : ByteArray}
+    (h : Packed arity w arena leads p vectors masks) :
     Packed arity w arena leads (p + 1)
       (vectors ++ arenaVector w arity arena (Native.read leads 4 (4 * p)))
-      (masks.push (divmask arity 4 (arenaVector w arity arena (Native.read leads 4 (4 * p))) 0)) := by
+      (pushValue 8 masks
+        (divmask arity 4 (arenaVector w arity arena (Native.read leads 4 (4 * p))) 0).toNat) := by
   obtain ⟨hs, hm, hk⟩ := h
   have hv := (arenaVector_spec w arity arena (Native.read leads 4 (4 * p))).1
-  refine ⟨by simp [ByteArray.size_append, hs, hv]; ring, by simp [hm], fun k hk' => ?_⟩
+  rw [Ordered.pushValue_eq]
+  refine ⟨by simp [ByteArray.size_append, hs, hv]; ring, by simp [hm]; ring, fun k hk' => ?_⟩
   rcases Nat.lt_succ_iff_lt_or_eq.mp hk' with hk' | rfl
   · obtain ⟨h1, h2⟩ := hk k hk'
-    refine ⟨by rw [← h1]; simp [getElem!_def, Array.getElem?_push, show k ≠ masks.size by omega], fun i hi => ?_⟩
+    refine ⟨by rw [MatrixBytes.read_push_lt _ _ _ _ _ (by rw [hm]; omega)]; exact h1, fun i hi => ?_⟩
     rw [read_append_lt _ _ (by rw [hs]; nlinarith), h2 i hi]
-  · refine ⟨by rw [← hm]; simp, fun i hi => ?_⟩
-    rw [show 4 * arity * k + 4 * i = vectors.size + 4 * i by rw [hs], read_append_right]
+  · refine ⟨?_, fun i hi => ?_⟩
+    · rw [show 8 * k = masks.size by omega, MatrixBytes.read_push_self,
+        Nat.mod_eq_of_lt (by have := UInt64.toNat_lt_size (divmask arity 4
+          (arenaVector w arity arena (Native.read leads 4 (4 * k))) 0); simpa using this)]
+      simp
+    · rw [show 4 * arity * k + 4 * i = vectors.size + 4 * i by rw [hs], read_append_right]
 
-theorem divides_vec {w arity : Nat} (hw : w ≤ 4) (arena : ByteArray) (a b : Nat) :
-    Divides arena w arity a b ↔ ∀ i < arity, Native.read (arenaVector w arity arena a) 4 (0 + 4 * i) ≤
-      Native.read (arenaVector w arity arena b) 4 (0 + 4 * i) := by
+/-- Lead `a` of `A` (exponents of width `wa`) divides query `b` of `B`. -/
+def DividesIn (A : ByteArray) (wa : Nat) (B : ByteArray) (wb arity a b : Nat) : Prop :=
+  ∀ i < arity, Native.read A wa ((a * arity + i) * wa) ≤ Native.read B wb ((b * arity + i) * wb)
+
+theorem dividesIn_vec {wa wb arity : Nat} (ha : wa ≤ 4) (hb : wb ≤ 4) (A B : ByteArray) (a b : Nat) :
+    DividesIn A wa B wb arity a b ↔ ∀ i < arity, Native.read (arenaVector wa arity A a) 4 (0 + 4 * i) ≤
+      Native.read (arenaVector wb arity B b) 4 (0 + 4 * i) := by
   simp only [Nat.zero_add]
-  exact ⟨fun h i hi => by rw [vector_read hw _ _ hi, vector_read hw _ _ hi]; exact h i hi,
-    fun h i hi => by have := h i hi; rwa [vector_read hw _ _ hi, vector_read hw _ _ hi] at this⟩
+  exact ⟨fun h i hi => by rw [vector_read ha _ _ hi, vector_read hb _ _ hi]; exact h i hi,
+    fun h i hi => by have := h i hi; rwa [vector_read ha _ _ hi, vector_read hb _ _ hi] at this⟩
 
-theorem reducersCore_spec {width : UInt8} {arity : Nat} {arena leads queries out : ByteArray}
-    {work : Nat} (h : reducersCore width arity arena leads queries = some (out, work)) :
-    out.size = 4 * (queries.size / 4) ∧ ∀ j < queries.size / 4,
-      First (fun l => Divides arena width.toNat arity (Native.read leads 4 (4 * l))
-        (Native.read queries 4 (4 * j))) (leads.size / 4) (Native.read out 4 (4 * j)) := by
-  unfold reducersCore at h
+/-- A lead table built from `leads` holds them, one vector and one mask per lead
+of `arena`, and every lead names a monomial of `arena`. -/
+theorem leadTableCore_spec {width : UInt8} {arity : Nat} {arena leads : ByteArray}
+    {t : LeadTable} (h : leadTableCore width arity arena leads = some t) :
+    t.ids = leads ∧ width.toNat ≤ 4 ∧ 0 < width.toNat ∧
+      Packed arity width.toNat arena leads (leads.size / 4) t.vectors t.masks ∧
+      (0 < arity → ∀ k < leads.size / 4,
+        Native.read leads 4 (4 * k) < arena.size / (arity * width.toNat)) := by
+  unfold leadTableCore at h
   simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.sub_zero,
     Nat.add_sub_cancel, Nat.div_one] at h
   split at h
   · simp at h
   rename_i hg
-  have hw : width.toNat ≤ 4 := by
+  have hw : width.toNat ≤ 4 ∧ 0 < width.toNat := by
     simp only [Bool.or_eq_true, Bool.and_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq,
       not_or, not_and, Decidable.not_not] at hg
     omega
-  have hnl : leads.size / 4 ≤ 16777216 := by
-    simp only [Bool.or_eq_true, decide_eq_true_eq, not_or] at hg
-    omega
   rw [Id.run_bind] at h
   generalize hr1 : Id.run (forIn (m := Id) (List.range' 0 (leads.size / 4))
-    ((none : Option (Option (ByteArray × Nat))), (∅ : ByteArray), (#[] : Array UInt64)) _) = r1 at h
+    ((none : Option (Option LeadTable)), (∅ : ByteArray), (∅ : ByteArray)) _) = r1 at h
   have inv1 : (r1.1 = none ∧
-      Packed arity width.toNat arena leads (List.range' 0 (leads.size / 4)).length r1.2.1 r1.2.2) ∨
+      Packed arity width.toNat arena leads (List.range' 0 (leads.size / 4)).length r1.2.1 r1.2.2 ∧
+      (0 < arity → ∀ k < (List.range' 0 (leads.size / 4)).length,
+        Native.read leads 4 (4 * k) < arena.size / (arity * width.toNat))) ∨
       ((List.range' 0 (leads.size / 4)) = List.range' 0 (leads.size / 4) ∧ r1.1 = some none) := by
     rw [← hr1]
-    refine forIn_id (fun pref (b : Option (Option (ByteArray × Nat)) × ByteArray × Array UInt64) =>
-      (b.1 = none ∧ Packed arity width.toNat arena leads pref.length b.2.1 b.2.2) ∨
+    refine forIn_id (fun pref (b : Option (Option LeadTable) × ByteArray × ByteArray) =>
+      (b.1 = none ∧ Packed arity width.toNat arena leads pref.length b.2.1 b.2.2 ∧
+        (0 < arity → ∀ k < pref.length,
+          Native.read leads 4 (4 * k) < arena.size / (arity * width.toNat))) ∨
       (pref = List.range' 0 (leads.size / 4) ∧ b.1 = some none)) ?_ ?_
     · intro pref x suff hxs b hb
-      rcases hb with ⟨-, hb⟩ | ⟨hp, -⟩
+      rcases hb with ⟨-, hb, hid⟩ | ⟨hp, -⟩
       swap
       · rw [hp] at hxs
         have := congrArg List.length hxs
@@ -373,26 +393,54 @@ theorem reducersCore_spec {width : UInt8} {arity : Nat} {arena leads queries out
       · simp only [hc, Bool.false_eq_true, ite_false, Id.run_pure]
         have := hb.push
         simp only [List.length_append, List.length_singleton]
-        exact .inl ⟨trivial, this⟩
-    · exact .inl ⟨rfl, rfl, rfl, fun k hk => absurd hk (Nat.not_lt_zero _)⟩
+        refine .inl ⟨trivial, this, fun ha k hk => ?_⟩
+        rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hk | rfl
+        · exact hid ha k hk
+        · simp only [Bool.and_eq_true, decide_eq_true_eq, not_and, not_le] at hc
+          exact hc ha
+    · exact .inl ⟨rfl, ⟨rfl, rfl, fun k hk => absurd hk (Nat.not_lt_zero _)⟩,
+        fun _ k hk => absurd hk (Nat.not_lt_zero _)⟩
   rw [List.length_range'] at inv1
-  rcases inv1 with ⟨hr1n, hpk⟩ | ⟨-, hr1n⟩
+  rcases inv1 with ⟨hr1n, hpk, hid⟩ | ⟨-, hr1n⟩
   swap
   · rw [hr1n] at h
     simp at h
-  simp only [hr1n] at h
+  simp only [hr1n, Id.run_pure, Option.some.injEq] at h
+  subst h
+  exact ⟨rfl, hw.1, hw.2, hpk, hid⟩
+
+/-- `reducersOnCore` reports, per query, the first lead of the table dividing
+it: for a table of the leads of `A`, divisibility of the lead in `A` into the
+query in `arena`. -/
+theorem reducersOnCore_spec {width : UInt8} {arity : Nat} {arena : ByteArray} {t : LeadTable}
+    {leads queries out : ByteArray} {work : Nat} {A : ByteArray} {wa : Nat} (hwa : wa ≤ 4)
+    (hpk : Packed arity wa A leads (leads.size / 4) t.vectors t.masks)
+    (h : reducersOnCore width arity arena t leads queries = some (out, work)) :
+    out.size = 4 * (queries.size / 4) ∧ ∀ j < queries.size / 4,
+      First (fun l => DividesIn A wa arena width.toNat arity (Native.read leads 4 (4 * l))
+        (Native.read queries 4 (4 * j))) (leads.size / 4) (Native.read out 4 (4 * j)) := by
+  unfold reducersOnCore at h
+  simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.sub_zero,
+    Nat.add_sub_cancel, Nat.div_one] at h
+  split at h
+  · simp at h
+  rename_i hg
+  have hw : width.toNat ≤ 4 := by
+    simp only [Bool.or_eq_true, Bool.and_eq_true, bne_iff_ne, ne_eq, decide_eq_true_eq,
+      not_or, not_and, Decidable.not_not] at hg
+    omega
   rw [Id.run_bind] at h
   generalize hr2 : Id.run (forIn (m := Id) (List.range' 0 (queries.size / 4))
     ((none : Option (Option (ByteArray × Nat))), (∅ : ByteArray), (0 : Nat)) _) = r2 at h
   have inv2 : (r2.1 = none ∧ r2.2.1.size = 4 * (List.range' 0 (queries.size / 4)).length ∧
       ∀ j < (List.range' 0 (queries.size / 4)).length,
-        First (fun l => Divides arena width.toNat arity (Native.read leads 4 (4 * l))
+        First (fun l => DividesIn A wa arena width.toNat arity (Native.read leads 4 (4 * l))
           (Native.read queries 4 (4 * j))) (leads.size / 4) (Native.read r2.2.1 4 (4 * j))) ∨
       (List.range' 0 (queries.size / 4) = List.range' 0 (queries.size / 4) ∧ r2.1 = some none) := by
     rw [← hr2]
     refine forIn_id (fun pref (b : Option (Option (ByteArray × Nat)) × ByteArray × Nat) =>
       (b.1 = none ∧ b.2.1.size = 4 * pref.length ∧ ∀ j < pref.length,
-        First (fun l => Divides arena width.toNat arity (Native.read leads 4 (4 * l))
+        First (fun l => DividesIn A wa arena width.toNat arity (Native.read leads 4 (4 * l))
           (Native.read queries 4 (4 * j))) (leads.size / 4) (Native.read b.2.1 4 (4 * j))) ∨
       (pref = List.range' 0 (queries.size / 4) ∧ b.1 = some none)) ?_ ?_
     · intro pref x suff hxs b hb
@@ -410,18 +458,18 @@ theorem reducersCore_spec {width : UInt8} {arity : Nat} {arena leads queries out
         rw [Id.run_bind]
         generalize hr3 : Id.run (forIn (m := Id) (List.range' 0 (leads.size / 4))
           ((b.2.2 + arity + 1 : Nat), (0 : Nat)) _) = r3
-        have inv3 : (r3.2 = 0 ∧ ∀ l < (List.range' 0 (leads.size / 4)).length, ¬ Divides arena
+        have inv3 : (r3.2 = 0 ∧ ∀ l < (List.range' 0 (leads.size / 4)).length, ¬ DividesIn A wa arena
               width.toNat arity (Native.read leads 4 (4 * l)) (Native.read queries 4 (4 * pref.length))) ∨
             (List.range' 0 (leads.size / 4) = List.range' 0 (leads.size / 4) ∧
-              First (fun l => Divides arena width.toNat arity (Native.read leads 4 (4 * l))
+              First (fun l => DividesIn A wa arena width.toNat arity (Native.read leads 4 (4 * l))
                 (Native.read queries 4 (4 * pref.length))) (leads.size / 4) r3.2) := by
           rw [← hr3]
           refine forIn_id
             (fun pref' (c : Nat × Nat) =>
-              (c.2 = 0 ∧ ∀ l < pref'.length, ¬ Divides arena width.toNat arity
+              (c.2 = 0 ∧ ∀ l < pref'.length, ¬ DividesIn A wa arena width.toNat arity
                 (Native.read leads 4 (4 * l)) (Native.read queries 4 (4 * pref.length))) ∨
-              (pref' = List.range' 0 (leads.size / 4) ∧ First (fun l => Divides arena width.toNat arity
-                (Native.read leads 4 (4 * l)) (Native.read queries 4 (4 * pref.length)))
+              (pref' = List.range' 0 (leads.size / 4) ∧ First (fun l => DividesIn A wa arena
+                width.toNat arity (Native.read leads 4 (4 * l)) (Native.read queries 4 (4 * pref.length)))
                 (leads.size / 4) c.2)) ?_
               (.inl ⟨rfl, fun l hl => absurd hl (Nat.not_lt_zero _)⟩)
           intro pref' x' suff' hxs' c hc'
@@ -431,28 +479,30 @@ theorem reducersCore_spec {width : UInt8} {arity : Nat} {arena leads queries out
             have := congrArg List.length hxs'
             simp at this
           obtain ⟨rfl, hlt'⟩ := range_split hxs'
-          have hP := divides_vec hw arena (Native.read leads 4 (4 * pref'.length))
+          have hP := dividesIn_vec hwa hw A arena (Native.read leads 4 (4 * pref'.length))
             (Native.read queries 4 (4 * pref.length)) (arity := arity)
           obtain ⟨hm1, hm2⟩ := hpk.2.2 pref'.length hlt'
-          have hdiv := dividesAt_iff arity r1.2.1 4 (4 * arity * pref'.length)
+          have hdiv := dividesAt_iff arity t.vectors 4 (4 * arity * pref'.length)
             (arenaVector width.toNat arity arena (Native.read queries 4 (4 * pref.length))) 4 0
-          have hiff : dividesAt arity r1.2.1 4 (4 * arity * pref'.length)
+          have hiff : dividesAt arity t.vectors 4 (4 * arity * pref'.length)
               (arenaVector width.toNat arity arena (Native.read queries 4 (4 * pref.length))) 4 0 = true ↔
-              Divides arena width.toNat arity (Native.read leads 4 (4 * pref'.length))
+              DividesIn A wa arena width.toNat arity (Native.read leads 4 (4 * pref'.length))
                 (Native.read queries 4 (4 * pref.length)) := by
             rw [hdiv, hP]
             refine forall_congr' fun i => imp_congr_right fun hi => ?_
             rw [hm2 i hi, Nat.zero_add]
-          have hmask : Divides arena width.toNat arity (Native.read leads 4 (4 * pref'.length))
+          have hmask : DividesIn A wa arena width.toNat arity (Native.read leads 4 (4 * pref'.length))
               (Native.read queries 4 (4 * pref.length)) →
-              (r1.2.2[pref'.length]! &&& divmask arity 4 (arenaVector width.toNat arity arena
-                (Native.read queries 4 (4 * pref.length))) 0 == r1.2.2[pref'.length]!) = true := by
+              ((Native.read t.masks 8 (8 * pref'.length)).toUInt64 &&& divmask arity 4
+                (arenaVector width.toNat arity arena (Native.read queries 4 (4 * pref.length))) 0 ==
+                (Native.read t.masks 8 (8 * pref'.length)).toUInt64) = true := by
             intro hd
             rw [hm1, divmask_sub ((hP.mp hd))]
             exact beq_self_eq_true _
-          by_cases c1 : (r1.2.2[pref'.length]! &&& divmask arity 4 (arenaVector width.toNat arity arena
-              (Native.read queries 4 (4 * pref.length))) 0 == r1.2.2[pref'.length]!) = true
-          · by_cases c2 : dividesAt arity r1.2.1 4 (4 * arity * pref'.length)
+          by_cases c1 : ((Native.read t.masks 8 (8 * pref'.length)).toUInt64 &&& divmask arity 4
+              (arenaVector width.toNat arity arena (Native.read queries 4 (4 * pref.length))) 0 ==
+              (Native.read t.masks 8 (8 * pref'.length)).toUInt64) = true
+          · by_cases c2 : dividesAt arity t.vectors 4 (4 * arity * pref'.length)
                 (arenaVector width.toNat arity arena (Native.read queries 4 (4 * pref.length))) 4 0 = true
             · simp only [c1, c2, ite_true, Id.run_pure]
               refine .inr ⟨trivial, .inr ⟨by omega, by simp at hlt' ⊢; omega, ?_, ?_⟩⟩
@@ -470,13 +520,16 @@ theorem reducersCore_spec {width : UInt8} {arity : Nat} {arena leads queries out
             rcases Nat.lt_succ_iff_lt_or_eq.mp hl with hl | rfl
             · exact hcn l hl
             · exact fun hd => c1 (hmask hd)
-        have hF : First (fun l => Divides arena width.toNat arity (Native.read leads 4 (4 * l))
+        have hF : First (fun l => DividesIn A wa arena width.toNat arity (Native.read leads 4 (4 * l))
             (Native.read queries 4 (4 * pref.length))) (leads.size / 4) r3.2 := by
           rcases inv3 with ⟨h0, hn⟩ | ⟨-, hf⟩
           · simp only [List.length_range'] at hn
             exact .inl ⟨h0, hn⟩
           · exact hf
         have hle : r3.2 < 2 ^ 32 := by
+          have hnl : leads.size / 4 ≤ 16777216 := by
+            simp only [Bool.or_eq_true, decide_eq_true_eq, not_or] at hg
+            omega
           rcases hF with ⟨h0, -⟩ | ⟨-, h1, -⟩ <;> omega
         simp only [Id.run_pure]
         refine .inl ⟨trivial, by simp [hsz]; ring, fun j hj => ?_⟩
@@ -636,10 +689,27 @@ theorem build_spec {context : Context} {limits : Limits} {state : Hex.Groebner.S
     R.elements.toList.Pairwise (fun a b => state.leadingAt a ≠ state.leadingAt b) ∧
     R.elements.toList.Pairwise (fun a b => key state a ≤ key state b) ∧
     R.leads.size = 4 * R.elements.size ∧
-    ∀ k < R.elements.size, Native.read R.leads 4 (4 * k) = state.leadingAt R.elements[k]! := by
+    (∀ k < R.elements.size, Native.read R.leads 4 (4 * k) = state.leadingAt R.elements[k]!) ∧
+    leadTableCore s.table.width.bytes.toUInt8 context.variables s.table.exponents R.leads =
+      some R.table := by
   unfold Hex.Groebner.Signature.Reducers.build at h
   simp only [bind_ok] at h
-  obtain ⟨_, s1, hsp, best, s2, hloop, _, s3, halloc, hfin⟩ := h
+  obtain ⟨_, s1, hsp, best, s2, hloop, _, s3, halloc, ws, s4, hget, hfin⟩ := h
+  obtain ⟨rfl, rfl⟩ := get_ok.1 hget
+  split at hfin
+  rotate_left
+  · change (Except.error _, s3) = (Except.ok R, s') at hfin
+    cases hfin
+  rename_i table hbt
+  have htab : leadTableCore s3.table.width.bytes.toUInt8 context.variables s3.table.exponents
+      ((((best.toArray.map (·.2)).qsort (Hex.Groebner.Signature.Reducers.before state)).foldl
+        (fun b k => Native.Signature.push32 b (state.leadingAt k)) {})) = some table := by
+    split at hbt
+    · simp only [leadTable, leadTablePortable] at hbt
+      split at hbt
+      · cases hbt
+      · exact hbt
+    · exact hbt
   simp only [pure_ok] at hfin
   obtain ⟨rfl, rfl⟩ := hfin
   simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.sub_zero,
@@ -688,7 +758,8 @@ theorem build_spec {context : Context} {limits : Limits} {state : Hex.Groebner.S
       exact ⟨lead, hd'⟩
     · rintro ⟨lead, hd⟩
       exact ⟨lead, d, hd, rfl⟩
-  refine ⟨hframe, fun d hd => ?_, fun e he => ?_, fun d hd e he hl => ?_, ?_, ?_, ?_, fun k hk => ?_⟩
+  refine ⟨hframe, fun d hd => ?_, fun e he => ?_, fun d hd e he hl => ?_, ?_, ?_, ?_, fun k hk => ?_,
+    by rw [← hframe.table]; exact htab⟩
   · obtain ⟨lead, hd'⟩ := (mem d).1 hd
     exact (hA lead d hd').1
   · obtain ⟨d, hd⟩ := hB e he
@@ -740,13 +811,39 @@ theorem divides_iff_mono (T : MonomialTable) {n : Nat} (hT : T.arity = n) (a b :
   subst hT
   simp only [Divides, Mask.exponent_eq_read]
 
+theorem First.congr {P Q : Nat → Prop} {c k : Nat} (h : ∀ l < c, (P l ↔ Q l))
+    (hk : First P c k) : First Q c k := by
+  rcases hk with ⟨h0, hn⟩ | ⟨h0, h1, h2, h3⟩
+  · exact .inl ⟨h0, fun l hl hq => hn l hl ((h l hl).2 hq)⟩
+  · exact .inr ⟨h0, h1, (h _ (by omega)).1 h2, fun l hl hq => h3 l (by omega) ((h l (by omega)).2 hq)⟩
+
+/-- Through an extension `T` of `T0`, a lead `a` of `T0` divides `b` of `T`
+exactly when its monomial does in `T`. -/
+theorem dividesIn_iff_mono {T0 T : MonomialTable} {n : Nat} (hT : T.arity = n) (hx : Extends T0 T)
+    {a : Nat} (ha : 0 < n → a < T0.count) (b : Nat) :
+    DividesIn T0.exponents T0.width.bytes T.exponents T.width.bytes n a b ↔
+      mono T n a ≤ mono T n b := by
+  rw [mono_le_iff]
+  have h0 : T0.arity = n := hx.arity ▸ hT
+  simp only [DividesIn]
+  refine forall_congr' fun i => imp_congr_right fun hi => ?_
+  have e1 := Mask.exponent_eq_read T0 a i
+  have e2 := Mask.exponent_eq_read T b i
+  rw [h0] at e1
+  rw [hT] at e2
+  rw [e1, e2, hx.exponent a (ha (by omega)) i (by omega)]
+
 /-- `findAll` reports, per query, the first position of `R.leads` whose leading
-monomial divides it, as the element at that position of `R.elements`. The result
+monomial divides it, as the element at that position of `R.elements`, when the
+lead table of `R` was built from a table `T0` that `s.table` extends. The result
 is meaningful when `R.leads` packs the leading monomials of `R.elements` in
 order, as `build_spec` provides. -/
 theorem findAll_spec {context : Context} {limits : Limits} {R : Hex.Groebner.Signature.Reducers}
-    {queries : ByteArray} {s s' : Workspace} {r : Array (Option Nat)}
+    {queries : ByteArray} {s s' : Workspace} {r : Array (Option Nat)} {T0 : MonomialTable}
     (hT : s.table.arity = context.variables)
+    (hT0 : T0.exponents.size = T0.count * context.variables * T0.width.bytes)
+    (hx : Extends T0 s.table)
+    (htab : leadTableCore T0.width.bytes.toUInt8 context.variables T0.exponents R.leads = some R.table)
     (h : (Hex.Groebner.Signature.Reducers.findAll context limits R queries).run.run s = (.ok r, s')) :
     WorkOnly s s' ∧ r.size = queries.size / 4 ∧ ∀ j < queries.size / 4, ∃ k,
       First (fun l => mono s.table context.variables (Native.read R.leads 4 (4 * l)) ≤
@@ -761,15 +858,16 @@ theorem findAll_spec {context : Context} {limits : Limits} {R : Hex.Groebner.Sig
   obtain ⟨_, _, ⟨rfl, rfl⟩, h⟩ := hfp
   generalize hres : (if (limits.nativeRows && decide (0 < context.variables) &&
       decide (context.variables ≤ maxArity)) = true then
-      Native.Signature.reducers s.table.width.bytes.toUInt8 context.variables s.table.exponents R.leads queries
-    else reducersCore s.table.width.bytes.toUInt8 context.variables s.table.exponents R.leads
-      queries) = res at h
-  have hcore : ∀ out w, res = some (out, w) → reducersCore s.table.width.bytes.toUInt8
-      context.variables s.table.exponents R.leads queries = some (out, w) := by
+      Native.Signature.reducersOn s.table.width.bytes.toUInt8 context.variables s.table.exponents
+        R.table R.leads queries
+    else reducersOnCore s.table.width.bytes.toUInt8 context.variables s.table.exponents R.table
+      R.leads queries) = res at h
+  have hcore : ∀ out w, res = some (out, w) → reducersOnCore s.table.width.bytes.toUInt8
+      context.variables s.table.exponents R.table R.leads queries = some (out, w) := by
     intro out w hr
     rw [← hres] at hr
     split at hr
-    · simp only [Native.Signature.reducers, reducersPortable] at hr
+    · simp only [Native.Signature.reducersOn, reducersOnPortable] at hr
       split at hr
       · cases hr
       · exact hr
@@ -778,11 +876,15 @@ theorem findAll_spec {context : Context} {limits : Limits} {R : Hex.Groebner.Sig
   · exact nomatch h
   simp only [bind_ok, pure_ok] at h
   obtain ⟨_, t, hsp, rfl, rfl⟩ := h
-  obtain ⟨hsz, hf⟩ := reducersCore_spec (hcore found work rfl)
+  obtain ⟨-, hw4, hw0, hpk, hid⟩ := leadTableCore_spec htab
+  rw [Scan.bytes_toUInt8] at hw4 hw0 hpk hid
+  obtain ⟨hsz, hf⟩ := reducersOnCore_spec hw4 hpk (hcore found work rfl)
   refine ⟨(spend_workOnly hsp).1, by simp, fun j hj => ⟨Native.read found 4 (4 * j), ?_, ?_⟩⟩
   · have := hf j hj
     rw [Scan.bytes_toUInt8] at this
-    simpa only [divides_iff_mono s.table hT] using this
+    refine First.congr (fun l hl => dividesIn_iff_mono hT hx (fun hn => ?_) _) this
+    have := hid hn l hl
+    rwa [hT0, Nat.mul_assoc, Nat.mul_div_cancel _ (Nat.mul_pos hn hw0)] at this
   · simp only [Array.getElem!_eq_getD, Array.getD_eq_getD_getElem?, Array.getElem?_map,
       Array.getElem?_range, hj, ite_true, Option.map_some, Option.getD_some,
       Hex.Groebner.Signature.Reducers.entry]
@@ -853,12 +955,14 @@ theorem findAll_least {context : Context} {limits : Limits} {state : Hex.Groebne
     {r : Array (Option Nat)}
     (hb : (Hex.Groebner.Signature.Reducers.build context limits state).run.run s₀ = (.ok R, s₁))
     (hT : s.table.arity = context.variables)
+    (hT0 : s₀.table.exponents.size = s₀.table.count * context.variables * s₀.table.width.bytes)
+    (hx : Extends s₀.table s.table)
     (h : (Hex.Groebner.Signature.Reducers.findAll context limits R queries).run.run s = (.ok r, s')) :
     WorkOnly s s' ∧ r.size = queries.size / 4 ∧ ∀ j < queries.size / 4,
       Least state s.table context.variables (Native.read queries 4 (4 * j)) r[j]! := by
-  obtain ⟨-, hmem, -, -, -, -, hsize, hread⟩ := build_spec hb
+  obtain ⟨-, hmem, -, -, -, -, hsize, hread, htab⟩ := build_spec hb
   obtain ⟨hcover, hsort⟩ := build_rank hb
-  obtain ⟨ht, hr, hf⟩ := findAll_spec hT h
+  obtain ⟨ht, hr, hf⟩ := findAll_spec hT hT0 hx htab h
   refine ⟨ht, hr, fun j hj => ?_⟩
   obtain ⟨k, hk, hrj⟩ := hf j hj
   rw [hrj]
@@ -871,12 +975,14 @@ theorem findAll_wave {context : Context} {limits : Limits} {state : Hex.Groebner
     {R : Hex.Groebner.Signature.Reducers} {wave : Array Nat} {s₀ s₁ s s' : Workspace}
     {r : Array (Option Nat)}
     (hb : (Hex.Groebner.Signature.Reducers.build context limits state).run.run s₀ = (.ok R, s₁))
-    (hT : s.table.arity = context.variables) (hw : ∀ j < wave.size, wave[j]! < 2 ^ 32)
+    (hT : s.table.arity = context.variables)
+    (hT0 : s₀.table.exponents.size = s₀.table.count * context.variables * s₀.table.width.bytes)
+    (hx : Extends s₀.table s.table) (hw : ∀ j < wave.size, wave[j]! < 2 ^ 32)
     (h : (Hex.Groebner.Signature.Reducers.findAll context limits R
       (wave.foldl push32 {})).run.run s = (.ok r, s')) :
     WorkOnly s s' ∧ r.size = wave.size ∧ ∀ j < wave.size,
       Least state s.table context.variables wave[j]! r[j]! := by
-  obtain ⟨ht, hr, hl⟩ := findAll_least hb hT h
+  obtain ⟨ht, hr, hl⟩ := findAll_least hb hT hT0 hx h
   have hp := read_foldl_push32 wave.toList ByteArray.empty
   rw [Array.foldl_toList] at hp
   obtain ⟨hsz, -, hread⟩ := hp
@@ -901,7 +1007,9 @@ theorem findPacked_wave {context : Context} {limits : Limits} {state : Hex.Groeb
     {R : Hex.Groebner.Signature.Reducers} {wave : Array Nat} {s₀ s₁ s s' : Workspace}
     {found : ByteArray}
     (hb : (Hex.Groebner.Signature.Reducers.build context limits state).run.run s₀ = (.ok R, s₁))
-    (hT : s.table.arity = context.variables) (hw : ∀ j < wave.size, wave[j]! < 2 ^ 32)
+    (hT : s.table.arity = context.variables)
+    (hT0 : s₀.table.exponents.size = s₀.table.count * context.variables * s₀.table.width.bytes)
+    (hx : Extends s₀.table s.table) (hw : ∀ j < wave.size, wave[j]! < 2 ^ 32)
     (h : (Hex.Groebner.Signature.Reducers.findPacked context limits R
       (wave.foldl push32 {})).run.run s = (.ok found, s')) :
     WorkOnly s s' ∧ ∀ j < wave.size,
@@ -911,7 +1019,7 @@ theorem findPacked_wave {context : Context} {limits : Limits} {state : Hex.Groeb
         (.ok ((Array.range ((wave.foldl push32 {}).size / 4)).map (R.entry found)), s') := by
     unfold Hex.Groebner.Signature.Reducers.findAll
     exact bind_ok.2 ⟨found, s', h, pure_ok.2 ⟨rfl, rfl⟩⟩
-  obtain ⟨ht, hr, hl⟩ := findAll_wave hb hT hw hall
+  obtain ⟨ht, hr, hl⟩ := findAll_wave hb hT hT0 hx hw hall
   refine ⟨ht, fun j hj => ?_⟩
   have := hl j hj
   have hj' : j < ((Array.range ((wave.foldl push32 {}).size / 4)).map (R.entry found)).size := by
@@ -925,13 +1033,15 @@ theorem find_least {context : Context} {limits : Limits} {state : Hex.Groebner.S
     {R : Hex.Groebner.Signature.Reducers} {monomial : Nat} {s₀ s₁ s s' : Workspace}
     {r : Option Nat}
     (hb : (Hex.Groebner.Signature.Reducers.build context limits state).run.run s₀ = (.ok R, s₁))
-    (hT : s.table.arity = context.variables) (hm : monomial < 2 ^ 32)
+    (hT : s.table.arity = context.variables)
+    (hT0 : s₀.table.exponents.size = s₀.table.count * context.variables * s₀.table.width.bytes)
+    (hx : Extends s₀.table s.table) (hm : monomial < 2 ^ 32)
     (h : (Hex.Groebner.Signature.Reducers.find context limits R monomial).run.run s = (.ok r, s')) :
     WorkOnly s s' ∧ Least state s.table context.variables monomial r := by
   unfold Hex.Groebner.Signature.Reducers.find at h
   simp only [bind_ok, pure_ok] at h
   obtain ⟨a, t, hall, rfl, rfl⟩ := h
-  obtain ⟨ht, hsz, hl⟩ := findAll_least hb hT hall
+  obtain ⟨ht, hsz, hl⟩ := findAll_least hb hT hT0 hx hall
   refine ⟨ht, ?_⟩
   have := hl 0 (by simp)
   have e : Native.read (push32 ∅ monomial) 4 0 = monomial := by
@@ -945,11 +1055,18 @@ theorem find_least {context : Context} {limits : Limits} {state : Hex.Groebner.S
 #guard_msgs in #print axioms divmask_sub
 
 /--
-info: 'HexGroebnerTheory.Refines.Signature.Lookup.reducersCore_spec' depends on axioms: [propext,
+info: 'HexGroebnerTheory.Refines.Signature.Lookup.leadTableCore_spec' depends on axioms: [propext,
  Classical.choice,
  Quot.sound]
 -/
-#guard_msgs in #print axioms reducersCore_spec
+#guard_msgs in #print axioms leadTableCore_spec
+
+/--
+info: 'HexGroebnerTheory.Refines.Signature.Lookup.reducersOnCore_spec' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in #print axioms reducersOnCore_spec
 
 /-- info: 'HexGroebnerTheory.Refines.Signature.Lookup.build_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms build_spec

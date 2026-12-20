@@ -498,7 +498,16 @@ private def syzygies : Bool := Id.run do
 
 #guard syzygies
 
-/-- Reducer lookup agrees with its reference on every arena width. -/
+/-- Lead tables agree field by field. -/
+private def sameTable : Option Native.Signature.LeadTable → Option Native.Signature.LeadTable → Bool
+  | some x, some y => x.ids == y.ids && x.vectors == y.vectors && x.masks == y.masks
+  | none, none => true
+  | _, _ => false
+
+/-- The lead table and the reducer lookup through it agree with their
+references on every arena width. Natively and in the reference, a table of
+other leads (a stale table), a table missing a vector or a mask, or one whose
+identifiers were altered is rejected, as is a lead past the arena. -/
 private def reducers : Bool := Id.run do
   let mut seed := 7
   for (w, bound) in [(1, 4), (2, 300), (4, 70000)] do
@@ -509,9 +518,22 @@ private def reducers : Bool := Id.run do
         arena := pushValue w arena (if pick seed 3 == 0 then 0 else pick seed (bound / 2))
       let leads := u32s ((Array.range 20).map (· * 2))
       let queries := u32s (Array.range 50)
-      let a := Native.Signature.reducers w.toUInt8 arity arena leads queries
-      if a != reducersPortable w.toUInt8 arity arena leads queries || a.isNone then return false
-      if (Native.Signature.reducers w.toUInt8 arity arena leads (u32s #[50])).isSome then return false
+      let built := Native.Signature.leadTable w.toUInt8 arity arena leads
+      if !sameTable built (leadTablePortable w.toUInt8 arity arena leads) then return false
+      let some t := built | return false
+      let a := Native.Signature.reducersOn w.toUInt8 arity arena t leads queries
+      if a != reducersOnPortable w.toUInt8 arity arena t leads queries || a.isNone then return false
+      if (Native.Signature.reducersOn w.toUInt8 arity arena t leads (u32s #[50])).isSome then
+        return false
+      let other := u32s ((Array.range 20).map (· * 2 + 1))
+      let shortV := { t with vectors := t.vectors.extract 0 (t.vectors.size - 4) }
+      let shortM := { t with masks := t.masks.extract 0 (t.masks.size - 8) }
+      let altered := { t with ids := u32s ((Array.range 20).map fun i => if i == 7 then 15 else i * 2) }
+      for (tab, ls) in [(t, other), (shortV, leads), (shortM, leads), (altered, leads)] do
+        if (Native.Signature.reducersOn w.toUInt8 arity arena tab ls queries).isSome ||
+            (reducersOnPortable w.toUInt8 arity arena tab ls queries).isSome then return false
+      if (Native.Signature.leadTable w.toUInt8 arity arena (u32s #[50])).isSome ||
+          (leadTablePortable w.toUInt8 arity arena (u32s #[50])).isSome then return false
   return true
 
 #guard reducers

@@ -2099,57 +2099,68 @@ static inline void sig_arena_vector(uint8_t *out,const uint8_t *a,uint64_t id,ui
     sig_widen(out,a+id*arity*w,arity,w);
 }
 
-/* Implements Native.Signature.reducersPortable. The lead vectors and masks are
-   built on demand, as far as the scans reach: a call with few queries, such as
-   one lookup per selected signature, converts only the leads before the
-   divisors it finds. The scan and its work are reducersCore's. */
-LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_reducers(uint8_t width,b_lean_obj_arg arity_arg,
-        b_lean_obj_arg arena,b_lean_obj_arg leads,b_lean_obj_arg queries) {
+/* Implements Native.Signature.leadTablePortable: the lead identifiers, their
+   u32 vectors and their divisor masks, converted once per reducer set. */
+LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_lead_table(uint8_t width,b_lean_obj_arg arity_arg,
+        b_lean_obj_arg arena,b_lean_obj_arg leads) {
     if(!lean_is_scalar(arity_arg)) return lean_box(0);
     uint64_t arity=lean_unbox(arity_arg),w=width;
-    size_t ab=lean_sarray_size(arena),lb=lean_sarray_size(leads),qb=lean_sarray_size(queries);
-    if((w!=1 && w!=2 && w!=4) || !arity || arity>4096 || ab%(arity*w) || lb%4 || qb%4 ||
-       lb>4*(size_t)16777216 || qb>4*(size_t)16777216) return lean_box(0);
-    size_t count=ab/(arity*w),nl=lb/4,nq=qb/4;
-    const uint8_t *a=lean_sarray_cptr(arena),*ld=lean_sarray_cptr(leads),*qs=lean_sarray_cptr(queries);
-    /* Identifiers first, so an invalid one rejects before any scratch is sized. */
+    if(!arity || arity>4096 || (w!=1 && w!=2 && w!=4)) return lean_box(0);
+    size_t ab=lean_sarray_size(arena),lb=lean_sarray_size(leads);
+    if(ab%(arity*w) || lb%4 || lb>4*(size_t)16777216) return lean_box(0);
+    size_t count=ab/(arity*w),nl=lb/4;
+    const uint8_t *a=lean_sarray_cptr(arena),*ld=lean_sarray_cptr(leads);
     for(size_t k=0;k<nl;++k) if(sig_ld32(ld+4*k)>=count) return lean_box(0);
+    lean_object *vo=lean_alloc_sarray(1,nl*4*arity,nl*4*arity),*mo=lean_alloc_sarray(1,nl*8,nl*8);
+    uint8_t *vec=lean_sarray_cptr(vo),*mask=lean_sarray_cptr(mo);
+    int avx=sig_has_avx512();
+    uint64_t run=64/arity;
+    size_t tail=4*((arity*w+3)/4);  /* bytes sig_lead's vector path reads */
+    for(size_t k=0;k<nl;++k) {
+        size_t at=(size_t)sig_ld32(ld+4*k)*arity*w;
+        uint64_t x=sig_lead(arity,run,a+at,(unsigned)w,at+tail<=ab,vec+4*arity*k,avx);
+        for(unsigned b=0;b<8;++b) mask[8*k+b]=(uint8_t)(x>>(8*b));
+    }
+    lean_object *t=lean_alloc_ctor(0,3,0);
+    lean_ctor_set(t,0,sig_bytes(ld,lb));lean_ctor_set(t,1,vo);lean_ctor_set(t,2,mo);
+    return sig_some(t);
+}
+
+/* Implements Native.Signature.reducersOnPortable: each query scans the table's
+   leads in order, as reducersOnCore does, with the same work. A table whose
+   identifiers are not leads, or whose vectors and masks are not one per lead,
+   is rejected. */
+LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_reducers_on(uint8_t width,b_lean_obj_arg arity_arg,
+        b_lean_obj_arg arena,b_lean_obj_arg table,b_lean_obj_arg leads,b_lean_obj_arg queries) {
+    if(!lean_is_scalar(arity_arg)) return lean_box(0);
+    uint64_t arity=lean_unbox(arity_arg),w=width;
+    if(!arity || arity>4096 || (w!=1 && w!=2 && w!=4)) return lean_box(0);
+    size_t ab=lean_sarray_size(arena),lb=lean_sarray_size(leads),qb=lean_sarray_size(queries);
+    if(ab%(arity*w) || lb%4 || qb%4 || lb>4*(size_t)16777216 || qb>4*(size_t)16777216) return lean_box(0);
+    size_t count=ab/(arity*w),nl=lb/4,nq=qb/4;
+    b_lean_obj_arg ids=lean_ctor_get(table,0),vo=lean_ctor_get(table,1),mo=lean_ctor_get(table,2);
+    const uint8_t *ld=lean_sarray_cptr(leads);
+    if(lean_sarray_size(ids)!=lb || (lb && memcmp(lean_sarray_cptr(ids),ld,lb)) ||
+       lean_sarray_size(vo)!=nl*4*arity || lean_sarray_size(mo)!=nl*8) return lean_box(0);
+    const uint8_t *a=lean_sarray_cptr(arena),*qs=lean_sarray_cptr(queries);
     for(size_t j=0;j<nq;++j) if(sig_ld32(qs+4*j)>=count) return lean_box(0);
-    if(nl>=SIZE_MAX/(4*arity)-1) lean_internal_panic_out_of_memory();
-    uint8_t *vec=malloc(nl*4*arity+4),*q=malloc(4*arity);
-    uint8_t *mask=malloc(nl*8+8);
-    if(!vec || !q || !mask) lean_internal_panic_out_of_memory();
+    const uint8_t *vec=lean_sarray_cptr(vo),*mask=lean_sarray_cptr(mo);
+    uint8_t *q=malloc(4*arity);
+    if(!q) lean_internal_panic_out_of_memory();
     int avx=sig_has_avx512();
     uint64_t run=64/arity;
     size_t tail=4*((arity*w+3)/4);  /* bytes sig_lead's vector path reads */
     lean_object *out=lean_alloc_sarray(1,nq*4,nq*4);
     uint8_t *o=lean_sarray_cptr(out);
     uint64_t work=0;
-    size_t ready=0;  /* leads [0,ready) have their vector and mask */
     for(size_t j=0;j<nq;++j) {
         size_t at=(size_t)sig_ld32(qs+4*j)*arity*w;
         uint64_t m=sig_lead(arity,run,a+at,(unsigned)w,at+tail<=ab,q,avx);
         work+=arity+1;
-        size_t found=0,k=0;
-        while(k<nl) {
-            if(k==ready) {
-                /* Convert the next block: 64 leads, or as many as are ready. */
-                size_t stop=ready+(ready>64?ready:64);
-                if(stop>nl) stop=nl;
-                for(;ready<stop;++ready) {
-                    uint8_t *v=vec+4*arity*ready;
-                    size_t at=(size_t)sig_ld32(ld+4*ready)*arity*w;
-                    uint64_t x=sig_lead(arity,run,a+at,(unsigned)w,at+tail<=ab,v,avx);
-                    memcpy(mask+8*ready,&x,8);
-                }
-            }
-            found=sig_scan(mask,vec,k,ready,arity,q,4,m,&work,avx);
-            if(found) break;
-            k=ready;
-        }
+        size_t found=sig_scan(mask,vec,0,nl,arity,q,4,m,&work,avx);
         sig_write(o+4*j,4,(uint32_t)found);
     }
-    free(vec);free(q);free(mask);
+    free(q);
     return sig_some(sig_pair(out,lean_uint64_to_nat(work)));
 }
 

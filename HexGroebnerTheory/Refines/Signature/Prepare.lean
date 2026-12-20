@@ -192,8 +192,8 @@ theorem Picked.grow {s : Workspace} {pref : List Sig} {cache : ReducerCache} {ro
 /-- One selected signature `a`: its rewriter `k`, the quotient `q`, the leading
 monomial `lead` of `q·B[k]` and the first reducer `d` dividing it. The
 1-singular rule either consumes `a`, or the selected row `q·B[k]` is pushed. -/
-private theorem pick_step {limits : Limits} {s s₀ s₁ : Workspace} {R0 : Reducers}
-    (hb : (Reducers.build context limits state).run.run s₀ = (.ok R0, s₁))
+private theorem pick_step {limits : Limits} {s s₁ : Workspace} {R0 : Reducers}
+    (hb : (Reducers.build context limits state).run.run s = (.ok R0, s₁))
     (hT : TableValid s.table context.variables) (hv : Valid context s.table f lab state)
     {pref : List Sig} {a : Sig} {cache : ReducerCache} {rows : Array Row}
     {w w1 w2 w3 w4 : Workspace} {k q lead : ℕ} {d : ℕ}
@@ -254,7 +254,8 @@ private theorem pick_step {limits : Limits} {s s₀ s₁ : Workspace} {R0 : Redu
   rw [(hvw2.coherent_lead hv2.coherent hkn).2] at hlm
   have hvw3 := hv.extend hT hv3 (hI.extend.trans hx13)
   -- the first reducer dividing it
-  obtain ⟨hw4, hL⟩ := Lookup.find_least hb hv3.arity (by have := hv3.count; omega) hf
+  obtain ⟨hw4, hL⟩ := Lookup.find_least hb hv3.arity hT.exponents (hI.extend.trans hx13)
+    (by have := hv3.count; omega) hf
   obtain ⟨-, -, hdmin⟩ := hL
   -- the rewrite clause of `a`
   have hrw : ∀ rows' : List Row, (state.rank[d]! ≥ state.rank[k]! ∨
@@ -560,7 +561,7 @@ theorem prepare_spec {r : ℕ} {f : Fin r → Poly context} {lab : ℕ → Label
       exact hI
     simp only [bind_ok, pure_ok] at hbody
     obtain ⟨found, t1, hfind, ⟨c', rs'⟩, t2, hinner, rfl, rfl⟩ := hbody
-    have hwave := Lookup.findPacked_wave hb hI.table.arity (fun j hj => by
+    have hwave := Lookup.findPacked_wave hb hI.table.arity hT.exponents hI.extend (fun j hj => by
       have hm : (t.support.queue.extract cur
           (min t.support.queue.size (cur + (limits.monomials - vis))))[j]! ∈ t.support.queue := by
         rw [getElem!_pos _ j hj, Array.getElem_extract]; exact Array.getElem_mem _
