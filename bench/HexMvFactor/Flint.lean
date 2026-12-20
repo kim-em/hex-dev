@@ -4,10 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import Hex.BenchOracle.Flint
-import Std.Data.HashMap
-import HexMvFactor.Families
-import LeanBench
+module
+
+public import Hex.BenchOracle.Flint
+public import Std.Data.HashMap
+public import HexMvFactor.Families
+public import LeanBench
+
+public section
 
 /-!
 The FLINT `fmpz_mpoly_factor` arm of the `hex-mv-factor` comparisons.

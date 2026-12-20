@@ -4,10 +4,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.Membership
-import HexGroebner.NormalForm
-import HexGroebner.Division
-import HexGroebner.CertificateBasisReplay
+module
+
+public import HexGroebner.Membership
+public import HexGroebner.NormalForm
+public import HexGroebner.Division
+public import HexGroebner.CertificateBasisReplay
+public meta import HexGroebner.CertificateBasisReplay
+public meta import HexGroebner.Membership
+
+public section
 
 namespace Hex.Groebner.MembershipTest
 open Hex.Groebner

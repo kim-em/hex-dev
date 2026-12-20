@@ -24,6 +24,7 @@ public meta import HexModularMatrix.Rank
 public meta import HexModularMatrix.Reconstruction
 public meta import HexModularMatrix.Solve
 public meta import HexModularMatrix.SolveMat
+import all HexModularMatrix.Kernel
 
 public section
 

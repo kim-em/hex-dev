@@ -4,9 +4,24 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexCAD
-import HexCAD.Cert
-import HexCAD.Corpus
+module
+
+public import HexCAD
+public import HexCAD.Cert
+public import HexCAD.Corpus
+public meta import HexCAD.Cert
+public meta import HexCAD.Corpus
+public meta import HexCAD.Decompose
+public meta import HexCAD.Projection
+public meta import HexCAD.QE
+public meta import HexCAD.Solution
+public meta import HexCoverings.McCallum
+public meta import HexMvPoly.Basic
+public meta import HexMvPoly.Operations
+public meta import HexRealAlgebraic.Order
+public meta import HexRealFormula.Syntax
+
+public section
 
 /-!
 Oracle: none (core); pinned Z3 4.15.4.0 through `scripts/oracle/cad_z3.py`

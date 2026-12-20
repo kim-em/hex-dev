@@ -4,9 +4,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import Hex.Conformance.Emit
-import HexRealFormula
-import Lean.Data.Json
+module
+
+public import Hex.Conformance.Emit
+public import HexRealFormula
+public import Lean.Data.Json
+
+public section
 
 /-! Versioned, exact fixtures for tree/list decoding, evaluation and DAG sharing.
 Records go to `stdout`, or to the file named by `HEX_FIXTURE_OUTPUT`. -/

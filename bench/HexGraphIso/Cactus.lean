@@ -8,6 +8,8 @@ module
 
 public import HexGraphIso
 public import Hex.BenchOracle.Nauty
+import Lean.Data.Json.Printer
+import Lean.Data.Json.FromToJson.Basic
 
 public section
 

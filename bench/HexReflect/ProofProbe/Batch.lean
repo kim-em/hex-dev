@@ -4,7 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexReflect.ProofProbe.Support
+module
+
+public import HexReflect.ProofProbe.Support
+
+public section
 
 /-!
 A batch of 64 constant-size inputs over four shared atoms, the input shape of

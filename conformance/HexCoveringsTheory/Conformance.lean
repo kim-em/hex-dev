@@ -4,10 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexCoveringsTheory
-import HexCoverings.Literal
-import HexCoverings.KernelModels
-import HexCoverings.KernelRefutations
+module
+
+public import HexCoveringsTheory
+public import HexCoverings.Literal
+public import HexCoverings.KernelModels
+public import HexCoverings.KernelRefutations
+
+public section
 
 /-!
 Conformance of the `nra` tactic and the certificate soundness theorems.

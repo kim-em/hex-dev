@@ -22,7 +22,7 @@ class ModuleHeaderTests(unittest.TestCase):
         for path in ("HexIntFactor/Export.lean", "bench/A.lean", "conformance/A.lean",
                      "Examples/A.lean", "experiments/A.lean", "scripts/A.lean"):
             self.assertTrue(is_source(Path(path)))
-        for path in ("HexRCF/LintTests.lean", "experiments/KernelReplay/SupportAudit.lean",
+        for path in ("HexRCF/LintTests.lean", "conformance/HexRCF/CellCodecProofs.lean",
                      "bench/HexReflect/Bench.lean"):
             self.assertFalse(is_source(Path(path)), path)
         self.assertTrue(is_source(Path("HexRCF/Tests.lean")))

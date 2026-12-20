@@ -4,9 +4,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.CertificateCombination
-import HexGroebner.CertificateCombinations
-import HexGroebner.CertificatePairBatch
+module
+
+public import HexGroebner.CertificateCombination
+public import HexGroebner.CertificateCombinations
+public import HexGroebner.CertificatePairBatch
+public meta import HexGroebner.CertificatePairBatch
+public meta import HexGroebner.Monomial
+
+public section
 
 /-! Native-versus-portable agreement of the sparse quotient-identity accumulator
 `Certificate.combinationAttempt`: true and false identities, cancellation,
@@ -16,7 +22,7 @@ width, bignum scalars, index range) and every non-canonical input shape. -/
 namespace Hex.Groebner.CombinationConformance
 open Certificate
 
-private abbrev Poly := Hex.MvPoly.Kernel.PolyList Nat
+abbrev Poly := Hex.MvPoly.Kernel.PolyList Nat
 
 private def step (s : Nat) : Nat := (s * 6364136223846793005 + 1442695040888963407) % 2^64
 

@@ -8,7 +8,7 @@ module
 
 public import HexSignDet.Codec.Json
 
-public section
+@[expose] public section
 
 /-! Constructor data generated from `conformance-fixtures/HexRCF/selected-catalog.json`.
 The CatalogPacket.written proof checks the exact selected-root binding. -/

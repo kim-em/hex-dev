@@ -52,29 +52,27 @@ def first_token(text: str) -> str:
 EXEMPT_ROOTS = {"reports", "HexManual", "HexManual.lean"}
 
 # Sources that inspect the libraries themselves, which a module could do only
-# through `import all`. Each stays a legacy (non-module) source; nothing imports it.
+# through `import all`. Each stays a legacy (non-module) source; only other legacy
+# sources in this list import it.
 EXEMPT_FILES = {
     # Environment linters that check imported docstrings.
     "HexECPPTheory/LintTests.lean",
     "HexLatticeEnumTheory/LintTests.lean",
+    "HexMvFactorTheory/LintTests.lean",
+    "HexMvGcdTheory/LintTests.lean",
+    "HexMvHenselTheory/LintTests.lean",
     "HexOrderedFnTheory/LintTests.lean",
     "HexRCF/LintTests.lean",
+    "HexRankTheory/LintTests.lean",
+    "HexRationalFnTheory/LintTests.lean",
+    "HexRealAlgebraicTheory/LintTests.lean",
+    "HexReflectTheory/LintTests.lean",
     "HexSmithTheory/LintTests.lean",
     "HexSparsePolyTheory/LintTests.lean",
     "HexSturmTheory/LintTests.lean",
     "HexTruncatedSeriesTheory/LintTests.lean",
     "conformance/HexPolyFast/Lint.lean",
     "conformance/HexSignDetTheory/Diagnostics/Lint.lean",
-    # Kernel-replay audits that walk private declaration bodies and axiom closures.
-    "experiments/KernelReplay/AxiomClosureNative.lean",
-    "experiments/KernelReplay/AxiomClosureTest.lean",
-    "experiments/KernelReplay/ConstructedBaseAudit.lean",
-    "experiments/KernelReplay/GuardDependencyControls.lean",
-    "experiments/KernelReplay/GuardLiveFrameAudit.lean",
-    "experiments/KernelReplay/ProviderHistoryAudit.lean",
-    "experiments/KernelReplay/RationalCodecAudit.lean",
-    "experiments/KernelReplay/SupportAudit.lean",
-    "experiments/KernelReplay/FiniteChecks.lean",  # imports the two audits above
     # Real-closure conformance audits that check library theorems' proof terms.
     "conformance/HexRCF/AlgebraicCellsConformance.lean",
     "conformance/HexRCF/AlgebraicPreparationConformance.lean",
@@ -82,9 +80,31 @@ EXEMPT_FILES = {
     "conformance/HexRCF/CellDecisionProofs.lean",
     "conformance/HexRCF/CellDiscoverProofs.lean",
     "conformance/HexRCF/CellExecutionProofs.lean",
+    "conformance/HexRCF/CellFinishCases.lean",
+    "conformance/HexRCF/CellFinishProofs.lean",
+    "conformance/HexRCF/CellQuoteStageProofs.lean",
+    "conformance/HexRCF/CellQuoteStages.lean",
+    "conformance/HexRCF/FiniteDefaultProofs.lean",
+    "conformance/HexRCF/FiniteFieldCompileProofs.lean",
+    "conformance/HexRCF/FiniteFieldProofs.lean",
+    "conformance/HexRCF/FiniteSourceProofs.lean",
+    "conformance/HexRCF/FrozenReplayProofs.lean",
     "conformance/HexRCF/GatherCellsConformance.lean",
     "conformance/HexRCF/MaximalCoefficientsKernel.lean",
     "conformance/HexRCF/NamedConstantProofs.lean",
+    "conformance/HexRCF/NativeSampleModelConformance.lean",
+    "conformance/HexRCF/PolynomialIsolationProofs.lean",
+    "conformance/HexRCF/PolynomialTacticProofs.lean",
+    "conformance/HexRCF/QueryRingProofs.lean",
+    "conformance/HexRCF/Realization.lean",
+    "conformance/HexRCF/RowPacketControls.lean",
+    # Conformance checks whose `decide` reduces core and library definitions
+    # (`Rat` arithmetic, `Std.Legacy.Range.forIn`, matrix products) that this
+    # toolchain's modules do not expose.
+    "conformance/HexDeterminantalIdeal/Conformance.lean",
+    "conformance/HexRealAlgebraic/Conformance.lean",
+    "conformance/HexRoots/Conformance.lean",
+    "conformance/HexSmith/Conformance.lean",
     # Times the `meta` function `quoteTerms` from compiled code, which a module may not call.
     "bench/HexReflect/Bench.lean",
 }

@@ -3,7 +3,11 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import HexVirtualSubstTheory
+module
+
+public import HexVirtualSubstTheory
+
+public section
 namespace Hex.VirtualSubst.ProofProbe.Routes.Lower3Certificate
 theorem goal0 : ∀ y : ℝ, ∃ x : ℝ, x > y ∧ x > 2 * y ∧ x > 3 * y := by virtual_subst (mode := .certificate)
 theorem goal1 : ∀ y : ℝ, ∃ x : ℝ, x > y ∧ x > 2 * y ∧ x > 3 * y := by virtual_subst (mode := .certificate)

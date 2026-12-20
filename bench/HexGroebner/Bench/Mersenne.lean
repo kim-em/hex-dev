@@ -4,8 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.Bench.Cauchy
-import LeanBench
+module
+
+public import HexGroebner.Bench.Cauchy
+public import LeanBench
+public meta import HexGroebner.Bench.Cauchy
+public meta import LeanBench
+
+public section
 
 namespace Hex.Groebner.Bench
 

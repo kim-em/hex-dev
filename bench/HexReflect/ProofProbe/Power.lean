@@ -4,7 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexReflect.ProofProbe.Support
+module
+
+public import HexReflect.ProofProbe.Support
+public meta import HexReflect.ProofProbe.Support
+
+public meta section
 
 /-!
 Literal powers and a product with many monomials, whose proofs the kernel

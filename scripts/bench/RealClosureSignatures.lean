@@ -4,7 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexRealClosure.TowerRoots
+module
+
+public import HexRealClosure.TowerRoots
+
+public section
 
 /-!
 Print the context-signature literal of the native square-root tower

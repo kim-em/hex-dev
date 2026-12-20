@@ -4,8 +4,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.Division
-import HexGroebner.DivisionConformance
+module
+
+public import HexGroebner.Division
+public import HexGroebner.DivisionConformance
+public meta import HexGroebner.CertificateReplay
+public meta import HexGroebner.Division
+public meta import HexGroebner.DivisionConformance
+
+public section
 
 namespace Hex.Groebner.Certificate.DivisionTest
 

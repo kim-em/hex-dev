@@ -3,12 +3,16 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import HexRealCoefficients.SourceIdentity
-import HexRealCoefficients.AlgebraicCells
-import HexRealCoefficients.SquareTwo
-import HexRCF.SelectedRoot.Data
-import HexRealClosureTheory.NativeAssemblyModels
-import HexRCF.ProofEvidence
+module
+
+public import HexRealCoefficients.SourceIdentity
+public import HexRealCoefficients.AlgebraicCells
+public import HexRealCoefficients.SquareTwo
+public import HexRCF.SelectedRoot.Data
+public import HexRealClosureTheory.NativeAssemblyModels
+public import HexRCF.ProofEvidence
+
+public section
 namespace Hex.RCF.SourceIdentityCases
 open Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 open Hex.RCF.SelectedRootTests

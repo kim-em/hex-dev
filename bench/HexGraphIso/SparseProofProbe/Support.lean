@@ -9,7 +9,7 @@ public import HexGraphIso
 public import HexGraphIso.SparseTestGraphs
 public import HexGraphIso.ProofProbe.Support
 
-public section
+@[expose] public section
 
 /-! Imported native sparse inputs for fresh-module kernel replay probes.
 The CFI pair shares the dense probe's adjacency predicate, constructing sparse

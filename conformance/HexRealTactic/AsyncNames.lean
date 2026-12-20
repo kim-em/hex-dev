@@ -3,9 +3,13 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import HexRCF.SourceIdentityCases
-import KernelReplay.FiniteTower
-import HexRealCoefficients
+module
+
+public import HexRCF.SourceIdentityCases
+public import KernelReplay.FiniteTower
+public import HexRealCoefficients
+
+public section
 
 /-! # Auxiliary declarations in asynchronously elaborated theorems
 

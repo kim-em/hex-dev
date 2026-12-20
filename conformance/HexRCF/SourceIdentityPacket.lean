@@ -3,12 +3,16 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import HexRCF.SourceIdentityLiterals
-import HexRCF.SourceIdentityCases
-import HexRealCoefficients.SourceIdentityQuote
-import HexRealCoefficients.RootHeader
-import HexRealCoefficients.RootPrepare
-import HexRealCoefficients.RationalQuote
+module
+
+public import HexRCF.SourceIdentityLiterals
+public import HexRCF.SourceIdentityCases
+public import HexRealCoefficients.SourceIdentityQuote
+public import HexRealCoefficients.RootHeader
+public import HexRealCoefficients.RootPrepare
+public import HexRealCoefficients.RationalQuote
+
+public section
 open Lean Meta Qq Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 open Hex.RCF.SelectedRootTests Hex.RCF.SourceIdentityCases
 namespace Hex.RCF.SourceIdentityPacket

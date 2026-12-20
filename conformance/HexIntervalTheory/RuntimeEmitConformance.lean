@@ -4,8 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexIntervalTheory.RuntimeRuleEmit
-import HexIntervalTheory.RuntimeRuleConformance
+module
+
+public import HexIntervalTheory.RuntimeRuleEmit
+public import HexIntervalTheory.RuntimeRuleConformance
+
+public section
 
 /-!
 # Typed runtime expression-emission conformance

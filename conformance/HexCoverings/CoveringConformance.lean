@@ -3,8 +3,23 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import HexCoverings
-import HexCoverings.Corpus
+module
+
+public import HexCoverings
+public import HexCoverings.Corpus
+public meta import HexCoverings.Covering
+public meta import HexCoverings.CoveringExport
+public meta import HexCoverings.McCallum
+public meta import HexCoverings.Refute
+public meta import HexCoverings.Sample
+public meta import HexCoverings.Search
+public meta import HexMvPoly.Kernel
+public meta import HexMvPoly.Operations
+public meta import HexRealFormula.Syntax
+public meta import HexCoverings
+public meta import HexCoverings.Corpus
+
+public section
 
 /-!
 Oracle: none (core).

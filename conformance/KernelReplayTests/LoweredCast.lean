@@ -4,8 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import KernelReplay.FiniteData
-import HexRealClosureTheory.FiniteDependencies
+module
+
+public import KernelReplay.FiniteData
+public import HexRealClosureTheory.FiniteDependencies
+
+public section
 
 /-!
 # Natural-number casts in `Level.lower`

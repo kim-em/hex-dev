@@ -4,7 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.HitConformance
+module
+
+public import HexGroebner.HitConformance
+public meta import HexGroebner.HitConformance
+
+public section
 
 namespace Hex.Groebner.ProductBatchConformance
 

@@ -4,9 +4,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner
-import HexGFqField.Example
-import HexGFq
+module
+
+public import HexGroebner
+public import HexGFqField.Example
+public import HexGFq
+
+public section
 
 /-! Shared finite-extension fields and systems for the generic adapter route.
 

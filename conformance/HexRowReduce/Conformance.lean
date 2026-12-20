@@ -15,6 +15,18 @@ public meta import HexRowReduce.Api
 public meta import HexRowReduce.FieldFixtures
 public meta import HexRowReduce.Kernel
 public meta import HexRowReduce.Loop
+import all HexRowReduce.Api
+import all HexRowReduce.Inverse
+import all HexRowReduce.Kernel
+import all HexRowReduce.Loop
+import all HexRowReduce.Nullspace
+import all HexRowReduce.Pivot
+import all HexRowReduce.RowEchelon
+import all HexRowReduce.RowEchelon.Contracts
+import all HexRowReduce.RowEchelon.Elementary
+import all HexRowReduce.Solve
+import all HexRowReduce.Span
+import all HexRowReduce.Witness
 
 public section
 

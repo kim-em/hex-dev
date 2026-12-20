@@ -4,10 +4,18 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner
-import HexGroebner.F4Fixtures
-import HexGroebner.SamplingConformance
-import HexGroebner.Driver.Sampled
+module
+
+public import HexGroebner
+public import HexGroebner.F4Fixtures
+public import HexGroebner.SamplingConformance
+public import HexGroebner.Driver.Sampled
+public meta import HexGroebner
+public meta import HexGroebner.F4Fixtures
+public meta import HexGroebner.SamplingConformance
+public meta import HexGroebner.Driver.Sampled
+
+public section
 
 open Hex.Groebner
 

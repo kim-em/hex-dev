@@ -4,7 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.Polynomial
+module
+
+public import HexGroebner.Polynomial
+
+public section
 
 namespace Hex.Groebner.PolynomialBatchConformance
 open Computation

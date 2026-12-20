@@ -4,7 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexCoverings
+module
+
+public import HexCoverings
+
+public section
 
 /-!
 Kernel cost of candidate replay encodings from Vasily Ilin's

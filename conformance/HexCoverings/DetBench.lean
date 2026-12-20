@@ -4,8 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexCoverings
-import HexCoverings.Corpus
+module
+
+public import HexCoverings
+public import HexCoverings.Corpus
+
+public section
 
 /-!
 Kernel cost of the two projection determinants on the corpus.

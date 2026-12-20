@@ -4,7 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexMvFactor
+module
+
+public import HexMvFactor
+
+public section
 
 /-!
 Kernel-only replay probes for the `hex-mv-factor` checkers.
@@ -24,17 +28,17 @@ open Hex
 open Hex.MvPoly
 open Hex.MvFactor
 
-private abbrev P1 := MvPoly 1 Int Mono.lex
-private abbrev P2 := MvPoly 2 Int Mono.lex
+abbrev P1 := MvPoly 1 Int Mono.lex
+abbrev P2 := MvPoly 2 Int Mono.lex
 
-private def x : P2 := X 0
-private def y : P2 := X 1
+def x : P2 := X 0
+def y : P2 := X 1
 
 /-! # Three factors, mixed multiplicities -/
 
-private def subject : P2 := C 6 * (x + y) ^ 2 * (x + 1) * (y + 2) ^ 3
+def subject : P2 := C 6 * (x + y) ^ 2 * (x + 1) * (y + 2) ^ 3
 
-private def decomp : Decomp 2 Mono.lex :=
+def decomp : Decomp 2 Mono.lex :=
   ⟨6, [⟨x + y, 2⟩, ⟨x + 1, 1⟩, ⟨y + 2, 3⟩]⟩
 
 theorem decompValid : checkDecomp subject decomp = true := by
@@ -53,7 +57,7 @@ theorem decompOffByOne : checkDecomp (subject + 1) decomp = false := by
 
 /-! # Content certificates for the univariate cases -/
 
-private def xu : P1 := X 0
+def xu : P1 := X 0
 
 /-- `gcd(acc, q) = g` with `g·cofL = acc` and `g·cofR = q`. -/
 private def step (g l r : Int) : GcdCert 0 Int Mono.lex := .mk (C g) (C l) (C r) .unit
@@ -68,7 +72,7 @@ private def contentSquarePlusOne : ContentCert 0 Int Mono.lex :=
 
 /-! # `degreeOne` -/
 
-private def degreeOne : IrredCert 1 Mono.lex :=
+def degreeOne : IrredCert 1 Mono.lex :=
   .degreeOne 0 Mono.lex contentXPlusOne
 
 theorem degreeOneValid : checkIrred (xu + 1) degreeOne = true := by
@@ -82,7 +86,7 @@ theorem degreeOneWrongDegree : checkIrred (xu ^ 2 + xu) degreeOne = false := by
 
 private def noPoint : Fin 0 → Int := fun i => nomatch i
 
-private def image : IrredCert 1 Mono.lex :=
+def image : IrredCert 1 Mono.lex :=
   .image 0 Mono.lex noPoint contentSquarePlusOne
 
 theorem imageValid : checkIrred (xu ^ 2 + 1) image = true := by
@@ -98,9 +102,9 @@ theorem imageWrongContent : checkIrred (C 2 * xu ^ 2 + C 2) image = false := by
 
 /-! # `embed` -/
 
-private def embedded : P2 := constIn (cmp := Mono.lex) 1 Mono.lex (xu + 1)
+def embedded : P2 := constIn (cmp := Mono.lex) 1 Mono.lex (xu + 1)
 
-private def embed : IrredCert 2 Mono.lex :=
+def embed : IrredCert 2 Mono.lex :=
   .embed 1 Mono.lex (xu + 1) degreeOne
 
 theorem embedValid : checkIrred embedded embed = true := by

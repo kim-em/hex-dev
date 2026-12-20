@@ -4,7 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexCoveringsTheory
+module
+
+public import HexCoveringsTheory
+public meta import HexCoveringsTheory
+
+public meta section
 
 /-!
 Search-side measurement of the covering characterization.

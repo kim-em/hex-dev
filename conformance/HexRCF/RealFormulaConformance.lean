@@ -4,9 +4,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexRealCoefficients.RealFormula
-import HexRealFormulaTheory.Reify
-import Lean.Elab.Tactic
+module
+
+public import HexRealCoefficients.RealFormula
+public import HexRealFormulaTheory.Reify
+public import Lean.Elab.Tactic
+public meta import HexRCF.Syntax
+public meta import HexRealCoefficients.RealFormula
+public meta import HexVirtualSubstTheory.Residue
+
+public section
 
 /-!
 Oracle: none. Mode: always.

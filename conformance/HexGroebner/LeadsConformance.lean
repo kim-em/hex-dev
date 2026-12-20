@@ -4,7 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.NativeLeads
+module
+
+public import HexGroebner.NativeLeads
+
+public section
 
 namespace Hex.Groebner.LeadsConformance
 open Native.Leads

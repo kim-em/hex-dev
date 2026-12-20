@@ -11,6 +11,7 @@ public meta import HexNumberField.IntegerRoots
 public meta import HexNumberField.Nearest
 public meta import HexNumberField.Roots
 public meta import HexNumberField.RealSign
+public meta import HexNumberField.TickedLazy
 
 public section
 

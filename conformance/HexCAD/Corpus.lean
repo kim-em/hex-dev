@@ -4,7 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexCAD
+module
+
+public import HexCAD
+
+@[expose] public section
 
 /-!
 Committed quantifier-elimination inputs: the standard small CAD examples

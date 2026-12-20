@@ -3,8 +3,12 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import Mathlib
-import HexRealCoefficients
+module
+
+public import Mathlib
+public import HexRealCoefficients
+
+public section
 
 /-! Checks that all of Mathlib can be imported alongside `HexRealCoefficients`, which brings
 in the `rcf` front end and its closed coefficients, as a user's file does. This file is not a `module`, so it loads

@@ -3,14 +3,18 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import HexRealCoefficients.CellBuild
-import HexRealCoefficients.CompleteReplay
-import HexRealCoefficients.RootBuild
-import HexRealCoefficients.RowEncode
-import HexRCF.CellReplay.Algebraic.Schema
-import HexRCF.CellReplay.Algebraic.Literals
-import HexRealCoefficients.RadicalBuild
-import HexSignDet.Codec.Bytes
+module
+
+public import HexRealCoefficients.CellBuild
+public import HexRealCoefficients.CompleteReplay
+public import HexRealCoefficients.RootBuild
+public import HexRealCoefficients.RowEncode
+public import HexRCF.CellReplay.Algebraic.Schema
+public import HexRCF.CellReplay.Algebraic.Literals
+public import HexRealCoefficients.RadicalBuild
+public import HexSignDet.Codec.Bytes
+
+public section
 namespace Hex.RCF.RealCoefficients.CellBuildConformance
 open Hex Hex.RealClosure Hex.RealClosure.Tower Hex.SignDet
 open Hex.RCF.RealCoefficients Hex.RCF.SelectedRootTests

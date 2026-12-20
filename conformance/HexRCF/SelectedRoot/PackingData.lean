@@ -8,7 +8,7 @@ module
 
 public import HexSignDet.Codec.Json
 
-public section
+@[expose] public section
 
 /-! Constructor literals generated from
 `conformance-fixtures/HexRCF/selected-packing.json` by

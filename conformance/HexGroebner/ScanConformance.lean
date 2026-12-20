@@ -4,7 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.NativeScan
+module
+
+public import HexGroebner.NativeScan
+
+public section
 
 open Hex.Groebner.Native
 open Hex.Groebner.Native.Scan

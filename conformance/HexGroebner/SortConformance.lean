@@ -4,7 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.Monomial
+module
+
+public import HexGroebner.Monomial
+
+public section
 
 /-! Native-versus-portable checks for the stable decreasing identifier sort used for
 symbolic columns. The native provider must return exactly `sortAttempt`'s Lean body:

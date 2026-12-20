@@ -4,7 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexReflect
+module
+
+public import HexReflect
+public meta import HexReflect
+
+public meta section
 
 /-!
 Shared helpers for the `hex-reflect` proof probes.

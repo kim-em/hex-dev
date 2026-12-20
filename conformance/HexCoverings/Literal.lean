@@ -4,8 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexCoverings
-import HexRealFormula
+module
+
+public import HexCoverings
+public import HexRealFormula
+
+public section
 
 /-!
 Lean source for literal certificates. The emitter prints closed terms that a

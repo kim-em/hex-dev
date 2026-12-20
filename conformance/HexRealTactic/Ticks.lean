@@ -3,12 +3,27 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import Lean
-import HexMvGcd.Divide
-import HexMvGcd.Instances
-import HexPolyZ.IntegerPolynomial
-import HexRealCoefficients.PolynomialBounds
-import HexCoverings
+module
+
+public import Lean
+public import HexMvGcd.Divide
+public import HexMvGcd.Instances
+public import HexPolyZ.IntegerPolynomial
+public import HexRealCoefficients.PolynomialBounds
+public import HexCoverings
+public meta import HexMvPoly.Basic
+public meta import HexMvPoly.Mono
+public meta import HexMvPoly.Operations
+public meta import HexMvPoly.Ring
+public meta import HexRealCoefficients.PolynomialBounds
+public meta import HexCoverings.Projection
+public meta import HexMvGcd.Instances
+public meta import Lean
+public meta import HexMvGcd.Divide
+public meta import HexPolyZ.IntegerPolynomial
+public meta import HexCoverings
+
+public section
 
 open Lean Meta
 

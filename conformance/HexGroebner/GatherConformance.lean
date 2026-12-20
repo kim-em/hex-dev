@@ -4,8 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.NativeGather
-import HexGroebner.ScanConformance
+module
+
+public import HexGroebner.NativeGather
+public import HexGroebner.ScanConformance
+
+public section
 
 open Hex.Groebner.Native
 

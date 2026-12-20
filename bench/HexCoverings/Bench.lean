@@ -4,10 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexCoverings
-import HexCoverings.Literal
-import LeanBench
-import Lean.Data.Json
+module
+
+public import HexCoverings
+public import HexCoverings.Literal
+public import LeanBench
+public import Lean.Data.Json
+
+public section
 
 /-!
 Compiled search, lifting, export, projection, projection witnesses and replay checkers

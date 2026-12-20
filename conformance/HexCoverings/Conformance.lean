@@ -4,9 +4,29 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexCoverings
-import HexCoverings.Corpus
-import HexResultant
+module
+
+public import HexCoverings
+public import HexCoverings.Corpus
+public import HexResultant
+public meta import HexCoverings.Basic
+public meta import HexCoverings.Chain
+public meta import HexCoverings.Corpus
+public meta import HexCoverings.CoveringExport
+public meta import HexCoverings.Kron
+public meta import HexCoverings.Lifting
+public meta import HexCoverings.Model
+public meta import HexCoverings.Resultant
+public meta import HexCoverings.Search
+public meta import HexCoverings.Solve
+public meta import HexMvPoly.Basic
+public meta import HexMvPoly.Kernel
+public meta import HexMvPoly.Operations
+public meta import HexMvPoly.Ring
+public meta import HexRealAlgebraic.Basic
+public meta import HexRealFormula.Syntax
+
+public section
 
 /-!
 Oracle: none (core); pinned Z3 4.15.4.0 and cvc5 1.5.0 verdicts and model checks through

@@ -4,8 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner
-import HexGroebner.F4Fixtures
+module
+
+public import HexGroebner
+public import HexGroebner.F4Fixtures
+
+public section
 
 /-!
 Oracle: none (core); the portable references of `Native.Signature` and an

@@ -4,9 +4,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexCAD
-import HexCAD.Corpus
-import Lean.Data.Json
+module
+
+public import HexCAD
+public import HexCAD.Corpus
+public import Lean.Data.Json
+
+public section
 
 /-!
 Quantifier-elimination fixtures.

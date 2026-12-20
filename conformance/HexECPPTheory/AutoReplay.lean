@@ -4,7 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexECPPTheory.Compact
+module
+
+public import HexECPPTheory.Compact
+
+public section
 
 /-! Verbatim replay of the automatic fallback's suggestions from
 `AutoConformance`, importing neither the fallback nor native production. -/

@@ -4,9 +4,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebnerStateNative
-import HexGroebner.Elimination
-import HexGroebner.F4
+module
+
+public import HexGroebnerStateNative
+public import HexGroebner.Elimination
+public import HexGroebner.F4
+public meta import HexGroebnerStateNative
+public meta import HexGroebner.Elimination
+public meta import HexGroebner.F4
+
+public section
 
 namespace Hex.Groebner.DenseMatrixConformance
 

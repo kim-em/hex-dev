@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexPrimality.ProofProbe.PMinusOne.Support
+public meta import HexPrimality.ProofProbe.PMinusOne.Support
 
 public section
 

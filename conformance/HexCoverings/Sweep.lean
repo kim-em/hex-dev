@@ -4,7 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexCoveringsTheory
+module
+
+public import HexCoveringsTheory
+
+public section
 
 /-!
 One instance of the `nra` coverage sweep (`scripts/bench/coverings_sweep.py`).

@@ -8,7 +8,7 @@ module
 
 public import HexSignDet.Codec.Json
 
-public section
+@[expose] public section
 
 /-! Shared constructor literals from `conformance-fixtures/HexRCF/selected-inverse.json`.
 The scalar, packing and supplied-inverse readers check the frozen evidence;

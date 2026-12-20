@@ -8,6 +8,8 @@ module
 
 public import HexResultant
 public meta import HexResultant.Discriminant
+public meta import HexResultant.Collins
+public meta import HexResultant.Pscs
 
 public section
 

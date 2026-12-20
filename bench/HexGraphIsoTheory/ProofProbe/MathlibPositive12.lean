@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexGraphIsoTheory.ProofProbe.Support
+public meta import HexGraphIsoTheory.ProofProbe.Support
 
 public section
 

@@ -8,7 +8,7 @@ module
 
 public import HexSignDet.Codec.Bytes
 
-public section
+@[expose] public section
 
 /-! Constructor bytes generated from `conformance-fixtures/HexRCF/selected-catalog.json`.
 CatalogBytes.packetWritten checks the exact owner-writer output. -/

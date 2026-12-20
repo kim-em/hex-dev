@@ -3,11 +3,15 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import HexRealCoefficients.RootQuote
-import HexRealCoefficients.Replay
-import HexRCF.CellReplay.Algebraic.Inputs
-import HexRCF.CellReplay.Algebraic.Records
-import HexRealCoefficients.RationalQuote
+module
+
+public import HexRealCoefficients.RootQuote
+public import HexRealCoefficients.Replay
+public import HexRCF.CellReplay.Algebraic.Inputs
+public import HexRCF.CellReplay.Algebraic.Records
+public import HexRealCoefficients.RationalQuote
+
+public section
 open Lean Meta Hex Hex.RealClosure Hex.SignDet Hex.RCF.RealCoefficients
 namespace Hex.RCF.RootTableQuoteTests
 set_option maxHeartbeats 12000000

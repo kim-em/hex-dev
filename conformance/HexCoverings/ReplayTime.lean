@@ -4,8 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexCoveringsTheory
-import HexCoverings.KernelRefutations
+module
+
+public import HexCoveringsTheory
+public import HexCoverings.KernelRefutations
+
+public section
 
 /-!
 End-to-end kernel time of `nra` replay: the `KernelRefutations` theorems and

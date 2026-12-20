@@ -3,13 +3,17 @@ Copyright (c) 2026 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
-import HexRCF.SourceIdentityControls
-import HexRCF.SourceIdentityCases
-import HexRealCoefficients.ScalarPacket
-import HexRCF.ProofEvidence
-import HexRCF.SelectedRoot.KernelCheck
-import KernelReplay.AxiomClosure
-meta section
+module
+
+public import HexRCF.SourceIdentityControls
+public import HexRCF.SourceIdentityCases
+public import HexRealCoefficients.ScalarPacket
+public import HexRCF.ProofEvidence
+public import HexRCF.SelectedRoot.KernelCheck
+public import KernelReplay.AxiomClosure
+
+public section
+public meta section
 open Lean Meta Hex.RealClosure Hex.RCF.RealCoefficients
 set_option maxRecDepth 32768
 set_option maxHeartbeats 12000000

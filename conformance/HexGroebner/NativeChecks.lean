@@ -4,35 +4,39 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 
-import HexGroebner.MatrixPrimitiveConformance
-import HexGroebner.MatrixLayout
-import HexGroebner.MatrixStateConformance
-import HexGroebner.EliminationConformance
-import HexGroebner.ColumnMapConformance
-import HexGroebner.SearchConformance
-import HexGroebner.HitConformance
-import HexGroebner.MonomialConformance
-import HexGroebner.MonomialCompareConformance
-import HexGroebner.SortConformance
-import HexGroebner.TrieConformance
-import HexGroebner.RewriteConformance
-import HexGroebner.VectorsConformance
-import HexGroebner.LeadsConformance
-import HexGroebner.DecodeConformance
-import HexGroebner.ScanConformance
-import HexGroebner.GatherConformance
-import HexGroebner.MatrixNativeConformance
-import HexGroebner.PackedWordConformance
-import HexGroebner.ByteConformance
-import HexGroebner.PolynomialBatchConformance
-import HexGroebner.ProductBatchConformance
-import HexGroebner.ProductConformance
-import HexGroebner.ReducerCacheConformance
-import HexGroebner.CloseConformance
-import HexGroebner.F4Conformance
-import HexGroebner.CombinationConformance
-import HexGroebner.ReplayNativeConformance
-import HexGroebner.InstallConformance
+module
+
+public import HexGroebner.MatrixPrimitiveConformance
+public import HexGroebner.MatrixLayout
+public import HexGroebner.MatrixStateConformance
+public import HexGroebner.EliminationConformance
+public import HexGroebner.ColumnMapConformance
+public import HexGroebner.SearchConformance
+public import HexGroebner.HitConformance
+public import HexGroebner.MonomialConformance
+public import HexGroebner.MonomialCompareConformance
+public import HexGroebner.SortConformance
+public import HexGroebner.TrieConformance
+public import HexGroebner.RewriteConformance
+public import HexGroebner.VectorsConformance
+public import HexGroebner.LeadsConformance
+public import HexGroebner.DecodeConformance
+public import HexGroebner.ScanConformance
+public import HexGroebner.GatherConformance
+public import HexGroebner.MatrixNativeConformance
+public import HexGroebner.PackedWordConformance
+public import HexGroebner.ByteConformance
+public import HexGroebner.PolynomialBatchConformance
+public import HexGroebner.ProductBatchConformance
+public import HexGroebner.ProductConformance
+public import HexGroebner.ReducerCacheConformance
+public import HexGroebner.CloseConformance
+public import HexGroebner.F4Conformance
+public import HexGroebner.CombinationConformance
+public import HexGroebner.ReplayNativeConformance
+public import HexGroebner.InstallConformance
+
+public section
 
 namespace Hex.Groebner.NativeChecks
 
