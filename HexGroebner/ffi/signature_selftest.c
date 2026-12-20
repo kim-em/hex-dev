@@ -281,6 +281,8 @@ static void scan_case(uint64_t arity,size_t n,unsigned w) {
     int avx=sig_has_avx512();
     uint8_t *vecs=malloc(n*4*arity+4),*masks=malloc(n*8+8),*q=malloc(8*arity);
     for(uint64_t i=0;i<arity;++i) sig_write(q+(size_t)w*i,w,2+below(3));
+    /* u64 queries: a word at and beyond the u32 range, 2^32-2 .. 2^32+1. */
+    if(w==8 && below(2)) sig_write(q+8*below(arity),8,UINT32_MAX-1+below(4));
     uint64_t qm=sig_divmask(arity,q,w);
     for(size_t k=0;k<n;++k) {
         uint8_t *v=vecs+4*arity*k;

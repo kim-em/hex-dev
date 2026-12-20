@@ -1131,6 +1131,21 @@ static size_t sig_scan_avx512(const uint8_t *masks,const uint8_t *vecs,size_t fr
        so 32 masks are tested before any is visited: a run of 32 misses
        advances at once, exactly as four blocks of eight without a hit do. */
     const __m512i nq=_mm512_set1_epi64((long long)~qm);
+    /* For arity <= 16 a member divides q when no u32 word exceeds q's word
+       saturated to u32, compared in one register. */
+    const int vd=arity<=16;
+    const __mmask16 ka=(__mmask16)(arity>=16?0xFFFF:(1u<<arity)-1);
+    __m512i qv=_mm512_setzero_si512();
+    if(vd) {
+        if(w==4) qv=_mm512_maskz_loadu_epi32(ka,q);
+        else {
+            __m256i lo=_mm512_cvtusepi64_epi32(_mm512_maskz_loadu_epi64((__mmask8)ka,q));
+            __m256i hi=_mm512_cvtusepi64_epi32(_mm512_maskz_loadu_epi64((__mmask8)(ka>>8),q+64));
+            qv=_mm512_inserti64x4(_mm512_castsi256_si512(lo),hi,1);
+        }
+    }
+#define SIG_DIVIDES(v) (vd?!_mm512_mask_cmpgt_epu32_mask(ka,_mm512_maskz_loadu_epi32(ka,v),qv) \
+                          :sig_divides(arity,v,q,w))
     uint64_t hits=0;size_t k=from,found=0;
     while(!found && k<to) {
         if(to-k>=32) {
@@ -1141,7 +1156,7 @@ static size_t sig_scan_avx512(const uint8_t *masks,const uint8_t *vecs,size_t fr
                 (uint32_t)_mm512_testn_epi64_mask(_mm512_loadu_si512((const uint8_t *)b+192),nq)<<24;
             while(bits) {
                 unsigned j=(unsigned)__builtin_ctz(bits);bits&=bits-1;++hits;
-                if(sig_divides(arity,vecs+4*arity*(k+j),q,w)) {found=k+j+1;break;}
+                if(SIG_DIVIDES(vecs+4*arity*(k+j))) {found=k+j+1;break;}
             }
             k+=32;
             continue;
@@ -1151,10 +1166,11 @@ static size_t sig_scan_avx512(const uint8_t *masks,const uint8_t *vecs,size_t fr
             :sig_hits_scalar(masks,k,lanes,qm);
         while(bits) {
             unsigned j=(unsigned)__builtin_ctz(bits);bits&=bits-1;++hits;
-            if(sig_divides(arity,vecs+4*arity*(k+j),q,w)) {found=k+j+1;break;}
+            if(SIG_DIVIDES(vecs+4*arity*(k+j))) {found=k+j+1;break;}
         }
         k+=lanes;
     }
+#undef SIG_DIVIDES
     *work+=(found?found-from:to-from)+arity*hits;
     return found;
 }
