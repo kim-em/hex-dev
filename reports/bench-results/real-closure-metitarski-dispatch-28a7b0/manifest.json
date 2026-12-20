@@ -1,0 +1,677 @@
+{
+  "schema": 2,
+  "status": "completed",
+  "started_utc": "2026-12-20T11:05:58.202202+00:00",
+  "host": "dev-desktop",
+  "platform": "Linux-6.12.120-145.220.amzn2023.x86_64-x86_64-with-glibc2.34",
+  "python": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]",
+  "degrees": [
+    3,
+    5,
+    7,
+    9
+  ],
+  "trials": 6,
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "stdout": "0.stdout",
+      "stderr": "0.stderr",
+      "load": [
+        229.15,
+        230.57,
+        211.02
+      ],
+      "started_utc": "2026-12-20T11:05:58.211722+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 9804397
+    },
+    {
+      "argv": [
+        "git",
+        "status",
+        "--porcelain"
+      ],
+      "stdout": "1.stdout",
+      "stderr": "1.stderr",
+      "load": [
+        229.15,
+        230.57,
+        211.02
+      ],
+      "started_utc": "2026-12-20T11:05:58.222296+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 227145521
+    },
+    {
+      "argv": [
+        "lake",
+        "env",
+        "lean",
+        "--version"
+      ],
+      "stdout": "2.stdout",
+      "stderr": "2.stderr",
+      "load": [
+        229.15,
+        230.57,
+        211.02
+      ],
+      "started_utc": "2026-12-20T11:05:58.454856+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 3053230074
+    },
+    {
+      "argv": [
+        "lscpu",
+        "--json"
+      ],
+      "stdout": "3.stdout",
+      "stderr": "3.stderr",
+      "load": [
+        233.39,
+        231.42,
+        211.4
+      ],
+      "started_utc": "2026-12-20T11:06:01.508927+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 239208966
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        ".lake/packages/lean-bench",
+        "rev-parse",
+        "HEAD"
+      ],
+      "stdout": "4.stdout",
+      "stderr": "4.stderr",
+      "load": [
+        233.39,
+        231.42,
+        211.4
+      ],
+      "started_utc": "2026-12-20T11:06:01.749043+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 6421725
+    },
+    {
+      "argv": [
+        "git",
+        "-C",
+        ".lake/packages/lean-bench",
+        "status",
+        "--porcelain"
+      ],
+      "stdout": "5.stdout",
+      "stderr": "5.stderr",
+      "load": [
+        233.39,
+        231.42,
+        211.4
+      ],
+      "started_utc": "2026-12-20T11:06:01.755945+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 25077655
+    },
+    {
+      "argv": [
+        "lake",
+        "build",
+        "hexrealclosure_bench",
+        "hexrealclosure_phase4"
+      ],
+      "stdout": "6.stdout",
+      "stderr": "6.stderr",
+      "load": [
+        233.39,
+        231.42,
+        211.4
+      ],
+      "started_utc": "2026-12-20T11:06:01.781957+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 3722768360
+    },
+    {
+      "argv": [
+        "~/rcf-scratch/oracle-venv/bin/python",
+        "-c",
+        "import flint; print(flint.__version__,flint.__FLINT_VERSION__)"
+      ],
+      "stdout": "7.stdout",
+      "stderr": "7.stderr",
+      "load": [
+        235.04,
+        231.79,
+        211.63
+      ],
+      "started_utc": "2026-12-20T11:06:05.935004+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 65583588
+    },
+    {
+      "argv": [
+        "/var/tmp/w22i-p4prof/meti-capture-28a7b0/hexrealclosure_phase4",
+        "metitarski",
+        "scaling",
+        "3"
+      ],
+      "stdout": "8.stdout",
+      "stderr": "8.stderr",
+      "load": [
+        235.04,
+        231.79,
+        211.63
+      ],
+      "started_utc": "2026-12-20T11:06:06.006095+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 368681584
+    },
+    {
+      "argv": [
+        "/var/tmp/w22i-p4prof/meti-capture-28a7b0/hexrealclosure_bench",
+        "meti-input",
+        "3"
+      ],
+      "stdout": "9.stdout",
+      "stderr": "9.stderr",
+      "load": [
+        235.04,
+        231.79,
+        211.63
+      ],
+      "started_utc": "2026-12-20T11:06:06.375684+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 174921564
+    },
+    {
+      "argv": [
+        "~/rcf-scratch/oracle-venv/bin/python",
+        "scripts/oracle/real_closure_metitarski_scaling.py",
+        "/var/tmp/w22i-p4prof/meti-capture-28a7b0/8.stdout"
+      ],
+      "stdout": "10.stdout",
+      "stderr": "10.stderr",
+      "load": [
+        235.04,
+        231.79,
+        211.63
+      ],
+      "started_utc": "2026-12-20T11:06:06.551995+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 426748214
+    },
+    {
+      "argv": [
+        "/var/tmp/w22i-p4prof/meti-capture-28a7b0/hexrealclosure_phase4",
+        "metitarski",
+        "scaling",
+        "5"
+      ],
+      "stdout": "11.stdout",
+      "stderr": "11.stderr",
+      "load": [
+        235.04,
+        231.79,
+        211.63
+      ],
+      "started_utc": "2026-12-20T11:06:06.979585+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 677505754
+    },
+    {
+      "argv": [
+        "/var/tmp/w22i-p4prof/meti-capture-28a7b0/hexrealclosure_bench",
+        "meti-input",
+        "5"
+      ],
+      "stdout": "12.stdout",
+      "stderr": "12.stderr",
+      "load": [
+        235.04,
+        231.79,
+        211.63
+      ],
+      "started_utc": "2026-12-20T11:06:07.658113+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 206270061
+    },
+    {
+      "argv": [
+        "~/rcf-scratch/oracle-venv/bin/python",
+        "scripts/oracle/real_closure_metitarski_scaling.py",
+        "/var/tmp/w22i-p4prof/meti-capture-28a7b0/11.stdout"
+      ],
+      "stdout": "13.stdout",
+      "stderr": "13.stderr",
+      "load": [
+        235.04,
+        231.79,
+        211.63
+      ],
+      "started_utc": "2026-12-20T11:06:07.866409+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 418452254
+    },
+    {
+      "argv": [
+        "/var/tmp/w22i-p4prof/meti-capture-28a7b0/hexrealclosure_phase4",
+        "metitarski",
+        "scaling",
+        "7"
+      ],
+      "stdout": "14.stdout",
+      "stderr": "14.stderr",
+      "load": [
+        235.04,
+        231.79,
+        211.63
+      ],
+      "started_utc": "2026-12-20T11:06:08.285620+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 1273708992
+    },
+    {
+      "argv": [
+        "/var/tmp/w22i-p4prof/meti-capture-28a7b0/hexrealclosure_bench",
+        "meti-input",
+        "7"
+      ],
+      "stdout": "15.stdout",
+      "stderr": "15.stderr",
+      "load": [
+        239.04,
+        232.68,
+        212.02
+      ],
+      "started_utc": "2026-12-20T11:06:09.560327+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 183760164
+    },
+    {
+      "argv": [
+        "~/rcf-scratch/oracle-venv/bin/python",
+        "scripts/oracle/real_closure_metitarski_scaling.py",
+        "/var/tmp/w22i-p4prof/meti-capture-28a7b0/14.stdout"
+      ],
+      "stdout": "16.stdout",
+      "stderr": "16.stderr",
+      "load": [
+        239.04,
+        232.68,
+        212.02
+      ],
+      "started_utc": "2026-12-20T11:06:09.745937+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 416718508
+    },
+    {
+      "argv": [
+        "/var/tmp/w22i-p4prof/meti-capture-28a7b0/hexrealclosure_phase4",
+        "metitarski",
+        "scaling",
+        "9"
+      ],
+      "stdout": "17.stdout",
+      "stderr": "17.stderr",
+      "load": [
+        239.04,
+        232.68,
+        212.02
+      ],
+      "started_utc": "2026-12-20T11:06:10.163665+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 2238811242
+    },
+    {
+      "argv": [
+        "/var/tmp/w22i-p4prof/meti-capture-28a7b0/hexrealclosure_bench",
+        "meti-input",
+        "9"
+      ],
+      "stdout": "18.stdout",
+      "stderr": "18.stderr",
+      "load": [
+        239.04,
+        232.68,
+        212.02
+      ],
+      "started_utc": "2026-12-20T11:06:12.403550+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 171365380
+    },
+    {
+      "argv": [
+        "~/rcf-scratch/oracle-venv/bin/python",
+        "scripts/oracle/real_closure_metitarski_scaling.py",
+        "/var/tmp/w22i-p4prof/meti-capture-28a7b0/17.stdout"
+      ],
+      "stdout": "19.stdout",
+      "stderr": "19.stderr",
+      "load": [
+        239.04,
+        232.68,
+        212.02
+      ],
+      "started_utc": "2026-12-20T11:06:12.576742+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 421509256
+    },
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "stdout": "20.stdout",
+      "stderr": "20.stderr",
+      "load": [
+        239.04,
+        232.68,
+        212.02
+      ],
+      "started_utc": "2026-12-20T11:06:12.999192+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 10857802
+    },
+    {
+      "argv": [
+        "git",
+        "status",
+        "--porcelain"
+      ],
+      "stdout": "21.stdout",
+      "stderr": "21.stderr",
+      "load": [
+        239.04,
+        232.68,
+        212.02
+      ],
+      "started_utc": "2026-12-20T11:06:13.011956+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 499698681
+    },
+    {
+      "argv": [
+        "/var/tmp/w22i-p4prof/meti-capture-28a7b0/hexrealclosure_bench",
+        "run",
+        "Hex.RealClosure.Bench.measureMetiSecond",
+        "--outer-trials",
+        "6",
+        "--target-inner-nanos",
+        "2000000000",
+        "--signal-floor-multiplier",
+        "10",
+        "--export-file",
+        "/var/tmp/w22i-p4prof/meti-capture-28a7b0/measurements.json"
+      ],
+      "stdout": "22.stdout",
+      "stderr": "22.stderr",
+      "load": [
+        239.04,
+        232.68,
+        212.02
+      ],
+      "started_utc": "2026-12-20T11:06:13.513967+00:00",
+      "acceptable_exit_codes": [
+        0,
+        2
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 39592679903
+    },
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "stdout": "23.stdout",
+      "stderr": "23.stderr",
+      "load": [
+        222.5,
+        228.94,
+        211.62
+      ],
+      "started_utc": "2026-12-20T11:06:53.107537+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 13802382
+    },
+    {
+      "argv": [
+        "git",
+        "status",
+        "--porcelain"
+      ],
+      "stdout": "24.stdout",
+      "stderr": "24.stderr",
+      "load": [
+        222.5,
+        228.94,
+        211.62
+      ],
+      "started_utc": "2026-12-20T11:06:53.123021+00:00",
+      "acceptable_exit_codes": [
+        0
+      ],
+      "exit_code": 0,
+      "elapsed_ns": 494256830
+    }
+  ],
+  "schedule": "lean-bench custom schedule; six trial-major rounds, 3/5/7/9 in each",
+  "hypothesis": "representative observations; descriptive degree-linear sign-dispatch count over one fixed algebraic coefficient context, not a timing model",
+  "inference": "descriptive shared-host medians and complete ranges; no significance test",
+  "reruns": "one fixed capture; retain every completed or failed point; no automatic rerun",
+  "target_inner_nanos": 2000000000,
+  "signal_floor_multiplier": 10,
+  "child_timeout_seconds": 120,
+  "process_timeout_seconds": 3600,
+  "inside": "input-function IO.Ref read, full coefficient-prefix extraction/normalization, native complete second-stage root production, root-count check and ordinary harness hash/consumer",
+  "outside": "degree15 root construction, least-root checks, input powers and initial forcing/hash, one explicit warm-up per child, functional queries and serialization",
+  "source_hashes": {
+    "bench/HexRealClosure/Bench.lean": "f9ce53c59bbd1ea03873ac09acc8f75ed6362a7f1bc5e72dcafc1e0199153a4e",
+    "bench/HexRealClosure/Phase4.lean": "997f0c0ef3b5721273c8ae7cd71b51a02f07d0c2e141434324339767e0fe2930",
+    "scripts/bench/real_closure_metitarski_scaling.py": "67555c333a1392cc114d27fd866b2f5a1e74b8e8dd0d5d93c2b0e4b04b50159a",
+    "scripts/oracle/real_closure_metitarski_scaling.py": "cc296a3478b39e3dc23128744c1b978c27787b93bd4703ca43907fccf5d53259",
+    "scripts/bench/analyze_real_closure_metitarski_scaling.py": "7d34465c21e1c0fb87180fb6ba8f9197696ef1c3f84f450ff7d6c3fd4a0ca5bd",
+    "scripts/bench/cpu_lease.py": "2da6fe01f5637f57b1f92a4baf743c8cfaa47ed61a51632f8b60173bc6436cdb",
+    "scripts/oracle/real_algebraic_qqbar.py": "50ace8c9b7807e263932ca1ae49e98c14e53a465e68e502b35999119d37770a6"
+  },
+  "commit": "28a7b02c0faf04b5d0472f4a07cd7afebf190ca4",
+  "dirty": false,
+  "lean_version": "Lean (version 4.37.0, x86_64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)",
+  "cpu_info": "{\n   \"lscpu\": [\n      {\n         \"field\": \"Architecture:\",\n         \"data\": \"x86_64\"\n      },{\n         \"field\": \"CPU op-mode(s):\",\n         \"data\": \"32-bit, 64-bit\"\n      },{\n         \"field\": \"Address sizes:\",\n         \"data\": \"48 bits physical, 48 bits virtual\"\n      },{\n         \"field\": \"Byte Order:\",\n         \"data\": \"Little Endian\"\n      },{\n         \"field\": \"CPU(s):\",\n         \"data\": \"192\"\n      },{\n         \"field\": \"On-line CPU(s) list:\",\n         \"data\": \"0-191\"\n      },{\n         \"field\": \"Vendor ID:\",\n         \"data\": \"AuthenticAMD\"\n      },{\n         \"field\": \"Model name:\",\n         \"data\": \"AMD EPYC 9R14\"\n      },{\n         \"field\": \"CPU family:\",\n         \"data\": \"25\"\n      },{\n         \"field\": \"Model:\",\n         \"data\": \"17\"\n      },{\n         \"field\": \"Thread(s) per core:\",\n         \"data\": \"1\"\n      },{\n         \"field\": \"Core(s) per socket:\",\n         \"data\": \"96\"\n      },{\n         \"field\": \"Socket(s):\",\n         \"data\": \"2\"\n      },{\n         \"field\": \"Stepping:\",\n         \"data\": \"1\"\n      },{\n         \"field\": \"BogoMIPS:\",\n         \"data\": \"5199.99\"\n      },{\n         \"field\": \"Flags:\",\n         \"data\": \"fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid extd_apicid aperfmperf tsc_known_freq pni pclmulqdq monitor ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy cr8_legacy abm sse4a misalignsse 3dnowprefetch topoext perfctr_core ssbd perfmon_v2 ibrs ibpb stibp ibrs_enhanced vmmcall fsgsbase bmi1 avx2 smep bmi2 invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx512_bf16 clzero xsaveerptr rdpru wbnoinvd arat avx512vbmi pku ospke avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid flush_l1d\"\n      },{\n         \"field\": \"Hypervisor vendor:\",\n         \"data\": \"KVM\"\n      },{\n         \"field\": \"Virtualization type:\",\n         \"data\": \"full\"\n      },{\n         \"field\": \"L1d cache:\",\n         \"data\": \"6 MiB (192 instances)\"\n      },{\n         \"field\": \"L1i cache:\",\n         \"data\": \"6 MiB (192 instances)\"\n      },{\n         \"field\": \"L2 cache:\",\n         \"data\": \"192 MiB (192 instances)\"\n      },{\n         \"field\": \"L3 cache:\",\n         \"data\": \"768 MiB (24 instances)\"\n      },{\n         \"field\": \"NUMA node(s):\",\n         \"data\": \"2\"\n      },{\n         \"field\": \"NUMA node0 CPU(s):\",\n         \"data\": \"0-95\"\n      },{\n         \"field\": \"NUMA node1 CPU(s):\",\n         \"data\": \"96-191\"\n      },{\n         \"field\": \"Vulnerability Gather data sampling:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerability Indirect target selection:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerability Itlb multihit:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerability L1tf:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerability Mds:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerability Meltdown:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerability Mmio stale data:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerability Reg file data sampling:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerability Retbleed:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerability Spec rstack overflow:\",\n         \"data\": \"Mitigation; Safe RET\"\n      },{\n         \"field\": \"Vulnerability Spec store bypass:\",\n         \"data\": \"Mitigation; Speculative Store Bypass disabled via prctl\"\n      },{\n         \"field\": \"Vulnerability Spectre v1:\",\n         \"data\": \"Mitigation; usercopy/swapgs barriers and __user pointer sanitization\"\n      },{\n         \"field\": \"Vulnerability Spectre v2:\",\n         \"data\": \"Mitigation; Enhanced / Automatic IBRS; IBPB conditional; STIBP disabled; PBRSB-eIBRS Not affected; BHI Not affected\"\n      },{\n         \"field\": \"Vulnerability Srbds:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerability Tsa:\",\n         \"data\": \"Mitigation; Clear CPU buffers\"\n      },{\n         \"field\": \"Vulnerability Tsx async abort:\",\n         \"data\": \"Not affected\"\n      },{\n         \"field\": \"Vulnerability Vmscape:\",\n         \"data\": \"Not affected\"\n      }\n   ]\n}\n",
+  "dependency_pins": {
+    "mathlib": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a",
+    "TauCeti": "8da081f38942c3b2b4930ac863f772106d6ef9d8",
+    "lean-bench": "6bec307b3cc9ca2031d044df4a555a851b5884c1",
+    "NautyFFI": "c3aa3d03b4f35bc220b6e5fc262b9138a807bc06",
+    "verso": "df1f1b371ac1dddb9f817ac91e54f4745ab6e0df",
+    "plausible": "a8bf4891aaf66ddc65658bd750547a9bf92d24e9",
+    "LeanSearchClient": "bb1df0f7eae8bd95584b37b5f6bd33c6440d2e3c",
+    "importGraph": "f0ec96a5dd1e6b3bc30b24b8d4a8654f44400fb4",
+    "proofwidgets": "b73b2425e20b658d63cd5ae2ed30be6348834470",
+    "aesop": "ca855b22e68cfea2e5c1c10cc7df40ed293e1cc2",
+    "Qq": "18f91fdfbd847b5caa9f53cab0431d61a070bb7e",
+    "batteries": "18769424d1fbdc9c879be31a1c59d2f3aa5622b1",
+    "Cli": "34f029c3662d55f9d83b8231c636030769aaa555",
+    "illuminate": "81c656a1af8a0a50a7c40c8a196f599bf35cdd56",
+    "MD4Lean": "1651a1ae9f51979811c934203503a2c383c79d3e",
+    "subverso": "c0ab2360a335e07b4946d70f641e9c23fbbf3ab0"
+  },
+  "hexrealclosure_bench_sha256": "6dd8d7c69f976435abecf3ad3769b03673cf7493d526f53f27247e5d43b724e9",
+  "hexrealclosure_phase4_sha256": "c10c454aa6a6ea4ace9edef44f060de2ed771fe8b0fad4a057ea192b9b8825b5",
+  "oracle_version": "0.9.0 3.6.0",
+  "cpu": 67,
+  "affinity": [
+    67
+  ],
+  "load": [
+    235.04,
+    231.79,
+    211.63
+  ],
+  "functional": [
+    {
+      "degree": 3,
+      "fixture": "8.stdout",
+      "measured_input": "9.stdout",
+      "oracle": "10.stdout"
+    },
+    {
+      "degree": 5,
+      "fixture": "11.stdout",
+      "measured_input": "12.stdout",
+      "oracle": "13.stdout"
+    },
+    {
+      "degree": 7,
+      "fixture": "14.stdout",
+      "measured_input": "15.stdout",
+      "oracle": "16.stdout"
+    },
+    {
+      "degree": 9,
+      "fixture": "17.stdout",
+      "measured_input": "18.stdout",
+      "oracle": "19.stdout"
+    }
+  ],
+  "ended_utc": "2026-12-20T11:06:53.617871+00:00",
+  "artifacts": {
+    "0.stdout": "529311355c5dcc5575f4bc605a744f816ddc9fbad653d66c53a058fbe159b797",
+    "0.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "1.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "2.stdout": "aebecd68edaaa8cf646cc8d10c1c2b39fb577894aa6acea3ea7b9f3fe6178986",
+    "2.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "3.stdout": "77d1f89ca0cad16fa24fc9366460f97f0b5cdc2246d73f02213ad75c45bb5cbe",
+    "3.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "4.stdout": "d456504718c70318f97de02f52012569ddcdcb80ce81f2ab368f5df8bdae8b11",
+    "4.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "5.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "5.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "6.stdout": "173a8699b99459e136f6adbb9edf41117a807470dca8fd67315a75cb085f5093",
+    "6.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "hexrealclosure_bench": "6dd8d7c69f976435abecf3ad3769b03673cf7493d526f53f27247e5d43b724e9",
+    "hexrealclosure_phase4": "c10c454aa6a6ea4ace9edef44f060de2ed771fe8b0fad4a057ea192b9b8825b5",
+    "7.stdout": "503e2e5c7860e50497d1298ce16fca594ab7659d5e576d918100333901573cce",
+    "7.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "8.stdout": "998d9fa6b6cf85f56b36a13ca5d6f5aa7e0610d892f745689e8b293909238ffe",
+    "8.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "9.stdout": "f6da00c38c9af23a2ba7ab9d7328935151f72e555fafd4b77bba21d9fce10f16",
+    "9.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "10.stdout": "bc36e14080c70c7e8df358d7d23877d416e9676ece4413ed36df54020abdbb48",
+    "10.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "11.stdout": "afff599843a4b388548a397f5f248bd858980d10b056b13e5317decc08f16e32",
+    "11.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "12.stdout": "58b54558c14a868b8a8b99bf6ebf7a9d0839b10d3dc7b5ced7754d0daef073a1",
+    "12.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "13.stdout": "cb1aa983d0b9bb4ad5b35f6427c6a8d35009d3dd01b8d73be76bcfd148b8eb11",
+    "13.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "14.stdout": "8a57890fbbe30979691179ff2003fbceb888d0214294c43c60a35fdf85cbf44a",
+    "14.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "15.stdout": "062f2a4632baf931469ebe317d331b8b035586851cf3d98912882c401c20de0a",
+    "15.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "16.stdout": "23d6c6a1d06a56e5f4ed8520755404fb10fc16e5620e64b0824ebf1f91bc0061",
+    "16.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "17.stdout": "4a5ea8fa9c561e26c5c63b3470cd799b803a9bd53cd339dba7c15ed5b30c1175",
+    "17.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "18.stdout": "0ad09e4ef582bb56217b59aa3ffa54937142da774b588baec9788d8edf32d4c8",
+    "18.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "19.stdout": "3aadc3252e3a9426feea34eb8a0debc0b42db1c7f18c1d5ecc4d1dcdaa85ef56",
+    "19.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "20.stdout": "529311355c5dcc5575f4bc605a744f816ddc9fbad653d66c53a058fbe159b797",
+    "20.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "21.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "21.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "22.stdout": "3b6eb1bf050e63870ba0e4d89297b6ae8bf867c5575013d20e651870d81d0587",
+    "22.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "measurements.json": "6486b020972649b82540e758bc8efc2cb36e25858359ac2982cb49d526fc907e",
+    "23.stdout": "529311355c5dcc5575f4bc605a744f816ddc9fbad653d66c53a058fbe159b797",
+    "23.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "24.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "24.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sources/bench/HexRealClosure/Bench.lean": "f9ce53c59bbd1ea03873ac09acc8f75ed6362a7f1bc5e72dcafc1e0199153a4e",
+    "sources/bench/HexRealClosure/Phase4.lean": "997f0c0ef3b5721273c8ae7cd71b51a02f07d0c2e141434324339767e0fe2930",
+    "sources/scripts/bench/real_closure_metitarski_scaling.py": "67555c333a1392cc114d27fd866b2f5a1e74b8e8dd0d5d93c2b0e4b04b50159a",
+    "sources/scripts/bench/analyze_real_closure_metitarski_scaling.py": "7d34465c21e1c0fb87180fb6ba8f9197696ef1c3f84f450ff7d6c3fd4a0ca5bd",
+    "sources/scripts/bench/cpu_lease.py": "2da6fe01f5637f57b1f92a4baf743c8cfaa47ed61a51632f8b60173bc6436cdb",
+    "sources/scripts/oracle/real_closure_metitarski_scaling.py": "cc296a3478b39e3dc23128744c1b978c27787b93bd4703ca43907fccf5d53259",
+    "sources/scripts/oracle/real_algebraic_qqbar.py": "50ace8c9b7807e263932ca1ae49e98c14e53a465e68e502b35999119d37770a6"
+  }
+}

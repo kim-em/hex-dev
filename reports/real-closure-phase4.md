@@ -618,6 +618,23 @@ Thom word and reported multiplicity. The exact negative radical and
 closed-form derivative signs establish multiplicity one. Scientific timing is separate from CI's native
 fixture/replay and independent oracle checks.
 
+### Representative observations
+
+The `n³` registration is replaced by a descriptive degree-linear count of
+`ℚ(α)` sign dispatches under the representative-observation rule, with the
+ordinary signal floor and a 2-second inner target; the capture above, its
+`n³` declaration and its verdict stay as recorded. The
+[representative-observation report](bench-results/real-closure-metitarski-dispatch/README.md)
+states the source operation bound: chains of constant degree pattern
+`n, n−1, 0`, a degree-linear number of `ℚ(α)` signs over the fixed degree-15
+head, and `O(n)`-bit rational operand growth. Its fresh capture at
+`28a7b02` completed all 24 attempts above the ordinary floor. Medians are 73.0, 74.6, 74.6 and
+75.3 ms at degrees 3, 5, 7 and 9, with peak resident memory 76.0–76.9 MB.
+Stack samples at degrees 3 and 9 place nearly all child activity in
+`Algebraic.Context.signPoly` over the degree-15 head. Growth stays within the
+source bound and no finding remains; the observations establish no scaling
+law.
+
 ## Phase-4 tower tables
 
 The fixed families below fill the counter, certificate, separated-stage,
@@ -1530,7 +1547,7 @@ scientific timing comparison, operation-count study or whole-tower ablation.
 | Required evidence | Retained coverage | Remaining scope |
 | --- | --- | --- |
 | Exact archived tower workloads | MetiTarski degree-15 input and cubic second stage independently checked; native and Z3 conformance for the two Rioboo scripts and real Strzeboński cases 2/3/4/6; [original CADE-24 source inventory](bench-results/real-closure-cade24-inputs/README.md), including `basic.py`, `nlsat.py` and the executed `tower8` coefficients | Remaining original script actions, source discrepancies, tower isolation and clean/eager semantic outcomes; π/e-dependent cases remain explicitly unsupported while their approximation infrastructure is deferred; zero/sign-test counts and the required counters. Paper-transcribed basic examples are supplied separately by [#10778](https://github.com/kim-em/hex-dev/pull/10778) |
-| Fixed trial-major scaling | Six trials at four odd degrees in one fixed MetiTarski coefficient field | Investigate the inconclusive verdict, declaration/family and unmet floor-exception condition; a qualified protocol/model needs fresh validation; remaining required input/depth families |
+| Fixed trial-major scaling | Six trials at four odd degrees in one fixed MetiTarski coefficient field: the retained `n³` capture and the [representative-observation capture](bench-results/real-closure-metitarski-dispatch/README.md) with its source operation bound, ordinary signal floor and attribution | Remaining required input/depth families |
 | Matched clean/eager storage | 48 single-level arms and 96 depth-one/two product/division arms | Repeated nested zero-test costs; distinguish storage policy, smaller defining heads after splitting and an irreducibility fast path; other required families and monic-clean production reduction |
 | Coefficient and evidence growth | Stored degrees, bytes and coefficient bits; selected/query graph bytes in those families; [Phase-4 tower tables](#phase-4-tower-tables): per-descriptor bytes, graph nodes/edges, coefficient counts/bytes, BKR system sizes, denominator bits and counts across the five tower-table families | Certificate operand sizes inside arithmetic (beyond stored coefficients and systems) |
 | Operation/query counters | Nested callback and selected polynomial/integer gcd diagnostics; [Phase-4 tower tables](#phase-4-tower-tables): 32 generated-C entry counters over 18 cases with identical ordinary/instrumented records, covering inversions and gcd splits, gcd/xgcd, bound searches, bisections, Sturm preparations, Tarski/count queries, BKR enumerations/nodes/solves, matrix inverses, Thom comparisons, element equality entries, child adjoins and algebraic sign polynomials | Individual bound attempts (inlined in `Bounds.find?`); rational coefficient signs are inlined and have no countable entry; reencoding and transports are not entered by these families |
