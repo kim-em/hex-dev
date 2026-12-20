@@ -571,6 +571,12 @@ goal often needs only a product of two hypotheses, as `|e| * t * √5 < 1` times
 its low rungs find faster than the other methods' certificates check. -/
 def purifiedMethods : List Method := [.psatz, .virtualSubst, .nra, .cad]
 
+/-- The methods of `purifiedMethods` that, when they fail on the purified goal, run once more
+without the hypotheses that only constrain purified variables the target does not need
+(`Purify.Result.unrelated`). Such a hypothesis brings the constraints of its variables, which
+can enlarge a search without helping it. -/
+def refocused : List Method := [.psatz]
+
 /-! ## The report -/
 
 register_option rcf.times : Bool := {
@@ -775,6 +781,32 @@ def purified (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
       match ← attempt m cfg stx hints (final := finalAllowed && last == some m) with
       | none => return none
       | some (e, ms) =>
+          let mut ms := ms
+          if refocused.contains m then
+            let before ← saveState
+            -- The scan and the clearing run under the retry's own allowance; if they stop, the
+            -- retry is skipped and the remaining methods still run.
+            let cleared ← tryCatchRuntimeEx
+                (withCurrHeartbeats (allowance false do
+                  let u ← r.unrelated
+                  if u.isEmpty then return none
+                  let (g, cleared) ← r.goal.tryClearMany' u
+                  Core.checkSystem "rcf purification"
+                  return if cleared.isEmpty then none else some (g, cleared)))
+              fun e => do
+                if e.isInterrupt then throw e
+                before.restore (restoreInfo := true)
+                pure none
+            if let some (g, cleared) := cleared then
+              replaceMainGoal [g]
+              let hints := hints.map (·.filter fun h => !(h.isFVar && cleared.contains h.fvarId!))
+              trace[rcf.dispatch] "{m.name} after purification: again without \
+                {cleared.size} local(s) that only constrain purified variables absent from the \
+                target"
+              match ← g.withContext do attempt m cfg stx hints (final := false) with
+              | none => return none
+              | some (_, ms') => ms := ms + ms'
+            before.restore (restoreInfo := true)
           let msg ← (← addMessageContext e.toMessageData).toString
           let row ← failedRow m e msg ms
           rows := rows.push <| (m, if row.ending == .falsified then

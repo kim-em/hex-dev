@@ -1620,4 +1620,37 @@ example (v1 t1 t2 : ℝ) (hmul : |t1 * v1 - t2| * t1 * √5 < 1) (hposR : 0 < t1
     |t1 * v1 - t2| * (√5 * t1 ^ 2) < 1 * t1 := by
   rcf (methods := [.psatz])
 
+-- The same goal as stated in Mathlib, with a hypothesis `h` whose purified variables, the two
+-- quotients, are not in the target (#12188). Their constraints exhaust the first `psatz` search.
+-- The retry clears `h`, the two quotient variables and their two constraints, five locals, and
+-- keeps `hmul` and `hposR`, whose product is the certificate.
+/--
+[rcf.dispatch] psatz after purification: again without 5 local(s) that only constrain
+purified variables absent from the target
+-/
+#guard_msgs (whitespace := lax, substring := true) in
+set_option trace.rcf.dispatch true in
+example (v1 t1 t2 : ℝ) (hmul : |t1 * v1 - t2| * t1 * √5 < 1) (hposR : 0 < t1)
+    (_h : v1 - t2 / t1 = (t1 * v1 - t2) / t1) :
+    |t1 * v1 - t2| * (√5 * t1 ^ 2) < 1 * t1 := by
+  rcf (methods := [.psatz])
+
+/-- No retry when every hypothesis that mentions a purified variable shares one with the
+target: `h` is needed here, so `Purify.Result.unrelated` is empty. -/
+example (x : ℝ) (hx : 0 < x) (h : 2 ≤ √x) : 4 ≤ √x * √x := by
+  rcf (methods := [.psatz])
+
+/-- info: unrelated: 0 -/
+#guard_msgs in
+set_option linter.unusedTactic false in
+example (x : ℝ) (hx : 0 < x) (h : 2 ≤ √x) : 4 ≤ √x * √x := by
+  run_tac do
+    let saved ← Lean.Elab.Tactic.saveState
+    let some r ← Hex.RealTactic.Purify.purify (← Lean.Elab.Tactic.getMainGoal) none
+      | throwError "nothing purified"
+    let n := (← r.unrelated).size
+    saved.restore
+    Lean.logInfo m!"unrelated: {n}"
+  rcf (methods := [.psatz])
+
 end Hex.RealTactic.Tests

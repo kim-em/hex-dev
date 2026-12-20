@@ -879,6 +879,9 @@ structure Result where
   entries : Array Entry := #[]
   /-- The constraint hypotheses, in the purified goal's context. -/
   hyps : Array FVarId := #[]
+  /-- For each constraint hypothesis, the index in `entries` of the term it states; for an
+  alias's constraint, that of its representative. -/
+  owners : Array Nat := #[]
   /-- Hints, remapped into the purified goal's context. -/
   hints : Option (Array Expr) := none
 
@@ -897,6 +900,53 @@ def Result.generalized (r : Result) : String := Id.run do
       {if large.size == 1 then "is a closed scalar whose evaluation" else
         "are closed scalars whose evaluations"} exceeded maxBits = {maxBits} bits"
   return s!" (opaque terms generalized{guard})"
+
+/-- The locals of the purified goal that only constrain purified variables the target does not
+need. The target needs the variables it mentions and, through their constraints, every variable
+a needed variable's constraint mentions. A hypothesis, other than a constraint, is unrelated
+when it mentions purified variables and none that the target needs. The result is those
+hypotheses, together with the constraints and variables that neither the target nor a remaining
+hypothesis needs, or `#[]` when there are no such hypotheses. Clearing locals leaves fewer
+hypotheses, a stronger statement, so a proof of the cleared goal proves the purified goal; a
+local that a remaining local depends on is not cleared. -/
+def Result.unrelated (r : Result) : MetaM (Array FVarId) := r.goal.withContext do
+  let vars := r.entries.map (·.var.fvarId!)
+  let index : Std.HashMap FVarId Nat := vars.zipIdx.foldl (fun m (v, i) => m.insert v i) {}
+  let mentioned (e : Expr) : MetaM (Array Nat) := do
+    return (collectFVars {} (← instantiateMVars e)).fvarIds.filterMap index.get?
+  let constraints ← (r.hyps.zip r.owners).mapM fun (h, o) => do
+    Core.checkSystem "rcf purification"
+    return (h, o, ← mentioned (← h.getType))
+  let close (seed : Std.HashSet Nat) : Std.HashSet Nat := Id.run do
+    let mut s := seed
+    let mut changed := true
+    while changed do
+      changed := false
+      for (_, o, is) in constraints do
+        if s.contains o then
+          for i in is do
+            unless s.contains i do
+              s := s.insert i
+              changed := true
+    return s
+  let target := close (Std.HashSet.ofArray (← mentioned (← r.goal.getType)))
+  let mut dropped := #[]
+  let mut kept := target
+  for d in ← getLCtx do
+    Core.checkSystem "rcf purification"
+    if d.isImplementationDetail || r.hyps.contains d.fvarId || index.contains d.fvarId then
+      continue
+    unless ← isProp d.type do continue
+    let is ← mentioned d.type
+    if !is.isEmpty && is.all (!target.contains ·) then dropped := dropped.push d.fvarId
+    else kept := kept.insertMany is
+  if dropped.isEmpty then return #[]
+  let needed := close kept
+  for (h, o, _) in constraints do
+    unless needed.contains o do dropped := dropped.push h
+  for (v, i) in vars.zipIdx do
+    unless needed.contains i do dropped := dropped.push v
+  return dropped
 
 /-- Introduce the leading `∀ x : ℝ` binders of the target and the antecedents between them.
 Returns the introduced antecedents too. -/
@@ -1044,16 +1094,17 @@ def purify (goal : MVarId) (hints : Option (Array Expr)) : TacticM (Option Resul
     let mut fs ← facts
     let mut constraints := #[]
     let mut exact := #[]
-    for t in terms do
+    for (t, i) in terms.zipIdx do
       let k ← kind t
       let c? ← try constraint fs t k catch _ => pure none
       if let some c := c? then
         let ty ← instantiateMVars (← inferType c)
-        constraints := constraints.push (c, ty)
+        constraints := constraints.push (c, ty, i)
         fs ← addFact c ty fs
       exact := exact.push (k.exact && c?.isSome)
     -- An alias keeps its own constraint, which generalization states on its representative's
     -- variable: an alias read exactly makes that variable exact, if generalization replaces it.
+    -- The constraint belongs to its representative's term.
     let position := termIndex terms #[]
     let mut exactAliases := #[]
     for (a, r) in seen.aliases, j in [:seen.aliases.size] do
@@ -1061,12 +1112,12 @@ def purify (goal : MVarId) (hints : Option (Array Expr)) : TacticM (Option Resul
       let c? ← try constraint fs a k catch _ => pure none
       if let some c := c? then
         let ty ← instantiateMVars (← inferType c)
-        constraints := constraints.push (c, ty)
+        constraints := constraints.push (c, ty, position[r]?.getD terms.size)
         fs ← addFact c ty fs
         if k.exact then
           if let some i := position[r]? then exactAliases := exactAliases.push (j, i)
     return (constraints, exact, exactAliases)
-  for (c, ty) in constraints do
+  for (c, ty, _) in constraints do
     let (h, g) ← goal.withContext do (← goal.assert `hρ ty c).intro1P
     goal := g; tracked := tracked.push (h, false)
   let some (vars, g, map, replaced) ← generalizeAll goal terms seen.aliases
@@ -1098,6 +1149,6 @@ def purify (goal : MVarId) (hints : Option (Array Expr)) : TacticM (Option Resul
   let hyps := tracked.filterMap fun (h, hint) => if hint then none else some h
   let hints := hints.map fun _ => tracked.filterMap fun (h, hint) =>
     if hint then some (Expr.fvar h) else none
-  return some { goal := g, entries, hyps, hints }
+  return some { goal := g, entries, hyps, owners := constraints.map (·.2.2), hints }
 
 end Hex.RealTactic.Purify
