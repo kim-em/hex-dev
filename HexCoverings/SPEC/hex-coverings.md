@@ -543,24 +543,32 @@ above `eliminantCap` (here `d` ≥ 129) root isolation over such a prefix falls
 back to `realRoots`, a single compiled call. That path does not depend on a
 degree limit, since atom factors never had one.
 
-Two *uninterruptible-evaluation guards* remain in `Budget`, both in the
-export (`exportDegreeName`, `exportFuelName`). Finding one number field for a
-sample's coordinates (`presentation`) runs up to two compiled calls without a
-tick inside, the recovery in the field of the largest coordinate
-(`QAdjoin.ofAlgebraics?`) and the primitive-element search (`QAdjoin.common`).
-For real roots of `x ^ a - 2` and `x ^ b - 3` on one CPU the two take 34 ms at
-field degree 16, 1.2 s at 36, 49 s at 64 and 116 s at 75, so
-`exportDegree` (64) bounds the product of the coordinate degrees. One
-refinement of an isolating interval is also a single call, about three times
-dearer per doubling of the precision: for that degree-64 generator 0.3 s at
-4096 bits, 2.9 s at 16384 (the twelfth, the last that `exportFuel` = 12
-allows) and 20 s at 65536. When every coordinate is the one of largest degree
-or rational, `presentation` reads off its coordinates in that coordinate's
-field, the generator `t` and constants (`trivialEntries?`), which are the
-coordinates its power table would recover, so a sample with one irrational
-coordinate builds no power table. A guard's decline returns `unknown`, never
-`unsat`, and leaves the goal open with the reason, which names the guard and
-its value; a front end goes on to its next method.
+Two *uninterruptible-evaluation guards* of `Budget` bound the export of samples
+(`exportDegreeName`, `exportFuelName`). Unless it reads the coordinates off
+(below), finding one number field for a sample's coordinates (`presentation`)
+tries the recovery in the field of the largest coordinate
+(`QAdjoin.ofAlgebraics?`) and, if that fails, the primitive-element search
+(`QAdjoin.common`). On the tactic path their ticked forms
+(`QAdjoin.ofAlgebraicsM`, `QAdjoin.commonM`) tick between steps, but the work
+between two ticks, such as an eliminant or a root isolation with factorization,
+does not check heartbeats or cancellation, and the pure `exportSample` does not
+tick. The longest gap between ticks grows steeply with the field degree: for the
+real roots of `x ^ a - 2` and `x ^ b - 3`, on one CPU of a shared host, it was
+32 ms at field degree 16, 2.2 s at 36, 68 s at 64 and 204 s at 75, nearly all of
+`presentationM` at degrees 36, 64 and 75. By its position among the ticks it
+falls where `QAdjoin.commonM` isolates and factors the eliminant of the
+candidate primitive element. So `exportDegree` (64) bounds the product of the
+coordinate degrees of a sample with an irrational coordinate. One refinement of
+an isolating interval is a single compiled call, about three times dearer per
+doubling of the precision: for that degree-64 generator 0.3 s at 4096 bits,
+2.9 s at 16384 (the twelfth, the last that `exportFuel` = 12 allows) and 20 s at
+65536. When every coordinate is the first coordinate of largest degree
+(`largest`) itself or rational, `presentation` reads off its coordinates in that
+coordinate's field, the generator `t` and constants (`trivialEntries?`), which
+are the coordinates its power table would recover, so a sample with one
+irrational coordinate builds no power table. A guard's decline returns
+`unknown`, never `unsat`, and leaves the goal open with the reason, which names
+the guard and its value; a front end goes on to its next method.
 
 A third guard, *dense coefficients* (`denseName`), is checked by the `nra`
 and `cad` tactics after reification and before any search or projection.
