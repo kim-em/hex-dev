@@ -418,8 +418,10 @@ def provePsatz (stx : Syntax) (target : Expr) (hyps : Array Expr)
   unless qsV.all (· == .forallReal) do
     throwError "psatz: the goal is not a universal sentence"
   let tick ← Reify.tickEIO "psatz"
-  let some ref ← Psatz.produceEIO tick qsV.length (expand [nnf false φV]) opts
-    | throwError "psatz: no Positivstellensatz certificate within the search budget"
+  let ref ← match ← Psatz.produceEIO tick qsV.length (expand [nnf false φV]) opts with
+    | .ok ref => pure ref
+    | .error d => throwError "psatz: {d.message}; no Positivstellensatz certificate\n\
+        Other methods may still apply: `rcf` tries them in turn."
   unless ← refuteSentenceEIO tick qsV φV ref budget do
     throwError "psatz: the produced refutation is not accepted (implementation failure)"
   let refE := quoteRefutation ref

@@ -87,7 +87,7 @@ example : ∀ x : ℝ, x + (((2 : ℝ) ^ 64) ^ 64) ^ 64 ≥ 0 := by rcf (method 
 /--
 error: rcf: the goal is false, so no further method was tried.
   univariate     coefficient bits (fixed limit) exceeded: limit 262144, requested 262145
-  psatz          no Positivstellensatz certificate within the search budget
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   virtual_subst  the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
 -/
 #guard_msgs in
@@ -142,9 +142,131 @@ example (x y z a b : ℝ) (h₀ : 0 < x ∧ 0 < y ∧ 0 < z) (h₁ : x ≠ y) (h
 #guard_msgs in
 example : ∃ x : ℝ, x * x = 2 := by rcf (method := .psatz)
 
-/-- error: psatz: no Positivstellensatz certificate within the search budget -/
+/--
+error: psatz: ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
+Other methods may still apply: `rcf` tries them in turn.
+-/
 #guard_msgs in
 example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by rcf (method := .psatz)
+
+/-! ### The guards at which `psatz` stops
+
+Each error names the guard and its value. The options are set through `provePsatz`, which the
+front-end calls with the defaults. -/
+
+open Lean Elab Tactic in
+/-- `psatz` with the options `opts`, from the hypotheses of the local context. -/
+meta def psatzWith (opts : Hex.VirtualSubst.Psatz.Options) : TacticM Unit := withMainContext do
+  let g ← getMainGoal
+  let hs ← (← getLCtx).foldlM (init := #[]) fun acc d => do
+    if !d.isImplementationDetail && (← Meta.isProp d.type) then return acc.push d.toExpr
+    return acc
+  g.assign (← Hex.VirtualSubst.Tactic.provePsatz (← getRef) (← g.getType) hs opts)
+  replaceMainGoal []
+
+/--
+error: psatz: linear program columns exceeded: limit 3 at (k, D) = (4, 4); no Positivstellensatz certificate
+Other methods may still apply: `rcf` tries them in turn.
+-/
+#guard_msgs in
+example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by run_tac psatzWith { maxColumns := 3 }
+
+/--
+error: psatz: square family columns exceeded: limit 0, requested 1; no Positivstellensatz certificate
+Other methods may still apply: `rcf` tries them in turn.
+-/
+#guard_msgs in
+example : ∀ x y : ℝ, x ^ 4 + y ^ 4 + 1 > x * y := by run_tac psatzWith { maxColumns := 0 }
+
+/--
+error: psatz: centered-square variables exceeded: limit 2, requested 3; no Positivstellensatz certificate
+Other methods may still apply: `rcf` tries them in turn.
+-/
+#guard_msgs in
+example : ∀ x y z : ℝ, x * y * z > 0 := by run_tac psatzWith { centered := 2 }
+
+-- The floating-point vertex of this badly scaled program does not reconstruct.
+/--
+error: psatz: exact retry tableau entries exceeded: limit 0, requested 60 at (k, D) = (4, 4); no Positivstellensatz certificate
+Other methods may still apply: `rcf` tries them in turn.
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 2 + 1000000000000 ≥ 2000000 * x := by
+  run_tac psatzWith { exactSize := 0 }
+
+-- A false goal: the search without splits runs its whole ladder on a non-strict linear
+-- conjunct, with no split allowed.
+/--
+error: psatz: degeneracy splits exhausted: limit 0; no Positivstellensatz certificate
+Other methods may still apply: `rcf` tries them in turn.
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ≥ 0 → x < 0 := by run_tac psatzWith { splits := 0 }
+
+-- In dispatch a `psatz` guard is a failed attempt like any other: here `psatz` stops at the
+-- top of its ladder, and `cad`, which runs after it, proves the goal.
+/--
+error: psatz: ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
+Other methods may still apply: `rcf` tries them in turn.
+-/
+#guard_msgs in
+example : ∀ x : ℝ, x ^ 4 + 1 > 0 := by rcf (method := .psatz)
+/--
+trace: [rcf.limits] shape scan: limited
+[rcf.limits] psatz: limited
+[rcf.limits] cad: limited
+-/
+#guard_msgs in
+set_option trace.rcf.limits true in
+example : ∀ x : ℝ, x ^ 4 + 1 > 0 := by rcf (methods := [.psatz, .cad])
+
+-- A failing `psatz` hands the goal on: here the search with degeneracy splits spends its work
+-- units (`Psatz.Options.splitWork`), and `nra` then proves the goal.
+/--
+error: psatz: work units exceeded: limit 40000000; no Positivstellensatz certificate
+Other methods may still apply: `rcf` tries them in turn.
+-/
+#guard_msgs in
+example (K t1 t2 t3 t4 t5 x : ℝ) (hK₁ : 1 < K) (hKφ : K < t2) (hA₁ : t3 ≤ K * t4)
+    (hA₂ : t5 ≤ K * t4) (hKφ' : 0 < t2 - K) (ht3 : 0 ≤ t3) (ht4 : 0 ≤ t4) (ht5 : 0 ≤ t5) :
+    0 < K - t1 ∨ x ^ 4 + 1 > 0 := by rcf (method := .psatz)
+
+-- With smaller work bounds the search without splits spends `work` and hands over, and the
+-- search with splits spends `splitWork`, whose value the error names.
+/--
+error: psatz: work units exceeded: limit 2000; no Positivstellensatz certificate
+Other methods may still apply: `rcf` tries them in turn.
+-/
+#guard_msgs in
+example (K t1 t2 t3 t4 t5 x : ℝ) (hK₁ : 1 < K) (hKφ : K < t2) (hA₁ : t3 ≤ K * t4)
+    (hA₂ : t5 ≤ K * t4) (hKφ' : 0 < t2 - K) (ht3 : 0 ≤ t3) (ht4 : 0 ≤ t4) (ht5 : 0 ≤ t5) :
+    0 < K - t1 ∨ x ^ 4 + 1 > 0 := by run_tac psatzWith { work := 1000, splitWork := 2000 }
+
+-- Under a smaller `maxHeartbeats` the same search stops at the heartbeat limit before its work
+-- units run out, and the error is Lean's. (At 4000 the work units run out first; at 1000 the
+-- limit is reached before the search starts.)
+/--
+error: (deterministic) timeout at `psatz`, maximum number of heartbeats (2000) has been reached
+
+Note: Use `set_option maxHeartbeats <num>` to set the limit.
+
+Hint: Additional diagnostic information may be available using the `set_option diagnostics true` command.
+-/
+#guard_msgs in
+set_option maxHeartbeats 2000 in
+example (K t1 t2 t3 t4 t5 x : ℝ) (hK₁ : 1 < K) (hKφ : K < t2) (hA₁ : t3 ≤ K * t4)
+    (hA₂ : t5 ≤ K * t4) (hKφ' : 0 < t2 - K) (ht3 : 0 ≤ t3) (ht4 : 0 ≤ t4) (ht5 : 0 ≤ t5) :
+    0 < K - t1 ∨ x ^ 4 + 1 > 0 := by rcf (method := .psatz)
+/--
+trace: [rcf.limits] shape scan: limited
+[rcf.limits] psatz: limited
+[rcf.limits] nra: limited
+-/
+#guard_msgs in
+set_option trace.rcf.limits true in
+example (K t1 t2 t3 t4 t5 x : ℝ) (hK₁ : 1 < K) (hKφ : K < t2) (hA₁ : t3 ≤ K * t4)
+    (hA₂ : t5 ≤ K * t4) (hKφ' : 0 < t2 - K) (ht3 : 0 ≤ t3) (ht4 : 0 ≤ t4) (ht5 : 0 ≤ t5) :
+    0 < K - t1 ∨ x ^ 4 + 1 > 0 := by rcf (methods := [.psatz, .nra])
 
 /-! ## Pinning and restricting the method
 
@@ -475,7 +597,7 @@ miniF2F, Mathlib and Zulip goals on which the methods reported true goals false.
 -- miniF2F `mathd_algebra_80`: division by a variable.
 /--
 error: rcf: no method proved the goal.
-  psatz          no Positivstellensatz certificate within the search budget
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   virtual_subst  could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
                  h₁ : (x - 9) / (x + 1) = 2
                    division by a non-constant expression is unsupported
@@ -496,7 +618,7 @@ example (x : ℝ) (h₀ : x ≠ -1) (h₁ : (x - 9) / (x + 1) = 2) : x = -11 := 
 -- miniF2F `mathd_algebra_263`: a square root.
 /--
 error: rcf: no method proved the goal.
-  psatz          no Positivstellensatz certificate within the search budget
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   virtual_subst  could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
                  h₁ : √(19 + 3 * y) = 7
                    unsupported polynomial expression: `Real.sqrt` is not a polynomial operation
@@ -517,7 +639,7 @@ example (y : ℝ) (h₀ : 0 ≤ 19 + 3 * y) (h₁ : Real.sqrt (19 + 3 * y) = 7) 
 -- miniF2F `amc12_2000_p5`: an absolute value.
 /--
 error: rcf: no method proved the goal.
-  psatz          no Positivstellensatz certificate within the search budget
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   virtual_subst  could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
                  h₁ : |x - 2| = p
                    unsupported polynomial expression: `abs` is not a polynomial operation
@@ -538,7 +660,7 @@ example (x p : ℝ) (h₀ : x < 2) (h₁ : |x - 2| = p) : x - p = 2 - 2 * p := b
 -- miniF2F `mathd_algebra_59`: a power with a real exponent.
 /--
 error: rcf: no method proved the goal.
-  psatz          no Positivstellensatz certificate within the search budget
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   virtual_subst  could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
                  h₀ : 4 ^ b + 2 ^ 3 = 12
                    power exponent must have type Nat: a power with a real exponent is unsupported
@@ -559,7 +681,7 @@ example (b : ℝ) (h₀ : (4 : ℝ) ^ b + 2 ^ 3 = 12) : b = 1 := by rcf (purify 
 -- Zulip: division by a variable among polynomial hypotheses.
 /--
 error: rcf: no method proved the goal.
-  psatz          no Positivstellensatz certificate within the search budget
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   virtual_subst  could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
                  h₁ : p / q < 2
                    division by a non-constant expression is unsupported
@@ -580,7 +702,7 @@ example (p q : ℝ) (h₁ : p / q < 2) (h₂ : q > 3) : p + q - q ^ 2 < 0 := by 
 -- Mathlib `BinaryEntropy`: an inverse.
 /--
 error: rcf: no method proved the goal.
-  psatz          no Positivstellensatz certificate within the search budget
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   virtual_subst  could not decide the goal: without the hypotheses it did not use, the closed computation is false. The goal may hold under them. Not used:
                  h₁ : 0 < p ∧ p < 1 - t⁻¹
                    inverse of a non-constant expression is unsupported
@@ -603,7 +725,7 @@ example (p t : ℝ) (h₀ : 2 ≤ t) (h₁ : 0 < p ∧ p < 1 - t⁻¹) : p ≠ 0
 -- linter.
 /--
 error: rcf: no method proved the goal; 3 attempts ran out of heartbeats.
-  psatz          no Positivstellensatz certificate within the search budget
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   virtual_subst  stopped at maxHeartbeats 20000, in virtual_subst
   nra            stopped at maxHeartbeats 20000, in nra
   cad            stopped at maxHeartbeats 20000, in cad
@@ -1239,7 +1361,7 @@ example : ∀ x : ℝ, (x ^ 2 + 1) ^ 3000 > 0 := by
 -- `n` (#11435).
 /--
 error: rcf: no method proved the goal.
-  psatz  no Positivstellensatz certificate within the search budget
+  psatz  ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   not allowed by `methods`: univariate, virtual_subst, nra, cad
 -/
 #guard_msgs in
@@ -1248,7 +1370,7 @@ example : ∀ x : ℝ, x ^ 5000 + 1 > 0 := by rcf (methods := [.psatz])
 
 /--
 error: rcf: no method proved the goal.
-  psatz  no Positivstellensatz certificate within the search budget
+  psatz  ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   not allowed by `methods`: univariate, virtual_subst, nra, cad
 -/
 #guard_msgs in
@@ -1436,7 +1558,7 @@ example : ∀ x : ℝ, x ^ 2 + 1 > 0 ∧ ∃ y : ℝ, y * y < x := by rcf
 error: rcf: conjunct 3 of 3 is false, so the goal is false:
   ∀ (x y : ℝ), y ^ 2 > 0
 rcf: the goal is false, so no further method was tried.
-  psatz          no Positivstellensatz certificate within the search budget
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   virtual_subst  the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
 -/
 #guard_msgs in
@@ -1447,7 +1569,7 @@ example : ∀ x : ℝ, x ^ 2 + 1 > 0 ∧ ∀ y : ℝ, (x - y) ^ 2 ≥ 0 ∧ y ^ 
 error: rcf: conjunct 2 of 2 is not proved:
   ∀ (x : ℝ), x ^ 2 > a
 rcf: no method proved the goal.
-  psatz          no Positivstellensatz certificate within the search budget
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   virtual_subst  the closed computation is false; the goal is not proved (a false verdict is diagnostic only)
   nra            the goal is false; the search found a counterexample: a = 1, x = 0
   cad            the goal is false for some value of the parameters

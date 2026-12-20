@@ -622,8 +622,7 @@ def prepSystem (k : Nat) : Array (List (Nat × Int)) × Array Int :=
   ((List.range k).toArray.map fun j => [(4 * j, 1)],
     (List.range (4 * k)).toArray.map fun i => if i % 4 = 0 then 1 else 0)
 def psatzSolve (p : Array (List (Nat × Int)) × Array Int) :=
-  (Id.run (Psatz.solveExact (pure ()) p.2.size p.1 p.2 (List.range p.1.size).toArray
-    1000000000000)).1
+  Id.run (Psatz.solveExact (fun _ => pure ()) p.2.size p.1 p.2 (List.range p.1.size).toArray)
 
 /- Cost model: `k` rows of `k + 1` entries, each pivot updating no other row: `Θ(k²)`. -/
 setup_benchmark psatzSolve k => k * k with prep := prepSystem
@@ -719,7 +718,7 @@ setup_benchmark produceChain k => k * Nat.log2 (k + 1) with prep := prepOrChain
   }
 
 /-- The Positivstellensatz producer on `cs`, at arity zero. -/
-def psatzChain (cs : List Formula) := Psatz.produce 0 cs { work := 1000000 }
+def psatzChain (cs : List Formula) := (Psatz.produce 0 cs).toOption
 
 /- Cost model: as for `produceChain`, a disjunction or a failing constant at the root of every
 node: `Θ(k log k)`. -/

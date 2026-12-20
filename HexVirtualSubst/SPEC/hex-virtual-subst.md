@@ -506,11 +506,14 @@ counted without enumerating them, or whose products exceed the column cap is
 skipped as soon as they do. A program the floating-point simplex finds
 infeasible is not solved again exactly: the low rungs are mostly infeasible,
 and exact solves of them spend the work that the rung with the certificate
-needs.
+needs. A tableau is charged before it is allocated, in one step that no
+heartbeat check interrupts, so a search whose work cannot pay for it ends
+before allocating it.
 
 When that search fails and some conjunct has a non-strict linear atom (also
-under a disjunction), a second search, with its own work budget and at most
-eight splits, makes degeneracy case splits. A certificate may need a
+under a disjunction), or a linear atom of either kind under a biconditional,
+whose case `¬p ∧ ¬q` makes a strict atom non-strict, a second search, with its
+own work budget and at most eight splits, makes degeneracy case splits. A certificate may need a
 non-strict factor to be strict, as the bilinear interpolation
 `(b-a)(d-c)(x-uv) + …` bounding `uv` on a box needs `a < b` and `c < d`. In
 this search, every non-strict linear factor counts as strict in the
@@ -526,11 +529,53 @@ non-strict factor strict proposes splits of product hypotheses such as `bc - x
 
 The search is `Psatz.produceM`, generic in a `tick` action that runs at every
 refutation node, before every linear program and at every simplex and
-elimination pivot; `Psatz.produce` is it with no action. The tactic calls the
+elimination pivot; `Psatz.produce` is it with no action. Every such check goes
+through `Psatz.charge`, with the step's work units, the one place where a
+weight for the size of a step (for instance its big-integer entries) would be
+added; today each check is a plain tick. The tactic calls the
 `EIO` entry point `Psatz.produceEIO` with `Core.checkSystem`, so
 `maxHeartbeats` and cancellation stop the search, and the work budgets bound
 it when the heartbeat limit is lifted (see `SPEC/benchmarking.md`, "Compiled
 solvers called from tactics").
+
+When the search finds no certificate, `produceM` returns the structural guard
+at which it stopped, with the guard's value (`Psatz.Decline`), and the error of
+`rcf (method := .psatz)` states both, for example `psatz: ladder exhausted at
+(k, D) = (4, 4); no Positivstellensatz certificate`, and a second line says
+that other methods may still apply; the report of `rcf` drops that line. The
+guards are the fields
+of `Psatz.Options`, with these defaults:
+
+- `ladder`, top `(4, 4)`: every rung was tried.
+- `maxColumns = 3000`: the last rung has more columns, or a square family
+  alone has more squares.
+- `centered = 4`: the conjuncts have more variables, so the centered squares
+  are left out.
+- `exactSize = 60000`: the last rung's floating-point simplex was unsure or
+  its vertex did not reconstruct, and its tableau has more entries, so it is not
+  solved again exactly.
+- `splits = 8`: a branch with a non-strict linear conjunct ran its whole ladder
+  when the degeneracy splits had run out.
+- `work = 40,000,000`, and `splitWork = 40,000,000` for the search with
+  degeneracy splits: the last search spent its work units, or could not pay
+  for a step it needed. These are strategy bounds: without them a failing
+  search that does not exhaust its ladder runs until a heartbeat limit, if
+  there is one, stops it; on the
+  eight slowest goals of the usefulness corpus for `psatz`, paired runs put a
+  failure at 1.2 to 14 s without them and 0.15 to 0.9 s with them under
+  `maxHeartbeats 0`, and at 1.2 to 3.8 s without them and 0.17 to 0.9 s with
+  them under dispatch's allowance, and they lost no proof.
+
+The guard reported is the work bound if the last search run spent all its
+units, and otherwise that of the first branch without a certificate in it: the
+guard that cut its last rung or square family short;
+else the split count, if it had run out on a non-strict linear conjunct; else
+the ladder, by its last rung (`ladder = []` for an empty one). A family that does not apply (fewer than two or three
+variables) is not a guard. The `≠` split rule (at most three such conjuncts)
+is not a guard either: an unsplit `p ≠ 0` stays in the pool as the factor
+`p·p > 0`. In dispatch a psatz decline moves on to the next method, as any
+failed method does. The list of guards is tracked in
+[#11905](https://github.com/kim-em/hex-dev/issues/11905).
 
 Dolzmann–Sturm equivalence-based simplification guides the **untrusted
 search only**. There is no trusted call to that simplifier. Even a
