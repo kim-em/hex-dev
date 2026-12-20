@@ -61,6 +61,7 @@ struct sig_frame {
     uint64_t *dense;
     uint32_t *ocol,*oval;     /* one row's output */
     void **owned;size_t nowned,capowned;
+    uint8_t *at,*end;         /* free part of the current chunk (`sig_words`) */
 };
 
 static int sig_own(struct sig_frame *f,void *x) {
@@ -1414,15 +1415,37 @@ static lean_object *sig_reject(void) {
     return sig_result(lean_alloc_sarray(1,0,0),lean_alloc_array(0,0),lean_alloc_array(0,0),0,0,0,0,0,0);
 }
 
+/* Row copies and scaled pivot values live until the frame is released, so
+   they are carved from owned chunks instead of a C heap allocation each: a
+   step of a narrow-width ring copies most of its rows. A request of more than
+   a quarter chunk gets an owned allocation of its own, which leaves the
+   current chunk in place. */
+#define SIG_CHUNK ((size_t)1<<16)
+static uint32_t *sig_words(struct sig_frame *f,size_t words) {
+    if(!words) words=1;
+    if(words>(SIZE_MAX-15)/4) lean_internal_panic_out_of_memory();
+    size_t bytes=(words*4+15)&~(size_t)15;
+    if(bytes>SIG_CHUNK/4) {
+        void *p=malloc(bytes);
+        if(!p || !sig_own(f,p)) lean_internal_panic_out_of_memory();
+        return p;
+    }
+    if(!f->at || (size_t)(f->end-f->at)<bytes) {
+        uint8_t *c=malloc(SIG_CHUNK);
+        if(!c || !sig_own(f,c)) lean_internal_panic_out_of_memory();
+        f->at=c;f->end=c+SIG_CHUNK;
+    }
+    uint32_t *p=(uint32_t *)(void *)f->at;f->at+=bytes;
+    return p;
+}
+/* Copies row r to u32 words from the frame's chunks (`sig_words`). */
 static int sig_load(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg values,uint64_t r,
         uint32_t **col,uint32_t **val,size_t *n) {
     lean_object *cs=lean_array_get_core(rows,r),*vs=lean_array_get_core(values,r);
     *n=lean_sarray_size(cs)/4;
-    *col=malloc(*n?*n*4:4);*val=malloc(*n?*n*4:4);
-    if(!*col || !*val) lean_internal_panic_out_of_memory();
-    if(!sig_canonical(f,lean_sarray_cptr(cs),lean_sarray_size(cs),
-           lean_sarray_cptr(vs),lean_sarray_size(vs),*col,*val)) {free(*col);free(*val);return 0;}
-    return 1;
+    *col=sig_words(f,*n);*val=sig_words(f,*n);
+    return sig_canonical(f,lean_sarray_cptr(cs),lean_sarray_size(cs),
+           lean_sarray_cptr(vs),lean_sarray_size(vs),*col,*val);
 }
 
 /* A validated view of a borrowed pivot. Little-endian u32 buffers are read in
@@ -1442,7 +1465,6 @@ static int sig_view(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg value
 #endif
     uint32_t *c,*v;
     if(!sig_load(f,rows,values,r,&c,&v,n)) return 0;
-    if(!sig_own(f,c) || !sig_own(f,v)) lean_internal_panic_out_of_memory();
     *col=c;*val=v;
     return 1;
 }
@@ -1452,7 +1474,7 @@ static uint64_t sig_first(b_lean_obj_arg vs,unsigned w) {
     return sig_read(lean_sarray_cptr(vs),w);
 }
 /* A validated row of the step: read in place when sig_view would alias it,
-   otherwise a copy in `oc`/`ov`, which the row owns until released. */
+   otherwise a copy in `oc`/`ov` from the frame's chunks. */
 struct sig_row {const sig_u32 *col,*val;size_t n;uint32_t *oc,*ov;};
 static int sig_take(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg values,uint64_t r,
         struct sig_row *x) {
@@ -1472,20 +1494,18 @@ static int sig_take(struct sig_frame *f,b_lean_obj_arg rows,b_lean_obj_arg value
     x->col=x->oc;x->val=x->ov;
     return 1;
 }
-static void sig_drop(struct sig_row *x) {free(x->oc);free(x->ov);x->oc=x->ov=NULL;}
-/* Keeps a row as a pivot scaled by `inv`: owned copies move to the frame and
-   values are scaled in an owned buffer; aliased columns stay borrowed. */
+/* A dropped copy stays in its chunk until the frame is released. */
+static void sig_drop(struct sig_row *x) {x->oc=x->ov=NULL;}
+/* Keeps a row as a pivot scaled by `inv`: values are scaled in the copy, or in
+   the frame's chunks when the row is read in place; aliased columns stay
+   borrowed. */
 static int sig_keep(struct sig_frame *f,struct sig_row *x,uint64_t inv) {
     if(inv!=1) {
-        uint32_t *v=x->ov?x->ov:malloc(x->n*4);
-        if(!v) return 0;
+        uint32_t *v=x->ov?x->ov:sig_words(f,x->n);
         for(size_t i=0;i<x->n;++i) v[i]=(uint32_t)(x->val[i]*inv%f->p);
         x->ov=v;x->val=v;
     }
-    if(x->oc && !sig_own(f,x->oc)) {x->oc=NULL;free(x->ov);x->ov=NULL;return 0;}
-    x->oc=NULL;
-    if(x->ov && !sig_own(f,x->ov)) {x->ov=NULL;return 0;}
-    x->ov=NULL;
+    x->oc=x->ov=NULL;
     return sig_push(f,x->col,x->val,(uint32_t)x->n);
 }
 
