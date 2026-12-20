@@ -212,7 +212,9 @@ private def acceptanceCore (prepared : Inputs) (target registry : Expr) :
   let matrix := (← whnf args.back!).consumeMData
   unless matrix.isAppOfArity ``RealFormula.Prenex.matrix 2 do
     throwError "source acceptance requires a shared quantifier-free matrix"
-  let formula := matrix.getAppArgs.back!
+  -- The matrix at the arity of its `.matrix` node, which is definitionally its own type.
+  let formula ← mkExpectedTypeHint matrix.getAppArgs.back!
+    (mkApp (mkConst ``RealFormula.QF) matrix.getAppArgs[0]!)
   let (values, coefficientEq) ← sourceFunction prepared.coefficients.toArray
     source.coefficients source.valuation
   let realZero : Q(ℝ) := q(0)
