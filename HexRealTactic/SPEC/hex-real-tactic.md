@@ -742,7 +742,7 @@ named or removed:
 | Limit | Value | Library |
 | --- | --- | --- |
 | precision ladder of a registered constant's enclosure | 2⁻⁶⁴ | hex-real-coefficients |
-| root bracket and gap search of a constant-coefficient polynomial | 2³¹, 64 tries | hex-real-coefficients |
+| gap search between adjacent roots of a constant-coefficient polynomial | 64 tries | hex-real-coefficients |
 | unfolding fuel of the polynomial-syntax parser | 16 | hex-rcf |
 | a Gauss pivot above `maxTerms`, skipped and reported as `degreeExceeded` | 1000000 | hex-virtual-subst |
 | dense coefficient slots of `coeffsIn`, unguarded | none | hex-coverings |
