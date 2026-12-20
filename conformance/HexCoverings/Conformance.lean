@@ -1066,11 +1066,12 @@ private def refinements (s : Array RAN) : Option Nat := do
 #guard match refinements #[sqrt2, half], ticksOf (exportRun #[sqrt2, half] 0) with
   | some k, some n => 0 < k && n == k + 2 && stopsEach (exportRun #[sqrt2, half]) n
   | _, _ => false
--- `(√2, √3)`: `√3 ∉ ℚ(√2)`, so the presentation ticks before the recovery in `ℚ(√2)` and
--- before the primitive-element search, then once per refinement and per coordinate.
+-- `(√2, √3)`: `√3 ∉ ℚ(√2)`, so the presentation ticks through the recovery in `ℚ(√2)` and the
+-- primitive-element search, then the export ticks once per refinement and per coordinate.
 #guard match ticksOf (presentationM (throwTick 0) #[sqrt2.toAlgebraic, sqrt3.toAlgebraic]),
     refinements #[sqrt2, sqrt3], ticksOf (exportRun #[sqrt2, sqrt3] 0) with
-  | some 2, some k, some n => 0 < k && n == 2 + k + 2 && stopsEach (exportRun #[sqrt2, sqrt3]) n
+  | some p, some k, some n =>
+    2 < p && 0 < k && n == p + k + 2 && stopsEach (exportRun #[sqrt2, sqrt3]) n
   | _, _, _ => false
 
 /-! Laplace work estimate: minors reached through nonzero entries and monomial products. -/

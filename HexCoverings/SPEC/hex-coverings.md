@@ -654,9 +654,9 @@ The search and the export run in a caller's monad and call the caller's
 before each step, coefficient product and exact division other than sign changes; see the checkpoints of the projection below), exported point, root-count fact, child, atom and required
 family (and, in a required family's resultant certificates, before each step, coefficient product
 and exact division of Brown's sequence other than sign changes, `Chain.produceM`), before the model export, through the export of an irrational sample of the model
-and of each exported point (`exportSampleM`: before the presentation's
-coordinate recovery and before its primitive-element search, which are single
-compiled calls and do not run when the coordinates are read off, and before
+and of each exported point (`exportSampleM`: through the presentation's
+coordinate recovery (`QAdjoin.ofAlgebraicsM`) and its primitive-element search
+(`QAdjoin.commonM`), neither of which runs when the coordinates are read off, and before
 each isolation refinement and each coordinate; a rational sample's export does
 not tick; with `tick = pure ()` in `Id` it is `exportSample`,
 `exportSampleM_id`), before each atom's sign witness in it (`modelCertM`), and before the model check's sample check and each of its atom
