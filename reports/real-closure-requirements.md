@@ -331,7 +331,7 @@ documentation requirement; this audit does not replace the owning contract.
 
 Merged [#10932](https://github.com/kim-em/hex-dev/pull/10932) introduced
 [`NumberField.cells`, `cellsWith`, `cells_success` and `cells_zero`](../adapters/HexRealCoefficients/NumberFieldCells.lean)
-through the development `import HexRealCoefficientsSamples` umbrella.
+in the development umbrella; they now build with `import HexRealCoefficientsSamples`.
 Merged [#10942](https://github.com/kim-em/hex-dev/pull/10942) adds
 `cellsWith_complete`/`cells_complete`, the packet's serialized root graph, and
 public imports of [`CompleteReplay`](../adapters/HexRealCoefficients/CompleteReplay.lean),

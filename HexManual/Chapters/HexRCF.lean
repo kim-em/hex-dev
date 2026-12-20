@@ -29,7 +29,6 @@ import HexSignDetTheory.ComparisonProducer
 import HexSignDetTheory.Convert
 import HexRealAlgebraicTheory.FieldSign
 import HexRealClosureTheory.LocalSample
-import HexRealClosureTheory.NativeRealization
 
 import HexSignDetTheory.QueryHandle
 
