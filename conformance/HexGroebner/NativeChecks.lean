@@ -84,7 +84,8 @@ def run : IO Unit := do
       !MatrixStateConformance.resourceSteps || !MatrixStateConformance.pauseChecks then
     throw (IO.userError "native continuation mismatch")
   if !ColumnMapConformance.checks seed || !ColumnMapConformance.remapChecks seed ||
-      !ColumnMapConformance.indexChecks seed || !ColumnMapConformance.collisionChecks then
+      !ColumnMapConformance.indexChecks seed || !ColumnMapConformance.collisionChecks ||
+      !ColumnMapConformance.takeChecks seed true then
     throw (IO.userError "packed column map mismatch")
   if !EliminationConformance.sizeChecks seed ||
       !EliminationConformance.thresholdChecks ||

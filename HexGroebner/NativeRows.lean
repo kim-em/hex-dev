@@ -92,6 +92,25 @@ Lean object. -/
 def remap (positions : @& ByteArray) (reducers : @& Array SymbolicReducer) : Option RowBatch :=
   remapPortable positions reducers
 
+/-- `remap` when its charges fit, `work + terms ≤ workLimit`,
+`used + bytes ≤ byteLimit` and `bytes < USize.size`; otherwise the reducers. -/
+@[expose, export lean_hex_groebner_take_portable]
+def takePortable (positions : ByteArray) (reducers : Array SymbolicReducer)
+    (work workLimit used byteLimit : Nat) : Except (Array SymbolicReducer) RowBatch :=
+  match remap positions reducers with
+  | some b =>
+    if work + b.terms ≤ workLimit ∧ used + b.bytes ≤ byteLimit ∧ b.bytes < USize.size then .ok b
+    else .error reducers
+  | none => .error reducers
+
+/-- Native `takePortable` in `ffi/row_update.c`. The reducers are owned: a
+support reachable only through them is overwritten with its row's columns and
+becomes that row's column array, so the batch needs no second copy of it. -/
+@[expose, extern "lean_hex_groebner_take_rows"]
+def take (positions : @& ByteArray) (reducers : Array SymbolicReducer)
+    (work workLimit used byteLimit : @& Nat) : Except (Array SymbolicReducer) RowBatch :=
+  takePortable positions reducers work workLimit used byteLimit
+
 end RowBatch
 
 end SymbolicMatrix

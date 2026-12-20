@@ -164,6 +164,9 @@ def run() -> None:
 #define lean_hex_groebner_subtract_row hex_test_unused_subtract
 #define lean_hex_groebner_remap_columns hex_test_remap
 #define lean_hex_groebner_batch_rows hex_test_batch_rows
+#define lean_hex_groebner_take_rows hex_test_take_rows
+static uint64_t take_inplace_rows=0,take_total_rows=0;
+#define HEX_GROEBNER_TAKE_INPLACE(inplace,rows) (take_inplace_rows+=(inplace),take_total_rows+=(rows))
 #define lean_hex_groebner_remap_index hex_test_remap_index
 #define lean_hex_groebner_clear_support hex_test_clear_support
 #define lean_hex_groebner_queue_support hex_test_queue_support
@@ -197,6 +200,7 @@ def run() -> None:
 #undef lean_hex_groebner_subtract_row
 #undef lean_hex_groebner_remap_columns
 #undef lean_hex_groebner_batch_rows
+#undef lean_hex_groebner_take_rows
 #undef lean_hex_groebner_remap_index
 #undef lean_hex_groebner_clear_support
 #undef lean_hex_groebner_queue_support
@@ -344,6 +348,20 @@ LEAN_EXPORT lean_obj_res __wrap_lean_hex_groebner_batch_rows(b_lean_obj_arg posi
 }
 LEAN_EXPORT lean_obj_res hex_test_batch_rows_count(lean_obj_arg world) {
  (void)world;return lean_io_result_mk_ok(lean_box_uint64(batch_rows_calls));
+}
+static uint64_t take_rows_calls=0;
+__typeof__(hex_test_take_rows) __wrap_lean_hex_groebner_take_rows;
+LEAN_EXPORT lean_obj_res __wrap_lean_hex_groebner_take_rows(b_lean_obj_arg positions,
+ lean_obj_arg reducers,b_lean_obj_arg work,b_lean_obj_arg work_limit,b_lean_obj_arg used,
+ b_lean_obj_arg byte_limit) {
+ ++take_rows_calls;return hex_test_take_rows(positions,reducers,work,work_limit,used,byte_limit);
+}
+/* Owned batch calls, and the rows of successful ones overwritten in place and in all. */
+LEAN_EXPORT lean_obj_res hex_test_take_counts(lean_obj_arg world) {
+ (void)world;lean_object *inner=lean_alloc_ctor(0,2,0),*out=lean_alloc_ctor(0,2,0);
+ lean_ctor_set(inner,0,lean_box_uint64(take_inplace_rows));lean_ctor_set(inner,1,lean_box_uint64(take_total_rows));
+ lean_ctor_set(out,0,lean_box_uint64(take_rows_calls));lean_ctor_set(out,1,inner);
+ return lean_io_result_mk_ok(out);
 }
 LEAN_EXPORT lean_obj_res hex_test_remap_aliases(lean_obj_arg world) {
  (void)world;int ok=1;
@@ -1431,7 +1449,7 @@ def probeO (pkg : Package) (name : String) (flags : Array String) : FetchM (Job 
                  "-DHEX_GROEBNER_GROUP_MIN_TARGETS=2"]
         if sanitize:
             flags += ["-fsanitize=address,undefined", "-fno-sanitize-recover=undefined", "-fno-omit-frame-pointer"]
-        link_args = ["-Wl,--wrap=lean_array_push", "-Wl,--wrap=lean_hex_groebner_queue_support", "-Wl,--wrap=lean_hex_groebner_clear_support", "-Wl,--wrap=lean_hex_groebner_subtract_row", "-Wl,--wrap=lean_hex_monomial_products_attempt", "-Wl,--wrap=lean_hex_matrix_validate", "-Wl,--wrap=lean_hex_matrix_zeros", "-Wl,--wrap=lean_hex_matrix_advance", "-Wl,--wrap=lean_hex_groebner_remap_index", "-Wl,--wrap=lean_hex_groebner_append_zeros", "-Wl,--wrap=lean_hex_groebner_direct_columns", "-Wl,--wrap=lean_hex_groebner_remap_columns", "-Wl,--wrap=lean_hex_groebner_batch_rows", "-Wl,--wrap=lean_hex_scan_transition", "-Wl,--wrap=lean_hex_gather",
+        link_args = ["-Wl,--wrap=lean_array_push", "-Wl,--wrap=lean_hex_groebner_queue_support", "-Wl,--wrap=lean_hex_groebner_clear_support", "-Wl,--wrap=lean_hex_groebner_subtract_row", "-Wl,--wrap=lean_hex_monomial_products_attempt", "-Wl,--wrap=lean_hex_matrix_validate", "-Wl,--wrap=lean_hex_matrix_zeros", "-Wl,--wrap=lean_hex_matrix_advance", "-Wl,--wrap=lean_hex_groebner_remap_index", "-Wl,--wrap=lean_hex_groebner_append_zeros", "-Wl,--wrap=lean_hex_groebner_direct_columns", "-Wl,--wrap=lean_hex_groebner_remap_columns", "-Wl,--wrap=lean_hex_groebner_batch_rows", "-Wl,--wrap=lean_hex_groebner_take_rows", "-Wl,--wrap=lean_hex_scan_transition", "-Wl,--wrap=lean_hex_gather",
                      "-Wl,--wrap=lean_hex_prepare_dense", "-Wl,--wrap=lean_hex_dense_transition",
                      "-Wl,--wrap=lean_hex_groebner_equal_bytes",
                      "-Wl,--wrap=lean_hex_groebner_equal_products",
@@ -1482,6 +1500,7 @@ import HexGroebner.SparseBinaryConformance
 @[extern "hex_test_primitive_admissions"] opaque primitiveAdmissions : IO ((UInt64 × UInt64) × (UInt64 × UInt64))
 @[extern "hex_test_remap_count"] opaque remapCount : IO UInt64
 @[extern "hex_test_batch_rows_count"] opaque remapRowsCount : IO UInt64
+@[extern "hex_test_take_counts"] opaque takeCounts : IO (UInt64 × UInt64 × UInt64)
 @[extern "hex_test_continuation_count"] opaque continuationCount : IO UInt64
 @[extern "hex_test_continuation_successes"] opaque continuationSuccesses : IO UInt64
 @[extern "hex_test_continuation_arithmetic"] opaque continuationArithmetic : IO (UInt64 × UInt64 × UInt64)
@@ -2143,7 +2162,11 @@ def main : IO Unit := do
   let remapAfter ← remapCount
   if remapAfter ≤ remapBefore then throw (IO.userError "F4/cache checks did not exercise native column remapping")
   IO.println s!"native column remaps: total={remapAfter}, F4/cache={remapAfter-remapBefore}"
-  if (← remapRowsCount) == 0 then throw (IO.userError "F4 did not exercise native batch row remapping")
+  let (takes, inplace, taken) ← takeCounts
+  -- Products held only by the matrix are overwritten; products the reducer cache shares are copied.
+  if takes == 0 || inplace == 0 || inplace ≥ taken then
+    throw (IO.userError s!"F4 did not exercise owned batch rows both in place and copied: calls={takes}, in place={inplace}, rows={taken}")
+  IO.println s!"owned batch rows: calls={takes}, in place={inplace}, rows={taken}"
   let (scan,gather) ← counts
   let compared ← byteCount
   if scan == 0 || gather == 0 || compared == 0 then throw (IO.userError "test override was not called")

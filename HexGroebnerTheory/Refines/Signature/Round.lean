@@ -535,7 +535,7 @@ theorem round_exit {F : List (Poly context)} {limits : Limits} {cp cp' : Signatu
   obtain ⟨rfl, rfl⟩ := get_ok.1 h₀
   obtain ⟨⟨fresh, state₂⟩, s₆, hcl, h⟩ := bind_ok.1 h
   have hcl' : (Signature.F4.classify context limits state₁ R.rows pivots).run.run s₅ =
-      (.ok (fresh, state₂), s₆) := hcl
+      (.ok (fresh, state₂), s₆) := (classify_labels ..).symm ▸ hcl
   obtain ⟨hf₆t, hf₆s, hv₂, hst₂, hfr, hfr'⟩ := classify_spec hT₅ hv₅ hO.sorted
     (fun k hk hd hno => ⟨S k, e₅ ▸ (hrow k hk).sig,
       hO.syzygy (s := S) (by rw [matrix_size]; exact hk) (fun j hj => hlab j (by omega))
