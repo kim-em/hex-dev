@@ -702,7 +702,7 @@ method, or on cancellation, which ends `rcf`. On pathological inputs a single ca
 polls, such as one root isolation or `cad`'s free-cell collection, can run far
 past the limit: on a 262145-bit literal `nra` takes 886 s and `cad` 278 s to
 reach it ([#12046](https://github.com/kim-em/hex-dev/issues/12046)). Such
-inputs are documented as known limits rather than guarded.
+inputs are documented as [known limits](#known-limits) rather than guarded.
 
 The limits that remain name themselves, with their values, in the error of an
 attempt that stops at one (§ Limits). The uninterruptible-evaluation guards
@@ -744,10 +744,11 @@ Besides `maxHeartbeats`, Lean's `maxRecDepth` and
 a method is designed to stop at. The error of an attempt that stops at one says
 which limit it was, with its value, unless the table says otherwise. On
 pathological inputs an attempt can also end in a way no limit names, such as
-a stack overflow or a failure inside Lean; those inputs are known limits. An
+a stack overflow or a failure inside Lean; those inputs are
+[known limits](#known-limits). An
 *uninterruptible-evaluation guard* bounds a single compiled call that
 neither heartbeats nor cancellation can stop; not every such call has one, and
-the unguarded ones are known limits too. Where its message says so,
+the unguarded ones are [known limits](#known-limits) too. Where its message says so,
 the report of `rcf` writes *(fixed limit)* instead (§ Dispatch). The option
 column gives what raises a limit. An option set with `set_option` applies
 under `rcf` too, but `rcf` passes no configuration to a method, so a limit
@@ -1034,6 +1035,13 @@ and the issue that records the measurements.
   time.
   `runProducts` at 128 shows the same signature and is 5 to 15 % slower.
   Every other parameter is within 10 % (#12144).
+- **Exactifying a sample coordinate.** On
+  `x ^ 16 - 3 * x + 1 = 0 ∧ 0 < x ∧ y * y = x ∧ 0 < y`, sample evaluation in
+  the covering search (`Sample.evalM`, through `AlgebraicNumber.addM` and
+  `exactEliminantM`, to `AlgebraicRoot.exactM?`) runs about 26 to 31 s with no
+  tick on the shared host. The span starts inside one factor's
+  `AlgebraicRoot.exactFactorWithM?` attempt and ends at the next factor's, and
+  stack samples taken during it are inside GMP (#12177).
 
 Some realistic goals are beyond the covering search of `nra`; on these
 `nra` stops cleanly at its heartbeat limit. No issue records these two, so
