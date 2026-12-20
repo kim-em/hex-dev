@@ -1078,8 +1078,11 @@ static uint64_t sig_divmask(uint64_t arity,const uint8_t *e,unsigned w) {
     }
     uint64_t width=64/arity;
     for(uint64_t i=0;i<arity;++i) {
+        /* The low k bits without a branch: zero exponents are frequent and
+           unpredictable. k <= width <= 64, and k = 0 clears the run. */
         uint64_t x=sig_word(e,w,i),k=x<width?x:width;
-        if(k) mask|=(k>=64?~(uint64_t)0:(((uint64_t)1<<k)-1))<<(i*width);
+        uint64_t run=(~(uint64_t)0>>((64-k)&63))&((uint64_t)0-(k!=0));
+        mask|=run<<(i*width);
     }
     return mask;
 }
@@ -1175,6 +1178,11 @@ static int sig_set_find_w(const struct sig_set *s,uint64_t arity,const uint8_t *
 static int sig_set_find(const struct sig_set *s,uint64_t arity,const uint8_t *q,uint64_t *work) {
     return sig_set_find_w(s,arity,q,8,work);
 }
+/* sig_set_find with the query's divisor mask qm already computed. */
+static int sig_set_find_m(const struct sig_set *s,uint64_t arity,const uint8_t *q,uint64_t qm,
+        uint64_t *work) {
+    return sig_scan(s->m,s->e,0,s->n,arity,q,8,qm,work,sig_has_avx512())!=0;
+}
 /* Returns 1 if inserted, 0 if a member divides q, -1 if q is to be inserted
    but has an exponent above 2^32-1. */
 static int sig_set_insert(struct sig_set *s,uint64_t arity,const uint8_t *q,uint64_t *work) {
@@ -1234,6 +1242,72 @@ static uint64_t sig_divisible_scan(uint64_t arity,uint64_t old,const uint64_t *m
         if(sig_divides(arity,ld+4*arity*k,q,4)) return 2*hits+1;
     }
     return 2*hits;
+}
+
+/* The query of a signature pair (signature_install): word v of q is
+   s[v] + max(a[v],b[v]) - a[v] as a u64, for the leads a and b and the
+   signature s, all u32 vectors. Also whether a and b are coprime, whether a
+   word exceeds 2^32-1, and the query's divisor mask sig_divmask(arity,q,8).
+   width is 64/arity, computed once by the caller (a division per pair costs
+   more than the rest of the vector query). */
+struct sig_query {uint64_t mask;int coprime,wide;};
+static struct sig_query sig_query_scalar(uint64_t arity,const uint8_t *a,const uint8_t *b,
+        const uint8_t *s,uint8_t *q) {
+    struct sig_query r={0,1,0};
+    for(uint64_t v=0;v<arity;++v) {
+        uint64_t x=sig_ld32(a+4*v),y=sig_ld32(b+4*v);
+        if(x && y) r.coprime=0;
+        uint64_t e=sig_ld32(s+4*v)+(x>y?x:y)-x;
+        if(e>UINT32_MAX) r.wide=1;
+        sig_write(q+8*v,8,e);
+    }
+    r.mask=sig_divmask(arity,q,8);
+    return r;
+}
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__)) && \
+    defined(__BYTE_ORDER__) && __BYTE_ORDER__==__ORDER_LITTLE_ENDIAN__
+/* sig_query_scalar for arity <= 16, one u32 lane per word, the u64 words in
+   two halves of eight. A variable shift by 64 or more gives zero, so the
+   divisor run of an exponent k = min(e,64/arity) is all ones >> (64-k). */
+__attribute__((target("avx512f"),noinline))
+static struct sig_query sig_query_avx512(uint64_t arity,uint64_t run,const uint8_t *a,const uint8_t *b,
+        const uint8_t *s,uint8_t *q) {
+    __mmask16 k=(__mmask16)(arity>=16?0xFFFF:(1u<<arity)-1);
+    __m512i x=_mm512_maskz_loadu_epi32(k,a),y=_mm512_maskz_loadu_epi32(k,b),z=_mm512_maskz_loadu_epi32(k,s);
+    struct sig_query r;
+    r.coprime=!(_mm512_test_epi32_mask(x,x)&_mm512_test_epi32_mask(y,y));
+    __m512i d=_mm512_sub_epi32(_mm512_max_epu32(x,y),x);
+    const __m512i width=_mm512_set1_epi64((long long)run),ones=_mm512_set1_epi64(-1),
+        sixty4=_mm512_set1_epi64(64),u32=_mm512_set1_epi64((long long)UINT32_MAX);
+    __m512i acc=_mm512_setzero_si512(),lane=_mm512_set_epi64(7,6,5,4,3,2,1,0);
+    __mmask8 wide=0;
+    for(unsigned h=0;h<2;++h) {
+        __mmask8 m=(__mmask8)(k>>(8*h));
+        __m256i zh=h?_mm512_extracti64x4_epi64(z,1):_mm512_castsi512_si256(z);
+        __m256i dh=h?_mm512_extracti64x4_epi64(d,1):_mm512_castsi512_si256(d);
+        __m512i e=_mm512_add_epi64(_mm512_cvtepu32_epi64(zh),_mm512_cvtepu32_epi64(dh));
+        _mm512_mask_storeu_epi64((void *)(q+64*h),m,e);
+        wide|=_mm512_mask_cmpgt_epu64_mask(m,e,u32);
+        __m512i kk=_mm512_min_epu64(e,width);
+        __m512i run=_mm512_maskz_srlv_epi64(m,ones,_mm512_sub_epi64(sixty4,kk));
+        __m512i at=_mm512_mul_epu32(_mm512_add_epi64(lane,_mm512_set1_epi64(8*h)),width);
+        acc=_mm512_or_si512(acc,_mm512_sllv_epi64(run,at));
+    }
+    r.wide=wide!=0;
+    r.mask=(uint64_t)_mm512_reduce_or_epi64(acc);
+    return r;
+}
+#endif
+static inline struct sig_query sig_query(uint64_t arity,uint64_t width,const uint8_t *a,const uint8_t *b,
+        const uint8_t *s,uint8_t *q,int avx) {
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__)) && \
+    defined(__BYTE_ORDER__) && __BYTE_ORDER__==__ORDER_LITTLE_ENDIAN__
+    if(avx && arity<=16) return sig_query_avx512(arity,width,a,b,s,q);
+#else
+    (void)avx;
+#endif
+    (void)width;
+    return sig_query_scalar(arity,a,b,s,q);
 }
 
 #ifndef HEX_GROEBNER_NO_LEAN
@@ -1883,29 +1957,23 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_install(b_lean_obj_arg arit
     if(!ss || !q) lean_internal_panic_out_of_memory();
     for(size_t k=0;k<ns;++k) ss[k]=sig_set_view(lean_array_get_core(sets,k));
     uint64_t singular=0,coprime=0,syzygy=0,inserted=0,work=0;
-    uint64_t rn=rk[n];
-    int bad=0;
+    uint64_t rn=rk[n],width=64/arity;
+    int bad=0,avx=sig_has_avx512();
     for(uint64_t i=0;i<n && !bad;++i) {
         work+=arity+1;
         uint64_t ri=rk[i];
         if(ri==rn) {++singular;continue;}
         uint64_t x=ri>rn?i:n,y=ri>rn?n:i;
         uint32_t id=sig_ld32(ix+4*x);
-        int cp=1,wide=0;
-        const uint8_t *lx=la+4*arity*x,*ly=la+4*arity*y,*sx=sa+4*arity*x;
-        for(uint64_t v=0;v<arity;++v) {
-            uint64_t a=sig_ld32(lx+4*v),b=sig_ld32(ly+4*v);
-            if(a && b) cp=0;
-            uint64_t e=sig_ld32(sx+4*v)+(a>b?a:b)-a;
-            if(e>UINT32_MAX) wide=1;
-            sig_write(q+8*v,8,e);
-        }
+        struct sig_query sq=sig_query(arity,width,la+4*arity*x,la+4*arity*y,sa+4*arity*x,q,avx);
+        int cp=sq.coprime,wide=sq.wide;
+        uint64_t qm=sq.mask;
         if(cp) {
             int added=sig_set_insert(&ss[id],arity,q,&work);
             if(added<0) {bad=1;break;}
             ++coprime;inserted+=(uint64_t)added;continue;
         }
-        if(sig_set_find(&ss[id],arity,q,&work)) {++syzygy;continue;}
+        if(sig_set_find_m(&ss[id],arity,q,qm,&work)) {++syzygy;continue;}
         if(wide) {bad=1;break;}
         if(np==cap) {
             cap=cap?2*cap:64;
