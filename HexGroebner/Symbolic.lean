@@ -334,33 +334,54 @@ def translate (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
     throw (.exhausted .matrixEntries)
   return ⟨reducers,targets,sugars,entries,inputBytes⟩
 
-/-- `translate` with its reducer rows from `rowsOf`. -/
+/-- The target loop of `translate`, continuing the entry, input-payload and
+sugar totals of the reducer rows: one `row` per target, in order. -/
+private def targetLoop (context : Context) (limits : Limits) (positions : ColumnMap)
+    (targets : Array BasisElement) (entries inputBytes : Nat) (sugars : Array Nat) :
+    Computation (Array SparseRow × Nat × Nat × Array Nat) := do
+  let mut rows := #[]
+  let mut entries := entries
+  let mut inputBytes := inputBytes
+  let mut sugars := sugars
+  for p in targets do
+    sugars := sugars.push p.sugar
+    let r ← row context limits positions p.polynomial
+    entries := entries + r.size
+    inputBytes := inputBytes + r.columns.size + r.coefficients.size
+    rows := rows.push r
+  return (rows, entries, inputBytes, sugars)
+
+/-- `targetLoop` through `reducerRows`. The targets are moved into reducer
+records one at a time, so a target support only the targets hold stays
+uniquely held and can become its row's columns. -/
+private def targetRows (context : Context) (limits : Limits) (positions : ColumnMap)
+    (targets : Array BasisElement) (entries inputBytes : Nat) (sugars : Array Nat) :
+    Computation (Array SparseRow × Nat × Nat × Array Nat) := do
+  let (rows, e, b, s) ← reducerRows context limits positions
+    (targets.map fun t => ⟨0, 0, t.polynomial, t.sugar⟩)
+  return (rows, entries + e, inputBytes + b, sugars ++ s)
+
+/-- `translate` with its reducer rows from `rowsOf` and its target rows from
+`targetsOf`; the reducers and targets are passed apart from the matrix. -/
 private def translateWith (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
     (independent : Bool)
     (rowsOf : ColumnMap → Array SymbolicReducer → Computation (Array SparseRow × Nat × Nat × Array Nat))
-    (reducers : Array SymbolicReducer) : Computation Input := do
+    (targetsOf : ColumnMap → Array BasisElement → Nat → Nat → Array Nat →
+      Computation (Array SparseRow × Nat × Nat × Array Nat))
+    (reducers : Array SymbolicReducer) (targets : Array BasisElement) : Computation Input := do
   if matrix.columns.size > 4294967295 then throw (.representation .index)
   let positions ← ColumnMap.build limits matrix.columns
-  let (reducers, entries₀, inputBytes₀, sugars₀) ← rowsOf positions reducers
-  let mut targets := #[]
-  let mut entries := entries₀
-  let mut inputBytes := inputBytes₀
-  let mut sugars := sugars₀
-  let orderedTargets ← if independent || matrix.targets.size ≤ 1 then pure matrix.targets else do
-    spend limits (2 * matrix.targets.size * (matrix.targets.size + 1).log2 * positions.lookupCost)
-    pure ((matrix.targets.toList.mergeSort
+  let (reducers, entries, inputBytes, sugars) ← rowsOf positions reducers
+  let orderedTargets ← if independent || targets.size ≤ 1 then pure targets else do
+    spend limits (2 * targets.size * (targets.size + 1).log2 * positions.lookupCost)
+    pure ((targets.toList.mergeSort
       (fun a b =>
         let x := a.polynomial
         let y := b.polynomial
         let left := if x.size == 0 then matrix.columns.size else positions.getD (x.monomial 0) matrix.columns.size
         let right := if y.size == 0 then matrix.columns.size else positions.getD (y.monomial 0) matrix.columns.size
         left > right || (left == right && x.size ≤ y.size))).toArray)
-  for p in orderedTargets do
-    sugars := sugars.push p.sugar
-    let r ← row context limits positions p.polynomial
-    entries := entries + r.size
-    inputBytes := inputBytes + r.columns.size + r.coefficients.size
-    targets := targets.push r
+  let (targets, entries, inputBytes, sugars) ← targetsOf positions orderedTargets entries inputBytes sugars
   let s ← get
   let rows := reducers.size + targets.size
   if rows > 4294967295 then throw (.representation .index)
@@ -371,14 +392,15 @@ private def translateWith (context : Context) (limits : Limits) (matrix : Symbol
     throw (.exhausted .matrixEntries)
   return ⟨reducers,targets,sugars,entries,inputBytes⟩
 
-/-- `translate` with the batched reducer rows of `reducerRows`. The reducers
-are moved out of the matrix first, so a product support the matrix alone holds
-can become its row's columns. -/
+/-- `translate` with the batched reducer and target rows of `reducerRows`. The
+reducers and targets are moved out of the matrix first, so a support the matrix
+alone holds can become its row's columns. -/
 def translateImpl (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
     (independent : Bool := false) : Computation Input :=
   let reducers := matrix.reducers
-  translateWith context limits { matrix with reducers := #[] } independent
-    (reducerRows context limits) reducers
+  let targets := matrix.targets
+  translateWith context limits { matrix with reducers := #[], targets := #[] } independent
+    (reducerRows context limits) (targetRows context limits) reducers targets
 
 private theorem step_mono {ps : ByteArray} {xs : List SymbolicReducer} {b b' : RowBatch}
     (h : xs.foldlM (RowBatch.step ps) b = some b') : b.terms ≤ b'.terms ∧ b.bytes ≤ b'.bytes := by
@@ -504,14 +526,56 @@ private theorem reducerLoop_eq_rows : @reducerLoop = @reducerRows := by
 
 private theorem translate_eq_with (context : Context) (limits : Limits) (matrix : SymbolicMatrix)
     (independent : Bool) : translate context limits matrix independent =
-      translateWith context limits { matrix with reducers := #[] } independent
-        (reducerLoop context limits) matrix.reducers := by
-  unfold translate translateWith reducerLoop
+      translateWith context limits { matrix with reducers := #[], targets := #[] } independent
+        (reducerLoop context limits) (targetLoop context limits) matrix.reducers matrix.targets := by
+  unfold translate translateWith reducerLoop targetLoop
   simp only [bind_assoc, pure_bind]
+
+/-- One step of `targetLoop` and of `reducerLoop`. -/
+private def targetStep (context : Context) (limits : Limits) (positions : ColumnMap)
+    (p : BasisElement) (acc : Array SparseRow × Nat × Nat × Array Nat) :
+    Computation (ForInStep (Array SparseRow × Nat × Nat × Array Nat)) := do
+  let r ← row context limits positions p.polynomial
+  pure (.yield (acc.1.push r, acc.2.1 + r.size, acc.2.2.1 + r.columns.size + r.coefficients.size,
+    acc.2.2.2.push p.sugar))
+
+/-- The target loop from any totals is the loop from empty totals, offset. -/
+private theorem targetStep_offset (context : Context) (limits : Limits) (positions : ColumnMap)
+    (xs : List BasisElement) (acc : Array SparseRow × Nat × Nat × Array Nat) :
+    forIn xs acc (targetStep context limits positions) =
+      (fun q => (acc.1 ++ q.1, acc.2.1 + q.2.1, acc.2.2.1 + q.2.2.1, acc.2.2.2 ++ q.2.2.2)) <$>
+        forIn xs (#[], 0, 0, #[]) (targetStep context limits positions) := by
+  induction xs generalizing acc with
+  | nil => simp
+  | cons x xs ih =>
+    simp only [List.forIn_cons, targetStep, bind_assoc, pure_bind, map_bind]
+    congr 1
+    funext r
+    rw [ih, ih (#[].push r, _, _, _), Functor.map_map]
+    congr 1
+    funext q
+    simp only [Array.push_eq_append, Array.append_assoc, Array.empty_append, Prod.mk.injEq]
+    refine ⟨trivial, ?_, ?_, trivial⟩ <;> omega
+
+private theorem targetLoop_eq_rows : @targetLoop = @targetRows := by
+  funext context limits positions targets entries inputBytes sugars
+  unfold targetRows
+  rw [← reducerLoop_eq_rows]
+  unfold targetLoop reducerLoop
+  have h := targetStep_offset context limits positions targets.toList (#[], entries, inputBytes, sugars)
+  rw [Array.forIn_toList] at h
+  show (forIn targets (#[], entries, inputBytes, sugars) (targetStep context limits positions)) >>=
+      (fun q => pure q) = _
+  rw [bind_pure, h]
+  dsimp only
+  rw [Array.forIn_map, ← Array.forIn_toList]
+  rw [map_eq_pure_bind]
+  simp only [Array.empty_append, bind_assoc, pure_bind]
+  rfl
 
 @[csimp] theorem translate_eq_impl : @translate = @translateImpl := by
   funext context limits matrix independent
-  rw [translate_eq_with, translateImpl, reducerLoop_eq_rows]
+  rw [translate_eq_with, translateImpl, reducerLoop_eq_rows, targetLoop_eq_rows]
 
 private def decode (context : Context) (limits : Limits) (columns : Array Nat)
     (row : SparseRow) (multiplier : UInt64) (sugar : Nat) (monic := true) :
