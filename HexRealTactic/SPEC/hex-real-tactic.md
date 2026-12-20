@@ -459,7 +459,8 @@ not need, it is retried once (`Purify.Result.unrelated`). The target needs
 the variables it mentions and every variable that a needed variable's
 constraint mentions. The candidates for clearing are those hypotheses and
 the constraints and variables that then nothing needs; Lean clears them in
-context order and skips any that a remaining local depends on. The retry
+reverse context order, so a hypothesis goes before the variables it
+mentions, and skips any that a remaining local depends on. The retry
 runs only if this preparation finishes within its own allowance and clears
 at least one local, and it omits exactly the locals cleared, with hints
 filtered the same way. The cleared goal has fewer hypotheses, a stronger
