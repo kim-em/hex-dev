@@ -362,7 +362,7 @@ example : ∀ a : ℝ, a > 0 → ¬∃ x : ℝ, x ^ 2 + a = 0 := by rcf (methods
 #guard_msgs in
 example : ¬∃ x : ℝ, x ^ 2 = 0 := by rcf (method := .nra)
 
--- A goal that quantifies over `ℕ`, `ℤ` or `ℚ` and does not mention `ℝ` fails with one line,
+-- A goal that quantifies over `ℕ` or `ℤ` and does not mention `ℝ` fails with one line,
 -- whichever methods are allowed.
 /-- error: rcf: only quantifiers over ℝ are supported (found ℤ) -/
 #guard_msgs in
@@ -370,7 +370,8 @@ example : ∃ a b : ℤ, a + b = 5 := by rcf
 /-- error: rcf: only quantifiers over ℝ are supported (found ℕ) -/
 #guard_msgs in
 example : ¬∃ a b c : ℕ, a + b + c = 10 ∧ a + b - c = 8 ∧ a + b + 2 * c = 12 := by rcf
-/-- error: rcf: only quantifiers over ℝ are supported (found ℚ) -/
+-- A goal over `ℚ` declines before dispatch with the reason it is not transferred.
+/-- error: rcf: over ℚ only linear sentences are supported (found x ^ 2) -/
 #guard_msgs in
 example : ¬∃ x : ℚ, x ^ 2 = 2 := by rcf (method := .cad)
 
