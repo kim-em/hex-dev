@@ -149,7 +149,12 @@ partial def atom? (e : Expr) : RM (Option String) := do
   unless st.atoms do return none
   if e.hasLooseBVars || e.hasMVar || e.hasAnyFVar st.bound.contains then return none
   unless ← isReal (← inferType e) do return none
-  if let some (_, n, _) := st.atomList.find? (·.1 == e) then return some n
+  -- One variable per term up to instances: occurrences of one term reached by different
+  -- instance paths, such as `‖t‖` through `NormedRing.toNorm` and `SeminormedRing.toNorm`,
+  -- are the same atom.
+  if let some (_, n, _) ← st.atomList.findM? fun a =>
+      return a.1 == e || (← withNewMCtxDepth <| withReducibleAndInstances <| isDefEq a.1 e) then
+    return some n
   let mut k := st.atomList.size + 1
   while st.used.contains s!"t{k}" do k := k + 1
   let n := s!"t{k}"
