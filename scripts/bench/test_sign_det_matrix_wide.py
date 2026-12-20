@@ -8,6 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 import tempfile
+import threading
+import time
 import unittest
 from scripts.bench import sign_det_matrix_wide as bench
 
@@ -135,17 +137,13 @@ class WideMatrix(unittest.TestCase):
 
 @unittest.skipUnless(sys.platform.startswith("linux"), "Linux process-group cleanup")
 class InterruptedProfiles(unittest.TestCase):
-    def assert_stopped(self, pid):
-        try:
-            fd = os.pidfd_open(pid)
-        except ProcessLookupError:
-            return
-        try:
-            waiter = select.poll()
-            waiter.register(fd, select.POLLIN)
-            self.assertTrue(waiter.poll(5000), "descendant survived cleanup")
-        finally:
-            os.close(fd)
+    def assert_stopped(self, fd):
+        """Wait for the process behind `fd`, a pidfd opened while it was known to be
+        running, to exit. Holding the pidfd pins that process: its PID may already
+        name another process or thread, so the PID is never looked up again."""
+        waiter = select.poll()
+        waiter.register(fd, select.POLLIN)
+        self.assertTrue(waiter.poll(5000), "descendant survived cleanup")
 
     def test_termination_stops_child_and_descendant(self):
         child = ("import os, subprocess, sys, time; "
@@ -163,16 +161,13 @@ class InterruptedProfiles(unittest.TestCase):
             self.assertTrue(select.select([process.stdout], [], [], 5)[0], "child did not start")
             children = list(map(int, process.stdout.readline().split()))
             self.assertEqual(len(children), 2)
-            for pid in children:
-                try:
-                    child_fds.append(os.pidfd_open(pid))
-                except ProcessLookupError:
-                    pass
+            # Both are still sleeping, so these pidfds name them.
+            child_fds = [os.pidfd_open(pid) for pid in children]
             process.send_signal(signal.SIGTERM)
             process.communicate(timeout=5)
             self.assertEqual(process.returncode, 128 + signal.SIGTERM)
-            for pid in children:
-                self.assert_stopped(pid)
+            for fd in child_fds:
+                self.assert_stopped(fd)
         finally:
             if process.poll() is None:
                 process.kill()
@@ -186,14 +181,44 @@ class InterruptedProfiles(unittest.TestCase):
                     os.close(fd)
 
     def test_exited_runner_stops_its_descendant(self):
+        # The runner waits on a FIFO after printing its descendant's PID, so the test
+        # opens a pidfd while the descendant is known to be running, then lets it exit.
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        gate = Path(directory.name)/"gate"
+        os.mkfifo(gate)
         child = ("import subprocess, sys; "
                  "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)']); "
-                 "print(p.pid, flush=True); sys.exit(7)")
+                 f"print(p.pid, flush=True); open({str(gate)!r}).read(); sys.exit(7)")
+        result = {}
+        fd = None
         with tempfile.TemporaryFile(mode="w+") as stdout, tempfile.TemporaryFile(mode="w+") as stderr:
-            self.assertEqual(bench.run_owned([sys.executable, "-c", child], stdout, stderr), 7)
-            stdout.seek(0)
-            pid = int(stdout.read().strip())
-            self.assert_stopped(pid)
+            runner = threading.Thread(target=lambda: result.setdefault(
+                "code", bench.run_owned([sys.executable, "-c", child], stdout, stderr)))
+            runner.start()
+            try:
+                deadline = time.monotonic() + 5
+                while not Path(f"/proc/self/fd/{stdout.fileno()}").stat().st_size:
+                    self.assertLess(time.monotonic(), deadline, "child did not start")
+                    time.sleep(0.01)
+                stdout.seek(0)
+                fd = os.pidfd_open(int(stdout.read().strip()))
+            finally:
+                with open(gate, "w"):
+                    pass
+                runner.join(10)
+            try:
+                self.assertFalse(runner.is_alive(), "runner did not return")
+                self.assertEqual(result.get("code"), 7)
+                self.assert_stopped(fd)
+            finally:
+                if fd is not None:
+                    try:
+                        signal.pidfd_send_signal(fd, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    finally:
+                        os.close(fd)
 
     def test_inherited_ignored_signal_is_preserved(self):
         previous = signal.signal(signal.SIGHUP, signal.SIG_IGN)
