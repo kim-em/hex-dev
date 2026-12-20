@@ -116,7 +116,7 @@ def graphiso_blocks(text: str) -> dict[str, str]:
             bare = "lean_lib HexBasic where"
             if basic in (bare, bare + "\n  precompileModules := true"):
                 relevant[key] = bare
-    return relevant
+    return {name: freshness.normalise_block(name, body) for name, body in relevant.items()}
 
 
 def lakefile_texts_differ(before: str, after: str) -> bool:

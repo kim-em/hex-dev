@@ -859,7 +859,20 @@ enforced figure family declares a relevant set of source paths; its data
 is keyed by a content fingerprint of that set and committed with a
 manifest, and CI fails when no committed measurement covers the current
 fingerprint, unless every differing path carries a blob-transition
-exemption or passes a checked rule. The mechanism, its exemption format
+exemption or passes a checked rule. For `lakefile.lean` the checked rule
+compares only the declarations the measured executable is built from: its
+own target, the libraries that own modules it imports, the package options,
+dependencies, native archives, and the build helpers these reach. Each
+declaration is compared without comments, blank lines or trailing
+whitespace, keeping indentation, unless removing them could change a
+string literal or move code to another column, in which case it is
+compared exactly. An edit to any other target leaves the
+measurement fresh, an edit inside one of these declarations (including its
+flags and link arguments) makes it stale, and a lakefile the parser cannot
+split into declarations is compared as a whole file. Where a family accepts
+exemptions, a blob-transition exemption for `lakefile.lean` approves the
+measured declarations of its endpoint, so it keeps covering later edits
+that leave those declarations unchanged. The mechanism, its exemption format
 and the checked rules are documented in the module docstring of
 `scripts/bench/sweep_freshness.py`, with family-specific rules in
 `scripts/bench/check_factor_sweep_freshness.py` and

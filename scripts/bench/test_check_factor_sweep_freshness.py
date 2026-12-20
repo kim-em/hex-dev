@@ -375,6 +375,131 @@ class LakefileAffectsRuntime(unittest.TestCase):
                              'hexArithOTarget := "clang"')
         self.assertTrue(guard.lakefile_texts_differ(BASE, after))
 
+    RELEASE_TESTS = (
+        "\nlean_lib HexReleaseTests where\n"
+        "  globs := #[`HexArith.ExtendedGcdTests,\n"
+        "    `HexPoly.PseudoTests]\n"
+        "    -- an array literal this long is elaborated in chunks\n"
+        "    |>.map Glob.one\n")
+
+    def test_unrelated_target_flag_edit_is_fresh(self):
+        before = BASE + '\ntarget groebnerClosureO pkg : FilePath := pure ("-O3")\n' + \
+            '\nlean_lib HexGroebnerNative where\n  moreLinkObjs := #[groebnerClosureO]\n'
+        after = before.replace('"-O3"', '"-O3", "-DNDEBUG"')
+        with patch.object(guard, 'factor_import_modules', return_value={'HexPoly.Basic'}):
+            self.assertFalse(guard.lakefile_texts_differ(before, after))
+
+    def test_test_module_globs_mapped_through_glob_one_are_unrelated(self):
+        before = BASE + self.RELEASE_TESTS
+        after = before.replace("`HexPoly.PseudoTests]", "`HexPoly.PseudoTests,\n    `HexPolyZGcd.Kernel]")
+        with patch.object(guard, 'factor_import_modules', return_value={'HexPoly.Basic', 'HexArith.Basic'}):
+            self.assertFalse(guard.lakefile_texts_differ(before, after))
+            # Claiming an imported module through the same form is relevant.
+            claiming = before.replace("`HexPoly.PseudoTests]", "`HexPoly.PseudoTests,\n    `HexPoly.Basic]")
+            self.assertTrue(guard.lakefile_texts_differ(before, claiming))
+
+    def test_other_piped_maps_are_conservatively_protected(self):
+        before = BASE + self.RELEASE_TESTS
+        after = before.replace("|>.map Glob.one", "|>.map someHelper")
+        with patch.object(guard, 'factor_import_modules', return_value={'HexPoly.Basic'}):
+            self.assertTrue(guard.lakefile_texts_differ(before, after))
+
+    def test_relevant_block_edit_is_stale(self):
+        after = BASE.replace('root := `HexBench.FactorService',
+                             'root := `HexBench.FactorService\n  supportInterpreter := true')
+        self.assertTrue(guard.lakefile_texts_differ(BASE, after))
+
+    def test_flag_and_link_argument_edits_in_relevant_blocks_are_stale(self):
+        before = BASE.replace('root := `HexBench.FactorService',
+                              'root := `HexBench.FactorService\n  moreLinkArgs := #["-lgmp"]\n'
+                              '  moreLeancArgs := #["-O3"]')
+        for after in (before.replace('"-lgmp"', '"-lgmp", "-lm"'),
+                      before.replace('"-O3"', '"-O2"'),
+                      before.replace('package hex where\n',
+                                     'package hex where\n  moreLeancArgs := #["-DNDEBUG"]\n')):
+            self.assertTrue(guard.lakefile_texts_differ(before, after))
+
+    def test_comments_and_blank_lines_in_relevant_blocks_are_fresh(self):
+        after = BASE.replace('  root := `HexBench.FactorService',
+                             '  -- the service driver\n\n  root := `HexBench.FactorService  ')
+        self.assertFalse(guard.lakefile_texts_differ(BASE, after))
+        # A `--` inside a string literal is code, not a comment.
+        flagged = BASE.replace('hexArithOTarget := "cc"', 'hexArithOTarget := "cc -- x"')
+        self.assertTrue(guard.lakefile_texts_differ(BASE, flagged))
+
+    def test_whitespace_inside_multiline_strings_is_kept(self):
+        before = BASE.replace('hexArithOTarget := "cc"', 'hexArithOTarget := "cc\n  -O3"')
+        for after in (before.replace('"cc\n  -O3"', '"cc  \n  -O3"'),
+                      before.replace('"cc\n  -O3"', '"cc\n\n  -O3"'),
+                      before.replace('"cc\n  -O3"', '"cc\n  -O3 -- x"')):
+            self.assertTrue(guard.lakefile_texts_differ(before, after))
+        # A string gap spans lines too, so the block is compared exactly.
+        gap = BASE.replace('hexArithOTarget := "cc"', 'hexArithOTarget :=\n  "cc\\\n  -O3"')
+        self.assertTrue(guard.lakefile_texts_differ(
+            gap, gap.replace('hexArithOTarget :=\n', 'hexArithOTarget :=  \n')))
+
+    def test_character_quote_keeps_the_block_exact(self):
+        before = BASE.replace('hexArithOTarget := "cc"', "hexArithOTarget :=\n  '\"'")
+        self.assertTrue(guard.lakefile_texts_differ(
+            before, before.replace('hexArithOTarget :=\n', 'hexArithOTarget :=  \n')))
+        # Without the character literal the same edit is only whitespace.
+        plain = BASE.replace('hexArithOTarget := "cc"', 'hexArithOTarget :=\n  "cc"')
+        self.assertFalse(guard.lakefile_texts_differ(
+            plain, plain.replace('hexArithOTarget :=\n', 'hexArithOTarget :=  \n')))
+
+    def test_code_after_a_block_comment_keeps_the_block_exact(self):
+        before = BASE + ('\nextern_lib polyffi pkg := Id.run do\n  let mut flags := #["-O3"]\n'
+                         '  if false then\n       pure ()\n    flags := #["-O0"]\n  pure flags\n')
+        moved = before.replace('    flags := #["-O0"]', '  /-x-/flags := #["-O0"]')
+        self.assertTrue(guard.lakefile_texts_differ(before, moved))
+        # A block comment that ends its line moves nothing.
+        noted = before.replace('  pure flags', '  /- note -/\n  pure flags')
+        self.assertFalse(guard.lakefile_texts_differ(before, noted))
+
+    def test_raw_strings_keep_the_block_exact(self):
+        before = BASE.replace('hexArithOTarget := "cc"', 'hexArithOTarget :=\n  r#"cc"#')
+        self.assertTrue(guard.lakefile_texts_differ(
+            before, before.replace('hexArithOTarget :=\n', 'hexArithOTarget :=  \n')))
+
+    def test_interpolated_strings_and_quoted_names_keep_the_block_exact(self):
+        for value in ('s!"-DNAME={ "--old" }"', '`\u00ab--old\u00bb'):
+            before = BASE.replace('hexArithOTarget := "cc"', 'hexArithOTarget := ' + value)
+            after = before.replace('--old', '--new')
+            with self.subTest(value=value):
+                self.assertTrue(guard.lakefile_texts_differ(before, after))
+
+    def test_indentation_in_library_settings_is_kept(self):
+        lib = guard.freshness.FACTOR_LIBRARIES[0]
+        before = BASE + (f'\nlean_lib {lib} where\n  moreLeancArgs := Id.run do\n'
+                         '    let mut flags := #["-O3"]\n    if System.Platform.isLinux then\n'
+                         '      pure ()\n    flags := flags.push "-g" -- all platforms\n    pure flags\n')
+        after = before.replace('    flags := flags.push "-g" -- all platforms',
+                               '      flags := flags.push "-g" -- Linux only')
+        self.assertTrue(guard.lakefile_texts_differ(before, after))
+
+    def test_comment_like_string_lines_in_libraries_are_kept(self):
+        lib = guard.freshness.FACTOR_LIBRARIES[0]
+        before = BASE + f'\nlean_lib {lib} where\n  moreLeancArgs := #["-O3\n  --old"]\n'
+        self.assertTrue(guard.lakefile_texts_differ(before, before.replace('--old', '--new')))
+
+    def test_a_local_glob_one_compares_the_whole_file(self):
+        before = BASE + '\ndef Glob.one (n : Lean.Name) : Lake.Glob := .one `HexPoly\n'
+        self.assertIn("command uncertain", guard.factorization_blocks(before))
+        self.assertTrue(guard.lakefile_texts_differ(before, before + '\n-- note\n'))
+
+    def test_indentation_in_relevant_blocks_is_kept(self):
+        before = BASE + '\nextern_lib polyffi pkg := do\n  if true then\n    pure 1\n  pure 2\n'
+        after = before.replace('\n  pure 2', '\n    pure 2')
+        self.assertTrue(guard.lakefile_texts_differ(before, after))
+
+    def test_unsplittable_lakefile_falls_back_to_the_whole_file(self):
+        before = BASE + '\nlean_lib Broken where\n  globs := #[`Broken\n'
+        self.assertIn("command uncertain", guard.factorization_blocks(before))
+        for after in (before + '\n-- a comment\n',
+                      before.replace('lean_lib Broken', 'lean_lib Broken2'),
+                      before + '\n'):
+            self.assertTrue(guard.lakefile_texts_differ(before, after))
+
 
 class Observations(unittest.TestCase):
     """Binding a committed report to the source fingerprint it was taken at."""

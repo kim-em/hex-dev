@@ -30,6 +30,8 @@ the file changes again, and they live one-per-file so that concurrent
 pull requests never collide on a shared list. A family may also use a
 checked rule; the factorization Lake rule can follow an exact exemption
 with a transition that preserves its approved measured build declarations.
+Both Lake rules compare declarations through ``normalise_block``, so comments,
+blank lines and trailing whitespace inside them never invalidate a sweep.
 
 The pay-off is that a broad relevant set (the Hex factor service spans
 HexBasic through HexPolyZ, and re-measuring needs a manual shared-host
@@ -178,6 +180,66 @@ def lakefile_blocks(text: str) -> dict[str, str]:
     if depth != 0 or uncertain:
         blocks["command uncertain"] = text
     return blocks
+
+
+def layout_safe(text: str) -> bool:
+    """Whether removing `text`'s comments and blank tails keeps every token.
+
+    False when a string literal spans a line (its trailing blanks and blank
+    lines are data), when a raw string, an interpolated string, a
+    character literal or a guillemet-quoted name could be misread by the
+    comment scanner, or when code follows a block comment on its closing
+    line (removing the comment would move that code to another column).
+    """
+    if (re.search(r"(?<![\w'])r#*\"", text) or "'\"'" in text or "'\\\"'" in text
+            or '!"' in text or "\u00ab" in text):
+        return False
+    i, n = 0, len(text)
+    while i < n:
+        if text[i] == '"':
+            i += 1
+            while i < n and text[i] != '"':
+                if text[i] == "\n" or text.startswith("\\\n", i):
+                    return False
+                i += 2 if text[i] == "\\" else 1
+            i += 1
+        elif text.startswith("/-", i):
+            depth, i = 1, i + 2
+            while i < n and depth:
+                if text.startswith("/-", i):
+                    depth, i = depth + 1, i + 2
+                elif text.startswith("-/", i):
+                    depth, i = depth - 1, i + 2
+                else:
+                    i += 1
+            rest = text[i:].split("\n", 1)[0]
+            if rest.strip():
+                return False
+        elif text.startswith("--", i):
+            while i < n and text[i] != "\n":
+                i += 1
+        else:
+            i += 1
+    return True
+
+
+def normalise_block(name: str, body: str) -> str:
+    """A declaration block without comments, blank lines or trailing blanks.
+
+    Two blocks that normalise equally build the same thing: comments are
+    removed with string literals stepped over, and only blank lines and
+    trailing whitespace go. Leading indentation stays, since it decides which
+    `do` branch or field a line belongs to. A block where that removal could
+    touch a string's contents or move code to another column (see
+    `layout_safe`) is returned unchanged, as is the whole-file fallback that
+    `lakefile_blocks` records as ``command uncertain``, so a lakefile it
+    cannot split is compared byte for byte.
+    """
+    if name == "command uncertain" or not layout_safe(body):
+        return body
+    lines = (line.rstrip() for line in
+             strip_lean_comments(body, preserve_lines=True).split("\n"))
+    return "\n".join(line for line in lines if line)
 
 
 def git(*args: str) -> str:
@@ -482,7 +544,9 @@ def lean_comment_only(difference: Difference) -> bool:
     indentation carries meaning; the rule therefore errs towards asking
     for a sweep it does not need over missing one it does.
     """
-    if not difference.path.endswith(".lean"):
+    if not difference.path.endswith(".lean") or difference.path == "lakefile.lean":
+        # The Lake configuration is judged by the declaration rules, which
+        # also check that removing a comment moves no code.
         return False
     if difference.baseline is None or difference.current is None:
         return False
