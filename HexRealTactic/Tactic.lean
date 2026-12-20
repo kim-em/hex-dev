@@ -12,6 +12,7 @@ public import HexCADTheory.Tactic
 public import HexRealTactic.Purify
 public import HexRealTactic.Separate
 public import HexRealTactic.Gauss
+public import HexRealTactic.Transfer
 
 /-!
 # One real-arithmetic tactic
@@ -1186,22 +1187,28 @@ This syntax has higher priority than the univariate `rcf` of `HexRCF`, so it tak
 does not import it keeps the univariate tactic. -/
 syntax (name := rcf) (priority := high) "rcf" optConfig (" [" term,* "]")? : tactic
 
-@[tactic rcf] def evalRcf : Tactic := fun stx => withMainContext do
-  let cfg ← elabConfig stx[1]
-  let hints ← if stx[2].isNone then pure none else
-    some <$> stx[2][1].getSepArgs.mapM fun t => elabTerm t none
-  let target ← (← getMainGoal).getType
-  -- A goal over `ℕ`, `ℤ` or `ℚ` that no method proved fails with one line naming the type,
-  -- rather than the methods' reports. Runtime exceptions, such as heartbeat exhaustion, and
-  -- interrupts propagate unchanged.
-  try
-    if cfg.method == .auto then
-      if ← splitDispatch cfg stx hints then return
-    dispatch cfg stx hints
-  catch e =>
-    if e.isInterrupt || e.isRuntime then throw e
-    if let some n := numberQuantifier? (← instantiateMVars target) then
-      throwError onlyRealMessage n
-    throw e
+@[tactic rcf] def evalRcf : Tactic := fun stx => do
+  let (cfg, hints) ← withMainContext do
+    let cfg ← elabConfig stx[1]
+    let hints ← if stx[2].isNone then pure none else
+      some <$> stx[2][1].getSepArgs.mapM fun t => elabTerm t none
+    pure (cfg, hints)
+  -- A linear sentence over `ℚ` is replaced by its image over `ℝ`; other `ℚ` goals decline here
+  -- with the reason.
+  let hints ← Rational.transfer? hints
+  withMainContext do
+    let target ← (← getMainGoal).getType
+    -- A goal over `ℕ`, `ℤ` or `ℚ` that no method proved fails with one line naming the type,
+    -- rather than the methods' reports. Runtime exceptions, such as heartbeat exhaustion, and
+    -- interrupts propagate unchanged.
+    try
+      if cfg.method == .auto then
+        if ← splitDispatch cfg stx hints then return
+      dispatch cfg stx hints
+    catch e =>
+      if e.isInterrupt || e.isRuntime then throw e
+      if let some n := numberQuantifier? (← instantiateMVars target) then
+        throwError onlyRealMessage n
+      throw e
 
 end Hex.RealTactic
