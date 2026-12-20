@@ -217,6 +217,32 @@ static void divmask_case(uint64_t arity,unsigned w) {
     free(e);
 }
 
+/* sig_lead, scalar and vector, against sig_widen and sig_divmask: words of
+   width w at the end of an allocation of exactly the bytes the vector path may
+   read, with random bytes after the words, so a lane that reads past them or
+   past the allocation shows. */
+static void lead_case(uint64_t arity,unsigned w) {
+    size_t used=(size_t)w*arity,tail=4*((used+3)/4);
+    uint8_t *e=malloc(tail),*want=malloc(4*arity),*got=malloc(4*arity);
+    for(unsigned t=0;t<200;++t) {
+        for(size_t i=0;i<tail;++i) e[i]=(uint8_t)below(256);
+        for(uint64_t i=0;i<arity;++i) {
+            unsigned kind=(unsigned)below(5);
+            uint64_t top=w==4?UINT32_MAX:w==2?UINT16_MAX:UINT8_MAX;
+            uint64_t x=kind<2?0:kind<4?below(70):top-below(2);
+            sig_write(e+(size_t)w*i,w,x&top);
+        }
+        sig_widen(want,e,arity,w);
+        uint64_t model=sig_divmask(arity,want,4);
+        for(unsigned c=0;c<4;++c) {
+            memset(got,0xA5,4*arity);
+            uint64_t m=sig_lead(arity,arity<=64?64/arity:0,e,w,c&1,got,(c>>1)?sig_has_avx512():0);
+            require(m==model && !memcmp(got,want,4*arity),"sig_lead differs from model");
+        }
+    }
+    free(e);free(want);free(got);
+}
+
 /* The pair query of signature_install, scalar and vector, against a direct
    model: words, coprimality, the 2^32 overflow and the divisor mask. */
 static void query_case(uint64_t arity) {
@@ -554,6 +580,10 @@ int main(void) {
         for(unsigned t=0;t<8;++t) set_case(arities[i],200,2+(unsigned)below(6));
     for(unsigned i=0;i<sizeof arities/sizeof *arities;++i)
         for(unsigned t=0;t<2;++t) divmask_case(arities[i],t?8:4);
+    for(uint64_t arity=1;arity<=20;++arity) {
+        divmask_case(arity,4);
+        for(unsigned w=1;w<=4;w*=2) lead_case(arity,w);
+    }
     for(uint64_t arity=1;arity<=20;++arity) query_case(arity);
     query_case(64);query_case(65);
     for(unsigned i=0;i<sizeof arities/sizeof *arities;++i)
