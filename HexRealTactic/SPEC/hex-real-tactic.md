@@ -268,7 +268,9 @@ A row's reason is the method's own error without the method's name and the
   `synthInstance.maxHeartbeats`, keeps Lean's message;
 * a reason whose first line says that a limit named as an
   uninterruptible-evaluation guard was exceeded or exhausted calls it
-  `(fixed limit)`;
+  `(fixed limit)`, unless the line ends with `Hex.Reflect.denseRemedy`: the
+  guards on dense coefficients follow `maxHeartbeats`, and the reason says how
+  to raise them;
 * `virtual_subst` keeps only why its first route declined, without the
   reason's constructor name; the report then says that the pinned method
   gives the full reason;
@@ -743,7 +745,7 @@ route declined; the pinned method reports the others (§ Dispatch):
 | `maxSteps` | 100000 test points | `virtual_subst (maxSteps := n)` | `stepBudget: more than maxSteps = 100000 test points` | hex-virtual-subst |
 | `maxNodes` | 1000000 | `virtual_subst (maxNodes := n)` | `nodeBudget: … exceeds maxNodes = 1000000`, or `sizeEstimate: …` | hex-virtual-subst |
 | `maxTerms` | 1000000 | `virtual_subst (maxTerms := n)` | `termBudget: … exceeds maxTerms = 1000000`, or `sizeEstimate: …` | hex-virtual-subst |
-| `denseGuard` | `maxHeartbeats × 1000` coefficients, 2 × 10⁸ under `maxHeartbeats 0` | `maxHeartbeats` | `dense residual coefficients (uninterruptible-evaluation guard) exceeded: limit L, requested N` | hex-virtual-subst |
+| `denseGuard` | `maxHeartbeats × 1000` coefficients, 2 × 10⁸ under `maxHeartbeats 0` | `maxHeartbeats` | `dense residual coefficients (uninterruptible-evaluation guard) exceeded: limit L, requested N; ` and `Hex.Reflect.denseRemedy` | hex-virtual-subst |
 
 `virtual_subst`'s `maxReplay` and `maxSearch` apply only to its
 `certificate` and `refute` modes, which `rcf` does not use.
@@ -754,6 +756,7 @@ route declined; the pinned method reports the others (§ Dispatch):
 | --- | --- | --- | --- | --- |
 | `exportDegree` | 64 | none | `sample field degree (uninterruptible-evaluation guard) exportDegree = 64 exceeded: …` | [hex-coverings](../../HexCoverings/SPEC/hex-coverings.md#search-termination-and-fall-through) |
 | `exportFuel` | 12 doublings | none | `isolation precision (uninterruptible-evaluation guard) exportFuel = 12 exhausted: …` | hex-coverings |
+| `denseLimit` | `maxHeartbeats` × 1000 coefficients, 2 × 10⁸ under `maxHeartbeats 0` | `maxHeartbeats` | `dense coefficients (uninterruptible-evaluation guard) exceeded: limit L, requested N; ` and `Hex.Reflect.denseRemedy`, checked on the reified input before any search or projection | hex-coverings |
 
 Purification stops no method, but `maxBits` (4096 bits) can weaken the
 purified goal: a closed scalar whose evaluation exceeds it has no value, and
@@ -786,7 +789,6 @@ named or removed:
 | gap search between adjacent roots of a constant-coefficient polynomial | 64 tries | hex-real-coefficients |
 | unfolding fuel of the polynomial-syntax parser | 16 | hex-rcf |
 | a Gauss pivot above `maxTerms`, skipped and reported as `degreeExceeded` | 1000000 | hex-virtual-subst |
-| dense coefficient slots of `coeffsIn`, unguarded | none | hex-coverings |
 
 ### Known limits
 

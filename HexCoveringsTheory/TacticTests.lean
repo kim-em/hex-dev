@@ -280,3 +280,50 @@ run_meta do
   let p : Hex.ZPoly := Hex.DensePoly.ofCoeffs (#[1] ++ Array.replicate 929 0 ++ #[1])
   let tick ← Hex.RealFormula.Reify.tickEIO "nra"
   let _ ← (Hex.ZPoly.realAlgebraicRootsM tick p : EIO Lean.Exception _)
+
+/-! # The dense-coefficients guard
+
+`Poly.coeffsIn` allocates `degIn k p + 1` dense coefficients in one step, which no heartbeat
+check interrupts, so `nra` declines an input past `Hex.Reflect.denseLimit` before it searches. -/
+
+/-- `x₀ ^ e + x₁ < 0` in two coordinates. -/
+def sparseAtom (e : Nat) : Hex.RealFormula.QF 2 :=
+  .atom ⟨Hex.MvPoly.ofTerms [(⟨#[e, 0], rfl⟩, 1), (⟨#[0, 1], rfl⟩, 1)], .lt⟩
+
+#guard Hex.Coverings.denseSize (sparseAtom 10000000000) == 10000000001
+#guard Hex.Coverings.denseSize (sparseAtom 3) == 4
+#guard Hex.Coverings.denseSize (.atom ⟨Hex.MvPoly.C 5, .lt⟩ : Hex.RealFormula.QF 2) == 0
+#guard Hex.Coverings.denseDecline? 4 "r" (sparseAtom 3) == none
+#guard Hex.Coverings.denseDecline? 3 "r" (sparseAtom 3) ==
+  some "dense coefficients (uninterruptible-evaluation guard) exceeded: limit 3, requested 4; r"
+
+/--
+error: nra: dense coefficients (uninterruptible-evaluation guard) exceeded: limit 200000000, requested 10000000001; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+-/
+#guard_msgs in
+example : ∃ x y : ℝ, x ^ 10000000000 + y < 0 := by nra
+
+-- Under an unlimited `maxHeartbeats` the limit is the default's, so the guard still declines.
+/--
+error: nra: dense coefficients (uninterruptible-evaluation guard) exceeded: limit 200000000, requested 10000000001; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+-/
+#guard_msgs in
+set_option maxHeartbeats 0 in
+example : ∃ x y : ℝ, x ^ 10000000000 + y < 0 := by nra
+
+-- The limit follows `maxHeartbeats`: at 2000 (2·10⁶ in Core's units) a degree of 2·10⁶
+-- declines, and one degree less is not declined: it stops at the heartbeat limit instead.
+/--
+error: nra: dense coefficients (uninterruptible-evaluation guard) exceeded: limit 2000000, requested 2000001; the limit is `maxHeartbeats` * 1000, so a larger `maxHeartbeats` raises it; `maxHeartbeats 0` counts as 200000, so a larger limit needs a value above 200000
+-/
+#guard_msgs in
+set_option maxHeartbeats 2000 in
+example : ∀ x y : ℝ, x ^ 2000000 + y ^ 2 + 1 > 0 := by nra
+
+/-- error: (deterministic) timeout -/
+#guard_msgs (substring := true) in
+set_option maxHeartbeats 2000 in
+example : ∀ x y : ℝ, x ^ 1999999 + y ^ 2 + 1 > 0 := by nra
+
+-- The same shape below the limit runs.
+example : ∃ x y : ℝ, x ^ 3 + y < 0 := by nra
