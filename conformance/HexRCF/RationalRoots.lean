@@ -64,16 +64,25 @@ run_elab do
     throwError "zero exponent hid an oversized reciprocal-degree numerator"
   unless exhausted.dimension == .coefficientBits do
     throwError "zero-power admission used the wrong resource dimension"
-  let .error (.budget _) ← RationalRoot.parameters? q(Real.sqrt $zeroPower) config |
-    throwError "zero exponent hid an oversized root base"
+  -- Lowering rewrites a zero power to `1` by `pow_zero`, so a root of it does
+  -- not admit or evaluate the power's base.
+  let .ok (some parameters) ← RationalRoot.parameters? q(Real.sqrt $zeroPower) config |
+    throwError "a lowered zero power still admitted its base"
+  unless parameters.base == 1 && parameters.degree == 2 do
+    throwError "a lowered zero power changed its root"
   let beforeFrontend ← getMCtx
   let frontendNames := (← (← getEnv).getLocalConstantInfos).map (·.name)
+  -- Source preparation lowers a zero power to `1` before admission, so its
+  -- base is neither charged nor evaluated.
   for target in #[q(∀ x : ℝ, x ^ 2 + (2 : ℝ) ^ ($zeroPower / 3) > 0),
-      q(∀ x ∈ Set.Ioc ($zeroPower / 2) (1 : ℝ), x ^ 2 ≥ 0),
+      q(∀ x : ℝ, x ^ 2 + (RealAlgebraicNumber.ofRat 1).toReal +
+        Real.sqrt (1 / $zeroPower) > 0)] do
+    let .ok _ ← Reify.prepare target config |
+      throwError "source preparation charged a pruned zero-power base"
+  -- Quantifier bounds are admitted as written, before lowering.
+  for target in #[q(∀ x ∈ Set.Ioc ($zeroPower / 2) (1 : ℝ), x ^ 2 ≥ 0),
       q(∀ x : ℝ, x ^ 2 + (RealAlgebraicNumber.ofRat 1).toReal +
         Real.sqrt (1 / $large) > 0),
-      q(∀ x : ℝ, x ^ 2 + (RealAlgebraicNumber.ofRat 1).toReal +
-        Real.sqrt (1 / $zeroPower) > 0),
       q(∀ x : ℝ, x ^ 2 + (RealAlgebraicNumber.ofRat 1).toReal +
         x / ($large - $large) ≥ 0)] do
     let .error (.budget exhausted) ← Reify.prepare target config |

@@ -24,6 +24,22 @@ elab "expect_rcf_error " message:str : tactic => do
     throwError "unexpected rcf result: {observed}"
   evalTactic (← `(tactic| exact False.elim (by assumption)))
 
+-- Assert that `rcf` fails with a message containing every given text, including
+-- a heartbeat exception. `rcf` alone runs under the given heartbeat limit, so
+-- the assertion itself is not stopped.
+elab "expect_rcf_failure " heartbeats:num messages:str+ : tactic => do
+  let saved ← saveState
+  let observed ← tryCatchRuntimeEx
+    (withTheReader Core.Context
+        (fun ctx => { ctx with maxHeartbeats := heartbeats.getNat * 1000 })
+      (withCurrHeartbeats do evalTactic (← `(tactic| rcf)); pure none))
+    fun error => do pure (some (← error.toMessageData.toString))
+  saved.restore
+  let some text := observed | throwError "rcf unexpectedly succeeded"
+  for message in messages do
+    unless (text.splitOn message.getString).length > 1 do
+      throwError "unexpected rcf error: {text}"
+  evalTactic (← `(tactic| exact False.elim (by assumption)))
 
 set_option maxRecDepth 8192
 set_option maxHeartbeats 1600000
@@ -53,6 +69,13 @@ example (_impossible : False) : ∀ x : ℝ, x ^ 2 < Real.sqrt 2 := by
 example (_impossible : False) : ∀ _x : ℝ, 0 / (Real.sqrt 2 - Real.sqrt 2) = 0 := by
   expect_rcf_error "rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf"
 
+-- Original divisors are checked before any coefficient is compiled, so the
+-- oversized coefficient's bits guard does not mask the zero divisor.
+example (_impossible : False) : ∀ x : ℝ,
+    x ^ 2 + (1 / (Real.sqrt 2 - Real.sqrt 2)) ^ 0 +
+      ((((Real.sqrt 2 ^ 64) ^ 64) ^ 64) ^ 64) ^ 64 > 0 := by
+  expect_rcf_error "rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf"
+
 -- A quoted proof through the same prepared-sign fallback used by the tactic.
 set_option rcf.algebraic.directDepth 0 in
 theorem fallback_sections : ∃ x : ℝ, x = Real.sqrt 2 ∧ x ≠ 0 := by rcf
@@ -61,17 +84,35 @@ set_option rcf.algebraic.directDepth 0 in
 theorem fallback_close_sections : ∃ x : ℝ, x = Real.sqrt 2 ∧
     x < Real.sqrt 2 + 1 / (5444517870735015415413993718908291383296 : ℝ) := by rcf
 
--- Eight attempts stop at precision 128 and cannot separate these sections.
+-- Eight attempts stop at precision 128, which cannot separate these sections;
+-- the tactic retries with doubled budgets until it can.
 set_option rcf.algebraic.directDepth 0 in
 set_option rcf.algebraic.maxDoublings 8 in
-example (_impossible : False) : ∃ x : ℝ, x = Real.sqrt 2 ∧
-    x < Real.sqrt 2 + 1 / (5444517870735015415413993718908291383296 : ℝ) := by
-  expect_rcf_error "rcf: algebraic interval refinement budget exhausted; increase rcf.algebraic.maxDoublings (currently 8) or rcf.algebraic.directDepth (currently 0)"
+theorem retried_close_sections : ∃ x : ℝ, x = Real.sqrt 2 ∧
+    x < Real.sqrt 2 + 1 / (5444517870735015415413993718908291383296 : ℝ) := by rcf
 
+-- A zero budget is retried too.
 set_option rcf.algebraic.directDepth 0 in
 set_option rcf.algebraic.maxDoublings 0 in
-example (_impossible : False) : ∃ x : ℝ, x = Real.sqrt 2 ∧ x ≠ 0 := by
-  expect_rcf_error "rcf: algebraic interval refinement budget exhausted; increase rcf.algebraic.maxDoublings (currently 0) or rcf.algebraic.directDepth (currently 0)"
+theorem retried_sections : ∃ x : ℝ, x = Real.sqrt 2 ∧ x ≠ 0 := by rcf
+
+-- A zero power skips evaluating its base, but the divisor inside the base is
+-- still an original guard.
+example (_impossible : False) : ∀ x : ℝ,
+    x ^ 2 + (1 / (Real.sqrt 2 - Real.sqrt 2)) ^ 0 > 0 := by
+  expect_rcf_error "rcf: original closed divisor is zero; rewrite it with `div_zero` or `inv_zero` (Lean's x / 0 = 0) before calling rcf"
+
+-- When heartbeats stop the retried search, the error names them.
+set_option rcf.algebraic.directDepth 0 in
+set_option rcf.algebraic.maxDoublings 0 in
+example (_impossible : False) : ∃ x : ℝ, x = Real.sqrt 2 ∧
+    x < Real.sqrt 2 + 1 / (5444517870735015415413993718908291383296 : ℝ) := by
+  expect_rcf_failure 20000 "rcf algebraic interval refinement" "maximum number of heartbeats"
+
+-- An opaque real algebraic number shows the kernel no polynomial, so it is not
+-- an algebraic coefficient.
+example (_impossible : False) (a : RealAlgebraicNumber) : ∀ x : ℝ, x ^ 2 + a.toReal ^ 2 ≥ 0 := by
+  expect_rcf_failure 1600000 "rcf: symbolic or non-rational coefficient"
 
 end Hex.RCF.TotalAlgebraicProofs
 
@@ -98,3 +139,11 @@ end Hex.RCF.TotalAlgebraicProofs
 /-- info: '_private.HexRCF.TotalAlgebraicProofs.0.Hex.RCF.TotalAlgebraicProofs.fallback_close_sections' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in
 #print axioms Hex.RCF.TotalAlgebraicProofs.fallback_close_sections
+
+/-- info: '_private.HexRCF.TotalAlgebraicProofs.0.Hex.RCF.TotalAlgebraicProofs.retried_close_sections' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RCF.TotalAlgebraicProofs.retried_close_sections
+
+/-- info: '_private.HexRCF.TotalAlgebraicProofs.0.Hex.RCF.TotalAlgebraicProofs.retried_sections' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+#print axioms Hex.RCF.TotalAlgebraicProofs.retried_sections

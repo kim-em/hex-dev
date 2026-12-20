@@ -22,7 +22,10 @@ declined coefficient falls through to the next path, as `(2 : ℝ) ^ (1 / 100000
 its root degree is declined here, and another method proves the goal without evaluating
 that root.
 
-- `exponent`: a natural-power exponent or root degree above `maxExponent` (64).
+- `exponent`: a natural-power exponent or root degree above `maxExponent` (64), in source
+  real syntax and rational or `RealAlgebraicNumber` interpretation, where a power is one
+  step. A power of a field element in fixed-field compilation or a `QAdjoin` payload has no
+  exponent cap: `bits` and `work` bound each square and product of its binary powering.
 - `nodes`: a coefficient tree of more than `maxNodes` (100000) nodes, counted with
   multiplicity, here and before a recognized root's arguments are evaluated
   (`CommonTactic`).
