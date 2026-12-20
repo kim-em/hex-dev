@@ -8,6 +8,8 @@ module
 
 public import HexGroebner.Producer.Compute
 public import HexGroebner.F4Fixtures
+public meta import HexGroebner.Producer.Compute
+public meta import HexGroebner.F4Fixtures
 
 public section
 

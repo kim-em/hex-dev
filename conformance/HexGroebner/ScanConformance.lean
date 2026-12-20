@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexGroebner.NativeScan
+public meta import HexGroebner.NativeScan
 
 public section
 

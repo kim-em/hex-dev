@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexGroebner
+public meta import HexGroebner
 
 public section
 

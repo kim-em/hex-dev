@@ -9,6 +9,9 @@ module
 public import HexGroebner
 public import HexGroebnerTrieNative
 public import LeanBench
+public meta import HexGroebner
+public meta import HexGroebnerTrieNative
+public meta import LeanBench
 
 public section
 

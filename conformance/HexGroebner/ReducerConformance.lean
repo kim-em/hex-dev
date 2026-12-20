@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexGroebner.Reducer
+public meta import HexGroebner.Reducer
 
 public section
 

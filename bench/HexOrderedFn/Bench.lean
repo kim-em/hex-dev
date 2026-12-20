@@ -9,6 +9,9 @@ module
 public import HexOrderedFn.Infinitesimal
 public import HexOrderedFn.Real
 public import LeanBench
+public meta import HexOrderedFn.Infinitesimal
+public meta import HexOrderedFn.Real
+public meta import LeanBench
 
 public section
 

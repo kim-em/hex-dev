@@ -107,10 +107,10 @@ private def coverText (name φName : String) (φ : QF n) (collins : Bool) :
     | .error e => .error s!"{φName}: {e}"
   | _ => .error s!"{φName} is not refuted"
 
-private def x : RealFormula.Poly 1 := MvPoly.X 0
+def x : RealFormula.Poly 1 := MvPoly.X 0
 private def c (k : Int) : RealFormula.Poly 1 := MvPoly.C k
-private def x2 : RealFormula.Poly 2 := MvPoly.X 0
-private def y2 : RealFormula.Poly 2 := MvPoly.X 1
+def x2 : RealFormula.Poly 2 := MvPoly.X 0
+def y2 : RealFormula.Poly 2 := MvPoly.X 1
 private def x3 : RealFormula.Poly 3 := MvPoly.X 0
 private def y3 : RealFormula.Poly 3 := MvPoly.X 1
 private def z3 : RealFormula.Poly 3 := MvPoly.X 2
@@ -126,9 +126,9 @@ theorem model2 : ∃ ρ : Fin 2 → ℝ, formula2.toProp ρ := checkModel_sound 
 theorem model3 : ∃ ρ : Fin 3 → ℝ, formula3.toProp ρ := checkModel_sound accepted3
 
 -- Shared formulas: a rational model, `√2` and `2^{1/3}`.
-private def between : QF 1 := .and (.atom ⟨x - c 3, .gt⟩) (.atom ⟨x - c 4, .lt⟩)
-private def sqrtTwo : QF 1 := .atom ⟨x * x - c 2, .eq⟩
-private def cbrtTwo : QF 1 := .and (.atom ⟨x * x * x - c 2, .eq⟩) (.atom ⟨x, .gt⟩)
+def between : QF 1 := .and (.atom ⟨x - c 3, .gt⟩) (.atom ⟨x - c 4, .lt⟩)
+def sqrtTwo : QF 1 := .atom ⟨x * x - c 2, .eq⟩
+def cbrtTwo : QF 1 := .and (.atom ⟨x * x * x - c 2, .eq⟩) (.atom ⟨x, .gt⟩)
 
 run_cmd elabSource (modelText "between_accepted" "between" between)
 run_cmd elabSource (modelText "sqrtTwo_accepted" "sqrtTwo" sqrtTwo)
@@ -148,20 +148,20 @@ theorem refutation1 : ¬ ∃ ρ : Fin 3 → ℝ, rformula1.toProp ρ :=
 theorem refutation4 : ¬ ∃ ρ : Fin 2 → ℝ, rformula4.toProp ρ :=
   Covering.checkRefutationMc_sound refuted4
 
-private def square : QF 1 := .atom ⟨x * x, .lt⟩
-private def sumSquares : QF 2 := .atom ⟨x2 * x2 + y2 * y2, .lt⟩
-private def positive : QF 1 := .atom ⟨x * x + c 1, .gt⟩
-private def circle : QF 2 := .or (.atom ⟨x2 * x2 + y2 * y2 - MvPoly.C 1, .ne⟩)
+def square : QF 1 := .atom ⟨x * x, .lt⟩
+def sumSquares : QF 2 := .atom ⟨x2 * x2 + y2 * y2, .lt⟩
+def positive : QF 1 := .atom ⟨x * x + c 1, .gt⟩
+def circle : QF 2 := .or (.atom ⟨x2 * x2 + y2 * y2 - MvPoly.C 1, .ne⟩)
   (.atom ⟨x2 - MvPoly.C 2, .lt⟩)
 -- `x z + y` vanishes identically over `x = y = 0`, so McCallum's projection does not apply.
 private def nullified : QF 3 := .and (.atom ⟨x3 * z3 + y3, .gt⟩)
   (.and (.atom ⟨x3, .eq⟩) (.and (.atom ⟨y3, .eq⟩) (.atom ⟨z3 - c3 1, .lt⟩)))
-private def notPositive : QF 1 := QF.not positive
-private def notCircle : QF 2 := QF.not circle
+def notPositive : QF 1 := QF.not positive
+def notCircle : QF 2 := QF.not circle
 
-private def negSquare : QF 1 := QF.not (.atom ⟨x * x, .ge⟩)
-private def negSumSquares : QF 2 := QF.not (.atom ⟨x2 * x2 + y2 * y2, .ge⟩)
-private def shifted : QF 1 := .atom ⟨x * x - c 2 * x + c 2, .le⟩
+def negSquare : QF 1 := QF.not (.atom ⟨x * x, .ge⟩)
+def negSumSquares : QF 2 := QF.not (.atom ⟨x2 * x2 + y2 * y2, .ge⟩)
+def shifted : QF 1 := .atom ⟨x * x - c 2 * x + c 2, .le⟩
 
 -- The full Collins projection format `Cert`.
 run_cmd elabSource (certText "shifted_cert" "shifted" shifted)

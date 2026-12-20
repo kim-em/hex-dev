@@ -8,6 +8,8 @@ module
 
 public import HexGroebner.ColumnMap
 public import LeanBench
+public meta import HexGroebner.ColumnMap
+public meta import LeanBench
 
 public section
 

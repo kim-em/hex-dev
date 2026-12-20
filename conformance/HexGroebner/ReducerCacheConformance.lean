@@ -8,6 +8,8 @@ module
 
 public import HexGroebner
 public import HexGroebner.F4Fixtures
+public meta import HexGroebner
+public meta import HexGroebner.F4Fixtures
 
 public section
 open Hex.Groebner
