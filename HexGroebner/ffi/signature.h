@@ -1123,9 +1123,36 @@ __attribute__((target("avx512f")))
 __attribute__((aligned(64)))
 static size_t sig_scan_avx512(const uint8_t *masks,const uint8_t *vecs,size_t from,size_t to,
         uint64_t arity,const uint8_t *q,unsigned w,uint64_t qm,uint64_t *work) {
-    /* (m & ~qm) == 0 exactly when m is a submask of qm. */
+    /* (m & ~qm) == 0 exactly when m is a submask of qm. Most members miss,
+       so 32 masks are tested before any is visited: a run of 32 misses
+       advances at once, exactly as four blocks of eight without a hit do. */
     const __m512i nq=_mm512_set1_epi64((long long)~qm);
-    SIG_SCAN_BODY((unsigned)_mm512_testn_epi64_mask(_mm512_loadu_si512((const void *)(masks+8*k)),nq))
+    uint64_t hits=0;size_t k=from,found=0;
+    while(!found && k<to) {
+        if(to-k>=32) {
+            const void *b=masks+8*k;
+            uint32_t bits=(uint32_t)_mm512_testn_epi64_mask(_mm512_loadu_si512(b),nq)|
+                (uint32_t)_mm512_testn_epi64_mask(_mm512_loadu_si512((const uint8_t *)b+64),nq)<<8|
+                (uint32_t)_mm512_testn_epi64_mask(_mm512_loadu_si512((const uint8_t *)b+128),nq)<<16|
+                (uint32_t)_mm512_testn_epi64_mask(_mm512_loadu_si512((const uint8_t *)b+192),nq)<<24;
+            while(bits) {
+                unsigned j=(unsigned)__builtin_ctz(bits);bits&=bits-1;++hits;
+                if(sig_divides(arity,vecs+4*arity*(k+j),q,w)) {found=k+j+1;break;}
+            }
+            k+=32;
+            continue;
+        }
+        unsigned lanes=to-k<8?(unsigned)(to-k):8;
+        unsigned bits=lanes==8?(unsigned)_mm512_testn_epi64_mask(_mm512_loadu_si512((const void *)(masks+8*k)),nq)
+            :sig_hits_scalar(masks,k,lanes,qm);
+        while(bits) {
+            unsigned j=(unsigned)__builtin_ctz(bits);bits&=bits-1;++hits;
+            if(sig_divides(arity,vecs+4*arity*(k+j),q,w)) {found=k+j+1;break;}
+        }
+        k+=lanes;
+    }
+    *work+=(found?found-from:to-from)+arity*hits;
+    return found;
 }
 #else
 #define sig_scan_avx512 sig_scan_scalar
