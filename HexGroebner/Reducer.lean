@@ -27,33 +27,56 @@ structure BasisElement where
 
 namespace Computation
 
-/-- Retain the first representative of each minimal leading monomial.
-The polynomial argument is a constant-time projection from a basis entry.
-This read-only scan keeps work locally, committing the exact successful or
-exhausted prefix once, without rebuilding the workspace at every comparison. -/
+/-- The positions of `leads` in increasing order of cached leading degree,
+ties in increasing position. A proper divisor has smaller degree and an equal
+leading identifier at an earlier position comes first, so every element that
+dominates another precedes it. -/
+def degreeOrder (table : MonomialTable) (leads : Array Nat) : List Nat :=
+  (List.range leads.size).mergeSort fun a b =>
+    table.degree leads[a]! < table.degree leads[b]! ||
+      (table.degree leads[a]! == table.degree leads[b]! && a ≤ b)
+
+/-- Scan the positions `order` against the leading identifiers `kept` retained
+so far, charging `charge` per visit: a position is retained, and its flag set,
+when no retained identifier divides its own. `kept` only grows; the native scan
+of `kept.push leads[p]!` from its last position is exactly that test. Returns
+`none` on exhaustion, with the exact charged prefix. -/
+def retain (table : MonomialTable) (leads : Array Nat) (charge maxWork : Nat) :
+    List Nat → Array Nat → Array Bool → Nat → Option (Array Bool) × Nat
+  | [], _, keep, work => (some keep, work)
+  | p :: order, kept, keep, work =>
+    let kept := kept.push leads[p]!
+    match Native.Leads.redundant table kept (kept.size - 1) charge maxWork 0 work with
+    | (none, charged) => (none, charged)
+    | (some true, charged) => retain table leads charge maxWork order kept.pop keep charged
+    | (some false, charged) => retain table leads charge maxWork order kept (keep.set! p true) charged
+
+/-- Retain the first representative of each minimal leading monomial, in basis
+order. The polynomial argument is a constant-time projection from a basis
+entry. Positions are visited in `degreeOrder`, each against the minimal leading
+identifiers found so far, so the scan is proportional to the number of minimal
+elements rather than the basis size. Work is kept locally and the exact
+successful or exhausted prefix is committed once. -/
 @[specialize] def minimal {α : Type} [Inhabited α] (context : Context) (limits : Limits)
     (basis : Array α) (polynomial : α → Polynomial) : Computation (Array α) :=
   ExceptT.mk fun state =>
     let table := state.table
     let charge := context.variables+1
     -- Every element costs at least one charge, so a short allowance exhausts
-    -- after exactly its affordable prefix, before any leading monomial is read.
+    -- before any leading monomial is read.
     let affordable := (limits.work - state.statistics.work) / charge
     if affordable < basis.size then
       (.error (.exhausted .work), { state with
         statistics.work := state.statistics.work + affordable * charge }) else
     let leads := basis.map fun g => (polynomial g).monomial 0
-    let result : Except ComputeError (Array α) × Nat := Id.run do
-      let mut work := state.statistics.work
-      let mut minimal := #[]
-      for i in [:basis.size] do
-        match Native.Leads.redundant table leads i charge limits.work 0 work with
-        | (none, charged) => return (.error (.exhausted .work), charged)
-        | (some found, charged) =>
-          work := charged
-          if !found then minimal := minimal.push basis[i]!
-      return (.ok minimal,work)
-    (result.1, { state with statistics.work := result.2 })
+    -- The order costs one unit per element; the allowance covers it.
+    match retain table leads charge limits.work (degreeOrder table leads) #[]
+        (Array.replicate basis.size false) (state.statistics.work + basis.size) with
+    | (none, work) => (.error (.exhausted .work), { state with statistics.work := work })
+    | (some keep, work) =>
+      let minimal := (Array.range basis.size).filterMap fun i =>
+        if keep[i]! then some basis[i]! else none
+      (.ok minimal, { state with statistics.work := work })
 
 end Computation
 

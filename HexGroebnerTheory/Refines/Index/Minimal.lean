@@ -32,18 +32,6 @@ namespace HexGroebnerTheory.Refines.Index
 open Hex.Groebner Hex.Groebner.Computation
 open Hex.Groebner.Native.Leads (redundantPortable)
 
-private def scan {α : Type} [Inhabited α] (table : MonomialTable) (basis : Array α) (leads : Array Nat)
-    (charge maxWork start : Nat) : Except ComputeError (Array α) × Nat := Id.run do
-  let mut work := start
-  let mut minimal := #[]
-  for i in [:basis.size] do
-    match redundantPortable table leads i charge maxWork 0 work with
-    | (none, charged) => return (.error (.exhausted .work), charged)
-    | (some found, charged) =>
-      work := charged
-      if !found then minimal := minimal.push basis[i]!
-  return (.ok minimal,work)
-
 private theorem run_minimal {α : Type} [Inhabited α] (context : Context) (limits : Limits)
     (basis : Array α) (polynomial : α → Polynomial) (s : Workspace) :
     (minimal context limits basis polynomial).run s =
@@ -52,10 +40,14 @@ private theorem run_minimal {α : Type} [Inhabited α] (context : Context) (limi
       if affordable < basis.size then
         (.error (.exhausted .work), { s with statistics.work := s.statistics.work + affordable * charge })
       else
-        let r := scan s.table basis (basis.map fun g => (polynomial g).monomial 0) charge limits.work s.statistics.work
-        (r.1, { s with statistics.work := r.2 }) := by
+        let leads := basis.map fun g => (polynomial g).monomial 0
+        match retain s.table leads charge limits.work (degreeOrder s.table leads) #[]
+            (Array.replicate basis.size false) (s.statistics.work + basis.size) with
+        | (none, work) => (.error (.exhausted .work), { s with statistics.work := work })
+        | (some keep, work) =>
+          (.ok ((Array.range basis.size).filterMap fun i => if keep[i]! then some basis[i]! else none),
+            { s with statistics.work := work }) := by
   rfl
-
 
 private theorem or_shift {x k : Nat} (hx : x < 2 ^ k) (y : Nat) : x ||| y <<< k = x + y * 2 ^ k := by
   rw [Nat.or_comm, ← Nat.shiftLeft_add_eq_or_of_lt hx, Nat.shiftLeft_eq]; omega
@@ -213,78 +205,19 @@ private theorem redundant_spec (table : MonomialTable) (leads : Array Nat) (i ch
     rintro ⟨k, hk, hks, _⟩
     omega
 
-set_option linter.deprecated.syntax false in
-open Std.Do in
-private theorem scan_triple {α : Type} [Inhabited α] (table : MonomialTable) (basis : Array α)
-    (leads : Array Nat) (charge maxWork start : Nat) :
-    Triple (m := Id) (scan table basis leads charge maxWork start) ⌜True⌝
-      (PostCond.noThrow fun r => ⌜start ≤ r.2 ∧ ∀ out, r.1 = .ok out → ∃ L : List Nat,
-        L.Sublist [:basis.size].toList ∧ (∀ i, i ∈ L ↔ i < basis.size ∧ ¬ Dominated table leads i 0) ∧
-        out.toList = L.map (fun i => basis[i]!)⌝) := by
-  unfold scan
-  dsimp only [Id.run]
-  mvcgen invariants
-  · Invariant.withEarlyReturnNewDo
-      (onReturn := fun r _ => ⌜start ≤ r.2 ∧ r.1 = .error (.exhausted .work)⌝)
-      (onContinue := fun cursor st => ⌜start ≤ st.1 ∧ ∃ L : List Nat,
-        L.Sublist cursor.prefix ∧ (∀ i, i ∈ L ↔ i ∈ cursor.prefix ∧ ¬ Dominated table leads i 0) ∧
-        st.2.toList = L.map (fun i => basis[i]!)⌝)
-  all_goals simp_all
-  · rename_i cur _ _ st charged hr hinv
-    have := (redundant_spec table leads cur charge maxWork 0 st.2.1).1
-    rw [hr] at this
-    exact Nat.le_trans hinv.2.1 this
-  · rename_i cur _ _ st _ charged hr _ hinv
-    have spec := redundant_spec table leads cur charge maxWork 0 st.2.1
-    rw [hr] at spec
-    obtain ⟨_, hw, L, hsub, hmem, hout⟩ := hinv
-    refine ⟨Nat.le_trans hw spec.1, L ++ [cur], hsub.append (List.Sublist.refl _), ?_, by simp [hout]⟩
-    have hcur : ¬ Dominated table leads cur 0 := by
-      intro hd
-      exact Bool.false_ne_true ((spec.2 false rfl).mpr hd)
-    intro i
-    simp only [List.mem_append, List.mem_singleton, hmem]
-    constructor
-    · rintro (h | rfl)
-      · exact ⟨Or.inl h.1, h.2⟩
-      · exact ⟨Or.inr rfl, hcur⟩
-    · rintro ⟨h | rfl, hd⟩
-      · exact Or.inl ⟨h, hd⟩
-      · exact Or.inr rfl
-  · rename_i cur _ _ st _ charged hr _ hinv
-    have spec := redundant_spec table leads cur charge maxWork 0 st.2.1
-    rw [hr] at spec
-    obtain ⟨_, hw, L, hsub, hmem, hout⟩ := hinv
-    refine ⟨Nat.le_trans hw spec.1, L, hsub.trans (List.sublist_append_left _ _), ?_, hout⟩
-    have hcur : Dominated table leads cur 0 := (spec.2 true rfl).mp rfl
-    intro i
-    rw [hmem]
-    constructor
-    · rintro ⟨h, hd⟩
-      exact ⟨Or.inl h, hd⟩
-    · rintro ⟨h | rfl, hd⟩
-      · exact ⟨h, hd⟩
-      · exact absurd hcur hd
-  · rename_i hinv
-    obtain ⟨_, L, hsub, hmem, hout⟩ := hinv
-    exact ⟨L, hsub, fun i => by rw [hmem, mem_range], hout⟩
-
-private theorem scan_spec {α : Type} [Inhabited α] (table : MonomialTable) (basis : Array α)
-    (leads : Array Nat) (charge maxWork start : Nat) :
-    start ≤ (scan table basis leads charge maxWork start).2 ∧
-      ∀ out, (scan table basis leads charge maxWork start).1 = .ok out → ∃ L : List Nat,
-        L.Sublist [:basis.size].toList ∧
-        (∀ i, i ∈ L ↔ i < basis.size ∧ ¬ Dominated table leads i 0) ∧
-        out.toList = L.map (fun i => basis[i]!) :=
-  scan_triple table basis leads charge maxWork start True.intro
-
-private theorem map_range {α : Type} [Inhabited α] (basis : Array α) :
-    [:basis.size].toList.map (fun i => basis[i]!) = basis.toList := by
-  apply List.ext_getElem
-  · simp [Std.Legacy.Range.toList]
-  · intro j h1 h2
-    simp [Std.Legacy.Range.toList] at h1 ⊢
-    rw [getElem!_pos basis j (by simpa using h2)]
+private theorem retain_work (table : MonomialTable) (leads : Array Nat) (charge maxWork : Nat)
+    (order : List Nat) (kept : Array Nat) (keep : Array Bool) (work : Nat) :
+    work ≤ (retain table leads charge maxWork order kept keep work).2 := by
+  induction order generalizing kept keep work with
+  | nil => simp [retain]
+  | cons p order ih =>
+    have := (redundant_spec table (kept.push leads[p]!) ((kept.push leads[p]!).size - 1) charge
+      maxWork 0 work).1
+    simp only [retain, Native.Leads.redundant]
+    split
+    · next charged h => rw [h] at this; exact this
+    · next charged h => rw [h] at this; exact Nat.le_trans this (ih _ _ _)
+    · next charged h => rw [h] at this; exact Nat.le_trans this (ih _ _ _)
 
 /-- `minimal` changes only the work counter, on success and on exhaustion. -/
 theorem minimal_charges {α : Type} [Inhabited α] (context : Context) (limits : Limits)
@@ -294,7 +227,14 @@ theorem minimal_charges {α : Type} [Inhabited α] (context : Context) (limits :
   dsimp only
   split
   · exact ⟨rfl, rfl, Nat.le_add_right _ _, Nat.le_refl _, rfl⟩
-  · exact ⟨rfl, rfl, (scan_spec _ _ _ _ _ _).1, Nat.le_refl _, rfl⟩
+  · split
+    all_goals
+      rename_i h
+      have := retain_work s.table (basis.map fun g => (polynomial g).monomial 0) (context.variables+1)
+        limits.work (degreeOrder s.table (basis.map fun g => (polynomial g).monomial 0)) #[]
+        (Array.replicate basis.size false) (s.statistics.work + basis.size)
+      rw [h] at this
+      exact ⟨rfl, rfl, by simp only at this ⊢; omega, Nat.le_refl _, rfl⟩
 
 variable {T : MonomialTable} {n : Nat}
 
@@ -318,6 +258,217 @@ private theorem degree_lt (hT : Coherent T n) {a b : Nat} (ha : a < T.count) (hb
     have := hall ⟨i, hi⟩ (Finset.mem_univ _)
     simp only [Fin.getElem_fin, getElem_vec T n _ i hi] at this
     exact Nat.le_antisymm (hc i hi) this
+
+/-- The sort key of `degreeOrder`: cached degree, then position. -/
+private def key (T : MonomialTable) (leads : Array Nat) (i : Nat) : Nat :=
+  T.degree leads[i]! * leads.size + i
+
+private theorem order_mem (T : MonomialTable) (leads : Array Nat) (i : Nat) :
+    i ∈ degreeOrder T leads ↔ i < leads.size := by
+  unfold degreeOrder
+  rw [(List.mergeSort_perm _ _).mem_iff, List.mem_range]
+
+private theorem order_nodup (T : MonomialTable) (leads : Array Nat) : (degreeOrder T leads).Nodup :=
+  (List.mergeSort_perm _ _).nodup_iff.mpr List.nodup_range
+
+private theorem order_sorted (T : MonomialTable) (leads : Array Nat) :
+    (degreeOrder T leads).Pairwise fun a b =>
+      (T.degree leads[a]! < T.degree leads[b]! ||
+        (T.degree leads[a]! == T.degree leads[b]! && a ≤ b)) = true := by
+  unfold degreeOrder
+  apply List.pairwise_mergeSort
+  · intro a b c h1 h2
+    simp only [Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, beq_iff_eq] at h1 h2 ⊢
+    omega
+  · intro a b
+    simp only [Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, beq_iff_eq]
+    omega
+
+/-- A position of smaller key precedes `p` in `degreeOrder`. -/
+private theorem order_before (T : MonomialTable) (leads : Array Nat) {pre rest : List Nat} {p m : Nat}
+    (h : degreeOrder T leads = pre ++ p :: rest) (hm : m < leads.size) (hp : p < leads.size)
+    (hk : key T leads m < key T leads p) : m ∈ pre := by
+  have hmem : m ∈ pre ++ p :: rest := h ▸ (order_mem T leads m).mpr hm
+  have hs := order_sorted T leads
+  rw [h, List.pairwise_append, List.pairwise_cons] at hs
+  simp only [List.mem_append, List.mem_cons] at hmem
+  rcases hmem with hm' | rfl | hm'
+  · exact hm'
+  · unfold key at hk; omega
+  · have hle := hs.2.1.1 m hm'
+    simp only [Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, beq_iff_eq] at hle
+    unfold key at hk
+    rcases hle with hlt | ⟨heq, hle⟩
+    · have := Nat.mul_le_mul_right leads.size hlt
+      rw [Nat.succ_mul] at this
+      omega
+    · rw [heq] at hk; omega
+
+/-- Every element has an undominated element of no larger key whose leading
+monomial divides its own, of strictly smaller key when it is dominated. -/
+private theorem descent (hT : Coherent T n) (leads : Array Nat)
+    (hv : ∀ i < leads.size, leads[i]! < T.count) :
+    ∀ m i, i < leads.size → key T leads i = m → ∃ k < leads.size, ¬ Dominated T leads k 0 ∧
+      mono T n leads[k]! ≤ mono T n leads[i]! ∧ key T leads k ≤ key T leads i ∧
+      (Dominated T leads i 0 → key T leads k < key T leads i) := by
+  intro m
+  induction m using Nat.strong_induction_on with
+  | _ m ih =>
+    intro i hi hm
+    by_cases hd : Dominated T leads i 0
+    · obtain ⟨k, _, hk, hki, hdiv, hor⟩ := hd
+      rw [divides_iff hT (hv k hk) (hv i hi)] at hdiv
+      have hlt : key T leads k < key T leads i := by
+        unfold key
+        rcases hor with hne | hki'
+        · have := degree_lt hT (hv k hk) (hv i hi) hdiv (mono_ne hT (hv k hk) (hv i hi) hne)
+          have := Nat.mul_le_mul_right leads.size this
+          rw [Nat.succ_mul] at this
+          omega
+        · have := degree_le hT (hv k hk) (hv i hi) hdiv
+          have := Nat.mul_le_mul_right leads.size this
+          omega
+      obtain ⟨k', hk', hd', hle', hkey, -⟩ := ih _ (hm ▸ hlt) k hk rfl
+      exact ⟨k', hk', hd', le_trans hle' hdiv, by omega, fun _ => by omega⟩
+    · exact ⟨i, hi, hd, le_refl _, le_refl _, fun h => absurd h hd⟩
+
+/-- Some retained leading identifier, one of an undominated position before
+`p` in `degreeOrder`, divides `leads[p]` exactly when `p` is dominated. -/
+private theorem step_iff (hT : Coherent T n) (leads : Array Nat)
+    (hv : ∀ i < leads.size, leads[i]! < T.count) {pre rest : List Nat} {p : Nat}
+    (h : degreeOrder T leads = pre ++ p :: rest) :
+    (∃ q ∈ pre, ¬ Dominated T leads q 0 ∧ T.divides leads[q]! leads[p]! = true) ↔
+      Dominated T leads p 0 := by
+  have hp : p < leads.size := (order_mem T leads p).mp (h ▸ by simp)
+  constructor
+  · rintro ⟨q, hq, -, hdiv⟩
+    have hql : q < leads.size := (order_mem T leads q).mp (h ▸ List.mem_append_left _ hq)
+    have hnd := order_nodup T leads
+    rw [h, List.nodup_append] at hnd
+    have hqp : q ≠ p := fun e => hnd.2.2 q hq p (by simp) e
+    refine ⟨q, Nat.zero_le _, hql, hqp, hdiv, ?_⟩
+    by_cases he : leads[q]! = leads[p]!
+    · right
+      have hs := order_sorted T leads
+      rw [h, List.pairwise_append] at hs
+      have hle := hs.2.2 q hq p (by simp)
+      simp only [Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, beq_iff_eq, he] at hle
+      omega
+    · exact Or.inl he
+  · intro hd
+    obtain ⟨k, hk, hdk, hle, -, hlt⟩ := descent hT leads hv _ p hp rfl
+    exact ⟨k, order_before T leads h hk hp (hlt hd), hdk, (divides_iff hT (hv k hk) (hv p hp)).mpr hle⟩
+
+/-- The redundancy test of `retain`: the scan of `kept.push x` from its last
+position finds a divisor exactly when some identifier of `kept` divides `x`. -/
+private theorem pushed_iff (T : MonomialTable) (kept : Array Nat) (x : Nat) :
+    Dominated T (kept.push x) kept.size 0 ↔ ∃ y ∈ kept, T.divides y x = true := by
+  have hx : (kept.push x)[kept.size]! = x := by simp
+  constructor
+  · rintro ⟨k, -, hk, hki, hdiv, -⟩
+    simp only [Array.size_push] at hk
+    have hk' : k < kept.size := by omega
+    have : (kept.push x)[k]! = kept[k] := by
+      rw [getElem!_pos _ k (by simp; omega)]; simp [Array.getElem_push, hk']
+    rw [this, hx] at hdiv
+    exact ⟨kept[k], Array.getElem_mem hk', hdiv⟩
+  · rintro ⟨y, hy, hdiv⟩
+    obtain ⟨k, hk, rfl⟩ := Array.mem_iff_getElem.mp hy
+    have : (kept.push x)[k]! = kept[k] := by
+      rw [getElem!_pos _ k (by simp; omega)]; simp [Array.getElem_push, hk]
+    exact ⟨k, Nat.zero_le _, by simp; omega, by omega, by rw [this, hx]; exact hdiv, Or.inr hk⟩
+
+/-- On a coherent table with valid leading identifiers, `retain` flags exactly
+the undominated positions. -/
+private theorem retain_spec (hT : Coherent T n) (leads : Array Nat)
+    (hv : ∀ i < leads.size, leads[i]! < T.count) (charge maxWork : Nat) :
+    ∀ rest pre kept keep work, degreeOrder T leads = pre ++ rest →
+      (∀ x, x ∈ kept ↔ ∃ q ∈ pre, ¬ Dominated T leads q 0 ∧ leads[q]! = x) →
+      keep.size = leads.size →
+      (∀ i < leads.size, keep[i]! = true ↔ i ∈ pre ∧ ¬ Dominated T leads i 0) →
+      ∀ keep', (retain T leads charge maxWork rest kept keep work).1 = some keep' →
+        ∀ i < leads.size, keep'[i]! = true ↔ ¬ Dominated T leads i 0 := by
+  intro rest
+  induction rest with
+  | nil =>
+    intro pre kept keep work h _ _ hkeep keep' hr i hi
+    simp only [retain, Option.some.injEq] at hr
+    subst hr
+    rw [hkeep i hi, List.append_nil] at *
+    rw [← h]
+    exact ⟨fun h => h.2, fun hd => ⟨(order_mem T leads i).mpr hi, hd⟩⟩
+  | cons p rest ih =>
+    intro pre kept keep work h hkept hsize hkeep keep' hr
+    have hp : p < leads.size := (order_mem T leads p).mp (h ▸ by simp)
+    have h' : degreeOrder T leads = (pre ++ [p]) ++ rest := by simp [h]
+    have hstep := step_iff hT leads hv h
+    have htest : (∃ y ∈ kept, T.divides y leads[p]! = true) ↔ Dominated T leads p 0 := by
+      rw [← hstep]
+      constructor
+      · rintro ⟨y, hy, hdiv⟩
+        obtain ⟨q, hq, hdq, rfl⟩ := (hkept y).mp hy
+        exact ⟨q, hq, hdq, hdiv⟩
+      · rintro ⟨q, hq, hdq, hdiv⟩
+        exact ⟨_, (hkept _).mpr ⟨q, hq, hdq, rfl⟩, hdiv⟩
+    have spec := (redundant_spec T (kept.push leads[p]!) ((kept.push leads[p]!).size - 1) charge
+      maxWork 0 work).2
+    simp only [Array.size_push, Nat.add_sub_cancel] at spec
+    simp only [retain, Native.Leads.redundant] at hr
+    split at hr
+    · cases hr
+    · next charged hres =>
+      rw [Array.size_push, Nat.add_sub_cancel] at hres
+      have hd : Dominated T leads p 0 :=
+        htest.mp ((pushed_iff T kept leads[p]!).mp ((spec true (by rw [hres])).mp rfl))
+      refine ih (pre ++ [p]) _ keep charged h' ?_ hsize ?_ keep' hr
+      · intro x
+        rw [Array.pop_push, hkept]
+        simp only [List.mem_append, List.mem_singleton]
+        constructor
+        · rintro ⟨q, hq, rest⟩; exact ⟨q, Or.inl hq, rest⟩
+        · rintro ⟨q, hq | rfl, hdq, e⟩
+          · exact ⟨q, hq, hdq, e⟩
+          · exact absurd hd hdq
+      · intro i hi
+        rw [hkeep i hi]
+        simp only [List.mem_append, List.mem_singleton]
+        constructor
+        · rintro ⟨hq, hdq⟩; exact ⟨Or.inl hq, hdq⟩
+        · rintro ⟨hq | rfl, hdq⟩
+          · exact ⟨hq, hdq⟩
+          · exact absurd hd hdq
+    · next charged hres =>
+      rw [Array.size_push, Nat.add_sub_cancel] at hres
+      have hd : ¬ Dominated T leads p 0 := fun hd =>
+        Bool.false_ne_true ((spec false (by rw [hres])).mpr ((pushed_iff T kept leads[p]!).mpr (htest.mpr hd)))
+      refine ih (pre ++ [p]) _ _ charged h' ?_ (by simp [hsize]) ?_ keep' hr
+      · intro x
+        simp only [Array.mem_push, hkept, List.mem_append, List.mem_singleton]
+        constructor
+        · rintro (⟨q, hq, hdq, e⟩ | rfl)
+          · exact ⟨q, Or.inl hq, hdq, e⟩
+          · exact ⟨p, Or.inr rfl, hd, rfl⟩
+        · rintro ⟨q, hq | rfl, hdq, e⟩
+          · exact Or.inl ⟨q, hq, hdq, e⟩
+          · exact Or.inr e.symm
+      · intro i hi
+        simp only [List.mem_append, List.mem_singleton]
+        by_cases hpi : p = i
+        · subst hpi
+          rw [Array.getElem!_set!_self keep p true (hsize ▸ hi)]
+          simp [hd]
+        · rw [Array.getElem!_set!_ne keep p i true hpi, hkeep i hi]
+          constructor
+          · rintro ⟨hq, hdq⟩; exact ⟨Or.inl hq, hdq⟩
+          · rintro ⟨hq | rfl, hdq⟩
+            · exact ⟨hq, hdq⟩
+            · exact absurd rfl hpi
+
+private theorem filterMap_ite {α β : Type} (l : List α) (c : α → Bool) (f : α → β) :
+    (l.filterMap fun i => if c i then some (f i) else none) = (l.filter c).map f := by
+  induction l with
+  | nil => rfl
+  | cons a l ih => by_cases h : c a <;> simp [h, ih]
 
 /-- The basis subsequence retained by `minimal`: every element has a retained
 element whose leading monomial divides its own, and retained leading
@@ -344,13 +495,29 @@ theorem minimal_spec (context : Context) (limits : Limits) (basis : Array BasisE
   split at h
   · cases h
   set leads := basis.map fun g => g.polynomial.monomial 0
-  obtain ⟨_, hscan⟩ := scan_spec T basis leads (n+1) limits.work s.statistics.work
-  have hout := congrArg Prod.fst h
-  simp only at hout
-  obtain ⟨L, hsub, hmem, hlist⟩ := hscan out hout
   have hlead : ∀ k < basis.size, leads[k]! = lead basis k := by
     intro k hk
     simp [leads, lead, hk]
+  have hsize : leads.size = basis.size := by simp [leads]
+  have hv : ∀ i < leads.size, leads[i]! < T.count := fun i hi =>
+    hlead i (hsize ▸ hi) ▸ hleads i (hsize ▸ hi)
+  split at h
+  · cases h
+  next keep work hr =>
+  have hout := congrArg Prod.fst h
+  simp only [Except.ok.injEq] at hout
+  have hkeep := retain_spec hT leads hv (n+1) limits.work (degreeOrder T leads) [] #[]
+    (Array.replicate basis.size false) (s.statistics.work + basis.size) rfl (by simp) (by simp [hsize])
+    (fun i hi => by rw [getElem!_pos _ i (by simp; omega)]; simp) keep (by rw [hr])
+  set L := (List.range basis.size).filter fun i => keep[i]!
+  have hsub : L.Sublist (List.range basis.size) := List.filter_sublist
+  have hmem : ∀ i, i ∈ L ↔ i < basis.size ∧ ¬ Dominated T leads i 0 := by
+    intro i
+    simp only [L, List.mem_filter, List.mem_range]
+    exact ⟨fun h => ⟨h.1, (hkeep i (hsize ▸ h.1)).mp h.2⟩,
+      fun h => ⟨h.1, (hkeep i (hsize ▸ h.1)).mpr h.2⟩⟩
+  have hlist : out.toList = L.map (fun i => basis[i]!) := by
+    rw [← hout, Array.toList_filterMap, Array.toList_range, filterMap_ite]
   have hdom : ∀ i < basis.size, Dominated T leads i 0 ↔ ∃ k < basis.size, k ≠ i ∧
       mono T n (lead basis k) ≤ mono T n (lead basis i) ∧ (lead basis k ≠ lead basis i ∨ k < i) := by
     intro i hi
@@ -367,7 +534,14 @@ theorem minimal_spec (context : Context) (limits : Limits) (basis : Array BasisE
       exact ⟨hdiv, hor⟩
   have helem : ∀ i, (basis[i]!).polynomial.monomial 0 = lead basis i := fun _ => rfl
   refine ⟨?_, ?_, ?_⟩
-  · rw [hlist, ← map_range]
+  · rw [hlist]
+    have : (List.range basis.size).map (fun i => basis[i]!) = basis.toList := by
+      apply List.ext_getElem
+      · simp
+      · intro j h1 h2
+        simp only [List.getElem_map, List.getElem_range, Array.getElem_toList]
+        exact getElem!_pos basis j (by simpa using h2)
+    rw [← this]
     exact hsub.map _
   · -- descent on degree, then position
     have descent : ∀ m i, i < basis.size → T.degree (lead basis i) * basis.size + i = m →
@@ -405,10 +579,7 @@ theorem minimal_spec (context : Context) (limits : Limits) (basis : Array BasisE
       exact hle
   · rw [hlist, List.pairwise_map]
     have hsorted : L.Pairwise (· < ·) := by
-      have : [:basis.size].toList.Pairwise (· < ·) := by
-        simp only [Std.Legacy.Range.toList]
-        exact List.pairwise_lt_range'
-      exact this.sublist hsub
+      exact List.pairwise_lt_range.sublist hsub
     refine hsorted.imp_of_mem ?_
     intro i k hi hk hik
     obtain ⟨hi', hdi⟩ := (hmem i).mp hi
