@@ -117,29 +117,37 @@ static int row_valid_avx512(const uint8_t *cs,const uint8_t *vs,size_t n,unsigne
    ps[ss[j]]-1. Returns 0, with target partly written, when some identifier
    is at least np or maps to the absent position 0. The gathers read only
    in-range identifiers. Requires np <= 2^31, so gather indices are
-   nonnegative as signed 32-bit offsets. */
+   nonnegative as signed 32-bit offsets. The prefix form returns how many
+   leading identifiers it wrote: n on success, otherwise the start of the
+   sixteen-identifier block that failed, whose targets are not written. */
 __attribute__((target("avx512f"),noinline,unused))
-static int column_remap_avx512(const uint8_t *ps,size_t np,const uint8_t *ss,size_t n,
+static size_t column_remap_avx512_prefix(const uint8_t *ps,size_t np,const uint8_t *ss,size_t n,
         uint8_t *target) {
     const __m512i limit=_mm512_set1_epi32((int)(uint32_t)np),one=_mm512_set1_epi32(1);
     const __m512i zero=_mm512_setzero_si512();
     size_t j=0;
     for(;j+16<=n;j+=16) {
         __m512i ids=_mm512_loadu_si512((const void *)(ss+j*4));
-        if(_mm512_cmplt_epu32_mask(ids,limit)!=0xffff) return 0;
+        if(_mm512_cmplt_epu32_mask(ids,limit)!=0xffff) return j;
         __m512i v=_mm512_i32gather_epi32(ids,(const void *)ps,4);
-        if(_mm512_cmpeq_epi32_mask(v,zero)) return 0;
+        if(_mm512_cmpeq_epi32_mask(v,zero)) return j;
         _mm512_storeu_si512((void *)(target+j*4),_mm512_sub_epi32(v,one));
     }
     if(j<n) {
         __mmask16 k=(__mmask16)((1u<<(n-j))-1);
         __m512i ids=_mm512_maskz_loadu_epi32(k,(const void *)(ss+j*4));
-        if(_mm512_mask_cmplt_epu32_mask(k,ids,limit)!=k) return 0;
+        if(_mm512_mask_cmplt_epu32_mask(k,ids,limit)!=k) return j;
         __m512i v=_mm512_mask_i32gather_epi32(zero,k,ids,(const void *)ps,4);
-        if(_mm512_mask_cmpeq_epi32_mask(k,v,zero)) return 0;
+        if(_mm512_mask_cmpeq_epi32_mask(k,v,zero)) return j;
         _mm512_mask_storeu_epi32((void *)(target+j*4),k,_mm512_sub_epi32(v,one));
     }
-    return 1;
+    return n;
+}
+/* Whether every identifier remaps; on failure target is partly written. */
+__attribute__((target("avx512f"),unused))
+static int column_remap_avx512(const uint8_t *ps,size_t np,const uint8_t *ss,size_t n,
+        uint8_t *target) {
+    return column_remap_avx512_prefix(ps,np,ss,n,target)==n;
 }
 #endif
 

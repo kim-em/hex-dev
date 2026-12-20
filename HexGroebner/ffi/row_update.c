@@ -494,6 +494,137 @@ invalid:
     return lean_box(0);
 }
 
+/* SymbolicMatrix.RowBatch.takePortable with the reducers owned. Each support
+   is remapped as by lean_hex_groebner_batch_rows. A support is overwritten in
+   place, and becomes its row's columns, only when the array, the reducer, its
+   polynomial and the support are all exclusive: no other object, such as the
+   reducer cache or the basis, can then reach that support. A shared support is
+   copied, as by batch_rows. When an identifier is absent, or the charges do not
+   fit, every overwritten identifier, including the written prefix of the row
+   that failed, is restored through the inverse of the positions and the
+   reducers are returned unchanged. Supports are overwritten only when distinct
+   identifiers have distinct positions, all at most the number of identifiers,
+   so that inverse exists, and only when there are at most 64 identifiers per
+   reducer, so that checking this costs little beside the remap. Non-scalar
+   charge arguments use the portable definition. */
+static int take_injective(const uint8_t *ps,size_t np) {
+    uint64_t *seen=calloc(np/64+1,8);
+    if(!seen) return 0;
+    int ok=1;
+    for(size_t k=0;k<np;++k) {
+        size_t v=read_le(ps+k*4,4);
+        if(!v) continue;
+        if(v>np || seen[v/64]>>(v%64)&1) {ok=0;break;}
+        seen[v/64]|=UINT64_C(1)<<(v%64);
+    }
+    free(seen);
+    return ok;
+}
+extern lean_obj_res lean_hex_groebner_take_portable(lean_obj_arg,lean_obj_arg,
+    lean_obj_arg,lean_obj_arg,lean_obj_arg,lean_obj_arg);
+#ifndef HEX_GROEBNER_TAKE_INPLACE
+#define HEX_GROEBNER_TAKE_INPLACE(inplace,rows) ((void)(inplace),(void)(rows))
+#endif
+LEAN_EXPORT lean_obj_res lean_hex_groebner_take_rows(b_lean_obj_arg positions,
+        lean_obj_arg reducers,b_lean_obj_arg work,b_lean_obj_arg work_limit,
+        b_lean_obj_arg used,b_lean_obj_arg byte_limit) {
+    if(!lean_is_scalar(work) || !lean_is_scalar(work_limit) || !lean_is_scalar(used) ||
+            !lean_is_scalar(byte_limit)) {
+        lean_inc(positions);lean_inc(work);lean_inc(work_limit);lean_inc(used);lean_inc(byte_limit);
+        return lean_hex_groebner_take_portable(positions,reducers,work,work_limit,used,byte_limit);
+    }
+    size_t n=lean_array_size(reducers),pb=lean_sarray_size(positions);
+    const uint8_t *ps=lean_sarray_cptr(positions);
+    lean_object *const *src=lean_array_cptr(reducers);
+    int own=n && lean_is_exclusive(reducers) && pb%4==0 && pb/4<=64*n && take_injective(ps,pb/4);
+    lean_object *rows=lean_alloc_array(n,n),*sugars=lean_alloc_array(n,n);
+    size_t terms=0,bytes=0,entries=0,input=0,done=0,inplace=0,partial=0;
+    lean_object *failed=NULL;
+#if HEX_GROEBNER_ROW_VALID_AVX512
+    int gather=pb/4<=(UINT64_C(1)<<31) && row_valid_available();
+#endif
+    for(size_t i=0;i<n;++i) {
+        if(i+8<n) __builtin_prefetch(src[i+8]);
+        if(i+4<n) __builtin_prefetch(lean_ctor_get(src[i+4],2));
+        if(i+2<n) __builtin_prefetch(lean_ctor_get(lean_ctor_get(src[i+2],2),0));
+        lean_object *p=lean_ctor_get(src[i],2);
+        lean_object *support=lean_ctor_get(p,0),*coefficients=lean_ctor_get(p,1);
+        size_t sb=lean_sarray_size(support),count=sb/4;
+        if(count && pb%4) goto invalid;
+        int mine=own && lean_is_exclusive(src[i]) && lean_is_exclusive(p) &&
+            lean_is_exclusive(support);
+        lean_object *columns=mine?support:lean_alloc_sarray(1,count*4,count*4);
+        const uint8_t *ss=lean_sarray_cptr(support);
+        uint8_t *target=lean_sarray_cptr(columns);
+        size_t written;
+#if HEX_GROEBNER_ROW_VALID_AVX512
+        if(gather) written=column_remap_avx512_prefix(ps,pb/4,ss,count,target);
+        else
+#endif
+        for(written=0;written<count;++written) {
+            uint64_t id=read_le(ss+written*4,4),value;
+            if(id>=pb/4) break;
+            value=read_le(ps+(size_t)id*4,4);
+            if(!value) break;
+            write_le(target+written*4,4,value-1);
+        }
+        if(written<count) {
+            if(mine) {failed=support;partial=written;} else lean_dec(columns);
+            goto invalid;
+        }
+        if(mine) {lean_inc(support);++inplace;}
+        lean_object *row=lean_alloc_ctor(0,2,0);
+        lean_ctor_set(row,0,columns);
+        lean_inc(coefficients);lean_ctor_set(row,1,coefficients);
+        lean_array_cptr(rows)[i]=row;
+        lean_object *sugar=lean_ctor_get(src[i],3);
+        lean_inc(sugar);lean_array_cptr(sugars)[i]=sugar;
+        done=i+1;
+        terms+=count;bytes+=sb;entries+=count;input+=count*4+lean_sarray_size(coefficients);
+    }
+    {
+        size_t w=lean_unbox(work),u=lean_unbox(used);
+        if(w>lean_unbox(work_limit) || terms>lean_unbox(work_limit)-w ||
+                u>lean_unbox(byte_limit) || bytes>lean_unbox(byte_limit)-u) goto invalid;
+    }
+    HEX_GROEBNER_TAKE_INPLACE(inplace,n);
+    lean_dec(reducers);
+    {
+        lean_object *batch=lean_alloc_ctor(0,6,0);
+        lean_ctor_set(batch,0,rows);lean_ctor_set(batch,1,sugars);
+        lean_ctor_set(batch,2,lean_usize_to_nat(terms));lean_ctor_set(batch,3,lean_usize_to_nat(bytes));
+        lean_ctor_set(batch,4,lean_usize_to_nat(entries));lean_ctor_set(batch,5,lean_usize_to_nat(input));
+        lean_object *result=lean_alloc_ctor(1,1,0);lean_ctor_set(result,0,batch);
+        return result;
+    }
+invalid:
+    if(inplace || partial) {
+        /* Positions map present identifiers injectively to columns (take_injective). */
+        size_t np=pb/4;
+        uint32_t *inverse=malloc(np?np*4:4);
+        if(!inverse) abort();
+        for(size_t k=0;k<np;++k) {size_t v=read_le(ps+k*4,4);if(v) inverse[v-1]=(uint32_t)k;}
+        for(size_t i=0;i<done;++i) {
+            lean_object *support=lean_ctor_get(lean_ctor_get(src[i],2),0);
+            if(lean_ctor_get(lean_array_cptr(rows)[i],0)!=support) continue;
+            uint8_t *c=lean_sarray_cptr(support);
+            for(size_t j=0,m=lean_sarray_size(support)/4;j<m;++j)
+                write_le(c+j*4,4,inverse[read_le(c+j*4,4)]);
+        }
+        if(failed) {
+            uint8_t *c=lean_sarray_cptr(failed);
+            for(size_t j=0;j<partial;++j) write_le(c+j*4,4,inverse[read_le(c+j*4,4)]);
+        }
+        free(inverse);
+    }
+    lean_to_array(rows)->m_size=done;lean_to_array(sugars)->m_size=done;
+    lean_dec(rows);lean_dec(sugars);
+    {
+        lean_object *result=lean_alloc_ctor(0,1,0);lean_ctor_set(result,0,reducers);
+        return result;
+    }
+}
+
 /* Native.Columns.directPortable through one thread-local buffer. Between
    calls the whole buffer capacity is zero except at the identifiers recorded
    by the previous call, so a reusable buffer is cleared at exactly those words

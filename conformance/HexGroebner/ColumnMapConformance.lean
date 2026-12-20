@@ -206,6 +206,108 @@ def rowChecks (seed : Nat) : Bool := Id.run do
         if expected.isSome then successes := successes + 1
   return successes ≥ 12
 
+private instance : Inhabited SymbolicReducer := ⟨⟨0, 0, {}, 0⟩⟩
+
+private def sameTake : Except (Array SymbolicReducer) SymbolicMatrix.RowBatch →
+    Except (Array SymbolicReducer) SymbolicMatrix.RowBatch → Bool
+  | .ok a, .ok b => sameBatch (some a) (some b)
+  | .error a, .error b =>
+    a.map (·.polynomial.support) == b.map (·.polynomial.support) &&
+      a.map (·.polynomial.coefficients) == b.map (·.polynomial.coefficients) &&
+      a.map (·.sugar) == b.map (·.sugar)
+  | _, _ => false
+
+/-- Fresh reducers for `takeChecks`: support `k` has `k*37 % 61 + 1` entries,
+and the last one is absent from the positions when `broken`. Distinct `copy`
+values give distinct objects (in the unused basis field), so no call is shared. -/
+@[noinline] private def takeReducers (seed n : Nat) (broken : Bool) (copy : Nat) :
+    Array SymbolicReducer := Id.run do
+  let mut out := #[]
+  for k in [:8] do
+    let size := (k * 37 + seed) % 61 + 1
+    let support := buffer size fun i =>
+      (if broken && k == 7 && i == size - 1 then n + seed else (i * 13 + k + seed) % n).toUInt64
+    out := out.push ⟨10 * k + copy, 0, ⟨support, ByteArray.mk (Array.replicate (2 * size) (k + 1).toUInt8)⟩, k + seed⟩
+  return out
+
+/-- One `takeChecks` case. `share` keeps one more reference: 0 none; 1 to
+reducer 2's polynomial; 2 to reducer 3's support, from another polynomial; 3 to
+reducer 4; 4 repeats reducer 5 at position 6; 5 to the whole array. The result
+must equal the reference, every kept support must be unchanged, and exactly
+the rows whose supports no other object reaches must reuse them as columns. -/
+private unsafe def takeCase (seed n : Nat) (positions : ByteArray) (merged broken addressed : Bool)
+    (work workLimit used byteLimit share : Nat) : Bool := Id.run do
+  let reference := takeReducers seed n broken 0
+  let reference := if share == 4 then reference.set! 6 reference[5]! else reference
+  let expected := SymbolicMatrix.RowBatch.takePortable (copy positions) reference work workLimit
+    used byteLimit
+  let original := takeReducers seed n broken 1
+  let fresh := takeReducers seed n broken 2
+  -- Objects kept beside the input: a reducer, polynomial or array.
+  let mut kept : Array SymbolicReducer := #[]
+  let mut keptAt : Array Nat := #[]
+  let mut shared : Array Nat := #[]
+  let mut input := fresh
+  if share == 1 then
+    let r := input[2]!
+    input := input.set! 2 ⟨9, r.multiplier, r.polynomial, r.sugar⟩
+    kept := #[⟨10, 0, r.polynomial, 0⟩]
+    keptAt := #[2]; shared := #[2]
+  else if share == 2 then
+    let r := input[3]!
+    input := input.set! 3 ⟨r.basis, 1, ⟨r.polynomial.support, r.polynomial.coefficients⟩, r.sugar⟩
+    kept := #[⟨0, 0, ⟨r.polynomial.support, {}⟩, 0⟩]; keptAt := #[3]; shared := #[3]
+  else if share == 3 then
+    kept := #[input[4]!]; keptAt := #[4]; shared := #[4]
+  else if share == 4 then
+    input := input.set! 6 input[5]!; shared := #[5, 6]
+  else if share == 5 then
+    kept := input; keptAt := (List.range 8).toArray
+    shared := keptAt
+  -- Non-scalar charges take the portable definition, which copies every row.
+  if merged || [work, workLimit, used, byteLimit].any (· ≥ 2^63) then
+    shared := (List.range 8).toArray
+  let addresses := input.map fun r => ptrAddrUnsafe r.polynomial.support
+  let actual := SymbolicMatrix.RowBatch.take positions input work workLimit used byteLimit
+  if !sameTake actual expected then return false
+  for i in [:kept.size] do
+    if kept[i]!.polynomial.support != original[keptAt[i]!]!.polynomial.support then return false
+  if !addressed then return true
+  match actual with
+  | .ok b =>
+    for i in [:b.rows.size] do
+      if (ptrAddrUnsafe b.rows[i]!.columns == addresses[i]!) == shared.contains i then return false
+  | .error r =>
+    for i in [:r.size] do
+      if ptrAddrUnsafe r[i]!.polynomial.support != addresses[i]! then return false
+  return true
+
+private unsafe def takeChecksImpl (seed : Nat) (addressed : Bool) : Bool := Id.run do
+  let n := 200 + seed % 7
+  let n := if n % 7 == 0 then n + 1 else n
+  let injective := buffer n (fun i => ((i * 7 + seed) % n + 1).toUInt64)
+  -- Two identifiers share a column: no support may be overwritten.
+  let repeated := Packed.set .u32 injective 1 (Packed.read .u32 injective 0)
+  let huge := 2^70 + seed
+  for merged in [false, true] do
+    let positions := if merged then repeated else injective
+    for broken in [false, true] do
+      for (work, workLimit, used, byteLimit) in [(seed, huge, seed, huge), (0, 2^40 + seed, 0, 2^40),
+          (1, 10, 0, 2^40 + seed), (0, 2^40 + seed, 7, 9)] do
+        for share in [0, 1, 2, 3, 4, 5] do
+          if !takeCase seed n positions merged broken addressed work workLimit used byteLimit share then
+            return false
+  return true
+
+/-- Owned batch row encoding agrees with its reference and leaves every
+support reachable from elsewhere unchanged, for supports kept through a
+polynomial, a support, a reducer, a repeated reducer or the whole array, an
+absent identifier after overwritten rows, charges that do not fit, and
+non-scalar charges. With `addressed`, exactly the unshared supports must
+become columns; compiled code only, as the interpreter holds extra references. -/
+@[implemented_by takeChecksImpl] def takeChecks (seed : Nat) (addressed : Bool) : Bool :=
+  seed == seed || addressed
+
 #guard checks 0
 #guard remapChecks 0
 #guard indexChecks 0
@@ -214,5 +316,7 @@ def rowChecks (seed : Nat) : Bool := Id.run do
 #guard directChecks 0
 #guard directChecks 7
 #guard rowChecks 5
+#guard takeChecks 0 false
+#guard takeChecks 3 false
 
 end Hex.Groebner.ColumnMapConformance

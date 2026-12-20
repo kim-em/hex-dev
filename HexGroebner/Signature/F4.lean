@@ -472,21 +472,25 @@ def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
   let bound := if checkpoint.policy then workBound gate.previous else none
   if bound.any (gate.subs > ·) then return ← handOver checkpoint .work
   if checkpoint.policy && dense round then return ← handOver checkpoint .dense
-  let rows := round.rows.mapIdx fun i r => SymbolicReducer.mk r.source r.multiplier r.polynomial i
-  let matrix : SymbolicMatrix := { columns := round.columns, reducers := rows, targets := #[], cache := round.cache }
   let modes := ByteArray.mk (round.rows.map fun r =>
     if r.selected then Native.Signature.selectedMode
     else if r.duplicate then Native.Signature.duplicateMode else Native.Signature.reducerMode)
+  -- `classify` reads only signatures and flags, so the matrix holds the only
+  -- reference to each row polynomial and translation can release it.
+  let labels := round.rows.map fun r => { r with polynomial := {} }
+  let cache := round.cache
+  let rows := round.rows.mapIdx fun i r => SymbolicReducer.mk r.source r.multiplier r.polynomial i
+  let matrix : SymbolicMatrix := { columns := round.columns, reducers := rows, targets := #[], cache }
   let cap := bound.map (· - gate.subs)
   let (some pivots, subs) ← matrix.ordered context limits modes (kept modes) cap |
     return ← handOver checkpoint .work
   let zeros := (← get).statistics.signature.zeroReductions
-  let (fresh, state) ← classify context limits state round.rows pivots
+  let (fresh, state) ← classify context limits state labels pivots
   let zero := (← get).statistics.signature.zeroReductions - zeros
   let table := (← get).table
   if let some (g, _) := fresh.find? fun (g, _) => table.degree (g.monomial 0) == 0 then
     if limits.basis == 0 then throw (.exhausted .basis)
-    return { phase := .complete, state := { basis := #[⟨g, 0⟩] }, cache := round.cache }
+    return { phase := .complete, state := { basis := #[⟨g, 0⟩] }, cache := cache }
   let mut gate := { gate with fresh := gate.fresh + fresh.size, zero := gate.zero + zero,
                               subs := gate.subs + subs, built := true }
   if checkpoint.policy then
@@ -508,7 +512,7 @@ def round (context : Context) (limits : Limits) (checkpoint : Checkpoint) :
     state ← state.push context limits ⟨g, (← get).table.degree sig.schreyer⟩ sig.index t sig.schreyer
   for n in [start:state.basis.size] do state ← state.principal context limits n
   for n in [start:state.basis.size] do state ← state.install context limits n
-  return { checkpoint with phase := .rounds, state, cache := round.cache, gate,
+  return { checkpoint with phase := .rounds, state, cache := cache, gate,
                            ordinal := checkpoint.ordinal + 1 }
 
 /-- Advance one atomic checkpoint of the labelled phase. The caller supplies

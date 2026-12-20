@@ -147,6 +147,21 @@ private theorem sorted_lt {pivots : Array (ℕ × ℕ × Option Hex.Groebner.Pol
   have := List.pairwise_iff_getElem.1 hsort i j (by simp; omega) (by simpa using hj) hij
   simpa [getElem!_pos pivots i (by omega), getElem!_pos pivots j hj] using this
 
+/-- `classify` reads only the signatures and duplicate flags of the rows. -/
+private theorem classify_labels (context : Context) (limits : Limits) (state : State) (rows : Array Row)
+    (pivots : Array (Nat × Nat × Option Hex.Groebner.Polynomial)) :
+    Signature.F4.classify context limits state (rows.map fun r => { r with polynomial := {} }) pivots =
+      Signature.F4.classify context limits state rows pivots := by
+  have h : ∀ k : Nat, (rows.map fun r => { r with polynomial := {} })[k]! =
+      ({ (rows[k]! : Row) with polynomial := {} } : Row) := by
+    intro k
+    by_cases hk : k < rows.size
+    · rw [getElem!_pos _ k (by simpa using hk), getElem!_pos rows k hk, Array.getElem_map]
+    · rw [getElem!_neg _ k (by simpa using hk), getElem!_neg rows k hk]
+      rfl
+  unfold Signature.F4.classify
+  simp only [Array.size_map, h]
+
 /-- The labelled outcome of a non-duplicate row without a pivot: its stored
 signature represents a syzygy signature. -/
 private theorem classify_spec (hT : TableValid s.table context.variables)

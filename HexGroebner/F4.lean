@@ -156,9 +156,11 @@ private def round (context : Context) (limits : Limits) (checkpoint : Checkpoint
   match ← select context limits checkpoint with
   | .inl checkpoint => return checkpoint
   | .inr batch =>
+    -- Elimination is the matrix's last use, so translation can release its products.
+    let cache := batch.matrix.cache
+    let choices := batch.matrix.choices
     let new ← batch.matrix.eliminate context limits
-    commit context limits rest batch.queue batch.pairs batch.matrix.cache
-      batch.matrix.choices new
+    commit context limits rest batch.queue batch.pairs cache choices new
 
 /-- One `.pairs` step: the certified exit (`Exit.attempt`), when the flag is
 set, pairs remain and the basis has grown since the last attempt, then a
