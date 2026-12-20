@@ -11,12 +11,12 @@ public import HexCoverings.Projection
 @[expose] public section
 
 /-!
-The complete projection set of a polynomial family, under Collins' or
-McCallum's operator.
+The complete projection set of a polynomial family, under Collins', McCallum's or
+Lazard's operator.
 
 Coordinates are eliminated from the last to the first. Starting from the
 normalized irreducible factors of the input, the factors with main variable
-`x_k` are projected by `Hex.Coverings.project k`, and the resulting factors
+`x_k` are projected under the chosen operator, and the resulting factors
 are added to the levels below, for `k = N - 1, …, 1`. Level `k` of the result
 holds the normalized irreducible factors with main variable `x_k`; a
 cylindrical decomposition sign-invariant for every level is sign-invariant
@@ -116,21 +116,46 @@ def factorSetDivM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick :
     found := found ++ (← Coverings.Factorizer.factors tick q)
   return eraseDupsOn MvPoly.termsList found.toList
 
-/-- File each nonconstant normalized factor under its main variable. -/
-def file (levels : Array (List (Poly N))) (fs : List (Poly N)) : Array (List (Poly N)) :=
-  fs.foldl (fun acc f =>
+/-- Hashing through the term list, which determines the polynomial: equal polynomials have
+equal hashes under the `BEq` of `MvPoly`, the equality of term lists. -/
+local instance : Hashable (Poly N) := ⟨fun p => hash p.termsList⟩
+
+/-- Factors filed under their main variables: `levels[k]` lists those with main variable
+`x_k`, in the order they were first filed, and `seen[k]` holds the same factors, so that
+filing one is a hash-set lookup rather than a scan of its level. Membership uses the `BEq` of
+`MvPoly`, as a list scan would. `Filed.empty` and `Filed.file` keep the two in step; a value
+built otherwise need not be. -/
+structure Filed (N : Nat) where
+  levels : Array (Array (Poly N))
+  seen : Array (Std.HashSet (Poly N))
+
+namespace Filed
+
+/-- No factor filed. -/
+def empty : Filed N := ⟨Array.replicate N #[], Array.replicate N {}⟩
+
+/-- File each nonconstant normalized factor under its main variable, unless that level already
+has it. -/
+def file (t : Filed N) (fs : List (Poly N)) : Filed N :=
+  fs.foldl (fun t f =>
     let l := Poly.level f
-    if l = 0 then acc else acc.modify (l - 1) (insertNew · f)) levels
+    if l = 0 || (t.seen.getD (l - 1) {}).contains f then t
+    else ⟨t.levels.modify (l - 1) (·.push f), t.seen.modify (l - 1) (·.insert f)⟩) t
+
+/-- The factors with main variable `x_k`, in filing order. -/
+def level (t : Filed N) (k : Nat) : List (Poly N) := (t.levels.getD k #[]).toList
+
+end Filed
 
 /-- File the factors of every successive derivative of `f` in `x_k`, running
 `tick` before and inside each factorization. -/
 def fileDerivsM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit) (k : Nat)
-    (levels : Array (List (Poly N))) (f : Poly N) : m (Array (List (Poly N))) := do
+    (levels : Filed N) (f : Poly N) : m (Filed N) := do
   let mut levels := levels
   let mut d := Poly.derivIn k f
   for _ in [0:Poly.degIn k f] do
     tick
-    levels := file levels (← Coverings.Factorizer.factors tick d)
+    levels := levels.file (← Coverings.Factorizer.factors tick d)
     d := Poly.derivIn k d
   return levels
 
@@ -140,12 +165,12 @@ factor of a derivative of `f` has smaller degree in `x_k` than `f`, so
 processing the degrees from the top down reaches every factor created on the
 way. -/
 def closeDerivM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit) (k : Nat)
-    (levels : Array (List (Poly N))) : m (Array (List (Poly N))) := do
+    (levels : Filed N) : m (Filed N) := do
   let mut levels := levels
-  let maxDeg := (levels.getD k []).foldl (fun acc f => max acc (Poly.degIn k f)) 0
+  let maxDeg := (levels.levels.getD k #[]).foldl (fun acc f => max acc (Poly.degIn k f)) 0
   for i in [0:maxDeg] do
     let d := maxDeg - i
-    for f in (levels.getD k []).filter (Poly.degIn k · == d) do
+    for f in (levels.levels.getD k #[]).filter (Poly.degIn k · == d) do
       levels ← fileDerivsM tick k levels f
   return levels
 
@@ -261,12 +286,12 @@ def buildFromM {m : Type → Type} [Monad m] [MonadCharge m] [Coverings.Factoriz
     (certified : Option Nat := none) (limit : Nat := projectionLimit)
     (remedy : String := "a larger projection limit raises it") :
     ExceptT String m (Projection N) := do
-  let mut levels : Array (List (Poly N)) := file (Array.replicate N []) fs
+  let mut levels : Filed N := Filed.empty.file fs
   for i in [0:N] do
     tick
     let k := N - 1 - i
     if k < augment then levels ← (closeDerivM tick k levels : m _)
-    let fam := levels.getD k []
+    let fam := levels.level k
     if k = 0 then break
     if fam.isEmpty then continue
     if let some d := certified then
@@ -285,8 +310,8 @@ def buildFromM {m : Type → Type} [Monad m] [MonadCharge m] [Coverings.Factoriz
     let proj ← match op with
       | .collins => (factorSetM tick raw : m _)
       | .mcCallum | .lazard => (factorSetDivM tick raw : m _)
-    levels := file levels proj
-  return ⟨levels, op⟩
+    levels := levels.file proj
+  return ⟨levels.levels.map (·.toList), op⟩
 
 /-- The projection set of `ps` under `op`, running `tick` before each level and factorization,
 before every Brown step of a Collins pair (`pscsM`; self pairs are in closed form and run no
