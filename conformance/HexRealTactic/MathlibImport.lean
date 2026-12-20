@@ -24,10 +24,10 @@ run_meta do
   unless constants == #[``Hex.RCF.RealCoefficients.pi] do
     throwError "unexpected rcf constants under HexRealCoefficients: {constants}"
 
-@[expose] def expBounds (_ : Rat) : Hex.OrderedFn.Oracle.Bounds :=
+def expBounds (_ : Rat) : Hex.OrderedFn.Oracle.Bounds :=
   ⟨mkRat 5 2, mkRat 11 4, by norm_num⟩
 
-@[rcf_constant, expose] def expRegistration : Hex.RCF.RealCoefficients.Registration (Real.exp 1) where
+@[rcf_constant] def expRegistration : Hex.RCF.RealCoefficients.Registration (Real.exp 1) where
   version := 1
   approximation := expBounds
   containment δ _ := by

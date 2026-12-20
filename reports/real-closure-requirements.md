@@ -216,7 +216,7 @@ relative readers without discharging the complete exporter contract.
 | Real-algebraic/Sturm prerequisites | Existing `compare_eq`, real root completeness/multiplicity/order, query/root-count semantics | [#10860](https://github.com/kim-em/hex-dev/pull/10860) completes owner Phase-4 readiness for all four inputs. The query/root-count and real-algebraic root completeness/multiplicity/order APIs are proved. [Sturm proof acceptance](sturm-proof-acceptance.md) records Phase 7 for both Sturm libraries; real-algebraic Phases 5–7 remain separate distribution work |
 
 Merged [#10777](https://github.com/kim-em/hex-dev/pull/10777) adds
-[`NumberField.runWith`, `runWith_spec`, `run`, `run_spec`, `run_total` and `run_true`](../adapters/HexRCF/RealCoefficients/NumberField.lean).
+[`NumberField.runWith`, `runWith_spec`, `run`, `run_spec`, `run_total` and `run_true`](../adapters/HexRealCoefficients/NumberField.lean).
 Native diagnostic production retains the original selected real embedding and
 `QAdjoin` coordinates, with frontend coefficient agreement from
 `value_eq_ofField` and `run_coefficients`. The owner's
@@ -330,11 +330,11 @@ documentation requirement; this audit does not replace the owning contract.
 ## Complete packets and selected-field production
 
 Merged [#10932](https://github.com/kim-em/hex-dev/pull/10932) introduced
-[`NumberField.cells`, `cellsWith`, `cells_success` and `cells_zero`](../adapters/HexRCF/RealCoefficients/NumberFieldCells.lean)
-through the development `import HexRCF.RealCoefficients` umbrella.
+[`NumberField.cells`, `cellsWith`, `cells_success` and `cells_zero`](../adapters/HexRealCoefficients/NumberFieldCells.lean)
+through the development `import HexRealCoefficientsSamples` umbrella.
 Merged [#10942](https://github.com/kim-em/hex-dev/pull/10942) adds
 `cellsWith_complete`/`cells_complete`, the packet's serialized root graph, and
-public imports of [`CompleteReplay`](../adapters/HexRCF/RealCoefficients/CompleteReplay.lean),
+public imports of [`CompleteReplay`](../adapters/HexRealCoefficients/CompleteReplay.lean),
 `RootTableCodec`, `RootCodec` and `CellFootprint`. These are available merged
 APIs; distribution still uses the package boundary and prerequisites in the
 [publication plan](real-closure-publication.md).

@@ -140,7 +140,8 @@ an interval, then proves containment using ordinary fixed-field replay.
 Caller registrations therefore compose with supported nested roots, shifted
 bases and guarded quotients. A root must authenticate exactly without using
 subterm provider bounds. Matched subterm providers are evaluated, frozen and
-checked as dependencies; registering π does not admit `Real.sqrt Real.pi`.
+checked as dependencies; registering π does not make `Real.sqrt Real.pi` an
+authenticated root, and the extended pass encloses it from π's bounds instead.
 A whole-coefficient registration takes precedence. Original divisors are
 checked even inside erased terms or empty domains; uninformative combined
 bounds remain unresolved.
