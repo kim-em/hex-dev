@@ -1,22 +1,29 @@
 # Shared real-formula performance
 
 The Mathlib-free core has 34 compiled registrations covering structural operations,
-validated serialization, and exact rational evaluation. All 34 agree with their
-declared two-sided scaling models. Reification, semantic proofs, and the RCF
+validated serialization, and exact rational evaluation. In the
+[runs at `2657d7e604`](#runs-at-2657d7e604), every registration then present is
+consistent with its declared two-sided scaling model in at least one of the two
+runs. The kernel has changed since that revision, and so have the `nnf` input
+and the `biconditional` operation, so those runs do not cover the current code;
+no run of the current code is reported yet. Reification, semantic proofs, and the RCF
 adapter use CI-built parameterized and alternation proof examples.
 
-This is implementation evidence, not a claim that the repository's independent
-review and phase-admission process is complete. Both new libraries are registered
-at Phase 1; in particular the reifier's HexReflect dependencies are at Phase 1.
+This is implementation evidence for the compiled track; the libraries' phases are
+recorded in `libraries.yml`.
 
 ## Bench targets
 
 Names below are in `Hex.RealFormula.Bench`. The model column copies each
 `setup_benchmark` expression; medians and slopes come from the first of the
-[current kernel runs](#current-kernel-runs). Scientific timing includes complete structural
+[runs at `2657d7e604`](#runs-at-2657d7e604). Scientific timing includes complete structural
 result consumption through `Hashable`; operation-only profiles exclude that
-consumption. Implication and biconditional can share their inputs in memory,
-but consumption visits the expanded result. The DAG ladder contains `n+1`
+consumption. Implication shares its input in memory, but consumption visits the
+expanded result. `biconditional` now times `nnf` of `p ↔ p`, which builds both
+operands, and `nnf` now runs on a ladder with a negated biconditional at each
+step. Their rows below come from the earlier benchmarks: `biconditional` built
+`p.iff p`, which `QF.iff` then defined as `(p → p) ∧ (p → p)`, on the same
+ladder without normalizing it, and `nnf` ran on the ladder without biconditionals. The DAG ladder contains `n+1`
 stored nodes and `2*n+1` expanded tree nodes; this is separate from potentially
 exponential expansion of arbitrary DAGs.
 
@@ -24,7 +31,7 @@ exponential expansion of arbitrary DAGs.
 | --- | --- | --- | ---: | ---: |
 | `move` | `n` | 64–2048 | 1264.393 | 0.0081 |
 | `swap` | `n` | 64–2048 | 117.365 | -0.0151 |
-| `nnf` | `n` | 64–2048 | 279.362 | 0.0109 |
+| `nnf` (earlier benchmark) | `n` | 64–2048 | 279.362 | 0.0109 |
 | `evaluateKernel` | `n` | 64–2048 | 7657.872 | -0.0131 |
 | `view` | `n` | 64–2048 | 72.351 | 0.0124 |
 | `evalBits` | `n` | 65536–2097152 | 330.940 | -0.0314 |
@@ -48,7 +55,7 @@ exponential expansion of arbitrary DAGs.
 | `polys` | `n` | 64–2048 | 208.733 | 0.0061 |
 | `evalTerms` | `n` | 32–1024 | 6797.316 | 0.1905 |
 | `prefixEquality` | `n` | 64–2048 | 5.470 | 0.0210 |
-| `biconditional` | `n` | 64–2048 | 952.789 | -0.0192 |
+| `biconditional` (earlier benchmark) | `n` | 64–2048 | 952.789 | -0.0192 |
 | `prefixNodes` | `n` | 64–2048 | 7.494 | 0.0493 |
 | `prefixRename` | `n` | 64–2048 | 117.919 | -0.0112 |
 | `prefixEncode` | `n` | 64–2048 | 59.313 | 0.0103 |
@@ -98,9 +105,9 @@ and lower-order overhead from the declared model. The final run moves checksum
 work into harness consumption so attribution profiles can exclude it. These
 runs are not paired AB/BA comparisons; no before/after speedup is inferred.
 
-## Current kernel runs
+## Runs at `2657d7e604`
 
-The current kernel has five changes:
+The kernel measured there has five changes:
 
 - bulk term decoding
 - `powBySq` evaluation of monomials
@@ -111,7 +118,7 @@ The current kernel has five changes:
 Two clean-checkout runs at `2657d7e604a0cec6018eded04e8b9750bb2baf9d` cover it. Each run leased one automatically selected CPU on the shared dev desktop, with Lean v4.37.0-rc2.
 
 - The [first export](data/hex-real-formula/compiled-p4.jsonl) gives 33 `consistent_with_declared_complexity` verdicts. The remaining one, `evalTerms`, is `inconclusive`, with a maximum per-rung spread of 0.84.
-- The [unchanged rerun](data/hex-real-formula/compiled-p4-rerun.jsonl) gives 32 consistent verdicts. Its two inconclusive registrations are `nodes` and `prefixNodes`, with spreads 0.42 and 0.49. `evalTerms` is consistent in the rerun, and `nodes` and `prefixNodes` are consistent in the first run.
+- The [unchanged rerun](data/hex-real-formula/compiled-p4-rerun.jsonl) gives 32 consistent verdicts. Its two inconclusive registrations are `nodes` and `prefixNodes`, with spreads 0.41 and 0.49. `evalTerms` is consistent in the rerun, and `nodes` and `prefixNodes` are consistent in the first run.
 
 No registration fails in both runs. Both runs are retained, and no samples were removed. Commands, CPU, load and source SHA-256s are in the [first context](data/hex-real-formula/compiled-p4.context.json) and the [rerun context](data/hex-real-formula/compiled-p4-rerun.context.json). These are complexity-evidence runs, not paired AB/BA comparisons, so no before/after speedup is inferred.
 
@@ -181,9 +188,13 @@ not selection for a quieter host.
 
 ## Concerns
 
-No registration is inconsistent with its declared model in either current run. The measurements do not bound
-arbitrary biconditional/prenex or DAG expansion: those operations remain
-output-sensitive and the frontend enforces expansion and proof budgets.
-The compiled measurements carry dirty-checkout provenance with exact snapshots;
-proof examples build in CI. Neither evidence set substitutes
+No registration is inconsistent with its declared model in either run at `2657d7e604`;
+each inconclusive verdict in one run is consistent in the other. Those runs
+predate the current kernel and the current `nnf` and `biconditional`
+registrations. Quantifier-free `nnf` keeps each biconditional, but the
+measurements do not bound the expansion of a biconditional with a quantified
+operand during prenex conversion, which the frontend's formula-node budget
+limits, or the expansion of an arbitrary DAG, which remains output-sensitive. The earlier final run carries dirty-checkout
+provenance with exact snapshots; the runs at `2657d7e604` are from a clean checkout.
+Proof examples build in CI. Neither evidence set substitutes
 for the repository's independent review gates.

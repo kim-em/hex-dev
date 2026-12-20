@@ -56,6 +56,11 @@ private def atom : QF 2 := .atom ⟨MvPoly.X 0 ^ 2 + MvPoly.X 1 + MvPoly.C 1, .g
 def prepTree : Nat → QF 2
   | 0 => .tt
   | n + 1 => .and atom (.not (.not (prepTree n)))
+/-- The ladder with a negated biconditional at each step, so that `nnf` takes both of its
+biconditional cases: `¬(a ↔ q)` becomes `a ↔ ¬q`, and the negation reaches the next step. -/
+def prepIffTree : Nat → QF 2
+  | 0 => .tt
+  | n + 1 => .and atom (.not (.iff atom (prepIffTree n)))
 private def point (i : Fin 2) : Rat := if i == 0 then 1/2 else 1/3
 
 def nodes (p : QF 2) := p.nodeCount
@@ -74,7 +79,7 @@ def decode (p : Kernel.QF) := (QF.ofKernel? p : Option (QF 2))
 def evaluate (p : QF 2) := p.evalRat point
 def evaluateKernel (p : Kernel.QF) := p.body.evalRat [1/2, 1/3]
 def implication (p : QF 2) := p.imp p
-def biconditional (p : QF 2) := p.iff p
+def biconditional (p : QF 2) := (p.iff p).nnf
 private def negations : Nat → QF 0 → QF 0
   | 0, p => p
   | n + 1, p => .not (negations n p)
@@ -174,8 +179,8 @@ setup_benchmark degree conjuncts => conjuncts with prep := prepTree
     maxSecondsPerCall := 4.0
   }
 
-/- There are 4*n+1 syntax nodes and fixed-size atom polynomials. Traversal and the complete result checksum are linear in n; Boolean evaluation visits every conjunct. -/
-setup_benchmark nnf conjuncts => conjuncts with prep := prepTree
+/- There are 5*n+1 syntax nodes and fixed-size atom polynomials, with a negated biconditional at each step. `nnf` visits each node once, at one polarity, and keeps each biconditional, building 4*n+1 nodes, so the traversal and the complete result checksum are linear in n. -/
+setup_benchmark nnf conjuncts => conjuncts with prep := prepIffTree
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
     targetInnerNanos := 100000000
@@ -244,7 +249,7 @@ setup_benchmark implication conjuncts => conjuncts with prep := prepTree
     maxSecondsPerCall := 4.0
   }
 
-/- There are 4*n+1 syntax nodes and fixed-size atom polynomials. Traversal and the complete result checksum are linear in n; Boolean evaluation visits every conjunct. -/
+/- The ladder `p` has 4*n+1 syntax nodes and fixed-size atom polynomials, so `p ↔ p` has 8*n+3 expanded tree nodes. `nnf` visits both operands and drops their negations, building 4*n+3 nodes; the traversal and the complete result checksum are linear in n. -/
 setup_benchmark biconditional conjuncts => conjuncts with prep := prepTree
   where {
     paramSchedule := .custom #[64, 128, 256, 512, 1024, 2048]
