@@ -408,7 +408,8 @@ libraries:
   HexReflectTheory:
     deps: [HexReflect, HexMvPolyTheory, HexModArithTheory]
     mathlib: true
-    done_through: 3
+    proof_probes: [bench/HexReflectTheory/ProofProbe]
+    done_through: 4
     status: active
   HexKronecker:
     deps: [HexMvPoly, HexMatrix]
