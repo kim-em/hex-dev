@@ -35,7 +35,7 @@ namespace Hex.Coverings.Covering
 
 open Hex Hex.RealFormula
 open Cert (Point Prod Known LevelInfo Request pathRequests need needM pointOfM prodOf prodOfM
-  toK qfAtoms Counts Path memPath isRootOf aboveLo checkConflict kleene)
+  projectionDeclineK? toK qfAtoms Counts Path memPath isRootOf aboveLo checkConflict kleene)
 
 /-- `cross`, running `tick` as `pscsM` (before every Brown step). -/
 def crossM {m : Type → Type} [Monad m] (tick : m Unit) (k : Nat) (f g : KPoly) :
@@ -427,6 +427,8 @@ def exportCoverM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (a
           let qs ← need (← (requiredMcProjectionM tick k famK fams certs : m _))
             "McCallum's projection refuses a required family"
           pure (qs, certs)
+      if let some e := projectionDeclineK? budget.projectionSize budget.projectionRemedy n qs then
+        throw e
       let req ← if k == 0 then pure [] else qs.mapM fun q => do
         tick
         needM (prodOfM tick path k q)

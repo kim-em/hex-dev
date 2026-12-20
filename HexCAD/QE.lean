@@ -48,6 +48,12 @@ structure Options where
   /-- Refuse McCallum and Lazard levels that a certificate cannot check, with this bound on
   the coefficient degrees that primitivity certification expands (`Projection.build`). -/
   certified : Option Nat := none
+  /-- The limit of the projection guard on the dense coefficients of each raw projection
+  polynomial (`projectionName`, `Projection.buildFromM`), and of each projection member that
+  certificate export recomputes (`Cert.proveM`). -/
+  projectionSize : Nat := projectionLimit
+  /-- How to raise `projectionSize`, quoted in the decline. -/
+  projectionRemedy : String := "a larger `Options.projectionSize` raises it"
   deriving Inhabited
 
 /-- A quantifier-free equivalent with the data of the run that produced it. -/
@@ -108,8 +114,9 @@ def qeRunM {m : Type → Type} [Monad m] [Coverings.Factorizer m] (tick : m Unit
   -- operator) keeps it, as the state is below the exceptions.
   let attemptWith (augment : Nat) (op : Operator) :
       ExceptT String (StateT (Option (Prepared N)) m) (Option (Run n)) := do
-    let some proj ← (Projection.buildFromM tick fs augment op opts.certified).run
-      | throw (if op ≠ .collins then operatorRefused else "projection failed")
+    let proj ← MonadExcept.ofExcept
+      (← (Projection.buildFromM tick fs augment op opts.certified opts.projectionSize
+        opts.projectionRemedy).run)
     let factored ← (Matrix.ofQFM tick proj matrix).run
     -- The exact-evaluation fallback is needed only without a factored matrix. The attempt that
     -- first needs it prepares it here, under `tick`, rather than in a pure thunk forced during
@@ -215,7 +222,7 @@ def decomposeWith {N : Nat} (proj : Projection N) : Except String (Decomposition
 
 /-- Build the full Collins decomposition of `ℝᴺ` sign-invariant for `ps`. -/
 def decompose {N : Nat} (ps : List (Poly N)) : Except String (Decomposition N) := do
-  let some proj := Projection.build ps | throw "projection failed"
+  let proj ← Projection.build ps
   decomposeWith proj
 
 /-- Full samples of the top-dimensional and lower-dimensional cells of `ℝᴺ`. -/

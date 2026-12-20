@@ -23,6 +23,9 @@ Covered operations:
   `Cert.proveM`, and Lazard certificates through
   `Cert.exportCert`; `Cert.lzProjection`.
 Covered properties:
+- A recomputed projection member past the export budget's `projectionSize` fails
+  `Cert.exportCertM` with the projection-coefficients decline, and one at the limit
+  exports, under Collins', McCallum's and Lazard's operators.
 - Cell counts of the full decompositions of the circle, a line and `x y`,
   derived by hand from their stacks.
 - Stack boundaries over irrational prefixes agree with root isolation over
@@ -65,27 +68,27 @@ private def agrees1 (c : Case) (h : c.free = 1) (ref : Rat → Bool) (pts : List
 /-! # Projection -/
 
 -- The circle's discriminant `-4 (x² - 1)` contributes `x - 1` and `x + 1`.
-#guard (Projection.build ([X 0 * X 0 + X 1 * X 1 - K 1] : List (RealFormula.Poly 2))).map (·.sizes)
+#guard (Projection.build ([X 0 * X 0 + X 1 * X 1 - K 1] : List (RealFormula.Poly 2))).toOption.map (·.sizes)
   == some [2, 1]
 -- `x³ - 2 x = x (x² - 2)` has two factors.
-#guard (Projection.build ([X 0 * X 0 * X 0 - K 2 * X 0] : List (RealFormula.Poly 1))).map (·.sizes)
+#guard (Projection.build ([X 0 * X 0 * X 0 - K 2 * X 0] : List (RealFormula.Poly 1))).toOption.map (·.sizes)
   == some [2]
 -- Augmenting the irreducible `x³ - 3 x + 1` adds the factors `x - 1`, `x + 1`
 -- of its derivative and the second derivative's `x`.
 #guard (Projection.build ([X 0 * X 0 * X 0 - K 3 * X 0 + K 1] : List (RealFormula.Poly 1))
-  (augment := 1)).map (·.sizes) == some [4]
-#guard (Projection.build ([] : List (RealFormula.Poly 2))).map (·.sizes) == some [0, 0]
+  (augment := 1)).toOption.map (·.sizes) == some [4]
+#guard (Projection.build ([] : List (RealFormula.Poly 2))).toOption.map (·.sizes) == some [0, 0]
 -- McCallum's operator drops Collins' higher subresultant coefficients: for
 -- `y³ + x y² + y + 1` it keeps the discriminant's factors only, and for two
 -- quadratics in `y` it drops the factors of `psc₁` of the pair.
 #guard (Projection.build ([X 1 * X 1 * X 1 + X 0 * X 1 * X 1 + X 1 + K 1] :
-  List (RealFormula.Poly 2))).map (·.sizes) == some [5, 1]
+  List (RealFormula.Poly 2))).toOption.map (·.sizes) == some [5, 1]
 #guard (Projection.build ([X 1 * X 1 * X 1 + X 0 * X 1 * X 1 + X 1 + K 1] :
-  List (RealFormula.Poly 2)) (op := .mcCallum)).map (·.sizes) == some [2, 1]
+  List (RealFormula.Poly 2)) (op := .mcCallum)).toOption.map (·.sizes) == some [2, 1]
 #guard (Projection.build ([X 1 * X 1 + X 0 * X 1 + K 1, X 1 * X 1 + X 1 + X 0] :
-  List (RealFormula.Poly 2))).map (·.sizes) == some [7, 2]
+  List (RealFormula.Poly 2))).toOption.map (·.sizes) == some [7, 2]
 #guard (Projection.build ([X 1 * X 1 + X 0 * X 1 + K 1, X 1 * X 1 + X 1 + X 0] :
-  List (RealFormula.Poly 2)) (op := .mcCallum)).map (·.sizes) == some [5, 2]
+  List (RealFormula.Poly 2)) (op := .mcCallum)).toOption.map (·.sizes) == some [5, 2]
 -- McCallum's operator needs a squarefree basis. Coarse factors from the
 -- bounded factorizer sharing a factor, or with a repeated one, are refused.
 #guard (Projection.mcCallumRaw 1 ([(X 1 - K 1) * (X 1 - X 0), (X 1 - K 1) * (X 1 + X 0)] :
@@ -94,9 +97,9 @@ private def agrees1 (c : Case) (h : c.free = 1) (ref : Rat → Bool) (pts : List
 #guard (Projection.mcCallumRaw 1 ([X 1 - X 0, X 1 + X 0] : List (RealFormula.Poly 2))).isSome
 -- Lazard's operator keeps only leading and trailing coefficients.
 #guard (Projection.build ([X 1 * X 1 * X 1 + X 0 * X 1 * X 1 + X 1 + K 1] :
-  List (RealFormula.Poly 2)) (op := .lazard)).map (·.sizes) == some [1, 1]
+  List (RealFormula.Poly 2)) (op := .lazard)).toOption.map (·.sizes) == some [1, 1]
 #guard (Projection.build ([(X 0 * X 0 - K 1) * X 1 * X 1 + X 0 * X 1 + (X 0 - K 2)] :
-  List (RealFormula.Poly 2)) (op := .lazard)).map (·.sizes) == some [4, 1]
+  List (RealFormula.Poly 2)) (op := .lazard)).toOption.map (·.sizes) == some [4, 1]
 #guard (Projection.lazardRaw 1 ([(X 1 - X 0) * (X 1 - X 0)] : List (RealFormula.Poly 2))).isNone
 -- A coarse factor with content `x + 1` in the main variable is refused too.
 #guard (Projection.lazardRaw 1 ([(X 0 + K 1) * X 1, (X 0 + K 1) * (X 1 + K 1)] :
@@ -583,3 +586,66 @@ private def quintic : RealFormula.Poly 2 := X 1 * X 1 * X 1 * X 1 * X 1 + X 0 * 
   | .error e => e == "certificate export failed: sample field degree \
       (uninterruptible-evaluation guard) exportDegree = 1 exceeded: \
       a sample's coordinate degrees have product 5"
+
+/-! # The projection-coefficients guard in export -/
+
+-- Certificate export recomputes the projections of the factored families and checks each
+-- member against the export budget's `projectionSize` before it factors it. The run here uses
+-- the default limit; only the export's limit is small, so the decline is the export's. Each pair
+-- is the largest export member's size `M` minus one, which declines, and `M`, which exports.
+
+private def termsPoly {N : Nat} (ts : List (List Nat × Int)) : RealFormula.Poly N :=
+  MvPoly.ofTerms (ts.filterMap fun (e, c) =>
+    if h : e.toArray.size = N then some (⟨e.toArray, h⟩, c) else none)
+
+/-- `x - z^4 = 0 ∧ y - x^5 = 0 ∧ y + 1 ≤ 0` over `(z, y, x)`, which has no real solution. -/
+private def chain45 : QF 3 :=
+  .and (.atom ⟨termsPoly [([0, 0, 1], 1), ([4, 0, 0], -1)], .eq⟩)
+    (.and (.atom ⟨termsPoly [([0, 1, 0], 1), ([0, 0, 5], -1)], .eq⟩)
+      (.atom ⟨termsPoly [([0, 1, 0], 1), ([0, 0, 0], 1)], .le⟩))
+
+/-- `y^2 + (x^3 + 1) y + (2 x^3 + 1) < 0` over `(x, y)`. -/
+private def quad3 : QF 2 :=
+  .atom ⟨termsPoly [([0, 2], 1), ([3, 1], 1), ([0, 1], 1), ([3, 0], 2), ([0, 0], 1)], .lt⟩
+
+/-- The export of the run of the sentence `qs. φ` under `op` with the projection limit `limit`
+in the export budget: the operator of the exported certificate, or the export's error. -/
+private def exportAt {N : Nat} (qs : Array Quantifier) (φ : QF N) (op : Operator) (limit : Nat) :
+    String :=
+  match qeRun 0 qs φ (Cert.certOptions { operator := op }) with
+  | .error e => s!"run: {e}"
+  | .ok run =>
+    match Id.run (Cert.exportCertM (pure ()) run.problem run.result.formula run.tree
+        { projectionSize := limit }).run with
+    | .ok _ => s!"exported under {repr run.result.operator}"
+    | .error e => e
+
+/--
+info: "projection coefficients (uninterruptible-evaluation guard) exceeded: limit 20, requested 21; a larger `Budget.projectionSize` raises it"
+-/
+#guard_msgs in
+#eval exportAt #[.forallReal, .forallReal, .forallReal] (.not chain45) .collins 20
+
+/-- info: "exported under Hex.CAD.Operator.collins" -/
+#guard_msgs in
+#eval exportAt #[.forallReal, .forallReal, .forallReal] (.not chain45) .collins 21
+
+/--
+info: "projection coefficients (uninterruptible-evaluation guard) exceeded: limit 6, requested 7; a larger `Budget.projectionSize` raises it"
+-/
+#guard_msgs in
+#eval exportAt #[.existsReal, .existsReal] quad3 .mcCallum 6
+
+/-- info: "exported under Hex.CAD.Operator.mcCallum" -/
+#guard_msgs in
+#eval exportAt #[.existsReal, .existsReal] quad3 .mcCallum 7
+
+/--
+info: "projection coefficients (uninterruptible-evaluation guard) exceeded: limit 6, requested 7; a larger `Budget.projectionSize` raises it"
+-/
+#guard_msgs in
+#eval exportAt #[.existsReal, .existsReal] quad3 .lazard 6
+
+/-- info: "exported under Hex.CAD.Operator.lazard" -/
+#guard_msgs in
+#eval exportAt #[.existsReal, .existsReal] quad3 .lazard 7

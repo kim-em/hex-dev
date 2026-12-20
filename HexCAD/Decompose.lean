@@ -371,12 +371,6 @@ abbrev LiftT (m : Type → Type) := ExceptT String (StateT Stats m)
 
 abbrev LiftM := LiftT Id
 
-/-- The error raised when McCallum's or Lazard's operator does not apply: a
-projection level is not a squarefree basis or, under McCallum's, a
-projection factor is nullified. -/
-def operatorRefused : String :=
-  "projection operator does not apply: not a squarefree basis, or a factor is nullified"
-
 
 def countCell {m : Type → Type} [Monad m] (k : Nat) : LiftT m Unit := do
   let st ← get

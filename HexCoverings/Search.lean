@@ -116,6 +116,12 @@ structure Budget where
   /-- The *uninterruptible-evaluation guard* on the precision of an exported isolating
   interval: at most this many doublings from 8 bits. See `exportFuelName`. -/
   exportFuel : Nat := 12
+  /-- The *uninterruptible-evaluation guard* on the dense coefficients of a projected
+  polynomial (`Poly.denseSize`), checked on every projection before it is factored, in the
+  search and in certificate export. See `projectionName`. -/
+  projectionSize : Nat := projectionLimit
+  /-- How to raise `projectionSize`, quoted in the decline. -/
+  projectionRemedy : String := "a larger `Budget.projectionSize` raises it"
   /-- The characterization used to generalize coverings. -/
   characterization : Characterization := .covering
   /-- Whether the search tallies the formal Collins coefficient minors of its projection
@@ -610,7 +616,8 @@ level, before each sample, and inside a sample before each root isolation,
 sign, factorization and Brown step of `pscsM`, so a caller can stop a long
 search, for example on a heartbeat limit or a cancellation. The inner state
 caches the factorizations of projected polynomials, since the search can
-project the same family again.
+project the same family again. A projection with a member past `budget.projectionSize`
+ends the search with `unknown` before it is factored (`projectionDecline?`).
 
 The sample loop of a level has no bound. Each sample is a point covered by no
 cell so far, and the cell added for it contains it. Every polynomial that labels
@@ -674,6 +681,8 @@ def cover {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (φ : Pre
               members := st.members + bnd.length, pairs := st.pairs + pairs,
               determinants := st.determinants + work.1,
               maxDeterminant := max st.maxDeterminant work.2 }
+            if let some e := projectionDecline? budget.projectionSize budget.projectionRemedy raw
+            then return .unknown e
             let r := union low (← factorSetCachedM (tick : m Unit) raw)
             cells := cells ++ [.split (← explainM (tick : m Unit) s r x) children]
     return .unknown "internal error: the sample loop ended without a covering"

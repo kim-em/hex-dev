@@ -84,14 +84,16 @@ integer, 59 ms at 49152 bits and 1.5 s at 262144). An irrational coordinate is p
 decimal places, or as `is irrational` when its coefficients or generator are
 large.
 
-No budget makes `nra` decline a goal for its size: the search has no cell,
-sample or projection-degree budget and no bound on projection determinants,
-and a long search stops at `maxHeartbeats` (see § Search, termination and
-fall-through). The `Budget` keeps two uninterruptible-evaluation guards of the
-export, `exportDegree` and `exportFuel`; a run that stops at one of them says
-which, with its value. Before it searches, `nra` (like `cad`) declines a goal
-whose dense coefficients exceed the guard `Hex.Reflect.denseLimit` (§ Search,
-termination and fall-through).
+No budget makes `nra` decline a goal for the length of its search: it has no
+cell, sample or projection-degree budget and no bound on projection
+determinants, and a long search stops at `maxHeartbeats` (see § Search,
+termination and fall-through). The `Budget` keeps two uninterruptible-evaluation
+guards of the export, `exportDegree` and `exportFuel`; a run that stops at one
+of them says which, with its value. Before it searches, `nra` (like `cad`)
+declines a goal whose dense coefficients exceed the guard
+`Hex.Reflect.denseLimit`, and the search declines a projection whose dense
+coefficients exceed the same limit
+(`Budget.projectionSize`; § Search, termination and fall-through).
 Front ends call the entry point `Hex.Coverings.Tactic.nra goal budget`, which
 leaves the goal unassigned when it fails. Its `budget` defaults to `{}`, and
 `rcf` passes none.
@@ -566,9 +568,9 @@ and `cad` tactics after reification and before any search or projection.
 polynomial in one step, which neither heartbeats nor cancellation can stop,
 and an allocation past memory ends the Lean process: `∃ x y, x ^ 10000000000 + y < 0`
 would ask for 10¹⁰ + 1 slots. `denseSize φ` is the largest such array over
-the atoms and coordinates of the reified input, so the guard bounds the input
-atoms only; it does not count the polynomials that projection derives from
-them. The limit is
+the atoms and coordinates of the reified input; the polynomials that
+projection derives from them are bounded by the fourth guard below. The
+limit is
 `Hex.Reflect.denseLimit`, the heartbeat limit in Core's units
 (`maxHeartbeats * 1000`, 2·10⁸ at the default), the limit `virtual_subst`
 applies to the dense coefficients of its `rcf` residuals, which it counts as a
@@ -578,6 +580,42 @@ fails with `dense coefficients (uninterruptible-evaluation guard) exceeded:
 limit L, requested R; ` followed by `Hex.Reflect.denseRemedy`, which says how
 to raise the limit (a larger `maxHeartbeats`, above the default 200000 when it
 is `0`), and the `rcf` front end goes on to its next method.
+
+A fourth guard, *projection coefficients* (`projectionName`), bounds the
+same allocation for projection outputs, which the input guard cannot: a
+projection can raise degrees far above its input's while its sparse
+arithmetic stays cheap. `Res_x(x - z^a, y - x^b) = ±(y - z^(ab))` comes from
+one pseudo-division by the linear `x - z^a` over single-term coefficients: for `a = b = 300` the
+projection takes a few milliseconds and reaches degree 9·10⁴, and the
+discriminant in `y` of `y² + (x^d + 1) y + 2 x^d + 1`, of degree `2 d` in
+`x`, takes within a millisecond at `d = 1.2·10⁸`. Before a
+raw projection is factored, viewed densely or lifted over,
+`projectionDecline?` compares the largest `Poly.denseSize` of its members
+with the limit: in the search with `Budget.projectionSize` (in `cover`,
+returning `unknown`), in `cad` with `Options.projectionSize`
+(`Projection.buildFromM`, which throws, under every operator). The tactics
+set both to `Hex.Reflect.denseLimit` of the current `maxHeartbeats`, the
+input guard's limit; the default `projectionLimit` is its value at the
+default `maxHeartbeats`. With the input guard of the tactics in front, the
+dense arrays that the search and the decomposition size by a member of a
+projection level, by a factor of one or by an input atom stay within the
+limit; a direct library call checks only the projections: the views in each coordinate
+(`Poly.coeffsIn`, `toUnivariate`), the specialization of a member at a
+sample (`RootCount.collect`), the fibre degrees of the certificate
+(`fibreOf`), interval evaluation of a member's monomials (`polyBox`) and the
+factorizer's term images (`termImage`). The factorizer's Kronecker images have
+their own bound on the encoded degree (`kronProduce?`). Certificate export
+recomputes projections of the factored families, and under McCallum's and
+Lazard's operators and for the required families of a covering these need
+not be the members that the run checked, so the exporters (`exportCoverM` of
+the covering, of `cad` and of `Cert.refutation`) make the same check on every recomputed member
+before `prodOfM` factors it (`Cert.projectionDeclineK?`), with the run's
+limit and remedy, and return the decline as the export's error
+(`Cert.refutation` returns `none`). A goal past
+it fails with `projection coefficients (uninterruptible-evaluation guard)
+exceeded: limit L, requested R; ` followed by `Hex.Reflect.denseRemedy`, which
+says that a larger `maxHeartbeats` raises the limit and that `maxHeartbeats 0`
+counts as the default, so the limit stays 2·10⁸ there.
 
 Coverage of a level by its cells is decided on endpoint slots: the cells'
 endpoint occurrences (at most `2c` for `c` cells) are merge-sorted and
