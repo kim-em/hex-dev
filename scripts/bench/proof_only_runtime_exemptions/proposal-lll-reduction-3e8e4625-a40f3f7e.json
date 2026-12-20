@@ -1,0 +1,6 @@
+{
+  "path": "HexLLL/Reduction.lean",
+  "baseline_blob": "3e8e4625256dd8f90bd43884d9a05d45391fb83f",
+  "current_blob": "a40f3f7e1cefae3ffc82f2fe9ae4f5cba039066f",
+  "reason": "Adds `lllM`, a ticked twin of `lll`, and its `_id` lemma. `lll` and every existing definition are unchanged, so the compiled code the hex-factor sweep times is unchanged."
+}
