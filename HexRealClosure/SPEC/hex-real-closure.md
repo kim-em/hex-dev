@@ -1083,9 +1083,10 @@ copy. Do not impose generic tower overhead or new imports on that library.
 
 The `rcf` coefficient handlers (`HexRealCoefficients`) build no towers. They
 use the companion's transport and Yun results and its decidable equality on
-`Except`, and nothing else of this family; `√2` is decided over a number
-field and `π` through `HexRealCoefficients`' own `rcf_constant` registration
-and certified rational enclosures. The tower consumers, which use the native
+`Except`, and nothing else of this family. Exact algebraic coefficients such
+as `√2` are decided over a number field; `π`, and algebraic coefficients
+beside it, through `HexRealCoefficients`' own `rcf_constant` registration and
+certified rational enclosures. The tower consumers, which use the native
 checkers and the companion's finite real readers (`NativeRealization`,
 `FinitePoint`), and the nested sample exporter are in the unreleased
 [`HexRealCoefficientsSamples`](../../HexRealCoefficients/SPEC/hex-real-coefficients.md#tower-samples),

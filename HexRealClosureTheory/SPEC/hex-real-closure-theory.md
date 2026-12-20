@@ -2039,7 +2039,7 @@ directly or transitively, `HexRealClosureTheory.KernelReplay`, `FiniteData`, `Fi
 `SampleExport` or `SampleComplete`, nor the finite real readers of
 `HexRealClosureTheory.NativeRealization` and `FinitePoint`. Among library
 modules outside this companion, only the unreleased `HexRealCoefficientsSamples`
-imports those readers. The partial assembly
+imports those readers; conformance and the manual also import them. The partial assembly
 code is imported by the companion umbrella (`HexRealClosureTheory.lean`
 imports `KernelReplay`, `FiniteData` and `FiniteDependencies`) and by
 conformance fixtures such as `conformance/HexRCF/SelectedRoot/PackingReplay.lean`

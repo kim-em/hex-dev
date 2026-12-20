@@ -816,9 +816,10 @@ selection searches, the packet replays `CellReplay`, `CompleteReplay`,
 `SectionReplay` and `PointReplay` with their kernel quotations, `Realization`,
 and the nested sample exporter `HexRealClosureTheory.SampleExport` with its
 completeness theorem and the replay realizations only it uses. No `rcf`
-handler reaches it: algebraic coefficients such as `√2` are decided over
+handler reaches it: exact algebraic coefficients such as `√2` are decided over
 number fields (`CommonTactic`, `FieldCompile`), and registered constants such
-as `π` through certified rational enclosures (`Finite`). It is built in CI and
+as `π`, with any algebraic coefficients beside them, through certified rational
+enclosures (`Finite`). It is built in CI and
 is not released; using its samples inside `rcf` is
 [#10378](https://github.com/kim-em/hex-dev/issues/10378).
 
