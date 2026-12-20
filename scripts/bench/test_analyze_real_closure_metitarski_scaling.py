@@ -9,7 +9,7 @@ from scripts.bench.analyze_real_closure_metitarski_scaling import (
 
 
 class ScalingCaptureTests(unittest.TestCase):
-    def prepare(self, folder):
+    def prepare(self, folder, schema=1, target=500000000, multiplier=1):
         def put(name, value):
             path = folder/name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -27,8 +27,8 @@ class ScalingCaptureTests(unittest.TestCase):
                                    per_call_nanos=150000000.0 if status=='ok' else 0.0))
         result = dict(kind='parametric', function=FUNCTION, budget_truncated=False,
                       config=dict(param_schedule=dict(kind='custom', params=DEGREES),
-                                  outer_trials=6, target_inner_nanos=500000000,
-                                  max_seconds_per_call=120, signal_floor_multiplier=1),
+                                  outer_trials=6, target_inner_nanos=target,
+                                  max_seconds_per_call=120, signal_floor_multiplier=multiplier),
                       env=env, points=points, verdict='inconclusive', slope=None,
                       verdict_dropped_leading=0)
         put('measurements.json', dict(export_schema_version=1, env=env, results=[result]))
@@ -49,7 +49,7 @@ class ScalingCaptureTests(unittest.TestCase):
             path.write_text('frozen source '+name)
         for name in ['hexrealclosure_bench', 'hexrealclosure_phase4']:
             (folder/name).write_bytes(name.encode())
-        record = dict(schema=1, status='completed', degrees=DEGREES, trials=6,
+        record = dict(schema=schema, status='completed', degrees=DEGREES, trials=6,
                       dirty=False, affinity=[1], cpu=1, commit=env['git_commit'],
                       oracle_version='0.9.0 3.6.0',
                       commands=[dict(argv=['hexrealclosure_bench','run',FUNCTION],
@@ -86,6 +86,20 @@ class ScalingCaptureTests(unittest.TestCase):
             self.assertEqual(result['rows'][0]['batches'][0]['total_nanos'], 300000000)
             self.assertEqual(result['rows'][-1]['failures'][0]['status'], 'killed_at_cap')
             self.assertEqual(result['rows'][-1]['completed_trials'], 5)
+
+    def test_protocol_follows_schema(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            self.prepare(folder, schema=2, target=2000000000, multiplier=10)
+            result = summarize(folder)
+            self.assertEqual(result['rows'][0]['normalized_median_ns'], 150000000/3)
+            self.assertIn('sign-dispatch count', result['interpretation'])
+        for schema, target, multiplier in [(2, 500000000, 1), (1, 2000000000, 10),
+                                           (2, 2000000000, 1), (3, 2000000000, 10)]:
+            with tempfile.TemporaryDirectory() as directory:
+                folder = Path(directory)
+                self.prepare(folder, schema=schema, target=target, multiplier=multiplier)
+                with self.assertRaises(ValueError): summarize(folder)
 
     def test_signal_floor_is_retained(self):
         with tempfile.TemporaryDirectory() as directory:

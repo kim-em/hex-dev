@@ -16,14 +16,18 @@ REPORT = Path('reports/bench-results/real-closure-metitarski-scaling/README.md')
 ARCHIVE = Path('reports/bench-results/real-closure-metitarski-scaling-14b03f')
 
 
-def results_text(result):
+# Normalization label of each manifest schema's registered formula.
+NORMALIZATION = {1: 'n³', 2: 'n'}
+
+
+def results_text(result, schema=1):
     """Derive every reported number from the validated retained point inventory."""
     def ms(value):
         return '—' if value is None else f'{value / 1e6:.3f}'
     lines = [BEGIN, '## Retained results', '',
              f"Measured source: `{result['source']}`.", '',
              f"Completed samples: {result['completed_samples']} of {result['attempts']} attempts.", '',
-             '| Degree | Completed trials | Median ms | Range ms | Median ms / n³ | Head bytes | Descriptor bytes |',
+             f'| Degree | Completed trials | Median ms | Range ms | Median ms / {NORMALIZATION[schema]} | Head bytes | Descriptor bytes |',
              '| --- | --- | --- | --- | --- | --- | --- |']
     for row in result['rows']:
         limits = f"{ms(row['min_ns'])}–{ms(row['max_ns'])}" if row['min_ns'] is not None else '—'
@@ -45,7 +49,8 @@ def verify(folder, report):
     result = summarize(folder, archive=True)
     require(json.loads((folder/'analysis.json').read_text()) == result,
             'derived analysis differs from retained points')
-    fragment = results_text(result)
+    schema = json.loads((folder/'manifest.json').read_text())['schema']
+    fragment = results_text(result, schema)
     for path in [folder/'README.md', report]:
         text = path.read_text()
         require(text.count(BEGIN) == text.count(END) == 1 and fragment in text,
@@ -66,7 +71,7 @@ def create(capture, folder, report):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
     (folder/'analysis.json').write_text(json.dumps(result, indent=2, sort_keys=True)+'\n')
-    fragment = results_text(result)
+    fragment = results_text(result, record['schema'])
     (folder/'README.md').write_text(
         '# MetiTarski degree ladder capture\n\n'
         'This archive retains all command logs, functional and measured-input packets,\n'

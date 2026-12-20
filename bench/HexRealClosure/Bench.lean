@@ -545,17 +545,22 @@ private def metiConfig : LeanBench.BenchmarkConfig := {
     paramFloor := 3, paramCeiling := 9
     paramSchedule := .custom #[3, 5, 7, 9]
     maxSecondsPerCall := 120.0
-    targetInnerNanos := 500000000
-    signalFloorMultiplier := 1.0
+    targetInnerNanos := 2000000000
   }
 
-/- Cubic degree scaling remains a hypothesis for this fixed coefficient context.
-The binomial's initial Euclidean chain has degrees n, n-1, 0; a degree-linear
-chain does not justify this model for this family. Selected native counters
-and their limits are recorded in real-closure-metitarski-counts. Deriving the
-complete coefficient-field and bit costs remains necessary; the retained
-timing capture is inconclusive. -/
-setup_benchmark runMetiSecond n => n ^ 3
+/- Representative observations, not a timing model. For `p = Yⁿ + c` with
+`c = α³ + 1` in the fixed degree-15 field `ℚ(α)`, `p - (Y/n)p′ = c`, so the
+Euclidean, Yun and signed remainder chains have the constant degree pattern
+`n, n-1, 0`; each step handles at most `n+1` coefficients of `ℚ(α)`. The
+retained counters (real-closure-metitarski-counts) show constant gcd, chain
+and BKR entries and a degree-linear count of `ℚ(α)` sign dispatches. Each
+sign of `q(α)` builds a signed remainder chain of the fixed degree-15 head
+and `q`; rational operand sizes grow by `O(n)` bits through `Yⁿ` at the root
+bound. The formula is that sign-dispatch count. It mixes constant-dispatch
+signs with degree-15 sign determinations of much larger cost, so it is not a
+wall-time model: the fitted verdict is descriptive and makes no
+timing-scaling claim. -/
+setup_benchmark runMetiSecond n => n
   with prep := metiSecondInput where metiConfig
 
 /-- The runtime function selects a coefficient prefix before root production.
@@ -622,12 +627,13 @@ private def metiRunner (degree : Nat) : IO (Nat → IO (Nat × Option UInt64)) :
       LeanBench.blackBox last
     return ((← IO.monoNanosNow)-start,some last)
 
--- The same declared degree ladder and model. Preparation is forced before
--- timing; the loop includes the IO read, full coefficient prefix and consumer.
+-- The same degree ladder and descriptive sign-dispatch count. Preparation is
+-- forced before timing; the loop includes the IO read, full coefficient prefix
+-- and consumer.
 initialize do
   LeanBench.register
-    { name := ``measureMetiSecond, complexityFormula := "n ^ 3", hashable := true,
-      config := metiConfig } metiRunner (fun n => n^3)
+    { name := ``measureMetiSecond, complexityFormula := "n", hashable := true,
+      config := metiConfig } metiRunner (fun n => n)
 
 private def partitionInput : List nativeBase.Poly :=
   let y : nativeBase.Poly := DensePoly.ofCoeffs #[0, 1]
