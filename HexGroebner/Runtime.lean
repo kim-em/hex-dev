@@ -426,6 +426,25 @@ private theorem run_throw {α : Type} (e : ComputeError) (s : Workspace) :
     simp only [allocate, run_bind, run_get, run_throw, run_set, h, h', ite_true, ite_false] <;>
     simp only [allocateFast, ExceptT.run_mk, StateT.run, h, h', ite_true, ite_false] <;> rfl
 
+/-- A charge that fits adds to the work counter and succeeds. -/
+theorem spend_run_of_le {limits : Limits} {amount : Nat} {s : Workspace}
+    (h : s.statistics.work + amount ≤ limits.work) :
+    (spend limits amount).run.run s = (.ok (), { s with statistics.work := s.statistics.work + amount }) := by
+  have h' : ¬ s.statistics.work + amount > limits.work := Nat.not_lt.2 h
+  simp only [spend, run_bind, run_get, run_set, h', ite_false]
+
+/-- Charges that fit together add to the work counter and succeed. -/
+theorem spendEach_run_of_le {limits : Limits} {count unit : Nat} {s : Workspace}
+    (h : s.statistics.work + count * unit ≤ limits.work) :
+    (spendEach limits count unit).run.run s =
+      (.ok (), { s with statistics.work := s.statistics.work + count * unit }) := by
+  by_cases h0 : (count == 0) = true
+  · have : count = 0 := by simpa using h0
+    subst this
+    simp only [spendEach, h0, ite_true, Nat.zero_mul, Nat.add_zero]
+    rfl
+  · simp only [spendEach, run_bind, run_get, run_set, h0, h, ite_true, Bool.false_eq_true, ite_false]
+
 /-- Move scratch buffers out of the state before calling an owned operation.
 Invalid internal geometry discards scratch only; charged state is preserved.
 A later raw retry after that representation error must reserve fresh payload;

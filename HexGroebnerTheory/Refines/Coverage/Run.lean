@@ -407,9 +407,9 @@ theorem install_gm {context : Context} {limits : Limits} {Q Q' : PairQueue}
     obtain ⟨_, s₅, hsp₅, h⟩ := bind_ok.1 h
     have hw₅ := (spend_workOnly hsp₅).1
     obtain ⟨fr, s₆, hgrp, h⟩ := bind_ok.1 h
-    simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size, Nat.div_one,
-      Nat.sub_zero, Nat.add_sub_cancel] at hgrp
-    have igrp := forIn_inv (fun pref (fr : PairHeap) t => WF fr ∧ Ordered fr ∧
+    unfold queueGroups at hgrp
+    rw [List.range_eq_range'] at hgrp
+    have igrp := foldlM_inv (fun pref (fr : PairHeap) t => WF fr ∧ Ordered fr ∧
         Combines limits s.table t.table ∧ t.support = s.support ∧
         ∃ pushed : List QueuedPair,
           toMultiset fr = (pushed : Multiset QueuedPair) ∧
@@ -425,11 +425,12 @@ theorem install_gm {context : Context} {limits : Limits} {Q Q' : PairQueue}
     · rintro pref x suff hxs fr t res t' ⟨hwf, hord, hcomb, hsup, pushed, hheap, hpu, hcov⟩ hb
       obtain ⟨rfl, -⟩ := Run.range_split hxs
       simp only [Nat.zero_add] at hb ⊢
-      obtain ⟨_, t₁, hse, hb⟩ := bind_ok.1 hb
-      have hw₁ := Run.spendEach_ok hse
+      unfold queueStep at hb
       simp only [List.length_append, List.length_singleton]
       split at hb
       · rename_i hdomg
+        obtain ⟨_, t₁, hse, hb⟩ := bind_ok.1 hb
+        have hw₁ := Run.spendEach_ok hse
         simp only [bind_ok, modify_ok, pure_ok] at hb
         obtain ⟨_, _, rfl, rfl, rfl⟩ := hb
         refine ⟨hwf, hord, by simp only; rw [hw₁.table]; exact hcomb,
@@ -443,6 +444,8 @@ theorem install_gm {context : Context} {limits : Limits} {Q Q' : PairQueue}
           · have : g = pref.length := by omega
             subst this; exact absurd hdomg h2
       · rename_i hdomg
+        obtain ⟨_, t₁, hse, hb⟩ := bind_ok.1 hb
+        have hw₁ := Run.spendEach_ok hse
         simp only [bind_ok, pure_ok] at hb
         obtain ⟨_, t₃, hsp, rfl, rfl⟩ := hb
         have hw₃ := (spend_workOnly hsp).1

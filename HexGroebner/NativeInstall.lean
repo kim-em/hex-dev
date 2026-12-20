@@ -7,6 +7,7 @@ Authors: Kim Morrison
 module
 
 public import HexGroebner.Native
+public import HexGroebner.Packed
 public import Std.Data.HashMap
 
 @[expose] public section
@@ -231,5 +232,28 @@ def plan (native : Bool) (order : UInt8) (width arity count new : Nat) (arena me
     else { status := 3 }
   if attempt.status == 3 then planReference order width arity count new arena metadata leads ids
   else attempt
+
+/-- The Gebauer–Möller groups of a plan, three u32 words each, summarized: the
+dominated groups, the divisor tests charged (a dominated group's dividing test
+included) and, in order, the groups that queue a pair. -/
+structure Tally where
+  dominated : Nat := 0
+  tests : Nat := 0
+  queued : Array Nat := #[]
+
+/-- One group of `tallyPortable`. -/
+@[inline] def tallyStep (groups : ByteArray) (t : Tally) (g : Nat) : Tally :=
+  let tested := (Packed.read .u32 groups (3*g+1)).toNat
+  if (Packed.read .u32 groups (3*g+2)).toNat / 2 % 2 == 1 then
+    { t with dominated := t.dominated + 1, tests := t.tests + (tested + 1) }
+  else { t with tests := t.tests + tested, queued := t.queued.push g }
+
+/-- Portable model of `tally`. -/
+def tallyPortable (groups : @& ByteArray) : Tally :=
+  (List.range (groups.size / 12)).foldl (tallyStep groups) {}
+
+/-- The group tally in `ffi/pair_install.h`; it equals `tallyPortable`. -/
+@[extern "lean_hex_groebner_install_tally"]
+def tally (groups : @& ByteArray) : Tally := tallyPortable groups
 
 end Hex.Groebner.Native.Install

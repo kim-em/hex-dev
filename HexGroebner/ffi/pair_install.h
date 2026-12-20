@@ -930,6 +930,30 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_install_scan(uint8_t order,uint8_t wi
     lean_ctor_set_uint8(out,8*sizeof(void*),plan.status);
     return out;
 }
+
+/* Native.Install.tallyPortable: over the size/12 groups of three little-endian u32
+   words, the dominated groups (flag bit 1), the divisor tests charged (one more
+   for a dominated group) and the indices of the other groups, in order. The
+   groups are borrowed; the result is Tally(dominated, tests : Nat;
+   queued : Array Nat). */
+LEAN_EXPORT lean_obj_res lean_hex_groebner_install_tally(b_lean_obj_arg groups) {
+    const uint8_t *g=lean_sarray_cptr(groups);
+    size_t n=lean_sarray_size(groups)/12,queued=0;
+    uint64_t dominated=0,tests=0;
+    for(size_t k=0;k<n;++k) {
+        uint64_t tested=install_read(g+12*k+4,4),dom=(install_read(g+12*k+8,4)>>1)&1;
+        dominated+=dom;tests+=tested+dom;
+    }
+    queued=n-(size_t)dominated;
+    lean_object *ids=lean_alloc_array(queued,queued);
+    lean_object **out=lean_array_cptr(ids);
+    for(size_t k=0;k<n;++k) if(!((install_read(g+12*k+8,4)>>1)&1)) *out++=lean_box(k);
+    lean_object *t=lean_alloc_ctor(0,3,0);
+    lean_ctor_set(t,0,lean_uint64_to_nat(dominated));
+    lean_ctor_set(t,1,lean_uint64_to_nat(tests));
+    lean_ctor_set(t,2,ids);
+    return t;
+}
 #endif
 #endif
 #endif

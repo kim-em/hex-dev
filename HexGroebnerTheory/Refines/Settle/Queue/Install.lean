@@ -153,14 +153,17 @@ private theorem install_frame (context : Context) (n : Nat) (queue : PairQueue)
   refine Stable.bind (Q := fun _ s => TableValid s.table n) (Stable.spend _ fun _ h => h)
     fun _ => ?_
   refine Stable.bind (Q := fun _ s => TableValid s.table n)
-    (Stable.forIn_range (Nat.zero_le _) (fun _ _ s => TableValid s.table n)
-      (fun _ s => TableValid s.table n) (fun g _ _ acc => ?_) fun _ _ h => h) fun q₂ => ?_
-  · refine Stable.bind (Q := fun _ s => TableValid s.table n) (Stable.spendEach _ _ fun _ h => h)
-      fun _ => ?_
+    (Stable.congr (Stable.foldlM (fun _ _ s => TableValid s.table n) (fun _ g _ _ acc => ?_))
+      fun _ _ => rfl) fun q₂ => ?_
+  · unfold PairQueue.queueStep
     refine Stable.ite (fun _ => ?_) fun _ => ?_
-    · refine Stable.bind (Q := fun _ s => TableValid s.table n) (Stable.untracked _
+    · refine Stable.bind (Q := fun _ s => TableValid s.table n) (Stable.spendEach _ _ fun _ h => h)
+        fun _ => ?_
+      refine Stable.bind (Q := fun _ s => TableValid s.table n) (Stable.untracked _
         (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) (fun _ => rfl)
         (fun _ => rfl) (fun _ => rfl) fun _ h => h) fun _ => Stable.pure _ fun _ h => h
+    refine Stable.bind (Q := fun _ s => TableValid s.table n) (Stable.spendEach _ _ fun _ h => h)
+      fun _ => ?_
     refine Stable.bind (Q := fun _ s => TableValid s.table n) (Stable.spend _ fun _ h => h)
       fun _ => Stable.pure _ fun _ h => h
   refine Stable.bind (Q := fun _ s => TableValid s.table n) (Stable.spend _ fun _ h => h)
