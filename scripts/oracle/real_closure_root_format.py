@@ -4,6 +4,8 @@
 The native reader validates replay graphs. This independent oracle reconstructs
 selected embeddings from polynomial roots, endpoints and Thom signs, then checks
 root kinds, literal order, multiplicities and the prescribed fixture values.
+Independent certificate replay is tracked with `certify` and `Replay.check` in
+reports/deferrals/HexRealClosure.md (https://github.com/kim-em/hex-dev/issues/10378).
 """
 from fractions import Fraction
 import json
