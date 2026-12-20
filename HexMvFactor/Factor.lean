@@ -307,7 +307,7 @@ def factorComponents (lower : LowerFactor m) (cfg : Config) :
 
 /-- Ticked twin of `factorComponents`, factoring each component with
 `factorSquarefreeM`. -/
-def factorComponentsM {mo : Type → Type} [Monad mo] (tick : mo PUnit)
+def factorComponentsM {mo : Type → Type} [Monad mo] [MonadCharge mo] (tick : mo PUnit)
     (lower : LowerFactorM mo m) (cfg : Config) :
     List (MvPoly.SqfFactor (m + 1) Int outer) → Int →
       List (Factor (m + 1) outer) → Rand →
@@ -451,7 +451,7 @@ structure FactorOpsAtM (mo : Type → Type) (n : Nat) where
       mo (Except (Partial f) (CheckedDecomp f × Rand))
 
 /-- Ticked twin of `factorStepFast`. -/
-def factorStepM {mo : Type → Type} [Monad mo] (tick : mo PUnit) {m : Nat}
+def factorStepM {mo : Type → Type} [Monad mo] [MonadCharge mo] (tick : mo PUnit) {m : Nat}
     (lowerOps : FactorOpsAtM mo m) : FactorOpsAtM mo (m + 1) where
   run := fun outer _ cfg f r =>
     match hstruct : structural? f with
@@ -486,7 +486,7 @@ def factorStepM {mo : Type → Type} [Monad mo] (tick : mo PUnit) {m : Nat}
                   pure (stopped f (.lift .imageProduct) result.rand)
 
 /-- Ticked twin of `factorOps`. -/
-def factorOpsM {mo : Type → Type} [Monad mo] (tick : mo PUnit) :
+def factorOpsM {mo : Type → Type} [Monad mo] [MonadCharge mo] (tick : mo PUnit) :
     (n : Nat) → FactorOpsAtM mo n
   | 0 => { run := fun cmp _ cfg f r => pure (factorBase.run cmp cfg f r) }
   | n + 1 => factorStepM tick (factorOpsM tick n)
@@ -549,7 +549,7 @@ def factor? (f : MvPoly n Int cmp) :
   | .error failure => .error failure
 
 /-- Ticked twin of `factorWith`. -/
-def factorWithM {mo : Type → Type} [Monad mo] (tick : mo PUnit)
+def factorWithM {mo : Type → Type} [Monad mo] [MonadCharge mo] (tick : mo PUnit)
     (cfg : Config) (f : MvPoly n Int cmp) :
     mo (Except (Partial f) (CheckedDecomp f × Rand)) :=
   let vars := f.vars
@@ -568,7 +568,7 @@ def factorWithM {mo : Type → Type} [Monad mo] (tick : mo PUnit)
 /-- Ticked twin of `factor?`: `tick` reaches every loop of the squarefree
 decomposition, the EEZ queue and the gcd producers, so a caller in `CoreM`
 can raise the heartbeat error inside a long factorization. -/
-def factorM {mo : Type → Type} [Monad mo] (tick : mo PUnit) (f : MvPoly n Int cmp) :
+def factorM {mo : Type → Type} [Monad mo] [MonadCharge mo] (tick : mo PUnit) (f : MvPoly n Int cmp) :
     mo (Except (Partial f) (CheckedDecomp f)) := do
   match ← factorWithM tick Config.default f with
   | .ok (answer, _) => pure (.ok answer)

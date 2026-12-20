@@ -492,7 +492,7 @@ def liftValidM {m : Type → Type} [Monad m] (tick : m PUnit)
 
 /-- `MvHensel.liftWithAux` with `liftValidM` on an already accepted input: a
 raised exponent is validated before it is lifted, as `MvHensel.lift` does. -/
-def liftAcceptedM {m : Type → Type} [Monad m] (tick : m PUnit)
+def liftAcceptedM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
     {cmp' : Mono n → Mono n → Ordering} [IsMonomialOrder cmp'] :
     Nat → MvHensel.Input n cmp cmp' → m (Except MvHensel.Failure (MvHensel.Cert n cmp))
   | 0, inp => liftValidM tick inp
@@ -512,7 +512,7 @@ def liftAcceptedM {m : Type → Type} [Monad m] (tick : m PUnit)
 into two blocks and Hensel-lift the resulting two-factor problem.  Returns the first
 certified two-factor split, `none` when every mask fails reconstruction or runs out of
 primes, and an error on any other lift failure. -/
-def tryGroupedM {m : Type → Type} [Monad m] (tick : m PUnit)
+def tryGroupedM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
     {cmp' : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp'] (cfg : Config) (i : Fin (n + 1))
     (target : MvPoly (n + 1) Int cmp) (probe : Probe n cmp cmp')
@@ -538,7 +538,7 @@ def tryGroupedM {m : Type → Type} [Monad m] (tick : m PUnit)
 
 /-- Recombine at a probe whose full lift failed to reconstruct, running `tick` before
 each mask. -/
-def tryRecombineM {m : Type → Type} [Monad m] (tick : m PUnit)
+def tryRecombineM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
     {cmp' : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp'] (cfg : Config) (i : Fin (n + 1))
     (target : MvPoly (n + 1) Int cmp) (probe : Probe n cmp cmp')
@@ -559,7 +559,7 @@ def tryRecombine {cmp' : Mono n → Mono n → Ordering}
 /-- Lift at one accepted probe with at least two image factors, running `tick` before
 the lift; `none` when the lift fails to reconstruct, so the caller decides whether to
 recombine. -/
-def tryLiftM {m : Type → Type} [Monad m] (tick : m PUnit)
+def tryLiftM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
     {cmp' : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp'] (cfg : Config) (i : Fin (n + 1))
     (target : MvPoly (n + 1) Int cmp) (probe : Probe n cmp cmp')
@@ -585,7 +585,7 @@ def tryLift {cmp' : Mono n → Mono n → Ordering}
 each recombination mask. A probe with a single image factor returns `target` as
 irreducible; that is sound only because `target` is primitive in `x_i` and the probe
 preserved its degree in `x_i`. -/
-def tryProbeM {m : Type → Type} [Monad m] (tick : m PUnit)
+def tryProbeM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
     {cmp' : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp'] (cfg : Config) (i : Fin (n + 1))
     (target : MvPoly (n + 1) Int cmp) (probe : Probe n cmp cmp')
@@ -608,7 +608,7 @@ def tryProbe {cmp' : Mono n → Mono n → Ordering}
 /-- Try accepted probes in order until one yields a split, running `tick` through each.
 The Boolean records whether some earlier probe failed at recombination, so that an
 exhausted search reports the more specific decline. -/
-def tryProbesM {m : Type → Type} [Monad m] (tick : m PUnit)
+def tryProbesM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
     {cmp' : Mono n → Mono n → Ordering}
     [IsMonomialOrder cmp'] (cfg : Config) (i : Fin (n + 1))
     (target : MvPoly (n + 1) Int cmp) (r : Rand) : Bool →
@@ -648,7 +648,7 @@ prime image ends the search instead.  A target whose first lift succeeds pays no
 extra probes here, `primed` skips the prime points when the accepted probes
 come from the prime fallback of `scoutPoints`, and neither the points of the
 accepted probes nor the `tried` points are probed again. -/
-def tryAcceptedM {m : Type → Type} [Monad m] (tick : m PUnit)
+def tryAcceptedM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
     (cfg : Config) (i : Fin (n + 1))
     (target : MvPoly (n + 1) Int cmp) (lc : Decomp n Mono.lex)
     (primed : Bool) (tried : List (Fin n → Int)) (r : Rand) :
@@ -901,7 +901,7 @@ abbrev LowerFactorM (m : Type → Type) (n : Nat) :=
     m (Except (LowerProgress Mono.lex p) (CheckedDecomp p × Rand))
 
 /-- Ticked twin of `splitAt`. -/
-def splitAtM {m : Type → Type} [Monad m] (tick : m PUnit)
+def splitAtM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
     (lower : LowerFactorM m n) (cfg : Config) (i : Fin (n + 1))
     (target : MvPoly (n + 1) Int cmp) (r : Rand) :
     m (Except EezError (SplitResult cmp × Rand)) := do
@@ -926,7 +926,7 @@ def splitAtM {m : Type → Type} [Monad m] (tick : m PUnit)
             .error ⟨.recombine cfg.recombLevels, r''⟩
 
 /-- Ticked twin of `factorQueue`. -/
-def factorQueueM {m : Type → Type} [Monad m] (tick : m PUnit)
+def factorQueueM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
     (lower : LowerFactorM m n) (cfg : Config) (i : Fin (n + 1)) :
     Nat → List (MvPoly (n + 1) Int cmp) →
       List (MvPoly (n + 1) Int cmp) → Rand →
@@ -946,7 +946,7 @@ def factorQueueM {m : Type → Type} [Monad m] (tick : m PUnit)
           factorQueueM tick lower cfg i fuel (left :: right :: pending) done r'
 
 /-- Ticked twin of `factorSquarefreeFast`. -/
-def factorSquarefreeM {m : Type → Type} [Monad m] (tick : m PUnit)
+def factorSquarefreeM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m PUnit)
     (lower : LowerFactorM m n) (cfg : Config)
     (s : MvPoly (n + 1) Int cmp) (r : Rand) :
     m (Except (EezProgress cmp) (EezResult cmp)) :=

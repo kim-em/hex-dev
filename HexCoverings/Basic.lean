@@ -99,7 +99,7 @@ def normalize (p : Poly n) : Poly n :=
 
 /-- The body of `factorsM` and `factorsEIO`, inlined into each so that each compiles one copy
 of the factorization. -/
-@[inline] def factorsCore {m : Type → Type} [Monad m] (tick : m Unit) (p : Poly n) :
+@[inline] def factorsCore {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (p : Poly n) :
     m (List (Poly n)) :=
   if p = 0 || isConst p then pure [] else do
   let raw : List (Poly n) := match ← MvFactor.factorM tick p with
@@ -121,7 +121,7 @@ concrete-monad specialization of each caller. In that copy every bind goes
 through the `Monad` dictionary, so the native stack grows by one closure
 application per tick until the call returns; callers in `EIO` reach
 `factorsEIO` instead, through `Factorizer`. -/
-@[nospecialize] def factorsM {m : Type → Type} [Monad m] (tick : m Unit) (p : Poly n) :
+@[nospecialize] def factorsM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (p : Poly n) :
     m (List (Poly n)) :=
   factorsCore tick p
 
@@ -146,7 +146,7 @@ class Factorizer (m : Type → Type) where
   /-- The nonconstant factors of `p`, normalized and without multiplicity. -/
   factors {n : Nat} : m Unit → Poly n → m (List (Poly n))
 
-instance (priority := low) {m : Type → Type} [Monad m] : Factorizer m :=
+instance (priority := low) {m : Type → Type} [Monad m] [MonadCharge m] : Factorizer m :=
   ⟨Poly.factorsM⟩
 
 instance {ε : Type} : Factorizer (EIO ε) := ⟨Poly.factorsEIO⟩

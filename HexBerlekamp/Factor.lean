@@ -2035,7 +2035,8 @@ private def gcdAuxCachedM {m : Type → Type} [Monad m] (tick : m PUnit) :
       else gcdAuxCachedM tick r₁ (← modCachedM tick r₀ r₁) fuel
 
 /-- Ticked twin of `splitFactorCached`, running `tick` in each Euclidean step and each
-elimination step of its gcd (`gcdAuxCachedM`, `DensePoly.gcdM`). -/
+elimination step of its gcd (`gcdAuxCachedM`, `DensePoly.gcdM`).
+Coefficients are word-sized (`ZMod64`), so it does no big-number work and charges nothing. -/
 private def splitFactorCachedM {m : Type → Type} [Monad m] (tick : m PUnit)
     (f witness reduced : FpPoly p) (c : ZMod64 p) : m (FpPoly p) :=
   if 2 ≤ f.size ∧ f.size < witness.size then
@@ -2044,7 +2045,8 @@ private def splitFactorCachedM {m : Type → Type} [Monad m] (tick : m PUnit)
     DensePoly.gcdM tick f (witness - FpPoly.C c)
 
 /-- Ticked twin of `cachedSplitAux`, running `tick` before each constant, within each
-candidate gcd (`splitFactorCachedM`) and in the cofactor division (`DensePoly.divModM`). -/
+candidate gcd (`splitFactorCachedM`) and in the cofactor division (`DensePoly.divModM`).
+Coefficients are word-sized (`ZMod64`), so it does no big-number work and charges nothing. -/
 private def cachedSplitAuxM {m : Type → Type} [Monad m] (tick : m PUnit)
     (f witness reduced : FpPoly p) : Nat → Nat → m (Option (SplitResult p))
   | 0, _ => pure none
@@ -2062,7 +2064,8 @@ private def cachedSplitAuxM {m : Type → Type} [Monad m] (tick : m PUnit)
         cachedSplitAuxM tick f witness reduced fuel (c + 1)
 
 /-- Ticked twin of `kernelWitnessSplit?`, running `tick` in the witness reduction
-(`DensePoly.modM`) and through `cachedSplitAuxM`. -/
+(`DensePoly.modM`) and through `cachedSplitAuxM`.
+Coefficients are word-sized (`ZMod64`), so it does no big-number work and charges nothing. -/
 def kernelWitnessSplitM {m : Type → Type} [Monad m] (tick : m PUnit)
     (f witness : FpPoly p) : m (Option (SplitResult p)) := do
   let reduced ← DensePoly.modM tick witness f

@@ -208,7 +208,7 @@ def prepare (φ : QF n) : Prepared n := Id.run (prepareM (pure ()) φ)
 
 /-- Three-valued evaluation at a sample of length `t.size`, running `tick`
 before each atom's sign. Atoms of level above the sample length are unknown. -/
-def evalKM {m : Type → Type} [Monad m] (tick : m Unit) (t : Array RAN) :
+def evalKM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (t : Array RAN) :
     Prepared n → m (KVal n)
   | .atom p c l fs => do
     if l ≤ t.size then
@@ -309,7 +309,7 @@ where
 
 /-- The cell of the stack of `ps` over `s` containing `x`, running `tick`
 before each root isolation. -/
-def cellAroundM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN) (ps : List (Poly n))
+def cellAroundM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (s : Array RAN) (ps : List (Poly n))
     (x : RAN) : m Cell := do
   let mut lo : Option RAN := none
   let mut hi : Option RAN := none
@@ -556,7 +556,7 @@ def coveringPairs (t : Array RAN) (bnd : List (Poly n)) (roots : Array (Array RA
 /-- Cell of `x_k` around `x` over `s` explained by the normalized polynomials
 `ps`, which all have level at most `k + 1`, running `tick` before each root
 isolation. -/
-def explainM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN) (ps : List (Poly n))
+def explainM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (s : Array RAN) (ps : List (Poly n))
     (x : RAN) : m (CellInfo n) := do
   let (bnd, low) := splitLevel s.size ps
   return { cell := ← cellAroundM tick s bnd x, sample := x, boundary := bnd, lower := low }
@@ -566,7 +566,7 @@ def explainM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN) (ps :
 sector's sign. Factors of lower level stay in the cell's lower set. The
 factors of each conjunct divide its atom, as `prepare` supplies them, so the
 atom vanishes on every section. -/
-def atomConflictsM {m : Type → Type} [Monad m] (tick : m Unit) (s : Array RAN)
+def atomConflictsM {m : Type → Type} [Monad m] [MonadCharge m] (tick : m Unit) (s : Array RAN)
     (atoms : List (Conjunct n)) : m (List (Tree n)) :=
   atoms.flatMapM fun a => do
     if a.level != s.size + 1 then return [] else
@@ -629,7 +629,7 @@ after at most that many samples.
 At a prefix of length `k` the fuel is `n + 1 - k`. A recursive call is made
 only when the extended prefix is shorter than `n`, so every call has fuel at
 least two and the search entered with `n + 1` never reaches `0`. -/
-def cover {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (φ : Prepared n) (atoms : List (Conjunct n))
+def cover {m : Type → Type} [Monad m] [Factorizer m] [MonadCharge m] (tick : m Unit) (φ : Prepared n) (atoms : List (Conjunct n))
     (budget : Budget) : Nat → Array RAN → StateT Stats (StateT (FactorCache n) m) (SearchOutcome n)
   | 0, _ => return .unknown "internal error: covering search below a full sample"
   | fuel + 1, s => do
@@ -690,7 +690,7 @@ def cover {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (φ : Pre
 /-- Decide satisfiability of `φ` over `ℝⁿ` by covering search, running `tick`
 through the search (see `cover`) and returning the search statistics alongside
 the outcome. -/
-def searchWithStatsM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (φ : QF n) (budget : Budget := {}) :
+def searchWithStatsM {m : Type → Type} [Monad m] [Factorizer m] [MonadCharge m] (tick : m Unit) (φ : QF n) (budget : Budget := {}) :
     m (SearchOutcome n × Stats) := do
   let ψ := φ.nnf
   let prep ← prepareM tick ψ

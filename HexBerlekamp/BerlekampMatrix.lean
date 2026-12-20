@@ -870,7 +870,8 @@ theorem isFixedSpaceKernelPolynomial_iff_dvd_linearPow_sub_self
       exact hmod_eq
 
 /-- Ticked twin of `berlekampColumnPolys`, running `tick` before each column,
-each row of the column's product and each elimination step of its reduction. -/
+each row of the column's product and each elimination step of its reduction.
+Coefficients are word-sized (`ZMod64`), so it does no big-number work and charges nothing. -/
 def berlekampColumnPolysM {m : Type → Type} [Monad m] (tick : m PUnit)
     (f : FpPoly p) (hmonic : DensePoly.Monic f)
     (frobX : FpPoly p) : Nat → FpPoly p → Array (FpPoly p) → m (Array (FpPoly p))
