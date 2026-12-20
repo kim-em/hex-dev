@@ -32,13 +32,14 @@ open Hex.Groebner Computation Index Index.Lookup
 private def Settles (r : Native.Trie.Result) : Prop := r.status ≠ 2 ∧ (r.status ≠ 3 → r.work ≤ 32768)
 
 private theorem lookup_settles (v : Native.Trie.View) (width : UInt8) (count monomial : UInt64)
-    (arena metadata : ByteArray) (seed priority : UInt64) :
+    (arena metadata : ByteArray) (seed priority since : UInt64) :
     Settles (Native.Trie.lookupFromPortable v width count monomial arena metadata (32768 : Nat).toUInt64
-      seed priority) := by
+      seed priority since) := by
   have hr : ((32768 : Nat).toUInt64).toNat = 32768 := rfl
   unfold Native.Trie.lookupFromPortable
   dsimp only
-  refine post_ite (P := Settles) (fun _ => ⟨by decide, fun h => absurd rfl h⟩) (fun _ => ?_)
+  refine post_ite (P := Settles) (fun _ => ⟨by decide, fun h => absurd rfl h⟩) (fun hok => ?_)
+  clear hok
   rw [Std.Legacy.Range.forIn_eq_forIn_range']
   apply forIn_bind Settles
     (I := fun _ b => b.1 = none ∧ b.2.2.1.status = 1 ∧ b.2.2.1.work ≤ 32768)
@@ -50,6 +51,12 @@ private theorem lookup_settles (v : Native.Trie.View) (width : UInt8) (count mon
     subst ho
     dsimp only
     rw [hr]
+    by_cases h1 : P.isEmpty = true
+    · rw [if_pos h1]; exact Or.inl ⟨rfl, hs, hw⟩
+    rw [if_neg h1]
+    by_cases h2 : out.work ≥ 32768
+    · rw [if_pos h2]; exact Or.inr ⟨_, rfl, by decide, fun h => absurd rfl h⟩
+    rw [if_neg h2, if_neg (show ¬ out.work + 1 > 32768 by omega)]
     repeat' split
     all_goals simp_all [Step, Id.run, Settles, pure]
     all_goals first | omega | exact ⟨rfl, rfl, by omega⟩
@@ -129,9 +136,9 @@ private theorem portable_eq (context : Context) (index : ReducerIndex) (basis : 
 
 /-- `find` changes only the work counter. -/
 private theorem find_eq {context : Context} {limits : Limits} {index : ReducerIndex}
-    {basis : Array BasisElement} {monomial hint : Nat} {s s' : Workspace}
+    {basis : Array BasisElement} {monomial hint since : Nat} {s s' : Workspace}
     {r : Except ComputeError (Option Nat)}
-    (h : (ReducerIndex.find context limits index basis monomial hint).run s = (r, s')) :
+    (h : (ReducerIndex.find context limits index basis monomial hint since).run s = (r, s')) :
     s' = { s with statistics.work := s'.statistics.work } := by
   rw [Index.find_run] at h
   dsimp only at h
@@ -161,8 +168,8 @@ private theorem seed_le (context : Context) (index : ReducerIndex) (t : Monomial
   split <;> simp
 
 private theorem stable (context : Context) (index : ReducerIndex) (basis : Array BasisElement)
-    (monomial hint : Nat) :
-    Stable f P (fun L => ReducerIndex.find context L index basis monomial hint) (fun _ _ => True) := by
+    (monomial hint since : Nat) :
+    Stable f P (fun L => ReducerIndex.find context L index basis monomial hint since) (fun _ _ => True) := by
   intro v
   let K := context.variables + 2 + 32768 + index.nodes.size * (edgeCount index + 1)
   have close : ∀ (s : Workspace) (x : Option Nat) (k : Nat), k ≤ K →
@@ -207,6 +214,7 @@ private theorem stable (context : Context) (index : ReducerIndex) (basis : Array
       if v.table.count ≤ 4294967295 && monomial ≤ 4294967295 then
         Native.Trie.lookupFromPortable view v.table.width.bytes.toUInt8 v.table.count.toUInt64
           monomial.toUInt64 v.table.exponents v.table.metadata (32768 : Nat).toUInt64 sd.1 sd.2.1
+          (if sd.1 == 0 then 0 else since.toUInt64)
       else { status := 3 }
     have hN : Settles N := by
       dsimp only [N]
@@ -217,6 +225,7 @@ private theorem stable (context : Context) (index : ReducerIndex) (basis : Array
         (if s.table.count ≤ 4294967295 && monomial ≤ 4294967295 then
             Native.Trie.lookupFromPortable view s.table.width.bytes.toUInt8 s.table.count.toUInt64
               monomial.toUInt64 s.table.exponents s.table.metadata (32768 : Nat).toUInt64 sd.1 sd.2.1
+              (if sd.1 == 0 then 0 else since.toUInt64)
           else { status := 3 } : Native.Trie.Result) = N := by
       intro s hv
       subst hv
@@ -252,15 +261,15 @@ private theorem stable (context : Context) (index : ReducerIndex) (basis : Array
 basis over a table extended by the workspace table it returns a reducer answer
 for the monomial (`Index.find_answer`). -/
 theorem find_stable (context : Context) (index : ReducerIndex) (basis : Array BasisElement)
-    (monomial : Nat) (hint : Nat := 0) :
-    Stable f P (fun L => ReducerIndex.find context L index basis monomial hint) (fun x s' => ∃ s, P s ∧
+    (monomial : Nat) (hint : Nat := 0) (since : Nat := 0) :
+    Stable f P (fun L => ReducerIndex.find context L index basis monomial hint since) (fun x s' => ∃ s, P s ∧
       s' = { s with statistics.work := s'.statistics.work } ∧
       ∀ {T : MonomialTable} {n : Nat}, Indexes index T n basis → context.variables = n →
         Coherent T n → Coherent s.table n → Extends T s.table → Leads T basis →
         monomial < s.table.count →
         Index.Charges s s' ∧ s'.statistics.allocatedBytes = s.statistics.allocatedBytes ∧
           Answer s.table n basis monomial x) :=
-  ((stable (P := P) context index basis monomial hint).and_run (R := fun s x s' =>
+  ((stable (P := P) context index basis monomial hint since).and_run (R := fun s x s' =>
       s' = { s with statistics.work := s'.statistics.work } ∧
       ∀ {T : MonomialTable} {n : Nat}, Indexes index T n basis → context.variables = n →
         Coherent T n → Coherent s.table n → Extends T s.table → Leads T basis →
@@ -274,13 +283,13 @@ theorem find_stable (context : Context) (index : ReducerIndex) (basis : Array Ba
 end
 
 private theorem choose_stable₀ (context : Context) (index : ReducerIndex) (basis : Array BasisElement)
-    (choices : Std.HashMap Nat Nat) (monomial hint : Nat) :
-    Stable f P (fun L => ReducerIndex.choose context L index basis choices monomial hint)
+    (choices : Std.HashMap Nat Nat) (monomial hint since : Nat) :
+    Stable f P (fun L => ReducerIndex.choose context L index basis choices monomial hint since)
       (fun _ _ => True) := by
   unfold ReducerIndex.choose
   generalize (if choices.isEmpty then none else choices[monomial]?) = o
   cases o with
-  | none => exact stable context index basis monomial hint
+  | none => exact stable context index basis monomial hint since
   | some b =>
     refine Stable.bind (Q := fun _ _ => True) (Stable.spend _ fun _ _ => trivial) fun _ => ?_
     refine Stable.get_bind (fun L s s' _ _ _ hv => ?_) fun s₀ _ => ?_
@@ -288,15 +297,15 @@ private theorem choose_stable₀ (context : Context) (index : ReducerIndex) (bas
       simp only [values, divides_work] at hd
       simp only [hd]
     exact Stable.ite (fun _ => Stable.pure _ fun _ _ => trivial)
-      fun _ => stable context index basis monomial hint
+      fun _ => stable context index basis monomial hint since
 
 /-- `choose` changes only the work counter. -/
 private theorem choose_eq {context : Context} {limits : Limits} {index : ReducerIndex}
-    {basis : Array BasisElement} {choices : Std.HashMap Nat Nat} {monomial hint : Nat}
+    {basis : Array BasisElement} {choices : Std.HashMap Nat Nat} {monomial hint since : Nat}
     {s s' : Workspace} {r : Except ComputeError (Option Nat)}
-    (h : (ReducerIndex.choose context limits index basis choices monomial hint).run s = (r, s')) :
+    (h : (ReducerIndex.choose context limits index basis choices monomial hint since).run s = (r, s')) :
     s' = { s with statistics.work := s'.statistics.work } := by
-  have find_eq : ∀ t t' r', (ReducerIndex.find context limits index basis monomial hint).run t = (r', t') →
+  have find_eq : ∀ t t' r', (ReducerIndex.find context limits index basis monomial hint since).run t = (r', t') →
       t' = { t with statistics.work := t'.statistics.work } := fun _ _ _ h' => find_eq h'
   unfold ReducerIndex.choose at h
   split at h
@@ -325,8 +334,8 @@ private theorem choose_eq {context : Context} {limits : Limits} {index : Reducer
 /-- `choose` is stable with the postcondition of `find_stable`: it changes only
 the work counter and returns a reducer answer (`Index.choose_answer`). -/
 theorem choose_stable (context : Context) (index : ReducerIndex) (basis : Array BasisElement)
-    (choices : Std.HashMap Nat Nat) (monomial : Nat) (hint : Nat := 0) :
-    Stable f P (fun L => ReducerIndex.choose context L index basis choices monomial hint)
+    (choices : Std.HashMap Nat Nat) (monomial : Nat) (hint : Nat := 0) (since : Nat := 0) :
+    Stable f P (fun L => ReducerIndex.choose context L index basis choices monomial hint since)
       (fun x s' => ∃ s, P s ∧
       s' = { s with statistics.work := s'.statistics.work } ∧
       ∀ {T : MonomialTable} {n : Nat}, Indexes index T n basis → context.variables = n →
@@ -334,7 +343,7 @@ theorem choose_stable (context : Context) (index : ReducerIndex) (basis : Array 
         monomial < s.table.count →
         Index.Charges s s' ∧ s'.statistics.allocatedBytes = s.statistics.allocatedBytes ∧
           Answer s.table n basis monomial x) :=
-  ((choose_stable₀ (P := P) context index basis choices monomial hint).and_run (R := fun s x s' =>
+  ((choose_stable₀ (P := P) context index basis choices monomial hint since).and_run (R := fun s x s' =>
       s' = { s with statistics.work := s'.statistics.work } ∧
       ∀ {T : MonomialTable} {n : Nat}, Indexes index T n basis → context.variables = n →
         Coherent T n → Coherent s.table n → Extends T s.table → Leads T basis →

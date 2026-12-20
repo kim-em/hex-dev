@@ -83,13 +83,14 @@ private def compare (context : Context) (limits : Limits) (seed : Nat) (seeded :
           (expected.closure.1,0,initial) expected.workspace
         if !same warm cold then return none
         -- The same restart without remembered reducers.
-        let blank := (List.range (actual.closure.1.leads.size/4)).foldl
-          (fun c m => c.remember m 0) actual.closure.1
+        let blank := (List.range (actual.closure.1.leads.size/8)).foldl
+          (fun c m => c.remember m 0 0) actual.closure.1
         let plain := SymbolicMatrix.attempt context limits index basis choices seeded closed fuel
           (blank,0,initial) actual.workspace
         if plain.workspace.statistics.work != warm.workspace.statistics.work then pruned := true
-        let junk := [(0,3),(1,1),(2,0),(3,2),(4,4294967295),(5,1),(6,9),(40,2)].foldl
-          (fun c (m,v) => c.remember m v) actual.closure.1
+        let junk := [(0,3,0),(1,1,1),(2,0,7),(3,2,4294967295),(4,4294967295,0),(5,1,2),(6,9,3),
+            (40,2,1),(7,1,4294967296)].foldl
+          (fun c (m,v,t) => c.remember m v t) actual.closure.1
         let warm := SymbolicMatrix.attempt context limits index basis choices seeded closed fuel
           (junk,0,initial) actual.workspace
         let cold := SymbolicMatrix.attemptPortable context limits index basis choices seeded closed fuel

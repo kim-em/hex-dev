@@ -20,6 +20,8 @@ Node records contain depth, edge start/count, reducer-plus-one, priority and
 leading monomial. A leaf has positive priority. A branch stores zero (unknown)
 or the minimum positive priority of all its children; a cached branch may
 only have cached children. Depths make this a valid descendant-leaf bound.
+A branch's leading word is unchecked; `encode` stores the largest reducer key
+below it, which lookup reads only as a pruning hint.
 Edges contain exponent/child pairs. Every nonroot has exactly
 one parent; depths increase along edges. -/
 def validPortable (arity : Nat) (nodes edges : ByteArray) (maxLeading : UInt64) : Bool := Id.run do
@@ -38,9 +40,7 @@ def validPortable (arity : Nat) (nodes edges : ByteArray) (maxLeading : UInt64) 
     let leading := word nodes (6*i+5)
     if depth > arity || start != cursor || start+count > e ||
         (depth == arity && count != 0) then return false
-    if key == 0 then
-      if leading != 0 then return false
-    else if depth != arity || priority == 0 || leading > maxLeading.toNat then return false
+    if key != 0 && (depth != arity || priority == 0 || leading > maxLeading.toNat) then return false
     let mut lower := 0
     for k in [:count] do
       let child := word edges (2*(start+k)+1)
@@ -96,15 +96,19 @@ priority values are data; reducer-selection policy is assigned by the Lean calle
 A nonzero `seed` is a key (reducer plus one) whose leaf has priority `priority`;
 the walk starts with it as its current choice, so it visits only subtrees that
 can hold a smaller priority and returns the same least-priority leaf as the
-unseeded walk whenever the seed is a dividing leaf of this view. -/
+unseeded walk whenever the seed is a dividing leaf of this view. While it holds
+a choice, a walk with a nonzero `since` also omits every branch whose largest
+key is at most `since`, and every leaf of such a key: the caller passes the
+largest key of the view in which it chose the seed, whose leaves the seed
+already beat. -/
 def lookupFromPortable (view : @& View) (width : UInt8) (count monomial : UInt64)
-    (arena metadata : @& ByteArray) (remaining seed priority : UInt64) : Result := Id.run do
+    (arena metadata : @& ByteArray) (remaining seed priority since : UInt64) : Result := Id.run do
   let n := view.nodes.size/24
   let w := width.toNat
   if (w != 1 && w != 2 && w != 4) || count.toNat > 4294967295 ||
       monomial ≥ count || view.maxLeading ≥ count ||
       arena.size != count.toNat*view.arity*w || metadata.size != count.toNat*24 ||
-      seed > 4294967295 || priority > 4294967295 then
+      seed > 4294967295 || priority > 4294967295 || since > 4294967295 then
     return { status := 3 }
   let query := monomial.toNat
   let queryDegree := degree metadata query
@@ -122,6 +126,11 @@ def lookupFromPortable (view : @& View) (width : UInt8) (count monomial : UInt64
     out := { out with work := out.work+1 }
     let bound := word view.nodes (6*node+4)
     if out.reducer.isSome && bound != 0 && bound ≥ bestPriority then continue
+    -- The largest key at or below `node`: a leaf's own key, else the branch word.
+    let key := word view.nodes (6*node+3)
+    let newest := word view.nodes (6*node+5)
+    if out.reducer.isSome && since != 0 && (key != 0 && key ≤ since.toNat ||
+        key == 0 && newest != 0 && newest ≤ since.toNat) then continue
     let depth := word view.nodes (6*node)
     if depth == view.arity then
       let key := word view.nodes (6*node+3)
@@ -155,13 +164,13 @@ leading identifiers belong to the same immutable basis/arena snapshot; append
 and widening preserve IDs. -/
 @[extern "lean_hex_groebner_lookup_trie_from"]
 def lookupFrom (view : @& View) (width : UInt8) (count monomial : UInt64)
-    (arena metadata : @& ByteArray) (remaining seed priority : UInt64) : Result :=
-  lookupFromPortable view width count monomial arena metadata remaining seed priority
+    (arena metadata : @& ByteArray) (remaining seed priority since : UInt64) : Result :=
+  lookupFromPortable view width count monomial arena metadata remaining seed priority since
 
 /-- The unseeded lookup. -/
 def lookupPortable (view : @& View) (width : UInt8) (count monomial : UInt64)
     (arena metadata : @& ByteArray) (remaining : UInt64) : Result :=
-  lookupFromPortable view width count monomial arena metadata remaining 0 0
+  lookupFromPortable view width count monomial arena metadata remaining 0 0 0
 
 /-- Native `lookupPortable` (`lean_hex_groebner_lookup_trie`). -/
 @[extern "lean_hex_groebner_lookup_trie"]
