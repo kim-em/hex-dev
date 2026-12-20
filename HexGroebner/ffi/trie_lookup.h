@@ -65,7 +65,9 @@ static uint8_t trie_check(uint64_t arity,const uint8_t *nodes,const uint8_t *edg
 struct trie_result {uint32_t key;uint64_t work;uint8_t status;};
 static inline struct trie_result trie_decline(void) {return (struct trie_result){0,0,3};}
 
-/* Walk of `trie_lookup` over a caller-owned stack of `cap` entries. */
+/* Walk of `trie_lookup` over a caller-owned stack of `cap` entries. Each
+   node's edges are sorted by exponent (`encode`), so the edge scan stops at the
+   first exponent above the query's, as `lookupFromPortable` does. */
 static inline __attribute__((always_inline)) struct trie_result trie_walk_with(uint64_t arity,unsigned w,
         uint64_t count,uint64_t query,const uint8_t *arena,const uint8_t *metadata,
         const uint8_t *nodes,uint64_t n,const uint8_t *edges,size_t edge_bytes,

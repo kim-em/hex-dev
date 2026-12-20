@@ -22,7 +22,8 @@ or the minimum positive priority of all its children; a cached branch may
 only have cached children. Depths make this a valid descendant-leaf bound.
 A branch's leading word is unchecked; `encode` stores the largest reducer key
 below it, which lookup reads only as a pruning hint.
-Edges contain exponent/child pairs. Every nonroot has exactly
+Edges contain exponent/child pairs, in an order lookup relies on but this
+check does not test (`encode` sorts them by exponent). Every nonroot has exactly
 one parent; depths increase along edges. -/
 def validPortable (arity : Nat) (nodes edges : ByteArray) (maxLeading : UInt64) : Bool := Id.run do
   let n := nodes.size/24
@@ -100,7 +101,8 @@ unseeded walk whenever the seed is a dividing leaf of this view. While it holds
 a choice, a walk with a nonzero `since` also omits every branch whose largest
 key is at most `since`, and every leaf of such a key: the caller passes the
 largest key of the view in which it chose the seed, whose leaves the seed
-already beat. -/
+already beat. A node's edge scan stops at the first exponent above the query's;
+`encode` sorts every node's edges by exponent, so no bounded child is missed. -/
 def lookupFromPortable (view : @& View) (width : UInt8) (count monomial : UInt64)
     (arena metadata : @& ByteArray) (remaining seed priority since : UInt64) : Result := Id.run do
   let n := view.nodes.size/24

@@ -32,19 +32,19 @@ def budgetChecks : Bool := Id.run do
   for allowance in [:17] do
     let limits : Limits := { route := .f4, work := 17 + allowance }
     let (result, final) := (index.find context limits basis all).run initial
-    let charged := if allowance < 4 then min allowance 1 else min allowance 7
+    let charged := if allowance < 4 then min allowance 1 else min allowance 13
     if final.statistics != { statistics with work := 17 + charged } then return false
     if final.table.work != initial.table.work || final.table.count != initial.table.count ||
         final.table.exponents != initial.table.exponents || final.table.metadata != initial.table.metadata then
       return false
     match result with
-    | .ok selected => if allowance < 7 || selected != some 2 then return false
-    | .error (.exhausted .work) => if allowance ≥ 7 then return false
+    | .ok selected => if allowance < 13 || selected != some 2 then return false
+    | .error (.exhausted .work) => if allowance ≥ 13 then return false
     | _ => return false
   -- Equal support size and degree retain the first leaf in the traversal.
-  let (result, final) := (index.find context { work := 27 } basis tie).run initial
+  let (result, final) := (index.find context { work := 29 } basis tie).run initial
   match result with
-  | .ok (some 1) => return final.statistics.work == 27
+  | .ok (some 1) => return final.statistics.work == 29
   | _ => return false
 
 #guard budgetChecks

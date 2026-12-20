@@ -40,13 +40,15 @@ open Hex.Groebner
 
 /-- `index` is a divisibility trie of `basis` over `T` (`Graph.Spec`), and so
 is its packed encoding when present, with the packed leading field
-holding the reducer's leading identifier. -/
+holding the reducer's leading identifier and each node's edges sorted by
+exponent. -/
 def Indexes (index : ReducerIndex) (T : MonomialTable) (n : Nat) (basis : Array BasisElement) :
     Prop :=
   ∃ pre parent, (Graph.ofNodes index.nodes).Spec T n basis pre parent ∧
     ∀ v, index.packed = some v → (Graph.ofView v).Spec T n basis pre parent ∧ v.arity = n ∧
-      ∀ a < (Graph.ofView v).size, ∀ r, (Graph.ofView v).reducer a = some r →
-        Native.Trie.word v.nodes (6 * a + 5) = lead basis r
+      (∀ a < (Graph.ofView v).size, ∀ r, (Graph.ofView v).reducer a = some r →
+        Native.Trie.word v.nodes (6 * a + 5) = lead basis r) ∧
+      ∀ a < (Graph.ofView v).size, ((Graph.ofView v).edges a).Pairwise fun e f => e.1 ≤ f.1
 
 private theorem pack_charges {context : Context} {limits : Limits} {nodes : Array DivisorNode}
     {basis : Array BasisElement} {s s' : Workspace} {r : Except ComputeError (Option Native.Trie.View)}
@@ -72,11 +74,18 @@ theorem build_indexes {context : Context} {limits : Limits} {basis : Array Basis
   refine ⟨pre, parent, hs, fun v hv => ?_⟩
   rw [hv, pack_eq] at hpack
   obtain ⟨harity, hsize, hnode⟩ := encode_view hedges hpack
-  refine ⟨hs.congr hsize (fun a ha => (hnode a ha).1) (fun a ha => (hnode a ha).2.1)
-    (fun a ha => (hnode a ha).2.2.1), harity, fun a ha r hr => ?_⟩
-  have ha' : a < index.nodes.size := hsize ▸ ha
-  rw [(hnode a ha').2.2.1] at hr
-  exact (hnode a ha').2.2.2 r hr
+  refine ⟨hs.congr hsize (fun a ha => (hnode a ha).1)
+    (fun a ha => (hnode a ha).2.1 ▸ List.mergeSort_perm _ _)
+    (fun a ha => (hnode a ha).2.2.1), harity, fun a ha r hr => ?_, fun a ha => ?_⟩
+  · have ha' : a < index.nodes.size := hsize ▸ ha
+    rw [(hnode a ha').2.2.1] at hr
+    exact (hnode a ha').2.2.2 r hr
+  · have ha' : a < index.nodes.size := hsize ▸ ha
+    rw [(hnode a ha').2.1]
+    exact (List.pairwise_mergeSort (le := Encode.byExponent)
+      (fun a b c hab hbc => by simp only [Encode.byExponent, decide_eq_true_eq] at *; omega)
+      (fun a b => by simp only [Encode.byExponent, Bool.or_eq_true, decide_eq_true_eq]; omega)
+      _).imp fun h => by simpa [Encode.byExponent] using h
 
 /-- `sub` agrees with `basis` on its nonzero elements, and the leading monomial
 of every nonzero element of `basis` is a multiple, over `T` at arity `n`, of the
@@ -126,8 +135,8 @@ theorem Indexes.restrict {index : ReducerIndex} {T : MonomialTable} {n : Nat}
     Indexes index T n basis := by
   obtain ⟨pre, parent, hs, hv⟩ := hidx
   refine ⟨pre, parent, hs.restrict h, fun v hpv => ?_⟩
-  obtain ⟨hsv, harity, hlead⟩ := hv v hpv
-  refine ⟨hsv.restrict h, harity, fun a ha r hr => ?_⟩
+  obtain ⟨hsv, harity, hlead, hsort⟩ := hv v hpv
+  refine ⟨hsv.restrict h, harity, fun a ha r hr => ?_, hsort⟩
   rw [hlead a ha r hr, (h.nonzero (hsv.reducer a ha r hr).2.1).2]
 
 /-- A nonzero seed of `seed` is the key of a correct choice: the leaf it names
@@ -143,7 +152,7 @@ theorem seed_answer {context : Context} {index : ReducerIndex} {basis : Array Ba
   split
   · intro h; exact absurd rfl h
   rename_i v hpv
-  obtain ⟨hsv, -, hlead⟩ := hv v hpv
+  obtain ⟨hsv, -, hlead, -⟩ := hv v hpv
   split
   · intro h; exact absurd rfl h
   generalize (Packed.read .u32 index.leaves (hint - 1)).toNat = node
@@ -278,8 +287,8 @@ theorem find_answer {context : Context} {limits : Limits} {index : ReducerIndex}
   have hseed := seed_answer (context := context) (hint := hint) hidx hT' hext hL hm
   obtain ⟨pre, parent, hs, hv⟩ := hidx
   refine find_of hs hn hT hT' hext hL hm (fun v hpv remaining since' h2 h3 => ?_) h
-  obtain ⟨hsv, harity, hlead⟩ := hv v hpv
-  exact lookupFrom_answer hsv hlead harity hT hT' hext hL hm remaining _ _ since' hseed
+  obtain ⟨hsv, harity, hlead, hsort⟩ := hv v hpv
+  exact lookupFrom_answer hsv hlead hsort harity hT hT' hext hL hm remaining _ _ since' hseed
     (by simpa [Native.Trie.lookupFrom] using h3) (by simpa [Native.Trie.lookupFrom] using h2)
 
 /-- `choose` has the contract of `find`: an earlier choice is kept only while it
