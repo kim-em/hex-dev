@@ -52,7 +52,7 @@
 #define HEX_GROEBNER_SPARSE_DEFERRED(work) ((void)(work))
 #endif
 #ifndef HEX_GROEBNER_SPARSE_QUANTUM
-#define HEX_GROEBNER_SPARSE_QUANTUM (UINT64_C(1)<<40)
+#define HEX_GROEBNER_SPARSE_QUANTUM (UINT64_C(1)<<48)
 #endif
 
 #define MATRIX_QUANTUM UINT64_C(1048576)
@@ -60,7 +60,7 @@
 /* Delayed frames admit whole degree classes: a larger shape bound. */
 #define DELAYED_SHAPE_QUANTUM (UINT64_C(1)<<48)
 #ifndef HEX_GROEBNER_DELAYED_QUANTUM
-#define HEX_GROEBNER_DELAYED_QUANTUM (UINT64_C(1)<<40)
+#define HEX_GROEBNER_DELAYED_QUANTUM (UINT64_C(1)<<48)
 #endif
 #define DELAYED_WORK_QUANTUM HEX_GROEBNER_DELAYED_QUANTUM
 #ifndef HEX_GROEBNER_DELAYED_DEFERRED
@@ -796,7 +796,7 @@ static lean_object *matrix_gather(matrix_context *c,uint64_t column,uint64_t las
    Requested F2 frames above 131072 columns or reducers, or with a definite
    packed payload/word-bound refusal, use sparse pivots,
    at most 1048576 columns/reducers and 2^20 targets, so a whole degree class
-   runs natively. Their shape bound is 2^48, charged work is at most 2^40, and
+   runs natively. Their shape bound is 2^48, charged work is at most 2^48, and
    private payload is 7*columns plus
    40*min(rows,columns). Duplicate heads decline during installation; no larger
    stack bitmap is allocated. A charged decline can discard a bounded prefix
@@ -808,7 +808,7 @@ static lean_object *matrix_gather(matrix_context *c,uint64_t column,uint64_t las
    declines equal the sequential frame's.
    Opt-in delayed frames over primes below 2^31 use the sparse F2 column and
    reducer ceilings, at most 2^20 targets (a whole degree class), a 2^48
-   admission bound and a 2^40 charged-work cap. Their UInt64 accumulator
+   admission bound and a 2^48 charged-work cap. Their UInt64 accumulator
    and 40-byte pivot descriptors reserve the additional private payload.
    Canonical row validation precedes elimination.
    Dense workspace is owned; inputs, including overlapping arrays, are immutable.
