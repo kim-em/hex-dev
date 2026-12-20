@@ -2505,7 +2505,7 @@ real coefficients, `LocalSign` (`HexRealClosureTheory/LocalSigns.lean`)
 gives the joint real witness. Its premises are signs of iterated derivatives at
 the selected real root `r` for `r±ε`, and leading coefficients and degrees for
 `±1/ε`. Run `lake build HexRealClosureTheory.LocalSignsTests` for its examples.
-`Sample.realizeReplay` (`HexRealClosureTheory/ReplayRealization.lean`)
+`Sample.realizeReplay` (`adapters/HexRealClosureTheory/ReplayRealization.lean`)
 realizes frozen tower replays. Its inputs are an actual native context, its
 provider history, finitely many checked descriptors and `Sample.Frozen`
 selected-sign replays, and packing records at every selected level
@@ -2519,7 +2519,7 @@ is a root of its descriptor with its Thom signs (`Suffix.Bound`), and at that
 generator each packing record's original polynomial equals its representative
 with the recorded sign (`Suffix.Packed`). `Sample.realizeTower` and
 `Sample.realizeFrozen` are its projections. The interleaved exporter
-`Live.Collection.realizeReplay` (`HexRealClosureTheory/LiveReplay.lean`)
+`Live.Collection.realizeReplay` (`adapters/HexRealClosureTheory/LiveReplay.lean`)
 follows each owner's retained inclusion into a gathered collection's shared
 target. One reader there satisfies every owner law of the gather
 (`Shared.Realized`) and realizes every carried operand and every refreshed and
@@ -2533,8 +2533,8 @@ the same after any number of enlargements, adding the predecessor and
 parameter laws of `Enlargement.Realized`. Reconciled gathers use
 `Collection.realizeReconciledReplay` and
 `Enlargement.realizeReconciledReplay_model`
-(`HexRealClosureTheory/ReconciledReplay.lean`). The nested exporter/checker
-(`HexRealClosureTheory/SampleExport.lean`) records the obligations a
+(`adapters/HexRealClosureTheory/ReconciledReplay.lean`). The nested exporter/checker
+(`adapters/HexRealClosureTheory/SampleExport.lean`) records the obligations a
 run reached: `Sample.check?` checks sign and selected-sign claims natively.
 `Live.Collection.realizeClaimsWith` submits exactly those obligations, so every
 accepted claim holds at one reader by construction; ordered, reconciled and
@@ -2551,7 +2551,7 @@ context or an owner; `Live.Collection.packed` reads a final-context record at
 a selected root's carried generator. Every level of an owner's own stored
 suffix is bound through its inclusion, each generator read as its level's
 root, with the owner-level packing records supplied in its `Live.Entry`
-(`HexRealClosureTheory/OwnerLevels.lean`). Routing a consumer's retained
+(`adapters/HexRealClosureTheory/OwnerLevels.lean`). Routing a consumer's retained
 `Algebraic.Packing` records into these claims goes through
 `Packing.ofAlgebraic`: `Sample.Native d` is the record retained at the native
 level adjoining `d`, `Native.claims` and `Origin.Packings.ofNative` route

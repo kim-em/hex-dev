@@ -13,6 +13,18 @@ a Mathlib one fails here. -/
 
 namespace Hex.RealTactic.MathlibImport
 
+-- The umbrella registers the same three coefficient handlers as `HexRealCoefficients.Basic`
+-- and the built-in `π` (`HexRealCoefficients.Pi`); `conformance/HexRCF/NamedConstants.lean`
+-- checks `Basic` with caller registrations.
+run_meta do
+  let handlers ← Hex.RCF.handlerNames
+  unless handlers == #[``Hex.RCF.RealCoefficients.CommonTactic.dispatch,
+      ``Hex.RCF.RealCoefficients.Tactic.single, ``Hex.RCF.RealCoefficients.Tactic.supplied] do
+    throwError "unexpected rcf handlers under HexRealCoefficients: {handlers}"
+  let constants ← Hex.RCF.RealCoefficients.Registration.names
+  unless constants == #[``Hex.RCF.RealCoefficients.pi] do
+    throwError "unexpected rcf constants under HexRealCoefficients: {constants}"
+
 example : ∀ x : ℝ, x ^ 2 + 1 > 0 := by rcf
 example : √2 < (1.4143 : ℝ) := by rcf
 example : (3.14 : ℝ) < Real.pi := by rcf

@@ -4,9 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 module
-public import HexRealCoefficients.Basic
+public import HexRealCoefficientsSamples
 public import HexRCF.CertificationInputs
-public meta import HexRealCoefficients.Basic
+public meta import HexRealCoefficientsSamples
 public meta import HexRCF.CertificationInputs
 public section
 namespace Hex.RCF.ProofProbe.FiniteSigns.Indexed

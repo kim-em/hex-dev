@@ -38,6 +38,11 @@ CHAPTER_LIBRARIES = {
     "RealTacticLanguage": ["HexRealTactic", "HexRealFormula"],
 }
 
+# Unreleased `lean_lib`s whose source lives under `adapters/` rather than in a
+# repo-root library directory. They are never in released.yml, so a chapter
+# documenting one stays under the draft heading.
+ADAPTER_LIBRARIES = {"HexRealCoefficientsSamples"}
+
 # Include level: released chapters sit at the top level, unreleased ones are
 # nested under the draft heading.
 RELEASED_LEVEL = "0"
@@ -69,7 +74,8 @@ def main() -> int:
         chapter = match.group("chapter")
         seen.append(chapter)
         libraries = CHAPTER_LIBRARIES.get(chapter, [chapter])
-        unknown = [lib for lib in libraries if not (REPO_ROOT / lib).is_dir()]
+        unknown = [lib for lib in libraries
+                   if lib not in ADAPTER_LIBRARIES and not (REPO_ROOT / lib).is_dir()]
         if unknown:
             problems.append(f"{chapter}: documents no such library {unknown}")
             continue

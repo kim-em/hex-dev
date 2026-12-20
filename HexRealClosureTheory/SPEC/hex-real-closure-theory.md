@@ -8,7 +8,13 @@ finite-sign realization for [hex-real-closure](../../HexRealClosure/SPEC/hex-rea
 This companion interprets the implemented tower arithmetic within the
 [real-closure family](../../SPEC/future-work.md#real-closures-of-ordered-fields).
 Its semantic modules live in `HexRealClosureTheory/` and are imported by the
-umbrella. The [implementation overview](https://github.com/kim-em/hex-dev/blob/main/HexRealClosure/OVERVIEW.md)
+umbrella, except the nested sample exporter and the replay realizations only it
+uses (`SampleExport`, `SampleComplete`, `ReconciledReplay`, `LiveReplay`,
+`OwnerLevels`, `ReplayRealization`, `LevelRealization`). Those keep their
+`HexRealClosureTheory` module names but build with the unreleased
+`HexRealCoefficientsSamples` library (source in `adapters/HexRealClosureTheory/`),
+beside the [tower-sample consumers](../../HexRealCoefficients/SPEC/hex-real-coefficients.md#tower-samples)
+of hex-real-coefficients, and are not part of this companion's release. The [implementation overview](https://github.com/kim-em/hex-dev/blob/main/HexRealClosure/OVERVIEW.md)
 distinguishes proved operations from remaining integration obligations.
 Declaration names below are the proved theorems, except where a paragraph
 says a requirement remains. Totality of the producers, under the premises each
@@ -22,7 +28,8 @@ nested exporter succeeds exactly when every owner's claims hold
 containment, relative transcendence and accessibility of its sign search.
 Checking and proof generation form three separate contracts, stated in
 [Checking and proof-generation contracts](#checking-and-proof-generation-contracts):
-finite sample checking and realization (released), literal certificate
+finite sample checking and realization (in `HexRealCoefficientsSamples`,
+unreleased), literal certificate
 validation (a coverage table per evidence kind) and automatic kernel-proof
 generation (experimental and deferred). Their open rows are listed, with what
 closes them, in [`reports/deferrals/HexRealClosureTheory.md`](../../reports/deferrals/HexRealClosureTheory.md).
@@ -1075,7 +1082,7 @@ remaining suffix embedding, is a root of the level's descriptor at its
 coefficients read through the actual embedding, and every packing record at
 the level holds there (`Origin.Bound`, `Origin.Packed`). The proof,
 `OwnerReader.levels_packed` over `Model.levels_packed`
-(`HexRealClosureTheory/OwnerLevels.lean`), holds at any
+(`adapters/HexRealClosureTheory/OwnerLevels.lean`), holds at any
 interpretation of the reader's canonical owner model: each level generator's
 model value is the descriptor's root at the source model, and
 `Model.read_mapped_root` transfers its defining equation, endpoint
@@ -1084,7 +1091,7 @@ stay source polynomials, mapped coefficientwise into the owner (`mapPoly`) and
 evaluated at the generator there; the exporter agrees with native signs on
 those evaluations (`Suffix.levels`).
 
-The nested exporter/checker (`HexRealClosureTheory/SampleExport.lean`)
+The nested exporter/checker (`adapters/HexRealClosureTheory/SampleExport.lean`)
 supplies the record of reached obligations. A `Sample.Claim` is the sign of
 a value, the sign of an arithmetic expression, the signs of further queries at
 a checked descriptor's selected root, or a packing record at a checked
@@ -1890,7 +1897,9 @@ only through a soundness theorem about that checker, applied to an
 acceptance hypothesis the caller proves. This library does not turn compiled
 acceptance into a kernel-checked theorem automatically.
 
-### Finite sample checking and realization (released)
+### Finite sample checking and realization (unreleased)
+
+These interfaces build with `HexRealCoefficientsSamples`, not with this companion.
 
 The nested sample checker and its realization are proved
 ([Finite-sign realization](#finite-sign-realization)). `Sample.check?` is a
@@ -1932,7 +1941,7 @@ it builds the joint replay itself with `Descriptor.buildSigns`, and
   with `OwnerReader.reconciled`.
 
 These are library interfaces of `HexRealClosureTheory.SampleExport` and
-`HexRealClosureTheory.SampleComplete`. The `rcf` tactic family (the
+`HexRealClosureTheory.SampleComplete`, built with `HexRealCoefficientsSamples`. The `rcf` tactic family (the
 `HexRealTactic`, `HexRCF` and `HexRealCoefficients` libraries) imports neither
 module.
 
@@ -2027,8 +2036,9 @@ proof terms, is experimental and deferred. It is not part of the released
 contract. The `rcf` tactic libraries do not use it: no module of the
 `HexRealTactic`, `HexRCF` or `HexRealCoefficients` libraries imports,
 directly or transitively, `HexRealClosureTheory.KernelReplay`, `FiniteData`, `FiniteDependencies`,
-`SampleExport` or `SampleComplete`. They do import the finite real readers of
-`HexRealClosureTheory.NativeRealization` and `FinitePoint`. The partial assembly
+`SampleExport` or `SampleComplete`, nor the finite real readers of
+`HexRealClosureTheory.NativeRealization` and `FinitePoint`, which only the
+unreleased `HexRealCoefficientsSamples` imports. The partial assembly
 code is imported by the companion umbrella (`HexRealClosureTheory.lean`
 imports `KernelReplay`, `FiniteData` and `FiniteDependencies`) and by
 conformance fixtures such as `conformance/HexRCF/SelectedRoot/PackingReplay.lean`

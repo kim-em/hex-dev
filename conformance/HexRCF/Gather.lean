@@ -6,7 +6,7 @@ Authors: Kim Morrison
 module
 public import HexRealCoefficients.Gather
 public meta import HexRealCoefficients.Gather
-public import HexRealCoefficients.Basic
+public import HexRealCoefficientsSamples
 public meta import HexRealCoefficients.Samples
 public meta import HexRealClosure.LiveContext
 public meta import HexRealClosure.TowerContext

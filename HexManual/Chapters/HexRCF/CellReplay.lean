@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Kim Morrison
 -/
 import VersoManual
-import HexRealCoefficients.Basic
+import HexRealCoefficientsSamples
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
 

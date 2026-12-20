@@ -8,6 +8,8 @@ module
 public import HexRealCoefficients.FiniteReplay
 public import HexRealCoefficients.FieldBuildBudget
 public import HexRealCoefficients.FieldBuildProgress
+-- The tactic proves `check … = .ok true` by `decide +kernel`, which needs this exposed instance.
+public import HexRealClosureTheory.ExceptDecidableEq
 public section
 
 /-! Executable finite replay for an authenticated fixed real field. Source

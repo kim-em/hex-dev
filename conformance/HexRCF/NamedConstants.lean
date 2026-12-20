@@ -8,6 +8,8 @@ module
 public import HexRealCoefficients.Basic
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Analysis.Complex.ExponentialBounds
+meta import HexRCF.Tactic
+meta import HexRealCoefficients.Registration
 
 public section
 namespace Hex.RCF.NamedConstants
@@ -37,6 +39,17 @@ set_option Elab.async false
     constructor
     · linarith [Real.exp_one_gt_d9]
     · linarith [Real.exp_one_lt_d9]
+
+-- `HexRealCoefficients.Basic` registers exactly the three coefficient handlers of the
+-- umbrella and no constant, so a caller's registrations are the only ones.
+-- `conformance/HexRealTactic/MathlibImport.lean` checks the umbrella with the built-in `π`.
+run_meta do
+  let handlers ← Hex.RCF.handlerNames
+  unless handlers == #[``CommonTactic.dispatch, ``Tactic.single, ``Tactic.supplied] do
+    throwError "unexpected rcf handlers under HexRealCoefficients.Basic: {handlers}"
+  let constants ← Registration.names
+  unless constants == #[``expRegistration, ``piRegistration] do
+    throwError "unexpected rcf constants under HexRealCoefficients.Basic: {constants}"
 
 theorem pi_square : ∀ x : ℝ, x ^ 2 > Real.pi - 4 := by rcf
 theorem exp_square : ∀ x : ℝ, x ^ 2 + Real.exp 1 > 2 := by rcf

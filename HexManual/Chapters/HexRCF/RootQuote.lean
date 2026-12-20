@@ -5,7 +5,7 @@ Authors: Kim Morrison
 -/
 
 import VersoManual
-import HexRealCoefficients.Basic
+import HexRealCoefficientsSamples
 import HexRCF.ScalarQuoteCases
 import HexRCF.SharedQuoteCases
 import HexRCF.RecursiveScalarPublic
