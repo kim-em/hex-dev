@@ -68,7 +68,9 @@ certificate to attempt:
 {docstring Hex.ZPoly.isolateComplexRoots?}
 
 The isolator first tries a run guided by floating-point root estimates, which
-discard far-away squares at coarse precision. The estimates are not trusted:
+discard far-away squares at coarse precision; a linear polynomial is seeded
+instead by the square around its exact rational root. The Newton-Kantorovich-only
+strategy is not seeded. The seeds are not trusted:
 the guided atoms are kept only when {name}`Hex.Seed.accepts` confirms that
 there is one per degree, at the target precision, with pairwise disjoint
 discs, and otherwise the exact subdivision runs from the root-bound square.
