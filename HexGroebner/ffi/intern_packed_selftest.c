@@ -12,7 +12,8 @@
    must reach the portable definition (stubbed here) with all of its
    arguments; a shared table must be left unchanged. The same model checks the
    owned product (`hit_compute`) and product batches with planned insertions
-   (`products_hits`), including their exact work. */
+   (`products_hits`), including their exact work, and the radix sort of
+   `lean_hex_groebner_sort_ids` against its merge sort. */
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -259,7 +260,12 @@ static void check_operations(void) {
             if(outcome==1) {memcpy(m.exponent[m.count],v,sizeof v);++m.count;++op_appends;} else ++op_hits;
             check_table_with(out,&m,m.count,work+t.arity,t.arity*4+28);
         }
-        if(shared) {check_table(table,&t,t.count,t.work);lean_dec(table);}
+        /* A completed operation releases its reference to a shared table. */
+        if(shared) {
+            check_table(table,&t,t.count,t.work);
+            assert(outcome==2 || lean_is_exclusive(table));
+            lean_dec(table);
+        }
         lean_dec(result);
         /* A batch: products of support identifiers with `right`, repeated so
            that later terms meet earlier planned insertions. */
@@ -302,7 +308,7 @@ static void check_operations(void) {
             for(uint64_t k=0;k<terms;++k) assert(hit_read32(lean_sarray_cptr(got)+4*k)==ids[k]);
             assert(visited==total-t.work);
             check_table_with(lean_ctor_get(result,1),&m,m.count,total,t.arity*4+28);
-            if(shared) {check_table(table,&t,t.count,t.work);lean_dec(table);}
+            if(shared) {check_table(table,&t,t.count,t.work);assert(lean_is_exclusive(table));lean_dec(table);}
             lean_dec(result);
             ++batch_accepted;batch_planned+=planned>1;
         }
@@ -322,6 +328,31 @@ static void check_zero_bytes(void) {
         assert(lean_is_exclusive(bytes) && lean_sarray_size(bytes)==sizes[i]);
         for(size_t k=0;k<sizes[i];++k) assert(lean_sarray_cptr(bytes)[k]==0);
         lean_dec(bytes);
+    }
+}
+
+/* `sort_radix` against the stable merge `sort_keys` on keys that vary in a
+   random subset of their bytes, including duplicates and constant bytes. */
+static void check_sort_radix(void) {
+    for(unsigned round=0;round<2000;++round) {
+        size_t n=1+next_random()%3000;
+        unsigned varying=next_random()%17;
+        sort_key *a=malloc(4*n*sizeof *a),*b=a+2*n;
+        assert(a);
+        uint64_t hi0=next_random(),lo0=next_random();
+        for(size_t i=0;i<n;++i) {
+            uint64_t hi=hi0,lo=lo0;
+            for(unsigned k=0;k<varying;++k) {
+                unsigned byte=next_random()%16;
+                uint64_t v=next_random()%(next_random()%4==0?2:256);
+                if(byte<8) lo=(lo&~(UINT64_C(0xff)<<(8*byte)))|v<<(8*byte);
+                else hi=(hi&~(UINT64_C(0xff)<<(8*(byte-8))))|v<<(8*(byte-8));
+            }
+            a[i]=(sort_key){hi,lo,(uint32_t)i};b[i]=a[i];
+        }
+        sort_key *x=sort_radix(a,a+n,n),*y=sort_keys(b,b+n,n);
+        for(size_t i=0;i<n;++i) assert(x[i].hi==y[i].hi && x[i].lo==y[i].lo && x[i].id==y[i].id);
+        free(a);
     }
 }
 
@@ -390,7 +421,11 @@ int main(void) {
             } else {check_table(out,&t,t.count,work); ++hits;}
             lean_dec(result);
         }
-        if(shared) {check_table(table,&t,t.count,t.work); lean_dec(table);}
+        if(shared) {
+            check_table(table,&t,t.count,t.work);
+            assert(outcome==2 || lean_is_exclusive(table));
+            lean_dec(table);
+        }
         lean_dec(exps);
         ++checks;
     }
@@ -464,6 +499,7 @@ int main(void) {
         lean_dec(exps); ++checks;
     }
     assert(hits>1000 && appends>1000 && deferred>1000 && wraps>100);
+    check_sort_radix();
     printf("intern-packed self-test: %u checks (%u hits, %u appends, %u deferred, %u wrapped probes)\n",
         checks,hits,appends,deferred,wraps);
     return 0;
