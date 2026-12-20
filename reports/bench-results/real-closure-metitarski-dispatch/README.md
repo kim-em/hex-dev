@@ -45,11 +45,15 @@ This accounting reads the current source. It is not instrumented here.
   `Sturm.normalize` replaces the constant chain entry by the literal `±1`, so
   the terminal pseudo-division raises a rational unit to a degree-dependent
   power.
-- Inside `roots?`, the producer replays its query certificate and encodes the
-  descriptor (`SignDet.buildPrepared`, `Descriptor.ofReplay?`), repeating a
-  bounded number of these checks. Native materialization of the root prepares
-  the child domain again and signs its linear generator. Both are inside the
-  timer. The external functional and oracle validation is outside it.
+- Inside `roots?`, the producer replays its query certificate and constructs
+  the descriptor (`SignDet.buildPrepared`, `Descriptor.ofReplay?`), repeating
+  a bounded number of these checks. Native materialization of the root
+  (`Tower.Context.adjoin?`) encodes the descriptor and its replay graph with
+  `rootData`, a traversal whose size is linear in `n` (descriptor bytes 980 to
+  1,142 over the ladder), then
+  prepares the child domain again and signs its linear generator. All of this
+  is inside the timer. The external functional and oracle validation is
+  outside it.
 - Every coefficient of `p` other than `c` is rational, and so are the
   coefficients these steps derive from them: `n`, `1/n`, the powers of `2` at
   the endpoints and the normalized unit chain entries. Their arithmetic and zero tests are `O(n)` rational
