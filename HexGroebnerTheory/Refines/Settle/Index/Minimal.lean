@@ -16,7 +16,7 @@ import all HexGroebner.Monomial
 /-! Stability of `Computation.minimal`.
 
 `minimal` keeps its work locally and exhausts only when the remaining work
-does not cover its scan: with `|basis|² · (variables + 1)` remaining work, it
+does not cover its scan: with `|basis| + |basis|² · (variables + 1)` remaining work, it
 returns a fixed subsequence and charges a fixed amount, whatever the counters
 and allowances (`minimal_stable`). The postcondition carries the merged
 correctness `Index.minimal_spec`. -/
@@ -70,15 +70,76 @@ private theorem redundant_shift (t : MonomialTable) (leads : Array Nat) (i charg
       rw [h1, h1']
       exact ⟨by simp only [Prod.mk.injEq, true_and]; omega, h2, by simp only; omega⟩
 
-/-- The loop body of `Computation.minimal`. -/
-private def scanBody {α : Type} [Inhabited α] (table : MonomialTable) (leads : Array Nat) (basis : Array α)
-    (charge M : Nat) (i : Nat) (st : Option (Except ComputeError (Array α) × Nat) × Nat × Array α) :
-    Id (ForInStep (Option (Except ComputeError (Array α) × Nat) × Nat × Array α)) :=
-  match redundantPortable table leads i charge M 0 st.2.1 with
-  | (none, charged) => pure (.done (some (.error (.exhausted .work), charged), st.2.1, st.2.2))
-  | (some found, charged) =>
-    if (!found) = true then pure (.yield (none, charged, st.2.2.push basis[i]!))
-    else pure (.yield (none, charged, st.2.2))
+private theorem retain_table (t : MonomialTable) (w : Nat) (leads : Array Nat) (charge M : Nat) :
+    ∀ order kept keep work, retain { t with work := w } leads charge M order kept keep work =
+      retain t leads charge M order kept keep work := by
+  intro order
+  induction order with
+  | nil => intros; rfl
+  | cons p order ih =>
+    intro kept keep work
+    simp only [retain, Native.Leads.redundant, redundant_work t w _ _ _ _ _ 0 rfl, ih]
+
+/-- `retain` keeps its work locally: with `order.length · (kept.size +
+order.length) · charge` remaining work it never exhausts, and its outcome and
+charge do not depend on the counter or the allowance. -/
+private theorem retain_shift (t : MonomialTable) (leads : Array Nat) (charge : Nat) :
+    ∀ (order : List Nat) (kept : Array Nat) (keep : Array Bool) (w M : Nat),
+      w + order.length * ((kept.size + order.length) * charge) ≤ M →
+      let C := retain t leads charge (order.length * ((kept.size + order.length) * charge))
+        order kept keep 0
+      retain t leads charge M order kept keep w = (C.1, w + C.2) ∧ C.1.isSome ∧
+        C.2 ≤ order.length * ((kept.size + order.length) * charge) := by
+  intro order
+  induction order with
+  | nil => intro kept keep w M _; simp [retain]
+  | cons p order ih =>
+    intro kept keep w M hM
+    simp only [List.length_cons] at hM ⊢
+    have hX : (kept.size + 1) * charge ≤ (kept.size + (order.length + 1)) * charge :=
+      Nat.mul_le_mul_right _ (by omega)
+    have hX' : (order.length + 1) * ((kept.size + (order.length + 1)) * charge) =
+        order.length * ((kept.size + (order.length + 1)) * charge) +
+          (kept.size + (order.length + 1)) * charge := Nat.succ_mul _ _
+    have hB : (kept.push leads[p]!).size * charge ≤
+        (order.length + 1) * ((kept.size + (order.length + 1)) * charge) := by
+      simp only [Array.size_push]; omega
+    obtain ⟨r1, r2, r3⟩ := redundant_shift t (kept.push leads[p]!) ((kept.push leads[p]!).size - 1)
+      charge (kept.push leads[p]!).size 0 (by simp) w M (by omega)
+    obtain ⟨s1, -, -⟩ := redundant_shift t (kept.push leads[p]!) ((kept.push leads[p]!).size - 1)
+      charge (kept.push leads[p]!).size 0 (by simp) 0 ((order.length + 1) * ((kept.size + (order.length + 1)) * charge)) (by omega)
+    simp only [retain, Native.Leads.redundant]
+    rw [r1, s1]
+    rcases hR : redundantPortable t (kept.push leads[p]!) ((kept.push leads[p]!).size - 1) charge
+        ((kept.push leads[p]!).size * charge) 0 0 with ⟨_ | found, k⟩
+    · rw [hR] at r2; cases r2
+    · rw [hR] at r3
+      simp only [Array.size_push] at r3
+      cases found
+      · have bound : k + order.length * (((kept.push leads[p]!).size + order.length) * charge) ≤
+            (order.length + 1) * ((kept.size + (order.length + 1)) * charge) := by
+          simp only [Array.size_push]
+          rw [show kept.size + 1 + order.length = kept.size + (order.length + 1) by omega]
+          omega
+        obtain ⟨i1, i2, i3⟩ := ih (kept.push leads[p]!) (keep.set! p true) (w + k) M (by omega)
+        obtain ⟨j1, -, -⟩ := ih (kept.push leads[p]!) (keep.set! p true) (0 + k)
+          ((order.length + 1) * ((kept.size + (order.length + 1)) * charge)) (by omega)
+        simp only
+        rw [i1, j1]
+        exact ⟨by simp only [Prod.mk.injEq, true_and]; omega, i2, by omega⟩
+      · have bound : k + order.length * (((kept.push leads[p]!).pop.size + order.length) * charge) ≤
+            (order.length + 1) * ((kept.size + (order.length + 1)) * charge) := by
+          simp only [Array.size_pop, Array.size_push, Nat.add_sub_cancel]
+          have : order.length * ((kept.size + order.length) * charge) ≤
+              order.length * ((kept.size + (order.length + 1)) * charge) :=
+            Nat.mul_le_mul_left _ (Nat.mul_le_mul_right _ (by omega))
+          omega
+        obtain ⟨i1, i2, i3⟩ := ih (kept.push leads[p]!).pop keep (w + k) M (by omega)
+        obtain ⟨j1, -, -⟩ := ih (kept.push leads[p]!).pop keep (0 + k)
+          ((order.length + 1) * ((kept.size + (order.length + 1)) * charge)) (by omega)
+        simp only
+        rw [i1, j1]
+        exact ⟨by simp only [Prod.mk.injEq, true_and]; omega, i2, by omega⟩
 
 private theorem minimal_run {α : Type} [Inhabited α] (context : Context) (L : Limits) (basis : Array α)
     (polynomial : α → Polynomial) (s : Workspace) :
@@ -87,90 +148,33 @@ private theorem minimal_run {α : Type} [Inhabited α] (context : Context) (L : 
         (.error (.exhausted .work), { s with statistics.work := s.statistics.work +
           (L.work - s.statistics.work) / (context.variables + 1) * (context.variables + 1) })
       else
-        let r := (do
-          let st ← forIn [:basis.size] (none, s.statistics.work, #[])
-            (scanBody s.table (basis.map fun g => (polynomial g).monomial 0) basis
-              (context.variables + 1) L.work)
-          match st.1 with
-          | some r => pure r
-          | none => pure (.ok st.2.2, st.2.1) : Id _).run
-        (r.1, { s with statistics.work := r.2 }) := by
-  unfold minimal
-  simp only [ExceptT.run, ExceptT.mk]
-  split
-  · rfl
-  · simp only [Id.run]
-    congr 3
-    all_goals first
-      | (funext st; rcases st with ⟨_ | r, w, m⟩ <;> rfl)
-      | (congr 1; apply bind_congr; intro st; rcases st with ⟨_ | r, w, m⟩ <;> rfl)
-
-private theorem scanBody_work {α : Type} [Inhabited α] (t : MonomialTable) (w : Nat) (leads : Array Nat)
-    (basis : Array α) (charge M : Nat) :
-    scanBody { t with work := w } leads basis charge M = scanBody t leads basis charge M := by
-  funext i st
-  simp only [scanBody, redundant_work t w leads i charge M _ 0 rfl]
-
-/-- Shift of an exit value `(result, work)`. -/
-private def shiftWork {β : Type} (w : Nat) (r : β × Nat) : β × Nat := (r.1, w + r.2)
-
-private theorem shiftWork_add {β : Type} (a b : Nat) (r : β × Nat) :
-    shiftWork a (shiftWork b r) = shiftWork (a + b) r := by
-  simp [shiftWork, Nat.add_assoc]
-
-private theorem scanBody_shift {α : Type} [Inhabited α] (t : MonomialTable) (leads : Array Nat) (basis : Array α)
-    (charge M : Nat) (x : Nat) (st : Array α) (w : Nat) (hw : w + leads.size * charge ≤ M) :
-    scanBody t leads basis charge M x (none, w, st) =
-      shiftStep shiftWork w (scanBody t leads basis charge (leads.size * charge) x (none, 0, st)) := by
-  obtain ⟨h1, h2, -⟩ := redundant_shift t leads x charge leads.size 0 (by simp) w M (by omega)
-  simp only [scanBody]
-  rw [h1]
-  rcases hC : redundantPortable t leads x charge (leads.size * charge) 0 0 with ⟨_ | found, k⟩
-  · rw [hC] at h2; cases h2
-  · simp only
-    split <;> rfl
-
-private theorem scanBody_yield {α : Type} [Inhabited α] (t : MonomialTable) (leads : Array Nat) (basis : Array α)
-    (charge : Nat) (x : Nat) (st : Array α) (r : Option (Except ComputeError (Array α) × Nat) × Nat × Array α)
-    (h : scanBody t leads basis charge (leads.size * charge) x (none, 0, st) = .yield r) :
-    r.1 = none ∧ r.2.1 ≤ leads.size * charge := by
-  obtain ⟨-, h2, h3⟩ := redundant_shift t leads x charge leads.size 0 (by simp) 0 (leads.size * charge) (by omega)
-  simp only [scanBody] at h
-  rcases hC : redundantPortable t leads x charge (leads.size * charge) 0 0 with ⟨_ | found, k⟩
-  · rw [hC] at h2; cases h2
-  · rw [hC] at h h3
-    simp only at h h3
-    split at h <;> cases h <;> exact ⟨rfl, h3⟩
-
-private theorem scanBody_done {α : Type} [Inhabited α] (t : MonomialTable) (leads : Array Nat) (basis : Array α)
-    (charge : Nat) (x : Nat) (st : Array α) (r : Option (Except ComputeError (Array α) × Nat) × Nat × Array α)
-    (h : scanBody t leads basis charge (leads.size * charge) x (none, 0, st) = .done r) : False := by
-  obtain ⟨-, h2, -⟩ := redundant_shift t leads x charge leads.size 0 (by simp) 0 (leads.size * charge) (by omega)
-  simp only [scanBody] at h
-  rcases hC : redundantPortable t leads x charge (leads.size * charge) 0 0 with ⟨_ | found, k⟩
-  · rw [hC] at h2; cases h2
-  · rw [hC] at h
-    simp only at h
-    split at h <;> cases h
+        let leads := basis.map fun g => (polynomial g).monomial 0
+        match retain s.table leads (context.variables + 1) L.work (degreeOrder s.table leads) #[]
+            (Array.replicate basis.size false) (s.statistics.work + basis.size) with
+        | (none, work) => (.error (.exhausted .work), { s with statistics.work := work })
+        | (some keep, work) =>
+          (.ok ((Array.range basis.size).filterMap fun i => if keep[i]! then some basis[i]! else none),
+            { s with statistics.work := work }) := by
+  rfl
 
 private theorem scan {α : Type} [Inhabited α] (context : Context) (basis : Array α)
     (polynomial : α → Polynomial) :
     Stable f P (fun L => minimal context L basis polynomial) (fun _ _ => True) := by
   intro v
-  have hl : (basis.map fun g => (polynomial g).monomial 0).size = basis.size := by simp
-  have hK := fromZero_bound shiftWork (scanBody v.table (basis.map fun g => (polynomial g).monomial 0) basis
-      (context.variables + 1) ((basis.map fun g => (polynomial g).monomial 0).size * (context.variables + 1)))
-    ((basis.map fun g => (polynomial g).monomial 0).size * (context.variables + 1)) (fun _ _ => False)
-    (fun _ _ _ h => h) (fun _ _ _ _ h => h) (fun x st r h => (scanBody_done _ _ _ _ x st r h).elim)
-    (fun x st r h => scanBody_yield _ _ _ _ x st r h) (List.range' 0 basis.size) #[]
-  simp only [or_false] at hK
-  rcases hK' : fromZero shiftWork (scanBody v.table (basis.map fun g => (polynomial g).monomial 0) basis
-      (context.variables + 1) ((basis.map fun g => (polynomial g).monomial 0).size * (context.variables + 1)))
-      (List.range' 0 basis.size) #[] with ⟨o, K, mins⟩
-  rw [hK'] at hK
-  simp only [List.length_range'] at hK
-  obtain ⟨rfl, hKw⟩ := hK
-  refine ⟨{ work := basis.size * (basis.size * (context.variables + 1)) }, .ok (mins, v),
+  have hl : (degreeOrder v.table (basis.map fun g => (polynomial g).monomial 0)).length = basis.size := by
+    simp [degreeOrder, List.length_mergeSort]
+  have hshift := retain_shift v.table (basis.map fun g => (polynomial g).monomial 0) (context.variables + 1)
+    (degreeOrder v.table (basis.map fun g => (polynomial g).monomial 0)) #[]
+    (Array.replicate basis.size false)
+  simp only [hl, List.size_toArray, List.length_nil, Nat.zero_add] at hshift
+  obtain ⟨-, hsome, -⟩ := hshift 0 (basis.size * (basis.size * (context.variables + 1))) (by omega)
+  rcases hC : retain v.table (basis.map fun g => (polynomial g).monomial 0) (context.variables + 1)
+      (basis.size * (basis.size * (context.variables + 1)))
+      (degreeOrder v.table (basis.map fun g => (polynomial g).monomial 0)) #[]
+      (Array.replicate basis.size false) 0 with ⟨_ | keep, K⟩
+  · rw [hC] at hsome; cases hsome
+  refine ⟨{ work := basis.size + basis.size * (basis.size * (context.variables + 1)) },
+    .ok ((Array.range basis.size).filterMap fun i => if keep[i]! then some basis[i]! else none, v),
     fun s hv _ L _ hc => ?_⟩
   subst hv
   have hw := hc.work
@@ -182,16 +186,20 @@ private theorem scan {α : Type} [Inhabited α] (context : Context) (basis : Arr
     · have : basis.size * (context.variables + 1) ≤ basis.size * (basis.size * (context.variables + 1)) :=
         Nat.le_mul_of_pos_left _ h0
       omega
+  obtain ⟨h1, -, h3⟩ := hshift (s.statistics.work + basis.size) L.work (by omega)
+  rw [hC] at h1 h3
+  simp only at h1 h3
+  have h1' : retain s.table (basis.map fun g => (polynomial g).monomial 0) (context.variables + 1) L.work
+      (degreeOrder s.table (basis.map fun g => (polynomial g).monomial 0)) #[]
+      (Array.replicate basis.size false) (s.statistics.work + basis.size) =
+        (some keep, s.statistics.work + basis.size + K) := by
+    rw [← retain_table s.table 0]; exact h1
   rw [minimal_run]
-  simp only [haff, ite_false, Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size,
-    Nat.sub_zero, Nat.add_sub_cancel, Nat.div_one]
-  simp only [values] at hK'
-  rw [← scanBody_work s.table 0, forIn_shift shiftWork shiftWork_add _ _ _ L.work
-    (fun x st w hw' => scanBody_shift _ _ _ _ _ x st w hw') (fun x st r h => scanBody_yield _ _ _ _ x st r h)
-    (List.range' 0 basis.size) #[] s.statistics.work (by simp only [List.length_range', hl]; omega), hK']
-  simp only [shiftState, Option.map_none]
-  rw [hl] at hKw
-  refine ⟨rfl, rfl, ⟨show s.statistics.work + K ≤ _ by simp only; omega, by simp [packedUsage], by simp, by simp, by simp, by simp⟩, trivial⟩
+  simp only [haff, ite_false]
+  rw [h1']
+  refine ⟨rfl, rfl, ⟨show s.statistics.work + basis.size + K ≤
+      s.statistics.work + (basis.size + basis.size * (basis.size * (context.variables + 1))) by omega,
+    by simp [packedUsage], by simp, by simp, by simp, by simp⟩, trivial⟩
 
 @[expose] public section
 

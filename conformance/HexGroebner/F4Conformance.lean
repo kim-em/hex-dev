@@ -45,8 +45,8 @@ private def tableState (table : MonomialTable) :=
   (table.arity,table.width.bytes,table.count,table.exponents,table.metadata,
     table.workspace,table.index.slots,table.hashBits,table.work)
 
-/-- For `[x²y,x,x²y,y]`, only `x,y` survive, and exactly eleven comparisons
-cost three work units each. Check every exhaustion cut, nonzero initial work,
+/-- For `[x²y,x,x²y,y]`, only `x,y` survive: the degree order `x,y,x²y,x²y`
+costs four work units, then exactly five comparisons cost three each. Check every exhaustion cut, nonzero initial work,
 duplicate ties, carried labels, an empty basis, and immutable shared scratch. -/
 def minimalPrefixes : Bool := Id.run do
   let (result, workspace) := minimalInput.run { table := { arity := 2 } }
@@ -60,24 +60,25 @@ def minimalPrefixes : Bool := Id.run do
       let state := { workspace with statistics }
       let limits : Limits := { route := .f4, work := budget, packedBytes := 0 }
       let (actual, out) := (Computation.minimal context limits basis (·.polynomial)).run state
-      let expectedWork := initial + min 33 (3*((budget-initial)/3))
+      let expectedWork := if budget - initial < 12 then initial + 3*((budget-initial)/3)
+        else initial + 4 + 3*min 5 ((budget-initial-4)/3)
       if out.statistics != { statistics with work := expectedWork } ||
           tableState out.table != tableState state.table ||
           out.support.bits != state.support.bits || out.support.queue != state.support.queue then
         return false
       match actual with
       | .ok rows =>
-        if budget < initial+33 || rows.map payload != #[payload basis[1]!,payload basis[3]!] then
+        if budget < initial+19 || rows.map payload != #[payload basis[1]!,payload basis[3]!] then
           return false
-      | .error (.exhausted .work) => if budget ≥ initial+33 then return false
+      | .error (.exhausted .work) => if budget ≥ initial+19 then return false
       | _ => return false
       let wrapped := basis.zipIdx.map fun (g,i) => (g,100+i)
       let (actual, out) := (Computation.minimal context limits wrapped (·.1.polynomial)).run state
       if out.statistics != { statistics with work := expectedWork } then return false
       match actual with
       | .ok rows =>
-        if budget < initial+33 || rows.map (·.2) != #[101,103] then return false
-      | .error (.exhausted .work) => if budget ≥ initial+33 then return false
+        if budget < initial+19 || rows.map (·.2) != #[101,103] then return false
+      | .error (.exhausted .work) => if budget ≥ initial+19 then return false
       | _ => return false
       let (empty, out) := (Computation.minimal context limits (#[] : Array BasisElement)
         (·.polynomial)).run state
@@ -87,6 +88,28 @@ def minimalPrefixes : Bool := Id.run do
   return true
 
 #guard minimalPrefixes
+
+private def orderInput : Computation (Array BasisElement) := do
+  let a ← Polynomial.normalize context {} 0 #[⟨#[2,0],1⟩]
+  let b ← Polynomial.normalize context {} 1 #[⟨#[1,0],1⟩]
+  let c ← Polynomial.normalize context {} 2 #[⟨#[0,2],1⟩]
+  return #[⟨a,1⟩,⟨b,2⟩,⟨c,3⟩,⟨b,4⟩,⟨c,5⟩]
+
+/-- For `[x²,x,y²,x,y²]`, the degree order visits positions `1,3,0,2,4`: it
+keeps the first `x` and the first `y²` of each tie, and redundant leading
+monomials leave the retained set, so the order's five units and exactly seven
+comparisons of three units each are charged. -/
+def minimalOrder : Bool := Id.run do
+  let (result, workspace) := orderInput.run { table := { arity := 2 } }
+  let .ok basis := result | return false
+  let state := { workspace with statistics := {} }
+  let limits : Limits := { route := .f4, work := 1000, packedBytes := 0 }
+  let (actual, out) := (Computation.minimal context limits basis (·.polynomial)).run state
+  match actual with
+  | .ok rows => rows.map (·.sugar) == #[2,3] && out.statistics.work == 26
+  | _ => false
+
+#guard minimalOrder
 
 /-- One reducer `x`, then targets `1` and `x`: one free target pivot,
 one pivot application and one zero row. No complete F4 computation is involved. -/
