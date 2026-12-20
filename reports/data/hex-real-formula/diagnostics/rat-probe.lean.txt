@@ -1,0 +1,14 @@
+def loopMul (k : Nat) (acc : Rat) : Rat := match k with
+  | 0 => acc
+  | k + 1 => loopMul k (acc * (1 : Rat))
+def loopAdd (k : Nat) (acc : Rat) : Rat := match k with
+  | 0 => acc
+  | k + 1 => loopAdd k (acc + (1 : Rat))
+def main (args : List String) : IO Unit := do
+  let n := args.head!.toNat!
+  let t0 ← IO.monoNanosNow
+  let a := loopMul n 1
+  let t1 ← IO.monoNanosNow
+  let b := loopAdd n 0
+  let t2 ← IO.monoNanosNow
+  IO.println s!"mul {a} {(t1-t0)/n} ns/op; add {b} {(t2-t1)/n} ns/op"

@@ -356,7 +356,7 @@ setup_benchmark prefixDecode binders => binders with prep := prepPrefixKernel
     maxSecondsPerCall := 12.0
   }
 
-/- The atom contains n distinct terms in a fixed two-coordinate grid. Exponents are bounded by 31 and spread over the whole range at every n (`termExps`), so the powering work per term is bounded independently of n, and evaluation at (1,1) keeps every intermediate integer within one word. Thus evaluation visits n bounded-cost terms. -/
+/- The atom contains n distinct terms in a fixed two-coordinate grid. Exponents are bounded by 31 and spread over the whole range at every n (`termExps`), so the powering work per term is bounded independently of n, and every intermediate value at (1,1) fits in one word, although core `Rat` arithmetic still allocates for each operation. Thus evaluation visits n bounded-cost terms. -/
 setup_benchmark evalTerms terms => terms with prep := prepTerms
   where {
     paramSchedule := .custom #[32, 64, 128, 256, 512, 1024]
