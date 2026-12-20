@@ -18,6 +18,18 @@ private def equal (a b : Except ComputeError (Option Nat)) : Bool :=
   | .error a,.error b => a == b
   | _,_ => false
 
+/-- `find` against `findPortable` under one allowance. The packed walk visits
+edges by exponent and the portable one in build order, so their charges
+differ: both stay within the allowance, only by exhausting it, and completed
+answers agree. -/
+private def agrees (budget : Nat) (a : Except ComputeError (Option Nat)) (aw : Nat)
+    (b : Except ComputeError (Option Nat)) (bw : Nat) : Bool :=
+  aw ≤ budget && bw ≤ budget && match a, b with
+  | .ok _, .ok _ => equal a b
+  | .error (.exhausted .work), .ok _ | .ok _, .error (.exhausted .work)
+  | .error (.exhausted .work), .error (.exhausted .work) => true
+  | _, _ => false
+
 /-- Compare every lookup and its exhausted prefix against the original node
 traversal, and compare native calls directly with the packed portable model. -/
 def runtimeChecks (seed : Nat) : Bool := Id.run do
@@ -47,7 +59,7 @@ def runtimeChecks (seed : Nat) : Bool := Id.run do
             let (expected,work) := ReducerIndex.findPortable context index basis state.table monomial
               state.statistics.work budget.work
             let (actual,next) := (index.find context budget basis monomial).run state
-            if !equal actual expected || next.statistics.work != work then return false
+            if !agrees budget.work actual next.statistics.work expected work then return false
             if let some view := index.packed then
               let a := Native.Trie.lookup view state.table.width.bytes.toUInt8 state.table.count.toUInt64
                 monomial.toUInt64 state.table.exponents state.table.metadata (min allowance 32768).toUInt64
@@ -144,7 +156,7 @@ def largeChecks : Bool := Id.run do
         let (expected, work) := ReducerIndex.findPortable context index basis state.table monomial
           state.statistics.work budget.work
         let (actual, next) := (index.find context budget basis monomial).run state
-        if !equal actual expected || next.statistics.work != work then return false
+        if !agrees budget.work actual next.statistics.work expected work then return false
         if allowance ≥ 100000 && !equal actual (.ok (some query)) then return false
     return true
   match trial.run { table := { arity := 1 }, statistics := {} } with
@@ -178,7 +190,7 @@ def maximumChecks : Bool := Id.run do
       let (expected,work) := ReducerIndex.findPortable context index basis state.table monomial
         state.statistics.work budget.work
       let (actual,next) := (index.find context budget basis monomial).run state
-      if !equal actual expected || next.statistics.work != work then return false
+      if !agrees budget.work actual next.statistics.work expected work then return false
     return true
   match trial.run { table := { arity := 1 }, statistics := {} } with
   | (.ok true,_) => return true
@@ -241,7 +253,7 @@ def policyChecks : Bool := Id.run do
           let (reference, work) := ReducerIndex.findPortable context index basis state.table
             monomial state.statistics.work budget.work
           let (value, next) := (index.find context budget basis monomial).run state
-          if !equal value reference || next.statistics.work != work then return false
+          if !agrees budget.work value next.statistics.work reference work then return false
       return true
     match trial.run { table := { arity := 2 }, statistics := {} } with
     | (.ok true,_) => pure ()

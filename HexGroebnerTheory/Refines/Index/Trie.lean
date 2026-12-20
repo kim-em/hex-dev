@@ -89,23 +89,22 @@ def Valid (G : Graph) (T : MonomialTable) (n : Nat) (basis : Array BasisElement)
 /-- Graphs agreeing on every node have the same specification. -/
 theorem Spec.congr {G G' : Graph} {T n basis pre parent} (h : G.Spec T n basis pre parent)
     (size : G'.size = G.size) (depth : ∀ a < G.size, G'.depth a = G.depth a)
-    (edges : ∀ a < G.size, G'.edges a = G.edges a)
+    (edges : ∀ a < G.size, (G'.edges a).Perm (G.edges a))
     (reducer : ∀ a < G.size, G'.reducer a = G.reducer a) : G'.Spec T n basis pre parent where
   pos := size ▸ h.pos
   root := (depth 0 h.pos).trans h.root
   depth a ha := (depth a (size ▸ ha)) ▸ h.depth a (size ▸ ha)
   child a ha e he := by
     have ha' : a < G.size := size ▸ ha
-    rw [edges a ha'] at he
-    obtain ⟨h0, h1, h2, h3, h4, h5⟩ := h.child a ha' e he
+    obtain ⟨h0, h1, h2, h3, h4, h5⟩ := h.child a ha' e ((edges a ha').mem_iff.mp he)
     refine ⟨h0, size ▸ h1, h2, ?_, ?_, ?_⟩
     · rw [depth _ h1, depth a ha', h3]
     · rw [depth a ha']; exact h4
     · rw [depth a ha']; exact h5
-  nodup a ha := by rw [edges a (size ▸ ha)]; exact h.nodup a (size ▸ ha)
+  nodup a ha := ((edges a (size ▸ ha)).map _).nodup_iff.mpr (h.nodup a (size ▸ ha))
   parent c hc hc' := by
     obtain ⟨h1, l, hl⟩ := h.parent c hc (size ▸ hc')
-    exact ⟨size ▸ h1, l, (edges _ h1) ▸ hl⟩
+    exact ⟨size ▸ h1, l, (edges _ h1).mem_iff.mpr hl⟩
   reducer a ha r hr := by
     rw [reducer a (size ▸ ha)] at hr
     rw [depth a (size ▸ ha)]

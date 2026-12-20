@@ -176,8 +176,13 @@ static int tb_encode(const struct tb_state *st, b_lean_obj_arg basis, const uint
         uint8_t *r=d+i*24;
         tb_write32(r,x->depth); tb_write32(r+4,cursor); tb_write32(r+8,x->count);
         tb_write32(r+12,key); tb_write32(r+16,priority); tb_write32(r+20,leading);
+        /* Edges in increasing exponent order (insertion sort; exponents are distinct). */
+        uint64_t first=cursor;
         for(uint32_t j=x->head;j!=TB_NONE;j=st->edges[j].next) {
-            tb_write32(l+cursor*8,st->edges[j].exponent); tb_write32(l+cursor*8+4,st->edges[j].child);
+            uint32_t ex=st->edges[j].exponent,ch=st->edges[j].child;
+            uint64_t b=cursor;
+            while(b>first && (uint32_t)tb_read(l+(b-1)*8,4)>ex) {memcpy(l+b*8,l+(b-1)*8,8); --b;}
+            tb_write32(l+b*8,ex); tb_write32(l+b*8+4,ch);
             ++cursor;
         }
     }

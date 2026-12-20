@@ -51,6 +51,37 @@ theorem forIn_range_push (k : Nat) (P : Array Nat) (c : Nat → Prop) [Decidable
   rw [Std.Legacy.Range.forIn_eq_forIn_range', forIn_push]
   simp [Std.Legacy.Range.size, List.range_eq_range']
 
+/-- A pure stack-pushing `for` loop that stops at the first unselected value
+appends the selected values, when selection is downward closed along `L`. -/
+theorem forIn_push_break (L : List Nat) (P : Array Nat) (c : Nat → Prop) [DecidablePred c]
+    (f : Nat → Nat) (hc : L.Pairwise fun i j => c j → c i) :
+    (forIn (m := Id) L P fun i acc =>
+      if c i then pure (ForInStep.yield (acc.push (f i))) else pure (ForInStep.done acc)) =
+      pure (P ++ ((L.filter fun i => decide (c i)).map f).toArray) := by
+  induction L generalizing P with
+  | nil => simp
+  | cons i L ih =>
+    simp only [List.forIn_cons]
+    have hc' := List.pairwise_cons.mp hc
+    by_cases h : c i
+    · simp only [h, ite_true, pure_bind, ih _ hc'.2, List.filter_cons, decide_true, List.map_cons]
+      congr 1
+      apply Array.toList_inj.mp
+      simp
+    · have hn : L.filter (fun j => decide (c j)) = [] :=
+        List.filter_eq_nil_iff.mpr fun j hj hcj => h (hc'.1 j hj (by simpa using hcj))
+      simp [h, hn]
+
+/-- `forIn_push_break` over a range. -/
+theorem forIn_range_push_break (k : Nat) (P : Array Nat) (c : Nat → Prop) [DecidablePred c]
+    (f : Nat → Nat) (hc : (List.range k).Pairwise fun i j => c j → c i) :
+    (forIn (m := Id) [:k] P fun i acc =>
+      if c i then pure (ForInStep.yield (acc.push (f i))) else pure (ForInStep.done acc)) =
+      pure (P ++ (((List.range k).filter fun i => decide (c i)).map f).toArray) := by
+  rw [Std.Legacy.Range.forIn_eq_forIn_range', forIn_push_break _ _ _ _
+    (by simpa [Std.Legacy.Range.size, List.range_eq_range'] using hc)]
+  simp [Std.Legacy.Range.size, List.range_eq_range']
+
 /-- Outcome of one loop step: a continued state satisfies `I k`, an exited
 state satisfies `D`. -/
 def Step {β : Type} (I : Nat → β → Prop) (D : β → Prop) (k : Nat) : ForInStep β → Prop
@@ -138,6 +169,7 @@ theorem lookupFrom_post {v : Native.Trie.View} {T T' : MonomialTable} {n m : Nat
     (hs : (Graph.ofView v).Spec T n basis pre parent)
     (hlead : ∀ a < (Graph.ofView v).size, ∀ r, (Graph.ofView v).reducer a = some r →
       Native.Trie.word v.nodes (6 * a + 5) = lead basis r)
+    (hsort : ∀ a < (Graph.ofView v).size, ((Graph.ofView v).edges a).Pairwise fun e f => e.1 ≤ f.1)
     (harity : v.arity = n) (hT : Coherent T n) (hT' : Coherent T' n) (hext : Extends T T')
     (hL : Leads T basis) (hm : m < T'.count) {width : UInt8} {count monomial : UInt64}
     {arena metadata : ByteArray} (remaining seed priority since : UInt64)
@@ -227,7 +259,12 @@ theorem lookupFrom_post {v : Native.Trie.View} {T T' : MonomialTable} {n m : Nat
         have := mt beq_iff_eq.mpr h5
         simp only [Graph.ofView]; omega
       have E := hI.expand hs hne hd
-      simp only [forIn_range_push, pure_bind]
+      rw [forIn_range_push_break]
+      rotate_left
+      · have := hsort _ hx
+        simp only [Graph.ofView, List.pairwise_map] at this
+        exact this.imp fun h h' => Nat.le_trans h h'
+      simp only [pure_bind]
       refine ⟨rfl, ?_⟩
       convert E using 3
       simp only [Graph.kids, Graph.ofView, List.filter_map, List.map_map, hq]
@@ -254,13 +291,14 @@ theorem lookup_post {v : Native.Trie.View} {T T' : MonomialTable} {n m : Nat}
     (hs : (Graph.ofView v).Spec T n basis pre parent)
     (hlead : ∀ a < (Graph.ofView v).size, ∀ r, (Graph.ofView v).reducer a = some r →
       Native.Trie.word v.nodes (6 * a + 5) = lead basis r)
+    (hsort : ∀ a < (Graph.ofView v).size, ((Graph.ofView v).edges a).Pairwise fun e f => e.1 ≤ f.1)
     (harity : v.arity = n) (hT : Coherent T n) (hT' : Coherent T' n) (hext : Extends T T')
     (hL : Leads T basis) (hm : m < T'.count) {width : UInt8} {count monomial : UInt64}
     {arena metadata : ByteArray} (remaining : UInt64) (hw : width.toNat = T'.width.bytes)
     (hmo : monomial.toNat = m) (ha : arena = T'.exponents) (hmd : metadata = T'.metadata) :
     LookupPost T' n basis m
       (Native.Trie.lookupPortable v width count monomial arena metadata remaining) :=
-  lookupFrom_post hs hlead harity hT hT' hext hL hm remaining 0 0 0 hw hmo ha hmd (fun h => absurd rfl h)
+  lookupFrom_post hs hlead hsort harity hT hT' hext hL hm remaining 0 0 0 hw hmo ha hmd (fun h => absurd rfl h)
 
 /-- The native trie lookup, called as `ReducerIndex.find` calls it, returns a
 correct answer whenever its status is neither `3` (declined) nor `2`
@@ -272,6 +310,7 @@ theorem lookup_answer {v : Native.Trie.View} {T T' : MonomialTable} {n m : Nat}
     (hs : (Graph.ofView v).Spec T n basis pre parent)
     (hlead : ∀ a < (Graph.ofView v).size, ∀ r, (Graph.ofView v).reducer a = some r →
       Native.Trie.word v.nodes (6 * a + 5) = lead basis r)
+    (hsort : ∀ a < (Graph.ofView v).size, ((Graph.ofView v).edges a).Pairwise fun e f => e.1 ≤ f.1)
     (harity : v.arity = n) (hT : Coherent T n) (hT' : Coherent T' n) (hext : Extends T T')
     (hL : Leads T basis) (hm : m < T'.count) (remaining : UInt64)
     (h3 : ((Native.Trie.lookup v T'.width.bytes.toUInt8 T'.count.toUInt64 m.toUInt64
@@ -282,7 +321,7 @@ theorem lookup_answer {v : Native.Trie.View} {T T' : MonomialTable} {n m : Nat}
       m.toUInt64 T'.exponents T'.metadata remaining).reducer := by
   have hm' : m.toUInt64.toNat = m :=
     UInt64.toNat_ofNat_of_lt' (Nat.lt_of_lt_of_le hm (Nat.le_trans hT'.count (by norm_num)))
-  exact lookup_post hs hlead harity hT hT' hext hL hm remaining (toNat_bytes_toUInt8 _) hm' rfl rfl
+  exact lookup_post hs hlead hsort harity hT hT' hext hL hm remaining (toNat_bytes_toUInt8 _) hm' rfl rfl
     (fun h => by simp [Native.Trie.lookup, h] at h2) (fun h => by simp [Native.Trie.lookup, h] at h3)
 
 /-- `lookup_answer` for a seeded native lookup whose nonzero seed is the key
@@ -292,6 +331,7 @@ theorem lookupFrom_answer {v : Native.Trie.View} {T T' : MonomialTable} {n m : N
     (hs : (Graph.ofView v).Spec T n basis pre parent)
     (hlead : ∀ a < (Graph.ofView v).size, ∀ r, (Graph.ofView v).reducer a = some r →
       Native.Trie.word v.nodes (6 * a + 5) = lead basis r)
+    (hsort : ∀ a < (Graph.ofView v).size, ((Graph.ofView v).edges a).Pairwise fun e f => e.1 ≤ f.1)
     (harity : v.arity = n) (hT : Coherent T n) (hT' : Coherent T' n) (hext : Extends T T')
     (hL : Leads T basis) (hm : m < T'.count) (remaining seed priority since : UInt64)
     (hseed : seed ≠ 0 → Answer T' n basis m (some (seed.toNat - 1)))
@@ -303,7 +343,7 @@ theorem lookupFrom_answer {v : Native.Trie.View} {T T' : MonomialTable} {n m : N
       m.toUInt64 T'.exponents T'.metadata remaining seed priority since).reducer := by
   have hm' : m.toUInt64.toNat = m :=
     UInt64.toNat_ofNat_of_lt' (Nat.lt_of_lt_of_le hm (Nat.le_trans hT'.count (by norm_num)))
-  exact lookupFrom_post hs hlead harity hT hT' hext hL hm remaining seed priority since
+  exact lookupFrom_post hs hlead hsort harity hT hT' hext hL hm remaining seed priority since
     (toNat_bytes_toUInt8 _) hm' rfl rfl hseed
     (fun h => by simp [Native.Trie.lookupFrom, h] at h2) (fun h => by simp [Native.Trie.lookupFrom, h] at h3)
 
