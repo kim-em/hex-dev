@@ -44,19 +44,19 @@ example : ∀ x y : ℝ, x ^ 2 + y ^ 2 + (3 : ℝ) ^ (200 : ℕ) > 0 := by rcf
 example : ∀ x y : ℝ, x ^ 2 + y ^ 2 + ((3 : ℝ) ^ (500 : ℕ)) ^ 4 > 0 := by rcf
 example : ∀ x y : ℝ, x ^ 2 + y ^ 2 + (3 : ℝ) ^ (10337 : ℕ) > 0 := by rcf
 example : ∀ x y : ℝ, x ^ 2 + y ^ 2 + (3 : ℝ) ^ (41348 : ℕ) > 0 := by rcf
-set_option maxHeartbeats 1000 in
+set_option maxHeartbeats 3000 in
 example : ∀ x : ℝ, x ^ 2 + (3 : ℝ) ^ (10337 : ℕ) > 0 := by rcf
-set_option maxHeartbeats 1000 in
+set_option maxHeartbeats 3000 in
 example : ∀ x : ℝ, x ^ 2 + (3 : ℝ) ^ (41348 : ℕ) > 0 := by rcf
-set_option maxHeartbeats 1000 in
+set_option maxHeartbeats 3000 in
 example : ∀ x : ℝ, x ^ 2 + ((3 : ℝ) ^ (2584 : ℕ)) ^ 4 > 0 := by rcf
-set_option maxHeartbeats 1000 in
+set_option maxHeartbeats 3000 in
 example : ∀ x : ℝ, 0 < x ^ 2 + (3 : ℝ) ^ (10337 : ℕ) := by rcf
-set_option maxHeartbeats 1000 in
+set_option maxHeartbeats 3000 in
 example : ∀ x : ℝ, x ^ 2 + (3 : ℝ) ^ (10337 : ℕ) ≥ 0 := by rcf
-set_option maxHeartbeats 1000 in
+set_option maxHeartbeats 3000 in
 example : ∀ x : ℝ, 0 ≤ x ^ 2 + (3 : ℝ) ^ (10337 : ℕ) := by rcf
-set_option maxHeartbeats 1000 in
+set_option maxHeartbeats 3000 in
 example : ∀ x : ℝ, x ^ 2 + (3 : ℝ) ^ (10337 : ℕ) ≠ 0 := by rcf
 set_option maxHeartbeats 1000 in
 example : ∃ x : ℝ, x ^ 2 + (3 : ℝ) ^ (10337 : ℕ) = (3 : ℝ) ^ (10337 : ℕ) := by rcf
@@ -725,13 +725,13 @@ example (p t : ℝ) (h₀ : 2 ≤ t) (h₁ : 0 < p ∧ p < 1 - t⁻¹) : p ≠ 0
 -- accept the degree run until `maxHeartbeats`. The statement itself trips a core
 -- linter.
 /--
-error: rcf: no method proved the goal; 3 attempts ran out of heartbeats.
+error: rcf: no method proved the goal; 1 attempt ran out of heartbeats.
   psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
   virtual_subst  stopped at maxHeartbeats 20000, in virtual_subst
-  nra            stopped at maxHeartbeats 20000, in nra
-  cad            stopped at maxHeartbeats 20000, in cad
   univariate     not applicable: it needs exactly one quantified real variable, and the goal has 0
-Try: each method has its own budget of maxHeartbeats. To give one method more, write `set_option maxHeartbeats 200000 in` before the declaration and call `rcf (method := .cad)`.
+  nra            not tried: this call's maxHeartbeats was spent before it
+  cad            not tried: this call's maxHeartbeats was spent before it
+Try: the methods share the declaration's maxHeartbeats, the cheaper ones first. To give them more, write `set_option maxHeartbeats 200000 in` before the declaration; `rcf (method := .virtualSubst)` then runs the method that stopped last alone.
 -/
 #guard_msgs in
 set_option maxHeartbeats 20000 in
@@ -871,17 +871,18 @@ open Lean Elab Term in
 elab "dag_goal% " d:num : term => dagGoal false d.getNat
 
 -- The front end reads the shape of the goal and searches it for terms to purify once per
--- distinct subterm, so each method is reached and declines: the expanded polynomial has degree
--- `2 ^ 61`, and the reifier stops at `maxHeartbeats`. Purification runs with its own heartbeat
--- budget after the methods have used theirs.
+-- distinct subterm, so dispatch reaches the methods: the expanded polynomial has degree
+-- `2 ^ 61`, and the first method stops at `maxHeartbeats`. That spends the call's budget, so
+-- the later methods and purification are not tried.
 /--
-error: rcf: no method proved the goal; 5 attempts ran out of heartbeats.
+error: rcf: no method proved the goal; 1 attempt ran out of heartbeats.
   univariate     stopped at maxHeartbeats 20000, in rcf
-  psatz          stopped at maxHeartbeats 20000, in «hex-reflect reifier»
-  virtual_subst  stopped at maxHeartbeats 20000, in «hex-reflect reifier»
-  nra            stopped at maxHeartbeats 20000, in «hex-reflect reifier»
-  cad            stopped at maxHeartbeats 20000, in «hex-reflect reifier»
-Try: each method has its own budget of maxHeartbeats. To give one method more, write `set_option maxHeartbeats 200000 in` before the declaration and call `rcf (method := .cad)`.
+  psatz          not tried: this call's maxHeartbeats was spent before it
+  virtual_subst  not tried: this call's maxHeartbeats was spent before it
+  nra            not tried: this call's maxHeartbeats was spent before it
+  cad            not tried: this call's maxHeartbeats was spent before it
+  purification  not tried: this call's maxHeartbeats was spent before it
+Try: the methods share the declaration's maxHeartbeats, the cheaper ones first. To give them more, write `set_option maxHeartbeats 200000 in` before the declaration; `rcf (method := .rcf)` then runs the method that stopped last alone.
 -/
 #guard_msgs in
 set_option maxHeartbeats 20000 in
@@ -934,42 +935,41 @@ open Lean Elab Term in
 elab "dag_sqrt_goal% " d:num : term => dagGoal true d.getNat
 
 -- Purification of a goal built with sharing finishes within the budget: the report has the
--- attempts before it, the purified term, and each method's attempt after it.
+-- attempts before it, the purified term, and the attempts after it, until the shared budget is
+-- spent. The univariate method, which would spend it before purification, is left out.
 /--
-error: rcf: no method proved the goal; 5 attempts ran out of heartbeats.
-  univariate     stopped at maxHeartbeats 20000, in rcf
+error: rcf: no method proved the goal; 1 attempt ran out of heartbeats.
   psatz          not applicable: the goal is not polynomial: it contains √1
   virtual_subst  not applicable: the goal is not polynomial: it contains √1
   nra            not applicable: the goal is not polynomial: it contains √1
   cad            not applicable: the goal is not polynomial: it contains √1
+  not allowed by `methods`: univariate
 After purification (ρ₁ := √1):
   psatz          stopped at maxHeartbeats 20000, in «hex-reflect reifier»
-  virtual_subst  stopped at maxHeartbeats 20000, in «hex-reflect reifier»
-  nra            stopped at maxHeartbeats 20000, in «hex-reflect reifier»
-  cad            stopped at maxHeartbeats 20000, in «hex-reflect reifier»
-Try: each method has its own budget of maxHeartbeats. To give one method more, write `set_option maxHeartbeats 200000 in` before the declaration and call `rcf (method := .rcf)`.
+  virtual_subst  not tried: this call's maxHeartbeats was spent before it
+  nra            not tried: this call's maxHeartbeats was spent before it
+  cad            not tried: this call's maxHeartbeats was spent before it
 -/
 #guard_msgs in
 set_option maxHeartbeats 20000 in
-example : dag_sqrt_goal% 20 := by rcf
+example : dag_sqrt_goal% 20 := by rcf (methods := [.psatz, .virtualSubst, .nra, .cad])
 
 /--
-error: rcf: no method proved the goal; 5 attempts ran out of heartbeats.
-  univariate     stopped at maxHeartbeats 20000, in rcf
+error: rcf: no method proved the goal; 1 attempt ran out of heartbeats.
   psatz          not applicable: the goal is not polynomial: it contains √1
   virtual_subst  not applicable: the goal is not polynomial: it contains √1
   nra            not applicable: the goal is not polynomial: it contains √1
   cad            not applicable: the goal is not polynomial: it contains √1
+  not allowed by `methods`: univariate
 After purification (ρ₁ := √1):
   psatz          stopped at maxHeartbeats 20000, in «hex-reflect reifier»
-  virtual_subst  stopped at maxHeartbeats 20000, in «hex-reflect reifier»
-  nra            stopped at maxHeartbeats 20000, in «hex-reflect reifier»
-  cad            stopped at maxHeartbeats 20000, in «hex-reflect reifier»
-Try: each method has its own budget of maxHeartbeats. To give one method more, write `set_option maxHeartbeats 200000 in` before the declaration and call `rcf (method := .rcf)`.
+  virtual_subst  not tried: this call's maxHeartbeats was spent before it
+  nra            not tried: this call's maxHeartbeats was spent before it
+  cad            not tried: this call's maxHeartbeats was spent before it
 -/
 #guard_msgs in
 set_option maxHeartbeats 20000 in
-example : dag_sqrt_goal% 40 := by rcf
+example : dag_sqrt_goal% 40 := by rcf (methods := [.psatz, .virtualSubst, .nra, .cad])
 
 -- A head is read from at most six arguments, so applications sharing a long prefix `f 1 … 1`
 -- are each read in constant time, and none is a term to purify; a fact is indexed by its head
@@ -1343,16 +1343,17 @@ run_meta do
   if let some _ ← Separate.below sqrt2 p then throwError "estimated a non-literal power"
 
 -- `(x ^ 2 + 1) ^ 3000` takes over a second to normalize. Normalization polls `maxHeartbeats` at
--- every term of every product, so each polynomial method stops at the limit, and the front end
--- goes on to the next method.
+-- every term of every product, so the first polynomial method stops at the limit, and the later
+-- ones are not tried.
 /--
-error: rcf: no method proved the goal; 4 attempts ran out of heartbeats.
+error: rcf: no method proved the goal; 1 attempt ran out of heartbeats.
   psatz          stopped at maxHeartbeats 20000, in «hex-reflect normalization»
-  virtual_subst  stopped at maxHeartbeats 20000, in «hex-reflect normalization»
-  nra            stopped at maxHeartbeats 20000, in «hex-reflect normalization»
-  cad            stopped at maxHeartbeats 20000, in «hex-reflect normalization»
+  virtual_subst  not tried: this call's maxHeartbeats was spent before it
+  nra            not tried: this call's maxHeartbeats was spent before it
+  cad            not tried: this call's maxHeartbeats was spent before it
   not allowed by `methods`: univariate
-Try: each method has its own budget of maxHeartbeats. To give one method more, write `set_option maxHeartbeats 200000 in` before the declaration and call `rcf (method := .cad)`.
+  purification  not tried: this call's maxHeartbeats was spent before it
+Try: the methods share the declaration's maxHeartbeats, the cheaper ones first. To give them more, write `set_option maxHeartbeats 200000 in` before the declaration; `rcf (method := .psatz)` then runs the method that stopped last alone.
 -/
 #guard_msgs in
 set_option maxHeartbeats 20000 in
@@ -1473,20 +1474,92 @@ example : True := by
       throwError "rerun under 0: {retry}"
   trivial
 
--- Under a nonzero limit, both runs keep it, the rerun with a fresh budget.
+-- Under a nonzero limit, the first run keeps it, and the rerun gets what the first run left of
+-- it after the reserve, on a fresh counter; the kernel's option is kept.
 open Lean Elab Tactic in
-set_option maxHeartbeats 1234 in
+set_option maxHeartbeats 100000 in
 example : True := by
   run_tac do
-    let before ← IO.getNumHeartbeats
-    let seen : TacticM (Nat × Nat × Bool) := do
+    let init := (← readThe Core.Context).initHeartbeats
+    let seen : TacticM (Nat × Nat × Nat) := do
       let ctx ← readThe Core.Context
-      return (ctx.maxHeartbeats, maxHeartbeats.get (← getOptions), ctx.initHeartbeats ≥ before)
-    let first ← retryBounded seen (pure (1, 1, false))
-    unless first.1 == 1234000 && first.2.1 == 1234 do throwError "first run under 1234: {first}"
-    let retry ← retryBounded (throwError "declined") seen
-    unless retry == (1234000, 1234, true) do throwError "rerun under 1234: {retry}"
+      return (ctx.maxHeartbeats, maxHeartbeats.get (← getOptions), ctx.initHeartbeats)
+    let first ← retryBounded seen (pure (1, 1, 0))
+    unless first.1 == 100000000 && first.2.1 == 100000 do
+      throwError "first run under 100000: {first}"
+    -- The first run charges 30000000 heartbeats before it fails.
+    let (max, option, start) ←
+      retryBounded (do IO.addHeartbeats 30000000; throwError "declined") seen
+    -- The rerun's limit is what was left when it started, so the two add up to the caller's.
+    unless max ≤ 100000000 - 30000000 - reserve 100000000 && option == 100000 &&
+        max + (start - init) + reserve 100000000 ≥ 100000000 do
+      throwError "rerun under 100000: {(max, option, start - init)}"
   trivial
+
+-- Once the limit is spent, the rerun does not run, and the error is the first run's.
+open Lean Elab Tactic in
+set_option maxHeartbeats 100000 in
+example : True := by
+  run_tac do
+    let ctx ← readThe Core.Context
+    let ran ← IO.mkRef false
+    -- Charge all but half a thousandth of the limit after the reserve.
+    let spend : TacticM Unit := do
+      let used := (← IO.getNumHeartbeats) - ctx.initHeartbeats
+      IO.addHeartbeats (ctx.maxHeartbeats - reserve ctx.maxHeartbeats - 50000 - used)
+    let msg ← tryCatch (do
+        retryBounded (do spend; throwError "declined") (ran.set true)
+        pure "no error")
+      fun e => e.toMessageData.toString
+    unless msg == "declined" && !(← ran.get) do
+      throwError "rerun after the limit was spent: {msg}, ran {← ran.get}"
+  trivial
+
+-- `maxHeartbeats` bounds the whole call, so on a goal whose hypotheses are introduced by the
+-- tactic the report survives the elaborator's steps after it, and it is the only error (#12173).
+-- Where an attempt last polled for heartbeats depends on the code it runs, so Lean's timeout
+-- here names no stage.
+/--
+error: rcf: no method proved the goal; 1 attempt ran out of heartbeats.
+  univariate     not applicable: it needs exactly one quantified real variable, and the goal has 0
+  psatz          not applicable: the goal is not polynomial: it contains (a * b * c) ^ (1 / 3)
+  virtual_subst  not applicable: the goal is not polynomial: it contains (a * b * c) ^ (1 / 3)
+  nra            not applicable: the goal is not polynomial: it contains (a * b * c) ^ (1 / 3)
+  cad            not applicable: the goal is not polynomial: it contains (a * b * c) ^ (1 / 3)
+After purification (ρ₁ := min (a * a) (b * b), ρ₂ := min ρ₁ (c * c), ρ₃ := (a * b * c) ^ (1 / 3) (opaque terms generalized)):
+  psatz          work units exceeded: limit 40000000; no Positivstellensatz certificate
+  virtual_subst  `b` has degree 4, above the quadratic bound 2
+  nra            the formula it read from the purified goal is false, which does not decide the goal
+  cad            stopped at maxHeartbeats 20000
+Try: state what the proof needs about the purified terms as hypotheses, with `have`, and run `rcf` again without hints: the methods then use them, purified with the goal.
+-/
+#guard_msgs in
+set_option debug.moduleNameAtTimeout false in
+set_option maxHeartbeats 20000 in
+example (a b c : ℝ) : a > 0 → b > 0 → c > 0 → a + b + c = 4 * (a * b * c) ^ ((1 : ℝ) / 3) →
+    2 * (a * b + b * c + c * a) + 4 * (min (min (a * a) (b * b)) (c * c)) ≥
+      a ^ 2 + b ^ 2 + c ^ 2 := by
+  rcf
+
+-- The same on a goal with quantified variables and parameters: the report survives `nra`'s
+-- exhaustion and is the only error (#12173).
+/--
+error: rcf: no method proved the goal; 1 attempt ran out of heartbeats.
+  psatz          ladder exhausted at (k, D) = (4, 4); no Positivstellensatz certificate
+  virtual_subst  `c` has degree 4, above the quadratic bound 2
+  nra            stopped at maxHeartbeats 4000
+  univariate     not applicable: it needs exactly one quantified real variable, and the goal has 2
+  cad            not tried: this call's maxHeartbeats was spent before it
+  purification  not tried: this call's maxHeartbeats was spent before it
+Try: the methods share the declaration's maxHeartbeats, the cheaper ones first. To give them more, write `set_option maxHeartbeats 40000 in` before the declaration; `rcf (method := .nra)` then runs the method that stopped last alone.
+`rcf (method := .virtualSubst)` reports the full reason.
+-/
+#guard_msgs in
+set_option debug.moduleNameAtTimeout false in
+set_option maxHeartbeats 4000 in
+example (b c : ℝ) (hb₀ : 0 < b ^ 2) (hb : b ^ 2 ≤ 1) (hc : 16 * c ^ 2 ≤ 1) :
+    ∀ x y : ℝ, 4 * b ^ 2 * (x - c) ^ 2 + 16 * y ^ 2 ≤ b ^ 2 → x ^ 2 + y ^ 2 ≤ 1 := by
+  rcf
 
 -- A conjunct of a split runs with what is left of the budget, for the elaborator and the
 -- kernel, and keeps a lower `maxHeartbeats` option set inside the proof.

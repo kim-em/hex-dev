@@ -210,11 +210,11 @@ theorem denseCut_eq : ∀ (k : Nat) (φ : Hex.VirtualSubst.Formula), denseCut k 
   funext φ; exact (denseCut_eq 64 φ).symm
 
 /-- The limit on the dense coefficient count of a residual handed to `rcf`, the
-uninterruptible-evaluation guard `Hex.Reflect.denseLimit` at the current `maxHeartbeats`. A
+uninterruptible-evaluation guard `Hex.Reflect.denseLimit` of the `maxHeartbeats` option
+(`Hex.RealFormula.Reify.denseLimit`). A
 residual past it is declined by name: `virtual_subst` reports the decline, and the `rcf` front
 end goes on to its other methods. -/
-def denseGuard : CoreM Nat := do
-  return Hex.Reflect.denseLimit (← read).maxHeartbeats
+def denseGuard : CoreM Nat := Hex.RealFormula.Reify.denseLimit
 
 /-- Prove `target` from the selected hypotheses by exact reflection. A false closed
 computation refutes the goal only when no hypothesis of the local context is left out; the

@@ -54,8 +54,9 @@ example : ∀ x : ℝ, x ^ 2 > 0 := by rcf
 
 - `rcf` dispatches in the order univariate, `psatz`, `virtual_subst`, `nra`, `cad`,
   measured on a fixed set of goals: each method runs on the original goal
-  from a saved state with a fresh heartbeat budget, and a failure moves to
-  the next method.
+  from a saved state, and a failure moves to the next method, until the
+  budget is spent. The attempts share the declaration's `maxHeartbeats`,
+  which bounds the whole call.
 - The methods:
   - univariate (`hex-rcf`): one quantified real variable and no parameters;
   - `psatz` proves a universal polynomial goal by a Positivstellensatz

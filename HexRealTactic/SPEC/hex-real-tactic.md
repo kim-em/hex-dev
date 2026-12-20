@@ -62,8 +62,8 @@ remain available as the entry points of their methods.
   that `nra` and `cad` use on their own: those of the local context that
   reify quantifier-free over its real variables. If it fails with these, it
   runs again with none, since a hypothesis the goal does not need can raise
-  its degree. The first run keeps the attempt's limits; the rerun has a
-  fresh heartbeat budget of the attempt's limit, finite even under
+  its degree. The first run keeps the attempt's limits; the rerun has what
+  the first run left of the call's budget, finite even under
   `maxHeartbeats 0` (§ Dispatch). The error reported is that of the first run. The hints are
   also the hypotheses of `psatz`, which otherwise uses those that `nra` and
   `cad` use, once. The univariate method uses no hypotheses other than the
@@ -170,9 +170,9 @@ head says how that report ends: `is false, so the goal is false` for a false
 verdict that ended the conjunct's dispatch (§ Dispatch), `is not proved: it
 ran out of heartbeats` or `is not proved: it reached a fixed limit` for those
 stops, and `is not proved` otherwise.
-Under a nonzero `maxHeartbeats` the conjuncts share one budget, counted from
-the start of the split: each is dispatched with what the earlier ones left
-in place of the whole limit, so no conjunct starts once the limit is spent,
+Under a nonzero `maxHeartbeats` the conjuncts share the call's budget
+(§ Dispatch): each is dispatched with what the split and the earlier
+conjuncts left in place of the whole limit, and its rows name that budget, so no conjunct starts once the limit is spent,
 and no attempt on a conjunct runs longer than what remained when the
 conjunct started, in the elaborator or in a method's kernel check of an
 auxiliary declaration, never above a lower `maxHeartbeats` option set
@@ -194,9 +194,33 @@ failure, so it never stops a method from proving a goal; a runtime
 exception such as heartbeat exhaustion is reported unchanged.
 
 Dispatch tries the applicable allowed methods in the order below. Each
-attempt runs on a saved state with a fresh heartbeat budget. A failure,
-including a runtime exception such as heartbeat exhaustion, restores the
-state and moves to the next method. Interrupts propagate.
+attempt runs on a saved state. A failure, including a runtime exception
+such as heartbeat exhaustion, restores the state and moves to the next
+method. Interrupts propagate.
+
+`maxHeartbeats` bounds the whole `rcf` call, as it does every other
+tactic: under a nonzero limit, the shape scans, the split into conjuncts,
+the attempts, their reruns and purification share what the declaration has
+left once `rcf`'s configuration and hints are elaborated, less a reserve of a fiftieth of the limit for the
+report and for the elaborator's steps after it. Each stage runs on a fresh
+counter limited to what is left, and a stage reached once less than a
+thousandth of the limit is left does not run. The kernel's checks of
+auxiliary declarations keep the `maxHeartbeats` option, since such a check
+can run outside the stage, and the kernel counts on a counter of its own
+that the shared budget does not include (§ Kernel replay and
+`maxHeartbeats`). So an attempt that runs out of heartbeats leaves
+the later ones little or nothing (a stage nested in an attempt keeps its own
+reserve, which the attempt can still spend), and the cheaper methods, tried first, are the ones
+that always run; a method that does not run has the row `not tried: this
+call's maxHeartbeats was spent before it`, and a rerun that does not run
+leaves the first run's error. When a shape scan or the split runs out, no
+method was tried, and the error is the one line `rcf: no method proved the
+goal; <stage> ran out of heartbeats at maxHeartbeats N, before any method
+was tried.` The report names the call's limit. The reserve is a margin,
+not a guarantee: Lean stops a stage only when it checks its heartbeats, so
+one long call between checks (see § No size budgets) can still take the
+declaration past its limit, and pretty-printing an error message runs on a
+counter of its own.
 
 Under `maxHeartbeats 0`, only the final attempt runs without a limit: the
 last applicable method on the original goal or, when none applies, the last
@@ -209,8 +233,7 @@ as does the dispatch shape scan, since the final attempt cannot run without
 them. Within the final or pinned `virtual_subst` attempt without hints, the
 run with the context's hypotheses is the one without a limit; its rerun
 without hypotheses, a heuristic, gets the finite allowance. A nonzero
-`maxHeartbeats` applies to every stage unchanged, the rerun of
-`virtual_subst` with a fresh budget of that size.
+`maxHeartbeats` is shared by every stage, as above.
 
 A checked false verdict ends dispatch when there are no hints and the local
 context does not constrain the goal's variables: it has no propositional
@@ -243,17 +266,17 @@ failure, so the only cost is the remaining attempts.
 
 When every method fails or is skipped, the error has a header, one row per
 attempted method in dispatch order, a row per method whose shape test
-failed, one line for the methods that `methods` excludes, and then any
+failed or that the spent budget kept from running, in dispatch order, one line for the methods that `methods` excludes, and then any
 advice:
 
 ```
-rcf: no method proved the goal; 2 attempts ran out of heartbeats.
+rcf: no method proved the goal; 1 attempt ran out of heartbeats.
   psatz          <reason>
   nra            stopped at maxHeartbeats 200000, in nra (31.0 s)
-  cad            stopped at maxHeartbeats 200000, in whnf (40.2 s)
   univariate     not applicable: it needs exactly one quantified real variable, and the goal has 2
+  cad            not tried: this call's maxHeartbeats was spent before it
   not allowed by `methods`: virtual_subst
-Try: each method has its own budget of maxHeartbeats. To give one method more, write `set_option maxHeartbeats 2000000 in` before the declaration and call `rcf (method := .cad)`.
+Try: the methods share the declaration's maxHeartbeats, the cheaper ones first. To give them more, write `set_option maxHeartbeats 2000000 in` before the declaration; `rcf (method := .nra)` then runs the method that stopped last alone.
 ```
 
 A row's reason is the method's own error without the method's name and the
@@ -280,8 +303,9 @@ The univariate method is named `univariate`. An attempt that took a second or
 more shows its time, unless the option `rcf.times` is `false`. The advice is:
 
 * when an attempt on the original goal stopped at its heartbeats, the
-  command-level `set_option maxHeartbeats` with ten times the budget, for the
-  last such method pinned. A tactic-level `set_option maxHeartbeats` does not
+  command-level `set_option maxHeartbeats` with ten times the budget, which
+  the methods then share, and, as an alternative, the last such method
+  pinned. A tactic-level `set_option maxHeartbeats` does not
   change the limit of the running declaration. Under `maxHeartbeats 0`, the
   advice is that method pinned, which runs it alone;
 * when every attempt stopped at a fixed limit, that no option raises it;
@@ -339,7 +363,8 @@ rungs find quickly: on `|t1*v1 - t2| * t1 * √5 < 1 → 0 < t1 →
 |t1*v1 - t2| * (√5 * t1^2) < 1 * t1`
 ([#12172](https://github.com/kim-em/hex-dev/issues/12172)), `virtual_subst`
 also proves the purified goal, but its kernel check takes about 20 s. `(purify := false)` turns this off, together with the
-closed-goal rule below. Purification runs with a fresh heartbeat budget. If
+closed-goal rule below. Purification runs with what the attempts before it
+left of the call's budget. If
 it fails, heartbeat exhaustion included, the report of the attempts before
 it is kept and gains a row `purification` with the error.
 
@@ -461,7 +486,8 @@ constraint mentions. The candidates for clearing are those hypotheses and
 the constraints and variables that then nothing needs; Lean clears them in
 reverse context order, so a hypothesis goes before the variables it
 mentions, and skips any that a remaining local depends on. The retry
-runs only if this preparation finishes within its own allowance and clears
+runs only if this preparation finishes within what is left of the call's
+budget and clears
 at least one local, and it omits exactly the locals cleared, with hints
 filtered the same way. The cleared goal has fewer hypotheses, a stronger
 statement, so a proof of it proves the purified goal, and the variables it
@@ -519,8 +545,8 @@ non-rational coefficient such as `√2` whose exponent type is an ordinary, not
 reducible, `def` equal to `ℕ`. The floating-point
 estimates carry no error bound, so a divisor near zero or a non-finite value
 skips separation, and a wrong estimate only makes a half fail. When
-separation was tried, the comparison itself runs with a fresh heartbeat
-allowance.
+separation was tried, the comparison itself runs with what separation left
+of the attempt's budget.
 
 ## Dispatch order
 
@@ -664,8 +690,8 @@ The methods are sound on every input and are judged by what they decide on
 the goal corpus, not by a fixed input size. So `nra` has no cell, sample or
 projection degree budget and no determinant bound, and `cad` has no cell
 budget and no projection degree bound: neither declines a goal for its size.
-Instead their main loops tick. Each attempt runs under a fresh
-`maxHeartbeats` budget, and the compiled search, projection, lifting and
+Instead their main loops tick. The attempts share the call's
+`maxHeartbeats` budget (§ Dispatch), and the compiled search, projection, lifting and
 export loops of `nra` and `cad` call `Core.checkSystem` before each sample,
 root isolation, factorization, determinant, stack member, cell and exported
 member, and through the compiled self-checks `Covering.checkRefutationWithM`
