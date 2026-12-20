@@ -215,7 +215,8 @@ end Gap12
     | _, _ => false
   | .error _ => false
 
-/-- Each arm computes its sample and returns the hash of its checked sign condition. -/
+/-- Each arm runs its method (a sample construction, or the boundary
+`localSigns` reader) and returns the hash of its checked sign condition. -/
 def semantic (gap : Nat) (method : Method) (_ : Unit) : IO UInt64 := do
   (← getInput gap).semantic method
 

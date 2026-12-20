@@ -1,8 +1,8 @@
 # Real-closure fixed `compare` groups over canonical semantic results
 
 **Measured.** Five lean-bench `compare` runs covering three SPEC comparisons
-whose agreement was otherwise checked only by custom paired arms: two inputs
-each for the first two comparisons and one for the third. The comparisons are nested clean versus eager storage, trivial-path delegation
+that had no lean-bench `compare` record: two inputs each for the first two
+comparisons and one for the third. The comparisons are nested clean versus eager storage, trivial-path delegation
 against the real-algebraic backend, and midpoint/dyadic versus infinitesimal
 samples. Each arm computes the same mathematical result by its own route and
 returns a hash of a representation-independent encoding of that result, so the
@@ -51,17 +51,18 @@ every record).
 `lake build hexrealclosure_nested_normalization hexrealclosure_samples_bench hexrealclosure_trivial_bench`,
 with `LEAN_BENCH_HOST=dev-desktop`, a 900-second `timeout`, and each process
 pinned to CPU 147 with `taskset -c 147`. The records do not include the CPU
-number. Exports were written outside the repository and copied here.
+number. `OUT` is a directory outside the repository, so the working tree stays
+clean; the exports and outputs were copied here afterwards.
 
 ```sh
 N=Hex.RealClosure.NestedNormalization.Measure.Compare
 S=Hex.RealClosure.SampleMeasurements.Compare.Gap4
 T=Hex.RealClosure.TrivialMeasurements.Compare
-.lake/build/bin/hexrealclosure_nested_normalization compare $N.Depth1.clean4 $N.Depth1.eager4 --export-file nested-depth1.json
-.lake/build/bin/hexrealclosure_nested_normalization compare $N.Depth2.clean4 $N.Depth2.eager4 --export-file nested-depth2.json
-.lake/build/bin/hexrealclosure_samples_bench compare $S.midpoint $S.dyadic $S.infinitesimal $S.localSigns --export-file samples-gap4.json
-.lake/build/bin/hexrealclosure_trivial_bench compare $T.Multiplicity4.generic $T.Multiplicity4.canonical --export-file trivial-multiplicity4.json
-.lake/build/bin/hexrealclosure_trivial_bench compare $T.Quadratic4.generic $T.Quadratic4.canonical --export-file trivial-quadratic4.json
+.lake/build/bin/hexrealclosure_nested_normalization compare $N.Depth1.clean4 $N.Depth1.eager4 --export-file "$OUT/nested-depth1.json"
+.lake/build/bin/hexrealclosure_nested_normalization compare $N.Depth2.clean4 $N.Depth2.eager4 --export-file "$OUT/nested-depth2.json"
+.lake/build/bin/hexrealclosure_samples_bench compare $S.midpoint $S.dyadic $S.infinitesimal $S.localSigns --export-file "$OUT/samples-gap4.json"
+.lake/build/bin/hexrealclosure_trivial_bench compare $T.Multiplicity4.generic $T.Multiplicity4.canonical --export-file "$OUT/trivial-multiplicity4.json"
+.lake/build/bin/hexrealclosure_trivial_bench compare $T.Quadratic4.generic $T.Quadratic4.canonical --export-file "$OUT/trivial-quadratic4.json"
 ```
 
 Standard output is in `<name>.stdout`. Standard error, empty in every run, is
@@ -80,9 +81,11 @@ every arm's `expected_hash_check` is `match`.
 | [samples-gap4](samples-gap4.json) | `0xc3fa72a04dfa2aa0` | midpoint 660.257 µs, dyadic 1.817 ms, infinitesimal 376.619 µs, localSigns 29.419 µs |
 
 [`hash-probe/`](hash-probe/) holds the combined standard error and standard
-output of the unpinned `compare` runs that supplied the pinned hashes. They ran
-on uncommitted sources whose registrations carried a placeholder expected hash,
-so each begins with an `expectedHash` failure, and each prints the agreement
-line. The nested, sample and `probe2-*` trivial runs report the common hashes
-above. The `probe-t*` runs used an earlier trivial encoding of `all`, so their
-common hashes differ from the pinned ones.
+output of unpinned `compare` runs on uncommitted sources whose registrations
+carried a placeholder expected hash. Each begins with an `expectedHash`
+failure and prints the agreement line. The nested, sample and `probe2-*`
+trivial runs report the pinned hashes. The `probe-t*` runs hashed the trivial
+root list without its `Option` wrapper, so their common hashes differ.
+
+The only later change to the drivers is a docstring in
+`bench/HexRealClosure/SampleMeasurements.lean`.
