@@ -28,8 +28,12 @@ Covered operations:
   `Chain.resultant`, `Chain.checkFor`, `Chain.linearRes`, `Chain.subst`.
 - Lifting: `specialize`, `rootsOver`, `nullified`, `ratBetween`, `simplestBetween`.
 - Search: `search`, `holdsAt`, the covering tree and its cell data, and the tick of `searchWithStatsM`.
+- Guards: `denseSize` and `denseDecline?` on the input, `Poly.denseSize` and
+  `projectionDecline?` on projection outputs, and the search's projection-coefficients decline
+  (`Budget.projectionSize`).
 - Models: `presentation` and its read-off `trivialEntries?`, `exportSample` and the tick of
-  `exportSampleM`, `signWitness`, `modelCert`, `checkModel`, `solve`, and the compiled
+  `exportSampleM`, `signWitness` and its enclosure `Enclose.sign`, `modelCert` and the tick of
+  `modelCertM`, `checkModel` and the tick of `checkModelM`, `solve`, and the compiled
   entry point `solveEIO` with its tick.
 - Refutations: `solve` certifies with `Covering.checkRefutationWith`; `Cert.refutation` and
   `Cert.checkRefutation`, over one and two variables, with mutations.
@@ -58,23 +62,31 @@ Covered properties:
 - Exported model certificates check; mutated signs, scales, coordinates,
   denominators, intervals, formulas and arities reject, and so do a
   well-formed sample of the wrong conjugate and a zero sign claimed for a
-  nonzero value; the enclosure never certifies a zero sign. `exportSample` and
-  `modelCert` on hand-chosen rational and algebraic tuples denote their coordinates, and
-  a coordinate degree above `exportDegree` is refused with the limit named.
+  nonzero value; the enclosure never certifies a zero sign, settles a sign by bisection where
+  the Taylor bound on the whole interval fails, and returns `0` at a root of even multiplicity.
+  `exportSample` and `modelCert` on hand-chosen rational and algebraic tuples denote their
+  coordinates, and a coordinate degree above `exportDegree`, or an irrational sample at
+  `exportFuel = 0`, is refused with the limit named.
+- `denseSize` and `Poly.denseSize` are the hand-counted dense array sizes, and the guards
+  decline exactly above their limits; the search declines a raw projection one coefficient past
+  `Budget.projectionSize` and decides at the limit.
 Covered edge cases:
 - Constant formulas, nullified specializations, repeated roots (`(x - y)²`),
-  algebraic samples of degree four and eight, atoms of degree four and eight, equal
+  algebraic samples of degree four, eight and twelve, atoms of degree four, eight and twelve
+  (four and twelve in a projected coordinate), equal
   pairs, a nonconstant leading coefficient, gaps in the reducta, a constant and
-  an absent coordinate under normalization and reducta, and three-variable
-  instances.
+  an absent coordinate under normalization and reducta, three-variable
+  instances, a formula of constants under the dense-coefficients guard, and a sparse term of
+  degree `10¹²` that it measures without allocating.
 
 Sizes: determinants reach size 8, the top of the `core` range. The seeded formulas of
 `Corpus.random` keep total degree 2 and coefficients in `[-3, 3]`, for the reason given
-there; larger degrees and coefficients are in the named cases. Atoms reach degree 8
-in `x₀`, whose family is never projected; in projected coordinates they reach degree 4
-(`quartic`) and no more, because the search projects with the Laplace determinant, and the
-discriminant of a member of degree `d` is a determinant of size `2d - 1` (`7! = 5040`
-terms at `d = 4`, about `1.3 · 10¹²` at `d = 8`).
+there; larger degrees and coefficients are in the named cases. Atoms reach degree 8 in `x₀`,
+whose family is never projected (`octic`), and degree 12, the top of the range, in a projected
+coordinate (`fibre-dodecic`). The compiled projection reads every principal subresultant
+coefficient of a pair off one Brown subresultant sequence (`collinsRaw_eq_impl`), in
+`O((m + 1) (n + 1))` coefficient operations for degrees `m` and `n`, so it expands no
+determinant of size `2d - 1` for a member of degree `d`.
 -/
 
 open Hex Hex.RealFormula Hex.Coverings
@@ -134,11 +146,16 @@ private def xyMinusX : RealFormula.Poly 2 := x * y - x
 
 /-! # Projection -/
 
--- `psc₀` of two univariate polynomials is their resultant `Res(f, g) = ∏_{f(α) = 0} g(α)` for
--- monic `f`: with `f = y² - 2`, `g = y³ - y + 1 ≡ y + 1 (mod f)`, so
--- `Res(f, g) = (√2 + 1)(1 - √2) = -1`.
-#guard Poly.pscAt (Poly.toDense 1 (y * y - c 2)) (Poly.toDense 1 (y * y * y - y + c 1)) 0 ==
-  c (-1)
+/-- `f = y² - 2`, dense in `y`. -/
+private def resF : DensePoly (RealFormula.Poly 2) := Poly.toDense 1 (y * y - c 2)
+/-- `g = y³ - y + 1`, dense in `y`. -/
+private def resG : DensePoly (RealFormula.Poly 2) := Poly.toDense 1 (y * y * y - y + c 1)
+/-- `Res(f, g) = ∏_{f(α) = 0} g(α)` for monic `f`: `g ≡ y + 1 (mod f)`, so
+`Res(f, g) = (√2 + 1)(1 - √2) = -1`. -/
+private def resFG : RealFormula.Poly 2 := c (-1)
+
+-- `psc₀` of two univariate polynomials is their resultant.
+#guard Poly.pscAt resF resG 0 == resFG
 
 -- The Laplace determinant of `Poly.detSquare`, a kernel specification without a compiled body:
 -- a determinant needing a pivot swap, a polynomial determinant, and the empty one.
@@ -559,7 +576,7 @@ private def lcPoly : RealFormula.Poly 2 := x * y * y + y - c 1
 -- coefficient `psc₀` of `x y² + y - 2` and its derivative is `Res = -x (1 + 8x)`, zero at
 -- `x = 0`, where the degree drops; at the specialized degrees `(1, 0)` that of `y - 2` and
 -- `1` is the unit `1`, and at the formal degrees `(2, 1)` the same pair has `psc₀ = 0`, since
--- both padded leading coefficients vanish and the first column of the matrix is zero. The
+-- both padded leading coefficients vanish and the first row of the matrix is zero. The
 -- formal-degree `Poly.psc` has no compiled body; the kernel checks it.
 #guard
   let v := Poly.toDense 1 (x * y * y + y - c 2)
@@ -567,6 +584,16 @@ private def lcPoly : RealFormula.Poly 2 := x * y * y + y - c 1
   Poly.pscAt v v.derivative 0 == -(c 8 * x * x + x) && Poly.pscAt w w.derivative 0 == 1
 example : Poly.psc (Poly.toDense 1 (y - c 2)) (Poly.toDense 1 (y - c 2)).derivative 2 1 0 = 0 := by
   decide +kernel
+-- At the formal degrees `(2, 3)` of `f = y² - 2` and `g = y³ - y + 1`: `psc₀` is their
+-- resultant `resFG`, through the `5 × 5` Laplace determinant. `psc₁` is the
+-- determinant of the `3 × 3` matrix of `coeffMatrixAt 2 3 1 1`, with two `f`-columns and one
+-- `g`-column, rows `[f₂, f₃, g₃]`, `[f₁, f₂, g₂]` and, at `l = 1`, `[f₀, f₁, g₁]`:
+-- `det [[1, 0, 1], [0, 1, 0], [-2, 0, -1]] = -1 + 2 = 1`.
+example : Poly.psc resF resG 2 3 0 = resFG := by decide +kernel
+-- A degree-zero operand at formal degrees `(2, 0)`: `Res(f, 3) = 3²`, the value `3` at each of
+-- the two roots of the monic `f`; the matrix is `3` times the `2 × 2` identity.
+example : Poly.psc resF (Poly.toDense 1 (c 3)) 2 0 0 = c 9 := by decide +kernel
+example : Poly.psc resF resG 2 3 1 = c 1 := by decide +kernel
 
 -- `(x - y)²` projects to `x` alone: its coefficients `1, -2x, x²` factor into `x`, and its
 -- discriminant vanishes.
@@ -724,6 +751,57 @@ private def positive : QF 1 := .atom ⟨MvPoly.X 0, .gt⟩
   let (r, k) := (searchWithStatsM (m := StateM Nat) count (.tt : QF 1)).run 0
   k ≥ 1 && match r.1 with | .sat _ => true | _ => false
 
+/-! # The dense-coefficients and projection-coefficients guards
+
+`denseSize` is the largest dense coefficient array `Poly.coeffsIn` allocates for an atom of the
+formula, the exponent plus one maximized over terms and coordinates, with `0` for a formula of
+constants; `denseDecline?` declines exactly when it exceeds the limit. `Poly.denseSize` and
+`projectionDecline?` measure a list of projection outputs the same way, and the search applies
+them to every raw projection before it factors it. -/
+
+/-- `x₀ ^ e + x₁ < 0`, with a sparse term of degree `e`. -/
+private def sparse (e : Nat) : QF 2 :=
+  .atom ⟨MvPoly.ofTerms [(⟨#[e, 0], rfl⟩, 1), (⟨#[0, 1], rfl⟩, 1)], .lt⟩
+
+/-- `¬ (x² y³ - 1 = 0) ∨ y - x < 0`: the term `x² y³` allocates `4` coefficients in `y`. -/
+private def mixed : QF 2 := .or (.not (.atom ⟨x * x * y * y * y - c 1, .eq⟩)) (.atom ⟨y - x, .lt⟩)
+
+#guard denseSize mixed == 4
+#guard denseSize (.atom ⟨x, .lt⟩ : QF 2) == 2
+#guard denseSize (.atom ⟨c 5, .lt⟩ : QF 2) == 0
+-- A degree of `10¹²` is measured from the sparse term, with nothing allocated.
+#guard denseSize (sparse (10 ^ 12)) == 10 ^ 12 + 1
+#guard denseDecline? 4 "r" mixed == none
+#guard denseDecline? 3 "r" mixed ==
+  some s!"{denseName} exceeded: limit 3, requested 4; r"
+#guard denseDecline? 0 "r" (.atom ⟨c 5, .lt⟩ : QF 2) == none
+#guard denseDecline? (10 ^ 12) "r" (sparse (10 ^ 12)) ==
+  some s!"{denseName} exceeded: limit {10 ^ 12}, requested {10 ^ 12 + 1}; r"
+
+#guard Poly.denseSize (c 7) == 0
+#guard Poly.denseSize (x * y * y) == 3
+#guard projectionDecline? 0 "r" ([] : List (RealFormula.Poly 2)) == none
+#guard projectionDecline? 4 "r" [x, y * y * y, c 2] == none
+#guard projectionDecline? 3 "r" [x, y * y * y, c 2] ==
+  some s!"{projectionName} exceeded: limit 3, requested 4; r"
+
+/-- `y² = 3 ∧ y = x⁴`, satisfied at `(3^(1/8), √3)`. Its inputs allocate at most `5`
+coefficients, but projecting `y` yields `Res_y(y² - 3, y - x⁴) = x⁸ - 3`, with `9`; the other
+members are the leading coefficients `1`, the constant discriminant `12` of `y² - 3` and
+coefficients of degree at most `4` in `x`. -/
+private def eighthRoot : QF 2 := .and (.atom ⟨y * y - c 3, .eq⟩) (.atom ⟨y - x * x * x * x, .eq⟩)
+
+#guard denseSize eighthRoot == 5
+-- With the projection limit at `8` the search declines on that projection; at `9` it finds the
+-- model, as under the default limit.
+#guard match search eighthRoot { projectionSize := 8 } with
+  | .unknown r => r == s!"{projectionName} exceeded: limit 8, requested 9; " ++
+      "a larger `Budget.projectionSize` raises it"
+  | _ => false
+#guard match search eighthRoot { projectionSize := 9 }, search eighthRoot with
+  | .sat _, .sat _ => true
+  | _, _ => false
+
 /-! # Model certificates -/
 
 private def twoCircles : QF 2 := Corpus.twoCirclesModel
@@ -813,6 +891,8 @@ private def rootHalfNeg : QF 2 := rootHalfWith .lt
 -- denotes that point: it checks for `x² = 2 ∧ x < 0 ∧ 2y = 1`.
 /-- The rational tuple `(1/2, -3)`. -/
 private def halfMinusThree : Array RAN := #[half, RealAlgebraicNumber.ofRat (-3)]
+/-- `2x = 1 ∧ y + 3 = 0`, holding at `(1/2, -3)` only. -/
+private def halfMinusThreeEqs : QF 2 := .and (.atom ⟨c 2 * x - c 1, .eq⟩) (.atom ⟨y + c 3, .eq⟩)
 #guard match exportSample halfMinusThree with
   | .ok s => s.m.natDegree == 1 &&
       s.coords.map (fun (a, d) => (a.natDegree, a.coeff 0, d)) == [(0, 1, 2), (0, -3, 1)]
@@ -823,14 +903,20 @@ private def halfMinusThree : Array RAN := #[half, RealAlgebraicNumber.ofRat (-3)
 #guard match modelCert rootHalf.kernelBody #[sqrt2Roots[0]!, half] with
   | .ok cert => !checkModel 2 rootHalf.kernelBody cert && checkModel 2 rootHalfNeg.kernelBody cert
   | .error _ => false
-#guard
-  let φ : QF 2 := .and (.atom ⟨c 2 * x - c 1, .eq⟩) (.atom ⟨y + c 3, .eq⟩)
-  match modelCert φ.kernelBody halfMinusThree with
-  | .ok cert => checkModel 2 φ.kernelBody cert
+#guard match modelCert halfMinusThreeEqs.kernelBody halfMinusThree with
+  | .ok cert => checkModel 2 halfMinusThreeEqs.kernelBody cert
   | .error _ => false
 #guard match exportSample #[sqrt2] (degree := 1) with
   | .error e => (e.splitOn "exportDegree = 1").length > 1
   | .ok _ => false
+-- With `exportFuel = 0` no isolation refinement is allowed, so an irrational sample is refused,
+-- naming the guard; a rational sample needs no refinement and still exports.
+#guard match exportSample #[sqrt2] (fuel := 0) with
+  | .error e => (e.splitOn s!"{exportFuelName} exportFuel = 0").length > 1
+  | .ok _ => false
+#guard match exportSample halfMinusThree (fuel := 0) with
+  | .ok s => s.m.natDegree == 1
+  | .error _ => false
 
 -- `presentation` reads off the coordinates of a tuple whose coordinates are the largest one or
 -- rational (`trivialEntries?`). They are the coordinates `QAdjoin.ofAlgebraics?` recovers through
@@ -987,6 +1073,34 @@ private def rootOne : Option LiteralSample :=
       s.check && Enclose.sign s.m s.m I == 0 && !s.remainderOK s.m 0 s.count &&
         (IntTarskiCertificate.certify s.m s.m I).any (s.remainderOK s.m 0)
 
+/-! A sign settled only after bisection: `3t - 4` at the root `√2` of `t² - 2` in `(1, 2)` is
+positive, since `(3√2)² = 18 > 16`. On `(1, 2)` itself the Taylor bound fails: at the midpoint
+`3/2`, with `Y = 2t - 3 ∈ [-1, 1]`, `2 (3t - 4) = 1 + 3Y` and `|1| ≤ 3 · 1`.
+Bisecting by the sign of `t² - 2` settles it on `[11/8, 3/2]`.
+
+A root of even multiplicity: `m = (t - 1)²` is positive at both ends of `(0, 2)`, so there is
+no sign change to bisect, and the enclosure returns the failure value `0`, here for `t + 1`,
+which is positive on the whole interval. -/
+
+private def unitTwo : DyadicInterval :=
+  ⟨Dyadic.ofIntWithPrec 1 0, Dyadic.ofIntWithPrec 2 0, by decide⟩
+private def zeroTwo : DyadicInterval :=
+  ⟨Dyadic.ofIntWithPrec 0 0, Dyadic.ofIntWithPrec 2 0, by decide⟩
+
+/-- Whether the Taylor bound on all of `(1, 2)` gives the remainder with coefficients `cs` the
+value `first` (`0` when it fails), and `Enclose.sign` at the root `√2` of `t² - 2` there the
+sign `sign`. -/
+private def sqrtTwoSign (cs : List Int) (first sign : Int) : Bool :=
+  Enclose.signOn cs 1 2 0 == first &&
+    Enclose.sign (DensePoly.ofList [-2, 0, 1]) (DensePoly.ofList cs) unitTwo == sign
+
+-- At `√2`, on `(1, 2)` itself: `2 (t + 1) = 5 + Y` and `|5| > 1` settles `1`; `2 (1 - t) =
+-- -1 - Y` and `|-1| ≤ 1` does not, and bisection gives `-1` (`1 < √2`).
+#guard sqrtTwoSign [1, 1] 1 1
+#guard sqrtTwoSign [1, -1] 0 (-1)
+#guard sqrtTwoSign [-4, 3] 0 1
+#guard Enclose.sign (DensePoly.ofList [1, -2, 1]) (DensePoly.ofList [1, 1]) zeroTwo == 0
+
 /-! # The compiled entry point
 
 `solveEIO` at `IO`: it refutes `x² + y² < 0` with a certificate that checks, after calling
@@ -1073,6 +1187,46 @@ private def refinements (s : Array RAN) : Option Nat := do
   | some p, some k, some n =>
     2 < p && 0 < k && n == p + k + 2 && stopsEach (exportRun #[sqrt2, sqrt3]) n
   | _, _, _ => false
+
+/-! `modelCertM` ticks through the sample export and before each atom's sign witness, and
+`checkModelM` before the sample check and before each atom's sign check. A certificate that
+fails the arity check is rejected before any tick. -/
+
+/-- `modelCertM` for `φ` at `s` with `throwTick j`. -/
+private def certRun (φ : QF 2) (s : Array RAN) (j : Nat) :
+    StateT Nat (Except String) ModelCert := do
+  match ← modelCertM (throwTick j) φ.kernelBody s with
+  | .ok cert => pure cert
+  | .error e => throw s!"export failed: {e}"
+/-- The result and tick count of a run of `x`, if it succeeds. -/
+private def outcome {α : Type} (x : StateT Nat (Except String) α) : Option (α × Nat) :=
+  match x.run 0 with
+  | .ok r => some r
+  | .error _ => none
+/-- `checkModelM` for `φ` at arity `n` with `throwTick j`. -/
+private def checkRun (φ : QF 2) (n : Nat) (cert : ModelCert) (j : Nat) :
+    StateT Nat (Except String) Bool :=
+  checkModelM (throwTick j) n φ.kernelBody cert
+
+/-- Whether `modelCertM` for `φ` at `s` ticks `exportTicks + atoms` times and stops at each
+tick, and its certificate passes `checkModelM` after `1 + atoms` ticks, stopping at each, and
+is rejected at arity three before any tick. -/
+private def ticksAgree (φ : QF 2) (s : Array RAN) (exportTicks atoms : Nat) : Bool :=
+  match outcome (certRun φ s 0) with
+  | some (cert, n) =>
+    n == exportTicks + atoms && stopsEach (certRun φ s) n &&
+      outcome (checkRun φ 2 cert 0) == some (true, 1 + atoms) &&
+      stopsEach (checkRun φ 2 cert) (1 + atoms) &&
+      outcome (checkRun φ 3 cert 0) == some (false, 0)
+  | none => false
+
+-- `rootHalf` at `(√2, 1/2)`: the export's ticks and one per each of its three atoms. A rational
+-- sample exports with no tick: `2x = 1 ∧ y + 3 = 0` at `(1/2, -3)`, two atoms.
+#guard let s := #[sqrt2, half]
+  match ticksOf (exportRun s 0) with
+  | some e => ticksAgree rootHalf s e 3
+  | none => false
+#guard ticksAgree halfMinusThreeEqs halfMinusThree 0 2
 
 /-! Laplace work estimate: minors reached through nonzero entries and monomial products. -/
 

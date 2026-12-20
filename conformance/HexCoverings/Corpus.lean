@@ -100,6 +100,10 @@ private def octicBase : List (QF 2) :=
 /-- `y⁴ = x`, `x = 2`. -/
 private def quarticBase : List (QF 2) := [at2 (y * y * y * y - x) .eq, at2 (x - 2) .eq]
 
+/-- `y¹² = x`, `x = 2`. -/
+private def fibreDodecicBase : List (QF 2) :=
+  [at2 ((List.replicate 12 y).foldl (· * ·) 1 - x) .eq, at2 (x - 2) .eq]
+
 /-- Named instances with hand-checked verdicts. -/
 def named : List Case := [
   ⟨"square-negative", some false, 2, squareNegative⟩,
@@ -145,7 +149,10 @@ def named : List Case := [
   ⟨"octic-model", some true, 2, conj (octicBase ++ [at2 x .gt])⟩,
   -- An atom of degree four in the projected `y`: `y⁴ = x = 2` gives `y = ±2^(1/4) < 2`.
   ⟨"quartic", some false, 2, conj (quarticBase ++ [at2 (y - 2) .gt])⟩,
-  ⟨"quartic-model", some true, 2, conj (quarticBase ++ [at2 y .gt])⟩]
+  ⟨"quartic-model", some true, 2, conj (quarticBase ++ [at2 y .gt])⟩,
+  -- An atom of degree twelve in the projected `y`: `y¹² = x = 2` gives `y = ±2^(1/12) < 2`.
+  ⟨"fibre-dodecic", some false, 2, conj (fibreDodecicBase ++ [at2 (y - 2) .gt])⟩,
+  ⟨"fibre-dodecic-model", some true, 2, conj (fibreDodecicBase ++ [at2 y .gt])⟩]
 
 /-! # Seeded random formulas -/
 
@@ -194,14 +201,14 @@ private def randFormula (nv deg atoms : Nat) (s : Nat) : QF nv × Nat := Id.run 
   return (φ, s)
 
 /-- Seeded random two- and three-variable formulas, with three atoms of total degree at most 2
-and coefficients in `[-3, 3]`. The search projects with Collins' projection and Laplace
-determinants. The discriminant of a member of total degree `d` has degree up to `d (d - 1)`
-in the remaining coordinates and a resultant of members of degrees `d` and `e` up to `d e`
-(Bézout), so the degrees compound from level to level, and the discriminant of a member of
-degree `d` in its main variable is a determinant of size `2d - 1`. The seeded shard keeps
-every formula small; the named cases carry the larger sizes: an atom of degree 8 in `x₀`
-(`octic`), samples of degree 8 (`tower8`, `octic`), an atom of degree 4 in a projected
-coordinate (`quartic`), and 45-bit coefficients (`narrow-gap`). -/
+and coefficients in `[-3, 3]`. The search projects with Collins' projection. The discriminant
+of a member of total degree `d` has degree up to `d (d - 1)` in the remaining coordinates and
+a resultant of members of degrees `d` and `e` up to `d e` (Bézout), so the degrees compound
+from level to level, and with them the size of the exported certificates that the fixtures
+carry and the oracles check. The seeded shard keeps every formula small; the named cases carry
+the larger sizes: an atom of degree 8 in `x₀` (`octic`) and one of degree 12 in a projected
+coordinate (`fibre-dodecic`), samples of degree 8 (`tower8`, `octic`) and 12
+(`fibre-dodecic-model`), and 45-bit coefficients (`narrow-gap`). -/
 def random : List Case := Id.run do
   let mut s := 20261211
   let mut out : List Case := []

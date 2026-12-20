@@ -1383,14 +1383,19 @@ total).
 
 ## Conformance and manual
 
-Fixtures record the normalized formula, variable order, literal certificate,
-expected verdict, tool versions and seeds. Literal refutations run from
-kilobytes to megabytes, so a fixture records a refutation's size and hash,
-and a generated module of the conformance target replays a representative set
+Search fixtures record the normalized formula, variable order, Lean's verdict
+and the seed, and for a model its exact coordinates and the literal sample of
+its certificate with each atom's scale, remainder and sign (not the quotients
+or Tarski certificates). The hand-derived verdicts of the named cases are
+checked in the conformance module (`Corpus.Case.sat`), and each oracle driver
+pins its tool version. Literal refutations run from
+kilobytes to megabytes, so a fixture records a refutation's operator, size and
+hash, and a generated module of the conformance target replays a representative set
 of them in the kernel. A second stream carries each certificate's content
 without the checker's internal witnesses, and python-flint recomputes its root
-counts, cells, coverage, atom signs and factorizations, and McCallum's
-projection of the required families with its product identities. Verdicts are compared with pinned
+counts, cells, coverage, atom signs and factorizations, and the projection of
+the required families under the certificate's operator, McCallum's or
+Collins', with its product identities. Verdicts are compared with pinned
 Z3 `nlsat` or cvc5 (`if_available` in `ci`, at least one `required` in the
 `local` campaign), and univariate residues with python-flint, through
 `scripts/ci/run_oracles.sh` (see [testing](../../SPEC/testing.md), [CI](../../SPEC/CI.md)).

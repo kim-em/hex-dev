@@ -85,6 +85,9 @@ private def emitCase (case : Corpus.Case) : IO Unit := do
   -- Literal refutations are recorded by size and hash: they run from kilobytes to
   -- megabytes. `KernelRefutations` replays a representative set in the kernel, and the
   -- `refutations` stream carries their content without the checker's internal witnesses.
+  -- In that set, `quartic` has an algebraic chain point, `m = t⁴ - 2`. Its kernel check takes
+  -- about 1.9 s; most of the roughly 12 s it adds to the module's `lake lean` time is
+  -- elaboration of the certificate term.
   let literalRefutation := refutation.join.map fun (_, cert) => Literal.Covering.cover cert
   let checked := model.map fun m => holdsAt m φ
   -- The literal sample of the model certificate, checked by `checkModel`.
@@ -99,6 +102,8 @@ private def emitCase (case : Corpus.Case) : IO Unit := do
           obj [("scale", toJson w.scale), ("remainder", toJson w.remainder.toArray.toList),
             ("sign", toJson w.sign)]))])
     else none
+  -- `library`, `profile` and `seed` are provenance metadata, recorded so that a failure is
+  -- replayable (SPEC/testing.md); no oracle reads them.
   IO.println (obj [("schema", toJson "hex-coverings"), ("version", toJson (1 : Nat)),
     ("library", toJson "HexCoverings"), ("profile", toJson "ci"),
     ("seed", toJson (20261211 : Nat)), ("case", toJson case.name), ("kind", toJson "search"),
@@ -173,6 +178,7 @@ private def emitRefutation (case : Corpus.Case) : IO Unit := do
       (toJson (opName op), toJson (Covering.checkRefutationWith op case.arity φ.kernelBody cert),
         cover cert)
     | .error _ => (Json.null, Json.null, Json.null)
+  -- `library`, `profile` and `seed` are provenance metadata, as in `emitCase`.
   IO.println (obj [("schema", toJson "hex-coverings"), ("version", toJson (1 : Nat)),
     ("library", toJson "HexCoverings"), ("profile", toJson "ci"),
     ("seed", toJson (20261211 : Nat)), ("case", toJson case.name), ("kind", toJson "refutation"),
