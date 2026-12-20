@@ -1,0 +1,2 @@
+cpu=169 load=291.81 261.95 228.94 start=2026-12-20T11:11:06Z cmd=./hexrealclosure_bench run Hex.RealClosure.Bench.measureMetiSecond --param-schedule auto --param-floor 3 --param-ceiling 3 --outer-trials 1 --target-inner-nanos 60000000000 --max-seconds-per-call 300
+rc=0 end=2026-12-20T11:11:46Z samples=74

@@ -56,14 +56,14 @@ def main():
     destination.mkdir(parents=True,exist_ok=False)
     oracle_python = args.oracle_python.absolute()
     os.chdir(ROOT)
-    record = dict(schema=1,status='preparing',started_utc=datetime.now(timezone.utc).isoformat(),
+    record = dict(schema=2,status='preparing',started_utc=datetime.now(timezone.utc).isoformat(),
                   host=neutral.host(),platform=platform.platform(),python=sys.version,
                   degrees=DEGREES,trials=6,commands=[],
                   schedule='lean-bench custom schedule; six trial-major rounds, 3/5/7/9 in each',
-                  hypothesis='n^3 over one fixed algebraic coefficient context; no bit-complexity bound',
+                  hypothesis='representative observations; descriptive degree-linear sign-dispatch count over one fixed algebraic coefficient context, not a timing model',
                   inference='descriptive shared-host medians and complete ranges; no significance test',
                   reruns='one fixed capture; retain every completed or failed point; no automatic rerun',
-                  target_inner_nanos=500000000,child_timeout_seconds=120,
+                  target_inner_nanos=2000000000,signal_floor_multiplier=10,child_timeout_seconds=120,
                   process_timeout_seconds=3600,
                   inside='input-function IO.Ref read, full coefficient-prefix extraction/normalization, native complete second-stage root production, root-count check and ordinary harness hash/consumer',
                   outside='degree15 root construction, least-root checks, input powers and initial forcing/hash, one explicit warm-up per child, functional queries and serialization',
@@ -148,7 +148,7 @@ def main():
         record['status'] = 'measuring'
         save()
         run([destination/'hexrealclosure_bench','run',FUNCTION,'--outer-trials','6',
-             '--target-inner-nanos','500000000','--signal-floor-multiplier','1',
+             '--target-inner-nanos','2000000000','--signal-floor-multiplier','10',
              '--export-file',destination/'measurements.json'],timeout=3600,acceptable=(0,2))
         record['status'] = 'completed'
         if run(['git','rev-parse','HEAD']).read_text().strip()!=record['commit'] or run(['git','status','--porcelain']).read_text().strip():

@@ -1,0 +1,7 @@
+Hex.RealClosure.Bench.measureMetiSecond    expected complexity: n    [warm cache]
+  param  per-call   repeats  C
+      3  77.276 ms  ×2^9     C=25758691.558
+  verdict: inconclusive (cMin=—, cMax=—, β=—)
+  per-spawn floor (harness self-measurement): 43.791 ms
+  peak RSS: 76_552 kB (across 1 ok row(s))
+  ‼ only 1 verdict-eligible row(s) survived warmup-trim + signal-floor filter; the verdict is below resolution. Lower `--warmup-fraction`, raise `--param-ceiling`, or use `where { paramSchedule := .custom #[...] }` to pin a tractable rung set.

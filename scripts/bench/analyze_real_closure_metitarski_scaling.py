@@ -11,6 +11,14 @@ import sys
 FUNCTION = 'Hex.RealClosure.Bench.measureMetiSecond'
 DEGREES = [3,5,7,9]
 TRIALS = 6
+# Capture protocols by manifest schema: the inner-batch target, the
+# signal-floor multiplier and the exponent of the registered formula.
+# Schema 1 is the retained n^3 capture; schema 2 the descriptive
+# sign-dispatch count with the ordinary floor.
+PROTOCOLS = {1: dict(target_inner_nanos=500000000, signal_floor_multiplier=1, exponent=3, formula='n ^ 3',
+                     interpretation='Finite degree ladder over one fixed coefficient field; all six attempts retained per rung, including caps/errors. Medians use every completed point; incomplete rungs do not establish the full declared-family model. Descriptive medians/ranges and n^3-normalized medians, not an asymptotic theorem or host-independent budget.'),
+             2: dict(target_inner_nanos=2000000000, signal_floor_multiplier=10, exponent=1, formula='n',
+                     interpretation='Representative observations over one fixed coefficient field; all six attempts retained per rung, including caps/errors. The registered formula is a descriptive sign-dispatch count, not a timing model; medians, ranges and n-normalized medians establish no scaling law or host-independent budget.')}
 SOURCES = {'bench/HexRealClosure/Bench.lean','bench/HexRealClosure/Phase4.lean',
            'scripts/bench/real_closure_metitarski_scaling.py',
            'scripts/oracle/real_closure_metitarski_scaling.py',
@@ -31,7 +39,8 @@ def digest(path):
 def summarize(folder,archive=False):
     folder = Path(folder)
     record = json.loads((folder/'manifest.json').read_text())
-    require(record['schema'] == 1 and record['status'] == 'completed'
+    protocol = PROTOCOLS.get(record['schema'])
+    require(protocol is not None and record['status'] == 'completed'
             and record['degrees'] == DEGREES and record['trials'] == TRIALS
             and record['dirty'] is False and record['affinity'] == [record['cpu']]
             and record['oracle_version'] == '0.9.0 3.6.0',
@@ -86,10 +95,14 @@ def summarize(folder,archive=False):
     result = document['results'][0]
     require(result['kind'] == 'parametric' and result['function'] == FUNCTION
             and not result['budget_truncated'], 'different benchmark or truncated schedule')
+    require(result.get('complexity_formula') == protocol['formula'],
+            'registered formula differs from the capture protocol')
     config = result['config']
     require(config['param_schedule'] == {'kind':'custom','params':DEGREES}
-            and config['outer_trials'] == TRIALS and config['target_inner_nanos'] == 500000000
-            and config['max_seconds_per_call'] == 120 and config['signal_floor_multiplier'] == 1,
+            and config['outer_trials'] == TRIALS
+            and config['target_inner_nanos'] == protocol['target_inner_nanos']
+            and config['max_seconds_per_call'] == 120
+            and config['signal_floor_multiplier'] == protocol['signal_floor_multiplier'],
             'changed benchmark configuration')
     for env in (document['env'],result['env']):
         require(env['git_commit'] == record['commit'] and env['git_dirty'] is False,
@@ -131,13 +144,13 @@ def summarize(folder,archive=False):
                          failures=[p for p in rung if p['status'] != 'ok'],
                          median_ns=float(median) if median is not None else None,
                          min_ns=float(min(values)) if values else None,max_ns=float(max(values)) if values else None,
-                         normalized_median_ns=float(median/(n**3)) if median is not None else None,
+                         normalized_median_ns=float(median/(n**protocol['exponent'])) if median is not None else None,
                          head_bytes=checked['head_bytes'],descriptor_bytes=checked['descriptor_bytes']))
     return dict(schema=1,source=record['commit'],attempts=len(points),
                 completed_samples=sum(p['status'] == 'ok' for p in points),rows=rows,
                 harness_verdict=result['verdict'],harness_slope=result['slope'],
                 harness_dropped_leading=result['verdict_dropped_leading'],
-                interpretation='Finite degree ladder over one fixed coefficient field; all six attempts retained per rung, including caps/errors. Medians use every completed point; incomplete rungs do not establish the full declared-family model. Descriptive medians/ranges and n^3-normalized medians, not an asymptotic theorem or host-independent budget.')
+                interpretation=protocol['interpretation'])
 
 
 if __name__ == '__main__':
