@@ -175,8 +175,8 @@ def Prenex.quantify : (qs : List Quantifier) → QF (arity n qs) → Prenex n
   | [], p => .matrix p
   | q :: qs, p => .quant q (quantify qs p)
 
-/-- Prenex normal form, with binders in order of occurrence, outermost first.
-Polarity is pushed to the leaves, and negated quantifiers are dualized;
+/-- Prenex normal form under polarity `neg`, with binders in order of occurrence,
+outermost first. Polarity is pushed to the leaves, and negated quantifiers are dualized;
 implication is already expanded.
 
 One walk records which subtrees have no binder (`Scoped.shape`), a second computes
@@ -194,10 +194,26 @@ the definitions instead: each term costs `a·N` coordinate comparisons, each
 evaluating the map in `O(1 + r)`, and the renamed polynomial is rebuilt by
 inserting its terms one at a time, with `O(T²)` comparisons of monomials of
 length `N`. -/
-def Scoped.toPrenex (p : Scoped n) : Prenex n :=
+def Scoped.prenexWith (neg : Bool) (p : Scoped n) : Prenex n :=
   let t := p.shape
-  let qs := p.prefixWith false t []
-  .quantify qs (p.matrixWith (Prenex.arity n qs) false t [] n).2
+  let qs := p.prefixWith neg t []
+  .quantify qs (p.matrixWith (Prenex.arity n qs) neg t [] n).2
+
+/-- Prenex normal form, under polarity `neg`. Negations and the leading quantifiers
+are taken off structurally, and a subtree with no binder becomes one matrix at its
+own arity, so a prefix over a quantifier-free body unfolds by `whnf` to
+`.quant q₁ (… (.matrix φ))` with `φ : QF (n + k)` for the `k` binders above it.
+The real-coefficient frontends read that matrix syntactically. Any other subtree is
+converted by `Scoped.prenexWith`; the result is the same in every case. -/
+def Scoped.toPrenexWith (neg : Bool) : Scoped n → Prenex n
+  | .matrix p => .matrix (p.nnfWith neg)
+  | .not p => p.toPrenexWith (!neg)
+  | .quant q p => .quant (if neg then q.dual else q) (p.toPrenexWith neg)
+  | p => if p.isQF then .matrix (p.matrixWith n neg p.shape [] n).2 else p.prenexWith neg
+
+/-- Prenex normal form, with binders in order of occurrence, outermost first
+(`Scoped.toPrenexWith`, `Scoped.prenexWith`). -/
+def Scoped.toPrenex (p : Scoped n) : Prenex n := p.toPrenexWith false
 
 theorem Connective.apply_correct (c : Connective) (p q : QF n) (ρ : Fin n → ℝ) :
     (c.apply p q).toProp ρ ↔ c.toProp (p.toProp ρ) (q.toProp ρ) := by
@@ -616,19 +632,54 @@ theorem Scoped.matrixWith_correct (p : Scoped a) (N : Nat) (neg : Bool)
       rw [Quantifier.congr _ fun x => (h.2 (setAt v c x)).trans (by rw [hp])]
       cases neg <;> cases q <;> simp [toProp, Quantifier.toProp, Quantifier.dual]
 
-/-- Prenex normalization preserves interpretation for every free valuation. -/
-theorem Scoped.toPrenex_correct (p : Scoped n) (ρ : Fin n → ℝ) :
-    p.toPrenex.toProp ρ ↔ p.toProp ρ := by
-  let v : Fin (Prenex.arity n (p.prefixWith false p.shape [])) → ℝ := fun j =>
+theorem Scoped.prenexWith_correct (neg : Bool) (p : Scoped n) (ρ : Fin n → ℝ) :
+    (p.prenexWith neg).toProp ρ ↔ if neg then ¬p.toProp ρ else p.toProp ρ := by
+  let v : Fin (Prenex.arity n (p.prefixWith neg p.shape [])) → ℝ := fun j =>
     if h : j.val < n then ρ ⟨j, h⟩ else 0
   have hrs : ∀ i : Fin n, pos [] i < n := fun i => by simp [pos, offset]
-  have h := p.matrixWith_correct (Prenex.arity n (p.prefixWith false p.shape [])) false [] n hrs
+  have h := p.matrixWith_correct (Prenex.arity n (p.prefixWith neg p.shape [])) neg [] n hrs
     (by rw [Prenex.arity_eq])
-  rw [toPrenex, Prenex.quantify_correct _ _ ρ v fun i => by
+  rw [prenexWith, Prenex.quantify_correct _ _ ρ v fun i => by
     have := i.isLt; simp [v, valAt, Prenex.arity_eq]; intro; omega,
     h.2 v]
   have e : pull [] v = ρ := funext fun i => by
     have := i.isLt; simp [pull, pos, offset, valAt, v, Prenex.arity_eq]; intro; omega
   simp [e]
+
+theorem Scoped.prenexWith_isQF {p : Scoped n} (h : p.isQF) (neg : Bool) :
+    p.prenexWith neg = .matrix (p.matrixWith n neg p.shape [] n).2 := by
+  show Prenex.quantify (p.prefixWith neg p.shape [])
+    (p.matrixWith (Prenex.arity n (p.prefixWith neg p.shape [])) neg p.shape [] n).2 = _
+  rw [prefixWith_isQF h]
+  rfl
+
+theorem Scoped.matrixOr_correct (neg : Bool) (p : Scoped n) (ρ : Fin n → ℝ) :
+    (if p.isQF then Prenex.matrix (p.matrixWith n neg p.shape [] n).2 else p.prenexWith neg).toProp ρ
+      ↔ if neg then ¬p.toProp ρ else p.toProp ρ := by
+  split
+  · rename_i h; rw [← prenexWith_isQF h]; exact prenexWith_correct neg p ρ
+  · exact prenexWith_correct neg p ρ
+
+theorem Scoped.toPrenexWith_correct (neg : Bool) (p : Scoped n) (ρ : Fin n → ℝ) :
+    (p.toPrenexWith neg).toProp ρ ↔ if neg then ¬p.toProp ρ else p.toProp ρ := by
+  induction p generalizing neg with
+  | matrix p =>
+    have := p.nnfWith_correct neg ρ
+    simpa [toPrenexWith, Prenex.toProp, Scoped.toProp] using this
+  | not p ih =>
+    have := ih (!neg) ρ
+    cases neg <;> simpa [toPrenexWith, Scoped.toProp] using this
+  | quant q p ih =>
+    rw [toPrenexWith, Prenex.quant_correct]
+    rw [Quantifier.congr _ fun x => ih neg (append ρ x)]
+    cases neg <;> cases q <;> simp [Scoped.toProp, Quantifier.toProp, Quantifier.dual]
+  | and p q => exact matrixOr_correct neg _ ρ
+  | or p q => exact matrixOr_correct neg _ ρ
+  | iff p q => exact matrixOr_correct neg _ ρ
+
+/-- Prenex normalization preserves interpretation for every free valuation. -/
+theorem Scoped.toPrenex_correct (p : Scoped n) (ρ : Fin n → ℝ) :
+    p.toPrenex.toProp ρ ↔ p.toProp ρ := by
+  simpa [toPrenex] using p.toPrenexWith_correct false ρ
 
 end Hex.RealFormula

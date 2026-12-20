@@ -26,6 +26,7 @@ Covered properties:
 - a `Scoped.iff` of quantifier-free operands stays one `QF.iff` matrix node, its
   negation complementing only the right operand;
 - `Scoped.toPrenex_correct` holds at an arbitrary free valuation;
+- a quantifier prefix over one matrix unfolds by `whnf` with its matrix unchanged;
 - binder order is semantic: `∀x ∃y, x = y` holds and `∃x ∀y, x = y` does not.
 
 Covered edge cases: a free parameter lifted past an appended binder, a negated
@@ -122,5 +123,23 @@ private def biconditional : Scoped 1 := .not (.iff
 example (ρ : Fin 1 → ℝ) :
     biconditional.toPrenex.toProp ρ ↔ biconditional.toProp ρ :=
   biconditional.toPrenex_correct ρ
+
+-- A prefix over a quantifier-free body unfolds by `whnf` to `.quant q (.matrix φ)`, with
+-- `φ` reducibly of type `QF` at the matrix's arity: the real-coefficient frontends read
+-- that matrix argument syntactically and rewrite the verdict about it with `simp`.
+open Lean Meta Elab Term in
+run_elab do
+  for (source, unchanged) in [
+      (← `(Scoped.toPrenex (n := 1) (.quant .existsReal (.not (.matrix bound)))), true),
+      (← `(Scoped.toPrenex (n := 1)
+        (.quant .existsReal (.and (.matrix bound) (.not (.matrix bound))))), false)] do
+    let w ← whnf (← instantiateMVars (← elabTerm source none))
+    unless w.isAppOfArity ``Prenex.quant 3 do throwError "prefix not exposed: {w}"
+    let m ← whnf w.appArg!
+    unless m.isAppOfArity ``Prenex.matrix 2 do throwError "matrix not exposed: {m}"
+    let φ := m.appArg!
+    unless ← withReducible (isDefEq (← inferType φ) (mkApp (mkConst ``QF) m.getAppArgs[0]!)) do
+      throwError "matrix type is not reducibly at its arity: {← inferType φ}"
+    if unchanged && !φ.isAppOf ``QF.nnfWith then throwError "matrix not unchanged: {φ}"
 
 end Hex.RealFormula.MathlibConformance
