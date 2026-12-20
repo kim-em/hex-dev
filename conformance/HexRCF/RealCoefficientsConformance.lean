@@ -676,4 +676,33 @@ example :
       independentInputs[1] := by
   exact Hex.QAdjoin.common_get independentInputs 1 (by decide)
 
+/-! `exactSyntax` bounds every scientific literal before `norm_num` evaluates it,
+in a cast or in the exponent of a real power: `norm_num` computes `10 ^ k`
+natively, and `Nat.pow` panics from `k = 2 ^ 32`. The bound is `Reify.checkClosed`'s
+`maxClosedBits`, which charges `4 k` bits for `10 ^ k`: `1e65535` is the largest
+power of ten that is exact syntax, and `1e65536`, `1e78912` and `0e131072` are
+declined. A nested literal power in an exponent is declined without being computed. -/
+/-- A scientific literal behind a reducible definition, as `norm_num` unfolds it. -/
+private abbrev sci (k : ℕ) : ℝ := OfScientific.ofScientific 1 false k
+
+/-- info: [true, false, true, false, false, false, false, false, false, false, false, false, false] -/
+#guard_msgs in
+run_meta do
+  -- `Nat.pow` of raw literals, which `whnf` evaluates natively at any transparency,
+  -- also as the major premise of a recursor.
+  let nested : Q(ℕ) := (List.replicate 5 ()).foldl
+    (fun b _ => mkApp2 (mkConst ``Nat.pow) b (mkRawNatLit 256)) (mkRawNatLit 2)
+  let es := [q((1e65535 : ℝ)), q((1e65536 : ℝ)),
+    q((OfScientific.ofScientific 0 false 65535 : ℝ)),
+    q((OfScientific.ofScientific 0 false 65536 : ℝ)),
+    q((1e78912 : ℝ)), q((OfScientific.ofScientific 0 false 131072 : ℝ)),
+    q((1e4294967296 : ℝ)),
+    q((OfScientific.ofScientific 1 false (Int.natAbs (Int.ofNat 4294967296)) : ℝ)),
+    q(Real.rpow 2 (1e4294967296 : ℝ)), q(Real.rpow 2 (sci 4294967296)),
+    q(Real.rpow 2 (OfScientific.ofScientific 1 false ((((2 ^ 256) ^ 256) ^ 256) ^ 256) ^ 256)),
+    q(Real.rpow 2 (OfScientific.ofScientific 1 false $nested)),
+    q(Real.rpow 2 (OfScientific.ofScientific 1 false
+      (Nat.rec (motive := fun _ => ℕ) 0 (fun _ _ => 0) $nested)))]
+  logInfo m!"{← es.mapM Registration.exactSyntax}"
+
 end Hex.RCF.RealCoefficientsConformance

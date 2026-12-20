@@ -307,3 +307,115 @@ run_meta do
           throwError "zero substitution differs from replaceFVars under {scope}"
       unless scope.size == atoms.size || (batch.entries.zip ps).any fun (e, p') => p' != e.result.proof do
         throwError "no ring proof mentions an atom outside {scope}"
+
+/-! Native-power guards. Under a raised `coefficientBits` budget, a denominator
+power or a closed scalar whose size bound exceeds `Hex.Reflect.kernelNumeralBits`
+is declined by name before Lean computes it natively, where `Nat.pow` panics at
+an exponent of `2 ^ 32`. At the default budget the largest denominator power and
+scientific literal it accepts are still reified and kernel-checked, and the next
+ones are declined by the budget as before. -/
+
+private meta def raised : Reify.Config :=
+  { ring := { budget := Hex.Reflect.Budget.default.set .coefficientBits (2 ^ 64) } }
+
+/-- Reify a closed `source`, kernel-check the proof when `kernel`, and log the outcome. -/
+private meta def report (source : Expr) (cfg : Reify.Config := {}) (kernel := true) :
+    MetaM Unit := do
+  match ← Reify.reify source #[] #[] cfg with
+  | .ok r => if kernel then checkWithKernel r.proof
+             logInfo "reified"
+  | .error d => logInfo m!"{d.reason.toMessageData}"
+
+/-- info: reified -/
+#guard_msgs in
+run_meta report q(∀ x : ℝ, (x / 2) ^ 131072 ≥ 0)
+
+/--
+info: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262146
+-/
+#guard_msgs in
+run_meta report q(∀ x : ℝ, (x / 2) ^ 131073 ≥ 0)
+
+/--
+info: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 536870912, requested 8589934592 by denominator power with a 2-bit base and exponent 4294967296: its size bound exceeds 536870912 bits, past which the kernel may refuse the numeral (its LEAN_NAT_MAX_SIZE limit)
+-/
+#guard_msgs in
+run_meta report q(∀ x : ℝ, (x / 2) ^ 4294967296 ≥ 0) raised
+
+/--
+info: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 16777216, requested 16777217 by denominator power with a 2-bit base and exponent 16777217: the kernel refuses `Nat.pow` of a base of 8 bytes past the exponent 16777216
+-/
+#guard_msgs in
+run_meta report q(∀ x : ℝ, (x / 2) ^ 16777217 ≥ 0) raised
+
+/--
+info: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 16777216, requested 16777217 by scientific literal with exponent 16777217: the kernel refuses `Nat.pow` of a base of 8 bytes past the exponent 16777216
+-/
+#guard_msgs in
+run_meta report q((1e16777217 : ℝ) > 0) raised
+
+-- A product of denominators within the kernel's power limit whose size bound exceeds
+-- `kernelNumeralBits`: `2 ^ (2 ^ 24)` squared five times.
+/--
+info: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 536870912, requested 536870914 by denominator product: its size bound exceeds 536870912 bits, past which the kernel may refuse the numeral (its LEAN_NAT_MAX_SIZE limit)
+-/
+#guard_msgs in
+run_meta report q(∀ x : ℝ, let a := (x / 2) ^ 16777216; let b := a * a; let c := b * b;
+  let d := c * c; let e := d * d; e * e ≥ 0) raised
+
+-- A sum is cleared by the least common multiple of its denominators: `e + e` keeps
+-- the 268435457-bit denominator of `e`, while the coprime `e + f` needs both.
+/-- info: reified -/
+#guard_msgs in
+run_meta report (kernel := false) q(∀ x : ℝ, let a := (x / 2) ^ 16777216; let b := a * a;
+  let c := b * b; let d := c * c; let e := d * d; e + e ≥ 0) raised
+
+/--
+info: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 536870912, requested 693895588 by least common multiple of denominators: its size bound exceeds 536870912 bits, past which the kernel may refuse the numeral (its LEAN_NAT_MAX_SIZE limit)
+-/
+#guard_msgs in
+run_meta report q(∀ x : ℝ, let a := (x / 2) ^ 16777216; let b := a * a; let c := b * b;
+  let d := c * c; let e := d * d; let a' := (x / 3) ^ 16777216; let b' := a' * a';
+  let c' := b' * b'; let d' := c' * c'; let f := d' * d'; e + f ≥ 0) raised
+
+-- `norm_num` proves the power `10 ^ k` of a negative exponent by repeated squaring,
+-- so the kernel's direct `Nat.pow` limit does not decline it; under the default
+-- `exponentiation.threshold`, `norm_num` itself does not evaluate it.
+/--
+info: expected a rational literal
+  1e-16777217
+-/
+#guard_msgs in
+run_meta report (kernel := false) q((1e-16777217 : ℝ) > 0) raised
+
+-- At the default budget the budget declines first.
+/--
+info: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 67108870
+-/
+#guard_msgs in
+run_meta report q((1e16777217 : ℝ) > 0)
+
+/-- info: reified -/
+#guard_msgs in
+run_meta report q((1e65535 : ℝ) > 0)
+
+/--
+info: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 262144, requested 262146
+-/
+#guard_msgs in
+run_meta report q((1e65536 : ℝ) > 0)
+
+/--
+info: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 536870912, requested 17179869186 by closed scalar: its size bound exceeds 536870912 bits, past which the kernel may refuse the numeral (its LEAN_NAT_MAX_SIZE limit)
+-/
+#guard_msgs in
+run_meta report q((1e4294967296 : ℝ) > 0) raised
+
+-- A divisor of nine factors within the kernel's power limit, a closed scalar whose
+-- size bound exceeds `kernelNumeralBits`.
+/--
+info: coefficient bits (uninterruptible-evaluation guard) exceeded: limit 536870912, requested 576000018 by closed scalar: its size bound exceeds 536870912 bits, past which the kernel may refuse the numeral (its LEAN_NAT_MAX_SIZE limit)
+-/
+#guard_msgs in
+run_meta report q(∀ x : ℝ, x / (1e16000000 * 1e16000000 * 1e16000000 * 1e16000000 *
+  1e16000000 * 1e16000000 * 1e16000000 * 1e16000000 * 1e16000000 : ℝ) ≥ 0) raised

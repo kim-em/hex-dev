@@ -115,6 +115,38 @@ def charge (dimension : Reflect.BudgetDimension) (amount : Nat) : ReifyM Unit :=
   | .error e => abort (.budget e)
   | .ok b => modify fun s => { s with budget := b }
 
+/-- Decline by name a value of `bits` bits that Lean computes natively and the
+kernel then checks, when `bits` is above `Reflect.kernelNumeralBits`, as
+`Reflect.guardPower` declines a literal power: native `Nat.pow` may panic and the
+kernel may refuse the numeral. -/
+private def guardNumeral (bits : Nat) (step : String) : ReifyM Unit := do
+  if bits > Reflect.kernelNumeralBits then
+    abort (.budget {
+      dimension := .coefficientBits, limit := Reflect.kernelNumeralBits,
+      consumed := (← get).budget.consumed.get .coefficientBits, requested := bits,
+      step := s!"{step}: its size bound exceeds {Reflect.kernelNumeralBits} bits, past \
+        which the kernel may refuse the numeral (its LEAN_NAT_MAX_SIZE limit)" })
+
+/-- `charge` for a value of at most `amount` bits that Lean computes natively and
+the kernel then checks: `guardNumeral` applies whatever the budget. -/
+private def chargeNumeral (amount : Nat) (step : String) : ReifyM Unit := do
+  if (← get).budget.fits .coefficientBits amount then guardNumeral amount step
+  charge .coefficientBits amount
+
+/-- Decline `base ^ k` by name when the kernel would refuse to evaluate it: it
+evaluates `Nat.pow` of a base above `1` only while the base's size in bytes times
+the exponent is at most `2 ^ 27` (`reports/bench-results/hex-reflect-kernel-limits/`),
+and a proof by `rfl` or `norm_num` replays the power. -/
+private def guardKernelPow (base k : Nat) (step : String) : ReifyM Unit := do
+  let bytes := 8 * (base.log2 / 64 + 1)
+  if base > 1 && bytes * k > 2 ^ 27 then
+    let s := (← get).budget
+    abort (.budget {
+      dimension := .coefficientBits, limit := 2 ^ 27 / bytes,
+      consumed := s.consumed.get .coefficientBits, requested := k,
+      step := s!"{step}: the kernel refuses `Nat.pow` of a base of {bytes} bytes \
+        past the exponent {2 ^ 27 / bytes}" })
+
 /-- Decline a formula whose size after prenex biconditional expansion is above
 `Config.formulaNodes`: the guard named `formulaNodesName`. -/
 def checkNodes (nodes : Nat) : ReifyM Unit := do
@@ -159,7 +191,7 @@ def realNeg (a : Expr) : Expr :=
   q(-$a)
 
 private def bounded (numerator denominator : Nat) : ReifyM (Nat × Nat) := do
-  charge .coefficientBits (max numerator denominator)
+  chargeNumeral (max numerator denominator) "closed scalar"
   return (numerator, denominator)
 
 /-- Bound scalar numerator and denominator sizes before normalization. The
@@ -205,7 +237,11 @@ private partial def scalarSize (source : Expr) : ReifyM (Nat × Nat) := do
       | abort (.unsupported source "scientific notation requires a literal exponent")
     let (n, _) ← scalarSize args[2]!
     let d := 4 * k + 1
-    return ← bounded (n + d) d
+    let size ← bounded (n + d) d
+    -- `norm_num` replays `10 ^ k` directly only for a positive exponent.
+    unless args[3]!.isConstOf ``Bool.true do
+      guardKernelPow 10 k s!"scientific literal with exponent {k}"
+    return size
   abort (.unsupported source "expected rational literal arithmetic")
 
 /-- Evaluate a closed scalar to a rational literal with `norm_num`. Like
@@ -326,14 +362,17 @@ partial def arithmeticStep (coords : Array Expr) (source : Expr) : ReifyM Arithm
     unless args.size == 6 do abort (.unsupported source "malformed arithmetic application")
     let a ← arithmeticIn coords args[4]!
     let b ← arithmeticIn coords args[5]!
-    charge .coefficientBits (a.denominator.log2 + b.denominator.log2 + 2)
+    let bound := a.denominator.log2 + b.denominator.log2 + 2
     if op == some ``HMul.hMul then
+      chargeNumeral bound "denominator product"
       return ⟨realMul a.numerator b.numerator, a.denominator * b.denominator,
         ← mkAppM ``Denominator.mul #[a.proof, b.proof]⟩
     -- A sum or difference is cleared by the least common multiple of the two
     -- denominators, so that repeatedly adding terms with a common denominator
     -- does not square it.
+    charge .coefficientBits bound
     let l := Nat.lcm a.denominator b.denominator
+    guardNumeral (l.log2 + 1) "least common multiple of denominators"
     let u := l / a.denominator
     let v := l / b.denominator
     let lhs : Q(ℝ) := realMul a.numerator (realNat u)
@@ -353,7 +392,9 @@ partial def arithmeticStep (coords : Array Expr) (source : Expr) : ReifyM Arithm
     let some k ← getNatValue? args[5]!
       | abort (.unsupported source "power exponent must be a literal natural number")
     let a ← arithmeticIn coords args[4]!
-    charge .coefficientBits (if a.denominator ≤ 1 then 1 else (a.denominator.log2 + 1) * k)
+    let step := s!"denominator power with a {a.denominator.log2 + 1}-bit base and exponent {k}"
+    chargeNumeral (if a.denominator ≤ 1 then 1 else (a.denominator.log2 + 1) * k) step
+    guardKernelPow a.denominator k step
     let num : Q(ℝ) := a.numerator
     let kQ : Q(ℕ) := toExpr k
     let d := a.denominator ^ k
@@ -372,7 +413,7 @@ partial def arithmeticStep (coords : Array Expr) (source : Expr) : ReifyM Arithm
     let (value, b) ← scalar args[5]!
     if value == 0 then abort (.unsupported source "division by zero is unsupported")
     let k := value.num.natAbs
-    charge .coefficientBits (a.denominator.log2 + k.log2 + 2)
+    chargeNumeral (a.denominator.log2 + k.log2 + 2) "denominator of a quotient"
     let negative := decide (value < 0)
     let num := realMul (bif negative then realNeg a.numerator else a.numerator)
       (realNat value.den)
