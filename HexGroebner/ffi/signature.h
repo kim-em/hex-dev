@@ -1298,6 +1298,61 @@ static struct sig_query sig_query_avx512(uint64_t arity,uint64_t run,const uint8
     return r;
 }
 #endif
+/* The arity little-endian words of width w (1, 2 or 4) at e as a packed u32
+   vector at out. */
+static inline void sig_widen(uint8_t *out,const uint8_t *e,uint64_t arity,unsigned w) {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__==__ORDER_LITTLE_ENDIAN__
+    if(w==4) {memcpy(out,e,4*arity);return;}
+    if(w==2) {for(uint64_t i=0;i<arity;++i) {uint16_t x;memcpy(&x,e+2*i,2);uint32_t y=x;memcpy(out+4*i,&y,4);}return;}
+    if(w==1) {for(uint64_t i=0;i<arity;++i) {uint32_t y=e[i];memcpy(out+4*i,&y,4);}return;}
+#endif
+    for(uint64_t i=0;i<arity;++i) sig_write(out+4*i,4,sig_read(e+i*w,w));
+}
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__)) && \
+    defined(__BYTE_ORDER__) && __BYTE_ORDER__==__ORDER_LITTLE_ENDIAN__
+/* sig_widen and then sig_divmask(arity,out,4) for arity <= 16, as in
+   sig_query_avx512, with the words widened in a register rather than read
+   back from out; run is 64/arity. Reads the 4*ceil(arity*w/4) bytes at e. */
+__attribute__((target("avx512f"),noinline))
+static uint64_t sig_lead_avx512(uint64_t arity,uint64_t run,const uint8_t *e,unsigned w,uint8_t *out) {
+    __mmask16 k=(__mmask16)(arity>=16?0xFFFF:(1u<<arity)-1);
+    __mmask16 kd=(__mmask16)((1u<<((arity*w+3)/4))-1);
+    /* Lanes at or past arity may hold the bytes after the words; the masked
+       store and runs below ignore them. */
+    __m512i raw=_mm512_maskz_loadu_epi32(kd,e),x;
+    if(w==4) x=raw;
+    else if(w==2) x=_mm512_cvtepu16_epi32(_mm512_castsi512_si256(raw));
+    else x=_mm512_cvtepu8_epi32(_mm512_castsi512_si128(raw));
+    _mm512_mask_storeu_epi32((void *)out,k,x);
+    const __m512i wv=_mm512_set1_epi64((long long)run),ones=_mm512_set1_epi64(-1),
+        sixty4=_mm512_set1_epi64(64),lane=_mm512_set_epi64(7,6,5,4,3,2,1,0);
+    __m512i acc=_mm512_setzero_si512();
+    for(unsigned h=0;h<2;++h) {
+        __mmask8 m=(__mmask8)(k>>(8*h));
+        __m256i xh=h?_mm512_extracti64x4_epi64(x,1):_mm512_castsi512_si256(x);
+        __m512i kk=_mm512_min_epu64(_mm512_cvtepu32_epi64(xh),wv);
+        __m512i bits=_mm512_maskz_srlv_epi64(m,ones,_mm512_sub_epi64(sixty4,kk));
+        __m512i at=_mm512_mul_epu32(_mm512_add_epi64(lane,_mm512_set1_epi64(8*h)),wv);
+        acc=_mm512_or_si512(acc,_mm512_sllv_epi64(bits,at));
+    }
+    return (uint64_t)_mm512_reduce_or_epi64(acc);
+}
+#endif
+/* sig_widen(out,e,arity,w) and its sig_divmask(arity,out,4); the vector path
+   when avx, arity <= 16 and fits, that is, the 4*ceil(arity*w/4) bytes at e
+   are readable. */
+static inline uint64_t sig_lead(uint64_t arity,uint64_t run,const uint8_t *e,unsigned w,int fits,
+        uint8_t *out,int avx) {
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__)) && \
+    defined(__BYTE_ORDER__) && __BYTE_ORDER__==__ORDER_LITTLE_ENDIAN__
+    if(avx && fits && arity<=16) return sig_lead_avx512(arity,run,e,w,out);
+#else
+    (void)avx;(void)fits;
+#endif
+    (void)run;
+    sig_widen(out,e,arity,w);
+    return sig_divmask(arity,out,4);
+}
 static inline struct sig_query sig_query(uint64_t arity,uint64_t width,const uint8_t *a,const uint8_t *b,
         const uint8_t *s,uint8_t *q,int avx) {
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__)) && \
@@ -2005,13 +2060,7 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_install(b_lean_obj_arg arit
 /* Packed u32 exponent vector of arena monomial id, the arena storing arity
    little-endian exponents of width w per monomial. */
 static inline void sig_arena_vector(uint8_t *out,const uint8_t *a,uint64_t id,uint64_t arity,unsigned w) {
-    const uint8_t *e=a+id*arity*w;
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__==__ORDER_LITTLE_ENDIAN__
-    if(w==4) {memcpy(out,e,4*arity);return;}
-    if(w==2) {for(uint64_t i=0;i<arity;++i) {uint16_t x;memcpy(&x,e+2*i,2);uint32_t y=x;memcpy(out+4*i,&y,4);}return;}
-    if(w==1) {for(uint64_t i=0;i<arity;++i) {uint32_t y=e[i];memcpy(out+4*i,&y,4);}return;}
-#endif
-    for(uint64_t i=0;i<arity;++i) sig_write(out+4*i,4,sig_read(e+i*w,w));
+    sig_widen(out,a+id*arity*w,arity,w);
 }
 
 /* Implements Native.Signature.reducersPortable. The lead vectors and masks are
@@ -2035,13 +2084,15 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_reducers(uint8_t width,b_le
     uint8_t *mask=malloc(nl*8+8);
     if(!vec || !q || !mask) lean_internal_panic_out_of_memory();
     int avx=sig_has_avx512();
+    uint64_t run=64/arity;
+    size_t tail=4*((arity*w+3)/4);  /* bytes sig_lead's vector path reads */
     lean_object *out=lean_alloc_sarray(1,nq*4,nq*4);
     uint8_t *o=lean_sarray_cptr(out);
     uint64_t work=0;
     size_t ready=0;  /* leads [0,ready) have their vector and mask */
     for(size_t j=0;j<nq;++j) {
-        sig_arena_vector(q,a,sig_ld32(qs+4*j),arity,(unsigned)w);
-        uint64_t m=sig_divmask(arity,q,4);
+        size_t at=(size_t)sig_ld32(qs+4*j)*arity*w;
+        uint64_t m=sig_lead(arity,run,a+at,(unsigned)w,at+tail<=ab,q,avx);
         work+=arity+1;
         size_t found=0,k=0;
         while(k<nl) {
@@ -2051,8 +2102,8 @@ LEAN_EXPORT lean_obj_res lean_hex_groebner_signature_reducers(uint8_t width,b_le
                 if(stop>nl) stop=nl;
                 for(;ready<stop;++ready) {
                     uint8_t *v=vec+4*arity*ready;
-                    sig_arena_vector(v,a,sig_ld32(ld+4*ready),arity,(unsigned)w);
-                    uint64_t x=sig_divmask(arity,v,4);
+                    size_t at=(size_t)sig_ld32(ld+4*ready)*arity*w;
+                    uint64_t x=sig_lead(arity,run,a+at,(unsigned)w,at+tail<=ab,v,avx);
                     memcpy(mask+8*ready,&x,8);
                 }
             }
