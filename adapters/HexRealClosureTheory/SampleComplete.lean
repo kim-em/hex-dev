@@ -13,7 +13,7 @@ public section
 /-!
 # Completeness of the nested sample checker
 
-`Sample.check?` (`HexRealClosureTheory/SampleExport.lean`) accepts exactly the
+`Sample.check?` (`adapters/HexRealClosureTheory/SampleExport.lean`) accepts exactly the
 claims that hold in an interpretation of their context in an ordered real closed
 field. A term claim holds when every operand of an inversion and every divisor
 its expression reaches is nonzero, and its value has the claimed sign. A selected-root claim holds when
