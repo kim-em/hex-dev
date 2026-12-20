@@ -566,8 +566,10 @@ def constrained : TacticM Bool := withMainContext do
     if (← isProp d.type) || (← instantiateMVars d.type).hasFVar then return true
   return false
 
-/-- The methods tried again on a purified goal, in this order. -/
-def purifiedMethods : List Method := [.virtualSubst, .nra, .cad]
+/-- The methods tried again on a purified goal, in this order. `psatz` comes first: a purified
+goal often needs only a product of two hypotheses, as `|e| * t * √5 < 1` times `0 < t`, which
+its low rungs find faster than the other methods' certificates check. -/
+def purifiedMethods : List Method := [.psatz, .virtualSubst, .nra, .cad]
 
 /-! ## The report -/
 
@@ -740,9 +742,9 @@ one proved it, and otherwise the head line naming the purified terms and the row
 attempts, or `some ("", #[])` when nothing was purified. A failure on the purified goal never
 decides the original goal: the purified goal can generalize opaque terms, and the methods may
 drop hypotheses, so a false verdict there is reported as undecided. Hints are purified with the
-goal, and `virtual_subst` receives them together with the constraints. Under `maxHeartbeats 0`
-its last attempt runs without a limit only if `finalAllowed`, that is, when no method applied to
-the original goal. -/
+goal, and `psatz` and `virtual_subst` receive them together with the constraints. Under
+`maxHeartbeats 0` the last attempt runs without a limit only if `finalAllowed`, that is, when no
+method applied to the original goal. -/
 def purified (cfg : Config) (stx : Syntax) (hints : Option (Array Expr))
     (finalAllowed : Bool) : TacticM (Option (String × Array (Method × Row))) := do
   let saved ← saveState
