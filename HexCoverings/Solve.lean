@@ -28,7 +28,7 @@ inductive Outcome (n : Nat) where
 /-- The certificate for a search outcome, exported and self-checked, running
 `tick` before the model export, through the model and refutation exports and their
 checks. -/
-def certifyM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (φ : QF n) (budget : Budget) :
+def certifyM {m : Type → Type} [Monad m] [MonadCharge m] [Factorizer m] (tick : m Unit) (φ : QF n) (budget : Budget) :
     SearchOutcome n → m (Outcome n)
   | .sat model => do
     tick
@@ -49,7 +49,7 @@ def certify (φ : QF n) (budget : Budget) (o : SearchOutcome n) : Outcome n :=
 
 /-- Search, then export and self-check the certificate, running `tick` through
 the search and the refutation export. -/
-def solveM {m : Type → Type} [Monad m] [Factorizer m] (tick : m Unit) (φ : QF n) (budget : Budget := {}) : m (Outcome n) := do
+def solveM {m : Type → Type} [Monad m] [MonadCharge m] [Factorizer m] (tick : m Unit) (φ : QF n) (budget : Budget := {}) : m (Outcome n) := do
   certifyM tick φ budget (← searchWithStatsM tick φ budget).1
 
 /-- `solveM` in `EIO ε`, compiled in this library. A caller in a library that is not
