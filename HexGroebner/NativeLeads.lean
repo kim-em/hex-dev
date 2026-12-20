@@ -10,7 +10,8 @@ public import HexGroebner.Monomial
 
 @[expose] public section
 
-/-! Leading-monomial divisor scan of interreduction.
+/-! Leading-monomial divisor scan of interreduction, and the proper-LCM test
+of the chain criterion.
 
 `redundantPortable` is the reference: the proofs about `Computation.minimal`
 are about it. The `@[extern]` `redundant` computes the same function natively
@@ -47,5 +48,24 @@ its own references to both. -/
 def redundant (table : @& MonomialTable) (leads : @& Array Nat) (i charge maxWork j work : Nat) :
     Option Bool × Nat :=
   redundantPortable table leads i charge maxWork j work
+
+/-- The proper-LCM test of the chain criterion for the pair LCM `lcm` of
+`left` and `right` through `middle`: whether some coordinate below `variables`
+of `lcm` exceeds both `left`'s and `middle`'s, and whether one exceeds both
+`right`'s and `middle`'s. -/
+@[export lean_hex_groebner_proper_portable]
+def properPortable (table : MonomialTable) (variables lcm middle left right : Nat) : Bool × Bool :=
+  (List.range variables).foldl (fun b i =>
+    let bound := table.exponent lcm i
+    let value := table.exponent middle i
+    (b.1 || max (table.exponent left i) value < bound,
+      b.2 || max (table.exponent right i) value < bound)) (false, false)
+
+/-- Native `properPortable` (`ffi/leads.c`) when every identifier is a scalar
+whose `variables` coordinates lie in the packed exponents; the exported portable
+definition otherwise. Borrows the table and retains no pointer. -/
+@[extern "lean_hex_groebner_proper"]
+def proper (table : @& MonomialTable) (variables lcm middle left right : Nat) : Bool × Bool :=
+  properPortable table variables lcm middle left right
 
 end Hex.Groebner.Native.Leads

@@ -506,6 +506,51 @@ private theorem mem_of_split {α : Type} {xs pref suff : List α} {x : α}
     (h : xs = pref ++ x :: suff) : x ∈ xs := by
   simp [h]
 
+/-- The proper-LCM test's flags are witnessed by coordinates below `n`. -/
+theorem proper_spec (table : MonomialTable) (n lcm middle left right : Nat) :
+    ((Native.Leads.proper table n lcm middle left right).1 = true → ∃ i < n,
+      max (table.exponent left i).toNat (table.exponent middle i).toNat <
+        (table.exponent lcm i).toNat) ∧
+    ((Native.Leads.proper table n lcm middle left right).2 = true → ∃ i < n,
+      max (table.exponent right i).toNat (table.exponent middle i).toNat <
+        (table.exponent lcm i).toNat) := by
+  show ((Native.Leads.properPortable table n lcm middle left right).1 = true → _) ∧
+    ((Native.Leads.properPortable table n lcm middle left right).2 = true → _)
+  unfold Native.Leads.properPortable
+  suffices ∀ (L : List Nat) (b : Bool × Bool), (∀ i ∈ L, i < n) →
+      (b.1 = true → ∃ i < n, max (table.exponent left i).toNat (table.exponent middle i).toNat <
+        (table.exponent lcm i).toNat) →
+      (b.2 = true → ∃ i < n, max (table.exponent right i).toNat (table.exponent middle i).toNat <
+        (table.exponent lcm i).toNat) →
+      ((L.foldl (fun b i =>
+        (b.1 || max (table.exponent left i) (table.exponent middle i) < table.exponent lcm i,
+          b.2 || max (table.exponent right i) (table.exponent middle i) < table.exponent lcm i)) b).1 =
+          true → ∃ i < n, max (table.exponent left i).toNat (table.exponent middle i).toNat <
+            (table.exponent lcm i).toNat) ∧
+      ((L.foldl (fun b i =>
+        (b.1 || max (table.exponent left i) (table.exponent middle i) < table.exponent lcm i,
+          b.2 || max (table.exponent right i) (table.exponent middle i) < table.exponent lcm i)) b).2 =
+          true → ∃ i < n, max (table.exponent right i).toNat (table.exponent middle i).toNat <
+            (table.exponent lcm i).toNat) from
+    this _ _ (fun i hi => List.mem_range.1 hi) (by simp) (by simp)
+  intro L
+  induction L with
+  | nil => intro b _ h1 h2; exact ⟨h1, h2⟩
+  | cons i L ih =>
+    intro b hL h1 h2
+    have hi := hL i List.mem_cons_self
+    refine ih _ (fun j hj => hL j (List.mem_cons_of_mem _ hj)) ?_ ?_
+    · intro h
+      simp only [Bool.or_eq_true, decide_eq_true_eq] at h
+      rcases h with h | h
+      · exact h1 h
+      · exact ⟨i, hi, uint64_max_lt h⟩
+    · intro h
+      simp only [Bool.or_eq_true, decide_eq_true_eq] at h
+      rcases h with h | h
+      · exact h2 h
+      · exact ⟨i, hi, uint64_max_lt h⟩
+
 /-- Evidence returned by a successful `chain`. It changes only the work
 counter. If it returns `.resolved`, some identifier `k` returned by the run of
 `ReducerIndex.divisors` on the pair LCM in the same state resolves the pair by
@@ -571,52 +616,19 @@ theorem chain_ok {context : Context} {limits : Limits} {queue : PairQueue}
         · rename_i hgm
           simp only [Bool.not_eq_true', Bool.not_eq_false] at hgm
           simp only [bind_ok] at hbody
-          obtain ⟨_, t₂, hsp₂, ⟨pl, pr⟩, t₃, hscan, hbody⟩ := hbody
+          obtain ⟨_, t₂, hsp₂, hbody⟩ := hbody
           have hw'' := hw'.trans (spend_workOnly hsp₂).1
-          simp only [Std.Legacy.Range.forIn_eq_forIn_range', Std.Legacy.Range.size,
-            Nat.sub_zero, Nat.add_sub_cancel, Nat.div_one] at hscan
-          have scan := forIn_inv (fun _ (b : Bool × Bool) t => t = t₂ ∧
-              (b.1 = true → ∃ i < context.variables,
-                max (s.table.exponent (lead basis pair.left) i).toNat
-                  (s.table.exponent (lead basis k) i).toNat <
-                    (s.table.exponent pair.lcm i).toNat) ∧
-              (b.2 = true → ∃ i < context.variables,
-                max (s.table.exponent (lead basis pair.right) i).toNat
-                  (s.table.exponent (lead basis k) i).toNat <
-                    (s.table.exponent pair.lcm i).toNat)) ?_ ⟨rfl, by simp, by simp⟩ hscan
-          · obtain ⟨rfl, hl, hr⟩ := scan
-            split at hbody
-            · rename_i hboth
-              simp only [pure_ok] at hbody
-              obtain ⟨rfl, rfl⟩ := hbody
-              simp only [Bool.and_eq_true] at hboth
-              exact ⟨hw'', .inr (.inr ⟨rfl, hgm, k, hk, hends.1, hends.2, hl hboth.1, hr hboth.2⟩)⟩
-            · simp only [pure_ok] at hbody
-              obtain ⟨rfl, rfl⟩ := hbody
-              exact ⟨hw'', .inl rfl⟩
-          · rintro pref' i suff' hxs' b' t res' t' ⟨ht, hl, hr⟩ hstep
-            have hi : i < context.variables := by
-              have := mem_of_split hxs'
-              simp only [List.mem_range'_1] at this
-              omega
-            split at hstep
-            · rename_i hL
-              split at hstep
-              · rename_i hR
-                simp only [pure_ok] at hstep
-                obtain ⟨rfl, rfl⟩ := hstep
-                exact ⟨ht, fun _ => ⟨i, hi, uint64_max_lt hL⟩, fun _ => ⟨i, hi, uint64_max_lt hR⟩⟩
-              · simp only [pure_ok] at hstep
-                obtain ⟨rfl, rfl⟩ := hstep
-                exact ⟨ht, fun _ => ⟨i, hi, uint64_max_lt hL⟩, hr⟩
-            · split at hstep
-              · rename_i hR
-                simp only [pure_ok] at hstep
-                obtain ⟨rfl, rfl⟩ := hstep
-                exact ⟨ht, hl, fun _ => ⟨i, hi, uint64_max_lt hR⟩⟩
-              · simp only [pure_ok] at hstep
-                obtain ⟨rfl, rfl⟩ := hstep
-                exact ⟨ht, hl, hr⟩
+          obtain ⟨hl, hr⟩ := proper_spec s.table context.variables pair.lcm (lead basis k)
+            (lead basis pair.left) (lead basis pair.right)
+          split at hbody
+          · rename_i hboth
+            simp only [pure_ok] at hbody
+            obtain ⟨rfl, rfl⟩ := hbody
+            simp only [Bool.and_eq_true] at hboth
+            exact ⟨hw'', .inr (.inr ⟨rfl, hgm, k, hk, hends.1, hends.2, hl hboth.1, hr hboth.2⟩)⟩
+          · simp only [pure_ok] at hbody
+            obtain ⟨rfl, rfl⟩ := hbody
+            exact ⟨hw'', .inl rfl⟩
 
 /-- The resolved set `r` consists of the keys of `base` and the keys of the
 pairs in `pruned` whose chain was `.resolved`. -/

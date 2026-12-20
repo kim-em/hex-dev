@@ -102,7 +102,8 @@ def run : IO Unit := do
     throw (IO.userError "signature rewriter scan mismatch")
   if !(VectorsConformance.runtimeChecks seed && VectorsConformance.malformedChecks seed) then
     throw (IO.userError "signature exponent-vector mismatch")
-  if !(LeadsConformance.runtimeChecks seed && LeadsConformance.malformedChecks seed) then
+  if !(LeadsConformance.runtimeChecks seed && LeadsConformance.malformedChecks seed &&
+      LeadsConformance.properChecks seed) then
     throw (IO.userError "interreduction lead scan mismatch")
   if !(DecodeConformance.runtimeChecks seed) then
     throw (IO.userError "decoded-row column remap mismatch")

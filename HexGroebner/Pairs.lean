@@ -8,6 +8,7 @@ module
 
 public import HexGroebner.Reducer
 public import HexGroebner.NativeInstall
+public import HexGroebner.NativeLeads
 
 public section
 
@@ -615,13 +616,8 @@ def chain (context : Context) (limits : Limits) (queue : PairQueue)
     if !limits.gebauerMoller then continue
     spend limits (2 * context.variables)
     let middle := basis[k]!.polynomial.monomial 0
-    let mut properLeft := false
-    let mut properRight := false
-    for i in [:context.variables] do
-      let bound := table.exponent pair.lcm i
-      let value := table.exponent middle i
-      if max (table.exponent left i) value < bound then properLeft := true
-      if max (table.exponent right i) value < bound then properRight := true
+    let (properLeft, properRight) :=
+      Native.Leads.proper table context.variables pair.lcm middle left right
     if properLeft && properRight then return .proper
   return .keep
 

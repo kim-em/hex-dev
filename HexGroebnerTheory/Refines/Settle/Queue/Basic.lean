@@ -91,6 +91,12 @@ theorem support_of_values {s s' : Workspace} (h : values s = values s') : s.supp
     MonomialTable.exponent { T with work := w } = MonomialTable.exponent T := by
   funext id i; unfold MonomialTable.exponent; rfl
 
+@[simp] theorem proper_work (T : MonomialTable) (w : Nat) :
+    Native.Leads.proper { T with work := w } = Native.Leads.proper T := by
+  funext n a b c d
+  show Native.Leads.properPortable _ n a b c d = Native.Leads.properPortable _ n a b c d
+  simp only [Native.Leads.properPortable, exponent_work]
+
 @[simp] theorem degree_work (T : MonomialTable) (w : Nat) :
     MonomialTable.degree { T with work := w } = MonomialTable.degree T := by
   funext id; unfold MonomialTable.degree; rfl
@@ -215,7 +221,7 @@ theorem combine_ext (n : Nat) (hR : ∀ {T U}, R T U → TableValid T n)
 
 /-- The chain criteria are stable: the divisor enumeration is
 `divisors_stable`, the Gebauer–Möller branch reads only the flag, and the
-coordinate test reads the arena values. The arena and scratch are kept. -/
+proper-LCM test reads the arena values. The arena and scratch are kept. -/
 theorem chain_stable (context : Context) (queue : PairQueue) (index : ReducerIndex)
     (basis : Array BasisElement) (pair : CriticalPair) :
     Stable f (fun s => R s.table s.support) (fun L => queue.chain context L index basis pair)
@@ -223,7 +229,7 @@ theorem chain_stable (context : Context) (queue : PairQueue) (index : ReducerInd
   unfold PairQueue.chain
   refine Stable.get_bind (fun L s s' _ _ _ hv => ?_) fun s₀ _ => ?_
   · rw [table_of_values hv]
-    simp only [exponent_work]
+    simp only [exponent_work, proper_work]
   dsimp only
   refine Stable.bind (Q := fun _ s => R s.table s.support)
     ((divisors_stable (P := fun s => R s.table s.support ∧ values s = values s₀) context index
@@ -238,13 +244,7 @@ theorem chain_stable (context : Context) (queue : PairQueue) (index : ReducerInd
     refine Stable.ite_flags (!f.gebauerMoller) (fun L hL => by rw [gebauerMoller_eq hL])
       (fun _ => Stable.pure _ fun _ h => h) fun _ => ?_
     refine Stable.bind (Q := fun _ s => R s.table s.support) (Stable.spend _ fun _ h => h) fun _ => ?_
-    refine Stable.bind (Q := fun _ s => R s.table s.support)
-      (Stable.forIn_range (Nat.zero_le _) (fun _ _ s => R s.table s.support)
-        (fun _ s => R s.table s.support) (fun i _ _ acc => ?_) fun _ _ h => h) fun st => ?_
-    · repeat (first
-        | exact Stable.pure _ fun _ h => h
-        | refine Stable.ite (fun _ => ?_) fun _ => ?_)
-    · exact Stable.ite (fun _ => Stable.pure _ fun _ h => h) fun _ => Stable.pure _ fun _ h => h
+    exact Stable.ite (fun _ => Stable.pure _ fun _ h => h) fun _ => Stable.pure _ fun _ h => h
   · split <;> exact Stable.pure _ fun _ h => h
 
 private theorem select_frame (n : Nat) (hR : ∀ {T U}, R T U → TableValid T n)
