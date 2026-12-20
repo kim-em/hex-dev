@@ -1,0 +1,56 @@
+env: lean=4.37.0, os=linux, arch=x86_64, commit=76a7503, 2026-12-20T20:50:02Z, host=dev-desktop
+Hex.RealClosure.SampleMeasurements.Compare.Gap4.midpoint    [fixed] repeats=5
+  repeat 0  660.257 µs  (×2^1, total 1.321 ms)
+  repeat 1  636.027 µs  (×2^1, total 1.272 ms)
+  repeat 2  660.507 µs  (×2^1, total 1.321 ms)
+  repeat 3  675.127 µs  (×2^1, total 1.350 ms)
+  repeat 4  646.537 µs  (×2^1, total 1.293 ms)
+  median: 660.257 µs    min: 636.027 µs    max: 675.127 µs
+  hash: all repeats agree
+  observed hash: 0xc3fa72a04dfa2aa0
+  expected hash: matches
+  peak RSS: 75_408 kB..75_796 kB (across 5 ok repeat(s))
+
+Hex.RealClosure.SampleMeasurements.Compare.Gap4.dyadic    [fixed] repeats=5
+  repeat 0  1.841 ms
+  repeat 1  1.804 ms
+  repeat 2  1.890 ms
+  repeat 3  1.817 ms
+  repeat 4  1.801 ms
+  median: 1.817 ms    min: 1.801 ms    max: 1.890 ms
+  hash: all repeats agree
+  observed hash: 0xc3fa72a04dfa2aa0
+  expected hash: matches
+  peak RSS: 75_676 kB..75_920 kB (across 5 ok repeat(s))
+
+Hex.RealClosure.SampleMeasurements.Compare.Gap4.infinitesimal    [fixed] repeats=5
+  repeat 0  379.531 µs  (×2^2, total 1.518 ms)
+  repeat 1  362.621 µs  (×2^2, total 1.450 ms)
+  repeat 2  386.668 µs  (×2^2, total 1.547 ms)
+  repeat 3  376.619 µs  (×2^2, total 1.506 ms)
+  repeat 4  363.648 µs  (×2^2, total 1.455 ms)
+  median: 376.619 µs    min: 362.621 µs    max: 386.668 µs
+  hash: all repeats agree
+  observed hash: 0xc3fa72a04dfa2aa0
+  expected hash: matches
+  peak RSS: 75_540 kB..76_336 kB (across 5 ok repeat(s))
+
+Hex.RealClosure.SampleMeasurements.Compare.Gap4.localSigns    [fixed] repeats=5
+  repeat 0  29.519 µs  (×2^6, total 1.889 ms)
+  repeat 1  29.419 µs  (×2^6, total 1.883 ms)
+  repeat 2  29.668 µs  (×2^6, total 1.899 ms)
+  repeat 3  28.972 µs  (×2^6, total 1.854 ms)
+  repeat 4  28.995 µs  (×2^6, total 1.856 ms)
+  median: 29.419 µs    min: 28.972 µs    max: 29.668 µs
+  hash: all repeats agree
+  observed hash: 0xc3fa72a04dfa2aa0
+  expected hash: matches
+  peak RSS: 75_184 kB..75_800 kB (across 5 ok repeat(s))
+
+relative median (baseline = Hex.RealClosure.SampleMeasurements.Compare.Gap4.midpoint, the first CLI argument):
+  Hex.RealClosure.SampleMeasurements.Compare.Gap4.midpoint: 1.000× (660.257 µs)
+  Hex.RealClosure.SampleMeasurements.Compare.Gap4.dyadic: 2.752× (1.817 ms)
+  Hex.RealClosure.SampleMeasurements.Compare.Gap4.infinitesimal: 0.570× (376.619 µs)
+  Hex.RealClosure.SampleMeasurements.Compare.Gap4.localSigns: 0.045× (29.419 µs)
+agreement: all functions agree on output
+exported to /var/tmp/w22i-cmp/final/samples-gap4.json

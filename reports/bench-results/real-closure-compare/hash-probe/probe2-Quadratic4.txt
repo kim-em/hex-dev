@@ -1,0 +1,30 @@
+compare: 2 fixed benchmark(s) failed expectedHash check: Hex.RealClosure.TrivialMeasurements.Compare.Quadratic4.generic, Hex.RealClosure.TrivialMeasurements.Compare.Quadratic4.canonical
+env: lean=4.37.0, os=linux, arch=x86_64, commit=b8e43e6-dirty, 2026-12-20T20:44:08Z, host=dev-desktop
+Hex.RealClosure.TrivialMeasurements.Compare.Quadratic4.generic    [fixed] repeats=5
+  repeat 0  6.202 ms
+  repeat 1  6.155 ms
+  repeat 2  5.967 ms
+  repeat 3  6.323 ms
+  repeat 4  6.471 ms
+  median: 6.202 ms    min: 5.967 ms    max: 6.471 ms
+  hash: all repeats agree
+  observed hash: 0x5cf3efaba2272477
+  expected hash: FAIL — expected 0x5c4d1497e2fb9366, got 0x5cf3efaba2272477
+  peak RSS: 74_956 kB..75_196 kB (across 5 ok repeat(s))
+
+Hex.RealClosure.TrivialMeasurements.Compare.Quadratic4.canonical    [fixed] repeats=5
+  repeat 0  1.917 ms
+  repeat 1  1.993 ms
+  repeat 2  1.924 ms
+  repeat 3  1.986 ms
+  repeat 4  1.983 ms
+  median: 1.983 ms    min: 1.917 ms    max: 1.993 ms
+  hash: all repeats agree
+  observed hash: 0x5cf3efaba2272477
+  expected hash: FAIL — expected 0x5c4d1497e2fb9366, got 0x5cf3efaba2272477
+  peak RSS: 74_704 kB..75_184 kB (across 5 ok repeat(s))
+
+relative median (baseline = Hex.RealClosure.TrivialMeasurements.Compare.Quadratic4.generic, the first CLI argument):
+  Hex.RealClosure.TrivialMeasurements.Compare.Quadratic4.generic: 1.000× (6.202 ms)
+  Hex.RealClosure.TrivialMeasurements.Compare.Quadratic4.canonical: 0.320× (1.983 ms)
+agreement: all functions agree on output

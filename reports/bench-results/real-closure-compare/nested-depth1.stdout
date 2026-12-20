@@ -1,0 +1,30 @@
+env: lean=4.37.0, os=linux, arch=x86_64, commit=76a7503, 2026-12-20T20:49:23Z, host=dev-desktop
+Hex.RealClosure.NestedNormalization.Measure.Compare.Depth1.clean4    [fixed] repeats=5
+  repeat 0  224.295 µs  (×2^12, total 918.715 ms)
+  repeat 1  223.131 µs  (×2^12, total 913.948 ms)
+  repeat 2  226.999 µs  (×2^12, total 929.791 ms)
+  repeat 3  219.655 µs  (×2^12, total 899.711 ms)
+  repeat 4  222.855 µs  (×2^12, total 912.815 ms)
+  median: 223.131 µs    min: 219.655 µs    max: 226.999 µs
+  hash: all repeats agree
+  observed hash: 0x752e9953970142a2
+  expected hash: matches
+  peak RSS: 73_272 kB..73_984 kB (across 5 ok repeat(s))
+
+Hex.RealClosure.NestedNormalization.Measure.Compare.Depth1.eager4    [fixed] repeats=5
+  repeat 0  208.284 µs  (×2^12, total 853.133 ms)
+  repeat 1  202.007 µs  (×2^12, total 827.421 ms)
+  repeat 2  196.975 µs  (×2^12, total 806.813 ms)
+  repeat 3  195.877 µs  (×2^12, total 802.315 ms)
+  repeat 4  197.347 µs  (×2^12, total 808.337 ms)
+  median: 197.347 µs    min: 195.877 µs    max: 208.284 µs
+  hash: all repeats agree
+  observed hash: 0x752e9953970142a2
+  expected hash: matches
+  peak RSS: 73_804 kB..73_900 kB (across 5 ok repeat(s))
+
+relative median (baseline = Hex.RealClosure.NestedNormalization.Measure.Compare.Depth1.clean4, the first CLI argument):
+  Hex.RealClosure.NestedNormalization.Measure.Compare.Depth1.clean4: 1.000× (223.131 µs)
+  Hex.RealClosure.NestedNormalization.Measure.Compare.Depth1.eager4: 0.884× (197.347 µs)
+agreement: all functions agree on output
+exported to /var/tmp/w22i-cmp/final/nested-depth1.json

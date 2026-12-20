@@ -1,0 +1,30 @@
+compare: 2 fixed benchmark(s) failed expectedHash check: Hex.RealClosure.NestedNormalization.Measure.Compare.Depth1.clean4, Hex.RealClosure.NestedNormalization.Measure.Compare.Depth1.eager4
+env: lean=4.37.0, os=linux, arch=x86_64, commit=b408efa-dirty, 2026-12-20T20:37:57Z, host=dev-desktop
+Hex.RealClosure.NestedNormalization.Measure.Compare.Depth1.clean4    [fixed] repeats=5
+  repeat 0  215.472 µs  (×2^12, total 882.577 ms)
+  repeat 1  223.569 µs  (×2^12, total 915.740 ms)
+  repeat 2  240.122 µs  (×2^12, total 983.542 ms)
+  repeat 3  218.352 µs  (×2^12, total 894.370 ms)
+  repeat 4  229.341 µs  (×2^12, total 939.381 ms)
+  median: 223.569 µs    min: 215.472 µs    max: 240.122 µs
+  hash: all repeats agree
+  observed hash: 0x752e9953970142a2
+  expected hash: FAIL — expected 0x1, got 0x752e9953970142a2
+  peak RSS: 73_232 kB..73_764 kB (across 5 ok repeat(s))
+
+Hex.RealClosure.NestedNormalization.Measure.Compare.Depth1.eager4    [fixed] repeats=5
+  repeat 0  192.953 µs  (×2^12, total 790.336 ms)
+  repeat 1  200.218 µs  (×2^12, total 820.096 ms)
+  repeat 2  194.494 µs  (×2^12, total 796.650 ms)
+  repeat 3  208.690 µs  (×2^12, total 854.797 ms)
+  repeat 4  205.403 µs  (×2^12, total 841.332 ms)
+  median: 200.218 µs    min: 192.953 µs    max: 208.690 µs
+  hash: all repeats agree
+  observed hash: 0x752e9953970142a2
+  expected hash: FAIL — expected 0x1, got 0x752e9953970142a2
+  peak RSS: 73_328 kB..73_776 kB (across 5 ok repeat(s))
+
+relative median (baseline = Hex.RealClosure.NestedNormalization.Measure.Compare.Depth1.clean4, the first CLI argument):
+  Hex.RealClosure.NestedNormalization.Measure.Compare.Depth1.clean4: 1.000× (223.569 µs)
+  Hex.RealClosure.NestedNormalization.Measure.Compare.Depth1.eager4: 0.896× (200.218 µs)
+agreement: all functions agree on output
