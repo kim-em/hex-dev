@@ -190,6 +190,62 @@ static uint64_t model_work(const struct sig_set *s,uint64_t arity,const uint8_t 
     return work;
 }
 
+/* sig_divmask against Native.Signature.divmask bit by bit: with n <= 64
+   variables bit i*(64/n)+j is set when exponent i exceeds j, beyond 64 bit
+   i mod 64 marks a nonzero exponent; exponents span 0, the run width and
+   values near 2^32 and 2^64. */
+static void divmask_case(uint64_t arity,unsigned w) {
+    uint8_t *e=malloc((size_t)w*arity);
+    for(unsigned t=0;t<50;++t) {
+        for(uint64_t i=0;i<arity;++i) {
+            unsigned kind=(unsigned)below(6);
+            uint64_t x=kind<2?0:kind<4?below(70):kind==4?(w==4?UINT32_MAX-below(2):UINT64_MAX-below(2)):1;
+            sig_write(e+(size_t)w*i,w,x);
+        }
+        uint64_t model=0;
+        if(arity>64) {
+            for(uint64_t i=0;i<arity;++i) if(sig_read(e+(size_t)w*i,w)) model|=(uint64_t)1<<(i%64);
+        } else {
+            uint64_t width=64/arity;
+            for(uint64_t i=0;i<arity;++i) {
+                uint64_t x=sig_read(e+(size_t)w*i,w);
+                for(uint64_t j=0;j<width && j<x;++j) model|=(uint64_t)1<<(i*width+j);
+            }
+        }
+        require(sig_divmask(arity,e,w)==model,"divmask differs from model");
+    }
+    free(e);
+}
+
+/* The pair query of signature_install, scalar and vector, against a direct
+   model: words, coprimality, the 2^32 overflow and the divisor mask. */
+static void query_case(uint64_t arity) {
+    uint8_t *a=malloc(4*arity),*b=malloc(4*arity),*s=malloc(4*arity),*q1=malloc(8*arity),*q2=malloc(8*arity);
+    for(unsigned t=0;t<200;++t) {
+        for(uint64_t v=0;v<arity;++v) {
+            unsigned kind=(unsigned)below(8);
+            sig_write(a+4*v,4,kind<3?0:below(kind==7?UINT32_MAX:80));
+            sig_write(b+4*v,4,kind==1||kind==4?0:below(kind==6?UINT32_MAX:80));
+            sig_write(s+4*v,4,kind==5?UINT32_MAX-below(3):below(90));
+        }
+        int coprime=1,wide=0;
+        uint8_t *m=malloc(8*arity);
+        for(uint64_t v=0;v<arity;++v) {
+            uint64_t x=sig_read(a+4*v,4),y=sig_read(b+4*v,4),e=sig_read(s+4*v,4)+(x>y?x:y)-x;
+            if(x && y) coprime=0;
+            if(e>UINT32_MAX) wide=1;
+            sig_write(m+8*v,8,e);
+        }
+        uint64_t mask=sig_divmask(arity,m,8);
+        struct sig_query r1=sig_query(arity,64/arity,a,b,s,q1,0),r2=sig_query(arity,64/arity,a,b,s,q2,sig_has_avx512());
+        require(r1.coprime==coprime && r2.coprime==coprime && r1.wide==wide && r2.wide==wide &&
+                r1.mask==mask && r2.mask==mask && !memcmp(q1,m,8*arity) && !memcmp(q2,m,8*arity),
+                "pair query differs from model");
+        free(m);
+    }
+    free(a);free(b);free(s);free(q1);free(q2);
+}
+
 /* The masked scan over arbitrary ranges of long member arrays, mostly mask
    misses with a few hits, false hits and divisors placed anywhere, so the
    32-member runs, the blocks of eight and the scalar tail all meet hits at
@@ -248,6 +304,11 @@ static void set_case(uint64_t arity,unsigned count,unsigned bound) {
         uint64_t w=0,w4=0;
         require(sig_set_find(&s,arity,q,&w)==found,"find differs from model");
         require(w==model_work(&s,arity,q,8),"find work differs from model");
+        {
+            uint64_t wm=0;
+            require(sig_set_find_m(&s,arity,q,sig_divmask(arity,q,8),&wm)==found && wm==w,
+                    "find with a given mask differs");
+        }
         {
             /* The scalar and vector scans agree with the model, work included. */
             uint64_t ws=0,wv=0,mq=sig_divmask(arity,q,8);
@@ -491,6 +552,10 @@ int main(void) {
     const uint64_t arities[]={1,2,3,7,8,21,63,64,65,70,200};
     for(unsigned i=0;i<sizeof arities/sizeof *arities;++i)
         for(unsigned t=0;t<8;++t) set_case(arities[i],200,2+(unsigned)below(6));
+    for(unsigned i=0;i<sizeof arities/sizeof *arities;++i)
+        for(unsigned t=0;t<2;++t) divmask_case(arities[i],t?8:4);
+    for(uint64_t arity=1;arity<=20;++arity) query_case(arity);
+    query_case(64);query_case(65);
     for(unsigned i=0;i<sizeof arities/sizeof *arities;++i)
         for(unsigned t=0;t<8;++t) scan_case(arities[i],1+(size_t)below(700),t%2?8:4);
     for(unsigned i=0;i<sizeof arities/sizeof *arities;++i)
